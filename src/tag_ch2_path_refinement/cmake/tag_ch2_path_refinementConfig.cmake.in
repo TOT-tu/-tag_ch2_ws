@@ -1,0 +1,3 @@
+@PACKAGE_INIT@
+include("${CMAKE_CURRENT_LIST_DIR}/tag_ch2_core_targets.cmake")
+check_required_components(tag_ch2_path_refinement)

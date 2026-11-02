@@ -1,0 +1,74 @@
+# ROS 2 / CMake build outputs
+build/
+install/
+log/
+build-*/
+install-*/
+log-*/
+cmake-build-*/
+CMakeFiles/
+CMakeCache.txt
+CTestTestfile.cmake
+Testing/
+compile_commands.json
+
+# Compiled binaries
+*.o
+*.obj
+*.a
+*.so
+*.out
+
+# Python caches and local environments
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+venv/
+
+# Editors and operating-system files
+.vscode/
+.idea/
+.clangd/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+
+# Local credentials; retain only sanitized examples
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+credentials/
+
+# ROS recordings and deliberately unversioned raw data
+rosbag2_*/
+bags/
+*.bag
+*.db3
+*.mcap
+data/raw/
+artifacts/raw/
+*.mp4
+*.avi
+*.mov
+
+# Pre-Git delivery patches and intermediate build logs remain local
+TAG_CH2_*.patch
+TAG_CH2_*.log
+
+# Curated reports replace these raw or duplicate evidence trees
+TAG_CH2_B1_EVIDENCE/
+TAG_CH2_SOURCE_AUDIT_EVIDENCE/
+TAG_CH2_B2_1_EVIDENCE/*
+!TAG_CH2_B2_1_EVIDENCE/LIVE/
+!TAG_CH2_B2_1_EVIDENCE/LIVE/**
+
+# Redundant audit/cache artifacts (also covered by the evidence rules above)
+TAG_CH2_SOURCE_AUDIT_EVIDENCE/EXTRACTED_IMAGE_EVIDENCE.tar.gz
+TAG_CH2_B2_1_EVIDENCE/*CMAKE_CACHE.txt

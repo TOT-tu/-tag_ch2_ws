@@ -1,0 +1,7 @@
+snapshot,status,count
+Synthetic validation snapshot,EMPTY_CORRIDOR,1
+Synthetic validation snapshot,NO_VALID_COST,4
+Synthetic validation snapshot,REJECTED_GEOMETRY,1
+Synthetic validation snapshot,REJECTED_WEIGHT,1
+Synthetic validation snapshot,TRUNCATED,1
+Synthetic validation snapshot,VALID,144

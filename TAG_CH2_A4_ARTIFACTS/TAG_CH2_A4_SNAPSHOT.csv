@@ -1,0 +1,3 @@
+snapshot,map,width,height,resolution,origin_x,origin_y,yaw,half_width,threshold,alpha_occ,alpha_unk,alpha_cost
+Synthetic validation snapshot,occupancy,60,60,0.5,5,-17,0.29999999999999999,0.6,65,0.4,0.2,0.4
+Synthetic validation snapshot,cost,90,90,0.40000000000000002,-1,-22,0.070000000000000007,0.6,65,0.4,0.2,0.4

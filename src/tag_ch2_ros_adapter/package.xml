@@ -1,0 +1,14 @@
+<?xml version="1.0"?>
+<package format="3">
+  <name>tag_ch2_ros_adapter</name>
+  <version>0.1.0</version>
+  <description>Read-only ROS2 dual-map adaptation and immutable snapshots for Chapter 2.</description>
+  <maintainer email="robot@example.invalid">robot</maintainer>
+  <license>Apache-2.0</license>
+  <buildtool_depend>ament_cmake</buildtool_depend>
+  <depend>rclcpp</depend>
+  <depend>nav_msgs</depend>
+  <depend>nav2_msgs</depend>
+  <depend>tag_ch2_path_refinement</depend>
+  <export><build_type>ament_cmake</build_type></export>
+</package>

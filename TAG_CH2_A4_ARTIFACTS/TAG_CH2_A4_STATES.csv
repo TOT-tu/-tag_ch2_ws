@@ -1,0 +1,9 @@
+snapshot,case,status,corridor_cells,rho_occ,rho_unk,rho_cost,risk,valid_samples,coverage,reason
+Synthetic validation snapshot,true_zero,VALID,3,0,0,0,0,3,1,all three corridor features are valid
+Synthetic validation snapshot,truncated,TRUNCATED,0,,,,,0,,continuous corridor exceeds the occupancy-map coverage
+Synthetic validation snapshot,empty,EMPTY_CORRIDOR,0,,,,,0,,complete corridor contains no grid-cell center
+Synthetic validation snapshot,no_valid_cost,NO_VALID_COST,3,0,0,,,0,0,corridor has no valid navigation-cost sample
+Synthetic validation snapshot,no_valid_cost_zero_cost_weight,NO_VALID_COST,3,0,0,,,0,0,corridor has no valid navigation-cost sample
+Synthetic validation snapshot,partial_cost,VALID,3,0,0,0.5,0.20000000000000001,2,0.66666666666666663,all three corridor features are valid
+Synthetic validation snapshot,invalid_weights,REJECTED,,,,,,,,risk weights must be finite and non-negative
+Synthetic validation snapshot,geometry_mismatch,REJECTED,,,,,,,,corridor geometry does not match occupancy grid geometry

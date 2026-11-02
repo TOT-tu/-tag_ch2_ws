@@ -1,0 +1,17 @@
+{
+  "label": "Synthetic relation on live ROS map",
+  "passed": true,
+  "occupancy_receive": 99,
+  "occupancy_content": 1,
+  "cost_receive": 46,
+  "cost_content": 46,
+  "epoch": 0,
+  "snapshots": 30,
+  "risk_results": 150,
+  "valid_risk_results": 60,
+  "repeat_checks": 150,
+  "old_snapshot_values_unchanged": true,
+  "old_snapshot_risk_unchanged": true,
+  "new_messages_after_freeze": true,
+  "rejected_messages": 0
+}

@@ -1,0 +1,38 @@
+cmake_minimum_required(VERSION 3.16)
+project(tag_ch2_ros_adapter VERSION 0.1.0 LANGUAGES CXX)
+find_package(ament_cmake REQUIRED)
+find_package(nav_msgs REQUIRED)
+find_package(nav2_msgs REQUIRED)
+find_package(rclcpp REQUIRED)
+find_package(tag_ch2_path_refinement CONFIG REQUIRED)
+find_package(Threads REQUIRED)
+
+add_library(tag_ch2_map_adapter src/tag_ch2_map_adapter.cpp src/tag_ch2_map_snapshot.cpp)
+target_compile_features(tag_ch2_map_adapter PUBLIC cxx_std_17)
+target_compile_options(tag_ch2_map_adapter PRIVATE -Wall -Wextra -Wpedantic)
+target_include_directories(tag_ch2_map_adapter PUBLIC
+  $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include> $<INSTALL_INTERFACE:include>)
+target_link_libraries(tag_ch2_map_adapter PUBLIC tag_ch2::tag_ch2_core Threads::Threads)
+ament_target_dependencies(tag_ch2_map_adapter PUBLIC nav_msgs nav2_msgs)
+
+add_executable(tag_ch2_snapshot_probe src/tag_ch2_snapshot_probe.cpp)
+target_compile_features(tag_ch2_snapshot_probe PRIVATE cxx_std_17)
+target_compile_options(tag_ch2_snapshot_probe PRIVATE -Wall -Wextra -Wpedantic)
+target_link_libraries(tag_ch2_snapshot_probe PRIVATE tag_ch2_map_adapter)
+ament_target_dependencies(tag_ch2_snapshot_probe PUBLIC rclcpp nav_msgs nav2_msgs)
+
+if(BUILD_TESTING)
+  enable_testing()
+  add_executable(test_tag_ch2_map_snapshot test/test_tag_ch2_map_snapshot.cpp)
+  target_compile_options(test_tag_ch2_map_snapshot PRIVATE -Wall -Wextra -Wpedantic)
+  target_link_libraries(test_tag_ch2_map_snapshot PRIVATE tag_ch2_map_adapter)
+  add_test(NAME test_tag_ch2_map_snapshot COMMAND test_tag_ch2_map_snapshot)
+endif()
+
+install(TARGETS tag_ch2_map_adapter EXPORT tag_ch2_map_adapter_targets
+  ARCHIVE DESTINATION lib LIBRARY DESTINATION lib RUNTIME DESTINATION bin)
+install(TARGETS tag_ch2_snapshot_probe DESTINATION lib/${PROJECT_NAME})
+install(DIRECTORY include/ DESTINATION include)
+ament_export_targets(tag_ch2_map_adapter_targets HAS_LIBRARY_TARGET)
+ament_export_dependencies(nav_msgs nav2_msgs tag_ch2_path_refinement Threads)
+ament_package()

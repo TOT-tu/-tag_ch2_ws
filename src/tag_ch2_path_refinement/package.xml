@@ -1,0 +1,12 @@
+<?xml version="1.0"?>
+<package format="3">
+  <name>tag_ch2_path_refinement</name>
+  <version>0.1.0</version>
+  <description>ROS-independent validation core for Chapter 2 path-cost refinement.</description>
+  <maintainer email="robot@localhost">robot</maintainer>
+  <license>Apache-2.0</license>
+  <buildtool_depend>cmake</buildtool_depend>
+  <export>
+    <build_type>cmake</build_type>
+  </export>
+</package>
