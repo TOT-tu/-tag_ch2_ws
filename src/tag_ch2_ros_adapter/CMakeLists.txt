@@ -7,6 +7,11 @@ find_package(rclcpp REQUIRED)
 find_package(tag_ch2_path_refinement CONFIG REQUIRED)
 find_package(Threads REQUIRED)
 
+option(TAG_CH2_BUILD_REAL_FRONTIER_PROBE
+  "Build the passive B2.2.2 probe against an audited frontier_exploration_ros2 source tree" OFF)
+set(TAG_CH2_FRONTIER_EXPLORATION_SOURCE_DIR "" CACHE PATH
+  "Audited frontier_exploration_ros2 source directory used to compile debug_analyzer.cpp")
+
 add_library(tag_ch2_map_adapter src/tag_ch2_map_adapter.cpp src/tag_ch2_map_snapshot.cpp)
 target_compile_features(tag_ch2_map_adapter PUBLIC cxx_std_17)
 target_compile_options(tag_ch2_map_adapter PRIVATE -Wall -Wextra -Wpedantic)
@@ -21,18 +26,71 @@ target_compile_options(tag_ch2_snapshot_probe PRIVATE -Wall -Wextra -Wpedantic)
 target_link_libraries(tag_ch2_snapshot_probe PRIVATE tag_ch2_map_adapter)
 ament_target_dependencies(tag_ch2_snapshot_probe PUBLIC rclcpp nav_msgs nav2_msgs)
 
+if(TAG_CH2_BUILD_REAL_FRONTIER_PROBE)
+  find_package(frontier_exploration_ros2 REQUIRED)
+  find_package(geometry_msgs REQUIRED)
+  find_package(tf2 REQUIRED)
+  find_package(tf2_ros REQUIRED)
+  set(TAG_CH2_DEBUG_ANALYZER_SOURCE
+    "${TAG_CH2_FRONTIER_EXPLORATION_SOURCE_DIR}/src/debug/debug_analyzer.cpp")
+  if(NOT EXISTS "${TAG_CH2_DEBUG_ANALYZER_SOURCE}")
+    message(FATAL_ERROR
+      "TAG_CH2_BUILD_REAL_FRONTIER_PROBE requires the audited explorer source; missing: "
+      "${TAG_CH2_DEBUG_ANALYZER_SOURCE}")
+  endif()
+
+  add_library(tag_ch2_frontier_probe_contract
+    src/tag_ch2_frontier_probe_contract.cpp)
+  target_compile_features(tag_ch2_frontier_probe_contract PUBLIC cxx_std_17)
+  target_compile_options(tag_ch2_frontier_probe_contract PRIVATE -Wall -Wextra -Wpedantic)
+  target_include_directories(tag_ch2_frontier_probe_contract PUBLIC
+    $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+    $<INSTALL_INTERFACE:include>)
+  target_link_libraries(tag_ch2_frontier_probe_contract PUBLIC
+    tag_ch2::tag_ch2_core
+    frontier_exploration_ros2::frontier_exploration_ros2_core)
+
+  add_executable(tag_ch2_real_frontier_probe
+    src/tag_ch2_real_frontier_probe.cpp
+    "${TAG_CH2_DEBUG_ANALYZER_SOURCE}")
+  target_compile_features(tag_ch2_real_frontier_probe PRIVATE cxx_std_17)
+  target_compile_options(tag_ch2_real_frontier_probe PRIVATE -Wall -Wextra -Wpedantic)
+  target_link_libraries(tag_ch2_real_frontier_probe PRIVATE
+    tag_ch2_map_adapter
+    tag_ch2_frontier_probe_contract
+    frontier_exploration_ros2::frontier_exploration_ros2_core)
+  ament_target_dependencies(tag_ch2_real_frontier_probe PUBLIC
+    geometry_msgs nav_msgs rclcpp tf2 tf2_ros)
+
+  install(TARGETS tag_ch2_frontier_probe_contract tag_ch2_real_frontier_probe
+    ARCHIVE DESTINATION lib
+    LIBRARY DESTINATION lib
+    RUNTIME DESTINATION lib/${PROJECT_NAME})
+endif()
+
 if(BUILD_TESTING)
   enable_testing()
   add_executable(test_tag_ch2_map_snapshot test/test_tag_ch2_map_snapshot.cpp)
   target_compile_options(test_tag_ch2_map_snapshot PRIVATE -Wall -Wextra -Wpedantic)
   target_link_libraries(test_tag_ch2_map_snapshot PRIVATE tag_ch2_map_adapter)
   add_test(NAME test_tag_ch2_map_snapshot COMMAND test_tag_ch2_map_snapshot)
+  if(TAG_CH2_BUILD_REAL_FRONTIER_PROBE)
+    add_executable(test_tag_ch2_frontier_probe_contract
+      test/test_tag_ch2_frontier_probe_contract.cpp)
+    target_compile_options(test_tag_ch2_frontier_probe_contract PRIVATE
+      -Wall -Wextra -Wpedantic)
+    target_link_libraries(test_tag_ch2_frontier_probe_contract PRIVATE
+      tag_ch2_frontier_probe_contract)
+    add_test(NAME test_tag_ch2_frontier_probe_contract
+      COMMAND test_tag_ch2_frontier_probe_contract)
+  endif()
 endif()
 
 install(TARGETS tag_ch2_map_adapter EXPORT tag_ch2_map_adapter_targets
   ARCHIVE DESTINATION lib LIBRARY DESTINATION lib RUNTIME DESTINATION bin)
 install(TARGETS tag_ch2_snapshot_probe DESTINATION lib/${PROJECT_NAME})
 install(DIRECTORY include/ DESTINATION include)
+install(DIRECTORY launch DESTINATION share/${PROJECT_NAME})
 ament_export_targets(tag_ch2_map_adapter_targets HAS_LIBRARY_TARGET)
 ament_export_dependencies(nav_msgs nav2_msgs tag_ch2_path_refinement Threads)
 ament_package()

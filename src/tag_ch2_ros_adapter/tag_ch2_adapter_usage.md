@@ -64,3 +64,28 @@ never convert missing risk to zero.
 The core package uses plain CMake rather than ament. Its export is verified by
 `find_package(tag_ch2_path_refinement CONFIG)` and the actual link command; an
 ament-index-only `ros2 pkg prefix tag_ch2_path_refinement` is not required.
+
+## B2.2.2 passive real-frontier probe
+
+The probe is optional because it must compile the audited explorer's original
+`debug_analyzer.cpp`; no frontier extraction implementation is copied into this repository.
+
+```bash
+colcon build --packages-select tag_ch2_path_refinement tag_ch2_ros_adapter \
+  --cmake-args \
+  -DTAG_CH2_BUILD_REAL_FRONTIER_PROBE=ON \
+  -DTAG_CH2_FRONTIER_EXPLORATION_SOURCE_DIR=/opt/benchmark_ws/exploration_packages/frontier_exploration_ros2
+
+source install/setup.bash
+ros2 launch tag_ch2_ros_adapter tag_ch2_real_frontier_probe.launch.py \
+  explorer_params_file:=/opt/benchmark_ws/install/frontier_exploration_ros2/share/frontier_exploration_ros2/config/params.yaml \
+  observation_count:=3 \
+  output_directory:=/tmp/tag_ch2_b2_2_2_evidence
+```
+
+The executable only subscribes to the explorer's OccupancyGrid inputs, reads TF,
+calls the original `analyze_frontier_debug_snapshot()`, and writes CSV/JSON. It creates
+no publisher, service client, action client, or navigation goal. Debug candidates are
+always passed to the B2.2.1 contract as `SuppressionFilterStatus::NOT_VERIFIED`; the
+formal pool must therefore return `SUPPRESSION_NOT_VERIFIED`. Per-candidate unified
+cost values in the CSV are labelled observer-only diagnostics and are not a formal top-M pool.

@@ -10,5 +10,12 @@
   <depend>nav_msgs</depend>
   <depend>nav2_msgs</depend>
   <depend>tag_ch2_path_refinement</depend>
+  <depend>frontier_exploration_ros2</depend>
+  <depend>geometry_msgs</depend>
+  <depend>tf2</depend>
+  <depend>tf2_ros</depend>
+  <exec_depend>ament_index_python</exec_depend>
+  <exec_depend>launch</exec_depend>
+  <exec_depend>launch_ros</exec_depend>
   <export><build_type>ament_cmake</build_type></export>
 </package>
