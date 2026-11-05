@@ -7,6 +7,7 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 
 add_library(tag_ch2_core
   src/tag_ch2_cost_model.cpp
+  src/tag_ch2_candidate_contract.cpp
   src/tag_ch2_competition.cpp
   src/tag_ch2_refinement.cpp
   src/tag_ch2_geometry.cpp
@@ -25,7 +26,7 @@ target_compile_features(tag_ch2_core PUBLIC cxx_std_17)
 include(CTest)
 if(BUILD_TESTING)
   foreach(test_name IN ITEMS
-      cost_model competition refinement geometry grid_geometry fast_corridor occupancy_features
+      cost_model candidate_contract competition refinement geometry grid_geometry fast_corridor occupancy_features
       cost_features risk_features integration)
     add_executable(test_tag_ch2_${test_name}
       test/test_tag_ch2_${test_name}.cpp)
