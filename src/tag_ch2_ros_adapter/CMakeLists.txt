@@ -4,6 +4,7 @@ find_package(ament_cmake REQUIRED)
 find_package(nav_msgs REQUIRED)
 find_package(nav2_msgs REQUIRED)
 find_package(rclcpp REQUIRED)
+find_package(frontier_exploration_ros2 REQUIRED)
 find_package(tag_ch2_path_refinement CONFIG REQUIRED)
 find_package(Threads REQUIRED)
 
@@ -12,13 +13,18 @@ option(TAG_CH2_BUILD_REAL_FRONTIER_PROBE
 set(TAG_CH2_FRONTIER_EXPLORATION_SOURCE_DIR "" CACHE PATH
   "Audited frontier_exploration_ros2 source directory used to compile debug_analyzer.cpp")
 
-add_library(tag_ch2_map_adapter src/tag_ch2_map_adapter.cpp src/tag_ch2_map_snapshot.cpp)
+add_library(tag_ch2_map_adapter
+  src/tag_ch2_map_adapter.cpp
+  src/tag_ch2_map_snapshot.cpp
+  src/tag_ch2_frontier_batch_adapter.cpp
+  src/tag_ch2_joint_snapshot.cpp)
 target_compile_features(tag_ch2_map_adapter PUBLIC cxx_std_17)
 target_compile_options(tag_ch2_map_adapter PRIVATE -Wall -Wextra -Wpedantic)
 target_include_directories(tag_ch2_map_adapter PUBLIC
   $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include> $<INSTALL_INTERFACE:include>)
 target_link_libraries(tag_ch2_map_adapter PUBLIC tag_ch2::tag_ch2_core Threads::Threads)
-ament_target_dependencies(tag_ch2_map_adapter PUBLIC nav_msgs nav2_msgs)
+ament_target_dependencies(tag_ch2_map_adapter PUBLIC
+  frontier_exploration_ros2 nav_msgs nav2_msgs)
 
 add_executable(tag_ch2_snapshot_probe src/tag_ch2_snapshot_probe.cpp)
 target_compile_features(tag_ch2_snapshot_probe PRIVATE cxx_std_17)
@@ -70,10 +76,20 @@ endif()
 
 if(BUILD_TESTING)
   enable_testing()
+  set(TAG_CH2_REAL_BATCH_EVIDENCE_CSV "" CACHE FILEPATH
+    "Optional B2.2.3-A real candidate evidence CSV used for offline contract validation")
   add_executable(test_tag_ch2_map_snapshot test/test_tag_ch2_map_snapshot.cpp)
   target_compile_options(test_tag_ch2_map_snapshot PRIVATE -Wall -Wextra -Wpedantic)
   target_link_libraries(test_tag_ch2_map_snapshot PRIVATE tag_ch2_map_adapter)
   add_test(NAME test_tag_ch2_map_snapshot COMMAND test_tag_ch2_map_snapshot)
+  add_executable(test_tag_ch2_joint_snapshot test/test_tag_ch2_joint_snapshot.cpp)
+  target_compile_options(test_tag_ch2_joint_snapshot PRIVATE -Wall -Wextra -Wpedantic)
+  target_link_libraries(test_tag_ch2_joint_snapshot PRIVATE tag_ch2_map_adapter)
+  if(TAG_CH2_REAL_BATCH_EVIDENCE_CSV)
+    target_compile_definitions(test_tag_ch2_joint_snapshot PRIVATE
+      TAG_CH2_REAL_BATCH_EVIDENCE_CSV="${TAG_CH2_REAL_BATCH_EVIDENCE_CSV}")
+  endif()
+  add_test(NAME test_tag_ch2_joint_snapshot COMMAND test_tag_ch2_joint_snapshot)
   if(TAG_CH2_BUILD_REAL_FRONTIER_PROBE)
     add_executable(test_tag_ch2_frontier_probe_contract
       test/test_tag_ch2_frontier_probe_contract.cpp)
@@ -92,5 +108,6 @@ install(TARGETS tag_ch2_snapshot_probe DESTINATION lib/${PROJECT_NAME})
 install(DIRECTORY include/ DESTINATION include)
 install(DIRECTORY launch DESTINATION share/${PROJECT_NAME})
 ament_export_targets(tag_ch2_map_adapter_targets HAS_LIBRARY_TARGET)
-ament_export_dependencies(nav_msgs nav2_msgs tag_ch2_path_refinement Threads)
+ament_export_dependencies(
+  frontier_exploration_ros2 nav_msgs nav2_msgs tag_ch2_path_refinement Threads)
 ament_package()

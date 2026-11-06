@@ -80,6 +80,24 @@ bool versions_conflict(
          optional_values_conflict(lhs.source_timestamp_ns, rhs.source_timestamp_ns);
 }
 
+template<typename T>
+void merge_known_optional(std::optional<T> & aggregate, const std::optional<T> & value)
+{
+  if (!aggregate && value) {aggregate = value;}
+}
+
+void merge_known_versions(
+  CandidateSourceVersionMetadata & aggregate,
+  const CandidateSourceVersionMetadata & value)
+{
+  merge_known_optional(aggregate.candidate_set_version, value.candidate_set_version);
+  merge_known_optional(aggregate.map_generation, value.map_generation);
+  merge_known_optional(aggregate.decision_map_generation, value.decision_map_generation);
+  merge_known_optional(aggregate.costmap_generation, value.costmap_generation);
+  merge_known_optional(aggregate.local_costmap_generation, value.local_costmap_generation);
+  merge_known_optional(aggregate.source_timestamp_ns, value.source_timestamp_ns);
+}
+
 std::optional<std::string> validate_request(const CandidatePoolBuildRequest & request)
 {
   try {
@@ -360,6 +378,8 @@ CandidatePoolBuildResult build_candidate_pool_snapshot(
 
   std::set<std::size_t> source_indices;
   bool source_version_missing = !version_metadata_complete(request.batch_metadata.source_version);
+  CandidateSourceVersionMetadata known_candidate_versions;
+  bool candidate_version_seen = false;
   for (std::size_t input_position = 0U; input_position < request.candidates.size();
     ++input_position)
   {
@@ -392,6 +412,14 @@ CandidatePoolBuildResult build_candidate_pool_snapshot(
       return {CandidatePoolBuildStatus::INCONSISTENT_SOURCE_METADATA, nullptr,
         "candidate source version conflicts with the batch source version"};
     }
+    if (candidate_version_seen &&
+      versions_conflict(candidate.source_version, known_candidate_versions))
+    {
+      return {CandidatePoolBuildStatus::INCONSISTENT_SOURCE_METADATA, nullptr,
+        "candidate source versions conflict with each other"};
+    }
+    merge_known_versions(known_candidate_versions, candidate.source_version);
+    candidate_version_seen = true;
     source_version_missing = source_version_missing ||
       !version_metadata_complete(candidate.source_version);
   }

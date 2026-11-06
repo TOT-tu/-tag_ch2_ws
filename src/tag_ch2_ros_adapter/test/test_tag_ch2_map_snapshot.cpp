@@ -206,9 +206,10 @@ int main()
       future.receive_occupancy(a, 10 * kSecond); future.receive_cost(costmap(), 10 * kSecond);
       check(future.capture(10 * kSecond).status == SnapshotStatus::FUTURE_OCCUPANCY,
         "future occupancy accepted");
-      future.receive_occupancy(occupancy(), 10 * kSecond);
-      c = costmap(); c.header.stamp.sec = 11; future.receive_cost(c, 10 * kSecond);
-      check(future.capture(10 * kSecond).status == SnapshotStatus::FUTURE_COST,
+      MapSnapshotStore future_cost;
+      future_cost.receive_occupancy(occupancy(), 10 * kSecond);
+      c = costmap(); c.header.stamp.sec = 11; future_cost.receive_cost(c, 10 * kSecond);
+      check(future_cost.capture(10 * kSecond).status == SnapshotStatus::FUTURE_COST,
         "future cost accepted");
       policy.max_cost_age_ns = -1;
       rejected([&]() {MapSnapshotStore invalid(policy);});
@@ -238,6 +239,39 @@ int main()
       store.receive_occupancy(a, 10 * kSecond);
       check(store.counters().occupancy_content == 3, "geometry update not versioned");
       check(first->snapshot_id != same->snapshot_id, "snapshot IDs repeated");
+    });
+    test("same_epoch_out_of_order_headers_do_not_replace_newer_maps", []() {
+      MapSnapshotStore store;
+      auto newest_occupancy = occupancy();
+      auto newest_cost = costmap();
+      newest_occupancy.header.stamp.sec = 12;
+      newest_cost.header.stamp.sec = 12;
+      newest_occupancy.data[4] = 80;
+      newest_cost.data[4] = 254;
+      store.receive_occupancy(newest_occupancy, 12 * kSecond);
+      store.receive_cost(newest_cost, 12 * kSecond);
+
+      auto older_occupancy = occupancy();
+      auto older_cost = costmap();
+      older_occupancy.header.stamp.sec = 11;
+      older_cost.header.stamp.sec = 11;
+      older_occupancy.data[4] = 20;
+      older_cost.data[4] = 1;
+      store.receive_occupancy(older_occupancy, 12 * kSecond);
+      store.receive_cost(older_cost, 12 * kSecond);
+
+      const auto capture = store.capture(12 * kSecond);
+      check(capture.status == SnapshotStatus::VALID &&
+        capture.snapshot->occupancy->metadata.stamp_ns == 12 * kSecond &&
+        capture.snapshot->cost->metadata.stamp_ns == 12 * kSecond &&
+        capture.snapshot->occupancy->grid->value(4) == 80 &&
+        capture.snapshot->cost->grid->value(4) == 254,
+        "an older same-epoch header replaced a newer map record");
+      check(store.counters().occupancy_receive == 2 &&
+        store.counters().cost_receive == 2 &&
+        store.counters().occupancy_content == 1 &&
+        store.counters().cost_content == 1,
+        "ignored out-of-order receives changed content versions or were not counted");
     });
     test("all_geometry_fields_participate_in_exact_content_comparison", []() {
       MapSnapshotStore store;

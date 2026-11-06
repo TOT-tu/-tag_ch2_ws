@@ -65,6 +65,17 @@ struct VersionCounters
   std::uint64_t snapshots{};
 };
 
+enum class SnapshotCurrencyStatus
+{
+  CURRENT,
+  EPOCH_CHANGED,
+  OCCUPANCY_UNAVAILABLE,
+  COST_UNAVAILABLE,
+  OCCUPANCY_CONTENT_CHANGED,
+  COST_CONTENT_CHANGED
+};
+const char * to_string(SnapshotCurrencyStatus status);
+
 // Mutex-serialized ingestion/capture. Returned objects have no mutable alias.
 // Invalid messages count as receives, invalidate that stream's current record,
 // and throw; a new valid message is required before capture can succeed.
@@ -81,6 +92,7 @@ public:
   CaptureResult capture(std::int64_t sim_now_ns);
   VersionCounters counters() const;
   bool is_current_epoch(const MapSnapshot &) const;
+  SnapshotCurrencyStatus currency(const MapSnapshot &) const;
 
 private:
   void observe_locked(std::int64_t sim_now_ns);

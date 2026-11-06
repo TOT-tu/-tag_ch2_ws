@@ -50,6 +50,20 @@ const char * to_string(SnapshotStatus status)
   return "UNKNOWN";
 }
 
+const char * to_string(SnapshotCurrencyStatus status)
+{
+  switch (status) {
+    case SnapshotCurrencyStatus::CURRENT: return "CURRENT";
+    case SnapshotCurrencyStatus::EPOCH_CHANGED: return "EPOCH_CHANGED";
+    case SnapshotCurrencyStatus::OCCUPANCY_UNAVAILABLE: return "OCCUPANCY_UNAVAILABLE";
+    case SnapshotCurrencyStatus::COST_UNAVAILABLE: return "COST_UNAVAILABLE";
+    case SnapshotCurrencyStatus::OCCUPANCY_CONTENT_CHANGED:
+      return "OCCUPANCY_CONTENT_CHANGED";
+    case SnapshotCurrencyStatus::COST_CONTENT_CHANGED: return "COST_CONTENT_CHANGED";
+  }
+  return "UNKNOWN";
+}
+
 MapSnapshotStore::MapSnapshotStore(FreshnessPolicy policy) : policy_(std::move(policy))
 {
   for (auto duration : {policy_.max_occupancy_age_ns, policy_.max_cost_age_ns,
@@ -93,8 +107,19 @@ void MapSnapshotStore::receive_occupancy(
   std::lock_guard<std::mutex> lock(mutex_);
   observe_locked(now);
   versions_.occupancy_receive = next(versions_.occupancy_receive);
+  AdaptedMap<ValidatedOccupancyGrid> current;
+  try {
+    current = adapt_occupancy_map(message);
+  } catch (...) {
+    occupancy_.reset();
+    throw;
+  }
+  if (occupancy_ && occupancy_->epoch == versions_.epoch &&
+    current.metadata.stamp_ns < occupancy_->metadata.stamp_ns)
+  {
+    return;
+  }
   occupancy_.reset();
-  auto current = adapt_occupancy_map(message);
   const bool same = same_content(previous_occupancy_, current);
   const auto version = same ? versions_.occupancy_content : next(versions_.occupancy_content);
   if (same) {current.grid = previous_occupancy_->grid;}
@@ -110,8 +135,19 @@ void MapSnapshotStore::receive_cost(const nav2_msgs::msg::Costmap & message, std
   std::lock_guard<std::mutex> lock(mutex_);
   observe_locked(now);
   versions_.cost_receive = next(versions_.cost_receive);
+  AdaptedMap<ValidatedCostGrid> current;
+  try {
+    current = adapt_raw_costmap(message);
+  } catch (...) {
+    cost_.reset();
+    throw;
+  }
+  if (cost_ && cost_->epoch == versions_.epoch &&
+    current.metadata.stamp_ns < cost_->metadata.stamp_ns)
+  {
+    return;
+  }
   cost_.reset();
-  auto current = adapt_raw_costmap(message);
   const bool same = same_content(previous_cost_, current);
   const auto version = same ? versions_.cost_content : next(versions_.cost_content);
   if (same) {current.grid = previous_cost_->grid;}
@@ -171,5 +207,26 @@ bool MapSnapshotStore::is_current_epoch(const MapSnapshot & snapshot) const
 {
   std::lock_guard<std::mutex> lock(mutex_);
   return snapshot.epoch == versions_.epoch;
+}
+
+SnapshotCurrencyStatus MapSnapshotStore::currency(const MapSnapshot & snapshot) const
+{
+  std::lock_guard<std::mutex> lock(mutex_);
+  if (snapshot.epoch != versions_.epoch) {
+    return SnapshotCurrencyStatus::EPOCH_CHANGED;
+  }
+  if (!occupancy_) {
+    return SnapshotCurrencyStatus::OCCUPANCY_UNAVAILABLE;
+  }
+  if (!cost_) {
+    return SnapshotCurrencyStatus::COST_UNAVAILABLE;
+  }
+  if (snapshot.occupancy->content_version != occupancy_->content_version) {
+    return SnapshotCurrencyStatus::OCCUPANCY_CONTENT_CHANGED;
+  }
+  if (snapshot.cost->content_version != cost_->content_version) {
+    return SnapshotCurrencyStatus::COST_CONTENT_CHANGED;
+  }
+  return SnapshotCurrencyStatus::CURRENT;
 }
 }  // namespace tag_ch2::ros_adapter

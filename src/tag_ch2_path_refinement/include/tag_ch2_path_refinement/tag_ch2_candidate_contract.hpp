@@ -116,6 +116,14 @@ struct CandidateBatchMetadata
 {
   CandidateSourceKind source_kind{CandidateSourceKind::SYNTHETIC};
   std::string source_label;
+  std::uint32_t schema_version{};
+  std::string source_revision;
+  std::string source_kind_label;
+  std::string session_id;
+  std::uint64_t batch_id{};
+  std::uint8_t source_event_type{};
+  std::uint8_t source_outcome{};
+  std::uint64_t parameter_fingerprint{};
   CandidateProcessingMode processing_mode{CandidateProcessingMode::NORMAL};
   SuppressionFilterStatus suppression_status{SuppressionFilterStatus::NOT_VERIFIED};
   CandidateSourceVersionMetadata source_version;
@@ -124,6 +132,7 @@ struct CandidateBatchMetadata
 struct CandidateInput
 {
   std::size_t source_index{};
+  std::optional<std::size_t> pre_suppression_source_index;
   std::optional<std::string> source_id;
   Point2d centroid;
   Point2d center_point;

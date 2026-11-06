@@ -565,6 +565,19 @@ void test_source_contract_states()
   require(result.status == CandidatePoolBuildStatus::INCONSISTENT_SOURCE_METADATA &&
     !result.snapshot, "conflicting source versions were accepted");
 
+  request = make_request();
+  request.batch_metadata.source_version = {};
+  CandidateInput first = make_candidate(0U, {3.0, 3.0}, 5, "pair-missing");
+  CandidateInput second = make_candidate(1U, {4.0, 4.0}, 5, "pair-conflict-a");
+  CandidateInput third = make_candidate(2U, {5.0, 5.0}, 5, "pair-conflict-b");
+  second.source_version.map_generation = 7U;
+  third.source_version.map_generation = 8U;
+  request.candidates = {first, second, third};
+  result = build_candidate_pool_snapshot(request);
+  require(result.status == CandidatePoolBuildStatus::INCONSISTENT_SOURCE_METADATA &&
+    !result.snapshot,
+    "candidate-to-candidate generation conflict was hidden by missing batch metadata");
+
   // Requirement 39 plus suppression/source-mode contracts.
   request = make_request();
   request.batch_metadata.processing_mode = CandidateProcessingMode::ESCAPE;
