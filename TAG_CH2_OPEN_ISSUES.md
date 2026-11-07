@@ -4,13 +4,13 @@
 
 | 编号 | 问题 | 状态 | 计划阶段 | 依据/提交SHA |
 |---|---|---|---|---|
-| OI-01 | 真实ROS联合快照：候选批次与双地图内容尚无同次运行的严格来源证据。 | OPEN | B2-CLOSEOUT-2 / 真实运行验证 | B2.2.3-B / B2.2.3-B-Fix |
-| OI-02 | 严格地图关联可信验证器尚未实现；当前所有自填`VERIFIED`请求均明确拒绝。 | OPEN | 后续地图同步/认证阶段 | `e737f37`、`4bbdf67` |
-| OI-03 | STOP-Fix已在探索器开发版修复，尚需重新部署overlay并进行受控在线验证。 | NEEDS_ONLINE_VALIDATION | B2部署验证 | explorer `43c2d60` |
+| OI-01 | 已在同次真实运行中得到正式候选、占据图和 raw Costmap 的非空联合快照；候选与地图内容仍无严格来源绑定证据。 | OPEN | 后续地图同步/认证阶段 | B2-CLOSEOUT-2（本阶段提交） |
+| OI-02 | 严格地图关联可信验证器尚未实现；当前所有自填`VERIFIED`请求均明确拒绝。 | OPEN | 后续地图同步/认证阶段 | `e737f37`、`4bbdf67`、B2-CLOSEOUT-2 |
+| OI-03 | STOP-Fix已在开发 overlay 部署；真实立即 Stop 后观察窗口内没有新的目标派发。 | RESOLVED | 已完成 | explorer `43c2d60`、B2-CLOSEOUT-2 |
 | OI-04 | B3规划查询仍需定义两个候选端点、yaw策略、Nav2内部代价地图来源及查询时序一致性。 | OPEN | B3 | B1接口审计、A4验收 |
 | OI-05 | A4旧决策入口仍把缺失风险置零、遍历全部有限关系，且`attempted`/`refined`与当前最优序列和正常/备用模式未完成适配。 | OPEN | 决策模块集成阶段 | `TAG_CH2_A4_DECISION_AUDIT.md` |
 | OI-06 | 最终交给Nav2的派发目标、候选导出代表点、走廊风险端点与统一访问关系端点需要在真实链路中证明一致。 | OPEN | B3 / 集成验证 | B1.6、B2.2.3-B |
-| OI-07 | 异常Stop后的取消拒绝、Nav2服务异常和进程退出的最终收敛边界尚缺真实在线证据。 | NEEDS_ONLINE_VALIDATION | 部署/安全验证 | explorer `43c2d60` |
+| OI-07 | 正常立即 Stop 的在线验证已完成；取消拒绝、Nav2服务异常和进程退出的最终收敛边界仍缺真实在线证据。 | NEEDS_ONLINE_VALIDATION | 部署/安全验证 | explorer `43c2d60`、B2-CLOSEOUT-2 |
 | OI-08 | 风险特征与实际路径代价偏差的关系、权重有效性及论文对照实验尚未完成。 | OPEN | 论文实验阶段 | A1-A4仅合成/离线验证 |
 
 ## 已关闭（简要）

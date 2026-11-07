@@ -32,6 +32,17 @@ target_compile_options(tag_ch2_snapshot_probe PRIVATE -Wall -Wextra -Wpedantic)
 target_link_libraries(tag_ch2_snapshot_probe PRIVATE tag_ch2_map_adapter)
 ament_target_dependencies(tag_ch2_snapshot_probe PUBLIC rclcpp nav_msgs nav2_msgs)
 
+# Passive B2-CLOSEOUT-2 validation only: this executable subscribes to the
+# formal candidate export and the two map streams.  It has no publisher,
+# service client, action client, or explorer-control dependency.
+add_executable(tag_ch2_joint_snapshot_validator
+  src/tag_ch2_joint_snapshot_validator.cpp)
+target_compile_features(tag_ch2_joint_snapshot_validator PRIVATE cxx_std_17)
+target_compile_options(tag_ch2_joint_snapshot_validator PRIVATE -Wall -Wextra -Wpedantic)
+target_link_libraries(tag_ch2_joint_snapshot_validator PRIVATE tag_ch2_map_adapter)
+ament_target_dependencies(tag_ch2_joint_snapshot_validator PUBLIC
+  rclcpp nav_msgs nav2_msgs frontier_exploration_ros2)
+
 if(TAG_CH2_BUILD_REAL_FRONTIER_PROBE)
   find_package(frontier_exploration_ros2 REQUIRED)
   find_package(geometry_msgs REQUIRED)
@@ -104,7 +115,8 @@ endif()
 
 install(TARGETS tag_ch2_map_adapter EXPORT tag_ch2_map_adapter_targets
   ARCHIVE DESTINATION lib LIBRARY DESTINATION lib RUNTIME DESTINATION bin)
-install(TARGETS tag_ch2_snapshot_probe DESTINATION lib/${PROJECT_NAME})
+install(TARGETS tag_ch2_snapshot_probe tag_ch2_joint_snapshot_validator
+  DESTINATION lib/${PROJECT_NAME})
 install(DIRECTORY include/ DESTINATION include)
 install(DIRECTORY launch DESTINATION share/${PROJECT_NAME})
 ament_export_targets(tag_ch2_map_adapter_targets HAS_LIBRARY_TARGET)

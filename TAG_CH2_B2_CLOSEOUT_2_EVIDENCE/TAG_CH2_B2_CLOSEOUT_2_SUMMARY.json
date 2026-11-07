@@ -1,0 +1,19 @@
+{
+  "evidence_classification": "REAL_ROS_VERIFIED only when this file is produced by a live run",
+  "read_only": true,
+  "required_source_revision": "43c2d60b926190d615670d38f7d765124f42b037",
+  "received": {"occupancy":108,"raw_cost":37,"candidate":7},
+  "accepted_candidate_batches": 7,
+  "nonempty_valid_not_verified_joint_snapshots": 32,
+  "map_versions": {"epoch":0,"occupancy_content":49,"cost_content":37},
+  "actual_payload_fnv1a64": {"occupancy":12483553008943926980,"raw_cost":9152195533357461032},
+  "joint_build_statuses": {"TEMPORAL_MISMATCH":13,"VALID_MAP_ASSOCIATION_NOT_VERIFIED":32},
+  "relation_statuses": {"MAP_ASSOCIATION_NOT_VERIFIED":4355},
+  "risk_feature_statuses": {"VALID":4355},
+  "currency_statuses": {"CURRENT":3,"OCCUPANCY_CONTENT_CHANGED":3},
+  "candidate_rejections": {},
+  "capture_rejections": {},
+  "map_rejections": 0,
+  "strict_map_association": "NOT_VERIFIED; no trusted cross-module content binding exists",
+  "last_reasons": {"map":"","candidate":"","capture":"","joint":"candidate batch/robot pose and frozen map timestamps exceed the configured limit","currency":"occupancy content version changed","terminal":""}
+}
