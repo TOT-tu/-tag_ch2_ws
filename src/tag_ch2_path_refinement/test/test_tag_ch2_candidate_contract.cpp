@@ -503,7 +503,7 @@ void test_relations_and_immutability()
 
 void test_source_contract_states()
 {
-  // Requirements 36-38: verified map/version evidence is copied; absent evidence stays explicit.
+  // Strict candidate/map provenance cannot be self-certified by a caller.
   CandidatePoolBuildRequest request = make_request();
   request.batch_metadata.source_version = complete_source_version();
   CandidateInput candidate = make_candidate(0U, {3.0, 3.0}, 5, "versioned");
@@ -517,17 +517,15 @@ void test_source_contract_states()
   request.map_association.frame_id = "map";
   request.map_association.verification_evidence = "explicit synthetic content-version link";
   CandidatePoolBuildResult result = build_candidate_pool_snapshot(request);
-  const CandidatePoolSnapshot & verified = require_snapshot(
-    result, CandidatePoolBuildStatus::VALID, "verified map association");
-  require(verified.map_association().status == SourceAssociationStatus::VERIFIED &&
-    verified.map_association().map_snapshot_id == 900U &&
-    verified.map_association().occupancy_content_version == 901U &&
-    verified.map_association().cost_content_version == 902U &&
-    verified.map_association().epoch == 903U,
-    "map association versions were not preserved");
-  require(verified.source_consistency_status() ==
-    CandidateSourceConsistencyStatus::PRESENT_AND_CONSISTENT,
-    "complete consistent source versions were not reported");
+  require(result.status ==
+    CandidatePoolBuildStatus::STRICT_MAP_ASSOCIATION_VERIFICATION_UNAVAILABLE &&
+    !result.snapshot, "caller-supplied VERIFIED map association was accepted");
+  CandidatePoolBuildRequest verified_with_source_conflict = request;
+  verified_with_source_conflict.candidates[0].source_version.map_generation = 999U;
+  result = build_candidate_pool_snapshot(verified_with_source_conflict);
+  require(result.status == CandidatePoolBuildStatus::INCONSISTENT_SOURCE_METADATA &&
+    !result.snapshot,
+    "known source-version conflict was masked by strict-association rejection");
 
   request = make_request();
   request.candidates = {make_candidate(0U, {3.0, 3.0}, 5, "unverified")};

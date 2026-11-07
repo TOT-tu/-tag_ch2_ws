@@ -2,7 +2,10 @@
 
 #include <algorithm>
 #include <cmath>
+#include <iomanip>
 #include <limits>
+#include <locale>
+#include <sstream>
 #include <set>
 #include <stdexcept>
 #include <utility>
@@ -89,7 +92,62 @@ std::optional<std::uint64_t> generation(std::int64_t value)
   return value < 0 ? std::nullopt : std::optional<std::uint64_t>{
     static_cast<std::uint64_t>(value)};
 }
+
+std::string canonical_parameters(
+  const frontier_exploration_ros2::msg::TagCh2FrontierExportParameters & p)
+{
+  // Copied field-for-field from frontier_candidate_export.cpp in the audited
+  // explorer revision; this adapter must not invent another serialization.
+  std::ostringstream stream;
+  stream.imbue(std::locale::classic());
+  stream << std::boolalpha << std::setprecision(std::numeric_limits<double>::max_digits10)
+         << p.schema_version << '|'
+         << p.frontier_map_optimization_enabled << '|'
+         << p.sigma_s << '|' << p.sigma_r << '|' << p.dilation_kernel_radius_cells << '|'
+         << p.occ_threshold << '|' << p.min_frontier_size_cells << '|'
+         << p.frontier_candidate_min_goal_distance_m << '|'
+         << p.frontier_selection_min_distance << '|' << p.frontier_visit_tolerance << '|'
+         << p.escape_enabled << '|' << p.sensor_effective_range_m << '|'
+         << p.weight_distance_wd << '|' << p.weight_gain_ws << '|'
+         << p.max_linear_speed_vmax << '|' << p.max_angular_speed_wmax << '|'
+         << p.mrtsp_solver.size() << ':' << p.mrtsp_solver << '|'
+         << p.dp_solver_candidate_limit << '|' << p.dp_planning_horizon << '|'
+         << p.frontier_suppression_enabled << '|'
+         << p.frontier_suppression_attempt_threshold << '|'
+         << p.frontier_suppression_base_size_m << '|'
+         << p.frontier_suppression_expansion_size_m << '|'
+         << p.frontier_suppression_timeout_s << '|'
+         << p.frontier_suppression_no_progress_timeout_s << '|'
+         << p.frontier_suppression_progress_epsilon_m << '|'
+         << p.frontier_suppression_startup_grace_period_s << '|'
+         << p.frontier_suppression_max_attempt_records << '|'
+         << p.frontier_suppression_max_regions << '|'
+         << p.goal_preemption_enabled << '|' << p.goal_skip_on_blocked_goal << '|'
+         << p.goal_preemption_min_interval_s << '|'
+         << p.goal_preemption_lidar_range_m << '|'
+         << p.goal_preemption_lidar_fov_deg << '|'
+         << p.goal_preemption_lidar_ray_step_deg << '|'
+         << p.goal_preemption_complete_if_within_m << '|'
+         << p.goal_preemption_lidar_min_reveal_length_m << '|'
+         << p.goal_preemption_lidar_yaw_offset_deg << '|'
+         << p.global_frame.size() << ':' << p.global_frame << '|'
+         << p.robot_base_frame.size() << ':' << p.robot_base_frame;
+  return stream.str();
+}
 }  // namespace
+
+std::uint64_t formal_candidate_parameter_fingerprint(
+  const frontier_exploration_ros2::msg::TagCh2FrontierExportParameters & parameters)
+{
+  constexpr std::uint64_t offset_basis = 14695981039346656037ULL;
+  constexpr std::uint64_t prime = 1099511628211ULL;
+  std::uint64_t hash = offset_basis;
+  for (const unsigned char value : canonical_parameters(parameters)) {
+    hash ^= value;
+    hash *= prime;
+  }
+  return hash;
+}
 
 FrontierBatchAdaptResult adapt_frontier_batch(
   const Message & message, const FrontierBatchAdapterConfig & config)
@@ -166,9 +224,13 @@ FrontierBatchAdaptResult adapt_frontier_batch(
     return rejected(FrontierBatchAdaptStatus::INVALID_GENERATION,
       "source generation fields must be non-negative");
   }
-  if (message.parameters.fingerprint_fnv1a64 == 0U) {
+  const std::uint64_t actual_parameter_fingerprint =
+    formal_candidate_parameter_fingerprint(message.parameters);
+  if (message.parameters.fingerprint_fnv1a64 == 0U ||
+    message.parameters.fingerprint_fnv1a64 != actual_parameter_fingerprint)
+  {
     return rejected(FrontierBatchAdaptStatus::INVALID_PARAMETER_FINGERPRINT,
-      "explorer parameter fingerprint must be non-zero");
+      "explorer parameter fingerprint is zero or differs from the exported parameter content");
   }
 
   const CandidateProcessingMode mode = is_normal_event(message.event_type) ?

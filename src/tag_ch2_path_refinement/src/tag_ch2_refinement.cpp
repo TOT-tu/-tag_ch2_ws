@@ -128,15 +128,24 @@ Certificate try_certificate(
 
 void sort_query_priorities(std::vector<QueryPriority> & priorities, double epsilon)
 {
+  // Epsilon remains part of the public interface because callers use it for
+  // sensitivity computation. Pairwise epsilon comparisons are deliberately
+  // forbidden here: they do not define a strict weak ordering for std::sort.
+  static_cast<void>(epsilon);
+  for (const QueryPriority & priority : priorities) {
+    if (!std::isfinite(priority.primary_score) || !std::isfinite(priority.risk)) {
+      throw std::invalid_argument("query priority scores must be finite for deterministic sorting");
+    }
+  }
   std::stable_sort(priorities.begin(), priorities.end(),
-    [epsilon](const QueryPriority & lhs, const QueryPriority & rhs) {
+    [](const QueryPriority & lhs, const QueryPriority & rhs) {
       if (lhs.tier != rhs.tier) {
         return lhs.tier < rhs.tier;
       }
-      if (std::abs(lhs.primary_score - rhs.primary_score) > epsilon) {
+      if (lhs.primary_score != rhs.primary_score) {
         return lhs.primary_score > rhs.primary_score;
       }
-      if (std::abs(lhs.risk - rhs.risk) > epsilon) {
+      if (lhs.risk != rhs.risk) {
         return lhs.risk > rhs.risk;
       }
       const int lhs_state = state_order(lhs.sensitivity.state);

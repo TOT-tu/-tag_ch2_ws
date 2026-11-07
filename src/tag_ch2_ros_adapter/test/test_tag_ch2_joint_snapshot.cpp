@@ -100,9 +100,10 @@ BatchMessage batch(std::size_t count = 12U)
   message.robot_pose_stamp.sec = 10;
   message.robot_pose_source = "tf2 map<-base_footprint";
   message.parameters.schema_version = 1U;
-  message.parameters.fingerprint_fnv1a64 = 2957709570153887629ULL;
   message.parameters.global_frame = "map";
   message.parameters.robot_base_frame = "base_footprint";
+  message.parameters.fingerprint_fnv1a64 =
+    formal_candidate_parameter_fingerprint(message.parameters);
   for (std::size_t index = 0U; index < count; ++index) {
     frontier_exploration_ros2::msg::TagCh2FrontierCandidate candidate;
     candidate.source_index = static_cast<std::uint32_t>(index);
@@ -235,6 +236,9 @@ int main()
   try {
     test("schema2_formal_adapter_and_deep_copy", []() {
       BatchMessage source = batch(12U);
+      require(source.parameters.fingerprint_fnv1a64 ==
+        formal_candidate_parameter_fingerprint(source.parameters),
+        "formal batch fixture parameter fingerprint is not canonical");
       const auto result = adapt_frontier_batch(source, adapter_config());
       require(result.status == FrontierBatchAdaptStatus::VALID && result.batch,
         "valid formal batch was rejected");
@@ -253,6 +257,71 @@ int main()
       require(result.batch->source_message->session_id == "frontier-explorer-test-session" &&
         result.batch->candidates[3].goal_point->x != 999.0,
         "adapted formal batch aliases the caller message");
+    });
+
+    test("parameter_fingerprint_binds_every_exported_parameter", []() {
+      BatchMessage schema_changed = batch(1U);
+      const std::uint64_t baseline = schema_changed.parameters.fingerprint_fnv1a64;
+      schema_changed.parameters.schema_version = 2U;
+      require(formal_candidate_parameter_fingerprint(schema_changed.parameters) != baseline &&
+        adapt_frontier_batch(schema_changed, adapter_config()).status ==
+        FrontierBatchAdaptStatus::INVALID_SCHEMA,
+        "parameter schema mutation was not rejected before fingerprint acceptance");
+
+      const std::vector<std::function<void(BatchMessage &)>> mutations{
+        [](BatchMessage & value) {value.parameters.frontier_map_optimization_enabled = true;},
+        [](BatchMessage & value) {value.parameters.sigma_s = 1.25;},
+        [](BatchMessage & value) {value.parameters.sigma_r = 2.5;},
+        [](BatchMessage & value) {value.parameters.dilation_kernel_radius_cells = 1;},
+        [](BatchMessage & value) {value.parameters.occ_threshold = 65;},
+        [](BatchMessage & value) {value.parameters.min_frontier_size_cells = 5;},
+        [](BatchMessage & value) {value.parameters.frontier_candidate_min_goal_distance_m = 0.8;},
+        [](BatchMessage & value) {value.parameters.frontier_selection_min_distance = 0.7;},
+        [](BatchMessage & value) {value.parameters.frontier_visit_tolerance = 0.4;},
+        [](BatchMessage & value) {value.parameters.escape_enabled = true;},
+        [](BatchMessage & value) {value.parameters.sensor_effective_range_m = 1.5;},
+        [](BatchMessage & value) {value.parameters.weight_distance_wd = 1.1;},
+        [](BatchMessage & value) {value.parameters.weight_gain_ws = 0.9;},
+        [](BatchMessage & value) {value.parameters.max_linear_speed_vmax = 0.5;},
+        [](BatchMessage & value) {value.parameters.max_angular_speed_wmax = 1.0;},
+        [](BatchMessage & value) {value.parameters.mrtsp_solver = "dp|canonical";},
+        [](BatchMessage & value) {value.parameters.dp_solver_candidate_limit = 12U;},
+        [](BatchMessage & value) {value.parameters.dp_planning_horizon = 8U;},
+        [](BatchMessage & value) {value.parameters.frontier_suppression_enabled = true;},
+        [](BatchMessage & value) {value.parameters.frontier_suppression_attempt_threshold = 2;},
+        [](BatchMessage & value) {value.parameters.frontier_suppression_base_size_m = 0.4;},
+        [](BatchMessage & value) {value.parameters.frontier_suppression_expansion_size_m = 0.8;},
+        [](BatchMessage & value) {value.parameters.frontier_suppression_timeout_s = 4.0;},
+        [](BatchMessage & value) {value.parameters.frontier_suppression_no_progress_timeout_s = 5.0;},
+        [](BatchMessage & value) {value.parameters.frontier_suppression_progress_epsilon_m = 0.1;},
+        [](BatchMessage & value) {value.parameters.frontier_suppression_startup_grace_period_s = 0.2;},
+        [](BatchMessage & value) {value.parameters.frontier_suppression_max_attempt_records = 64;},
+        [](BatchMessage & value) {value.parameters.frontier_suppression_max_regions = 16;},
+        [](BatchMessage & value) {value.parameters.goal_preemption_enabled = true;},
+        [](BatchMessage & value) {value.parameters.goal_skip_on_blocked_goal = true;},
+        [](BatchMessage & value) {value.parameters.goal_preemption_min_interval_s = 2.0;},
+        [](BatchMessage & value) {value.parameters.goal_preemption_lidar_range_m = 6.0;},
+        [](BatchMessage & value) {value.parameters.goal_preemption_lidar_fov_deg = 180.0;},
+        [](BatchMessage & value) {value.parameters.goal_preemption_lidar_ray_step_deg = 1.0;},
+        [](BatchMessage & value) {value.parameters.goal_preemption_complete_if_within_m = 0.5;},
+        [](BatchMessage & value) {value.parameters.goal_preemption_lidar_min_reveal_length_m = 0.3;},
+        [](BatchMessage & value) {value.parameters.goal_preemption_lidar_yaw_offset_deg = 5.0;},
+        [](BatchMessage & value) {value.parameters.global_frame = "map|alternate";},
+        [](BatchMessage & value) {value.parameters.robot_base_frame = "base_link";}};
+      for (const auto & mutate : mutations) {
+        BatchMessage tampered = batch(1U);
+        mutate(tampered);
+        const std::uint64_t recomputed =
+          formal_candidate_parameter_fingerprint(tampered.parameters);
+        require(recomputed != tampered.parameters.fingerprint_fnv1a64 &&
+          adapt_frontier_batch(tampered, adapter_config()).status ==
+          FrontierBatchAdaptStatus::INVALID_PARAMETER_FINGERPRINT,
+          "parameter content changed without its fingerprint being rejected");
+        tampered.parameters.fingerprint_fnv1a64 = recomputed;
+        require(adapt_frontier_batch(tampered, adapter_config()).status ==
+          FrontierBatchAdaptStatus::VALID,
+          "matching parameter content and fingerprint were rejected");
+      }
     });
 
     test("invalid_sources_suppression_sequence_and_escape", []() {

@@ -1,6 +1,7 @@
 #include "tag_ch2_path_refinement/tag_ch2_refinement.hpp"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstdint>
 #include <functional>
@@ -110,6 +111,45 @@ int main()
       "tier-2 deterministic ordering failed");
     require(priorities[4].edge == Edge{2, 1} && priorities[5].edge == Edge{1, 3},
       "tier-3 risk ordering failed");
+
+    // A4's prior epsilon counterexample must now have one deterministic order.
+    const std::array<QueryPriority, 3U> weak_order_counterexample{{
+        priority({0, 1}, 1, 0.2, 1.0, SensitivityState::STRICT_FLIP),
+        priority({0, 2}, 1, 0.2 + 0.75e-9, 1.0, SensitivityState::STRICT_FLIP),
+        priority({0, 3}, 1, 0.2 + 1.5e-9, 1.0, SensitivityState::STRICT_FLIP)}};
+    const std::vector<Edge> strict_order{{0, 3}, {0, 2}, {0, 1}};
+    std::array<int, 3U> permutation{{0, 1, 2}};
+    do {
+      std::vector<QueryPriority> permuted;
+      for (const int index : permutation) {
+        permuted.push_back(weak_order_counterexample[static_cast<std::size_t>(index)]);
+      }
+      sort_query_priorities(permuted, 1.0e-9);
+      std::vector<Edge> actual;
+      for (const QueryPriority & item : permuted) {actual.push_back(item.edge);}
+      require(actual == strict_order,
+        "epsilon counterexample did not produce one permutation-invariant strict order");
+    } while (std::next_permutation(permutation.begin(), permutation.end()));
+
+    std::vector<QueryPriority> pair_ab{
+      weak_order_counterexample[0], weak_order_counterexample[1]};
+    std::vector<QueryPriority> pair_ba{
+      weak_order_counterexample[1], weak_order_counterexample[0]};
+    sort_query_priorities(pair_ab, 1.0e-9);
+    sort_query_priorities(pair_ba, 1.0e-9);
+    require(pair_ab[0].edge == Edge{0, 2} && pair_ba[0].edge == Edge{0, 2},
+      "pair ordering is not antisymmetric under input reversal");
+
+    std::vector<QueryPriority> non_finite_priority{
+      priority({0, 1}, 1, std::numeric_limits<double>::infinity(), 1.0,
+        SensitivityState::STRICT_FLIP)};
+    bool non_finite_rejected = false;
+    try {
+      sort_query_priorities(non_finite_priority);
+    } catch (const std::invalid_argument &) {
+      non_finite_rejected = true;
+    }
+    require(non_finite_rejected, "non-finite priority score was not rejected");
 
     CostMatrix budget_lower(2);
     budget_lower(0, 1) = 1.0; budget_lower(0, 2) = 3.0;

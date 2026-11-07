@@ -69,6 +69,11 @@ FrontierBatchAdaptResult adapt_frontier_batch(
   const frontier_exploration_ros2::msg::TagCh2FrontierBatch & message,
   const FrontierBatchAdapterConfig & config);
 
+// Must remain byte-for-byte equivalent to the audited explorer's
+// candidate_export_parameter_fingerprint() canonicalization and FNV-1a hash.
+std::uint64_t formal_candidate_parameter_fingerprint(
+  const frontier_exploration_ros2::msg::TagCh2FrontierExportParameters & parameters);
+
 // Callback-facing holder. It accepts only strictly newer batch_id values in an
 // unchanged session; a new nonblank session starts an independent sequence.
 class FrontierBatchStore

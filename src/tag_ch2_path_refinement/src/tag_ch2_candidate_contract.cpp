@@ -375,7 +375,6 @@ CandidatePoolBuildResult build_candidate_pool_snapshot(
     return {CandidatePoolBuildStatus::SUPPRESSION_NOT_VERIFIED, nullptr,
       "normal candidate input must have confirmed suppression filtering"};
   }
-
   std::set<std::size_t> source_indices;
   bool source_version_missing = !version_metadata_complete(request.batch_metadata.source_version);
   CandidateSourceVersionMetadata known_candidate_versions;
@@ -422,6 +421,11 @@ CandidatePoolBuildResult build_candidate_pool_snapshot(
     candidate_version_seen = true;
     source_version_missing = source_version_missing ||
       !version_metadata_complete(candidate.source_version);
+  }
+  if (request.map_association.status == SourceAssociationStatus::VERIFIED) {
+    return {CandidatePoolBuildStatus::STRICT_MAP_ASSOCIATION_VERIFICATION_UNAVAILABLE, nullptr,
+      "caller-supplied versions and text cannot prove candidate/map content provenance; "
+      "no trusted strict-association verifier is installed"};
   }
 
   const FrozenRobotPose robot{
@@ -561,6 +565,8 @@ const char * to_string(CandidatePoolBuildStatus status) noexcept
     case CandidatePoolBuildStatus::INVALID_ARGUMENT: return "INVALID_ARGUMENT";
     case CandidatePoolBuildStatus::SOURCE_ASSOCIATION_MISMATCH:
       return "SOURCE_ASSOCIATION_MISMATCH";
+    case CandidatePoolBuildStatus::STRICT_MAP_ASSOCIATION_VERIFICATION_UNAVAILABLE:
+      return "STRICT_MAP_ASSOCIATION_VERIFICATION_UNAVAILABLE";
   }
   return "UNKNOWN";
 }
