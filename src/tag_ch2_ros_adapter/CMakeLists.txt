@@ -17,7 +17,8 @@ add_library(tag_ch2_map_adapter
   src/tag_ch2_map_adapter.cpp
   src/tag_ch2_map_snapshot.cpp
   src/tag_ch2_frontier_batch_adapter.cpp
-  src/tag_ch2_joint_snapshot.cpp)
+  src/tag_ch2_joint_snapshot.cpp
+  src/tag_ch2_planner_query_contract.cpp)
 target_compile_features(tag_ch2_map_adapter PUBLIC cxx_std_17)
 target_compile_options(tag_ch2_map_adapter PRIVATE -Wall -Wextra -Wpedantic)
 target_include_directories(tag_ch2_map_adapter PUBLIC
@@ -101,6 +102,13 @@ if(BUILD_TESTING)
       TAG_CH2_REAL_BATCH_EVIDENCE_CSV="${TAG_CH2_REAL_BATCH_EVIDENCE_CSV}")
   endif()
   add_test(NAME test_tag_ch2_joint_snapshot COMMAND test_tag_ch2_joint_snapshot)
+  add_executable(test_tag_ch2_planner_query_contract
+    test/test_tag_ch2_planner_query_contract.cpp)
+  target_compile_options(test_tag_ch2_planner_query_contract PRIVATE
+    -Wall -Wextra -Wpedantic)
+  target_link_libraries(test_tag_ch2_planner_query_contract PRIVATE tag_ch2_map_adapter)
+  add_test(NAME test_tag_ch2_planner_query_contract
+    COMMAND test_tag_ch2_planner_query_contract)
   if(TAG_CH2_BUILD_REAL_FRONTIER_PROBE)
     add_executable(test_tag_ch2_frontier_probe_contract
       test/test_tag_ch2_frontier_probe_contract.cpp)
