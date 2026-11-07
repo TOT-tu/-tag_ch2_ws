@@ -124,7 +124,7 @@ BatchMessage batch(std::size_t count = 12U)
   return message;
 }
 
-StrictMapAssociationEvidence verified_evidence(const MapSnapshot & snapshot)
+StrictMapAssociationEvidence caller_claimed_verified_evidence(const MapSnapshot & snapshot)
 {
   StrictMapAssociationEvidence evidence;
   evidence.claimed_status = SourceAssociationStatus::VERIFIED;
@@ -132,7 +132,7 @@ StrictMapAssociationEvidence verified_evidence(const MapSnapshot & snapshot)
   evidence.epoch = snapshot.epoch;
   evidence.occupancy_content_version = snapshot.occupancy->content_version;
   evidence.cost_content_version = snapshot.cost->content_version;
-  evidence.evidence = "synthetic exact content binding for unit test";
+  evidence.evidence = "caller claims exact content binding";
   return evidence;
 }
 
@@ -315,7 +315,8 @@ int main()
         "unverified joint snapshot or m^2 relation graph differs");
       for (const auto & risk : result.snapshot->relation_risks()) {
         require(risk.status == JointRelationRiskStatus::MAP_ASSOCIATION_NOT_VERIFIED &&
-          risk.features.status == RiskFeatureStatus::VALID && risk.features.risk_score &&
+          risk.features.status == RiskFeatureStatus::VALID &&
+          risk.features.risk_score == 0.0 &&
           !risk.decision_risk_score,
           "unverified content association became a decision-usable zero/nonzero risk");
         require(risk.relation.source_position.x ==
@@ -332,26 +333,81 @@ int main()
         "later map/message mutation changed an old joint snapshot");
     });
 
-    test("verified_risk_statuses_and_association_conflicts", []() {
+    test("forged_verified_claim_on_unrelated_snapshot_is_rejected", []() {
+      MapSnapshotStore candidate_context_store;
+      const auto candidate_context_maps = maps(candidate_context_store);
+      auto source = batch(2U);
+      source.map_generation = 100;
+      auto adapted = adapt_frontier_batch(source, adapter_config()).batch;
+
+      MapSnapshotStore unrelated_store;
+      auto unrelated_occupancy = occupancy();
+      unrelated_occupancy.data[0] = 100;
+      unrelated_store.receive_occupancy(unrelated_occupancy, 10 * kSecond);
+      unrelated_store.receive_cost(costmap(), 10 * kSecond);
+      auto unrelated_maps = unrelated_store.capture(10 * kSecond).snapshot;
+      require(unrelated_maps &&
+        candidate_context_maps->occupancy->grid != unrelated_maps->occupancy->grid &&
+        candidate_context_maps->occupancy->grid->value(0) !=
+        unrelated_maps->occupancy->grid->value(0) &&
+        candidate_context_maps->snapshot_id == unrelated_maps->snapshot_id &&
+        candidate_context_maps->occupancy->content_version ==
+        unrelated_maps->occupancy->content_version,
+        "test setup did not create different maps with colliding local version numbers");
+      FastCorridorWorkspace workspace;
+      auto request = joint_request(unrelated_maps, adapted);
+      request.map_evidence = caller_claimed_verified_evidence(*unrelated_maps);
+      const auto result = build_joint_decision_snapshot(request, workspace);
+      require(result.status ==
+        JointSnapshotBuildStatus::STRICT_MAP_ASSOCIATION_VERIFICATION_UNAVAILABLE &&
+        !result.snapshot,
+        "caller forged strict verification for an unrelated map snapshot");
+    });
+
+    test("matching_versions_do_not_prove_strict_source", []() {
       MapSnapshotStore map_store;
       auto frozen_maps = maps(map_store);
       auto adapted = adapt_frontier_batch(batch(2U), adapter_config()).batch;
       FastCorridorWorkspace workspace;
       auto request = joint_request(frozen_maps, adapted);
-      request.map_evidence = verified_evidence(*frozen_maps);
-      auto result = build_joint_decision_snapshot(request, workspace);
-      require(result.status == JointSnapshotBuildStatus::VALID &&
-        result.snapshot->map_association().status == SourceAssociationStatus::VERIFIED,
-        "exact synthetic binding did not produce a verified joint snapshot");
-      for (const auto & risk : result.snapshot->relation_risks()) {
-        require(risk.status == JointRelationRiskStatus::VALID &&
-          risk.decision_risk_score == 0.0,
-          "verified zero risk was lost or confused with missing risk");
-      }
-      request.map_evidence.epoch = frozen_maps->epoch + 1U;
+      request.map_evidence = caller_claimed_verified_evidence(*frozen_maps);
+      const auto result = build_joint_decision_snapshot(request, workspace);
+      require(result.status ==
+        JointSnapshotBuildStatus::STRICT_MAP_ASSOCIATION_VERIFICATION_UNAVAILABLE &&
+        !result.snapshot,
+        "matching caller fields were promoted to strict source verification");
+    });
+
+    test("association_conflicts_and_existing_risk_states", []() {
+      MapSnapshotStore map_store;
+      auto frozen_maps = maps(map_store);
+      auto adapted = adapt_frontier_batch(batch(2U), adapter_config()).batch;
+      FastCorridorWorkspace workspace;
+      auto request = joint_request(frozen_maps, adapted);
+      auto evidence = caller_claimed_verified_evidence(*frozen_maps);
+      evidence.map_snapshot_id = frozen_maps->snapshot_id + 1U;
+      request.map_evidence = evidence;
+      require(build_joint_decision_snapshot(request, workspace).status ==
+        JointSnapshotBuildStatus::MAP_ASSOCIATION_CONFLICT,
+        "known snapshot-id conflict was silently downgraded");
+      evidence = caller_claimed_verified_evidence(*frozen_maps);
+      evidence.epoch = frozen_maps->epoch + 1U;
+      request.map_evidence = evidence;
       require(build_joint_decision_snapshot(request, workspace).status ==
         JointSnapshotBuildStatus::MAP_ASSOCIATION_CONFLICT,
         "known epoch conflict was silently downgraded");
+      evidence = caller_claimed_verified_evidence(*frozen_maps);
+      evidence.occupancy_content_version = frozen_maps->occupancy->content_version + 1U;
+      request.map_evidence = evidence;
+      require(build_joint_decision_snapshot(request, workspace).status ==
+        JointSnapshotBuildStatus::MAP_ASSOCIATION_CONFLICT,
+        "known occupancy-version conflict was silently downgraded");
+      evidence = caller_claimed_verified_evidence(*frozen_maps);
+      evidence.cost_content_version = frozen_maps->cost->content_version + 1U;
+      request.map_evidence = evidence;
+      require(build_joint_decision_snapshot(request, workspace).status ==
+        JointSnapshotBuildStatus::MAP_ASSOCIATION_CONFLICT,
+        "known cost-version conflict was silently downgraded");
       request = joint_request(frozen_maps, adapted);
       auto mismatched_frame = batch(2U);
       mismatched_frame.header.frame_id = "odom";
@@ -378,9 +434,8 @@ int main()
       MapSnapshotStore no_cost_store;
       auto no_cost_maps = maps(no_cost_store, 255U);
       request = joint_request(no_cost_maps, adapted);
-      request.map_evidence = verified_evidence(*no_cost_maps);
-      result = build_joint_decision_snapshot(request, workspace);
-      require(result.status == JointSnapshotBuildStatus::VALID,
+      auto result = build_joint_decision_snapshot(request, workspace);
+      require(result.status == JointSnapshotBuildStatus::VALID_MAP_ASSOCIATION_NOT_VERIFIED,
         "no-valid-cost is a relation state, not a snapshot construction failure");
       require(std::all_of(result.snapshot->relation_risks().begin(),
         result.snapshot->relation_risks().end(), [](const JointRelationRisk & risk) {
@@ -389,10 +444,9 @@ int main()
         }), "missing navigation costs were converted to zero risk");
 
       request = joint_request(frozen_maps, adapted);
-      request.map_evidence = verified_evidence(*frozen_maps);
       request.risk_configuration.corridor_half_width = 100.0;
       result = build_joint_decision_snapshot(request, workspace);
-      require(result.status == JointSnapshotBuildStatus::VALID &&
+      require(result.status == JointSnapshotBuildStatus::VALID_MAP_ASSOCIATION_NOT_VERIFIED &&
         std::all_of(result.snapshot->relation_risks().begin(),
         result.snapshot->relation_risks().end(), [](const JointRelationRisk & risk) {
           return risk.status == JointRelationRiskStatus::TRUNCATED &&

@@ -15,6 +15,8 @@ namespace tag_ch2::ros_adapter
 
 struct StrictMapAssociationEvidence
 {
+  // These caller-supplied fields can expose contradictions, but cannot prove
+  // that explorer candidate state came from these exact map contents.
   SourceAssociationStatus claimed_status{SourceAssociationStatus::NOT_VERIFIED};
   std::optional<std::uint64_t> map_snapshot_id;
   std::optional<std::uint64_t> epoch;
@@ -59,6 +61,7 @@ enum class JointSnapshotBuildStatus
   EMPTY,
   ESCAPE_MODE_REJECTED,
   MAP_ASSOCIATION_CONFLICT,
+  STRICT_MAP_ASSOCIATION_VERIFICATION_UNAVAILABLE,
   TEMPORAL_MISMATCH,
   SOURCE_REVISION_CONFLICT,
   CANDIDATE_POOL_REJECTED,

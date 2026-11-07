@@ -58,14 +58,6 @@ std::optional<std::string> association_conflict(
   return std::nullopt;
 }
 
-bool complete_verified_evidence(const StrictMapAssociationEvidence & evidence)
-{
-  return evidence.claimed_status == SourceAssociationStatus::VERIFIED &&
-         evidence.map_snapshot_id && evidence.epoch &&
-         evidence.occupancy_content_version && evidence.cost_content_version &&
-         nonblank(evidence.evidence);
-}
-
 JointRelationRiskStatus relation_status(
   RiskFeatureStatus feature_status, SourceAssociationStatus association)
 {
@@ -149,6 +141,13 @@ JointSnapshotBuildResult build_joint_decision_snapshot(
     return {JointSnapshotBuildStatus::MAP_ASSOCIATION_CONFLICT, nullptr,
       "candidate frame conflicts with one or both frozen map frames"};
   }
+  if (request.map_evidence.claimed_status != SourceAssociationStatus::VERIFIED &&
+    request.map_evidence.claimed_status != SourceAssociationStatus::NOT_VERIFIED &&
+    request.map_evidence.claimed_status != SourceAssociationStatus::MISMATCH)
+  {
+    return {JointSnapshotBuildStatus::INVALID_ARGUMENT, nullptr,
+      "map association claim contains an invalid status value"};
+  }
   if (const auto conflict = association_conflict(request.map_evidence, *request.maps)) {
     return {JointSnapshotBuildStatus::MAP_ASSOCIATION_CONFLICT, nullptr, *conflict};
   }
@@ -167,23 +166,20 @@ JointSnapshotBuildResult build_joint_decision_snapshot(
     return {JointSnapshotBuildStatus::TEMPORAL_MISMATCH, nullptr,
       "candidate batch/robot pose and frozen map timestamps exceed the configured limit"};
   }
-  if (request.map_evidence.claimed_status == SourceAssociationStatus::VERIFIED &&
-    !complete_verified_evidence(request.map_evidence))
-  {
-    return {JointSnapshotBuildStatus::INVALID_ARGUMENT, nullptr,
-      "VERIFIED map association requires exact snapshot, epoch, both content versions, and evidence"};
+  if (request.map_evidence.claimed_status == SourceAssociationStatus::VERIFIED) {
+    return {JointSnapshotBuildStatus::STRICT_MAP_ASSOCIATION_VERIFICATION_UNAVAILABLE, nullptr,
+      "caller-supplied matching versions and text cannot prove candidate/map content provenance; "
+      "no trusted strict-association verifier is installed"};
   }
 
   MapSnapshotAssociation association;
-  association.status = complete_verified_evidence(request.map_evidence) ?
-    SourceAssociationStatus::VERIFIED : SourceAssociationStatus::NOT_VERIFIED;
+  association.status = SourceAssociationStatus::NOT_VERIFIED;
   association.map_snapshot_id = request.maps->snapshot_id;
   association.occupancy_content_version = request.maps->occupancy->content_version;
   association.cost_content_version = request.maps->cost->content_version;
   association.epoch = request.maps->epoch;
   association.frame_id = request.batch->robot_pose.frame_id;
-  association.verification_evidence = association.status == SourceAssociationStatus::VERIFIED ?
-    request.map_evidence.evidence :
+  association.verification_evidence =
     "candidate trust verified; map content-level provenance NOT_VERIFIED";
 
   CandidatePoolBuildRequest pool_request;
@@ -300,6 +296,8 @@ const char * to_string(JointSnapshotBuildStatus status) noexcept
     case JointSnapshotBuildStatus::ESCAPE_MODE_REJECTED: return "ESCAPE_MODE_REJECTED";
     case JointSnapshotBuildStatus::MAP_ASSOCIATION_CONFLICT:
       return "MAP_ASSOCIATION_CONFLICT";
+    case JointSnapshotBuildStatus::STRICT_MAP_ASSOCIATION_VERIFICATION_UNAVAILABLE:
+      return "STRICT_MAP_ASSOCIATION_VERIFICATION_UNAVAILABLE";
     case JointSnapshotBuildStatus::TEMPORAL_MISMATCH: return "TEMPORAL_MISMATCH";
     case JointSnapshotBuildStatus::SOURCE_REVISION_CONFLICT:
       return "SOURCE_REVISION_CONFLICT";
