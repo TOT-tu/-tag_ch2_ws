@@ -1,0 +1,22 @@
+{
+  "evidence_class": "REAL_ROS_VERIFIED",
+  "label": "DIAGNOSTIC_NONZERO_CONFIG",
+  "source_commit": "fa1fddc3bbf93bb84b7eec284d06fcc9e1c96238",
+  "canonical": "tag_ch2_local_config_v1|1|0.5|0.5|REQUEST_ENDPOINT_ADJUSTED|0|0|1.0000000000000001e-09|0.5|65|0.40000000000000002|0.20000000000000001|0.40000000000000002|12|2000000000",
+  "local_parameter_version": 11561791086751714418,
+  "distance_weight": 1.0,
+  "sensor_range_m": 0.5,
+  "gain_exponent": 0.5,
+  "endpoint_policy": "REQUEST_ENDPOINT_ADJUSTED",
+  "start_tolerance_m": 0.0,
+  "goal_tolerance_m": 0.0,
+  "cost_epsilon": 1e-9,
+  "corridor_half_width_m": 0.5,
+  "occupied_threshold": 65,
+  "risk_weight_occupied": 0.4,
+  "risk_weight_unknown": 0.2,
+  "risk_weight_navigation_cost": 0.4,
+  "max_candidates": 12,
+  "max_candidate_map_time_delta_ns": 2000000000,
+  "note": "Diagnostic-only configuration; it is neither an optimized nor a thesis-experiment parameter set."
+}
