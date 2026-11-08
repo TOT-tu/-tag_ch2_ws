@@ -103,7 +103,7 @@ enum class RiskAdmission {UNAVAILABLE, ONLINE_ADMISSIBLE, STRICT_VERIFIED};
 
 struct RiskAdmissionConfig
 {
-  std::chrono::steady_clock::duration max_age{std::chrono::seconds(5)};
+  std::chrono::steady_clock::duration max_age{std::chrono::milliseconds(500)};
 };
 
 struct RiskAdmissionResult
@@ -148,13 +148,15 @@ struct PlannerObservation
   bool action_cleanup_confirmed{};
   bool valid_path{};
   bool identity_compatible{};
+  bool evidence_bound{};
+  bool query_identity_complete{};
 };
 
 enum class CostAdmission {B3_CURRENT, ONLINE_ESTIMATE, DIAGNOSTIC_ONLY, NO_RESULT};
 
 struct CostAdmissionConfig
 {
-  std::chrono::steady_clock::duration max_age{std::chrono::seconds(5)};
+  std::chrono::steady_clock::duration max_age{std::chrono::milliseconds(500)};
   std::optional<std::chrono::steady_clock::time_point> decision_deadline;
 };
 
@@ -170,6 +172,21 @@ struct CostAdmissionResult
 CostAdmissionResult admit_cost(
   const PlannerObservation & observation,
   CostAdmissionConfig config = {});
+
+PlannerObservation build_planner_observation(
+  const PlannerQueryRequest & request,
+  const PlannerExecutionResult & execution,
+  const CurrencyGatedPlannerResult & gated,
+  std::chrono::steady_clock::time_point submitted_at,
+  std::chrono::steady_clock::time_point completed_at,
+  std::chrono::steady_clock::time_point used_at,
+  const FrozenDecisionIdentity & source_identity,
+  const PlannerConfigurationIdentity & planner,
+  const FullCurrencyObservation & at_submit,
+  const FullCurrencyObservation & at_complete,
+  const FullCurrencyObservation & at_use,
+  CleanupStatus cleanup,
+  bool action_cleanup_confirmed);
 
 bool same_frozen_identity(const FrozenDecisionIdentity &, const FrozenDecisionIdentity &) noexcept;
 std::string frozen_identity_json(const FrozenDecisionIdentity &);

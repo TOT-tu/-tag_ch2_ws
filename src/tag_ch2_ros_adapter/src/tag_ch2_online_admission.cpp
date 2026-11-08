@@ -1,5 +1,6 @@
 #include "tag_ch2_ros_adapter/tag_ch2_online_admission.hpp"
 
+#include <algorithm>
 #include <cmath>
 #include <iomanip>
 #include <limits>
@@ -32,6 +33,24 @@ bool valid_planner_source(const PlannerConfigurationIdentity & p) noexcept
   return !p.action_name.empty() && !p.planner_id.empty() &&
          !p.relevant_configuration_identity.empty() && !p.configuration_source.empty() &&
          p.configuration_version != 0U;
+}
+
+bool same_query_identity(const PlannerQueryIdentity & a,
+  const PlannerQueryIdentity & b) noexcept
+{
+  return a.joint_snapshot_id != 0U && a.candidate_pool_snapshot_id != 0U &&
+    a.map_snapshot_id != 0U && a.occupancy_content_version != 0U &&
+    a.cost_content_version != 0U && !a.candidate_session_id.empty() && a.candidate_batch_id != 0U &&
+    !a.source_revision.empty() && a.parameter_fingerprint != 0U && a.local_parameter_version != 0U &&
+    a.source_node_id == b.source_node_id && a.target_node_id == b.target_node_id &&
+    a.joint_snapshot_id == b.joint_snapshot_id &&
+    a.candidate_pool_snapshot_id == b.candidate_pool_snapshot_id &&
+    a.map_snapshot_id == b.map_snapshot_id && a.map_epoch == b.map_epoch &&
+    a.occupancy_content_version == b.occupancy_content_version &&
+    a.cost_content_version == b.cost_content_version &&
+    a.candidate_session_id == b.candidate_session_id && a.candidate_batch_id == b.candidate_batch_id &&
+    a.source_revision == b.source_revision && a.parameter_fingerprint == b.parameter_fingerprint &&
+    a.local_parameter_version == b.local_parameter_version;
 }
 
 bool identity_matches_snapshot(const FrozenDecisionIdentity & identity,
@@ -118,6 +137,33 @@ FullCurrencyObservation observe_full_currency(
     o.local_params_changed = snapshot.local_parameter_version() != local_version;
     o.planner_config_changed = !planner_equal(frozen_planner, current_planner);
     o.endpoints_changed = frozen_batch->robot_pose.frame_id != current_batch->robot_pose.frame_id;
+    const auto & relations = snapshot.candidate_pool()->relations();
+    for (const auto & frozen_relation : relations) {
+      if (frozen_relation.target_node_id == 0U) {continue;}
+      const auto find_candidate = [&current_batch](std::size_t source_index) {
+        return std::find_if(current_batch->candidates.begin(), current_batch->candidates.end(),
+          [source_index](const CandidateInput & candidate) {
+            return candidate.source_index == source_index;
+          });
+      };
+      const auto target = find_candidate(frozen_relation.target_candidate.source_index);
+      if (target == current_batch->candidates.end()) {o.endpoints_changed = true; break;}
+      const Point2d target_position = target->goal_point.value_or(target->center_point);
+      if (!same_point(target_position, frozen_relation.target_position) ||
+        target->source_frame_id != snapshot.candidate_pool()->map_frame_id()) {
+        o.endpoints_changed = true; break;
+      }
+      if (frozen_relation.source_node_id != 0U && frozen_relation.source_candidate) {
+        const auto source = find_candidate(frozen_relation.source_candidate->source_index);
+        if (source == current_batch->candidates.end() ||
+          !same_point(source->goal_point.value_or(source->center_point), frozen_relation.source_position)) {
+          o.endpoints_changed = true; break;
+        }
+      } else if (frozen_relation.source_node_id == 0U &&
+        !same_point(current_batch->robot_pose.position, frozen_relation.source_position)) {
+        o.endpoints_changed = true; break;
+      }
+    }
   }
   if (o.occupancy_changed) reason(o, "occupancy_changed");
   if (o.raw_cost_changed) reason(o, "raw_cost_changed");
@@ -163,12 +209,14 @@ RiskAdmissionResult admit_risk(const JointDecisionSnapshot & snapshot,
   const bool age_ok = out.occupancy_age >= decltype(out.occupancy_age)::zero() &&
     out.costmap_age >= decltype(out.costmap_age)::zero() && out.occupancy_age <= config.max_age &&
     out.costmap_age <= config.max_age;
+  if (!snapshot.maps() || !snapshot.maps()->occupancy || !snapshot.maps()->cost)
+    reason(out.reasons, "source_missing");
   if (relation.features.status != RiskFeatureStatus::VALID || !relation.features.risk_score ||
     !std::isfinite(*relation.features.risk_score) || *relation.features.risk_score < 0.0 ||
     *relation.features.risk_score > 1.0) reason(out.reasons, "risk_invalid");
   if (!identity_matches_snapshot(identity, snapshot, relation))
     reason(out.reasons, "frozen_identity_mismatch");
-  if (snapshot.batch()->metadata.processing_mode != CandidateProcessingMode::NORMAL ||
+  if (!snapshot.batch() || snapshot.batch()->metadata.processing_mode != CandidateProcessingMode::NORMAL ||
     snapshot.batch()->metadata.suppression_status != SuppressionFilterStatus::CONFIRMED_FILTERED ||
     snapshot.batch()->source_trust != FormalCandidateSourceTrustStatus::VERIFIED_MAIN_EXPLORER)
     reason(out.reasons, "candidate_source_not_formal_normal");
@@ -187,27 +235,46 @@ RiskAdmissionResult admit_risk(const JointDecisionSnapshot & snapshot,
 CostAdmissionResult admit_cost(const PlannerObservation & p, CostAdmissionConfig config)
 {
   CostAdmissionResult out; out.source_identity = p.source_identity;
-  if (!p.diagnostic_refined_cost || !std::isfinite(*p.diagnostic_refined_cost) ||
+  if (!p.evidence_bound || !p.query_identity_complete || !p.diagnostic_refined_cost ||
+    !std::isfinite(*p.diagnostic_refined_cost) ||
     *p.diagnostic_refined_cost < 0.0 || p.action_status != PlannerExecutionStatus::SUCCESS ||
     p.nav2_error_code != 0 || !p.valid_path || !p.identity_compatible) {
     reason(out.reasons, "no_valid_action_result"); return out;
   }
-  if (p.query_identity.joint_snapshot_id != 0U &&
-    (p.query_identity.joint_snapshot_id != p.source_identity.joint_snapshot_id ||
-    p.query_identity.candidate_pool_snapshot_id != p.source_identity.candidate_pool_snapshot_id ||
-    p.query_identity.map_snapshot_id != p.source_identity.map_snapshot_id ||
-    p.query_identity.map_epoch != p.source_identity.map_epoch ||
-    p.query_identity.occupancy_content_version != p.source_identity.occupancy_content_version ||
-    p.query_identity.cost_content_version != p.source_identity.cost_content_version ||
-    p.query_identity.candidate_session_id != p.source_identity.candidate_session_id ||
-    p.query_identity.candidate_batch_id != p.source_identity.candidate_batch_id ||
-    p.query_identity.source_revision != p.source_identity.source_revision ||
-    p.query_identity.parameter_fingerprint != p.source_identity.explorer_parameter_fingerprint ||
-    p.query_identity.local_parameter_version != p.source_identity.local_parameter_version ||
-    p.query_identity.source_node_id != p.source_identity.source_node_id ||
-    p.query_identity.target_node_id != p.source_identity.target_node_id)) {
+  PlannerQueryIdentity expected = p.query_identity;
+  expected.joint_snapshot_id = p.source_identity.joint_snapshot_id;
+  expected.candidate_pool_snapshot_id = p.source_identity.candidate_pool_snapshot_id;
+  expected.map_snapshot_id = p.source_identity.map_snapshot_id;
+  expected.map_epoch = p.source_identity.map_epoch;
+  expected.occupancy_content_version = p.source_identity.occupancy_content_version;
+  expected.cost_content_version = p.source_identity.cost_content_version;
+  expected.candidate_session_id = p.source_identity.candidate_session_id;
+  expected.candidate_batch_id = p.source_identity.candidate_batch_id;
+  expected.source_revision = p.source_identity.source_revision;
+  expected.parameter_fingerprint = p.source_identity.explorer_parameter_fingerprint;
+  expected.local_parameter_version = p.source_identity.local_parameter_version;
+  expected.source_node_id = p.source_identity.source_node_id;
+  expected.target_node_id = p.source_identity.target_node_id;
+  if (!same_query_identity(p.query_identity, expected)) {
     reason(out.reasons, "frozen_identity_mismatch");
+    out.admission = CostAdmission::NO_RESULT;
+    return out;
   }
+  auto check_time_observation = [&out](const FullCurrencyObservation & value,
+    const char * label) {
+    if (value.status == FullCurrencyStatus::INDETERMINATE) {
+      out.reasons.emplace_back(std::string(label) + ":indeterminate_observation");
+    }
+    if (value.raw_cost_changed || value.epoch_changed || value.geometry_incompatible ||
+      value.candidate_changed || value.endpoints_changed || value.explorer_params_changed ||
+      value.local_params_changed || value.planner_config_changed || value.source_missing ||
+      value.result_invalid) {
+      out.reasons.emplace_back(std::string(label) + ":hard_invalidation");
+    }
+  };
+  check_time_observation(p.at_submit, "submit");
+  check_time_observation(p.at_complete, "complete");
+  check_time_observation(p.at_use, "use");
   if (p.completed_at < p.submitted_at || p.used_at < p.completed_at) {
     reason(out.reasons, "invalid_action_times"); return out;
   }
@@ -235,6 +302,104 @@ CostAdmissionResult admit_cost(const PlannerObservation & p, CostAdmissionConfig
   return out;
 }
 
+PlannerObservation build_planner_observation(
+  const PlannerQueryRequest & request,
+  const PlannerExecutionResult & execution,
+  const CurrencyGatedPlannerResult & gated,
+  std::chrono::steady_clock::time_point submitted_at,
+  std::chrono::steady_clock::time_point completed_at,
+  std::chrono::steady_clock::time_point used_at,
+  const FrozenDecisionIdentity & source_identity,
+  const PlannerConfigurationIdentity & planner,
+  const FullCurrencyObservation & at_submit,
+  const FullCurrencyObservation & at_complete,
+  const FullCurrencyObservation & at_use,
+  CleanupStatus cleanup,
+  bool action_cleanup_confirmed)
+{
+  PlannerObservation output;
+  output.source_identity = source_identity;
+  output.query_identity = request.identity;
+  output.original_status = gated.result.status;
+  output.action_status = execution.status;
+  output.nav2_error_code = execution.planner_error_code;
+  output.diagnostic_refined_cost = gated.diagnostic_refined_cost;
+  output.path_length = gated.result.path_polyline_length;
+  output.path_start = gated.result.path_start;
+  output.path_goal = gated.result.path_goal;
+  output.path_frame_id = request.start.frame_id;
+  output.submitted_at = submitted_at;
+  output.completed_at = completed_at;
+  output.used_at = used_at;
+  output.at_submit = at_submit;
+  output.at_complete = at_complete;
+  output.at_use = at_use;
+  output.planner = planner;
+  output.cleanup = cleanup;
+  output.action_cleanup_confirmed = action_cleanup_confirmed;
+
+  const bool identity_complete =
+    request.identity.joint_snapshot_id != 0U &&
+    request.identity.candidate_pool_snapshot_id != 0U &&
+    request.identity.map_snapshot_id != 0U &&
+    request.identity.occupancy_content_version != 0U &&
+    request.identity.cost_content_version != 0U &&
+    !request.identity.candidate_session_id.empty() &&
+    request.identity.candidate_batch_id != 0U &&
+    !request.identity.source_revision.empty() &&
+    request.identity.parameter_fingerprint != 0U &&
+    request.identity.local_parameter_version != 0U &&
+    source_identity.run_id != 0U && source_identity.decision_id != 0U &&
+    source_identity.freeze_id != 0U && same_query_identity(request.identity, PlannerQueryIdentity{
+      source_identity.joint_snapshot_id, source_identity.candidate_pool_snapshot_id,
+      source_identity.map_snapshot_id, source_identity.map_epoch,
+      source_identity.occupancy_content_version, source_identity.cost_content_version,
+      source_identity.candidate_session_id, source_identity.candidate_batch_id,
+      source_identity.source_revision, source_identity.explorer_parameter_fingerprint,
+      source_identity.local_parameter_version, source_identity.source_node_id,
+      source_identity.target_node_id});
+  output.query_identity_complete = identity_complete;
+
+  const PlannerQueryResult adapted = adapt_planner_execution_result(request, execution);
+  const bool gated_status_valid = gated.result.status == PlannerQueryStatus::SUCCESS ||
+    gated.result.status == PlannerQueryStatus::STALE;
+  const bool raw_success = execution.status == PlannerExecutionStatus::SUCCESS &&
+    execution.planner_error_code == 0;
+  const bool diagnostic_matches = gated.diagnostic_refined_cost &&
+    adapted.refined_cost && *gated.diagnostic_refined_cost == *adapted.refined_cost;
+  const auto same_optional_point = [](const std::optional<Point2d> & left,
+    const std::optional<Point2d> & right) {
+    return left.has_value() == right.has_value() &&
+      (!left || same_point(*left, *right));
+  };
+  const bool result_matches = same_query_identity(gated.result.identity, request.identity) &&
+    gated.result.identity.joint_snapshot_id == adapted.identity.joint_snapshot_id &&
+    gated.result.identity.candidate_pool_snapshot_id == adapted.identity.candidate_pool_snapshot_id &&
+    gated.result.identity.map_snapshot_id == adapted.identity.map_snapshot_id &&
+    same_optional_point(gated.result.path_start, adapted.path_start) &&
+    same_optional_point(gated.result.path_goal, adapted.path_goal) &&
+    gated.result.path_polyline_length == adapted.path_polyline_length &&
+    gated.result.unified_cost.has_value() && adapted.unified_cost.has_value() &&
+    gated.result.unified_cost->valid_path == adapted.unified_cost->valid_path &&
+    gated.result.unified_cost->lower_bound_verified == adapted.unified_cost->lower_bound_verified &&
+    gated.result.unified_cost->refined_cost == adapted.unified_cost->refined_cost;
+  output.valid_path = raw_success && gated_status_valid && adapted.status == PlannerQueryStatus::SUCCESS &&
+    adapted.unified_cost && adapted.unified_cost->valid_path &&
+    adapted.unified_cost->lower_bound_verified && diagnostic_matches && result_matches;
+  output.identity_compatible = identity_complete && same_query_identity(request.identity,
+    PlannerQueryIdentity{
+      source_identity.joint_snapshot_id, source_identity.candidate_pool_snapshot_id,
+      source_identity.map_snapshot_id, source_identity.map_epoch,
+      source_identity.occupancy_content_version, source_identity.cost_content_version,
+      source_identity.candidate_session_id, source_identity.candidate_batch_id,
+      source_identity.source_revision, source_identity.explorer_parameter_fingerprint,
+      source_identity.local_parameter_version, source_identity.source_node_id,
+      source_identity.target_node_id});
+  output.evidence_bound = output.valid_path && output.identity_compatible &&
+    valid_planner_source(planner) && gated.diagnostic_refined_cost.has_value();
+  return output;
+}
+
 bool same_frozen_identity(const FrozenDecisionIdentity & a, const FrozenDecisionIdentity & b) noexcept
 {
   return a.run_id == b.run_id && a.decision_id == b.decision_id && a.freeze_id == b.freeze_id &&
@@ -250,8 +415,14 @@ bool same_frozen_identity(const FrozenDecisionIdentity & a, const FrozenDecision
 
 std::string frozen_identity_json(const FrozenDecisionIdentity & i)
 {
-  auto q = [](const std::string & s) {std::ostringstream o; o << '"'; for (char c : s) {
-    if (c == '"' || c == '\\') o << '\\'; o << c; } o << '"'; return o.str();};
+  auto q = [](const std::string & s) {
+    std::ostringstream o; o << '"';
+    for (const char c : s) {
+      if (c == '"' || c == '\\') {o << '\\';}
+      o << c;
+    }
+    o << '"'; return o.str();
+  };
   std::ostringstream o; o << "{\"run_id\":" << q(std::to_string(i.run_id))
     << ",\"decision_id\":" << q(std::to_string(i.decision_id))
     << ",\"freeze_id\":" << q(std::to_string(i.freeze_id))
@@ -260,7 +431,21 @@ std::string frozen_identity_json(const FrozenDecisionIdentity & i)
     << ",\"map_snapshot_id\":" << q(std::to_string(i.map_snapshot_id))
     << ",\"map_epoch\":" << q(std::to_string(i.map_epoch))
     << ",\"occupancy_content_version\":" << q(std::to_string(i.occupancy_content_version))
-    << ",\"cost_content_version\":" << q(std::to_string(i.cost_content_version)) << '}';
+    << ",\"cost_content_version\":" << q(std::to_string(i.cost_content_version))
+    << ",\"candidate_session_id\":" << q(i.candidate_session_id)
+    << ",\"candidate_batch_id\":" << q(std::to_string(i.candidate_batch_id))
+    << ",\"source_revision\":" << q(i.source_revision)
+    << ",\"explorer_parameter_fingerprint\":" << q(std::to_string(i.explorer_parameter_fingerprint))
+    << ",\"local_parameter_version\":" << q(std::to_string(i.local_parameter_version))
+    << ",\"source_node_id\":" << q(std::to_string(i.source_node_id))
+    << ",\"target_node_id\":" << q(std::to_string(i.target_node_id))
+    << ",\"frame_id\":" << q(i.frame_id)
+    << ",\"planner\":{\"action_name\":" << q(i.planner.action_name)
+    << ",\"planner_id\":" << q(i.planner.planner_id)
+    << ",\"use_start\":" << (i.planner.use_start ? "true" : "false")
+    << ",\"relevant_configuration_identity\":" << q(i.planner.relevant_configuration_identity)
+    << ",\"configuration_source\":" << q(i.planner.configuration_source)
+    << ",\"configuration_version\":" << q(std::to_string(i.planner.configuration_version)) << "}}";
   return o.str();
 }
 
