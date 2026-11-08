@@ -2,6 +2,7 @@
 #include "tag_ch2_ros_adapter/tag_ch2_joint_snapshot.hpp"
 #include "tag_ch2_ros_adapter/tag_ch2_map_snapshot.hpp"
 #include "tag_ch2_ros_adapter/tag_ch2_nav2_planner_adapter.hpp"
+#include "tag_ch2_ros_adapter/tag_ch2_query_configuration.hpp"
 #include "tag_ch2_ros_adapter/tag_ch2_query_lifecycle.hpp"
 
 #include <rclcpp/rclcpp.hpp>
@@ -120,6 +121,11 @@ public:
     if (revision_.size() != 40U) {
       throw std::invalid_argument("required_source_revision must be a full SHA");
     }
+    algorithm_source_revision_ = declare_parameter<std::string>(
+      "algorithm_source_revision", "");
+    if (algorithm_source_revision_.size() != 40U) {
+      throw std::invalid_argument("algorithm_source_revision must be a full SHA");
+    }
     relation_mode_ = declare_parameter<std::string>("relation_mode", "robot_to_frontier");
     if (relation_mode_ != "robot_to_frontier" &&
       relation_mode_ != "frontier_to_frontier" && relation_mode_ != "deterministic")
@@ -143,6 +149,32 @@ public:
       throw std::invalid_argument("query budgets and deadlines must be finite and positive");
     }
     budget_.maximum = static_cast<std::size_t>(maximum);
+
+    QueryConfigurationValues configuration_values;
+    configuration_values.distance_weight = declare_parameter("distance_weight", 1.0);
+    configuration_values.sensor_range_m = declare_parameter("sensor_range_m", 0.0);
+    configuration_values.gain_exponent = declare_parameter("gain_exponent", 0.0);
+    configuration_values.endpoint_policy = declare_parameter<std::string>(
+      "endpoint_policy", "REQUEST_ENDPOINT_ADJUSTED");
+    configuration_values.start_tolerance_m = declare_parameter("start_tolerance_m", 0.0);
+    configuration_values.goal_tolerance_m = declare_parameter("goal_tolerance_m", 0.0);
+    configuration_values.cost_epsilon = declare_parameter("cost_epsilon", 1.0e-9);
+    configuration_values.corridor_half_width_m = declare_parameter(
+      "corridor_half_width_m", 0.5);
+    configuration_values.occupied_threshold = declare_parameter("occupied_threshold", 65);
+    configuration_values.risk_weight_occupied = declare_parameter(
+      "risk_weight_occupied", 0.4);
+    configuration_values.risk_weight_unknown = declare_parameter("risk_weight_unknown", 0.2);
+    configuration_values.risk_weight_navigation_cost = declare_parameter(
+      "risk_weight_navigation_cost", 0.4);
+    const auto max_candidates = declare_parameter<std::int64_t>("max_candidates", 12);
+    if (max_candidates <= 0) {
+      throw std::invalid_argument("max_candidates must be positive");
+    }
+    configuration_values.max_candidates = static_cast<std::size_t>(max_candidates);
+    configuration_values.max_candidate_map_time_delta_ns = declare_parameter<std::int64_t>(
+      "max_candidate_map_time_delta_ns", 2000000000LL);
+    configuration_ = make_frozen_query_configuration(configuration_values);
     FreshnessPolicy policy;
     maps_ = std::make_unique<MapSnapshotStore>(policy);
     FrontierBatchAdapterConfig config;
@@ -260,11 +292,12 @@ private:
     request.maps = capture.snapshot;
     request.batch = batch;
     request.required_source_revision = revision_;
-    request.max_candidates = 12U;
-    request.unified_cost = {
-      1.0, 0.0, 0.0, EndpointPolicy::REQUEST_ENDPOINT_ADJUSTED, 0.0, 0.0, 1.0e-9};
-    request.local_parameter_version = local_parameter_version_;
-    request.risk_configuration = {0.5, 65, {0.4, 0.2, 0.4}};
+    request.max_candidates = configuration_.values.max_candidates;
+    request.unified_cost = configuration_.unified_cost;
+    request.local_parameter_version = configuration_.local_parameter_version;
+    request.risk_configuration = configuration_.risk_configuration;
+    request.max_candidate_map_time_delta_ns =
+      configuration_.values.max_candidate_map_time_delta_ns;
     request.map_evidence.claimed_status = SourceAssociationStatus::NOT_VERIFIED;
     const auto built = build_joint_decision_snapshot(request, workspace_);
     if (!built.snapshot ||
@@ -347,7 +380,7 @@ private:
         "latest formal candidate batch unavailable"};
     }
     return check_joint_snapshot_currency(
-      *snapshot_, *maps_, latest->metadata, local_parameter_version_);
+      *snapshot_, *maps_, latest->metadata, configuration_.local_parameter_version);
   }
 
   void submit_goal(SteadyClock::time_point now)
@@ -620,6 +653,7 @@ private:
     const auto summary_path = std::filesystem::path(output_directory_) /
       "TAG_CH2_B3_3_SUMMARY.json";
     std::ofstream summary(summary_path);
+    summary << std::setprecision(17);
     std::size_t attempted = 0U;
     std::size_t refined = 0U;
     std::size_t stale = 0U;
@@ -629,6 +663,7 @@ private:
       stale += record.status == PlannerQueryStatus::STALE ? 1U : 0U;
     }
     summary << "{\n  \"evidence_class\": \"REAL_ROS_VERIFIED\",\n"
+      << "  \"algorithm_source_revision\": " << json_string(algorithm_source_revision_) << ",\n"
       << "  \"source_revision\": " << json_string(revision_) << ",\n"
       << "  \"relation_mode\": " << json_string(relation_mode_) << ",\n"
       << "  \"stop_reason\": " << json_string(stop_reason_) << ",\n"
@@ -638,6 +673,25 @@ private:
       << "  \"refined_current\": " << refined << ",\n"
       << "  \"stale\": " << stale << ",\n"
       << "  \"records\": " << records_.size() << ",\n"
+      << "  \"configuration\": {\n"
+      << "    \"canonical\": " << json_string(configuration_.canonical) << ",\n"
+      << "    \"local_parameter_version\": " << configuration_.local_parameter_version << ",\n"
+      << "    \"distance_weight\": " << configuration_.values.distance_weight << ",\n"
+      << "    \"sensor_range_m\": " << configuration_.values.sensor_range_m << ",\n"
+      << "    \"gain_exponent\": " << configuration_.values.gain_exponent << ",\n"
+      << "    \"endpoint_policy\": " << json_string(configuration_.values.endpoint_policy) << ",\n"
+      << "    \"start_tolerance_m\": " << configuration_.values.start_tolerance_m << ",\n"
+      << "    \"goal_tolerance_m\": " << configuration_.values.goal_tolerance_m << ",\n"
+      << "    \"cost_epsilon\": " << configuration_.values.cost_epsilon << ",\n"
+      << "    \"corridor_half_width_m\": " << configuration_.values.corridor_half_width_m << ",\n"
+      << "    \"occupied_threshold\": " << configuration_.values.occupied_threshold << ",\n"
+      << "    \"risk_weight_occupied\": " << configuration_.values.risk_weight_occupied << ",\n"
+      << "    \"risk_weight_unknown\": " << configuration_.values.risk_weight_unknown << ",\n"
+      << "    \"risk_weight_navigation_cost\": "
+      << configuration_.values.risk_weight_navigation_cost << ",\n"
+      << "    \"max_candidates\": " << configuration_.values.max_candidates << ",\n"
+      << "    \"max_candidate_map_time_delta_ns\": "
+      << configuration_.values.max_candidate_map_time_delta_ns << "\n  },\n"
       << "  \"strict_map_association\": \"NOT_VERIFIED\",\n"
       << "  \"nav2_internal_costmap_frozen\": \"NOT_VERIFIED\"\n}\n";
   }
@@ -659,11 +713,12 @@ private:
   std::optional<QueryRecord> current_;
   std::vector<QueryRecord> records_;
   QueryBudget budget_;
+  FrozenQueryConfiguration configuration_;
   SteadyClock::time_point started_{};
   SteadyClock::time_point submitted_at_{};
   std::uint64_t next_query_id_{1U};
-  std::uint64_t local_parameter_version_{1U};
   std::string revision_;
+  std::string algorithm_source_revision_;
   std::string relation_mode_;
   std::string output_directory_;
   std::string last_preparation_reason_{"no messages received"};

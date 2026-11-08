@@ -1,4 +1,5 @@
 #include "tag_ch2_ros_adapter/tag_ch2_joint_snapshot.hpp"
+#include "tag_ch2_ros_adapter/tag_ch2_query_configuration.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -529,6 +530,8 @@ int main()
       auto adapted = adapt_frontier_batch(batch(2U), adapter_config()).batch;
       FastCorridorWorkspace workspace;
       auto request = joint_request(frozen_maps, adapted);
+      const auto local_configuration = make_frozen_query_configuration({});
+      request.local_parameter_version = local_configuration.local_parameter_version;
       auto snapshot = build_joint_decision_snapshot(request, workspace).snapshot;
       require(check_joint_snapshot_currency(
           *snapshot, map_store, adapted->metadata, request.local_parameter_version).status ==
@@ -552,10 +555,14 @@ int main()
           *snapshot, map_store, changed_batch, request.local_parameter_version).status ==
         JointSnapshotCurrencyStatus::EXPLORER_PARAMETERS_CHANGED,
         "explorer parameter fingerprint change was not detected");
+      QueryConfigurationValues changed_values;
+      changed_values.distance_weight = 2.0;
+      const auto changed_configuration = make_frozen_query_configuration(changed_values);
       require(check_joint_snapshot_currency(
-          *snapshot, map_store, adapted->metadata, request.local_parameter_version + 1U).status ==
+          *snapshot, map_store, adapted->metadata,
+          changed_configuration.local_parameter_version).status ==
         JointSnapshotCurrencyStatus::LOCAL_PARAMETERS_CHANGED,
-        "local parameter change was not detected");
+        "content-derived local parameter change was not detected");
       auto changed_map = occupancy();
       changed_map.data[0] = 100;
       map_store.receive_occupancy(changed_map, 10 * kSecond);

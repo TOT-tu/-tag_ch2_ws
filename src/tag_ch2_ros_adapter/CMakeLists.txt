@@ -21,6 +21,7 @@ add_library(tag_ch2_map_adapter
   src/tag_ch2_joint_snapshot.cpp
   src/tag_ch2_planner_query_contract.cpp
   src/tag_ch2_nav2_planner_adapter.cpp
+  src/tag_ch2_query_configuration.cpp
   src/tag_ch2_query_lifecycle.cpp)
 target_compile_features(tag_ch2_map_adapter PUBLIC cxx_std_17)
 target_compile_options(tag_ch2_map_adapter PRIVATE -Wall -Wextra -Wpedantic)

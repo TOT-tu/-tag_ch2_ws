@@ -1,10 +1,12 @@
 #include "tag_ch2_ros_adapter/tag_ch2_planner_query_contract.hpp"
 #include "tag_ch2_ros_adapter/tag_ch2_nav2_planner_adapter.hpp"
+#include "tag_ch2_ros_adapter/tag_ch2_query_configuration.hpp"
 #include "tag_ch2_ros_adapter/tag_ch2_query_lifecycle.hpp"
 
 #include <algorithm>
 #include <cmath>
 #include <iostream>
+#include <limits>
 #include <stdexcept>
 #include <string>
 
@@ -24,6 +26,17 @@ void require(bool condition, const std::string & message)
 void close(double actual, double expected, const std::string & message)
 {
   require(std::abs(actual - expected) < 1.0e-10, message);
+}
+
+template<typename Callable>
+void require_throws(Callable callable, const std::string & message)
+{
+  try {
+    callable();
+  } catch (const std::invalid_argument &) {
+    return;
+  }
+  throw std::runtime_error(message);
 }
 
 nav_msgs::msg::OccupancyGrid occupancy(std::int8_t changed = 0)
@@ -80,7 +93,8 @@ Message batch(std::uint64_t id, bool coincident = false)
 }
 
 std::shared_ptr<const JointDecisionSnapshot> snapshot(
-  std::uint64_t id = 1U, std::int8_t changed = 0, bool coincident = false)
+  std::uint64_t id = 1U, std::int8_t changed = 0, bool coincident = false,
+  const FrozenQueryConfiguration * configuration = nullptr)
 {
   MapSnapshotStore store;
   store.receive_occupancy(occupancy(changed), 10 * kSecond);
@@ -91,9 +105,16 @@ std::shared_ptr<const JointDecisionSnapshot> snapshot(
   JointSnapshotBuildRequest request;
   request.joint_snapshot_id = 100U + id; request.candidate_pool_snapshot_id = 200U + id;
   request.maps = maps; request.batch = adapted; request.required_source_revision = kRevision;
-  request.max_candidates = 3U;
-  request.unified_cost = {2.0, 1.0, 1.0, EndpointPolicy::REQUEST_ENDPOINT_ADJUSTED, 0.0, 0.0, 1e-9};
-  request.local_parameter_version = 9U; request.risk_configuration = {0.0, 65, {0.4, 0.2, 0.4}};
+  request.max_candidates = configuration ? configuration->values.max_candidates : 3U;
+  request.unified_cost = configuration ? configuration->unified_cost : UnifiedCostConfig{
+    2.0, 1.0, 1.0, EndpointPolicy::REQUEST_ENDPOINT_ADJUSTED, 0.0, 0.0, 1e-9};
+  request.local_parameter_version = configuration ? configuration->local_parameter_version : 9U;
+  request.risk_configuration = configuration ? configuration->risk_configuration :
+    JointRiskConfiguration{0.0, 65, {0.4, 0.2, 0.4}};
+  if (configuration) {
+    request.max_candidate_map_time_delta_ns =
+      configuration->values.max_candidate_map_time_delta_ns;
+  }
   FastCorridorWorkspace workspace;
   const auto result = build_joint_decision_snapshot(request, workspace);
   require(result.status == JointSnapshotBuildStatus::VALID_MAP_ASSOCIATION_NOT_VERIFIED,
@@ -320,6 +341,110 @@ void test_currency_gating()
     !stale.diagnostic_refined_cost && !stale.current_refined_cost,
     "planner failure acquired a synthetic refined cost");
 }
+
+void test_frozen_query_configuration()
+{
+  QueryConfigurationValues values;
+  values.distance_weight = 1.25;
+  values.sensor_range_m = 0.5;
+  values.gain_exponent = 0.5;
+  values.corridor_half_width_m = 0.75;
+  values.risk_weight_occupied = 0.5;
+  values.risk_weight_unknown = 0.1;
+  values.risk_weight_navigation_cost = 0.4;
+  values.max_candidates = 3U;
+  const auto configuration = make_frozen_query_configuration(values);
+  const auto same = make_frozen_query_configuration(values);
+  require(configuration.local_parameter_version != 0U &&
+    configuration.local_parameter_version == same.local_parameter_version &&
+    configuration.canonical == same.canonical,
+    "identical query configurations produced different versions");
+
+  auto require_different_version = [&](const QueryConfigurationValues & candidate,
+      const std::string & message) {
+      require(make_frozen_query_configuration(candidate).local_parameter_version !=
+        configuration.local_parameter_version, message);
+    };
+  auto changed = values;
+  changed.distance_weight += 0.25;
+  require_different_version(changed, "distance_weight is absent from configuration version");
+  changed = values;
+  changed.sensor_range_m += 0.25;
+  require_different_version(changed, "sensor_range_m is absent from configuration version");
+  changed = values;
+  changed.gain_exponent += 0.25;
+  require_different_version(changed, "gain_exponent is absent from configuration version");
+  changed = values;
+  changed.start_tolerance_m = 0.1;
+  require_different_version(changed, "start tolerance is absent from configuration version");
+  changed = values;
+  changed.goal_tolerance_m = 0.1;
+  require_different_version(changed, "goal tolerance is absent from configuration version");
+  changed = values;
+  changed.cost_epsilon = 1.0e-8;
+  require_different_version(changed, "cost epsilon is absent from configuration version");
+  changed = values;
+  changed.corridor_half_width_m += 0.25;
+  require_different_version(changed, "corridor width is absent from configuration version");
+  changed = values;
+  changed.occupied_threshold = 70;
+  require_different_version(changed, "occupied threshold is absent from configuration version");
+  changed = values;
+  changed.risk_weight_occupied = 0.4;
+  changed.risk_weight_unknown = 0.2;
+  require_different_version(changed, "risk weights are absent from configuration version");
+  changed = values;
+  changed.max_candidates = 4U;
+  require_different_version(changed, "max_candidates is absent from configuration version");
+  changed = values;
+  changed.max_candidate_map_time_delta_ns += 1;
+  require_different_version(changed,
+    "candidate-map time delta is absent from configuration version");
+
+  const auto frozen = snapshot(8U, 0, false, &configuration);
+  require(frozen->unified_cost().distance_weight == values.distance_weight &&
+    frozen->unified_cost().sensor_range == values.sensor_range_m &&
+    frozen->unified_cost().gain_exponent == values.gain_exponent &&
+    frozen->local_parameter_version() == configuration.local_parameter_version,
+    "joint snapshot did not freeze the supplied unified-cost configuration");
+  require(frozen->candidate_pool()->unified_cost().distance_weight == values.distance_weight &&
+    frozen->candidate_pool()->parameter_version() == configuration.local_parameter_version,
+    "candidate pool did not inherit the frozen configuration");
+  const auto request = request_for(frozen, 0U, 1U);
+  PlannerExecutionResult execution;
+  execution.status = PlannerExecutionStatus::SUCCESS;
+  execution.path_frame_id = request.start.frame_id;
+  execution.path = {request.start.position,
+    {(request.start.position.x + request.goal.position.x) * 0.5,
+      (request.start.position.y + request.goal.position.y) * 0.5 + 1.0},
+    request.goal.position};
+  const auto result = adapt_planner_execution_result(request, execution);
+  require(result.status == PlannerQueryStatus::SUCCESS && result.unified_cost &&
+    result.refined_cost, "nonzero frozen configuration path did not adapt successfully");
+  const double expected = values.distance_weight * std::max(
+    0.0, result.unified_cost->refined_length - values.sensor_range_m) /
+    std::pow(std::max(1.0, request.target_information_gain), values.gain_exponent);
+  close(*result.refined_cost, expected, "planner cost did not use the frozen unified formula");
+  require(result.unified_cost->lower_bound_verified,
+    "nonzero frozen configuration violated the unified lower bound");
+
+  auto invalid = values;
+  invalid.sensor_range_m = -1.0;
+  require_throws([&]() {make_frozen_query_configuration(invalid);},
+    "negative sensor range accepted");
+  invalid = values;
+  invalid.distance_weight = std::numeric_limits<double>::quiet_NaN();
+  require_throws([&]() {make_frozen_query_configuration(invalid);},
+    "non-finite distance weight accepted");
+  invalid = values;
+  invalid.risk_weight_occupied = 0.8;
+  require_throws([&]() {make_frozen_query_configuration(invalid);},
+    "non-normalized risk weights accepted");
+  invalid = values;
+  invalid.endpoint_policy = "PLANNER_TOLERANCE_AWARE";
+  require_throws([&]() {make_frozen_query_configuration(invalid);},
+    "unsupported endpoint policy accepted");
+}
 }  // namespace
 
 int main()
@@ -332,6 +457,7 @@ int main()
     test_nav2_mapping();
     test_lifecycle_and_budget();
     test_currency_gating();
+    test_frozen_query_configuration();
     std::cout << "planner query contract tests passed\n";
     return 0;
   } catch (const std::exception & error) {
