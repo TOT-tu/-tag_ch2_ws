@@ -1,5 +1,6 @@
 #include "tag_ch2_ros_adapter/tag_ch2_planner_query_contract.hpp"
 #include "tag_ch2_ros_adapter/tag_ch2_nav2_planner_adapter.hpp"
+#include "tag_ch2_ros_adapter/tag_ch2_query_lifecycle.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -244,15 +245,93 @@ void test_nav2_mapping()
     PlannerExecutionStatus::TIMEOUT, "Nav2 timeout mapping");
   require(adapt_nav2_action_result(Nav2ActionTerminal::ABORTED, std::nullopt, std::nullopt, "abort", {}).status ==
     PlannerExecutionStatus::PLANNER_FAILURE, "aborted must not mean no path");
+  require(adapt_nav2_action_result(Nav2ActionTerminal::ABORTED, 0U, path, "abort", {}).status ==
+    PlannerExecutionStatus::PLANNER_FAILURE, "ABORTED plus zero must not succeed");
   require(adapt_nav2_action_result(Nav2ActionTerminal::REJECTED, std::nullopt, std::nullopt, "reject", {}).status ==
     PlannerExecutionStatus::PLANNER_FAILURE, "rejection mapping");
+  require(adapt_nav2_action_result(Nav2ActionTerminal::REJECTED, 203U, std::nullopt, "reject", {}).status ==
+    PlannerExecutionStatus::PLANNER_FAILURE, "rejection must not inherit aborted error mapping");
+  require(adapt_nav2_action_result(Nav2ActionTerminal::CANCELED, 0U, path, "cancel", {}).status ==
+    PlannerExecutionStatus::CANCELED, "cancellation plus zero must not succeed");
+}
+
+void test_lifecycle_and_budget()
+{
+  using Clock = QueryLifecycle::Clock;
+  const auto now = Clock::now();
+  QueryLifecycle late(1.0, 1.0, 1.0);
+  late.begin_waiting(now);
+  require(late.observe_server(true, now).command == LifecycleCommand::SEND_GOAL,
+    "server ready command");
+  late.goal_submitted(1U, now);
+  require(late.observe_deadlines(now + std::chrono::seconds(2)).status ==
+    PlannerQueryStatus::TIMEOUT, "pending timeout");
+  require(late.goal_response(true, now).command == LifecycleCommand::CANCEL_GOAL,
+    "late accepted handle not canceled");
+  late.result(PlannerQueryStatus::SUCCESS);
+  require(late.locked_status() == PlannerQueryStatus::TIMEOUT && late.can_start_next(),
+    "late success overwrote timeout");
+
+  QueryLifecycle active(1.0, 1.0, 1.0);
+  active.begin_waiting(now);
+  active.observe_server(true, now);
+  active.goal_submitted(2U, now);
+  active.goal_response(true, now);
+  require(active.observe_deadlines(now + std::chrono::seconds(2)).command ==
+    LifecycleCommand::CANCEL_GOAL, "active timeout cancel");
+  require(!active.can_start_next(), "next query allowed before cleanup terminal");
+  active.observe_deadlines(now + std::chrono::seconds(4));
+  require(active.cleanup() == CleanupStatus::UNCONFIRMED && !active.can_start_next(),
+    "unconfirmed cleanup not fenced");
+
+  QueryLifecycle server(0.1, 1.0, 1.0);
+  server.begin_waiting(now);
+  require(server.observe_server(false, now + std::chrono::seconds(1)).status ==
+    PlannerQueryStatus::SERVER_UNAVAILABLE, "server deadline");
+
+  QueryBudget budget{2U, 0U};
+  require(budget.record_submission() && budget.record_submission() &&
+    !budget.record_submission() && budget.submitted == 2U, "query budget exceeded");
+}
+
+void test_currency_gating()
+{
+  PlannerQueryResult success;
+  success.status = PlannerQueryStatus::SUCCESS;
+  success.refined_cost = 12.5;
+  auto current = gate_planner_result_by_currency(success,
+    JointSnapshotCurrencyStatus::CURRENT, JointSnapshotCurrencyStatus::CURRENT);
+  require(current.refined && current.current_refined_cost == 12.5 &&
+    current.diagnostic_refined_cost == 12.5 && current.result.refined_cost == 12.5,
+    "current successful result was not admitted");
+
+  auto stale = gate_planner_result_by_currency(success,
+    JointSnapshotCurrencyStatus::CURRENT,
+    JointSnapshotCurrencyStatus::OCCUPANCY_CONTENT_CHANGED);
+  require(stale.result.status == PlannerQueryStatus::STALE && !stale.refined &&
+    stale.diagnostic_refined_cost == 12.5 && !stale.current_refined_cost &&
+    !stale.result.refined_cost, "stale result was not isolated from current costs");
+
+  PlannerQueryResult failure;
+  failure.status = PlannerQueryStatus::NO_VALID_PATH;
+  stale = gate_planner_result_by_currency(failure,
+    JointSnapshotCurrencyStatus::CURRENT, JointSnapshotCurrencyStatus::COST_CONTENT_CHANGED);
+  require(stale.result.status == PlannerQueryStatus::NO_VALID_PATH &&
+    !stale.diagnostic_refined_cost && !stale.current_refined_cost,
+    "planner failure acquired a synthetic refined cost");
 }
 }  // namespace
 
 int main()
 {
   try {
-    test_endpoints_and_yaw(); test_unified_cost_and_success(); test_failures(); test_frozen_identity(); test_nav2_mapping();
+    test_endpoints_and_yaw();
+    test_unified_cost_and_success();
+    test_failures();
+    test_frozen_identity();
+    test_nav2_mapping();
+    test_lifecycle_and_budget();
+    test_currency_gating();
     std::cout << "planner query contract tests passed\n";
     return 0;
   } catch (const std::exception & error) {

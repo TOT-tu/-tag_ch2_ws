@@ -578,6 +578,24 @@ int main()
         JointSnapshotCurrencyStatus::COST_CONTENT_CHANGED,
         "cost content version change was not detected");
 
+      MapSnapshotStore unchanged_store;
+      auto unchanged_maps = maps(unchanged_store);
+      request = joint_request(unchanged_maps, adapted);
+      snapshot = build_joint_decision_snapshot(request, workspace).snapshot;
+      auto repeated_occupancy = occupancy();
+      repeated_occupancy.header.stamp.sec = 11;
+      auto repeated_cost = costmap();
+      repeated_cost.header.stamp.sec = 11;
+      unchanged_store.receive_occupancy(repeated_occupancy, 11 * kSecond);
+      unchanged_store.receive_cost(repeated_cost, 11 * kSecond);
+      require(unchanged_store.counters().occupancy_receive == 2U &&
+        unchanged_store.counters().cost_receive == 2U,
+        "unchanged map messages did not advance receive versions");
+      require(check_joint_snapshot_currency(
+          *snapshot, unchanged_store, adapted->metadata,
+          request.local_parameter_version).status == JointSnapshotCurrencyStatus::CURRENT,
+        "receive-only map updates incorrectly invalidated content identity");
+
       MapSnapshotStore reset_store;
       auto reset_maps = maps(reset_store);
       request = joint_request(reset_maps, adapted);

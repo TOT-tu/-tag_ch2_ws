@@ -27,9 +27,10 @@ PlannerExecutionStatus mapped(Nav2ActionTerminal terminal, std::optional<std::ui
   if (terminal == Nav2ActionTerminal::TIMEOUT) {return PlannerExecutionStatus::TIMEOUT;}
   if (terminal == Nav2ActionTerminal::SERVER_UNAVAILABLE) {return PlannerExecutionStatus::SERVER_UNAVAILABLE;}
   if (terminal == Nav2ActionTerminal::CANCELED) {return PlannerExecutionStatus::CANCELED;}
+  if (terminal == Nav2ActionTerminal::REJECTED) {return PlannerExecutionStatus::PLANNER_FAILURE;}
   if (!code) {return PlannerExecutionStatus::PLANNER_FAILURE;}
   switch (*code) {
-    case 0: return PlannerExecutionStatus::SUCCESS;
+    case 0: return PlannerExecutionStatus::PLANNER_FAILURE;
     case 203: case 204: case 205: case 206: return PlannerExecutionStatus::INVALID_ENDPOINT;
     case 207: return PlannerExecutionStatus::TIMEOUT;
     case 208: return PlannerExecutionStatus::NO_VALID_PATH;

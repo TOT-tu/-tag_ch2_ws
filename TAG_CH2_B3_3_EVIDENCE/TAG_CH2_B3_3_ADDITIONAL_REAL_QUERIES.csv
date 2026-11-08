@@ -1,0 +1,3 @@
+build,relation_mode,source_node,target_node,status,action_terminal,nav2_error_code,pre_currency,post_currency,path_length,heuristic_cost,diagnostic_refined_cost,current_refined_cost,client_seconds,nav2_planning_seconds,note
+pre_final_success,deterministic,0,1,SUCCESS,SUCCEEDED,0,CURRENT,CURRENT,2.4921324767237003,2.467800033669711,2.4968241518749803,2.4968241518749803,0.0039332339999999999,0,"Same B3.3 implementation before the final REJECTED mapping regression addition"
+pre_final_eij,frontier_to_frontier,1,2,STALE,SUCCEEDED,0,CURRENT,OCCUPANCY_CONTENT_CHANGED,12.251561972882001,10.878648975261399,12.286917312468164,,0.0069821889999999998,0.01,"Diagnostic-only; stopped the frozen batch after post-query currency change"

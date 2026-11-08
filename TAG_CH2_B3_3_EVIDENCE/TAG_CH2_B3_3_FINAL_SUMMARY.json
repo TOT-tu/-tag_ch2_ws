@@ -1,0 +1,17 @@
+{
+  "evidence_class": "REAL_ROS_VERIFIED",
+  "source_revision": "43c2d60b926190d615670d38f7d765124f42b037",
+  "real_validation_query_binary_sha256": "0120deaddc46378c7039ce8be0e2020f8deedce28ce2c07b6997dbb72c602f4e",
+  "delivered_query_binary_sha256": "075b8ce2e8af7d4c8a6fb4f561a9782b5d390f1097393aefdb18169e95d4fc32",
+  "post_run_change": "diagnostic-only CSV currency reasons and timeout terminal label; final build and tests passed",
+  "relation_mode": "deterministic",
+  "stop_reason": "POST_QUERY_SNAPSHOT_STALE",
+  "max_queries": 5,
+  "submitted": 1,
+  "attempted": 1,
+  "refined_current": 0,
+  "stale": 1,
+  "records": 1,
+  "strict_map_association": "NOT_VERIFIED",
+  "nav2_internal_costmap_frozen": "NOT_VERIFIED"
+}

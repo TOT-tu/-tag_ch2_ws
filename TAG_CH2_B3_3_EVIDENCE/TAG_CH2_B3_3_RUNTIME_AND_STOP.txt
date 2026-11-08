@@ -1,0 +1,13 @@
+REAL_ROS_VERIFIED
+Docker image: autonomous-exploration-benchmark:jazzy-harmonic
+Explorer source revision: 43c2d60b926190d615670d38f7d765124f42b037
+Explorer node count: 1
+Planner lifecycle: active [3]
+planner_plugins: ['GridBased']
+Action: /compute_path_to_pose [nav2_msgs/action/ComputePathToPose]
+Real validation query binary SHA-256: 0120deaddc46378c7039ce8be0e2020f8deedce28ce2c07b6997dbb72c602f4e
+Delivered query binary SHA-256: 075b8ce2e8af7d4c8a6fb4f561a9782b5d390f1097393aefdb18169e95d4fc32
+Post-run delta: diagnostic-only CSV currency reasons and timeout terminal label; final build/tests passed.
+Immediate Stop response: Stopping exploration [state=stopping, accepted=true, scheduled=false]
+Observed completed run with no dispatch-count increase: dispatch_before=19 dispatch_after=19
+No NavigateToPose request was issued by the B3.3 query node.
