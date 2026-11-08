@@ -1,0 +1,5 @@
+run_id,session_id,batch_id,joint_snapshot_id,map_epoch,occupancy_content_version,cost_content_version,max_queries,submitted,success,refined_current,stale,failed,stop_reason,local_parameter_version
+"dynamic-1","frontier-explorer-1794134038510852484-1",4,1,0,2,1,5,1,0,0,1,0,"POST_QUERY_SNAPSHOT_STALE","11561791086751714418"
+"dynamic-2","frontier-explorer-1794134038510852484-1",6,1,0,9,4,5,1,0,0,1,0,"POST_QUERY_SNAPSHOT_STALE","11561791086751714418"
+"dynamic-3","frontier-explorer-1794134038510852484-1",11,1,0,3,2,5,1,0,0,1,0,"POST_QUERY_SNAPSHOT_STALE","11561791086751714418"
+"stable-1","",0,0,0,0,0,5,0,0,0,0,0,"PREPARATION_TIMEOUT: waiting for a valid formal candidate batch","11561791086751714418"

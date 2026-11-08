@@ -1,0 +1,4 @@
+run_id,query_id,joint_snapshot_id,candidate_pool_snapshot_id,map_epoch,occupancy_content_version,cost_content_version,query_submit_steady_ns,query_terminal_steady_ns,occupancy_update_events,costmap_update_events,occupancy_changed_cells,costmap_changed_cells,occupancy_changed_band,costmap_changed_band,occupancy_changed_outside,costmap_changed_outside,pre_currency,post_currency,status,current_refined_cost,update_event_ids
+"dynamic-1",1,1,1,0,2,1,14437580366516,14437595932230,2,1,183179,92056,0,0,0,0,CURRENT,OCCUPANCY_CONTENT_CHANGED,STALE,,"4;5;6"
+"dynamic-2",1,1,1,0,9,4,14452162266463,14452174489991,2,1,344,2965,128,348,216,2617,CURRENT,OCCUPANCY_CONTENT_CHANGED,STALE,,"14;15;16"
+"dynamic-3",1,1,1,0,3,2,14467730828284,14467740126071,1,0,63,0,1,0,62,0,CURRENT,OCCUPANCY_CONTENT_CHANGED,STALE,,"6"

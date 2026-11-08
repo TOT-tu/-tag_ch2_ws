@@ -1,0 +1,19 @@
+{
+  "evidence_class": "REAL_ROS_VERIFIED",
+  "dynamic_batches": 3,
+  "dynamic_submitted": 3,
+  "dynamic_success": 0,
+  "dynamic_stale": 3,
+  "dynamic_refined_current": 0,
+  "stale_rate": 1.0,
+  "query_windows_with_occupancy_update": 3,
+  "query_windows_with_costmap_update": 1,
+  "occupancy_update_window_rate": 1.0,
+  "costmap_update_window_rate": 0.3333333333333333,
+  "max_refined_current_per_batch": 0,
+  "same_snapshot_two_current_queries": false,
+  "stable_comparison": "CONTROLLED_STABLE_COMPARISON_NOT_AVAILABLE",
+  "stable_reason": "Immediate Stop invalidated the formal candidate stream; the subsequent validator timed out without a valid formal candidate batch.",
+  "interpretation": "All three submitted dynamic queries were rejected as current refined costs after occupancy content changes. This is an observation of the strict version gate, not evidence that occupancy is the sole cause of planner-path change or that a relaxed gate is warranted.",
+  "local_parameter_version": "11561791086751714418"
+}
