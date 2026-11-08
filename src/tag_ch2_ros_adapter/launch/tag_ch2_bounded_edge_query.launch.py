@@ -10,6 +10,7 @@ def generate_launch_description():
         DeclareLaunchArgument("required_source_revision"),
         DeclareLaunchArgument("algorithm_source_revision"),
         DeclareLaunchArgument("output_directory"),
+        DeclareLaunchArgument("run_id", default_value=""),
         DeclareLaunchArgument("occupancy_topic", default_value="/map"),
         DeclareLaunchArgument(
             "raw_cost_topic", default_value="/global_costmap/costmap_raw"
@@ -60,6 +61,7 @@ def generate_launch_description():
                     "algorithm_source_revision"
                 ),
                 "output_directory": LaunchConfiguration("output_directory"),
+                "run_id": LaunchConfiguration("run_id"),
                 "occupancy_topic": LaunchConfiguration("occupancy_topic"),
                 "raw_cost_topic": LaunchConfiguration("raw_cost_topic"),
                 "candidate_topic": LaunchConfiguration("candidate_topic"),

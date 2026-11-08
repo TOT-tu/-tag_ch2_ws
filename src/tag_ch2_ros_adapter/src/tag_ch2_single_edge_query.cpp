@@ -3,7 +3,9 @@
 #include "tag_ch2_ros_adapter/tag_ch2_map_snapshot.hpp"
 #include "tag_ch2_ros_adapter/tag_ch2_nav2_planner_adapter.hpp"
 #include "tag_ch2_ros_adapter/tag_ch2_query_configuration.hpp"
+#include "tag_ch2_ros_adapter/tag_ch2_query_diagnostics.hpp"
 #include "tag_ch2_ros_adapter/tag_ch2_query_lifecycle.hpp"
+#include "tag_ch2_path_refinement/tag_ch2_geometry.hpp"
 
 #include <rclcpp/rclcpp.hpp>
 #include <rclcpp_action/rclcpp_action.hpp>
@@ -59,6 +61,24 @@ std::string json_string(const std::string & value)
   return output.str();
 }
 
+std::int64_t steady_time_ns(SteadyClock::time_point point)
+{
+  return std::chrono::duration_cast<std::chrono::nanoseconds>(point.time_since_epoch()).count();
+}
+
+std::int64_t message_time_ns(const builtin_interfaces::msg::Time & stamp)
+{
+  return static_cast<std::int64_t>(stamp.sec) * 1000000000LL + stamp.nanosec;
+}
+
+double pose_yaw(const geometry_msgs::msg::Pose & pose)
+{
+  return std::atan2(2.0 * (pose.orientation.w * pose.orientation.z +
+      pose.orientation.x * pose.orientation.y),
+    1.0 - 2.0 * (pose.orientation.y * pose.orientation.y +
+      pose.orientation.z * pose.orientation.z));
+}
+
 template<typename Value>
 void optional_csv(std::ostream & output, const std::optional<Value> & value)
 {
@@ -107,6 +127,46 @@ struct QueryRecord
   std::optional<double> current_refined_cost;
   std::optional<double> client_seconds;
   std::optional<double> nav2_planning_seconds;
+  std::int64_t query_submit_steady_ns{};
+  std::int64_t query_terminal_steady_ns{};
+  std::size_t occupancy_update_events{};
+  std::size_t costmap_update_events{};
+  std::size_t occupancy_changed_cells{};
+  std::size_t costmap_changed_cells{};
+  std::size_t occupancy_changed_band{};
+  std::size_t costmap_changed_band{};
+  std::size_t occupancy_changed_outside{};
+  std::size_t costmap_changed_outside{};
+  bool geometry_changed_in_window{};
+  std::string update_event_ids;
+};
+
+struct MapUpdateEvent
+{
+  std::uint64_t event_id{};
+  std::string stream;
+  std::int64_t steady_time_ns{};
+  std::int64_t ros_time_ns{};
+  std::int64_t message_stamp_ns{};
+  std::uint64_t epoch{};
+  std::uint64_t receive_version{};
+  std::uint64_t content_version{};
+  bool content_changed{};
+  bool geometry_changed{};
+  std::size_t changed_cell_count{};
+  std::size_t cell_count{};
+  std::size_t width{};
+  std::size_t height{};
+  double resolution{};
+  double origin_x{};
+  double origin_y{};
+  double origin_yaw{};
+  std::vector<std::size_t> changed_indices;
+  std::size_t min_col{};
+  std::size_t max_col{};
+  std::size_t min_row{};
+  std::size_t max_row{};
+  bool has_bbox{};
 };
 
 class BoundedEdgeQuery final : public rclcpp::Node
@@ -136,6 +196,10 @@ public:
     output_directory_ = declare_parameter<std::string>(
       "output_directory", "/tmp/tag_ch2_b3_3_evidence");
     std::filesystem::create_directories(output_directory_);
+    run_id_ = declare_parameter<std::string>("run_id", "");
+    if (run_id_.empty()) {
+      run_id_ = "run-" + std::to_string(steady_time_ns(SteadyClock::now()));
+    }
     server_wait_timeout_s_ = declare_parameter("server_wait_timeout_s", 5.0);
     query_deadline_s_ = declare_parameter("query_deadline_s", 10.0);
     cleanup_timeout_s_ = declare_parameter("cleanup_timeout_s", 5.0);
@@ -208,10 +272,170 @@ private:
     return std::isfinite(value) && value > 0.0;
   }
 
+  static void set_event_bbox(MapUpdateEvent & event)
+  {
+    for (const auto index : event.changed_indices) {
+      if (event.width == 0U || index >= event.width * event.height) {continue;}
+      const auto col = index % event.width;
+      const auto row = index / event.width;
+      if (!event.has_bbox) {
+        event.min_col = event.max_col = col;
+        event.min_row = event.max_row = row;
+        event.has_bbox = true;
+      } else {
+        event.min_col = std::min(event.min_col, col);
+        event.max_col = std::max(event.max_col, col);
+        event.min_row = std::min(event.min_row, row);
+        event.max_row = std::max(event.max_row, row);
+      }
+    }
+  }
+
+  void record_map_update(
+    const std::string & stream, const nav_msgs::msg::OccupancyGrid & message,
+    ContentDelta delta, const VersionCounters & counters,
+    std::uint64_t receive_version, std::uint64_t content_version)
+  {
+    const auto now = SteadyClock::now();
+    MapUpdateEvent event;
+    event.event_id = next_event_id_++;
+    event.stream = stream;
+    event.steady_time_ns = steady_time_ns(now);
+    event.ros_time_ns = get_clock()->now().nanoseconds();
+    event.message_stamp_ns = message_time_ns(message.header.stamp);
+    event.epoch = counters.epoch;
+    event.receive_version = receive_version;
+    event.content_version = content_version;
+    event.content_changed = true;
+    event.geometry_changed = delta.geometry_changed;
+    event.changed_cell_count = delta.changed_cell_count;
+    event.cell_count = message.data.size();
+    event.width = message.info.width;
+    event.height = message.info.height;
+    event.resolution = message.info.resolution;
+    event.origin_x = message.info.origin.position.x;
+    event.origin_y = message.info.origin.position.y;
+    event.origin_yaw = pose_yaw(message.info.origin);
+    event.changed_indices = std::move(delta.changed_indices);
+    set_event_bbox(event);
+    map_events_.push_back(std::move(event));
+  }
+
+  std::size_t changed_cells_in_band(
+    const MapUpdateEvent & event, const PlannerQueryRequest & request, bool & known) const
+  {
+    known = !event.geometry_changed;
+    if (!known || event.width == 0U || event.height == 0U) {return 0U;}
+    const GridGeometry geometry{event.width, event.height, event.resolution,
+      {event.origin_x, event.origin_y}, event.origin_yaw};
+    const auto & frozen_geometry = event.stream == "occupancy" ?
+      request.snapshot->maps()->occupancy->grid->geometry() :
+      request.snapshot->maps()->cost->grid->geometry();
+    if (!tag_ch2::grid_geometry_exactly_equal(geometry, frozen_geometry)) {
+      known = false;
+      return 0U;
+    }
+    const auto & configured = request.snapshot->risk_configuration();
+    std::size_t count = 0U;
+    for (const auto index : event.changed_indices) {
+      if (index >= event.width * event.height) {continue;}
+      const auto cell = tag_ch2::cell_from_linear_index(geometry, index);
+      if (tag_ch2::point_in_capsule(
+          tag_ch2::cell_center_world(geometry, cell), request.start.position,
+          request.goal.position, configured.corridor_half_width))
+      {
+        ++count;
+      }
+    }
+    return count;
+  }
+
+  void associate_map_events(QueryRecord & record)
+  {
+    if (!record.request || !record.submitted ||
+      record.query_terminal_steady_ns < record.query_submit_steady_ns)
+    {
+      return;
+    }
+    std::ostringstream event_ids;
+    bool first_id = true;
+    for (const auto & event : map_events_) {
+      if (event.steady_time_ns < record.query_submit_steady_ns ||
+        event.steady_time_ns > record.query_terminal_steady_ns)
+      {
+        continue;
+      }
+      if (!first_id) {event_ids << ';';}
+      first_id = false;
+      event_ids << event.event_id;
+      bool known = false;
+      const auto in_band = changed_cells_in_band(event, *record.request, known);
+      const auto outside = known && event.changed_cell_count >= in_band ?
+        event.changed_cell_count - in_band : 0U;
+      record.geometry_changed_in_window |= event.geometry_changed;
+      if (event.stream == "occupancy") {
+        ++record.occupancy_update_events;
+        record.occupancy_changed_cells += event.changed_cell_count;
+        record.occupancy_changed_band += in_band;
+        record.occupancy_changed_outside += outside;
+      } else {
+        ++record.costmap_update_events;
+        record.costmap_changed_cells += event.changed_cell_count;
+        record.costmap_changed_band += in_band;
+        record.costmap_changed_outside += outside;
+      }
+    }
+    record.update_event_ids = event_ids.str();
+  }
+
+  void record_map_update(
+    const std::string & stream, const nav2_msgs::msg::Costmap & message,
+    ContentDelta delta, const VersionCounters & counters,
+    std::uint64_t receive_version, std::uint64_t content_version)
+  {
+    const auto now = SteadyClock::now();
+    MapUpdateEvent event;
+    event.event_id = next_event_id_++;
+    event.stream = stream;
+    event.steady_time_ns = steady_time_ns(now);
+    event.ros_time_ns = get_clock()->now().nanoseconds();
+    event.message_stamp_ns = message_time_ns(message.header.stamp);
+    event.epoch = counters.epoch;
+    event.receive_version = receive_version;
+    event.content_version = content_version;
+    event.content_changed = true;
+    event.geometry_changed = delta.geometry_changed;
+    event.changed_cell_count = delta.changed_cell_count;
+    event.cell_count = message.data.size();
+    event.width = message.metadata.size_x;
+    event.height = message.metadata.size_y;
+    event.resolution = message.metadata.resolution;
+    event.origin_x = message.metadata.origin.position.x;
+    event.origin_y = message.metadata.origin.position.y;
+    event.origin_yaw = pose_yaw(message.metadata.origin);
+    event.changed_indices = std::move(delta.changed_indices);
+    set_event_bbox(event);
+    map_events_.push_back(std::move(event));
+  }
+
   void receive_map(const nav_msgs::msg::OccupancyGrid & message)
   {
+    const auto before = maps_->counters();
+    const auto previous = previous_occupancy_;
     try {
       maps_->receive_occupancy(message, get_clock()->now().nanoseconds());
+      const auto after = maps_->counters();
+      if (after.occupancy_content > before.occupancy_content) {
+        record_map_update("occupancy", message,
+          compare_occupancy_content(previous ? &*previous : nullptr, message), after,
+          after.occupancy_receive, after.occupancy_content);
+      }
+      if (!previous || message.header.stamp.sec > previous->header.stamp.sec ||
+        (message.header.stamp.sec == previous->header.stamp.sec &&
+        message.header.stamp.nanosec >= previous->header.stamp.nanosec))
+      {
+        previous_occupancy_ = std::make_shared<nav_msgs::msg::OccupancyGrid>(message);
+      }
     } catch (const std::exception & error) {
       last_preparation_reason_ = error.what();
     }
@@ -219,8 +443,22 @@ private:
 
   void receive_cost(const nav2_msgs::msg::Costmap & message)
   {
+    const auto before = maps_->counters();
+    const auto previous = previous_costmap_;
     try {
       maps_->receive_cost(message, get_clock()->now().nanoseconds());
+      const auto after = maps_->counters();
+      if (after.cost_content > before.cost_content) {
+        record_map_update("costmap", message,
+          compare_costmap_content(previous ? &*previous : nullptr, message), after,
+          after.cost_receive, after.cost_content);
+      }
+      if (!previous || message.header.stamp.sec > previous->header.stamp.sec ||
+        (message.header.stamp.sec == previous->header.stamp.sec &&
+        message.header.stamp.nanosec >= previous->header.stamp.nanosec))
+      {
+        previous_costmap_ = std::make_shared<nav2_msgs::msg::Costmap>(message);
+      }
     } catch (const std::exception & error) {
       last_preparation_reason_ = error.what();
     }
@@ -403,6 +641,7 @@ private:
     current_->submitted_count = budget_.submitted;
     current_->remaining_budget = budget_.remaining();
     submitted_at_ = now;
+    current_->query_submit_steady_ns = steady_time_ns(now);
     lifecycle_->goal_submitted(current_->query_id, now);
     const auto ros_now = get_clock()->now();
     const auto goal = make_compute_path_goal(*request_, static_cast<std::int32_t>(ros_now.seconds()),
@@ -553,6 +792,8 @@ private:
       current_->goal_deviation = euclidean_distance(
         request_->goal.position, *current_->path_goal);
     }
+    current_->query_terminal_steady_ns = steady_time_ns(SteadyClock::now());
+    associate_map_events(*current_);
     const bool stale = post.status != JointSnapshotCurrencyStatus::CURRENT;
     const bool cleanup_failed = current_->cleanup == CleanupStatus::UNCONFIRMED;
     records_.push_back(std::move(*current_));
@@ -595,10 +836,32 @@ private:
 
   void write_evidence() const
   {
+    const auto event_path = std::filesystem::path(output_directory_) /
+      "MAP_UPDATE_EVENTS.csv";
+    std::ofstream events(event_path);
+    events << "run_id,event_id,stream,steady_time_ns,ros_time_ns,message_stamp_ns,epoch,"
+      "receive_version,content_version,content_changed,geometry_changed,changed_cell_count,"
+      "cell_count,changed_cell_ratio,min_col,max_col,min_row,max_row\n";
+    events << std::setprecision(17);
+    for (const auto & event : map_events_) {
+      const double ratio = event.cell_count == 0U ? 0.0 :
+        static_cast<double>(event.changed_cell_count) / static_cast<double>(event.cell_count);
+      events << csv_string(run_id_) << ',' << event.event_id << ',' << event.stream << ','
+        << event.steady_time_ns << ',' << event.ros_time_ns << ',' << event.message_stamp_ns << ','
+        << event.epoch << ',' << event.receive_version << ',' << event.content_version << ','
+        << (event.content_changed ? 1 : 0) << ',' << (event.geometry_changed ? 1 : 0) << ','
+        << event.changed_cell_count << ',' << event.cell_count << ',' << ratio << ',';
+      if (event.has_bbox) {
+        events << event.min_col << ',' << event.max_col << ',' << event.min_row << ',' << event.max_row;
+      } else {
+        events << ",,,";
+      }
+      events << '\n';
+    }
     const auto csv_path = std::filesystem::path(output_directory_) /
       "TAG_CH2_B3_3_MULTI_EDGE.csv";
     std::ofstream csv(csv_path);
-    csv << "query_id,source_node,target_node,joint_snapshot_id,candidate_pool_snapshot_id,"
+    csv << "run_id,query_id,source_node,target_node,joint_snapshot_id,candidate_pool_snapshot_id,"
       "map_snapshot_id,map_epoch,occupancy_content_version,cost_content_version,session_id,"
       "batch_id,source_revision,parameter_fingerprint,local_parameter_version,start_x,start_y,"
       "start_yaw,goal_x,goal_y,goal_yaw,frame,planner_id,submitted,submitted_count,remaining_budget,"
@@ -606,11 +869,15 @@ private:
       "path_goal_x,path_goal_y,path_length,start_deviation,goal_deviation,heuristic_cost,"
       "diagnostic_refined_cost,current_refined_cost,client_seconds,nav2_planning_seconds,cleanup,"
       "cancel_requested,cancel_response_received,cancel_response_accepted,pre_currency_reason,"
-      "post_currency_reason,reason,planner_message\n";
+      "post_currency_reason,reason,planner_message,query_submit_steady_ns,"
+      "query_terminal_steady_ns,occupancy_update_events,costmap_update_events,"
+      "occupancy_changed_cells,costmap_changed_cells,occupancy_changed_band,"
+      "costmap_changed_band,occupancy_changed_outside,costmap_changed_outside,"
+      "geometry_changed_in_window,update_event_ids\n";
     csv << std::setprecision(17);
     for (const auto & record : records_) {
       const auto & request = record.request;
-      csv << record.query_id << ',';
+      csv << csv_string(run_id_) << ',' << record.query_id << ',';
       if (request) {
         const auto & identity = request->identity;
         csv << identity.source_node_id << ',' << identity.target_node_id << ','
@@ -648,7 +915,39 @@ private:
           << (record.cancel_response_accepted ? 1 : 0) << ','
           << csv_string(record.pre_currency_reason) << ','
           << csv_string(record.post_currency_reason) << ',' << csv_string(record.reason) << ','
-          << csv_string(record.planner_message) << '\n';
+          << csv_string(record.planner_message) << ',' << record.query_submit_steady_ns << ','
+          << record.query_terminal_steady_ns << ',' << record.occupancy_update_events << ','
+          << record.costmap_update_events << ',' << record.occupancy_changed_cells << ','
+          << record.costmap_changed_cells << ',' << record.occupancy_changed_band << ','
+          << record.costmap_changed_band << ',' << record.occupancy_changed_outside << ','
+          << record.costmap_changed_outside << ','
+          << (record.geometry_changed_in_window ? 1 : 0) << ','
+          << csv_string(record.update_event_ids) << '\n';
+    }
+    const auto window_path = std::filesystem::path(output_directory_) / "QUERY_WINDOWS.csv";
+    std::ofstream windows(window_path);
+    windows << "run_id,query_id,joint_snapshot_id,candidate_pool_snapshot_id,map_epoch,"
+      "occupancy_content_version,cost_content_version,query_submit_steady_ns,"
+      "query_terminal_steady_ns,occupancy_update_events,costmap_update_events,"
+      "occupancy_changed_cells,costmap_changed_cells,occupancy_changed_band,"
+      "costmap_changed_band,occupancy_changed_outside,costmap_changed_outside,"
+      "pre_currency,post_currency,status,current_refined_cost,update_event_ids\n";
+    windows << std::setprecision(17);
+    for (const auto & record : records_) {
+      if (!record.request) {continue;}
+      const auto & identity = record.request->identity;
+      windows << csv_string(run_id_) << ',' << record.query_id << ',' << identity.joint_snapshot_id << ','
+        << identity.candidate_pool_snapshot_id << ',' << identity.map_epoch << ','
+        << identity.occupancy_content_version << ',' << identity.cost_content_version << ','
+        << record.query_submit_steady_ns << ',' << record.query_terminal_steady_ns << ','
+        << record.occupancy_update_events << ',' << record.costmap_update_events << ','
+        << record.occupancy_changed_cells << ',' << record.costmap_changed_cells << ','
+        << record.occupancy_changed_band << ',' << record.costmap_changed_band << ','
+        << record.occupancy_changed_outside << ',' << record.costmap_changed_outside << ','
+        << to_string(record.pre_currency) << ',' << to_string(record.post_currency) << ','
+        << to_string(record.status) << ',';
+      optional_csv(windows, record.current_refined_cost);
+      windows << ',' << csv_string(record.update_event_ids) << '\n';
     }
     const auto summary_path = std::filesystem::path(output_directory_) /
       "TAG_CH2_B3_3_SUMMARY.json";
@@ -675,7 +974,8 @@ private:
       << "  \"records\": " << records_.size() << ",\n"
       << "  \"configuration\": {\n"
       << "    \"canonical\": " << json_string(configuration_.canonical) << ",\n"
-      << "    \"local_parameter_version\": " << configuration_.local_parameter_version << ",\n"
+      << "    \"local_parameter_version\": " <<
+      json_uint64_string(configuration_.local_parameter_version) << ",\n"
       << "    \"distance_weight\": " << configuration_.values.distance_weight << ",\n"
       << "    \"sensor_range_m\": " << configuration_.values.sensor_range_m << ",\n"
       << "    \"gain_exponent\": " << configuration_.values.gain_exponent << ",\n"
@@ -694,6 +994,40 @@ private:
       << configuration_.values.max_candidate_map_time_delta_ns << "\n  },\n"
       << "  \"strict_map_association\": \"NOT_VERIFIED\",\n"
       << "  \"nav2_internal_costmap_frozen\": \"NOT_VERIFIED\"\n}\n";
+    const auto batch_path = std::filesystem::path(output_directory_) / "BATCH_SUMMARY.csv";
+    std::ofstream batch(batch_path);
+    batch << "run_id,session_id,batch_id,joint_snapshot_id,map_epoch,occupancy_content_version,"
+      "cost_content_version,max_queries,submitted,success,refined_current,stale,failed,stop_reason,"
+      "local_parameter_version\n";
+    std::string session_id;
+    std::uint64_t batch_id = 0U;
+    std::uint64_t joint_snapshot_id = 0U;
+    std::uint64_t epoch = 0U;
+    std::uint64_t occupancy_version = 0U;
+    std::uint64_t cost_version = 0U;
+    for (const auto & record : records_) {
+      if (!record.request) {continue;}
+      const auto & identity = record.request->identity;
+      session_id = identity.candidate_session_id;
+      batch_id = identity.candidate_batch_id;
+      joint_snapshot_id = identity.joint_snapshot_id;
+      epoch = identity.map_epoch;
+      occupancy_version = identity.occupancy_content_version;
+      cost_version = identity.cost_content_version;
+      break;
+    }
+    std::size_t successes = 0U;
+    std::size_t failures = 0U;
+    for (const auto & record : records_) {
+      successes += record.status == PlannerQueryStatus::SUCCESS ? 1U : 0U;
+      failures += record.submitted && record.status != PlannerQueryStatus::SUCCESS &&
+        record.status != PlannerQueryStatus::STALE ? 1U : 0U;
+    }
+    batch << csv_string(run_id_) << ',' << csv_string(session_id) << ',' << batch_id << ','
+      << joint_snapshot_id << ',' << epoch << ',' << occupancy_version << ',' << cost_version << ','
+      << budget_.maximum << ',' << budget_.submitted << ',' << successes << ',' << refined << ','
+      << stale << ',' << failures << ',' << csv_string(stop_reason_) << ','
+      << csv_string(std::to_string(configuration_.local_parameter_version)) << '\n';
   }
 
   std::unique_ptr<MapSnapshotStore> maps_;
@@ -712,6 +1046,9 @@ private:
   std::unique_ptr<QueryLifecycle> lifecycle_;
   std::optional<QueryRecord> current_;
   std::vector<QueryRecord> records_;
+  std::vector<MapUpdateEvent> map_events_;
+  std::shared_ptr<nav_msgs::msg::OccupancyGrid> previous_occupancy_;
+  std::shared_ptr<nav2_msgs::msg::Costmap> previous_costmap_;
   QueryBudget budget_;
   FrozenQueryConfiguration configuration_;
   SteadyClock::time_point started_{};
@@ -721,6 +1058,7 @@ private:
   std::string algorithm_source_revision_;
   std::string relation_mode_;
   std::string output_directory_;
+  std::string run_id_;
   std::string last_preparation_reason_{"no messages received"};
   std::string stop_reason_;
   double server_wait_timeout_s_{};
@@ -730,6 +1068,7 @@ private:
   double total_deadline_s_{};
   bool stop_after_current_{};
   bool finished_{};
+  std::uint64_t next_event_id_{1U};
 };
 }  // namespace tag_ch2::ros_adapter
 
