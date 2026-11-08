@@ -1,0 +1,22 @@
+{
+"mode":"robot_to_frontier",
+"status":"SUCCESS",
+"source_node":0,
+"target_node":1,
+"joint_snapshot_id":1,
+"map_epoch":0,
+"occupancy_content":1,
+"cost_content":6,
+"nav2_error_code":0,
+"start": [2.4971,12.5076,0.00528911],
+"goal": [3.93141,10.0283,-1.04632],
+"path_start": [2.50641,12.5033],
+"path_goal": [3.93141,10.0283],
+"path_length": 3.29917,
+"heuristic_cost": 2.86429,
+"refined_cost": 3.30942,
+"lower_bound_verified": true,
+"client_seconds": 0.0117054,
+"nav2_planning_seconds": 0,
+"reason":"successful frozen request with a valid unified path cost"
+}

@@ -30,6 +30,7 @@ enum class PlannerQueryStatus
 enum class PlannerExecutionStatus
 {
   SUCCESS,
+  INVALID_ENDPOINT,
   NO_VALID_PATH,
   TIMEOUT,
   SERVER_UNAVAILABLE,
@@ -98,6 +99,7 @@ struct PlannerExecutionResult
   std::int32_t planner_error_code{};
   std::string planner_message;
   std::optional<double> elapsed_seconds;
+  std::optional<double> nav2_planning_seconds;
 };
 
 struct PlannerQueryResult
@@ -109,6 +111,7 @@ struct PlannerQueryResult
   std::int32_t planner_error_code{};
   std::string planner_message;
   std::optional<double> elapsed_seconds;
+  std::optional<double> nav2_planning_seconds;
   std::optional<Point2d> path_start;
   std::optional<Point2d> path_goal;
   std::optional<double> path_polyline_length;

@@ -34,12 +34,14 @@ PlannerQueryResult base_result(const PlannerQueryRequest & request,
   result.planner_error_code = execution.planner_error_code;
   result.planner_message = execution.planner_message;
   result.elapsed_seconds = execution.elapsed_seconds;
+  result.nav2_planning_seconds = execution.nav2_planning_seconds;
   return result;
 }
 
 PlannerQueryStatus transport_status(PlannerExecutionStatus status)
 {
   switch (status) {
+    case PlannerExecutionStatus::INVALID_ENDPOINT: return PlannerQueryStatus::INVALID_ENDPOINT;
     case PlannerExecutionStatus::NO_VALID_PATH: return PlannerQueryStatus::NO_VALID_PATH;
     case PlannerExecutionStatus::TIMEOUT: return PlannerQueryStatus::TIMEOUT;
     case PlannerExecutionStatus::SERVER_UNAVAILABLE: return PlannerQueryStatus::SERVER_UNAVAILABLE;
@@ -270,6 +272,7 @@ const char * to_string(PlannerExecutionStatus status) noexcept
 {
   switch (status) {
     case PlannerExecutionStatus::SUCCESS: return "SUCCESS";
+    case PlannerExecutionStatus::INVALID_ENDPOINT: return "INVALID_ENDPOINT";
     case PlannerExecutionStatus::NO_VALID_PATH: return "NO_VALID_PATH";
     case PlannerExecutionStatus::TIMEOUT: return "TIMEOUT";
     case PlannerExecutionStatus::SERVER_UNAVAILABLE: return "SERVER_UNAVAILABLE";

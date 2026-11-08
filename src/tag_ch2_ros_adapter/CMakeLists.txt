@@ -4,6 +4,7 @@ find_package(ament_cmake REQUIRED)
 find_package(nav_msgs REQUIRED)
 find_package(nav2_msgs REQUIRED)
 find_package(rclcpp REQUIRED)
+find_package(rclcpp_action REQUIRED)
 find_package(frontier_exploration_ros2 REQUIRED)
 find_package(tag_ch2_path_refinement CONFIG REQUIRED)
 find_package(Threads REQUIRED)
@@ -18,14 +19,15 @@ add_library(tag_ch2_map_adapter
   src/tag_ch2_map_snapshot.cpp
   src/tag_ch2_frontier_batch_adapter.cpp
   src/tag_ch2_joint_snapshot.cpp
-  src/tag_ch2_planner_query_contract.cpp)
+  src/tag_ch2_planner_query_contract.cpp
+  src/tag_ch2_nav2_planner_adapter.cpp)
 target_compile_features(tag_ch2_map_adapter PUBLIC cxx_std_17)
 target_compile_options(tag_ch2_map_adapter PRIVATE -Wall -Wextra -Wpedantic)
 target_include_directories(tag_ch2_map_adapter PUBLIC
   $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include> $<INSTALL_INTERFACE:include>)
 target_link_libraries(tag_ch2_map_adapter PUBLIC tag_ch2::tag_ch2_core Threads::Threads)
 ament_target_dependencies(tag_ch2_map_adapter PUBLIC
-  frontier_exploration_ros2 nav_msgs nav2_msgs)
+  frontier_exploration_ros2 nav_msgs nav2_msgs rclcpp_action)
 
 add_executable(tag_ch2_snapshot_probe src/tag_ch2_snapshot_probe.cpp)
 target_compile_features(tag_ch2_snapshot_probe PRIVATE cxx_std_17)
@@ -43,6 +45,13 @@ target_compile_options(tag_ch2_joint_snapshot_validator PRIVATE -Wall -Wextra -W
 target_link_libraries(tag_ch2_joint_snapshot_validator PRIVATE tag_ch2_map_adapter)
 ament_target_dependencies(tag_ch2_joint_snapshot_validator PUBLIC
   rclcpp nav_msgs nav2_msgs frontier_exploration_ros2)
+
+add_executable(tag_ch2_single_edge_query src/tag_ch2_single_edge_query.cpp)
+target_compile_features(tag_ch2_single_edge_query PRIVATE cxx_std_17)
+target_compile_options(tag_ch2_single_edge_query PRIVATE -Wall -Wextra -Wpedantic)
+target_link_libraries(tag_ch2_single_edge_query PRIVATE tag_ch2_map_adapter)
+ament_target_dependencies(tag_ch2_single_edge_query PUBLIC
+  rclcpp rclcpp_action nav_msgs nav2_msgs frontier_exploration_ros2)
 
 if(TAG_CH2_BUILD_REAL_FRONTIER_PROBE)
   find_package(frontier_exploration_ros2 REQUIRED)
@@ -123,7 +132,7 @@ endif()
 
 install(TARGETS tag_ch2_map_adapter EXPORT tag_ch2_map_adapter_targets
   ARCHIVE DESTINATION lib LIBRARY DESTINATION lib RUNTIME DESTINATION bin)
-install(TARGETS tag_ch2_snapshot_probe tag_ch2_joint_snapshot_validator
+install(TARGETS tag_ch2_snapshot_probe tag_ch2_joint_snapshot_validator tag_ch2_single_edge_query
   DESTINATION lib/${PROJECT_NAME})
 install(DIRECTORY include/ DESTINATION include)
 install(DIRECTORY launch DESTINATION share/${PROJECT_NAME})

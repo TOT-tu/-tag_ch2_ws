@@ -1,4 +1,5 @@
 #include "tag_ch2_ros_adapter/tag_ch2_planner_query_contract.hpp"
+#include "tag_ch2_ros_adapter/tag_ch2_nav2_planner_adapter.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -225,12 +226,33 @@ void test_frozen_identity()
   close(old_request.start.position.x, 2.5, "old frozen position mutated");
   require(old_request.snapshot.get() == old_snapshot.get(), "request lost immutable snapshot reference");
 }
+
+void test_nav2_mapping()
+{
+  nav_msgs::msg::Path path; path.header.frame_id = "map"; path.poses.resize(2U);
+  path.poses[0].pose.position.x = 2.5; path.poses[0].pose.position.y = 2.5;
+  path.poses[1].pose.position.x = 5.5; path.poses[1].pose.position.y = 5.5;
+  require(adapt_nav2_action_result(Nav2ActionTerminal::SUCCEEDED, 0U, path, "ok", 0.01).status ==
+    PlannerExecutionStatus::SUCCESS, "Nav2 success mapping");
+  for (const auto code : {203U, 204U, 205U, 206U}) {
+    require(adapt_nav2_action_result(Nav2ActionTerminal::ABORTED, code, std::nullopt, "endpoint", {}).status ==
+      PlannerExecutionStatus::INVALID_ENDPOINT, "Nav2 endpoint mapping");
+  }
+  require(adapt_nav2_action_result(Nav2ActionTerminal::ABORTED, 208U, std::nullopt, "none", {}).status ==
+    PlannerExecutionStatus::NO_VALID_PATH, "Nav2 no-path mapping");
+  require(adapt_nav2_action_result(Nav2ActionTerminal::ABORTED, 207U, std::nullopt, "timeout", {}).status ==
+    PlannerExecutionStatus::TIMEOUT, "Nav2 timeout mapping");
+  require(adapt_nav2_action_result(Nav2ActionTerminal::ABORTED, std::nullopt, std::nullopt, "abort", {}).status ==
+    PlannerExecutionStatus::PLANNER_FAILURE, "aborted must not mean no path");
+  require(adapt_nav2_action_result(Nav2ActionTerminal::REJECTED, std::nullopt, std::nullopt, "reject", {}).status ==
+    PlannerExecutionStatus::PLANNER_FAILURE, "rejection mapping");
+}
 }  // namespace
 
 int main()
 {
   try {
-    test_endpoints_and_yaw(); test_unified_cost_and_success(); test_failures(); test_frozen_identity();
+    test_endpoints_and_yaw(); test_unified_cost_and_success(); test_failures(); test_frozen_identity(); test_nav2_mapping();
     std::cout << "planner query contract tests passed\n";
     return 0;
   } catch (const std::exception & error) {
