@@ -104,6 +104,13 @@ void MapSnapshotStore::notify_time_reset()
 void MapSnapshotStore::receive_occupancy(
   const nav_msgs::msg::OccupancyGrid & message, std::int64_t now)
 {
+  receive_occupancy(message, now, std::chrono::steady_clock::now());
+}
+
+void MapSnapshotStore::receive_occupancy(
+  const nav_msgs::msg::OccupancyGrid & message, std::int64_t now,
+  std::chrono::steady_clock::time_point received_steady_time)
+{
   std::lock_guard<std::mutex> lock(mutex_);
   observe_locked(now);
   versions_.occupancy_receive = next(versions_.occupancy_receive);
@@ -125,12 +132,19 @@ void MapSnapshotStore::receive_occupancy(
   if (same) {current.grid = previous_occupancy_->grid;}
   occupancy_ = std::make_shared<const OccupancyRecord>(OccupancyRecord{
       current.grid, std::move(current.metadata), versions_.occupancy_receive,
-      version, versions_.epoch, now});
+      version, versions_.epoch, now, received_steady_time});
   versions_.occupancy_content = version;
   previous_occupancy_ = occupancy_;
 }
 
 void MapSnapshotStore::receive_cost(const nav2_msgs::msg::Costmap & message, std::int64_t now)
+{
+  receive_cost(message, now, std::chrono::steady_clock::now());
+}
+
+void MapSnapshotStore::receive_cost(
+  const nav2_msgs::msg::Costmap & message, std::int64_t now,
+  std::chrono::steady_clock::time_point received_steady_time)
 {
   std::lock_guard<std::mutex> lock(mutex_);
   observe_locked(now);
@@ -153,7 +167,7 @@ void MapSnapshotStore::receive_cost(const nav2_msgs::msg::Costmap & message, std
   if (same) {current.grid = previous_cost_->grid;}
   cost_ = std::make_shared<const CostRecord>(CostRecord{
       current.grid, std::move(current.metadata), versions_.cost_receive,
-      version, versions_.epoch, now});
+      version, versions_.epoch, now, received_steady_time});
   versions_.cost_content = version;
   previous_cost_ = cost_;
 }
@@ -201,6 +215,12 @@ VersionCounters MapSnapshotStore::counters() const
 {
   std::lock_guard<std::mutex> lock(mutex_);
   return versions_;
+}
+
+MapStoreObservation MapSnapshotStore::observe() const
+{
+  std::lock_guard<std::mutex> lock(mutex_);
+  return {nullptr, occupancy_, cost_, versions_};
 }
 
 bool MapSnapshotStore::is_current_epoch(const MapSnapshot & snapshot) const

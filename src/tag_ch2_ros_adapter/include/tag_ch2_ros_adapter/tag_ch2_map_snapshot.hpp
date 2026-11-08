@@ -3,6 +3,7 @@
 #include "tag_ch2_ros_adapter/tag_ch2_map_adapter.hpp"
 
 #include <cstdint>
+#include <chrono>
 #include <memory>
 #include <mutex>
 #include <optional>
@@ -19,6 +20,7 @@ struct MapRecord
   const std::uint64_t content_version;
   const std::uint64_t epoch;
   const std::int64_t received_sim_time_ns;
+  const std::chrono::steady_clock::time_point received_steady_time;
 };
 using OccupancyRecord = MapRecord<ValidatedOccupancyGrid>;
 using CostRecord = MapRecord<ValidatedCostGrid>;
@@ -65,6 +67,14 @@ struct VersionCounters
   std::uint64_t snapshots{};
 };
 
+struct MapStoreObservation
+{
+  std::shared_ptr<const MapSnapshot> current_snapshot;
+  std::shared_ptr<const OccupancyRecord> occupancy;
+  std::shared_ptr<const CostRecord> cost;
+  VersionCounters versions;
+};
+
 enum class SnapshotCurrencyStatus
 {
   CURRENT,
@@ -85,12 +95,17 @@ public:
   explicit MapSnapshotStore(FreshnessPolicy policy = {});
   void receive_occupancy(const nav_msgs::msg::OccupancyGrid &, std::int64_t sim_now_ns);
   void receive_cost(const nav2_msgs::msg::Costmap &, std::int64_t sim_now_ns);
+  void receive_occupancy(const nav_msgs::msg::OccupancyGrid &, std::int64_t sim_now_ns,
+    std::chrono::steady_clock::time_point received_steady_time);
+  void receive_cost(const nav2_msgs::msg::Costmap &, std::int64_t sim_now_ns,
+    std::chrono::steady_clock::time_point received_steady_time);
   void observe_simulation_time(std::int64_t sim_now_ns);
   // For a ROS clock jump callback: reset without reading a clock while its
   // internal lock may be held. Clears both streams and fences old snapshots.
   void notify_time_reset();
   CaptureResult capture(std::int64_t sim_now_ns);
   VersionCounters counters() const;
+  MapStoreObservation observe() const;
   bool is_current_epoch(const MapSnapshot &) const;
   SnapshotCurrencyStatus currency(const MapSnapshot &) const;
 

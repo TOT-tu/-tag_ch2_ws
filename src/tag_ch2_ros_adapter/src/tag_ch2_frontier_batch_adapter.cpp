@@ -341,6 +341,12 @@ std::uint64_t FrontierBatchStore::receive_count() const
   return receive_count_;
 }
 
+FrontierBatchObservation FrontierBatchStore::observe() const
+{
+  std::lock_guard<std::mutex> lock(mutex_);
+  return {latest_, receive_count_};
+}
+
 const char * to_string(FrontierBatchAdaptStatus status) noexcept
 {
   switch (status) {

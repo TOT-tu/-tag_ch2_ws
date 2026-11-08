@@ -65,6 +65,12 @@ struct FrontierBatchAdaptResult
   std::string reason;
 };
 
+struct FrontierBatchObservation
+{
+  std::shared_ptr<const AdaptedFrontierBatch> latest;
+  std::uint64_t receive_count{};
+};
+
 FrontierBatchAdaptResult adapt_frontier_batch(
   const frontier_exploration_ros2::msg::TagCh2FrontierBatch & message,
   const FrontierBatchAdapterConfig & config);
@@ -84,6 +90,7 @@ public:
     const frontier_exploration_ros2::msg::TagCh2FrontierBatch & message);
   std::shared_ptr<const AdaptedFrontierBatch> latest() const;
   std::uint64_t receive_count() const;
+  FrontierBatchObservation observe() const;
 
 private:
   const FrontierBatchAdapterConfig config_;

@@ -23,7 +23,8 @@ add_library(tag_ch2_map_adapter
   src/tag_ch2_nav2_planner_adapter.cpp
   src/tag_ch2_query_configuration.cpp
   src/tag_ch2_query_diagnostics.cpp
-  src/tag_ch2_query_lifecycle.cpp)
+  src/tag_ch2_query_lifecycle.cpp
+  src/tag_ch2_online_admission.cpp)
 target_compile_features(tag_ch2_map_adapter PUBLIC cxx_std_17)
 target_compile_options(tag_ch2_map_adapter PRIVATE -Wall -Wextra -Wpedantic)
 target_include_directories(tag_ch2_map_adapter PUBLIC
@@ -126,6 +127,11 @@ if(BUILD_TESTING)
   target_compile_options(test_tag_ch2_query_diagnostics PRIVATE -Wall -Wextra -Wpedantic)
   target_link_libraries(test_tag_ch2_query_diagnostics PRIVATE tag_ch2_map_adapter)
   add_test(NAME test_tag_ch2_query_diagnostics COMMAND test_tag_ch2_query_diagnostics)
+  add_executable(test_tag_ch2_online_admission
+    test/test_tag_ch2_online_admission.cpp)
+  target_compile_options(test_tag_ch2_online_admission PRIVATE -Wall -Wextra -Wpedantic)
+  target_link_libraries(test_tag_ch2_online_admission PRIVATE tag_ch2_map_adapter)
+  add_test(NAME test_tag_ch2_online_admission COMMAND test_tag_ch2_online_admission)
   if(TAG_CH2_BUILD_REAL_FRONTIER_PROBE)
     add_executable(test_tag_ch2_frontier_probe_contract
       test/test_tag_ch2_frontier_probe_contract.cpp)
