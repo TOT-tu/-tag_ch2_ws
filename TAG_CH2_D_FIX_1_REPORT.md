@@ -65,5 +65,22 @@ JSON 补齐候选、关系和规划器字段并以字符串无损保存 64 位�
 证据等级为 SYNTHETIC_TEST。真实 bookstore ROS 查询和 NavigateToPose 烟测未运行，仍为
 NOT_VERIFIED；B2/B3 Action 生命周期、STALE 门控和统一代价未修改。
 
+## D-Fix-1-CLOSEOUT-2 返工记录
+
+本轮修复 P1-1 和 P1-2，并补齐直接专项测试。初版构建失败及 CLOSEOUT-1 的返工历史均保留。
+
+- build_planner_observation() 现在比较 request 的冻结规范化起点、终点和 frame，以及
+  action_name、planner_id、use_start 和完整 PlannerConfigurationIdentity；任何不一致都保留明确
+  evidence_reasons，并拒绝在线资格。
+- observe_full_currency() 不再从当前候选的 goal_point 或 center_point 重新选择端点。正式
+  session/batch/source-generation 身份是候选不可变边界，匹配时继续使用冻结 CandidatePoolSnapshot
+  的规范化代表位置；身份变化仍报告 candidate_changed。
+- test_tag_ch2_online_admission 现实际构造 JointDecisionSnapshot、PlannerQueryRequest、
+  PlannerExecutionResult 和 CurrencyGatedPlannerResult，调用受控转换；同时覆盖 goal 点、
+  center fallback、端点/规划器身份拒绝、风险资格、年龄、多维变化和版本围栏。
+
+本轮证据等级为 SYNTHETIC_TEST；未运行真实 bookstore ROS 查询或 NavigateToPose，仍为
+NOT_VERIFIED。未进入 D-Fix-2。
+
 具备进入 D-Fix-2 设计讨论的接口基础，但在完整 ROS 依赖环境中编译并完成真实 ROS 只读烟测前，
 不得将本阶段标记为 `REAL_ROS_VERIFIED`，也不得输出严格认证结论。

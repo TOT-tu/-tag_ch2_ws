@@ -1,13 +1,169 @@
 #include "tag_ch2_ros_adapter/tag_ch2_online_admission.hpp"
 
+#include <algorithm>
+#include <cmath>
 #include <cassert>
 #include <chrono>
 #include <iostream>
 
 using namespace tag_ch2::ros_adapter;
+using namespace tag_ch2;
 
 namespace
 {
+using Message = frontier_exploration_ros2::msg::TagCh2FrontierBatch;
+constexpr std::int64_t kSecond = 1000000000LL;
+constexpr char kRevision[] = "43c2d60b926190d615670d38f7d765124f42b037";
+
+nav_msgs::msg::OccupancyGrid occupancy(std::int8_t changed = 0)
+{
+  nav_msgs::msg::OccupancyGrid value;
+  value.header.frame_id = "map"; value.header.stamp.sec = 10;
+  value.info.width = 30; value.info.height = 30; value.info.resolution = 1.0;
+  value.info.origin.orientation.w = 1.0; value.data.assign(900U, 0);
+  value.data[0] = changed;
+  return value;
+}
+
+nav2_msgs::msg::Costmap cost(std::uint8_t changed = 0)
+{
+  nav2_msgs::msg::Costmap value;
+  value.header.frame_id = "map"; value.header.stamp.sec = 10;
+  value.metadata.size_x = 30; value.metadata.size_y = 30; value.metadata.resolution = 1.0;
+  value.metadata.origin.orientation.w = 1.0; value.data.assign(900U, 0);
+  value.data[0] = changed;
+  return value;
+}
+
+Message batch(std::uint64_t id, bool fallback = false)
+{
+  Message value;
+  value.header.frame_id = "map"; value.header.stamp.sec = 10;
+  value.schema_version = 2U; value.source_revision = kRevision;
+  value.source_kind = "MAIN_FRONTIER_EXPLORER_POST_SUPPRESSION";
+  value.session_id = "online-admission-session"; value.batch_id = id;
+  value.event_type = Message::EVENT_NORMAL_SELECTION;
+  value.outcome = Message::OUTCOME_CANDIDATES_AVAILABLE;
+  value.suppression_filter_executed = true; value.suppression_enabled = true;
+  value.suppression_runtime_active = true; value.candidates_before_suppression = 2;
+  value.candidates_after_suppression = 2; value.map_generation = 1;
+  value.decision_map_generation = 2; value.costmap_generation = 3; value.local_costmap_generation = 4;
+  value.robot_pose.position.x = 2.5; value.robot_pose.position.y = 2.5;
+  value.robot_pose.orientation.w = 1.0; value.robot_pose_stamp.sec = 10;
+  value.robot_pose_source = "test";
+  value.parameters.schema_version = 1; value.parameters.global_frame = "map";
+  value.parameters.robot_base_frame = "base_footprint";
+  value.parameters.fingerprint_fnv1a64 = formal_candidate_parameter_fingerprint(value.parameters);
+  for (std::size_t index = 0; index < 2; ++index) {
+    frontier_exploration_ros2::msg::TagCh2FrontierCandidate candidate;
+    candidate.source_index = index; candidate.pre_suppression_source_index = index;
+    candidate.centroid.x = 5.5 + static_cast<double>(index) * 2.0;
+    candidate.centroid.y = 5.5;
+    candidate.center_point = candidate.centroid;
+    candidate.has_goal_point = !fallback;
+    candidate.goal_point = candidate.centroid;
+    candidate.size = static_cast<std::int32_t>(4U + index);
+    value.candidates.push_back(candidate);
+  }
+  return value;
+}
+
+struct Fixture
+{
+  std::shared_ptr<MapSnapshotStore> maps;
+  std::shared_ptr<FrontierBatchStore> candidates;
+  std::shared_ptr<const JointDecisionSnapshot> snapshot;
+  PlannerQueryRequest request;
+  FrozenDecisionIdentity identity;
+  PlannerConfigurationIdentity planner;
+  Fixture()
+  : maps(std::make_shared<MapSnapshotStore>()), candidates(std::make_shared<FrontierBatchStore>([] {
+      FrontierBatchAdapterConfig config;
+      config.accepted_source_revisions = {kRevision};
+      return config;
+    }())) {}
+};
+
+Fixture fixture(bool fallback = false)
+{
+  Fixture fixture;
+  fixture.maps->receive_occupancy(occupancy(), 10 * kSecond);
+  fixture.maps->receive_cost(cost(), 10 * kSecond);
+  const auto captured = fixture.maps->capture(10 * kSecond);
+  assert(captured.status == SnapshotStatus::VALID);
+  FrontierBatchAdapterConfig adapter_config;
+  adapter_config.accepted_source_revisions = {kRevision};
+  const auto adapted = adapt_frontier_batch(batch(1U, fallback), adapter_config);
+  assert(adapted.status == FrontierBatchAdaptStatus::VALID);
+  assert(fixture.candidates->receive(*adapted.batch->source_message).status == FrontierBatchAdaptStatus::VALID);
+  JointSnapshotBuildRequest build;
+  build.joint_snapshot_id = 101U; build.candidate_pool_snapshot_id = 201U;
+  build.maps = captured.snapshot; build.batch = adapted.batch;
+  build.required_source_revision = kRevision; build.max_candidates = 2U;
+  build.unified_cost = {2.0, 1.0, 1.0, EndpointPolicy::REQUEST_ENDPOINT_ADJUSTED,
+    0.0, 0.0, 1e-9};
+  build.local_parameter_version = 9U;
+  build.risk_configuration = {0.0, 65, {0.4, 0.2, 0.4}};
+  FastCorridorWorkspace workspace;
+  const auto built = build_joint_decision_snapshot(build, workspace);
+  assert(built.snapshot);
+  fixture.snapshot = built.snapshot;
+  const auto query = build_planner_query_request(fixture.snapshot, 0U, 1U);
+  assert(query.request);
+  fixture.request = *query.request;
+  fixture.planner = {fixture.request.action_name, fixture.request.planner_id,
+    fixture.request.use_start, "cfg-hash", "test", 1U};
+  fixture.identity.run_id = 11U; fixture.identity.decision_id = 12U; fixture.identity.freeze_id = 13U;
+  fixture.identity.joint_snapshot_id = fixture.request.identity.joint_snapshot_id;
+  fixture.identity.candidate_pool_snapshot_id = fixture.request.identity.candidate_pool_snapshot_id;
+  fixture.identity.map_snapshot_id = fixture.request.identity.map_snapshot_id;
+  fixture.identity.map_epoch = fixture.request.identity.map_epoch;
+  fixture.identity.occupancy_content_version = fixture.request.identity.occupancy_content_version;
+  fixture.identity.cost_content_version = fixture.request.identity.cost_content_version;
+  fixture.identity.candidate_session_id = fixture.request.identity.candidate_session_id;
+  fixture.identity.candidate_batch_id = fixture.request.identity.candidate_batch_id;
+  fixture.identity.source_revision = fixture.request.identity.source_revision;
+  fixture.identity.explorer_parameter_fingerprint = fixture.request.identity.parameter_fingerprint;
+  fixture.identity.local_parameter_version = fixture.request.identity.local_parameter_version;
+  fixture.identity.source_node_id = fixture.request.identity.source_node_id;
+  fixture.identity.target_node_id = fixture.request.identity.target_node_id;
+  fixture.identity.start = fixture.request.start.position;
+  fixture.identity.goal = fixture.request.goal.position;
+  fixture.identity.frame_id = fixture.request.start.frame_id;
+  fixture.identity.planner = fixture.planner;
+  return fixture;
+}
+
+FullCurrencyObservation current_observation()
+{
+  FullCurrencyObservation observation;
+  observation.status = FullCurrencyStatus::CURRENT;
+  return observation;
+}
+
+PlannerObservation controlled_success(const Fixture & fixture, bool stale = false)
+{
+  PlannerExecutionResult execution;
+  execution.status = PlannerExecutionStatus::SUCCESS;
+  execution.planner_error_code = 0;
+  execution.path_frame_id = fixture.request.start.frame_id;
+  execution.path = {fixture.request.start.position, fixture.request.goal.position};
+  const auto adapted = adapt_planner_execution_result(fixture.request, execution);
+  assert(adapted.status == PlannerQueryStatus::SUCCESS && adapted.refined_cost);
+  const auto gated = gate_planner_result_by_currency(adapted,
+    JointSnapshotCurrencyStatus::CURRENT,
+    stale ? JointSnapshotCurrencyStatus::OCCUPANCY_CONTENT_CHANGED :
+    JointSnapshotCurrencyStatus::CURRENT);
+  const auto now = std::chrono::steady_clock::now();
+  FullCurrencyObservation use_observation = current_observation();
+  if (stale) {use_observation.status = FullCurrencyStatus::STALE; use_observation.occupancy_changed = true;}
+  return build_planner_observation(fixture.request, execution, gated, now,
+    now + std::chrono::milliseconds(10), now + std::chrono::milliseconds(20),
+    fixture.identity, fixture.planner, current_observation(), current_observation(),
+    use_observation,
+    CleanupStatus::CONFIRMED, true);
+}
+
 PlannerObservation valid_observation()
 {
   PlannerObservation p;
@@ -62,6 +218,94 @@ PlannerObservation valid_observation()
 
 int main()
 {
+  const auto bound_fixture = fixture();
+  const auto fallback_fixture = fixture(true);
+  const auto fallback_before_maps = fallback_fixture.maps->observe();
+  const auto fallback_before_candidates = fallback_fixture.candidates->observe();
+  const auto fallback_same = observe_full_currency(*fallback_fixture.snapshot,
+    fallback_before_maps, fallback_before_maps, fallback_before_candidates,
+    fallback_before_candidates, fallback_fixture.snapshot->local_parameter_version(),
+    fallback_fixture.planner, fallback_fixture.planner);
+  assert(!fallback_same.endpoints_changed && fallback_same.status == FullCurrencyStatus::CURRENT);
+  const auto b3_current = controlled_success(bound_fixture);
+  assert(admit_cost(b3_current).admission == CostAdmission::B3_CURRENT);
+  const auto online_estimate = controlled_success(bound_fixture, true);
+  assert(admit_cost(online_estimate).admission == CostAdmission::ONLINE_ESTIMATE);
+
+  auto wrong_start = bound_fixture.request;
+  wrong_start.start.position.x += 1.0;
+  PlannerExecutionResult nominal;
+  nominal.status = PlannerExecutionStatus::SUCCESS;
+  nominal.planner_error_code = 0;
+  nominal.path_frame_id = bound_fixture.request.start.frame_id;
+  nominal.path = {bound_fixture.request.start.position, bound_fixture.request.goal.position};
+  auto wrong_start_result = adapt_planner_execution_result(wrong_start, nominal);
+  auto wrong_start_gated = gate_planner_result_by_currency(wrong_start_result,
+    JointSnapshotCurrencyStatus::CURRENT, JointSnapshotCurrencyStatus::CURRENT);
+  auto wrong_start_observation = build_planner_observation(wrong_start, nominal,
+    wrong_start_gated, std::chrono::steady_clock::now(), std::chrono::steady_clock::now(),
+    std::chrono::steady_clock::now(), bound_fixture.identity, bound_fixture.planner,
+    current_observation(), current_observation(), current_observation(), CleanupStatus::CONFIRMED, true);
+  assert(admit_cost(wrong_start_observation).admission == CostAdmission::NO_RESULT);
+  assert(!wrong_start_observation.evidence_reasons.empty());
+
+  auto wrong_planner = bound_fixture.request;
+  wrong_planner.planner_id = "OtherPlanner";
+  auto wrong_planner_result = adapt_planner_execution_result(wrong_planner, nominal);
+  auto wrong_planner_gated = gate_planner_result_by_currency(wrong_planner_result,
+    JointSnapshotCurrencyStatus::CURRENT, JointSnapshotCurrencyStatus::CURRENT);
+  auto wrong_planner_observation = build_planner_observation(wrong_planner, nominal,
+    wrong_planner_gated, std::chrono::steady_clock::now(), std::chrono::steady_clock::now(),
+    std::chrono::steady_clock::now(), bound_fixture.identity, bound_fixture.planner,
+    current_observation(), current_observation(), current_observation(), CleanupStatus::CONFIRMED, true);
+  assert(admit_cost(wrong_planner_observation).admission == CostAdmission::NO_RESULT);
+
+  const auto before_maps = bound_fixture.maps->observe();
+  const auto before_candidates = bound_fixture.candidates->observe();
+  bound_fixture.maps->receive_occupancy(occupancy(1), 11 * kSecond);
+  bound_fixture.maps->receive_cost(cost(1), 11 * kSecond);
+  FrontierBatchAdapterConfig next_config;
+  next_config.accepted_source_revisions = {kRevision};
+  const auto adapted_next = adapt_frontier_batch(batch(2U), next_config);
+  assert(adapted_next.status == FrontierBatchAdaptStatus::VALID);
+  assert(bound_fixture.candidates->receive(*adapted_next.batch->source_message).status == FrontierBatchAdaptStatus::VALID);
+  const auto after_maps = bound_fixture.maps->observe();
+  const auto after_candidates = bound_fixture.candidates->observe();
+  const auto frozen_planner = bound_fixture.planner;
+  const auto multi = observe_full_currency(*bound_fixture.snapshot, before_maps, after_maps,
+    before_candidates, after_candidates, bound_fixture.snapshot->local_parameter_version(),
+    frozen_planner, frozen_planner);
+  assert(multi.occupancy_changed && multi.raw_cost_changed && multi.candidate_changed);
+  assert(multi.status == FullCurrencyStatus::INDETERMINATE);
+
+  const auto relation_it = std::find_if(bound_fixture.snapshot->relation_risks().begin(),
+    bound_fixture.snapshot->relation_risks().end(), [](const JointRelationRisk & value) {
+      return value.relation.source_node_id == 0U && value.relation.target_node_id == 1U;
+    });
+  assert(relation_it != bound_fixture.snapshot->relation_risks().end());
+  RiskFeatureResult valid_features;
+  valid_features.status = RiskFeatureStatus::VALID;
+  valid_features.risk_score = 0.4;
+  const JointRelationRisk synthetic_risk{relation_it->relation, valid_features,
+    JointRelationRiskStatus::MAP_ASSOCIATION_NOT_VERIFIED, std::nullopt};
+  const auto risk_now = std::chrono::steady_clock::now();
+  const auto admitted_risk = admit_risk(*bound_fixture.snapshot, synthetic_risk,
+    bound_fixture.identity, current_observation(), risk_now);
+  assert(admitted_risk.admission == RiskAdmission::ONLINE_ADMISSIBLE);
+  assert(admitted_risk.online_risk_score && *admitted_risk.online_risk_score == 0.4);
+  const auto missing_risk = JointRelationRisk{relation_it->relation, RiskFeatureResult{},
+    JointRelationRiskStatus::MAP_ASSOCIATION_NOT_VERIFIED, std::nullopt};
+  const auto unavailable_risk = admit_risk(*bound_fixture.snapshot, missing_risk,
+    bound_fixture.identity, current_observation(), risk_now);
+  assert(unavailable_risk.admission == RiskAdmission::UNAVAILABLE);
+  assert(!unavailable_risk.online_risk_score);
+  auto occupancy_only = current_observation();
+  occupancy_only.occupancy_changed = true;
+  assert(admit_risk(*bound_fixture.snapshot, synthetic_risk, bound_fixture.identity,
+    occupancy_only, risk_now).admission == RiskAdmission::ONLINE_ADMISSIBLE);
+  assert(admit_risk(*bound_fixture.snapshot, synthetic_risk, bound_fixture.identity,
+    current_observation(), risk_now + std::chrono::seconds(1)).admission == RiskAdmission::UNAVAILABLE);
+
   auto online = admit_cost(valid_observation());
   assert(online.admission == CostAdmission::ONLINE_ESTIMATE);
   assert(online.online_usable_cost && *online.online_usable_cost == 4.5);

@@ -132,38 +132,18 @@ FullCurrencyObservation observe_full_currency(
       a.source_revision != b.source_revision || a.source_version.candidate_set_version !=
       b.source_version.candidate_set_version || a.source_version.map_generation !=
       b.source_version.map_generation || a.source_version.costmap_generation !=
-      b.source_version.costmap_generation;
+      b.source_version.costmap_generation || a.source_version.decision_map_generation !=
+      b.source_version.decision_map_generation || a.source_version.local_costmap_generation !=
+      b.source_version.local_costmap_generation || a.source_version.source_timestamp_ns !=
+      b.source_version.source_timestamp_ns;
     o.explorer_params_changed = a.parameter_fingerprint != b.parameter_fingerprint;
     o.local_params_changed = snapshot.local_parameter_version() != local_version;
     o.planner_config_changed = !planner_equal(frozen_planner, current_planner);
     o.endpoints_changed = frozen_batch->robot_pose.frame_id != current_batch->robot_pose.frame_id;
-    const auto & relations = snapshot.candidate_pool()->relations();
-    for (const auto & frozen_relation : relations) {
-      if (frozen_relation.target_node_id == 0U) {continue;}
-      const auto find_candidate = [&current_batch](std::size_t source_index) {
-        return std::find_if(current_batch->candidates.begin(), current_batch->candidates.end(),
-          [source_index](const CandidateInput & candidate) {
-            return candidate.source_index == source_index;
-          });
-      };
-      const auto target = find_candidate(frozen_relation.target_candidate.source_index);
-      if (target == current_batch->candidates.end()) {o.endpoints_changed = true; break;}
-      const Point2d target_position = target->goal_point.value_or(target->center_point);
-      if (!same_point(target_position, frozen_relation.target_position) ||
-        target->source_frame_id != snapshot.candidate_pool()->map_frame_id()) {
-        o.endpoints_changed = true; break;
-      }
-      if (frozen_relation.source_node_id != 0U && frozen_relation.source_candidate) {
-        const auto source = find_candidate(frozen_relation.source_candidate->source_index);
-        if (source == current_batch->candidates.end() ||
-          !same_point(source->goal_point.value_or(source->center_point), frozen_relation.source_position)) {
-          o.endpoints_changed = true; break;
-        }
-      } else if (frozen_relation.source_node_id == 0U &&
-        !same_point(current_batch->robot_pose.position, frozen_relation.source_position)) {
-        o.endpoints_changed = true; break;
-      }
-    }
+    // A formal session/batch/source-generation identity is the immutability
+    // boundary established by the candidate contract.  Once it matches, the
+    // frozen CandidatePoolSnapshot remains the source of normalized endpoints;
+    // do not re-select goal/center points from a later message or map.
   }
   if (o.occupancy_changed) reason(o, "occupancy_changed");
   if (o.raw_cost_changed) reason(o, "raw_cost_changed");
@@ -239,7 +219,9 @@ CostAdmissionResult admit_cost(const PlannerObservation & p, CostAdmissionConfig
     !std::isfinite(*p.diagnostic_refined_cost) ||
     *p.diagnostic_refined_cost < 0.0 || p.action_status != PlannerExecutionStatus::SUCCESS ||
     p.nav2_error_code != 0 || !p.valid_path || !p.identity_compatible) {
-    reason(out.reasons, "no_valid_action_result"); return out;
+    reason(out.reasons, "no_valid_action_result");
+    out.reasons.insert(out.reasons.end(), p.evidence_reasons.begin(), p.evidence_reasons.end());
+    return out;
   }
   PlannerQueryIdentity expected = p.query_identity;
   expected.joint_snapshot_id = p.source_identity.joint_snapshot_id;
@@ -338,6 +320,31 @@ PlannerObservation build_planner_observation(
   output.cleanup = cleanup;
   output.action_cleanup_confirmed = action_cleanup_confirmed;
 
+  const auto endpoint_matches = [](const PlannerPose & request_pose,
+    const Point2d & frozen_position, const std::string & frozen_frame) {
+    return same_point(request_pose.position, frozen_position) &&
+           request_pose.frame_id == frozen_frame;
+  };
+  if (!endpoint_matches(request.start, source_identity.start, source_identity.frame_id)) {
+    output.evidence_reasons.emplace_back("request_start_endpoint_mismatch");
+  }
+  if (!endpoint_matches(request.goal, source_identity.goal, source_identity.frame_id)) {
+    output.evidence_reasons.emplace_back("request_goal_endpoint_mismatch");
+  }
+  if (request.start.frame_id != request.goal.frame_id ||
+    request.start.frame_id != source_identity.frame_id) {
+    output.evidence_reasons.emplace_back("request_frame_mismatch");
+  }
+  const PlannerConfigurationIdentity & frozen_planner = source_identity.planner;
+  if (request.action_name != frozen_planner.action_name ||
+    request.planner_id != frozen_planner.planner_id ||
+    request.use_start != frozen_planner.use_start) {
+    output.evidence_reasons.emplace_back("request_planner_identity_mismatch");
+  }
+  if (!planner_equal(planner, frozen_planner)) {
+    output.evidence_reasons.emplace_back("planner_configuration_mismatch");
+  }
+
   const bool identity_complete =
     request.identity.joint_snapshot_id != 0U &&
     request.identity.candidate_pool_snapshot_id != 0U &&
@@ -394,7 +401,7 @@ PlannerObservation build_planner_observation(
       source_identity.candidate_session_id, source_identity.candidate_batch_id,
       source_identity.source_revision, source_identity.explorer_parameter_fingerprint,
       source_identity.local_parameter_version, source_identity.source_node_id,
-      source_identity.target_node_id});
+      source_identity.target_node_id}) && output.evidence_reasons.empty();
   output.evidence_bound = output.valid_path && output.identity_compatible &&
     valid_planner_source(planner) && gated.diagnostic_refined_cost.has_value();
   return output;

@@ -150,6 +150,7 @@ struct PlannerObservation
   bool identity_compatible{};
   bool evidence_bound{};
   bool query_identity_complete{};
+  std::vector<std::string> evidence_reasons;
 };
 
 enum class CostAdmission {B3_CURRENT, ONLINE_ESTIMATE, DIAGNOSTIC_ONLY, NO_RESULT};
