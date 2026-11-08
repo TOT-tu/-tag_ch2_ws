@@ -38,6 +38,14 @@ colcon test --packages-select tag_ch2_path_refinement tag_ch2_ros_adapter \
 
 本地非 ROS 环境另行确认 `tag_ch2_path_refinement` 可独立构建并通过专项测试；缺少 `nav2_msgs` 时未将该环境结果冒充完整 ROS 验证。
 
+## CLOSEOUT-1 返工摘要
+
+本轮补齐了旧冻结上下文的 run/decision/freeze 三重身份门禁；旧冻结不能提交查询、启动新 DP 或读取 baseline 缓存。`refreeze_decision()` 现在要求新的候选池 snapshot，且同 session 时 batch 严格递增、跨 session 时 session 必须变化，并核对候选池 `parameter_version`。
+
+DP 新计算在当前冻结身份、硬失效和 `cycle_deadline` 检查通过后才允许启动；过期缓存仅能作为受控历史缓存命中，不绕过身份检查。`C_work` 与 admission 代价采用实际 double 值比较，epsilon 仅保留下界和 DP 数值比较用途。缓存键补充 run/decision、horizon 和统一代价配置字段。
+
+新增专项覆盖旧冻结隔离、复用旧候选池拒绝、新合法 batch 成功、周期期限、epsilon 内实际数值变化和参数版本不一致；D-Fix-2.2/2.3 仍未实施。
+
 ## 未解决问题与边界
 
 真实机器人地图、真实 Nav2 planner 查询、在线预算实测和 NavigateToPose 尚未验证，保持 `NOT_VERIFIED`。D-Fix-2.2 的查询策略、D-Fix-2.3 的规划决策/目标派发仍待后续阶段；本模块不把未经严格认证的数据标记为 `VERIFIED`。

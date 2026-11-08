@@ -34,6 +34,7 @@ bool identity_matches_pool(
     identity.candidate_batch_id == metadata.batch_id &&
     identity.source_revision == metadata.source_revision &&
     identity.explorer_parameter_fingerprint == metadata.parameter_fingerprint &&
+    identity.local_parameter_version == pool.parameter_version() &&
     (!association.map_snapshot_id || identity.map_snapshot_id == *association.map_snapshot_id) &&
     (!association.epoch || identity.map_epoch == *association.epoch) &&
     (!association.occupancy_content_version ||
@@ -78,14 +79,27 @@ CostMatrix build_lower_costs(
   return lower;
 }
 
-bool same_cost(double lhs, double rhs, double epsilon)
-{
-  return approximately_equal(lhs, rhs, epsilon);
-}
-
 bool deadline_reached(const DecisionContext & context, SteadyTimePoint now)
 {
   return context.cycle_deadline && now >= *context.cycle_deadline;
+}
+
+bool current_frozen_context(
+  const DecisionContext & context, const FrozenDecisionContext & frozen)
+{
+  return context.current_freeze_id != 0U &&
+    context.current_freeze_id == frozen.source_identity.freeze_id &&
+    context.run_id == frozen.source_identity.run_id &&
+    context.decision_id == frozen.source_identity.decision_id;
+}
+
+bool new_formal_candidate_batch(
+  const FrozenSourceIdentity & previous, const FrozenSourceIdentity & next)
+{
+  if (previous.candidate_session_id == next.candidate_session_id) {
+    return next.candidate_batch_id > previous.candidate_batch_id;
+  }
+  return previous.candidate_session_id != next.candidate_session_id;
 }
 }  // namespace
 
@@ -126,7 +140,7 @@ DecisionContext make_decision_context(
     std::ceil(phase1_alpha * static_cast<double>(query_budget)));
   return DecisionContext{run_id, decision_id, query_budget, dp_budget, 0U, 0U, 0U, 0U,
     std::min(horizon, phase_limit), 0U, max_refreezes, phase1_alpha, now,
-    now + prepare_duration, std::nullopt, cycle_duration, 0U};
+    now + prepare_duration, std::nullopt, cycle_duration, 0U, std::nullopt};
 }
 
 FrozenDecisionContext::FrozenDecisionContext(
@@ -162,6 +176,7 @@ FreezeResult freeze_decision(
   const auto lower = build_lower_costs(pool, pool.unified_cost());
   context.current_freeze_id = identity.freeze_id;
   context.cycle_deadline = now + context.cycle_duration;
+  context.last_frozen_source_identity = identity;
   return {DecisionOperationStatus::ACCEPTED,
     FrozenDecisionContext(identity, horizon, pool.unified_cost(), lower),
     "initial freeze accepted"};
@@ -175,6 +190,10 @@ FreezeResult refreeze_decision(
     identity.freeze_id == context.current_freeze_id || identity.run_id != context.run_id ||
     identity.decision_id != context.decision_id || !valid_identity(identity) ||
     !identity_matches_pool(identity, pool) ||
+    !context.last_frozen_source_identity ||
+    identity.candidate_pool_snapshot_id ==
+    context.last_frozen_source_identity->candidate_pool_snapshot_id ||
+    !new_formal_candidate_batch(*context.last_frozen_source_identity, identity) ||
     deadline_reached(context, now) ||
     horizon == 0U || horizon > pool.candidates().size() || pool.candidates().size() > 63U) {
     return {DecisionOperationStatus::REJECTED, std::nullopt, "refreeze rejected"};
@@ -182,6 +201,7 @@ FreezeResult refreeze_decision(
   const auto lower = build_lower_costs(pool, pool.unified_cost());
   ++context.refreeze_count;
   context.current_freeze_id = identity.freeze_id;
+  context.last_frozen_source_identity = identity;
   return {DecisionOperationStatus::ACCEPTED,
     FrozenDecisionContext(identity, horizon, pool.unified_cost(), lower),
     "refreeze accepted"};
@@ -192,6 +212,7 @@ DecisionOperationStatus can_submit_query(
   const Edge & edge, bool phase1, SteadyTimePoint now)
 {
   if (frozen.hard_invalidated) {return DecisionOperationStatus::HARD_INVALID;}
+  if (!current_frozen_context(context, frozen)) {return DecisionOperationStatus::REJECTED;}
   const auto found = frozen.edge_states.find(edge);
   if (found == frozen.edge_states.end() || found->second.attempted) {
     return DecisionOperationStatus::REJECTED;
@@ -238,12 +259,11 @@ DecisionOperationStatus apply_admitted_cost(
     return DecisionOperationStatus::REJECTED;
   }
   auto & state = found->second;
-  const bool changed = !state.online_cost || !same_cost(*state.online_cost, cost, frozen.unified_cost.epsilon) ||
-    !state.admitted;
+  const bool matrix_changed = frozen.C_work(edge.source, edge.target) != cost;
   state.admitted = true; state.admission_kind = kind; state.online_cost = cost;
   state.cost_source_identity = source_identity; state.completed_at = completed_at;
   state.last_admission_check_at = use_time; state.rejection_or_revocation_reason.clear();
-  if (changed) {++frozen.matrix_revision; frozen.C_work(edge.source, edge.target) = cost;}
+  if (matrix_changed) {++frozen.matrix_revision; frozen.C_work(edge.source, edge.target) = cost;}
   return DecisionOperationStatus::ACCEPTED;
 }
 
@@ -255,8 +275,7 @@ DecisionOperationStatus revoke_admitted_cost(
   if (found == frozen.edge_states.end()) {return DecisionOperationStatus::REJECTED;}
   auto & state = found->second;
   const bool changed = state.admitted || state.online_cost.has_value() ||
-    !same_cost(frozen.C_work(edge.source, edge.target), frozen.C_lower(edge.source, edge.target),
-      frozen.unified_cost.epsilon);
+    frozen.C_work(edge.source, edge.target) != frozen.C_lower(edge.source, edge.target);
   state.admitted = false; state.admission_kind = AdmissionKind::DIAGNOSTIC_ONLY;
   state.online_cost.reset(); state.last_admission_check_at = now;
   state.rejection_or_revocation_reason = reason;
@@ -287,18 +306,33 @@ DecisionOperationStatus mark_hard_invalid(FrozenDecisionContext & frozen, const 
 
 bool DpBudgetExecutor::CacheKey::operator<(const CacheKey & other) const noexcept
 {
-  return std::tie(freeze_id, matrix_revision, calculation_type, edge) <
-    std::tie(other.freeze_id, other.matrix_revision, other.calculation_type, other.edge);
+  return std::tie(run_id, decision_id, freeze_id, matrix_revision, horizon,
+    unified_cost.distance_weight, unified_cost.sensor_range, unified_cost.gain_exponent,
+    unified_cost.endpoint_policy, unified_cost.start_tolerance, unified_cost.goal_tolerance,
+    unified_cost.epsilon, calculation_type, edge) <
+    std::tie(other.run_id, other.decision_id, other.freeze_id, other.matrix_revision,
+    other.horizon, other.unified_cost.distance_weight, other.unified_cost.sensor_range,
+    other.unified_cost.gain_exponent, other.unified_cost.endpoint_policy,
+    other.unified_cost.start_tolerance, other.unified_cost.goal_tolerance,
+    other.unified_cost.epsilon, other.calculation_type, other.edge);
 }
 
 DpExecutionResult DpBudgetExecutor::solve_first_target(
-  FrozenDecisionContext & frozen, bool use_working_matrix)
+  FrozenDecisionContext & frozen, bool use_working_matrix, SteadyTimePoint now)
 {
   if (frozen.hard_invalidated) {return {DpExecutionStatus::HARD_INVALID, std::nullopt, std::nullopt, false};}
+  if (!current_frozen_context(context_, frozen)) {
+    return {DpExecutionStatus::INVALID_ARGUMENT, std::nullopt, std::nullopt, false};
+  }
   const auto type = static_cast<std::uint8_t>(use_working_matrix ? 1U : 0U);
-  const CacheKey key{frozen.source_identity.freeze_id, use_working_matrix ? frozen.matrix_revision : 0U, type, {}};
+  const CacheKey key{frozen.source_identity.run_id, frozen.source_identity.decision_id,
+    frozen.source_identity.freeze_id, use_working_matrix ? frozen.matrix_revision : 0U,
+    frozen.horizon, frozen.unified_cost, type, {}};
   const auto found = cache_.find(key);
   if (found != cache_.end()) {return {DpExecutionStatus::CACHE_HIT, found->second.competition, std::nullopt, !use_working_matrix};}
+  if (deadline_reached(context_, now)) {
+    return {DpExecutionStatus::DEADLINE_EXPIRED, std::nullopt, std::nullopt, !use_working_matrix};
+  }
   if (!use_working_matrix) {
     if (context_.baseline_dp_count > 0U) {
       if (context_.dp_solver_count >= context_.B_dp) {
@@ -321,15 +355,23 @@ DpExecutionResult DpBudgetExecutor::solve_first_target(
 }
 
 DpExecutionResult DpBudgetExecutor::evaluate_edge_sensitivity(
-  FrozenDecisionContext & frozen, const Edge & edge)
+  FrozenDecisionContext & frozen, const Edge & edge, SteadyTimePoint now)
 {
   if (frozen.hard_invalidated || frozen.edge_states.find(edge) == frozen.edge_states.end()) {
     return {frozen.hard_invalidated ? DpExecutionStatus::HARD_INVALID :
       DpExecutionStatus::INVALID_ARGUMENT, std::nullopt, std::nullopt, false};
   }
-  const CacheKey key{frozen.source_identity.freeze_id, frozen.matrix_revision, 2U, edge};
+  if (!current_frozen_context(context_, frozen)) {
+    return {DpExecutionStatus::INVALID_ARGUMENT, std::nullopt, std::nullopt, false};
+  }
+  const CacheKey key{frozen.source_identity.run_id, frozen.source_identity.decision_id,
+    frozen.source_identity.freeze_id, frozen.matrix_revision, frozen.horizon,
+    frozen.unified_cost, 2U, edge};
   const auto found = cache_.find(key);
   if (found != cache_.end()) {return {DpExecutionStatus::CACHE_HIT, std::nullopt, found->second.sensitivity, false};}
+  if (deadline_reached(context_, now)) {
+    return {DpExecutionStatus::DEADLINE_EXPIRED, std::nullopt, std::nullopt, false};
+  }
   if (context_.dp_solver_count >= context_.B_dp) {
     return {DpExecutionStatus::DP_BUDGET_EXHAUSTED, std::nullopt, std::nullopt, false};
   }
@@ -342,7 +384,9 @@ DpExecutionResult DpBudgetExecutor::evaluate_edge_sensitivity(
 std::optional<FirstTargetCompetition> DpBudgetExecutor::baseline_result(
   const FrozenDecisionContext & frozen) const
 {
-  const CacheKey key{frozen.source_identity.freeze_id, 0U, 0U, {}};
+  if (!current_frozen_context(context_, frozen)) {return std::nullopt;}
+  const CacheKey key{frozen.source_identity.run_id, frozen.source_identity.decision_id,
+    frozen.source_identity.freeze_id, 0U, frozen.horizon, frozen.unified_cost, 0U, {}};
   const auto found = cache_.find(key);
   return found == cache_.end() ? std::nullopt : found->second.competition;
 }
@@ -377,6 +421,7 @@ const char * to_string(DpExecutionStatus value) noexcept
     case DpExecutionStatus::COMPUTED: return "COMPUTED";
     case DpExecutionStatus::CACHE_HIT: return "CACHE_HIT";
     case DpExecutionStatus::DP_BUDGET_EXHAUSTED: return "DP_BUDGET_EXHAUSTED";
+    case DpExecutionStatus::DEADLINE_EXPIRED: return "DEADLINE_EXPIRED";
     case DpExecutionStatus::INVALID_ARGUMENT: return "INVALID_ARGUMENT";
     case DpExecutionStatus::HARD_INVALID: return "HARD_INVALID";
   }

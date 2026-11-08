@@ -68,6 +68,7 @@ struct DecisionContext
   std::optional<SteadyTimePoint> cycle_deadline;
   SteadyDuration cycle_duration{};
   std::uint64_t current_freeze_id{};
+  std::optional<FrozenSourceIdentity> last_frozen_source_identity;
 };
 
 DecisionContext make_decision_context(
@@ -198,6 +199,7 @@ enum class DpExecutionStatus
   COMPUTED,
   CACHE_HIT,
   DP_BUDGET_EXHAUSTED,
+  DEADLINE_EXPIRED,
   INVALID_ARGUMENT,
   HARD_INVALID
 };
@@ -216,10 +218,12 @@ public:
   explicit DpBudgetExecutor(DecisionContext & context) : context_(context) {}
 
   DpExecutionResult solve_first_target(
-    FrozenDecisionContext & frozen, bool use_working_matrix = true);
+    FrozenDecisionContext & frozen, bool use_working_matrix = true,
+    SteadyTimePoint now = std::chrono::steady_clock::now());
 
   DpExecutionResult evaluate_edge_sensitivity(
-    FrozenDecisionContext & frozen, const Edge & edge);
+    FrozenDecisionContext & frozen, const Edge & edge,
+    SteadyTimePoint now = std::chrono::steady_clock::now());
 
   std::optional<FirstTargetCompetition> baseline_result(
     const FrozenDecisionContext & frozen) const;
@@ -227,8 +231,12 @@ public:
 private:
   struct CacheKey
   {
+    std::uint64_t run_id{};
+    std::uint64_t decision_id{};
     std::uint64_t freeze_id{};
     std::uint64_t matrix_revision{};
+    std::size_t horizon{};
+    UnifiedCostConfig unified_cost;
     std::uint8_t calculation_type{};
     Edge edge;
 

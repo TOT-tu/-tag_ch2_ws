@@ -9,10 +9,12 @@ using namespace tag_ch2;
 
 namespace
 {
-CandidatePoolSnapshot make_pool()
+CandidatePoolSnapshot make_pool(
+  std::uint64_t snapshot_id = 21U, const std::string & session = "session",
+  std::uint64_t batch_id = 1U, std::uint64_t parameter_version = 9U)
 {
   CandidatePoolBuildRequest request;
-  request.candidate_pool_snapshot_id = 21U;
+  request.candidate_pool_snapshot_id = snapshot_id;
   request.map_geometry = {30U, 30U, 1.0, {0.0, 0.0}, 0.0};
   request.map_frame_id = "map";
   request.robot_pose = {{2.0, 2.0}, 0.0, "map", 10, "test", 1U};
@@ -20,13 +22,13 @@ CandidatePoolSnapshot make_pool()
   request.batch_metadata.source_label = "synthetic-formal";
   request.batch_metadata.schema_version = 1U;
   request.batch_metadata.source_revision = "revision";
-  request.batch_metadata.session_id = "session";
-  request.batch_metadata.batch_id = 1U;
+  request.batch_metadata.session_id = session;
+  request.batch_metadata.batch_id = batch_id;
   request.batch_metadata.parameter_fingerprint = 7U;
   request.batch_metadata.processing_mode = CandidateProcessingMode::NORMAL;
   request.batch_metadata.suppression_status = SuppressionFilterStatus::CONFIRMED_FILTERED;
   request.max_candidates = 3U;
-  request.parameter_version = 9U;
+  request.parameter_version = parameter_version;
   request.unified_cost = {2.0, 0.0, 1.0, EndpointPolicy::REQUEST_ENDPOINT_ADJUSTED,
     0.0, 0.0, 1.0e-9};
   request.map_association.status = SourceAssociationStatus::NOT_VERIFIED;
@@ -49,15 +51,18 @@ CandidatePoolSnapshot make_pool()
   return *result.snapshot;
 }
 
-FrozenSourceIdentity identity(std::uint64_t freeze_id)
+FrozenSourceIdentity identity(
+  std::uint64_t freeze_id, std::uint64_t pool_id = 21U,
+  const std::string & session = "session", std::uint64_t batch_id = 1U,
+  std::uint64_t parameter_version = 9U, std::uint64_t decision_id = 2U)
 {
   FrozenSourceIdentity value;
-  value.run_id = 1U; value.decision_id = 2U; value.freeze_id = freeze_id;
-  value.joint_snapshot_id = 3U; value.candidate_pool_snapshot_id = 21U;
+  value.run_id = 1U; value.decision_id = decision_id; value.freeze_id = freeze_id;
+  value.joint_snapshot_id = 3U; value.candidate_pool_snapshot_id = pool_id;
   value.map_snapshot_id = 4U; value.occupancy_content_version = 5U;
-  value.cost_content_version = 6U; value.candidate_session_id = "session";
-  value.candidate_batch_id = 1U; value.source_revision = "revision";
-  value.explorer_parameter_fingerprint = 7U; value.local_parameter_version = 9U;
+  value.cost_content_version = 6U; value.candidate_session_id = session;
+  value.candidate_batch_id = batch_id; value.source_revision = "revision";
+  value.explorer_parameter_fingerprint = 7U; value.local_parameter_version = parameter_version;
   value.planner = {"/compute_path_to_pose", "GridBased", true, "cfg", "test", 1U};
   return value;
 }
@@ -77,6 +82,18 @@ int main()
   auto frozen = std::move(*first.frozen);
   assert(frozen.C_lower(0U, 1U) == frozen.C_work(0U, 1U));
   assert(frozen.edge_states.count(Edge{0U, 1U}) == 1U);
+
+  auto deadline_context = make_decision_context(1U, 3U, 5U, 5U, 0.4, 2U, 0U,
+    std::chrono::seconds(5), std::chrono::seconds(2), t0);
+  auto deadline_freeze = freeze_decision(
+    deadline_context, identity(30U, 21U, "session", 1U, 9U, 3U), pool, 2U,
+    t0 + std::chrono::seconds(1));
+  assert(deadline_freeze.status == DecisionOperationStatus::ACCEPTED && deadline_freeze.frozen);
+  DpBudgetExecutor deadline_executor(deadline_context);
+  assert(deadline_executor.solve_first_target(
+    *deadline_freeze.frozen, true, t0 + std::chrono::seconds(3)).status ==
+    DpExecutionStatus::DEADLINE_EXPIRED);
+  assert(deadline_context.dp_solver_count == 0U);
 
   const Edge edge{0U, 1U};
   assert(record_query_submitted(context, frozen, edge, true,
@@ -110,6 +127,20 @@ int main()
   const Edge refreshed_edge{1U, 2U};
   assert(record_query_submitted(context, frozen, refreshed_edge, false,
     t0 + std::chrono::seconds(3)) == DecisionOperationStatus::ACCEPTED);
+  const auto revision_before_tiny_update = frozen.matrix_revision;
+  const double tiny_cost = frozen.C_lower(1U, 2U) + 5.0e-10;
+  assert(apply_admitted_cost(frozen, refreshed_edge, AdmissionKind::ONLINE_ESTIMATE,
+    tiny_cost, t0 + std::chrono::seconds(2),
+    t0 + std::chrono::seconds(2) + std::chrono::milliseconds(100),
+    identity(10U), std::chrono::milliseconds(500)) == DecisionOperationStatus::ACCEPTED);
+  assert(frozen.matrix_revision == revision_before_tiny_update + 1U &&
+    frozen.C_work(1U, 2U) == tiny_cost &&
+    frozen.edge_states.at(refreshed_edge).online_cost.value() == tiny_cost);
+  assert(apply_admitted_cost(frozen, refreshed_edge, AdmissionKind::B3_CURRENT,
+    tiny_cost, t0 + std::chrono::seconds(2),
+    t0 + std::chrono::seconds(2) + std::chrono::milliseconds(100),
+    identity(10U), std::chrono::milliseconds(500)) == DecisionOperationStatus::ACCEPTED);
+  assert(frozen.matrix_revision == revision_before_tiny_update + 1U);
   assert(apply_admitted_cost(frozen, refreshed_edge, AdmissionKind::B3_CURRENT,
     frozen.C_lower(1U, 2U) + 0.5,
     t0 + std::chrono::seconds(2), t0 + std::chrono::seconds(2) + std::chrono::milliseconds(100),
@@ -119,8 +150,17 @@ int main()
   assert(executor.evaluate_edge_sensitivity(frozen, Edge{2U, 3U}).status ==
     DpExecutionStatus::DP_BUDGET_EXHAUSTED);
 
-  auto second_identity = identity(11U);
-  auto refrozen = refreeze_decision(context, second_identity, pool, 2U,
+  const auto before_rejected_refreeze = context;
+  auto reused_pool_identity = identity(11U);
+  auto rejected_reused_pool = refreeze_decision(
+    context, reused_pool_identity, pool, 2U, t0 + std::chrono::seconds(4));
+  assert(rejected_reused_pool.status == DecisionOperationStatus::REJECTED);
+  assert(context.refreeze_count == before_rejected_refreeze.refreeze_count &&
+    context.current_freeze_id == before_rejected_refreeze.current_freeze_id);
+
+  const auto next_pool = make_pool(22U, "session", 2U, 9U);
+  auto second_identity = identity(11U, 22U, "session", 2U, 9U);
+  auto refrozen = refreeze_decision(context, second_identity, next_pool, 2U,
     t0 + std::chrono::seconds(4));
   assert(refrozen.status == DecisionOperationStatus::ACCEPTED && refrozen.frozen);
   assert(context.submitted_q == 2U && context.dp_solver_count == 4U &&
@@ -136,5 +176,20 @@ int main()
     t0 + std::chrono::seconds(5)) == DecisionOperationStatus::HARD_INVALID);
   assert(second_executor.solve_first_target(*refrozen.frozen, true).status ==
     DpExecutionStatus::HARD_INVALID);
+
+  assert(can_submit_query(context, frozen, Edge{2U, 3U}, false,
+    t0 + std::chrono::seconds(5)) == DecisionOperationStatus::REJECTED);
+  assert(record_query_submitted(context, frozen, Edge{2U, 3U}, false,
+    t0 + std::chrono::seconds(5)) == DecisionOperationStatus::REJECTED);
+  assert(executor.solve_first_target(frozen, true, t0 + std::chrono::seconds(5)).status ==
+    DpExecutionStatus::INVALID_ARGUMENT);
+  assert(!executor.baseline_result(frozen));
+
+  auto parameter_context = make_decision_context(1U, 4U, 1U, 1U, 0.0, 2U, 0U,
+    std::chrono::seconds(5), std::chrono::seconds(10), t0);
+  auto wrong_parameter = identity(40U, 21U, "session", 1U, 8U, 4U);
+  auto rejected_parameter = freeze_decision(
+    parameter_context, wrong_parameter, pool, 2U, t0 + std::chrono::seconds(1));
+  assert(rejected_parameter.status == DecisionOperationStatus::INVALID_ARGUMENT);
   std::cout << "D-Fix-2.1 online decision tests passed\n";
 }
