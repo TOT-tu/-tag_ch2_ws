@@ -23,6 +23,85 @@ bool hard_response(const OracleCurrencyObservation & observation)
   return observation.hard_invalid();
 }
 
+bool valid_query_response(
+  const OracleQueryResponse & response, const FrozenSourceIdentity & identity,
+  std::string & reason)
+{
+  if (!response.contract_valid) {
+    reason = response.reason.empty() ? "oracle event time contract invalid" : response.reason;
+    return false;
+  }
+  if (response.state == OracleQueryState::NOT_SUBMITTED) {
+    if (response.query_submitted || response.query_finished || response.admitted_cost ||
+      response.admission_kind == AdmissionKind::B3_CURRENT ||
+      response.admission_kind == AdmissionKind::ONLINE_ESTIMATE) {
+      reason = "NOT_SUBMITTED response contains submission or admission evidence";
+      return false;
+    }
+    return true;
+  }
+  if (!same_frozen_source_identity(response.source_identity, identity)) {
+    reason = "query response source identity mismatch";
+    return false;
+  }
+  if (response.state == OracleQueryState::SUBMITTED) {
+    if (!response.query_submitted || response.query_finished || response.admitted_cost ||
+      response.admission_kind == AdmissionKind::B3_CURRENT ||
+      response.admission_kind == AdmissionKind::ONLINE_ESTIMATE) {
+      reason = "SUBMITTED response has inconsistent completion or admission evidence";
+      return false;
+    }
+    return true;
+  }
+  if (!response.query_submitted || !response.query_finished ||
+    response.submitted_at > response.completed_at) {
+    reason = "COMPLETED response has inconsistent lifecycle timestamps";
+    return false;
+  }
+  const bool online_admission = response.admission_kind == AdmissionKind::B3_CURRENT ||
+    response.admission_kind == AdmissionKind::ONLINE_ESTIMATE;
+  if (online_admission != response.admitted_cost.has_value()) {
+    reason = "admission kind and admitted cost disagree";
+    return false;
+  }
+  if (response.admission_kind == AdmissionKind::B3_CURRENT &&
+    response.original_b3_status != OracleB3Status::SUCCESS) {
+    reason = "B3_CURRENT requires SUCCESS";
+    return false;
+  }
+  if (response.admission_kind == AdmissionKind::ONLINE_ESTIMATE &&
+    response.original_b3_status != OracleB3Status::STALE) {
+    reason = "ONLINE_ESTIMATE requires STALE";
+    return false;
+  }
+  if ((response.original_b3_status == OracleB3Status::TIMEOUT ||
+    response.original_b3_status == OracleB3Status::FAILURE ||
+    response.original_b3_status == OracleB3Status::NOT_RUN) && online_admission) {
+    reason = "non-success B3 status cannot carry online cost admission";
+    return false;
+  }
+  return true;
+}
+
+void expire_with_trace(
+  FrozenDecisionContext & frozen, SteadyTimePoint now, SteadyDuration max_age,
+  DecisionResult & result, const std::string & reason)
+{
+  for (auto & item : frozen.edge_states) {
+    auto & state = item.second;
+    if (!state.admitted || now < state.completed_at || now - state.completed_at <= max_age) {
+      continue;
+    }
+    const double old_cost = frozen.C_work(item.first.source, item.first.target);
+    const auto status = revoke_admitted_cost(frozen, item.first, reason, now);
+    if (status == DecisionOperationStatus::ACCEPTED) {
+      result.revocation_trace.push_back(RevocationTraceEntry{
+        frozen.source_identity.freeze_id, item.first, old_cost,
+        frozen.C_work(item.first.source, item.first.target), frozen.matrix_revision, reason});
+    }
+  }
+}
+
 void copy_counters(DecisionResult & result, const DecisionContext & context)
 {
   result.submitted_q = context.submitted_q;
@@ -65,7 +144,7 @@ std::map<Edge, RiskEligibility> SyntheticDecisionOracle::observe_risks(
 }
 
 OracleQueryResponse SyntheticDecisionOracle::submit_query(
-  const Edge &, const FrozenSourceIdentity &, SteadyTimePoint)
+  const Edge &, const FrozenSourceIdentity &, SteadyTimePoint at)
 {
   if (query_events_.empty()) {
     OracleQueryResponse result;
@@ -74,6 +153,22 @@ OracleQueryResponse SyntheticDecisionOracle::submit_query(
   }
   auto result = std::move(query_events_.front());
   query_events_.pop_front();
+  if (result.state == OracleQueryState::NOT_SUBMITTED) {return result;}
+  if (result.submitted_at < at) {
+    result.contract_valid = false;
+    result.reason = "scripted submission time precedes simulated clock";
+    return result;
+  }
+  if (result.state == OracleQueryState::COMPLETED) {
+    if (result.completed_at < result.submitted_at) {
+      result.contract_valid = false;
+      result.reason = "scripted completion time precedes submission";
+      return result;
+    }
+    now_ = std::max(now_, result.completed_at);
+  } else if (result.state == OracleQueryState::SUBMITTED) {
+    now_ = std::max(now_, result.submitted_at);
+  }
   return result;
 }
 
@@ -110,8 +205,6 @@ DecisionResult run_decision_cycle(
   QuerySelectionState selection_state;
   DecisionStopReason stop_reason = DecisionStopReason::COMPLETED;
   bool terminated = false;
-  bool saw_online_cost = false;
-  bool saw_b3_current = false;
 
   while (!terminated) {
     const auto now = oracle.now();
@@ -122,7 +215,6 @@ DecisionResult run_decision_cycle(
     const auto currency = oracle.observe_currency(frozen->source_identity, now);
     if (hard_response(currency)) {
       mark_hard_invalid(*frozen, "oracle currency hard invalidation");
-      result.revocation_trace.push_back("hard invalidation before selection");
       const auto replacement = oracle.acquire_refreeze(frozen->source_identity);
       if (!replacement) {
         stop_reason = DecisionStopReason::HARD_INVALIDATION;
@@ -141,6 +233,7 @@ DecisionResult run_decision_cycle(
       continue;
     }
 
+    expire_with_trace(*frozen, now, config.cost_max_age, result, "cost_expired_before_selection");
     const auto risks = oracle.observe_risks(frozen->source_identity, now);
     const auto selection = select_next_query(
       context, *frozen, executor, selection_state, risks, now, config.cost_max_age);
@@ -166,6 +259,7 @@ DecisionResult run_decision_cycle(
     auto response = oracle.submit_query(edge, frozen->source_identity, now);
     QueryTraceEntry trace;
     trace.freeze_id = frozen->source_identity.freeze_id;
+    trace.decision_id = decision_id;
     trace.edge = edge;
     trace.phase = selection.phase;
     trace.selection_basis = selection.basis;
@@ -173,8 +267,18 @@ DecisionResult run_decision_cycle(
     trace.submitted = response.query_submitted;
     trace.original_b3_status = response.original_b3_status;
     trace.admission_kind = response.admission_kind;
+    if (response.query_submitted) {trace.submitted_at = response.submitted_at;}
+    if (response.query_finished) {
+      trace.completed_at = response.completed_at;
+      trace.used_at = oracle.now();
+    }
     if (!response.query_submitted) {
-      trace.stop_or_failure_reason = response.reason.empty() ? "query not submitted" : response.reason;
+      std::string response_reason;
+      if (!valid_query_response(response, frozen->source_identity, response_reason)) {
+        trace.stop_or_failure_reason = response_reason;
+      } else {
+        trace.stop_or_failure_reason = response.reason.empty() ? "query not submitted" : response.reason;
+      }
       result.query_trace.push_back(std::move(trace));
       stop_reason = DecisionStopReason::ACTION_FAILURE;
       break;
@@ -183,6 +287,13 @@ DecisionResult run_decision_cycle(
       context, *frozen, edge, selection.phase == QuerySelectionPhase::PHASE1, response.submitted_at);
     if (submit_status != DecisionOperationStatus::ACCEPTED) {
       trace.stop_or_failure_reason = "oracle submission contradicted decision budget";
+      result.query_trace.push_back(std::move(trace));
+      stop_reason = DecisionStopReason::ACTION_FAILURE;
+      break;
+    }
+    std::string response_reason;
+    if (!valid_query_response(response, frozen->source_identity, response_reason)) {
+      trace.stop_or_failure_reason = response_reason;
       result.query_trace.push_back(std::move(trace));
       stop_reason = DecisionStopReason::ACTION_FAILURE;
       break;
@@ -228,10 +339,10 @@ DecisionResult run_decision_cycle(
         response.completed_at, oracle.now(), response.source_identity, config.cost_max_age);
       if (admission == DecisionOperationStatus::ACCEPTED) {
         trace.cost_after = response.admitted_cost;
-        saw_online_cost = true;
-        saw_b3_current = saw_b3_current || response.admission_kind == AdmissionKind::B3_CURRENT;
+        trace.admission_accepted = true;
         result.cost_update_trace.push_back(
-          CostUpdateTraceEntry{edge, cost_before, *response.admitted_cost, frozen->matrix_revision});
+          CostUpdateTraceEntry{frozen->source_identity.freeze_id, edge, cost_before,
+            *response.admitted_cost, frozen->matrix_revision, "cost_admitted"});
       } else {
         trace.stop_or_failure_reason = "cost admission rejected";
       }
@@ -241,42 +352,65 @@ DecisionResult run_decision_cycle(
   }
 
   const auto final_now = oracle.now();
-  const auto final_currency = oracle.observe_currency(frozen->source_identity, final_now);
-  if (hard_response(final_currency)) {
-    mark_hard_invalid(*frozen, "oracle currency hard invalidation before final output");
+  if (stop_reason == DecisionStopReason::CLEANUP_UNCONFIRMED) {
+    result.selection_status = DecisionSelectionStatus::QUERY_CLEANUP_UNCONFIRMED;
+    result.selected_first.reset();
+    result.selected_sequence.clear();
+  } else if (stop_reason == DecisionStopReason::ACTION_FAILURE) {
+    // A contradictory Oracle lifecycle/admission event leaves the physical-query
+    // ledger uncertain; do not turn a baseline answer into a dispatchable result.
     result.selection_status = DecisionSelectionStatus::NO_VALID_DECISION;
-    result.stop_reason = DecisionStopReason::HARD_INVALIDATION;
-  }
-  if (frozen && !frozen->hard_invalidated) {
-    expire_admitted_costs(*frozen, final_now, config.cost_max_age, "final_cost_expired");
+    result.selected_first.reset();
+    result.selected_sequence.clear();
+  } else if (!frozen || frozen->hard_invalidated || hard_response(
+      oracle.observe_currency(frozen->source_identity, final_now))) {
+    if (frozen) {
+      mark_hard_invalid(*frozen, "oracle currency hard invalidation before final output");
+    }
+    stop_reason = DecisionStopReason::HARD_INVALIDATION;
+    result.selection_status = DecisionSelectionStatus::NO_VALID_DECISION;
+    result.selected_first.reset();
+    result.selected_sequence.clear();
+  } else {
+    expire_with_trace(*frozen, final_now, config.cost_max_age, result, "final_cost_expired");
     const bool equal = matrices_equal(*frozen);
     auto final_dp = executor.solve_first_target(*frozen, !equal, final_now);
     std::optional<FirstTargetCompetition> competition;
+    bool using_working_matrix = false;
     if (final_dp.competition &&
       (final_dp.status == DpExecutionStatus::COMPUTED || final_dp.status == DpExecutionStatus::CACHE_HIT)) {
       competition = final_dp.competition;
+      using_working_matrix = !equal;
     } else {
       competition = executor.baseline_result(*frozen);
     }
     if (competition && competition->has_exact_k_sequence && !competition->selected_sequence.empty()) {
       result.selected_first = competition->selected_first;
       result.selected_sequence = competition->selected_sequence;
-      result.selection_status = saw_online_cost ?
-        DecisionSelectionStatus::ONLINE_SELECTED : DecisionSelectionStatus::FALLBACK_SELECTED;
-      result.evidence_level = saw_b3_current ?
-        DecisionEvidenceLevel::B3_OBSERVABLE_CURRENT : DecisionEvidenceLevel::ONLINE_HEURISTIC;
-      if (!saw_online_cost) {result.evidence_level = DecisionEvidenceLevel::ONLINE_HEURISTIC;}
+      bool any_online = false;
+      bool all_b3_current = true;
+      for (const auto & item : frozen->edge_states) {
+        if (!item.second.admitted) {continue;}
+        any_online = true;
+        all_b3_current = all_b3_current &&
+          item.second.admission_kind == AdmissionKind::B3_CURRENT;
+      }
+      if (using_working_matrix && any_online) {
+        result.selection_status = DecisionSelectionStatus::ONLINE_SELECTED;
+        result.evidence_level = all_b3_current ?
+          DecisionEvidenceLevel::B3_OBSERVABLE_CURRENT : DecisionEvidenceLevel::ONLINE_HEURISTIC;
+      } else {
+        result.selection_status = DecisionSelectionStatus::FALLBACK_SELECTED;
+        result.evidence_level = DecisionEvidenceLevel::ONLINE_HEURISTIC;
+      }
     } else {
       result.selection_status = DecisionSelectionStatus::NO_VALID_DECISION;
+      result.selected_first.reset();
+      result.selected_sequence.clear();
       if (stop_reason == DecisionStopReason::COMPLETED) {
         stop_reason = DecisionStopReason::NO_EXACT_K_SEQUENCE;
       }
     }
-  } else {
-    result.selection_status = DecisionSelectionStatus::NO_VALID_DECISION;
-  }
-  if (stop_reason == DecisionStopReason::CLEANUP_UNCONFIRMED) {
-    result.selection_status = DecisionSelectionStatus::QUERY_CLEANUP_UNCONFIRMED;
   }
   result.stop_reason = stop_reason;
   if (frozen) {

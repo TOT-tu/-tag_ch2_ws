@@ -64,3 +64,7 @@ colcon test --packages-select tag_ch2_path_refinement \
 ## D-Fix-3边界与限制
 
 D-Fix-3仍需将真实B3 Action生命周期、`build_planner_observation()`/`admit_cost()`受控证据链、真实多维currency观察和清理执行适配到本闭环；本阶段的Oracle资格只能用于合成测试。真实ROS/Nav2、bookstore探索、性能实验和严格地图同源认证均未验证。OI-05、OI-02、OI-06、OI-09不因本阶段关闭。
+
+## CLOSEOUT-1 摘要
+
+后续 CLOSEOUT-1 修正了合成查询事件时间推进、最终矩阵资格判定、最终硬失效终态和 Oracle 生命周期/Admission 合同检查，并补足真实 `run_decision_cycle()` 首目标翻转、第二阶段提交和过期撤销回退的回归。详见 `TAG_CH2_D_FIX_2_3_CLOSEOUT_1_REPORT.md`；真实 ROS 适配仍未验证。

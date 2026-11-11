@@ -88,30 +88,156 @@ int main()
   const auto pool = make_pool();
   const auto source = identity();
 
+  // A: an actual cycle admits e01, changes C_work, flips the first target,
+  // and submits a second-phase query for the newly optimal sequence.
+  DecisionCycleConfig flip_config;
+  flip_config.horizon = 1U;
+  flip_config.query_budget = 2U;
+  flip_config.dp_budget = 20U;
+  flip_config.phase1_alpha = 0.5;
+  flip_config.cycle_duration = std::chrono::seconds(20);
+  flip_config.cost_max_age = std::chrono::seconds(2);
+  SyntheticDecisionOracle flip(t0);
+  flip.set_initial_freeze({source, pool});
+  flip.enqueue_query(completed_response(source, t0 + std::chrono::milliseconds(10),
+    AdmissionKind::ONLINE_ESTIMATE, 100.0));
+  flip.enqueue_query(completed_response(source, t0 + std::chrono::milliseconds(30),
+    AdmissionKind::NO_RESULT));
+  const auto flip_result = run_decision_cycle(flip, flip_config, 1U);
+  assert(flip_result.selection_status == DecisionSelectionStatus::ONLINE_SELECTED);
+  assert(flip_result.evidence_level == DecisionEvidenceLevel::ONLINE_HEURISTIC);
+  assert(flip_result.query_trace.size() == 2U && flip_result.cost_update_trace.size() == 1U);
+  const auto & flip_first = flip_result.query_trace.at(0U);
+  const auto & flip_second = flip_result.query_trace.at(1U);
+  assert((flip_first.edge == Edge{0U, 1U}) && flip_first.phase == QuerySelectionPhase::PHASE1);
+  assert(flip_first.submitted && flip_first.submitted_at && flip_first.completed_at &&
+    flip_first.used_at && *flip_first.submitted_at <= *flip_first.completed_at &&
+    *flip_first.completed_at <= *flip_first.used_at && flip_first.admission_accepted &&
+    flip_first.cost_after && *flip_first.cost_after == 100.0);
+  assert(flip_result.cost_update_trace.front().edge == flip_first.edge &&
+    flip_result.cost_update_trace.front().cost_before < 100.0 &&
+    flip_result.cost_update_trace.front().cost_after == 100.0 &&
+    flip_result.cost_update_trace.front().matrix_revision == 1U);
+  assert(flip_second.phase == QuerySelectionPhase::PHASE2 && flip_second.submitted &&
+    (flip_second.edge == Edge{0U, 2U}));
+  assert(flip_result.selected_first && *flip_result.selected_first == 2U &&
+    flip_result.selected_sequence == std::vector<std::size_t>{2U});
+  assert(flip_result.submitted_q == 2U && flip_result.phase1_used == 1U &&
+    flip_result.dp_solver_count <= flip_config.dp_budget);
+  std::cout << "flip: initial_first=1 initial_sequence=[1] first_edge=(0,1) cost=" <<
+    flip_result.cost_update_trace.front().cost_before << "->100 updated_first=2 "
+    "updated_sequence=[2] second_edge=(0,2) submitted_q=" << flip_result.submitted_q <<
+    " dp_solver_count=" << flip_result.dp_solver_count << '\n';
+
+  // B: an admitted online cost is later revoked by the monotonic synthetic
+  // clock, restores C_lower, and the final decision is a baseline fallback.
+  DecisionCycleConfig expiry_config = flip_config;
+  expiry_config.cost_max_age = std::chrono::milliseconds(50);
+  SyntheticDecisionOracle expiry(t0);
+  expiry.set_initial_freeze({source, pool});
+  expiry.enqueue_query(completed_response(source, t0 + std::chrono::milliseconds(10),
+    AdmissionKind::ONLINE_ESTIMATE, 100.0));
+  expiry.enqueue_query(completed_response(source, t0 + std::chrono::milliseconds(200),
+    AdmissionKind::NO_RESULT));
+  const auto expiry_result = run_decision_cycle(expiry, expiry_config, 1U);
+  assert(expiry_result.selection_status == DecisionSelectionStatus::FALLBACK_SELECTED &&
+    expiry_result.evidence_level == DecisionEvidenceLevel::ONLINE_HEURISTIC);
+  assert(expiry_result.cost_update_trace.size() == 1U && expiry_result.revocation_trace.size() == 1U);
+  const auto & revoked = expiry_result.revocation_trace.front();
+  assert(expiry_result.query_trace.front().admission_accepted &&
+    expiry_result.cost_update_trace.front().matrix_revision == 1U &&
+    revoked.freeze_id == source.freeze_id && (revoked.edge == Edge{0U, 1U}) &&
+    revoked.old_cost == 100.0 && revoked.new_cost == expiry_result.cost_update_trace.front().cost_before &&
+    revoked.matrix_revision == 2U && revoked.reason == "cost_expired_before_selection");
+  assert(expiry_result.selected_first && *expiry_result.selected_first == 1U &&
+    expiry_result.selected_sequence == std::vector<std::size_t>{1U} &&
+    expiry_result.submitted_q == 2U && expiry_result.dp_solver_count <= expiry_config.dp_budget);
+  std::cout << "expiry: completed_at=20ms used_at=20ms revoked_at=210ms max_age=50ms cost=" <<
+    revoked.old_cost << "->" << revoked.new_cost << " matrix_revision=1->" <<
+    revoked.matrix_revision << '\n';
+
+  // R1: a real submission with an impossible TIMEOUT+B3_CURRENT combination
+  // retains the query ledger entry but cannot alter C_work or yield a goal.
+  SyntheticDecisionOracle forged(t0);
+  forged.set_initial_freeze({source, pool});
+  auto forged_response = completed_response(source, t0 + std::chrono::milliseconds(10),
+    AdmissionKind::B3_CURRENT, 100.0);
+  forged_response.original_b3_status = OracleB3Status::TIMEOUT;
+  forged.enqueue_query(forged_response);
+  const auto forged_result = run_decision_cycle(forged, flip_config, 1U);
+  assert(forged_result.stop_reason == DecisionStopReason::ACTION_FAILURE &&
+    forged_result.selection_status == DecisionSelectionStatus::NO_VALID_DECISION &&
+    !forged_result.selected_first && forged_result.selected_sequence.empty() &&
+    forged_result.submitted_q == 1U && forged_result.cost_update_trace.empty() &&
+    forged_result.query_trace.size() == 1U &&
+    forged_result.query_trace.front().stop_or_failure_reason ==
+      "B3_CURRENT requires SUCCESS");
+
+  // R2: the final/current currency observation invalidates the frozen input;
+  // no stale baseline answer may survive.
+  DecisionCycleConfig one_query = flip_config;
+  one_query.query_budget = 1U;
+  SyntheticDecisionOracle final_invalid(t0);
+  final_invalid.set_initial_freeze({source, pool});
+  final_invalid.enqueue_currency({});
+  OracleCurrencyObservation hard_currency;
+  hard_currency.raw_cost_changed = true;
+  final_invalid.enqueue_currency(hard_currency);
+  final_invalid.enqueue_query(completed_response(source, t0 + std::chrono::milliseconds(10),
+    AdmissionKind::NO_RESULT));
+  const auto final_invalid_result = run_decision_cycle(final_invalid, one_query, 1U);
+  assert(final_invalid_result.stop_reason == DecisionStopReason::HARD_INVALIDATION &&
+    final_invalid_result.selection_status == DecisionSelectionStatus::NO_VALID_DECISION &&
+    !final_invalid_result.selected_first && final_invalid_result.selected_sequence.empty());
+
+  // R3: a B3_CURRENT admission in an old freeze cannot upgrade the final
+  // replacement freeze's evidence level.
+  SyntheticDecisionOracle refrozen(t0);
+  refrozen.set_initial_freeze({source, pool});
+  refrozen.enqueue_currency({});
+  refrozen.enqueue_currency(hard_currency);
+  refrozen.enqueue_currency({});
+  refrozen.enqueue_query(completed_response(source, t0 + std::chrono::milliseconds(10),
+    AdmissionKind::B3_CURRENT, 100.0));
+  const auto replacement_source = identity(82U, 2U, 1U, 11U);
+  refrozen.enqueue_refreeze({replacement_source, make_pool(82U, 2U)});
+  refrozen.enqueue_query(completed_response(replacement_source, t0 + std::chrono::milliseconds(30),
+    AdmissionKind::NO_RESULT));
+  const auto refrozen_result = run_decision_cycle(refrozen, one_query, 1U);
+  assert(refrozen_result.final_freeze_id == 11U && refrozen_result.refreeze_count == 1U &&
+    refrozen_result.selection_status == DecisionSelectionStatus::FALLBACK_SELECTED &&
+    refrozen_result.evidence_level == DecisionEvidenceLevel::ONLINE_HEURISTIC &&
+    refrozen_result.cost_update_trace.size() == 1U &&
+    refrozen_result.cost_update_trace.front().freeze_id == 10U);
+
+  // R4: unconfirmed cleanup is terminal: exactly one submitted query, no
+  // extra result construction and no dispatchable first target.
+  SyntheticDecisionOracle cleanup(t0);
+  cleanup.set_initial_freeze({source, pool});
+  auto cleanup_response = completed_response(source, t0 + std::chrono::milliseconds(10),
+    AdmissionKind::NO_RESULT);
+  cleanup_response.cleanup = OracleCleanupStatus::UNCONFIRMED;
+  cleanup.enqueue_query(cleanup_response);
+  cleanup.enqueue_query(completed_response(source, t0 + std::chrono::milliseconds(30),
+    AdmissionKind::NO_RESULT));
+  const auto cleanup_result = run_decision_cycle(cleanup, flip_config, 1U);
+  assert(cleanup_result.selection_status == DecisionSelectionStatus::QUERY_CLEANUP_UNCONFIRMED &&
+    cleanup_result.stop_reason == DecisionStopReason::CLEANUP_UNCONFIRMED &&
+    cleanup_result.submitted_q == 1U && cleanup_result.query_trace.size() == 1U &&
+    !cleanup_result.selected_first && cleanup_result.selected_sequence.empty());
+
+  // Basic NOT_SUBMITTED consistency: it consumes no query budget.
   SyntheticDecisionOracle normal(t0);
   normal.set_initial_freeze({source, pool});
-  normal.enqueue_query(completed_response(source, t0 + std::chrono::seconds(1), AdmissionKind::NO_RESULT));
-  normal.enqueue_query(completed_response(source, t0 + std::chrono::seconds(2), AdmissionKind::NO_RESULT));
-  normal.advance(std::chrono::seconds(1));
-  DecisionCycleConfig config;
-  config.horizon = 2U; config.cycle_duration = std::chrono::seconds(20);
+  normal.enqueue_query(completed_response(source, t0 + std::chrono::milliseconds(10), AdmissionKind::NO_RESULT));
+  normal.enqueue_query(completed_response(source, t0 + std::chrono::milliseconds(30), AdmissionKind::NO_RESULT));
+  DecisionCycleConfig config = flip_config;
+  config.horizon = 2U;
   const auto normal_result = run_decision_cycle(normal, config, 1U);
   assert(normal_result.selection_status == DecisionSelectionStatus::FALLBACK_SELECTED);
   assert(normal_result.submitted_q == 2U && normal_result.baseline_dp_count == 1U);
   assert(normal_result.query_trace.size() == 2U);
   assert(normal_result.query_trace.front().submitted);
-
-  SyntheticDecisionOracle stale(t0);
-  stale.set_initial_freeze({source, pool});
-  stale.enqueue_query(completed_response(source, t0 + std::chrono::seconds(1),
-    AdmissionKind::ONLINE_ESTIMATE, 100.0));
-  stale.enqueue_query(completed_response(source, t0 + std::chrono::seconds(2), AdmissionKind::NO_RESULT));
-  const auto stale_result = run_decision_cycle(stale, config, 1U);
-  assert(!stale_result.query_trace.empty() &&
-    stale_result.query_trace.front().original_b3_status == OracleB3Status::STALE &&
-    stale_result.query_trace.front().admission_kind == AdmissionKind::ONLINE_ESTIMATE);
-  assert(stale_result.selection_status == DecisionSelectionStatus::ONLINE_SELECTED ||
-    stale_result.selection_status == DecisionSelectionStatus::FALLBACK_SELECTED);
 
   SyntheticDecisionOracle failed(t0);
   failed.set_initial_freeze({source, pool});
@@ -120,28 +246,11 @@ int main()
   failed.enqueue_query(not_submitted);
   const auto failed_result = run_decision_cycle(failed, config, 1U);
   assert(failed_result.stop_reason == DecisionStopReason::ACTION_FAILURE &&
+    failed_result.selection_status == DecisionSelectionStatus::NO_VALID_DECISION &&
     failed_result.submitted_q == 0U && failed_result.query_trace.size() == 1U);
 
-  SyntheticDecisionOracle cleanup(t0);
-  cleanup.set_initial_freeze({source, pool});
-  auto cleanup_response = completed_response(source, t0 + std::chrono::seconds(1), AdmissionKind::NO_RESULT);
-  cleanup_response.cleanup = OracleCleanupStatus::UNCONFIRMED;
-  cleanup.enqueue_query(cleanup_response);
-  const auto cleanup_result = run_decision_cycle(cleanup, config, 1U);
-  assert(cleanup_result.selection_status == DecisionSelectionStatus::QUERY_CLEANUP_UNCONFIRMED &&
-    cleanup_result.submitted_q == 1U);
-
-  SyntheticDecisionOracle invalid(t0);
-  invalid.set_initial_freeze({source, pool});
-  OracleQueryResponse invalid_response = completed_response(
-    source, t0 + std::chrono::seconds(1), AdmissionKind::NO_RESULT);
-  invalid_response.currency.raw_cost_changed = true;
-  invalid.enqueue_query(invalid_response);
-  const auto replacement_source = identity(82U, 2U, 1U, 11U);
-  invalid.enqueue_refreeze({replacement_source, make_pool(82U, 2U)});
-  const auto invalid_result = run_decision_cycle(invalid, config, 1U);
-  assert(invalid_result.final_freeze_id == 11U && invalid_result.refreeze_count == 1U);
-
+  // R6: independent small exact-K reference remains a direct check on the
+  // final working matrix semantics used by the cycle tests above.
   const auto flip_source = identity(81U, 1U, 1U, 10U);
   auto flip_context = make_decision_context(1U, 1U, 2U, 10U, 0.0, 1U, 0U,
     std::chrono::seconds(5), std::chrono::seconds(20), t0);

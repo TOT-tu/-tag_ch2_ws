@@ -55,6 +55,7 @@ struct OracleQueryResponse
   SteadyTimePoint completed_at{};
   OracleCleanupStatus cleanup{OracleCleanupStatus::CONFIRMED};
   OracleCurrencyObservation currency;
+  bool contract_valid{true};
   std::string reason;
 };
 
@@ -157,13 +158,18 @@ struct DecisionCycleConfig
 
 struct QueryTraceEntry
 {
+  std::uint64_t decision_id{};
   std::uint64_t freeze_id{};
   Edge edge;
   QuerySelectionPhase phase{QuerySelectionPhase::PHASE1};
   SelectionBasis selection_basis{SelectionBasis::NONE};
   bool submitted{};
+  std::optional<SteadyTimePoint> submitted_at;
+  std::optional<SteadyTimePoint> completed_at;
+  std::optional<SteadyTimePoint> used_at;
   OracleB3Status original_b3_status{OracleB3Status::NOT_RUN};
   AdmissionKind admission_kind{AdmissionKind::NO_RESULT};
+  bool admission_accepted{};
   double cost_before{};
   std::optional<double> cost_after;
   std::uint64_t matrix_revision{};
@@ -172,10 +178,22 @@ struct QueryTraceEntry
 
 struct CostUpdateTraceEntry
 {
+  std::uint64_t freeze_id{};
   Edge edge;
   double cost_before{};
   double cost_after{};
   std::uint64_t matrix_revision{};
+  std::string reason;
+};
+
+struct RevocationTraceEntry
+{
+  std::uint64_t freeze_id{};
+  Edge edge;
+  double old_cost{};
+  double new_cost{};
+  std::uint64_t matrix_revision{};
+  std::string reason;
 };
 
 struct DecisionResult
@@ -198,7 +216,7 @@ struct DecisionResult
   std::size_t refreeze_count{};
   std::vector<QueryTraceEntry> query_trace;
   std::vector<CostUpdateTraceEntry> cost_update_trace;
-  std::vector<std::string> revocation_trace;
+  std::vector<RevocationTraceEntry> revocation_trace;
   std::string reason;
 };
 
