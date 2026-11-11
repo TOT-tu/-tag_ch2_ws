@@ -46,6 +46,12 @@ docker run --rm \
 
 在本次验证中，算法源码 SHA 为 `5e7570c778e5044a4d143078f96705656e2f8eaa`；上述构建成功，`test_tag_ch2_decision_cycle` 为 1/1，通过；adapter 的五项 CTest 为 5/5，通过。
 
+## 测试断言有效性
+
+对使用 C++ `assert()` 的测试，必须确认实际测试目标的编译配置未定义 `NDEBUG`，否则不能将 CTest 通过认定为有效的功能断言验证。Release 构建主要用于编译及优化配置兼容性检查；功能验收应使用断言有效的测试配置。
+
+`TAG_CH2-TEST-EVIDENCE-VERIFY` 已在同一镜像中完成独立 Debug 验证：算法 SHA `4465aa479a54c1e601db952454cd221af7096412`、探索器 SHA `43c2d60b926190d615670d38f7d765124f42b037`。容器工作区为 `/tmp/tag_ch2_test_evidence_debug_ws`，以 `-DCMAKE_BUILD_TYPE=Debug -DBUILD_TESTING=ON -DCMAKE_EXPORT_COMPILE_COMMANDS=ON` 构建三个包。两个目标包的 `CMakeCache.txt` 均为 `CMAKE_BUILD_TYPE:STRING=Debug`；关键五个测试源在相应 `compile_commands.json` 中存在，且两个编译数据库均未包含 `-DNDEBUG` 或 `/DNDEBUG`。本次 Debug 二进制执行的核心 CTest 为 14/14，通过；adapter CTest 为 5/5，通过。
+
 ## 边界
 
 本说明只验证编译和离线 CTest 兼容性，不验证真实 Nav2 Action、`NavigateToPose`、bookstore 动态探索、真实 ROS 话题或论文实验。不得根据本说明启动真实导航；不得将镜像内陈旧的探索器安装前缀视作当前 TAG_CH2 消息接口。
