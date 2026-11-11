@@ -108,6 +108,14 @@ int main()
     t0 + std::chrono::seconds(3)) == DecisionOperationStatus::ACCEPTED);
   assert(frozen.edge_states.at(edge).attempted && !frozen.edge_states.at(edge).admitted &&
     frozen.C_work(0U, 1U) == frozen.C_lower(0U, 1U));
+  assert(apply_admitted_cost(frozen, edge, AdmissionKind::ONLINE_ESTIMATE,
+    frozen.C_lower(0U, 1U), t0 + std::chrono::seconds(2),
+    t0 + std::chrono::seconds(2) + std::chrono::milliseconds(100),
+    identity(10U), std::chrono::milliseconds(500)) == DecisionOperationStatus::ACCEPTED);
+  const auto revision_before_equal_revoke = frozen.matrix_revision;
+  assert(revoke_admitted_cost(frozen, edge, "equal-lower-revoked",
+    t0 + std::chrono::seconds(3)) == DecisionOperationStatus::ACCEPTED);
+  assert(frozen.matrix_revision == revision_before_equal_revoke);
 
   DpBudgetExecutor executor(context);
   auto baseline = executor.solve_first_target(frozen, false);
@@ -167,6 +175,14 @@ int main()
     context.baseline_dp_count == 1U && context.refreeze_count == 1U);
   assert(!refrozen.frozen->edge_states.at(edge).attempted &&
     !refrozen.frozen->edge_states.at(edge).admitted);
+  const auto before_repeated_freeze = context;
+  const auto third_pool = make_pool(23U, "session", 3U, 9U);
+  auto repeated_freeze = refreeze_decision(
+    context, identity(10U, 23U, "session", 3U, 9U), third_pool, 2U,
+    t0 + std::chrono::seconds(5));
+  assert(repeated_freeze.status == DecisionOperationStatus::REJECTED);
+  assert(context.refreeze_count == before_repeated_freeze.refreeze_count &&
+    context.current_freeze_id == before_repeated_freeze.current_freeze_id);
   DpBudgetExecutor second_executor(context);
   assert(second_executor.solve_first_target(*refrozen.frozen, false).status ==
     DpExecutionStatus::DP_BUDGET_EXHAUSTED);

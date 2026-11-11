@@ -8,6 +8,7 @@
 #include <cstdint>
 #include <map>
 #include <optional>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -69,6 +70,7 @@ struct DecisionContext
   SteadyDuration cycle_duration{};
   std::uint64_t current_freeze_id{};
   std::optional<FrozenSourceIdentity> last_frozen_source_identity;
+  std::set<std::uint64_t> used_freeze_ids;
 };
 
 DecisionContext make_decision_context(

@@ -1,0 +1,109 @@
+#pragma once
+
+#include "tag_ch2_path_refinement/tag_ch2_online_decision.hpp"
+
+#include <cstdint>
+#include <map>
+#include <optional>
+#include <string>
+#include <vector>
+
+namespace tag_ch2
+{
+
+enum class QuerySelectionPhase {PHASE1, PHASE2};
+
+enum class QuerySelectionMode
+{
+  RISK_SENSITIVITY,
+  SENSITIVITY_ONLY,
+  DETERMINISTIC_BUDGET_FALLBACK
+};
+
+enum class RiskEligibilityStatus
+{
+  VALID,
+  MISSING,
+  EXPIRED,
+  IDENTITY_MISMATCH,
+  INVALID
+};
+
+struct RiskEligibility
+{
+  RiskEligibilityStatus status{RiskEligibilityStatus::MISSING};
+  std::optional<double> score;
+  FrozenSourceIdentity source_identity;
+  SteadyTimePoint checked_at{};
+  SteadyDuration max_age{};
+};
+
+struct QuerySelectionState
+{
+  bool initialized{};
+  std::uint64_t run_id{};
+  std::uint64_t decision_id{};
+  std::uint64_t freeze_id{};
+  QuerySelectionPhase phase{QuerySelectionPhase::PHASE1};
+  QuerySelectionMode mode{QuerySelectionMode::SENSITIVITY_ONLY};
+  bool entered_phase2{};
+  bool risk_mode_downgraded{};
+  std::vector<std::size_t> last_sequence;
+  std::optional<std::size_t> last_first_target;
+  std::uint64_t last_matrix_revision{};
+};
+
+enum class QuerySelectionStatus
+{
+  SELECTED,
+  NO_CANDIDATE,
+  QUERY_BUDGET_EXHAUSTED,
+  DP_BUDGET_EXHAUSTED,
+  DEADLINE_EXPIRED,
+  INVALID_ARGUMENT,
+  HARD_INVALID,
+  NO_EXACT_K
+};
+
+enum class SelectionBasis
+{
+  PHASE1_SEQUENCE_PREFIX,
+  RISK_SENSITIVITY,
+  SENSITIVITY_ONLY,
+  DETERMINISTIC_BUDGET_FALLBACK,
+  NONE
+};
+
+struct QuerySelectionResult
+{
+  QuerySelectionStatus status{QuerySelectionStatus::INVALID_ARGUMENT};
+  std::optional<Edge> selected_edge;
+  QuerySelectionPhase phase{QuerySelectionPhase::PHASE1};
+  QuerySelectionMode mode{QuerySelectionMode::SENSITIVITY_ONLY};
+  SelectionBasis basis{SelectionBasis::NONE};
+  FrozenSourceIdentity source_identity;
+  std::uint64_t matrix_revision{};
+  std::optional<std::size_t> current_first_target;
+  std::vector<std::size_t> current_selected_sequence;
+  std::optional<double> risk_score;
+  std::optional<EdgeSensitivity> sensitivity;
+  bool sensitivity_partial{};
+  std::string reason;
+};
+
+QuerySelectionResult select_next_query(
+  DecisionContext & context,
+  FrozenDecisionContext & frozen,
+  DpBudgetExecutor & executor,
+  QuerySelectionState & state,
+  const std::map<Edge, RiskEligibility> & risk_eligibility,
+  SteadyTimePoint now = std::chrono::steady_clock::now(),
+  SteadyDuration online_cost_max_age = std::chrono::milliseconds(500));
+
+const char * to_string(QuerySelectionPhase value) noexcept;
+const char * to_string(QuerySelectionMode value) noexcept;
+const char * to_string(RiskEligibilityStatus value) noexcept;
+const char * to_string(QuerySelectionStatus value) noexcept;
+const char * to_string(SelectionBasis value) noexcept;
+
+}  // namespace tag_ch2

@@ -140,7 +140,7 @@ DecisionContext make_decision_context(
     std::ceil(phase1_alpha * static_cast<double>(query_budget)));
   return DecisionContext{run_id, decision_id, query_budget, dp_budget, 0U, 0U, 0U, 0U,
     std::min(horizon, phase_limit), 0U, max_refreezes, phase1_alpha, now,
-    now + prepare_duration, std::nullopt, cycle_duration, 0U, std::nullopt};
+    now + prepare_duration, std::nullopt, cycle_duration, 0U, std::nullopt, {}};
 }
 
 FrozenDecisionContext::FrozenDecisionContext(
@@ -168,6 +168,7 @@ FreezeResult freeze_decision(
   if (!valid_identity(identity) || !identity_matches_pool(identity, pool) ||
     identity.run_id != context.run_id ||
     identity.decision_id != context.decision_id || context.current_freeze_id != 0U ||
+    context.used_freeze_ids.count(identity.freeze_id) != 0U ||
     now >= context.prepare_deadline || horizon == 0U || horizon > pool.candidates().size() ||
     pool.candidates().size() > 63U) {
     return {DecisionOperationStatus::INVALID_ARGUMENT, std::nullopt,
@@ -177,6 +178,7 @@ FreezeResult freeze_decision(
   context.current_freeze_id = identity.freeze_id;
   context.cycle_deadline = now + context.cycle_duration;
   context.last_frozen_source_identity = identity;
+  context.used_freeze_ids.insert(identity.freeze_id);
   return {DecisionOperationStatus::ACCEPTED,
     FrozenDecisionContext(identity, horizon, pool.unified_cost(), lower),
     "initial freeze accepted"};
@@ -189,6 +191,7 @@ FreezeResult refreeze_decision(
   if (context.current_freeze_id == 0U || context.refreeze_count >= context.max_refreezes ||
     identity.freeze_id == context.current_freeze_id || identity.run_id != context.run_id ||
     identity.decision_id != context.decision_id || !valid_identity(identity) ||
+    context.used_freeze_ids.count(identity.freeze_id) != 0U ||
     !identity_matches_pool(identity, pool) ||
     !context.last_frozen_source_identity ||
     identity.candidate_pool_snapshot_id ==
@@ -202,6 +205,7 @@ FreezeResult refreeze_decision(
   ++context.refreeze_count;
   context.current_freeze_id = identity.freeze_id;
   context.last_frozen_source_identity = identity;
+  context.used_freeze_ids.insert(identity.freeze_id);
   return {DecisionOperationStatus::ACCEPTED,
     FrozenDecisionContext(identity, horizon, pool.unified_cost(), lower),
     "refreeze accepted"};
@@ -274,8 +278,8 @@ DecisionOperationStatus revoke_admitted_cost(
   const auto found = frozen.edge_states.find(edge);
   if (found == frozen.edge_states.end()) {return DecisionOperationStatus::REJECTED;}
   auto & state = found->second;
-  const bool changed = state.admitted || state.online_cost.has_value() ||
-    frozen.C_work(edge.source, edge.target) != frozen.C_lower(edge.source, edge.target);
+  const bool changed = frozen.C_work(edge.source, edge.target) !=
+    frozen.C_lower(edge.source, edge.target);
   state.admitted = false; state.admission_kind = AdmissionKind::DIAGNOSTIC_ONLY;
   state.online_cost.reset(); state.last_admission_check_at = now;
   state.rejection_or_revocation_reason = reason;

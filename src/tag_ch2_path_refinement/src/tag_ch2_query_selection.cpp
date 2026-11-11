@@ -1,0 +1,315 @@
+#include "tag_ch2_path_refinement/tag_ch2_query_selection.hpp"
+
+#include <algorithm>
+#include <cmath>
+#include <limits>
+#include <tuple>
+
+namespace tag_ch2
+{
+namespace
+{
+int sensitivity_rank(SensitivityState state)
+{
+  switch (state) {
+    case SensitivityState::STRICT_FLIP: return 0;
+    case SensitivityState::TIED: return 1;
+    case SensitivityState::TIE_ONLY: return 2;
+    case SensitivityState::NO_COMPETITOR: return 3;
+    case SensitivityState::NO_FINITE_CRITICAL: return 4;
+  }
+  return 5;
+}
+
+bool valid_risk(
+  const RiskEligibility & risk, const FrozenSourceIdentity & identity, SteadyTimePoint now)
+{
+  if (risk.status != RiskEligibilityStatus::VALID || !risk.score ||
+    !std::isfinite(*risk.score) || *risk.score < 0.0 || *risk.score > 1.0 ||
+    !same_frozen_source_identity(risk.source_identity, identity) ||
+    now < risk.checked_at || now - risk.checked_at > risk.max_age) {
+    return false;
+  }
+  return true;
+}
+
+std::vector<Edge> sequence_edges(const std::vector<std::size_t> & sequence)
+{
+  std::vector<Edge> edges;
+  if (sequence.empty()) {return edges;}
+  edges.reserve(sequence.size());
+  std::size_t source = 0U;
+  for (const auto target : sequence) {
+    edges.push_back(Edge{source, target});
+    source = target;
+  }
+  return edges;
+}
+
+QuerySelectionResult base_result(
+  const FrozenDecisionContext & frozen, const QuerySelectionState & state)
+{
+  QuerySelectionResult result;
+  result.phase = state.phase;
+  result.mode = state.mode;
+  result.source_identity = frozen.source_identity;
+  result.matrix_revision = frozen.matrix_revision;
+  return result;
+}
+}  // namespace
+
+QuerySelectionResult select_next_query(
+  DecisionContext & context, FrozenDecisionContext & frozen, DpBudgetExecutor & executor,
+  QuerySelectionState & state, const std::map<Edge, RiskEligibility> & risk_eligibility,
+  SteadyTimePoint now, SteadyDuration online_cost_max_age)
+{
+  QuerySelectionResult result = base_result(frozen, state);
+  if (frozen.hard_invalidated) {
+    result.status = QuerySelectionStatus::HARD_INVALID;
+    result.reason = "frozen context is hard invalid";
+    return result;
+  }
+  if (context.current_freeze_id != frozen.source_identity.freeze_id ||
+    context.run_id != frozen.source_identity.run_id ||
+    context.decision_id != frozen.source_identity.decision_id) {
+    result.status = QuerySelectionStatus::INVALID_ARGUMENT;
+    result.reason = "frozen context is not current";
+    return result;
+  }
+  if (!state.initialized) {
+    state.initialized = true;
+    state.run_id = frozen.source_identity.run_id;
+    state.decision_id = frozen.source_identity.decision_id;
+    state.freeze_id = frozen.source_identity.freeze_id;
+  } else if (state.run_id != frozen.source_identity.run_id ||
+    state.decision_id != frozen.source_identity.decision_id) {
+    result.status = QuerySelectionStatus::INVALID_ARGUMENT;
+    result.reason = "selection state belongs to another decision";
+    return result;
+  } else if (state.freeze_id != frozen.source_identity.freeze_id) {
+    state.freeze_id = frozen.source_identity.freeze_id;
+    state.last_sequence.clear();
+    state.last_first_target.reset();
+    state.last_matrix_revision = 0U;
+  }
+
+  expire_admitted_costs(frozen, now, online_cost_max_age);
+  result.phase = state.phase;
+  result.mode = state.mode;
+  auto dp = executor.solve_first_target(frozen, true, now);
+  if (dp.status == DpExecutionStatus::HARD_INVALID) {
+    result.status = QuerySelectionStatus::HARD_INVALID;
+    result.reason = "DP rejected hard-invalid context";
+    return result;
+  }
+  if (dp.status == DpExecutionStatus::INVALID_ARGUMENT) {
+    result.status = QuerySelectionStatus::INVALID_ARGUMENT;
+    result.reason = "DP rejected stale identity";
+    return result;
+  }
+  if (dp.status == DpExecutionStatus::DEADLINE_EXPIRED) {
+    result.status = QuerySelectionStatus::DEADLINE_EXPIRED;
+    result.reason = "cycle deadline expired before DP";
+    return result;
+  }
+  if (dp.status == DpExecutionStatus::DP_BUDGET_EXHAUSTED) {
+    result.status = QuerySelectionStatus::DP_BUDGET_EXHAUSTED;
+    result.reason = "working DP budget exhausted";
+    return result;
+  }
+  if (!dp.competition || !dp.competition->has_exact_k_sequence ||
+    dp.competition->selected_sequence.empty()) {
+    result.status = QuerySelectionStatus::NO_EXACT_K;
+    result.reason = "current matrix has no exact-K sequence";
+    return result;
+  }
+
+  result.current_first_target = dp.competition->selected_first;
+  result.current_selected_sequence = dp.competition->selected_sequence;
+  const bool sequence_changed = !state.last_sequence.empty() &&
+    state.last_sequence != dp.competition->selected_sequence;
+  if (state.phase == QuerySelectionPhase::PHASE1 &&
+    (state.entered_phase2 || context.phase1_limit == 0U ||
+    context.phase1_used >= context.phase1_limit || sequence_changed)) {
+    state.phase = QuerySelectionPhase::PHASE2;
+    state.entered_phase2 = true;
+  }
+  state.last_sequence = dp.competition->selected_sequence;
+  state.last_first_target = dp.competition->selected_first;
+  state.last_matrix_revision = frozen.matrix_revision;
+  result.phase = state.phase;
+
+  std::vector<Edge> candidates;
+  bool saw_deadline = false;
+  bool saw_query_budget = false;
+  for (const auto & edge : sequence_edges(dp.competition->selected_sequence)) {
+    const auto found = frozen.edge_states.find(edge);
+    if (found == frozen.edge_states.end() || found->second.attempted || found->second.admitted ||
+      !std::isfinite(frozen.C_work(edge.source, edge.target))) {
+      continue;
+    }
+    const auto submit_status = can_submit_query(
+      context, frozen, edge, state.phase == QuerySelectionPhase::PHASE1, now);
+    if (submit_status == DecisionOperationStatus::ACCEPTED) {
+      candidates.push_back(edge);
+    } else if (submit_status == DecisionOperationStatus::DEADLINE_EXPIRED) {
+      saw_deadline = true;
+    } else if (submit_status == DecisionOperationStatus::BUDGET_EXHAUSTED) {
+      saw_query_budget = true;
+    }
+  }
+  if (candidates.empty()) {
+    result.status = saw_deadline ? QuerySelectionStatus::DEADLINE_EXPIRED :
+      (saw_query_budget || context.submitted_q >= context.B_q ?
+      QuerySelectionStatus::QUERY_BUDGET_EXHAUSTED : QuerySelectionStatus::NO_CANDIDATE);
+    result.reason = "no legal unattempted edge on current sequence";
+    return result;
+  }
+  if (state.phase == QuerySelectionPhase::PHASE1) {
+    result.status = QuerySelectionStatus::SELECTED;
+    result.selected_edge = candidates.front();
+    result.basis = SelectionBasis::PHASE1_SEQUENCE_PREFIX;
+    result.reason = "selected current optimal sequence prefix";
+    return result;
+  }
+
+  bool all_risk_valid = true;
+  for (const auto & edge : candidates) {
+    const auto found = risk_eligibility.find(edge);
+    if (found == risk_eligibility.end() || !valid_risk(found->second, frozen.source_identity, now)) {
+      all_risk_valid = false;
+      break;
+    }
+  }
+  if (state.risk_mode_downgraded || !all_risk_valid) {
+    state.risk_mode_downgraded = true;
+    state.mode = QuerySelectionMode::SENSITIVITY_ONLY;
+  } else {
+    state.mode = QuerySelectionMode::RISK_SENSITIVITY;
+  }
+  result.mode = state.mode;
+
+  const std::size_t remaining_dp = context.B_dp > context.dp_solver_count ?
+    context.B_dp - context.dp_solver_count : 0U;
+  if (remaining_dp == 0U) {
+    result.status = QuerySelectionStatus::DP_BUDGET_EXHAUSTED;
+    result.reason = "no DP unit remains for post-query re-optimization";
+    return result;
+  }
+  std::vector<std::pair<Edge, EdgeSensitivity>> evaluated;
+  bool partial = false;
+  const std::size_t max_evaluations = remaining_dp > 1U ? remaining_dp - 1U : 0U;
+  for (std::size_t index = 0U; index < candidates.size() && index < max_evaluations; ++index) {
+    const auto sensitivity = executor.evaluate_edge_sensitivity(frozen, candidates[index], now);
+    if (sensitivity.status == DpExecutionStatus::COMPUTED ||
+      sensitivity.status == DpExecutionStatus::CACHE_HIT) {
+      if (sensitivity.sensitivity) {evaluated.emplace_back(candidates[index], *sensitivity.sensitivity);}
+    } else if (sensitivity.status == DpExecutionStatus::DEADLINE_EXPIRED) {
+      result.status = QuerySelectionStatus::DEADLINE_EXPIRED;
+      result.reason = "cycle deadline expired during sensitivity evaluation";
+      return result;
+    } else {
+      partial = true;
+      break;
+    }
+  }
+  partial = partial || evaluated.size() < candidates.size();
+  result.sensitivity_partial = partial;
+  if (evaluated.empty()) {
+    if (remaining_dp < 1U) {
+      result.status = QuerySelectionStatus::DP_BUDGET_EXHAUSTED;
+      result.reason = "no sensitivity or post-query DP budget remains";
+      return result;
+    }
+    result.status = QuerySelectionStatus::SELECTED;
+    result.selected_edge = candidates.front();
+    result.basis = SelectionBasis::DETERMINISTIC_BUDGET_FALLBACK;
+    state.mode = QuerySelectionMode::DETERMINISTIC_BUDGET_FALLBACK;
+    result.mode = state.mode;
+    result.reason = "sensitivity not evaluated; deterministic budget fallback";
+    return result;
+  }
+
+  std::sort(evaluated.begin(), evaluated.end(), [&](const auto & lhs, const auto & rhs) {
+    const int lhs_rank = sensitivity_rank(lhs.second.state);
+    const int rhs_rank = sensitivity_rank(rhs.second.state);
+    if (lhs_rank != rhs_rank) {return lhs_rank < rhs_rank;}
+    double lhs_score = lhs.second.score;
+    double rhs_score = rhs.second.score;
+    if (state.mode == QuerySelectionMode::RISK_SENSITIVITY) {
+      lhs_score *= *risk_eligibility.at(lhs.first).score;
+      rhs_score *= *risk_eligibility.at(rhs.first).score;
+    }
+    if (lhs_score != rhs_score) {return lhs_score > rhs_score;}
+    return std::tie(lhs.first.source, lhs.first.target) <
+      std::tie(rhs.first.source, rhs.first.target);
+  });
+  const auto chosen = evaluated.front();
+  result.status = QuerySelectionStatus::SELECTED;
+  result.selected_edge = chosen.first;
+  result.sensitivity = chosen.second;
+  if (state.mode == QuerySelectionMode::RISK_SENSITIVITY) {
+    result.risk_score = risk_eligibility.at(chosen.first).score;
+    result.basis = SelectionBasis::RISK_SENSITIVITY;
+  } else {
+    result.basis = SelectionBasis::SENSITIVITY_ONLY;
+  }
+  result.reason = partial ? "partially evaluated sensitivity ranking" : "sensitivity ranking";
+  return result;
+}
+
+const char * to_string(QuerySelectionPhase value) noexcept
+{
+  return value == QuerySelectionPhase::PHASE1 ? "PHASE1" : "PHASE2";
+}
+
+const char * to_string(QuerySelectionMode value) noexcept
+{
+  switch (value) {
+    case QuerySelectionMode::RISK_SENSITIVITY: return "RISK_SENSITIVITY";
+    case QuerySelectionMode::SENSITIVITY_ONLY: return "SENSITIVITY_ONLY";
+    case QuerySelectionMode::DETERMINISTIC_BUDGET_FALLBACK: return "DETERMINISTIC_BUDGET_FALLBACK";
+  }
+  return "UNKNOWN";
+}
+
+const char * to_string(RiskEligibilityStatus value) noexcept
+{
+  switch (value) {
+    case RiskEligibilityStatus::VALID: return "VALID";
+    case RiskEligibilityStatus::MISSING: return "MISSING";
+    case RiskEligibilityStatus::EXPIRED: return "EXPIRED";
+    case RiskEligibilityStatus::IDENTITY_MISMATCH: return "IDENTITY_MISMATCH";
+    case RiskEligibilityStatus::INVALID: return "INVALID";
+  }
+  return "UNKNOWN";
+}
+
+const char * to_string(QuerySelectionStatus value) noexcept
+{
+  switch (value) {
+    case QuerySelectionStatus::SELECTED: return "SELECTED";
+    case QuerySelectionStatus::NO_CANDIDATE: return "NO_CANDIDATE";
+    case QuerySelectionStatus::QUERY_BUDGET_EXHAUSTED: return "QUERY_BUDGET_EXHAUSTED";
+    case QuerySelectionStatus::DP_BUDGET_EXHAUSTED: return "DP_BUDGET_EXHAUSTED";
+    case QuerySelectionStatus::DEADLINE_EXPIRED: return "DEADLINE_EXPIRED";
+    case QuerySelectionStatus::INVALID_ARGUMENT: return "INVALID_ARGUMENT";
+    case QuerySelectionStatus::HARD_INVALID: return "HARD_INVALID";
+    case QuerySelectionStatus::NO_EXACT_K: return "NO_EXACT_K";
+  }
+  return "UNKNOWN";
+}
+
+const char * to_string(SelectionBasis value) noexcept
+{
+  switch (value) {
+    case SelectionBasis::PHASE1_SEQUENCE_PREFIX: return "PHASE1_SEQUENCE_PREFIX";
+    case SelectionBasis::RISK_SENSITIVITY: return "RISK_SENSITIVITY";
+    case SelectionBasis::SENSITIVITY_ONLY: return "SENSITIVITY_ONLY";
+    case SelectionBasis::DETERMINISTIC_BUDGET_FALLBACK: return "DETERMINISTIC_BUDGET_FALLBACK";
+    case SelectionBasis::NONE: return "NONE";
+  }
+  return "UNKNOWN";
+}
+
+}  // namespace tag_ch2

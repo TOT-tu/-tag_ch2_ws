@@ -16,7 +16,8 @@ add_library(tag_ch2_core
   src/tag_ch2_occupancy_features.cpp
   src/tag_ch2_cost_features.cpp
   src/tag_ch2_risk_features.cpp
-  src/tag_ch2_online_decision.cpp)
+  src/tag_ch2_online_decision.cpp
+  src/tag_ch2_query_selection.cpp)
 target_include_directories(tag_ch2_core
   PUBLIC
     $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
@@ -28,7 +29,7 @@ include(CTest)
 if(BUILD_TESTING)
   foreach(test_name IN ITEMS
       cost_model candidate_contract competition refinement geometry grid_geometry fast_corridor occupancy_features
-      cost_features risk_features integration online_decision)
+      cost_features risk_features integration online_decision query_selection)
     add_executable(test_tag_ch2_${test_name}
       test/test_tag_ch2_${test_name}.cpp)
     target_link_libraries(test_tag_ch2_${test_name} PRIVATE tag_ch2_core)
