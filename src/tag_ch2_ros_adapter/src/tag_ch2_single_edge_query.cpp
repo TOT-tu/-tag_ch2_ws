@@ -1,4 +1,5 @@
 #include "tag_ch2_ros_adapter/tag_ch2_frontier_batch_adapter.hpp"
+#include "tag_ch2_ros_adapter/tag_ch2_b3_action_scheduler.hpp"
 #include "tag_ch2_ros_adapter/tag_ch2_joint_snapshot.hpp"
 #include "tag_ch2_ros_adapter/tag_ch2_map_snapshot.hpp"
 #include "tag_ch2_ros_adapter/tag_ch2_nav2_planner_adapter.hpp"
@@ -487,7 +488,9 @@ private:
         finish_batch(stop_reason_);
         return;
       }
-      executor_->request_stop(now);
+      if (drive_b3_total_deadline_cleanup(*executor_, now)) {
+        finish_batch(stop_reason_);
+      }
       return;
     }
     if (!executor_->has_active_query()) {
@@ -668,6 +671,9 @@ private:
       return;
     }
     finalize_without_action(completion->status, completion->reason, true);
+    if (completion->cleanup == CleanupStatus::UNCONFIRMED) {
+      stop_reason_ = "UNCONFIRMED_ACTION_CLEANUP";
+    }
   }
 
   void finalize_without_action(PlannerQueryStatus status, const std::string & reason,
@@ -684,7 +690,7 @@ private:
     ++relation_index_;
     if (stop_batch) {
       stop_after_current_ = true;
-      stop_reason_ = reason;
+      if (stop_reason_.empty()) {stop_reason_ = reason;}
     }
   }
 

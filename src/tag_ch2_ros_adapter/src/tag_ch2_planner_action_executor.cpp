@@ -7,8 +7,10 @@
 #include <rclcpp_action/rclcpp_action.hpp>
 
 #include <cmath>
+#include <mutex>
 #include <stdexcept>
 #include <unordered_map>
+#include <unordered_set>
 #include <utility>
 
 namespace tag_ch2::ros_adapter
@@ -47,12 +49,22 @@ class RclcppPlannerActionTransport final : public PlannerActionTransport
 {
 public:
   RclcppPlannerActionTransport(rclcpp::Node * node, std::string action_name)
-  : node_(node), action_name_(std::move(action_name)),
-    client_(rclcpp_action::create_client<ComputePath>(node_, action_name_))
+  : node_(node), action_name_(std::move(action_name)), state_(std::make_shared<SharedState>())
   {
-    if (!node_ || action_name_.empty() || !client_) {
+    if (!node_ || action_name_.empty()) {
       throw std::invalid_argument("valid ROS planner action transport is required");
     }
+    client_ = rclcpp_action::create_client<ComputePath>(node_, action_name_);
+    if (!client_) {throw std::invalid_argument("valid ROS planner action client is required");}
+  }
+
+  ~RclcppPlannerActionTransport() override
+  {
+    const std::lock_guard<std::mutex> lock(state_->mutex);
+    state_->alive = false;
+    state_->handles.clear();
+    state_->goal_response_seen.clear();
+    state_->result_before_goal.clear();
   }
 
   bool server_ready() const override
@@ -72,11 +84,25 @@ public:
     const auto stamp_nanosec = static_cast<std::uint32_t>(stamp_ns % 1000000000LL);
     const auto goal = make_compute_path_goal(*request, stamp_sec, stamp_nanosec);
     rclcpp_action::Client<ComputePath>::SendGoalOptions options;
-    options.goal_response_callback = [this, query_id, goal_response](GoalHandle::SharedPtr handle) {
-        if (handle) {handles_[query_id] = handle;}
+    const std::weak_ptr<SharedState> weak_state{state_};
+    options.goal_response_callback = [weak_state, query_id, goal_response](GoalHandle::SharedPtr handle) {
+        const auto state = weak_state.lock();
+        if (!state) {return;}
+        {
+          const std::lock_guard<std::mutex> lock(state->mutex);
+          if (!state->alive) {return;}
+          state->goal_response_seen.insert(query_id);
+          if (state->result_before_goal.erase(query_id) != 0U) {
+            state->goal_response_seen.erase(query_id);
+            return;
+          }
+          if (handle) {state->handles[query_id] = handle;}
+        }
         goal_response(static_cast<bool>(handle));
       };
-    options.result_callback = [this, query_id, result](const GoalHandle::WrappedResult & wrapped) {
+    options.result_callback = [weak_state, query_id, result](const GoalHandle::WrappedResult & wrapped) {
+        const auto state = weak_state.lock();
+        if (!state) {return;}
         const auto terminal = terminal_from_result(wrapped.code);
         std::optional<nav_msgs::msg::Path> path;
         std::optional<std::uint16_t> error_code;
@@ -87,31 +113,56 @@ public:
           planning_seconds = wrapped.result->planning_time.sec +
             wrapped.result->planning_time.nanosec * 1.0e-9;
         }
+        {
+          const std::lock_guard<std::mutex> lock(state->mutex);
+          if (!state->alive) {return;}
+          state->handles.erase(query_id);
+          if (state->goal_response_seen.erase(query_id) == 0U) {
+            state->result_before_goal.insert(query_id);
+          }
+        }
         result(adapt_nav2_action_result(
           terminal, error_code, path, "Nav2 action terminal", planning_seconds));
-        handles_.erase(query_id);
       };
     client_->async_send_goal(goal, options);
   }
 
   void cancel_goal(std::uint64_t query_id, CancelResponseCallback response) override
   {
-    const auto found = handles_.find(query_id);
-    if (found == handles_.end()) {
+    GoalHandle::SharedPtr handle;
+    bool alive = false;
+    {
+      const std::lock_guard<std::mutex> lock(state_->mutex);
+      alive = state_->alive;
+      if (alive) {
+        const auto found = state_->handles.find(query_id);
+        if (found != state_->handles.end()) {handle = found->second;}
+      }
+    }
+    if (!alive || !handle) {
       response(false);
       return;
     }
-    client_->async_cancel_goal(found->second,
+    client_->async_cancel_goal(handle,
       [response](auto cancel_response) {
         response(cancel_response && cancel_response->return_code == 0);
       });
   }
 
 private:
+  struct SharedState
+  {
+    std::mutex mutex;
+    bool alive{true};
+    std::unordered_map<std::uint64_t, GoalHandle::SharedPtr> handles;
+    std::unordered_set<std::uint64_t> goal_response_seen;
+    std::unordered_set<std::uint64_t> result_before_goal;
+  };
+
   rclcpp::Node * node_{};
   std::string action_name_;
   rclcpp_action::Client<ComputePath>::SharedPtr client_;
-  std::unordered_map<std::uint64_t, GoalHandle::SharedPtr> handles_;
+  std::shared_ptr<SharedState> state_;
 };
 }  // namespace
 
@@ -240,13 +291,9 @@ void PlannerActionExecutor::dispatch_goal(Clock::time_point now)
         const auto state = weak_state.lock();
         if (state && state->owner) {state->owner->on_result(query_id, std::move(result));}
       });
-  } catch (const std::exception & error) {
+  } catch (const std::exception &) {
     submission_ = PlannerActionSubmission::SUBMISSION_UNCERTAIN;
     lifecycle_->submission_uncertain(now);
-    if (!error.what()) {
-      complete_without_action(
-        PlannerQueryStatus::PLANNER_FAILURE, "planner action submission status is uncertain");
-    }
   }
 }
 

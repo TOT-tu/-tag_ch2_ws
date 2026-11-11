@@ -25,6 +25,7 @@ add_library(tag_ch2_map_adapter
   src/tag_ch2_query_diagnostics.cpp
   src/tag_ch2_query_lifecycle.cpp
   src/tag_ch2_online_admission.cpp
+  src/tag_ch2_b3_action_scheduler.cpp
   src/tag_ch2_planner_action_executor.cpp
   src/tag_ch2_decision_ros_bridge.cpp)
 target_compile_features(tag_ch2_map_adapter PUBLIC cxx_std_17)

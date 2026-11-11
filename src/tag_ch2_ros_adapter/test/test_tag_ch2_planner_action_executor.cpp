@@ -1,4 +1,5 @@
 #include "tag_ch2_ros_adapter/tag_ch2_planner_action_executor.hpp"
+#include "tag_ch2_ros_adapter/tag_ch2_b3_action_scheduler.hpp"
 #include "tag_ch2_ros_adapter/tag_ch2_nav2_planner_adapter.hpp"
 
 #include <algorithm>
@@ -154,6 +155,7 @@ public:
   };
 
   bool ready{true};
+  bool throw_after_send{};
   std::size_t send_count{};
   std::size_t cancel_count{};
   std::map<std::uint64_t, Pending> pending;
@@ -166,6 +168,9 @@ public:
   {
     ++send_count;
     pending[query_id] = {std::move(goal_response), std::move(result), {}};
+    if (throw_after_send) {
+      throw std::runtime_error("simulated transport submission uncertainty");
+    }
   }
 
   void cancel_goal(std::uint64_t query_id, CancelResponseCallback response) override
@@ -349,6 +354,75 @@ void test_external_stop_and_submission_events()
     harness.completions().size() == 2U,
     "submission event or completion was duplicated");
 }
+
+void test_b3_total_deadline_cleanup_progression()
+{
+  Harness harness;
+  start_and_send(harness, 12U);
+  harness.transport->respond_goal(12U, true);
+  require(!drive_b3_total_deadline_cleanup(
+      *harness.executor, harness.now + std::chrono::seconds(2)),
+    "B3 total-deadline scheduler ended before cleanup confirmation");
+  require(harness.transport->cancel_count == 1U &&
+    harness.executor->phase() == QueryPhase::CLEANUP,
+    "B3 total-deadline scheduler did not enter cleanup");
+  require(drive_b3_total_deadline_cleanup(
+      *harness.executor, harness.now + std::chrono::seconds(4)),
+    "B3 total-deadline scheduler did not reach a bounded terminal state");
+  const auto results = harness.completions();
+  require(results.size() == 1U &&
+    results.front().cleanup == CleanupStatus::UNCONFIRMED &&
+    results.front().state == PlannerActionState::CLEANUP_UNCONFIRMED &&
+    !harness.executor->can_start_next(),
+    "B3 total-deadline scheduler bypassed unconfirmed cleanup gate");
+}
+
+void test_submission_uncertain_remains_gated()
+{
+  Harness harness;
+  harness.transport->throw_after_send = true;
+  require(harness.executor->start(13U, request(), harness.now).accepted,
+    "uncertain-submission start rejected unexpectedly");
+  harness.executor->tick(harness.now);
+  require(harness.transport->send_count == 1U && harness.completions().empty() &&
+    !harness.executor->start(14U, request(), harness.now).accepted,
+    "submission uncertainty released the single-flight gate");
+  harness.executor->tick(harness.now + std::chrono::seconds(2));
+  const auto results = harness.completions();
+  const auto submissions = std::count_if(harness.events.begin(), harness.events.end(),
+      [](const PlannerActionExecutorEvent & event) {
+        return event.type == PlannerActionExecutorEventType::SUBMISSION_ATTEMPT;
+      });
+  require(results.size() == 1U &&
+    results.front().submission == PlannerActionSubmission::SUBMISSION_UNCERTAIN &&
+    results.front().goal_sent &&
+    results.front().cleanup == CleanupStatus::UNCONFIRMED &&
+    submissions == 1U && !harness.executor->can_start_next(),
+    "submission uncertainty was not conservatively retained through cleanup");
+}
+
+void test_late_callbacks_after_executor_destruction()
+{
+  const auto transport = std::make_shared<FakeTransport>();
+  std::vector<PlannerActionExecutorEvent> events;
+  const auto now = Clock::now();
+  {
+    PlannerActionExecutorCallbacks callbacks;
+    callbacks.event = [&events](const PlannerActionExecutorEvent & event) {
+        events.push_back(event);
+      };
+    auto executor = std::make_shared<PlannerActionExecutor>(
+      PlannerActionExecutorConfig{1.0, 1.0, 1.0}, transport, std::move(callbacks));
+    require(executor->start(15U, request(), now).accepted,
+      "late-callback destruction test start rejected");
+    executor->tick(now);
+    require(events.size() == 1U, "submission event missing before executor destruction");
+  }
+  transport->respond_goal(15U, true);
+  transport->respond_result(15U, success_result(*request()));
+  require(events.size() == 1U,
+    "late transport callbacks accessed a destroyed executor or delivered completion");
+}
 }  // namespace
 
 int main()
@@ -361,7 +435,11 @@ int main()
     {"T5_pending_timeout_late_handle", test_pending_timeout_late_handle},
     {"T6_cleanup_unconfirmed", test_cleanup_unconfirmed},
     {"T7_single_flight_late_query_id", test_single_flight_and_late_query_id},
-    {"T8_external_stop_submission_events", test_external_stop_and_submission_events}
+    {"T8_external_stop_submission_events", test_external_stop_and_submission_events},
+    {"T9_b3_total_deadline_cleanup_progression", test_b3_total_deadline_cleanup_progression},
+    {"T10_submission_uncertain_remains_gated", test_submission_uncertain_remains_gated},
+    {"T11_late_callbacks_after_executor_destruction",
+      test_late_callbacks_after_executor_destruction}
   };
   try {
     for (const auto & test : tests) {
@@ -372,6 +450,6 @@ int main()
     std::cerr << "FAIL: " << error.what() << '\n';
     return 1;
   }
-  std::cout << "D-Fix-3.2-A executor tests passed: 8/8\n";
+  std::cout << "D-Fix-3.2-A executor tests passed: 11/11\n";
   return 0;
 }
