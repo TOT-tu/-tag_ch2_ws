@@ -71,6 +71,16 @@ target_link_libraries(tag_ch2_readonly_decision_probe PRIVATE tag_ch2_map_adapte
 ament_target_dependencies(tag_ch2_readonly_decision_probe PUBLIC
   rclcpp nav_msgs nav2_msgs frontier_exploration_ros2)
 
+# D-Fix-3.2-C: one-shot, read-only recommendation probe.  It creates a
+# ComputePathToPose client only after a legal freeze and explicit opt-in.
+add_executable(tag_ch2_real_decision_probe
+  src/tag_ch2_real_decision_probe.cpp)
+target_compile_features(tag_ch2_real_decision_probe PRIVATE cxx_std_17)
+target_compile_options(tag_ch2_real_decision_probe PRIVATE -Wall -Wextra -Wpedantic)
+target_link_libraries(tag_ch2_real_decision_probe PRIVATE tag_ch2_map_adapter)
+ament_target_dependencies(tag_ch2_real_decision_probe PUBLIC
+  rclcpp rclcpp_action nav_msgs nav2_msgs frontier_exploration_ros2)
+
 if(TAG_CH2_BUILD_REAL_FRONTIER_PROBE)
   find_package(frontier_exploration_ros2 REQUIRED)
   find_package(geometry_msgs REQUIRED)
@@ -178,7 +188,7 @@ endif()
 install(TARGETS tag_ch2_map_adapter EXPORT tag_ch2_map_adapter_targets
   ARCHIVE DESTINATION lib LIBRARY DESTINATION lib RUNTIME DESTINATION bin)
 install(TARGETS tag_ch2_snapshot_probe tag_ch2_joint_snapshot_validator tag_ch2_single_edge_query
-  tag_ch2_readonly_decision_probe
+  tag_ch2_readonly_decision_probe tag_ch2_real_decision_probe
   DESTINATION lib/${PROJECT_NAME})
 install(DIRECTORY include/ DESTINATION include)
 install(DIRECTORY launch DESTINATION share/${PROJECT_NAME})

@@ -236,10 +236,33 @@ void RealRosDecisionOracle::ros_shutdown()
   }
 }
 
+void RealRosDecisionOracle::ros_observe_simulation_time(std::int64_t simulation_time_ns)
+{
+  assert_ros_context();
+  std::lock_guard<std::mutex> lock(data_mutex_);
+  config_.maps->observe_simulation_time(simulation_time_ns);
+}
+
+void RealRosDecisionOracle::ros_notify_time_reset()
+{
+  assert_ros_context();
+  std::lock_guard<std::mutex> lock(data_mutex_);
+  // The map store clears its current streams and fences the old epoch.  Any
+  // held freeze will therefore fail currency rather than reusing evidence
+  // captured before a simulated-clock rollback.
+  config_.maps->notify_time_reset();
+}
+
 bool RealRosDecisionOracle::ros_idle() const
 {
   std::lock_guard<std::mutex> lock(command_mutex_);
   return commands_.empty() && !active_ && !executor_->has_active_query();
+}
+
+std::vector<RealRosQueryDiagnostic> RealRosDecisionOracle::query_diagnostics() const
+{
+  std::lock_guard<std::mutex> lock(diagnostic_mutex_);
+  return diagnostics_;
 }
 
 void RealRosDecisionOracle::ros_receive_occupancy(
@@ -439,6 +462,10 @@ OracleQueryResponse RealRosDecisionOracle::make_response(
   if (!response.query_submitted) {return response;}
   if (!completion->query_result || !at_submit || !at_complete) {
     response.original_b3_status = oracle_b3_status(completion->status);
+    std::lock_guard<std::mutex> diagnostic_lock(diagnostic_mutex_);
+    diagnostics_.push_back(RealRosQueryDiagnostic{
+      completion->query_id, *completion, at_submit, at_complete, std::nullopt, std::nullopt,
+      SteadyDuration::zero()});
     return response;
   }
 
@@ -456,10 +483,18 @@ OracleQueryResponse RealRosDecisionOracle::make_response(
     gated, response.submitted_at, response.completed_at, used_at, source,
     config_.initial_bundle.planner_configuration, *at_submit, *at_complete, at_use,
     completion->cleanup, completion->action_terminal_confirmed);
+  const auto admission_started = std::chrono::steady_clock::now();
   const auto admission = admit_cost(observation, config_.cost_admission);
+  const auto admission_duration = std::chrono::steady_clock::now() - admission_started;
   response.admission_kind = admission_kind(admission.admission);
   response.admitted_cost = admission.online_usable_cost;
   response.currency = convert_full_currency(at_use).decision;
+  {
+    std::lock_guard<std::mutex> diagnostic_lock(diagnostic_mutex_);
+    diagnostics_.push_back(RealRosQueryDiagnostic{
+      completion->query_id, *completion, at_submit, at_complete, at_use, admission,
+      admission_duration});
+  }
   return response;
 }
 

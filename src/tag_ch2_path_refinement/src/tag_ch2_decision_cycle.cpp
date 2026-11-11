@@ -240,8 +240,10 @@ DecisionResult run_decision_cycle(
 
     expire_with_trace(*frozen, now, config.cost_max_age, result, "cost_expired_before_selection");
     const auto risks = oracle.observe_risks(frozen->source_identity, now);
+    const auto selection_started = std::chrono::steady_clock::now();
     const auto selection = select_next_query(
       context, *frozen, executor, selection_state, risks, now, config.cost_max_age);
+    result.dp_compute_duration += std::chrono::steady_clock::now() - selection_started;
     result.decision_mode = selection.mode;
     result.selection_basis = selection.basis;
     if (selection.status != QuerySelectionStatus::SELECTED || !selection.selected_edge) {
@@ -379,7 +381,9 @@ DecisionResult run_decision_cycle(
   } else {
     expire_with_trace(*frozen, final_now, config.cost_max_age, result, "final_cost_expired");
     const bool equal = matrices_equal(*frozen);
+    const auto final_dp_started = std::chrono::steady_clock::now();
     auto final_dp = executor.solve_first_target(*frozen, !equal, final_now);
+    result.dp_compute_duration += std::chrono::steady_clock::now() - final_dp_started;
     std::optional<FirstTargetCompetition> competition;
     bool using_working_matrix = false;
     if (final_dp.competition &&

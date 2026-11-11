@@ -214,6 +214,9 @@ struct DecisionResult
   std::size_t dp_solver_count{};
   std::size_t baseline_dp_count{};
   std::size_t refreeze_count{};
+  // Wall-clock CPU-side planning work observed inside the decision worker.
+  // It excludes the blocking ROS Action wait in DecisionOracle::submit_query.
+  SteadyDuration dp_compute_duration{};
   std::vector<QueryTraceEntry> query_trace;
   std::vector<CostUpdateTraceEntry> cost_update_trace;
   std::vector<RevocationTraceEntry> revocation_trace;

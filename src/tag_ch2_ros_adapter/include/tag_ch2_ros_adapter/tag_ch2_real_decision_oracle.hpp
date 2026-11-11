@@ -11,6 +11,7 @@
 #include <mutex>
 #include <optional>
 #include <thread>
+#include <vector>
 
 namespace tag_ch2::ros_adapter
 {
@@ -37,6 +38,20 @@ struct RealRosDecisionOracleConfig
   std::function<void()> before_result_delivery;
 };
 
+// Immutable, read-only audit material for a query that reached an executor
+// completion event.  It deliberately reports the executor's facts and the
+// admission decision without participating in either decision.
+struct RealRosQueryDiagnostic
+{
+  std::uint64_t query_id{};
+  PlannerActionExecutionResult execution;
+  std::optional<FullCurrencyObservation> at_submit;
+  std::optional<FullCurrencyObservation> at_complete;
+  std::optional<FullCurrencyObservation> at_use;
+  std::optional<CostAdmissionResult> admission;
+  SteadyDuration admission_duration{};
+};
+
 class RealRosDecisionOracle final : public DecisionOracle
 {
 public:
@@ -58,7 +73,10 @@ public:
   void ros_tick(SteadyTimePoint now);
   void ros_request_stop();
   void ros_shutdown();
+  void ros_observe_simulation_time(std::int64_t simulation_time_ns);
+  void ros_notify_time_reset();
   bool ros_idle() const;
+  std::vector<RealRosQueryDiagnostic> query_diagnostics() const;
 
   // ROS-context-only data ingress.  Store access from the decision worker is
   // protected by the same data mutex used here.
@@ -89,6 +107,7 @@ private:
   std::shared_ptr<PlannerActionExecutor> executor_;
   mutable std::mutex data_mutex_;
   mutable std::mutex command_mutex_;
+  mutable std::mutex diagnostic_mutex_;
   std::deque<std::shared_ptr<QueryExchange>> commands_;
   std::shared_ptr<ActiveQuery> active_;
   std::optional<std::thread::id> ros_thread_id_;
@@ -96,6 +115,7 @@ private:
   bool stop_requested_{};
   bool shutdown_{};
   std::uint64_t next_query_id_{1U};
+  std::vector<RealRosQueryDiagnostic> diagnostics_;
 };
 
 }  // namespace tag_ch2::ros_adapter

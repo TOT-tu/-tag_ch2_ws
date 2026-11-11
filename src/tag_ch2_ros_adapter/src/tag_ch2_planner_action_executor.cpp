@@ -198,6 +198,7 @@ PlannerActionStartResult PlannerActionExecutor::start(
   request_ = std::move(request);
   submission_ = PlannerActionSubmission::NOT_SUBMITTED;
   submitted_at_.reset();
+  goal_accepted_.reset();
   cancel_requested_ = false;
   cancel_response_received_ = false;
   cancel_response_accepted_ = false;
@@ -300,6 +301,7 @@ void PlannerActionExecutor::dispatch_goal(Clock::time_point now)
 void PlannerActionExecutor::on_goal_response(std::uint64_t query_id, bool accepted)
 {
   if (!is_current(query_id)) {return;}
+  goal_accepted_ = accepted;
   const auto event = lifecycle_->goal_response(accepted, Clock::now());
   if (accepted) {
     if (event.command == LifecycleCommand::CANCEL_GOAL) {request_cancel();}
@@ -422,6 +424,7 @@ void PlannerActionExecutor::complete_with_execution(
   output.state = lifecycle_ && lifecycle_->cleanup() == CleanupStatus::UNCONFIRMED ?
     PlannerActionState::CLEANUP_UNCONFIRMED : PlannerActionState::TERMINAL;
   output.goal_sent = submission_ != PlannerActionSubmission::NOT_SUBMITTED;
+  output.goal_accepted = goal_accepted_;
   output.action_terminal_confirmed = output.goal_sent &&
     output.state != PlannerActionState::CLEANUP_UNCONFIRMED;
   output.status = query_result ? query_result->status : status_from_execution(execution.status);

@@ -45,6 +45,8 @@ struct PlannerActionExecutionResult
   PlannerActionSubmission submission{PlannerActionSubmission::NOT_SUBMITTED};
   PlannerActionState state{PlannerActionState::NOT_SUBMITTED};
   bool goal_sent{};
+  // Null means no goal-response callback was observed before completion.
+  std::optional<bool> goal_accepted;
   bool action_terminal_confirmed{};
   PlannerQueryStatus status{PlannerQueryStatus::INVALID_REQUEST};
   PlannerExecutionResult execution;
@@ -162,6 +164,7 @@ private:
   std::uint64_t query_id_{};
   PlannerActionSubmission submission_{PlannerActionSubmission::NOT_SUBMITTED};
   std::optional<Clock::time_point> submitted_at_;
+  std::optional<bool> goal_accepted_;
   bool active_{};
   bool cancel_requested_{};
   bool cancel_response_received_{};
