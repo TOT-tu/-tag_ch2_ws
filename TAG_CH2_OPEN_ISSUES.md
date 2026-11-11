@@ -8,7 +8,7 @@
 | OI-02 | 严格地图关联可信验证器尚未实现；B3-CLOSEOUT-2新增的内容变化事件记录仍不证明候选、双地图和Nav2内部地图严格同源；D-Fix-1仅提供在线资格，不关闭该问题。 | OPEN | 后续地图同步/认证阶段 | `e737f37`、`4bbdf67`、B2-CLOSEOUT-2、B3-CLOSEOUT-1、B3-CLOSEOUT-2、D-Fix-1 |
 | OI-03 | STOP-Fix已在开发 overlay 部署；真实立即 Stop 后观察窗口内没有新的目标派发。 | RESOLVED | 已完成 | explorer `43c2d60`、B2-CLOSEOUT-2 |
 | OI-04 | B3查询已实现请求契约、查询前后currency、过期结果隔离、查询预算、服务器/查询/清理期限和严格串行生命周期；B3-CLOSEOUT-1补充了内容派生的冻结本地参数版本，并以非零诊断配置完成一条`CURRENT`真实查询。 | RESOLVED | 已完成 | B3.2、`536e0aa2d49eb0965f279dac9d86ee2f37bfd5c4`、B3-CLOSEOUT-1源码提交 |
-| OI-05 | A4旧决策入口仍把缺失风险置零、遍历全部有限关系，且`attempted`/`refined`与当前最优序列和正常/备用模式未完成适配；B3真实查询结果尚未正式接入DP代价矩阵；D-Fix-2.3-CLOSEOUT-1仅验证合成 Oracle 闭环，不改变该真实集成边界。 | OPEN | 决策模块集成阶段 | `TAG_CH2_A4_DECISION_AUDIT.md`、B3-CLOSEOUT-1（`NOT_INTEGRATED`）、D-Fix-1、D-Fix-2.3-CLOSEOUT-1 |
+| OI-05 | D-Fix-3.1已把真实正式候选、双地图、D-Fix-1风险资格和多维currency接入D-Fix-2冻结输入，并在bookstore完成只读`C_lower`基准DP；但B3真实查询结果仍未接入DP代价矩阵，旧A4入口问题也未由本阶段处理，真实两阶段查询闭环仍未集成。 | OPEN | 决策模块集成阶段 | `TAG_CH2_A4_DECISION_AUDIT.md`、B3-CLOSEOUT-1（`NOT_INTEGRATED`）、D-Fix-1、D-Fix-2.3-CLOSEOUT-1、D-Fix-3.1 |
 | OI-06 | B3.1/B3.3规划查询使用规范化代表位置和冻结关系端点，真实e0j/eij请求已记录；探索器最终`NavigateToPose`派发端点与该查询端点的一致性仍待集成证明。 | OPEN | 决策集成验证 | B1.6、B2.2.3-B、B3.1、`536e0aa2d49eb0965f279dac9d86ee2f37bfd5c4` |
 | OI-07 | 正常立即 Stop 的在线验证已完成；取消拒绝、Nav2服务异常和进程退出的最终收敛边界仍缺真实在线证据。 | NEEDS_ONLINE_VALIDATION | 部署/安全验证 | explorer `43c2d60`、B2-CLOSEOUT-2 |
 | OI-08 | B3.2、B3.3、B3-CLOSEOUT-1/2已取得少量真实规划代价、`CURRENT`与`STALE`隔离样本；风险—路径代价偏差关系、权重有效性、足量样本和论文对照实验仍未完成。 | OPEN | 论文实验阶段 | A1-A4、B3.2、B3-CLOSEOUT-1、B3-CLOSEOUT-2 |

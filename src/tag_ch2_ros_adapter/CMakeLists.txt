@@ -24,7 +24,8 @@ add_library(tag_ch2_map_adapter
   src/tag_ch2_query_configuration.cpp
   src/tag_ch2_query_diagnostics.cpp
   src/tag_ch2_query_lifecycle.cpp
-  src/tag_ch2_online_admission.cpp)
+  src/tag_ch2_online_admission.cpp
+  src/tag_ch2_decision_ros_bridge.cpp)
 target_compile_features(tag_ch2_map_adapter PUBLIC cxx_std_17)
 target_compile_options(tag_ch2_map_adapter PRIVATE -Wall -Wextra -Wpedantic)
 target_include_directories(tag_ch2_map_adapter PUBLIC
@@ -56,6 +57,16 @@ target_compile_options(tag_ch2_single_edge_query PRIVATE -Wall -Wextra -Wpedanti
 target_link_libraries(tag_ch2_single_edge_query PRIVATE tag_ch2_map_adapter)
 ament_target_dependencies(tag_ch2_single_edge_query PUBLIC
   rclcpp rclcpp_action nav_msgs nav2_msgs frontier_exploration_ros2)
+
+# D-Fix-3.1 passive preview only. This target has subscriptions and local
+# evidence output, but no publisher, service client, or action client.
+add_executable(tag_ch2_readonly_decision_probe
+  src/tag_ch2_readonly_decision_probe.cpp)
+target_compile_features(tag_ch2_readonly_decision_probe PRIVATE cxx_std_17)
+target_compile_options(tag_ch2_readonly_decision_probe PRIVATE -Wall -Wextra -Wpedantic)
+target_link_libraries(tag_ch2_readonly_decision_probe PRIVATE tag_ch2_map_adapter)
+ament_target_dependencies(tag_ch2_readonly_decision_probe PUBLIC
+  rclcpp nav_msgs nav2_msgs frontier_exploration_ros2)
 
 if(TAG_CH2_BUILD_REAL_FRONTIER_PROBE)
   find_package(frontier_exploration_ros2 REQUIRED)
@@ -132,6 +143,11 @@ if(BUILD_TESTING)
   target_compile_options(test_tag_ch2_online_admission PRIVATE -Wall -Wextra -Wpedantic)
   target_link_libraries(test_tag_ch2_online_admission PRIVATE tag_ch2_map_adapter)
   add_test(NAME test_tag_ch2_online_admission COMMAND test_tag_ch2_online_admission)
+  add_executable(test_tag_ch2_decision_ros_bridge
+    test/test_tag_ch2_decision_ros_bridge.cpp)
+  target_compile_options(test_tag_ch2_decision_ros_bridge PRIVATE -Wall -Wextra -Wpedantic)
+  target_link_libraries(test_tag_ch2_decision_ros_bridge PRIVATE tag_ch2_map_adapter)
+  add_test(NAME test_tag_ch2_decision_ros_bridge COMMAND test_tag_ch2_decision_ros_bridge)
   if(TAG_CH2_BUILD_REAL_FRONTIER_PROBE)
     add_executable(test_tag_ch2_frontier_probe_contract
       test/test_tag_ch2_frontier_probe_contract.cpp)
@@ -147,6 +163,7 @@ endif()
 install(TARGETS tag_ch2_map_adapter EXPORT tag_ch2_map_adapter_targets
   ARCHIVE DESTINATION lib LIBRARY DESTINATION lib RUNTIME DESTINATION bin)
 install(TARGETS tag_ch2_snapshot_probe tag_ch2_joint_snapshot_validator tag_ch2_single_edge_query
+  tag_ch2_readonly_decision_probe
   DESTINATION lib/${PROJECT_NAME})
 install(DIRECTORY include/ DESTINATION include)
 install(DIRECTORY launch DESTINATION share/${PROJECT_NAME})
