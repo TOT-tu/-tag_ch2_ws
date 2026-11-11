@@ -2,13 +2,13 @@
 #include "tag_ch2_ros_adapter/tag_ch2_joint_snapshot.hpp"
 #include "tag_ch2_ros_adapter/tag_ch2_map_snapshot.hpp"
 #include "tag_ch2_ros_adapter/tag_ch2_nav2_planner_adapter.hpp"
+#include "tag_ch2_ros_adapter/tag_ch2_planner_action_executor.hpp"
 #include "tag_ch2_ros_adapter/tag_ch2_query_configuration.hpp"
 #include "tag_ch2_ros_adapter/tag_ch2_query_diagnostics.hpp"
 #include "tag_ch2_ros_adapter/tag_ch2_query_lifecycle.hpp"
 #include "tag_ch2_path_refinement/tag_ch2_geometry.hpp"
 
 #include <rclcpp/rclcpp.hpp>
-#include <rclcpp_action/rclcpp_action.hpp>
 
 #include <algorithm>
 #include <chrono>
@@ -28,8 +28,6 @@
 
 namespace tag_ch2::ros_adapter
 {
-using ComputePath = nav2_msgs::action::ComputePathToPose;
-using GoalHandle = rclcpp_action::ClientGoalHandle<ComputePath>;
 using SteadyClock = std::chrono::steady_clock;
 
 namespace
@@ -85,16 +83,6 @@ void optional_csv(std::ostream & output, const std::optional<Value> & value)
   if (value) {output << *value;}
 }
 
-Nav2ActionTerminal terminal_from_result(rclcpp_action::ResultCode code)
-{
-  if (code == rclcpp_action::ResultCode::SUCCEEDED) {
-    return Nav2ActionTerminal::SUCCEEDED;
-  }
-  if (code == rclcpp_action::ResultCode::CANCELED) {
-    return Nav2ActionTerminal::CANCELED;
-  }
-  return Nav2ActionTerminal::ABORTED;
-}
 }  // namespace
 
 struct QueryRecord
@@ -244,7 +232,18 @@ public:
     FrontierBatchAdapterConfig config;
     config.accepted_source_revisions = {revision_};
     batches_ = std::make_unique<FrontierBatchStore>(config);
-    action_ = rclcpp_action::create_client<ComputePath>(this, "/compute_path_to_pose");
+    PlannerActionExecutorCallbacks executor_callbacks;
+    executor_callbacks.before_submit = [this](
+        const PlannerQueryRequest & request, SteadyClock::time_point now) {
+        return before_action_submit(request, now);
+      };
+    executor_callbacks.event = [this](const PlannerActionExecutorEvent & event) {
+        handle_executor_event(event);
+      };
+    executor_ = std::make_shared<PlannerActionExecutor>(
+      PlannerActionExecutorConfig{server_wait_timeout_s_, query_deadline_s_, cleanup_timeout_s_},
+      make_rclcpp_planner_action_transport(this, "/compute_path_to_pose"),
+      std::move(executor_callbacks));
     const auto map_topic = declare_parameter<std::string>("occupancy_topic", "/map");
     const auto cost_topic = declare_parameter<std::string>(
       "raw_cost_topic", "/global_costmap/costmap_raw");
@@ -484,32 +483,18 @@ private:
     if (elapsed_since(started_) >= total_deadline_s_) {
       stop_after_current_ = true;
       stop_reason_ = "TOTAL_DEADLINE";
-      if (!lifecycle_) {
+      if (!executor_->has_active_query()) {
         finish_batch(stop_reason_);
         return;
       }
-      if (lifecycle_->phase() == QueryPhase::WAITING_FOR_SERVER) {
-        finalize_without_action(PlannerQueryStatus::TIMEOUT,
-          "batch total deadline expired before goal submission", true);
-        return;
-      }
-      handle_lifecycle_event(lifecycle_->request_timeout(now));
+      executor_->request_stop(now);
+      return;
     }
-    if (!lifecycle_) {
+    if (!executor_->has_active_query()) {
       begin_next_query(now);
       return;
     }
-    if (lifecycle_->phase() == QueryPhase::WAITING_FOR_SERVER) {
-      const auto event = lifecycle_->observe_server(action_->action_server_is_ready(), now);
-      if (event.command == LifecycleCommand::SEND_GOAL) {
-        submit_goal(now);
-      } else if (event.status == PlannerQueryStatus::SERVER_UNAVAILABLE) {
-        finalize_without_action(PlannerQueryStatus::SERVER_UNAVAILABLE,
-          "action server wait deadline exceeded", true);
-      }
-      return;
-    }
-    handle_lifecycle_event(lifecycle_->observe_deadlines(now));
+    executor_->tick(now);
   }
 
   void prepare_snapshot()
@@ -567,11 +552,6 @@ private:
     RCLCPP_INFO(get_logger(), "froze joint snapshot %lu with %zu ordered relations",
       snapshot_->snapshot_id(), relations_.size());
     begin_next_query(SteadyClock::now());
-    if (lifecycle_ && lifecycle_->phase() == QueryPhase::WAITING_FOR_SERVER &&
-      action_->action_server_is_ready())
-    {
-      submit_goal(SteadyClock::now());
-    }
   }
 
   void begin_next_query(SteadyClock::time_point now)
@@ -605,9 +585,12 @@ private:
     current_->heuristic_cost = request_->heuristic_cost;
     current_->submitted_count = budget_.submitted;
     current_->remaining_budget = budget_.remaining();
-    lifecycle_ = std::make_unique<QueryLifecycle>(
-      server_wait_timeout_s_, query_deadline_s_, cleanup_timeout_s_);
-    lifecycle_->begin_waiting(now);
+    const auto started = executor_->start(current_->query_id, request_, now);
+    if (!started.accepted) {
+      finalize_without_action(PlannerQueryStatus::INVALID_REQUEST, started.reason, true);
+      return;
+    }
+    executor_->tick(now);
   }
 
   JointSnapshotCurrencyResult currency() const
@@ -621,7 +604,8 @@ private:
       *snapshot_, *maps_, latest->metadata, configuration_.local_parameter_version);
   }
 
-  void submit_goal(SteadyClock::time_point now)
+  PlannerActionSubmissionDecision before_action_submit(
+    const PlannerQueryRequest &, SteadyClock::time_point)
   {
     const auto pre = currency();
     current_->pre_currency = pre.status;
@@ -629,122 +613,61 @@ private:
     if (pre.status != JointSnapshotCurrencyStatus::CURRENT) {
       current_->post_currency = pre.status;
       current_->post_currency_reason = pre.reason;
-      finalize_without_action(PlannerQueryStatus::STALE,
-        "pre-query frozen snapshot currency check failed: " + pre.reason, true);
+      return {false, PlannerQueryStatus::STALE,
+        "pre-query frozen snapshot currency check failed: " + pre.reason};
+    }
+    return {};
+  }
+
+  void handle_executor_event(const PlannerActionExecutorEvent & event)
+  {
+    if (!current_ || event.query_id != current_->query_id) {return;}
+    if (event.type == PlannerActionExecutorEventType::SUBMISSION_ATTEMPT) {
+      if (!budget_.record_submission()) {
+        current_->reason = "query budget exhausted before planner action submission";
+        stop_after_current_ = true;
+        stop_reason_ = "QUERY_BUDGET_EXHAUSTED";
+        return;
+      }
+      current_->submitted = true;
+      current_->submitted_count = budget_.submitted;
+      current_->remaining_budget = budget_.remaining();
+      current_->query_submit_steady_ns = event.submitted_at ?
+        steady_time_ns(*event.submitted_at) : steady_time_ns(SteadyClock::now());
+      current_->action_terminal = "PENDING";
       return;
     }
-    if (!budget_.record_submission()) {
-      finish_batch("QUERY_BUDGET_EXHAUSTED");
-      return;
-    }
-    current_->submitted = true;
+
+    const auto completion = event.completion;
+    if (!completion) {return;}
+    current_->cleanup = completion->cleanup;
+    current_->cancel_requested = completion->cancel_requested;
+    current_->cancel_response_received = completion->cancel_response_received;
+    current_->cancel_response_accepted = completion->cancel_response_accepted;
+    current_->submitted = completion->goal_sent;
     current_->submitted_count = budget_.submitted;
     current_->remaining_budget = budget_.remaining();
-    submitted_at_ = now;
-    current_->query_submit_steady_ns = steady_time_ns(now);
-    lifecycle_->goal_submitted(current_->query_id, now);
-    const auto ros_now = get_clock()->now();
-    const auto goal = make_compute_path_goal(*request_, static_cast<std::int32_t>(ros_now.seconds()),
-      static_cast<std::uint32_t>(ros_now.nanoseconds() % 1000000000LL));
-    const std::uint64_t query_id = current_->query_id;
-    rclcpp_action::Client<ComputePath>::SendGoalOptions options;
-    options.goal_response_callback = [this, query_id](GoalHandle::SharedPtr handle) {
-      if (!is_current(query_id)) {return;}
-      handle_ = handle;
-      const auto event = lifecycle_->goal_response(static_cast<bool>(handle), SteadyClock::now());
-      if (!handle) {
-        if (lifecycle_->locked_status() == PlannerQueryStatus::TIMEOUT) {
-          finalize_timeout("late goal response rejected after client timeout");
-        } else {
-          PlannerExecutionResult execution;
-          execution.status = PlannerExecutionStatus::PLANNER_FAILURE;
-          execution.planner_message = "action goal rejected";
-          execution.elapsed_seconds = elapsed_since(submitted_at_);
-          finalize_result(adapt_planner_execution_result(*request_, execution));
-        }
-      } else if (event.command == LifecycleCommand::CANCEL_GOAL) {
-        request_cancel(query_id);
+    if (completion->submitted_at) {
+      current_->query_submit_steady_ns = steady_time_ns(*completion->submitted_at);
+    }
+    current_->query_terminal_steady_ns = completion->terminal_at ?
+      steady_time_ns(*completion->terminal_at) : steady_time_ns(SteadyClock::now());
+    if (completion->action_terminal_confirmed) {
+      switch (completion->execution.status) {
+        case PlannerExecutionStatus::SUCCESS: current_->action_terminal = "SUCCEEDED"; break;
+        case PlannerExecutionStatus::CANCELED: current_->action_terminal = "CANCELED"; break;
+        default: current_->action_terminal = "ABORTED"; break;
       }
-    };
-    options.result_callback = [this, query_id](const GoalHandle::WrappedResult & wrapped) {
-      if (!is_current(query_id)) {return;}
-      handle_result(wrapped);
-    };
-    action_->async_send_goal(goal, options);
-  }
-
-  bool is_current(std::uint64_t query_id) const
-  {
-    return current_ && lifecycle_ && lifecycle_->query_id() == query_id;
-  }
-
-  void request_cancel(std::uint64_t query_id)
-  {
-    if (!is_current(query_id) || !handle_ || current_->cancel_requested) {return;}
-    current_->cancel_requested = true;
-    action_->async_cancel_goal(handle_, [this, query_id](auto response) {
-      if (!is_current(query_id)) {return;}
-      current_->cancel_response_received = true;
-      current_->cancel_response_accepted = response && response->return_code == 0;
-      lifecycle_->cancel_response(current_->cancel_response_accepted);
-    });
-  }
-
-  void handle_lifecycle_event(const LifecycleEvent & event)
-  {
-    if (!current_ || !lifecycle_) {return;}
-    if (event.result_locked && event.status == PlannerQueryStatus::TIMEOUT) {
+    } else if (completion->state == PlannerActionState::CLEANUP_UNCONFIRMED) {
       current_->action_terminal = "CLIENT_TIMEOUT_NO_TERMINAL";
+    } else {
+      current_->action_terminal = "NOT_SENT";
     }
-    if (event.command == LifecycleCommand::CANCEL_GOAL) {
-      request_cancel(current_->query_id);
-    } else if (event.command == LifecycleCommand::STOP_BATCH &&
-      lifecycle_->cleanup() == CleanupStatus::UNCONFIRMED)
-    {
-      finalize_timeout("action cleanup remained unconfirmed at its deadline");
-      stop_after_current_ = true;
-      stop_reason_ = "UNCONFIRMED_ACTION_CLEANUP";
-    }
-  }
-
-  void handle_result(const GoalHandle::WrappedResult & wrapped)
-  {
-    const auto terminal = terminal_from_result(wrapped.code);
-    current_->action_terminal = terminal == Nav2ActionTerminal::SUCCEEDED ? "SUCCEEDED" :
-      (terminal == Nav2ActionTerminal::CANCELED ? "CANCELED" : "ABORTED");
-    std::optional<nav_msgs::msg::Path> path;
-    std::optional<std::uint16_t> code;
-    std::optional<double> planning;
-    if (wrapped.result) {
-      path = wrapped.result->path;
-      code = wrapped.result->error_code;
-      planning = wrapped.result->planning_time.sec +
-        wrapped.result->planning_time.nanosec * 1.0e-9;
-    }
-    auto execution = adapt_nav2_action_result(
-      terminal, code, path, "Nav2 action terminal", planning);
-    execution.elapsed_seconds = elapsed_since(submitted_at_);
-    auto result = adapt_planner_execution_result(*request_, execution);
-    const bool timed_out = lifecycle_->locked_status() == PlannerQueryStatus::TIMEOUT &&
-      lifecycle_->phase() == QueryPhase::CLEANUP;
-    lifecycle_->result(result.status);
-    if (timed_out) {
-      finalize_timeout("late action terminal observed after client timeout");
+    if (completion->query_result) {
+      finalize_result(*completion->query_result);
       return;
     }
-    finalize_result(std::move(result));
-  }
-
-  void finalize_timeout(const std::string & reason)
-  {
-    PlannerExecutionResult execution;
-    execution.status = PlannerExecutionStatus::TIMEOUT;
-    execution.planner_message = reason;
-    execution.elapsed_seconds = elapsed_since(submitted_at_);
-    auto result = adapt_planner_execution_result(*request_, execution);
-    result.status = PlannerQueryStatus::TIMEOUT;
-    result.refined_cost.reset();
-    finalize_result(std::move(result));
+    finalize_without_action(completion->status, completion->reason, true);
   }
 
   void finalize_without_action(PlannerQueryStatus status, const std::string & reason,
@@ -753,7 +676,8 @@ private:
     if (current_) {
       current_->status = status;
       current_->reason = reason;
-      current_->cleanup = lifecycle_ ? lifecycle_->cleanup() : CleanupStatus::NOT_REQUIRED;
+      current_->cleanup = executor_->cleanup();
+      current_->query_terminal_steady_ns = steady_time_ns(SteadyClock::now());
       records_.push_back(std::move(*current_));
     }
     reset_current();
@@ -783,7 +707,7 @@ private:
     current_->current_refined_cost = gated.current_refined_cost;
     current_->client_seconds = gated.result.elapsed_seconds;
     current_->nav2_planning_seconds = gated.result.nav2_planning_seconds;
-    current_->cleanup = lifecycle_->cleanup();
+    current_->cleanup = executor_->cleanup();
     if (current_->path_start) {
       current_->start_deviation = euclidean_distance(
         request_->start.position, *current_->path_start);
@@ -807,18 +731,11 @@ private:
       stop_reason_ = "UNCONFIRMED_ACTION_CLEANUP";
     } else if (budget_.can_submit() && relation_index_ < relations_.size()) {
       begin_next_query(SteadyClock::now());
-      if (lifecycle_ && lifecycle_->phase() == QueryPhase::WAITING_FOR_SERVER &&
-        action_->action_server_is_ready())
-      {
-        submit_goal(SteadyClock::now());
-      }
     }
   }
 
   void reset_current()
   {
-    handle_.reset();
-    lifecycle_.reset();
     request_.reset();
     current_.reset();
   }
@@ -1033,7 +950,7 @@ private:
   std::unique_ptr<MapSnapshotStore> maps_;
   std::unique_ptr<FrontierBatchStore> batches_;
   FastCorridorWorkspace workspace_;
-  rclcpp_action::Client<ComputePath>::SharedPtr action_;
+  std::shared_ptr<PlannerActionExecutor> executor_;
   rclcpp::Subscription<nav_msgs::msg::OccupancyGrid>::SharedPtr map_sub_;
   rclcpp::Subscription<nav2_msgs::msg::Costmap>::SharedPtr cost_sub_;
   rclcpp::Subscription<frontier_exploration_ros2::msg::TagCh2FrontierBatch>::SharedPtr batch_sub_;
@@ -1042,8 +959,6 @@ private:
   std::vector<DirectedAccessRelation> relations_;
   std::size_t relation_index_{};
   std::shared_ptr<const PlannerQueryRequest> request_;
-  GoalHandle::SharedPtr handle_;
-  std::unique_ptr<QueryLifecycle> lifecycle_;
   std::optional<QueryRecord> current_;
   std::vector<QueryRecord> records_;
   std::vector<MapUpdateEvent> map_events_;
@@ -1052,7 +967,6 @@ private:
   QueryBudget budget_;
   FrozenQueryConfiguration configuration_;
   SteadyClock::time_point started_{};
-  SteadyClock::time_point submitted_at_{};
   std::uint64_t next_query_id_{1U};
   std::string revision_;
   std::string algorithm_source_revision_;

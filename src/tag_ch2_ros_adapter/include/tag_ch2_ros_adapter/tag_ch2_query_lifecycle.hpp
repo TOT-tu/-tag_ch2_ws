@@ -34,6 +34,8 @@ public:
   LifecycleEvent goal_response(bool accepted, Clock::time_point now);
   LifecycleEvent observe_deadlines(Clock::time_point now);
   LifecycleEvent request_timeout(Clock::time_point now);
+  LifecycleEvent terminal_without_action(PlannerQueryStatus status);
+  LifecycleEvent submission_uncertain(Clock::time_point now);
   LifecycleEvent result(PlannerQueryStatus status);
   void cancel_response(bool accepted);
   QueryPhase phase() const noexcept {return phase_;}

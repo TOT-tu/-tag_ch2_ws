@@ -113,6 +113,25 @@ LifecycleEvent QueryLifecycle::request_timeout(Clock::time_point now)
   return {LifecycleCommand::NONE, true, locked_status_};
 }
 
+LifecycleEvent QueryLifecycle::terminal_without_action(PlannerQueryStatus status)
+{
+  if (phase_ != QueryPhase::WAITING_FOR_SERVER) {return {};}
+  locked_status_ = status;
+  cleanup_ = CleanupStatus::NOT_REQUIRED;
+  phase_ = QueryPhase::TERMINAL;
+  return {LifecycleCommand::NONE, true, locked_status_};
+}
+
+LifecycleEvent QueryLifecycle::submission_uncertain(Clock::time_point now)
+{
+  if (phase_ != QueryPhase::GOAL_PENDING && phase_ != QueryPhase::ACTIVE) {return {};}
+  locked_status_ = PlannerQueryStatus::PLANNER_FAILURE;
+  phase_ = QueryPhase::CLEANUP;
+  phase_start_ = now;
+  cleanup_ = handle_ ? CleanupStatus::CANCEL_REQUESTED : CleanupStatus::CANCEL_PENDING_HANDLE;
+  return {LifecycleCommand::NONE, true, locked_status_};
+}
+
 LifecycleEvent QueryLifecycle::result(PlannerQueryStatus status)
 {
   if (phase_ == QueryPhase::CLEANUP) {

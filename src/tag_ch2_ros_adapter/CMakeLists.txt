@@ -25,6 +25,7 @@ add_library(tag_ch2_map_adapter
   src/tag_ch2_query_diagnostics.cpp
   src/tag_ch2_query_lifecycle.cpp
   src/tag_ch2_online_admission.cpp
+  src/tag_ch2_planner_action_executor.cpp
   src/tag_ch2_decision_ros_bridge.cpp)
 target_compile_features(tag_ch2_map_adapter PUBLIC cxx_std_17)
 target_compile_options(tag_ch2_map_adapter PRIVATE -Wall -Wextra -Wpedantic)
@@ -148,6 +149,12 @@ if(BUILD_TESTING)
   target_compile_options(test_tag_ch2_decision_ros_bridge PRIVATE -Wall -Wextra -Wpedantic)
   target_link_libraries(test_tag_ch2_decision_ros_bridge PRIVATE tag_ch2_map_adapter)
   add_test(NAME test_tag_ch2_decision_ros_bridge COMMAND test_tag_ch2_decision_ros_bridge)
+  add_executable(test_tag_ch2_planner_action_executor
+    test/test_tag_ch2_planner_action_executor.cpp)
+  target_compile_options(test_tag_ch2_planner_action_executor PRIVATE -Wall -Wextra -Wpedantic)
+  target_link_libraries(test_tag_ch2_planner_action_executor PRIVATE tag_ch2_map_adapter)
+  add_test(NAME test_tag_ch2_planner_action_executor
+    COMMAND test_tag_ch2_planner_action_executor)
   if(TAG_CH2_BUILD_REAL_FRONTIER_PROBE)
     add_executable(test_tag_ch2_frontier_probe_contract
       test/test_tag_ch2_frontier_probe_contract.cpp)
