@@ -88,15 +88,27 @@ QuerySelectionResult select_next_query(
     return result;
   } else if (state.freeze_id != frozen.source_identity.freeze_id) {
     state.freeze_id = frozen.source_identity.freeze_id;
+    state.risk_mode_downgraded = false;
+    state.mode = QuerySelectionMode::SENSITIVITY_ONLY;
     state.last_sequence.clear();
     state.last_first_target.reset();
     state.last_matrix_revision = 0U;
   }
 
   expire_admitted_costs(frozen, now, online_cost_max_age);
+  result.matrix_revision = frozen.matrix_revision;
   result.phase = state.phase;
   result.mode = state.mode;
-  auto dp = executor.solve_first_target(frozen, true, now);
+  const bool matrices_equal = [&]() {
+      if (frozen.C_work.node_count() != frozen.C_lower.node_count()) {return false;}
+      for (std::size_t source = 0U; source < frozen.C_work.node_count(); ++source) {
+        for (std::size_t target = 0U; target < frozen.C_work.node_count(); ++target) {
+          if (frozen.C_work(source, target) != frozen.C_lower(source, target)) {return false;}
+        }
+      }
+      return true;
+    }();
+  auto dp = executor.solve_first_target(frozen, !matrices_equal, now);
   if (dp.status == DpExecutionStatus::HARD_INVALID) {
     result.status = QuerySelectionStatus::HARD_INVALID;
     result.reason = "DP rejected hard-invalid context";
@@ -165,6 +177,13 @@ QuerySelectionResult select_next_query(
     result.reason = "no legal unattempted edge on current sequence";
     return result;
   }
+  const std::size_t remaining_dp = context.B_dp > context.dp_solver_count ?
+    context.B_dp - context.dp_solver_count : 0U;
+  if (remaining_dp == 0U) {
+    result.status = QuerySelectionStatus::DP_BUDGET_EXHAUSTED;
+    result.reason = "no DP unit remains for post-query re-optimization";
+    return result;
+  }
   if (state.phase == QuerySelectionPhase::PHASE1) {
     result.status = QuerySelectionStatus::SELECTED;
     result.selected_edge = candidates.front();
@@ -189,21 +208,21 @@ QuerySelectionResult select_next_query(
   }
   result.mode = state.mode;
 
-  const std::size_t remaining_dp = context.B_dp > context.dp_solver_count ?
-    context.B_dp - context.dp_solver_count : 0U;
-  if (remaining_dp == 0U) {
-    result.status = QuerySelectionStatus::DP_BUDGET_EXHAUSTED;
-    result.reason = "no DP unit remains for post-query re-optimization";
-    return result;
-  }
   std::vector<std::pair<Edge, EdgeSensitivity>> evaluated;
   bool partial = false;
-  const std::size_t max_evaluations = remaining_dp > 1U ? remaining_dp - 1U : 0U;
-  for (std::size_t index = 0U; index < candidates.size() && index < max_evaluations; ++index) {
+  std::size_t new_evaluations = 0U;
+  const std::size_t new_evaluation_limit = remaining_dp > 1U ? remaining_dp - 1U : 0U;
+  for (std::size_t index = 0U; index < candidates.size(); ++index) {
+    if (!executor.has_edge_sensitivity_cache(frozen, candidates[index]) &&
+      new_evaluations >= new_evaluation_limit) {
+      partial = true;
+      continue;
+    }
     const auto sensitivity = executor.evaluate_edge_sensitivity(frozen, candidates[index], now);
     if (sensitivity.status == DpExecutionStatus::COMPUTED ||
       sensitivity.status == DpExecutionStatus::CACHE_HIT) {
       if (sensitivity.sensitivity) {evaluated.emplace_back(candidates[index], *sensitivity.sensitivity);}
+      if (sensitivity.status == DpExecutionStatus::COMPUTED) {++new_evaluations;}
     } else if (sensitivity.status == DpExecutionStatus::DEADLINE_EXPIRED) {
       result.status = QuerySelectionStatus::DEADLINE_EXPIRED;
       result.reason = "cycle deadline expired during sensitivity evaluation";
@@ -224,7 +243,7 @@ QuerySelectionResult select_next_query(
     result.status = QuerySelectionStatus::SELECTED;
     result.selected_edge = candidates.front();
     result.basis = SelectionBasis::DETERMINISTIC_BUDGET_FALLBACK;
-    state.mode = QuerySelectionMode::DETERMINISTIC_BUDGET_FALLBACK;
+    state.mode = QuerySelectionMode::SENSITIVITY_ONLY;
     result.mode = state.mode;
     result.reason = "sensitivity not evaluated; deterministic budget fallback";
     return result;
@@ -268,7 +287,6 @@ const char * to_string(QuerySelectionMode value) noexcept
   switch (value) {
     case QuerySelectionMode::RISK_SENSITIVITY: return "RISK_SENSITIVITY";
     case QuerySelectionMode::SENSITIVITY_ONLY: return "SENSITIVITY_ONLY";
-    case QuerySelectionMode::DETERMINISTIC_BUDGET_FALLBACK: return "DETERMINISTIC_BUDGET_FALLBACK";
   }
   return "UNKNOWN";
 }

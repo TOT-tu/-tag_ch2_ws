@@ -54,3 +54,7 @@ colcon test --packages-select tag_ch2_path_refinement \
 实现沿用 D0 V1.1 的统一访问代价、exact-K DP、单边 Envelope 敏感性、`B_q/B_dp` 累计预算、phase-1 比例和缓存计数语义；新增接口不输出 `CERTIFIED`/`CERTIFIED_TIE`。
 
 D-Fix-2.3 仍需实现实际规划查询执行、查询结果接纳后的完整循环、最终首目标认证门控和目标派发。真实 ROS/Nav2、动态探索及实验数据均未在本阶段执行。
+
+## CLOSEOUT-1 返工摘要
+
+本轮修复了首次基准DP计数、两阶段查询后的DP预留、过期撤销后的矩阵版本输出、重冻结风险模式恢复、敏感性缓存按实际新增DP计数利用，以及正式运行模式与确定性选边依据混用六项问题。新增专项覆盖首次 baseline 免费计数、DP耗尽拒绝、过期矩阵重取、重冻结风险恢复、缓存敏感性和 `SENSITIVITY_ONLY + DETERMINISTIC_BUDGET_FALLBACK` 语义。详见 `TAG_CH2_D_FIX_2_2_CLOSEOUT_1_REPORT.md`。

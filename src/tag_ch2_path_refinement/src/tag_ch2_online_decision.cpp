@@ -385,6 +385,19 @@ DpExecutionResult DpBudgetExecutor::evaluate_edge_sensitivity(
   return result;
 }
 
+bool DpBudgetExecutor::has_edge_sensitivity_cache(
+  const FrozenDecisionContext & frozen, const Edge & edge) const
+{
+  if (!current_frozen_context(context_, frozen) ||
+    frozen.edge_states.find(edge) == frozen.edge_states.end()) {
+    return false;
+  }
+  const CacheKey key{frozen.source_identity.run_id, frozen.source_identity.decision_id,
+    frozen.source_identity.freeze_id, frozen.matrix_revision, frozen.horizon,
+    frozen.unified_cost, 2U, edge};
+  return cache_.find(key) != cache_.end();
+}
+
 std::optional<FirstTargetCompetition> DpBudgetExecutor::baseline_result(
   const FrozenDecisionContext & frozen) const
 {

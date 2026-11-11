@@ -227,6 +227,9 @@ public:
     FrozenDecisionContext & frozen, const Edge & edge,
     SteadyTimePoint now = std::chrono::steady_clock::now());
 
+  bool has_edge_sensitivity_cache(
+    const FrozenDecisionContext & frozen, const Edge & edge) const;
+
   std::optional<FirstTargetCompetition> baseline_result(
     const FrozenDecisionContext & frozen) const;
 

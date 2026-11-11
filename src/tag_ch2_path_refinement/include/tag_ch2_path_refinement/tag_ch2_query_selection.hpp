@@ -16,8 +16,7 @@ enum class QuerySelectionPhase {PHASE1, PHASE2};
 enum class QuerySelectionMode
 {
   RISK_SENSITIVITY,
-  SENSITIVITY_ONLY,
-  DETERMINISTIC_BUDGET_FALLBACK
+  SENSITIVITY_ONLY
 };
 
 enum class RiskEligibilityStatus

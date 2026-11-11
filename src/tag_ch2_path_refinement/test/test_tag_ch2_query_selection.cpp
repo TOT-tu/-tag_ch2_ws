@@ -10,10 +10,12 @@ using namespace tag_ch2;
 
 namespace
 {
-CandidatePoolSnapshot make_pool()
+CandidatePoolSnapshot make_pool(
+  std::uint64_t snapshot_id = 71U, std::uint64_t batch_id = 1U,
+  const std::string & session = "session")
 {
   CandidatePoolBuildRequest request;
-  request.candidate_pool_snapshot_id = 71U;
+  request.candidate_pool_snapshot_id = snapshot_id;
   request.map_geometry = {30U, 30U, 1.0, {0.0, 0.0}, 0.0};
   request.map_frame_id = "map";
   request.robot_pose = {{2.0, 2.0}, 0.0, "map", 10, "test", 1U};
@@ -21,8 +23,8 @@ CandidatePoolSnapshot make_pool()
   request.batch_metadata.source_label = "synthetic";
   request.batch_metadata.schema_version = 1U;
   request.batch_metadata.source_revision = "rev";
-  request.batch_metadata.session_id = "session";
-  request.batch_metadata.batch_id = 1U;
+  request.batch_metadata.session_id = session;
+  request.batch_metadata.batch_id = batch_id;
   request.batch_metadata.parameter_fingerprint = 7U;
   request.batch_metadata.processing_mode = CandidateProcessingMode::NORMAL;
   request.batch_metadata.suppression_status = SuppressionFilterStatus::CONFIRMED_FILTERED;
@@ -49,14 +51,17 @@ CandidatePoolSnapshot make_pool()
   return *result.snapshot;
 }
 
-FrozenSourceIdentity identity()
+FrozenSourceIdentity identity(
+  std::uint64_t pool_id = 71U, std::uint64_t batch_id = 1U,
+  const std::string & session = "session", std::uint64_t decision_id = 8U,
+  std::uint64_t freeze_id = 9U)
 {
   FrozenSourceIdentity value;
-  value.run_id = 7U; value.decision_id = 8U; value.freeze_id = 9U;
-  value.joint_snapshot_id = 10U; value.candidate_pool_snapshot_id = 71U;
+  value.run_id = 7U; value.decision_id = decision_id; value.freeze_id = freeze_id;
+  value.joint_snapshot_id = 10U; value.candidate_pool_snapshot_id = pool_id;
   value.map_snapshot_id = 11U; value.occupancy_content_version = 12U;
-  value.cost_content_version = 13U; value.candidate_session_id = "session";
-  value.candidate_batch_id = 1U; value.source_revision = "rev";
+  value.cost_content_version = 13U; value.candidate_session_id = session;
+  value.candidate_batch_id = batch_id; value.source_revision = "rev";
   value.explorer_parameter_fingerprint = 7U; value.local_parameter_version = 9U;
   value.planner = {"/compute_path_to_pose", "GridBased", true, "cfg", "test", 1U};
   return value;
@@ -113,10 +118,20 @@ int main()
   assert(first.status == QuerySelectionStatus::SELECTED &&
     first.phase == QuerySelectionPhase::PHASE1 &&
     first.basis == SelectionBasis::PHASE1_SEQUENCE_PREFIX && first.selected_edge);
+  assert(context.baseline_dp_count == 1U && context.dp_solver_count == 0U);
   assert(context.submitted_q == 0U && context.phase1_used == 0U);
   const auto first_edge = *first.selected_edge;
   assert(record_query_submitted(context, frozen, first_edge, true,
     t0 + std::chrono::seconds(2)) == DecisionOperationStatus::ACCEPTED);
+  assert(apply_admitted_cost(frozen, first_edge, AdmissionKind::ONLINE_ESTIMATE,
+    frozen.C_lower(first_edge.source, first_edge.target) + 1.0,
+    t0 + std::chrono::seconds(2), t0 + std::chrono::seconds(2) + std::chrono::milliseconds(100),
+    source, std::chrono::milliseconds(500)) == DecisionOperationStatus::ACCEPTED);
+  auto after_expiry = select_next_query(context, frozen, executor, state, {},
+    t0 + std::chrono::seconds(3));
+  assert(after_expiry.matrix_revision == frozen.matrix_revision &&
+    after_expiry.matrix_revision != first.matrix_revision &&
+    after_expiry.status == QuerySelectionStatus::SELECTED);
 
   auto second = select_next_query(context, frozen, executor, state, no_risks,
     t0 + std::chrono::seconds(3));
@@ -126,11 +141,23 @@ int main()
     t0 + std::chrono::seconds(3)) == DecisionOperationStatus::ACCEPTED);
   assert(context.phase1_used == context.phase1_limit && context.submitted_q == 2U);
 
+  auto no_reopt_context = make_decision_context(7U, 38U, 2U, 0U, 0.4, 2U, 0U,
+    std::chrono::seconds(5), std::chrono::seconds(20), t0);
+  auto no_reopt_source = identity(71U, 1U, "session", 38U, 1U);
+  auto no_reopt_freeze = freeze_decision(
+    no_reopt_context, no_reopt_source, pool, 2U, t0 + std::chrono::seconds(1));
+  assert(no_reopt_freeze.status == DecisionOperationStatus::ACCEPTED && no_reopt_freeze.frozen);
+  DpBudgetExecutor no_reopt_executor(no_reopt_context);
+  QuerySelectionState no_reopt_state;
+  auto no_reopt = select_next_query(no_reopt_context, *no_reopt_freeze.frozen,
+    no_reopt_executor, no_reopt_state, {}, t0 + std::chrono::seconds(2));
+  assert(no_reopt.status == QuerySelectionStatus::DP_BUDGET_EXHAUSTED &&
+    no_reopt_context.baseline_dp_count == 1U && no_reopt_context.dp_solver_count == 0U);
+
   auto phase2 = select_next_query(context, frozen, executor, state, no_risks,
     t0 + std::chrono::seconds(4));
   assert(phase2.phase == QuerySelectionPhase::PHASE2 &&
-    (phase2.mode == QuerySelectionMode::SENSITIVITY_ONLY ||
-    phase2.mode == QuerySelectionMode::DETERMINISTIC_BUDGET_FALLBACK));
+    phase2.mode == QuerySelectionMode::SENSITIVITY_ONLY);
   assert(context.submitted_q == 2U && context.phase1_used == 2U);
 
   auto risk_context = make_decision_context(7U, 18U, 5U, 20U, 0.0, 2U, 0U,
@@ -151,7 +178,7 @@ int main()
     all_risks(risk_frozen, risk_source, t0 + std::chrono::seconds(3), 0.0),
     t0 + std::chrono::seconds(3));
   assert(risk_second.mode == QuerySelectionMode::RISK_SENSITIVITY ||
-    risk_second.mode == QuerySelectionMode::DETERMINISTIC_BUDGET_FALLBACK);
+    risk_second.mode == QuerySelectionMode::SENSITIVITY_ONLY);
   assert(risk_context.submitted_q == 1U);
 
   auto stale_risk = risks_for(risk_first.current_selected_sequence, risk_source,
@@ -159,6 +186,53 @@ int main()
   auto degraded = select_next_query(risk_context, risk_frozen, risk_executor, risk_state,
     stale_risk, t0 + std::chrono::seconds(4));
   assert(degraded.mode != QuerySelectionMode::RISK_SENSITIVITY);
+
+  risk_context.B_dp = risk_context.dp_solver_count + 1U;
+  auto cached_only = select_next_query(risk_context, risk_frozen, risk_executor, risk_state,
+    all_risks(risk_frozen, risk_source, t0 + std::chrono::seconds(5), 0.0),
+    t0 + std::chrono::seconds(5));
+  assert(cached_only.status == QuerySelectionStatus::SELECTED ||
+    cached_only.status == QuerySelectionStatus::NO_CANDIDATE);
+
+  auto fallback_context = make_decision_context(7U, 48U, 2U, 1U, 0.0, 2U, 0U,
+    std::chrono::seconds(5), std::chrono::seconds(20), t0);
+  auto fallback_source = identity(71U, 1U, "session", 48U, 1U);
+  auto fallback_freeze = freeze_decision(
+    fallback_context, fallback_source, pool, 2U, t0 + std::chrono::seconds(1));
+  assert(fallback_freeze.status == DecisionOperationStatus::ACCEPTED && fallback_freeze.frozen);
+  DpBudgetExecutor fallback_executor(fallback_context);
+  QuerySelectionState fallback_state;
+  auto fallback = select_next_query(fallback_context, *fallback_freeze.frozen,
+    fallback_executor, fallback_state,
+    all_risks(*fallback_freeze.frozen, fallback_source, t0 + std::chrono::seconds(2), 0.0),
+    t0 + std::chrono::seconds(2));
+  assert(fallback.status == QuerySelectionStatus::SELECTED &&
+    fallback.mode == QuerySelectionMode::SENSITIVITY_ONLY &&
+    fallback.basis == SelectionBasis::DETERMINISTIC_BUDGET_FALLBACK);
+
+  auto reset_context = make_decision_context(7U, 58U, 2U, 10U, 0.0, 2U, 1U,
+    std::chrono::seconds(5), std::chrono::seconds(20), t0);
+  auto reset_source = identity(71U, 1U, "session", 58U, 1U);
+  auto reset_freeze = freeze_decision(
+    reset_context, reset_source, pool, 2U, t0 + std::chrono::seconds(1));
+  assert(reset_freeze.status == DecisionOperationStatus::ACCEPTED && reset_freeze.frozen);
+  auto reset_frozen = std::move(*reset_freeze.frozen);
+  DpBudgetExecutor reset_executor(reset_context);
+  QuerySelectionState reset_state;
+  auto reset_degraded = select_next_query(
+    reset_context, reset_frozen, reset_executor, reset_state, {}, t0 + std::chrono::seconds(2));
+  assert(reset_degraded.mode == QuerySelectionMode::SENSITIVITY_ONLY);
+  const auto reset_pool = make_pool(72U, 2U, "session");
+  auto reset_identity = identity(72U, 2U, "session", 58U, 10U);
+  auto reset_result = refreeze_decision(
+    reset_context, reset_identity, reset_pool, 2U, t0 + std::chrono::seconds(3));
+  assert(reset_result.status == DecisionOperationStatus::ACCEPTED && reset_result.frozen);
+  auto reset_risks = all_risks(*reset_result.frozen, reset_identity,
+    t0 + std::chrono::seconds(4), 0.0);
+  auto reset_selected = select_next_query(
+    reset_context, *reset_result.frozen, reset_executor, reset_state, reset_risks,
+    t0 + std::chrono::seconds(4));
+  assert(reset_selected.mode == QuerySelectionMode::RISK_SENSITIVITY);
 
   auto deadline_context = make_decision_context(7U, 28U, 2U, 20U, 0.0, 2U, 0U,
     std::chrono::seconds(5), std::chrono::seconds(2), t0);
