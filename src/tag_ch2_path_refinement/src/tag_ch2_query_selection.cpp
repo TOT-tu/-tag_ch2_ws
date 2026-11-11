@@ -243,7 +243,6 @@ QuerySelectionResult select_next_query(
     result.status = QuerySelectionStatus::SELECTED;
     result.selected_edge = candidates.front();
     result.basis = SelectionBasis::DETERMINISTIC_BUDGET_FALLBACK;
-    state.mode = QuerySelectionMode::SENSITIVITY_ONLY;
     result.mode = state.mode;
     result.reason = "sensitivity not evaluated; deterministic budget fallback";
     return result;

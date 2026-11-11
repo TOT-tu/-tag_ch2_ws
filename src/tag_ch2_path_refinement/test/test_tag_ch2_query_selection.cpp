@@ -207,7 +207,7 @@ int main()
     all_risks(*fallback_freeze.frozen, fallback_source, t0 + std::chrono::seconds(2), 0.0),
     t0 + std::chrono::seconds(2));
   assert(fallback.status == QuerySelectionStatus::SELECTED &&
-    fallback.mode == QuerySelectionMode::SENSITIVITY_ONLY &&
+    fallback.mode == QuerySelectionMode::RISK_SENSITIVITY &&
     fallback.basis == SelectionBasis::DETERMINISTIC_BUDGET_FALLBACK);
 
   auto reset_context = make_decision_context(7U, 58U, 2U, 10U, 0.0, 2U, 1U,

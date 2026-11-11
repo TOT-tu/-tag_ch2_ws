@@ -1,0 +1,214 @@
+#pragma once
+
+#include "tag_ch2_path_refinement/tag_ch2_query_selection.hpp"
+
+#include <deque>
+#include <map>
+#include <optional>
+#include <string>
+#include <utility>
+#include <vector>
+
+namespace tag_ch2
+{
+
+struct DecisionFreezeInput
+{
+  FrozenSourceIdentity source_identity;
+  CandidatePoolSnapshot candidate_pool;
+};
+
+enum class OracleB3Status {NOT_RUN, SUCCESS, STALE, FAILURE, TIMEOUT};
+enum class OracleCleanupStatus {CONFIRMED, UNCONFIRMED};
+enum class OracleQueryState {NOT_SUBMITTED, SUBMITTED, COMPLETED};
+
+struct OracleCurrencyObservation
+{
+  bool occupancy_changed{};
+  bool raw_cost_changed{};
+  bool candidate_changed{};
+  bool epoch_changed{};
+  bool geometry_incompatible{};
+  bool endpoints_changed{};
+  bool parameter_changed{};
+  bool planner_config_changed{};
+  bool source_missing{};
+
+  bool hard_invalid() const noexcept
+  {
+    return raw_cost_changed || candidate_changed || epoch_changed ||
+           geometry_incompatible || endpoints_changed || parameter_changed ||
+           planner_config_changed || source_missing;
+  }
+};
+
+struct OracleQueryResponse
+{
+  OracleQueryState state{OracleQueryState::NOT_SUBMITTED};
+  bool query_submitted{};
+  bool query_finished{};
+  OracleB3Status original_b3_status{OracleB3Status::NOT_RUN};
+  AdmissionKind admission_kind{AdmissionKind::NO_RESULT};
+  std::optional<double> admitted_cost;
+  FrozenSourceIdentity source_identity;
+  SteadyTimePoint submitted_at{};
+  SteadyTimePoint completed_at{};
+  OracleCleanupStatus cleanup{OracleCleanupStatus::CONFIRMED};
+  OracleCurrencyObservation currency;
+  std::string reason;
+};
+
+class DecisionOracle
+{
+public:
+  virtual ~DecisionOracle() = default;
+  virtual SteadyTimePoint now() const = 0;
+  virtual std::optional<DecisionFreezeInput> acquire_initial_freeze() = 0;
+  virtual std::optional<DecisionFreezeInput> acquire_refreeze(
+    const FrozenSourceIdentity & invalidated_identity) = 0;
+  virtual OracleCurrencyObservation observe_currency(
+    const FrozenSourceIdentity & identity, SteadyTimePoint at) = 0;
+  virtual std::map<Edge, RiskEligibility> observe_risks(
+    const FrozenSourceIdentity & identity, SteadyTimePoint at) = 0;
+  virtual OracleQueryResponse submit_query(
+    const Edge & edge, const FrozenSourceIdentity & identity, SteadyTimePoint at) = 0;
+};
+
+class SyntheticDecisionOracle final : public DecisionOracle
+{
+public:
+  explicit SyntheticDecisionOracle(SteadyTimePoint start = std::chrono::steady_clock::now())
+  : now_(start) {}
+
+  void set_initial_freeze(DecisionFreezeInput input)
+  {
+    initial_.reset();
+    initial_.emplace(std::move(input));
+  }
+  void enqueue_refreeze(DecisionFreezeInput input) {refreezes_.push_back(std::move(input));}
+  void enqueue_currency(OracleCurrencyObservation event) {currency_events_.push_back(event);}
+  void enqueue_query(OracleQueryResponse response) {query_events_.push_back(std::move(response));}
+  void set_risks(std::map<Edge, RiskEligibility> risks) {risks_ = std::move(risks);}
+  void advance(SteadyDuration delta) {now_ += delta;}
+
+  SteadyTimePoint now() const override {return now_;}
+  std::optional<DecisionFreezeInput> acquire_initial_freeze() override;
+  std::optional<DecisionFreezeInput> acquire_refreeze(
+    const FrozenSourceIdentity &) override;
+  OracleCurrencyObservation observe_currency(
+    const FrozenSourceIdentity &, SteadyTimePoint) override;
+  std::map<Edge, RiskEligibility> observe_risks(
+    const FrozenSourceIdentity &, SteadyTimePoint) override;
+  OracleQueryResponse submit_query(
+    const Edge &, const FrozenSourceIdentity &, SteadyTimePoint) override;
+
+private:
+  SteadyTimePoint now_;
+  std::optional<DecisionFreezeInput> initial_;
+  std::deque<DecisionFreezeInput> refreezes_;
+  std::deque<OracleCurrencyObservation> currency_events_;
+  std::deque<OracleQueryResponse> query_events_;
+  std::map<Edge, RiskEligibility> risks_;
+};
+
+enum class DecisionSelectionStatus
+{
+  ONLINE_SELECTED,
+  FALLBACK_SELECTED,
+  NO_VALID_DECISION,
+  RESTART_REQUIRED,
+  QUERY_CLEANUP_UNCONFIRMED
+};
+
+enum class DecisionStopReason
+{
+  QUERY_BUDGET_EXHAUSTED,
+  DP_BUDGET_EXHAUSTED,
+  CYCLE_DEADLINE,
+  NO_QUERY_CANDIDATE,
+  HARD_INVALIDATION,
+  ACTION_FAILURE,
+  PREPARATION_TIMEOUT,
+  NO_EXACT_K_SEQUENCE,
+  CLEANUP_UNCONFIRMED,
+  COMPLETED
+};
+
+enum class DecisionEvidenceLevel
+{
+  ONLINE_HEURISTIC,
+  B3_OBSERVABLE_CURRENT,
+  SYNTHETIC_TEST
+};
+
+enum class VerificationScope {STATIC_REVIEW, SYNTHETIC_TEST, REAL_ROS_VERIFIED};
+
+struct DecisionCycleConfig
+{
+  std::size_t query_budget{5U};
+  std::size_t dp_budget{32U};
+  double phase1_alpha{0.4};
+  std::size_t horizon{};
+  std::size_t max_refreezes{1U};
+  SteadyDuration prepare_duration{std::chrono::seconds(30)};
+  SteadyDuration cycle_duration{std::chrono::seconds(1)};
+  SteadyDuration cost_max_age{std::chrono::milliseconds(500)};
+};
+
+struct QueryTraceEntry
+{
+  std::uint64_t freeze_id{};
+  Edge edge;
+  QuerySelectionPhase phase{QuerySelectionPhase::PHASE1};
+  SelectionBasis selection_basis{SelectionBasis::NONE};
+  bool submitted{};
+  OracleB3Status original_b3_status{OracleB3Status::NOT_RUN};
+  AdmissionKind admission_kind{AdmissionKind::NO_RESULT};
+  double cost_before{};
+  std::optional<double> cost_after;
+  std::uint64_t matrix_revision{};
+  std::string stop_or_failure_reason;
+};
+
+struct CostUpdateTraceEntry
+{
+  Edge edge;
+  double cost_before{};
+  double cost_after{};
+  std::uint64_t matrix_revision{};
+};
+
+struct DecisionResult
+{
+  std::uint64_t decision_id{};
+  std::uint64_t final_freeze_id{};
+  FrozenSourceIdentity source_identity;
+  std::optional<std::size_t> selected_first;
+  std::vector<std::size_t> selected_sequence;
+  DecisionSelectionStatus selection_status{DecisionSelectionStatus::NO_VALID_DECISION};
+  DecisionStopReason stop_reason{DecisionStopReason::NO_QUERY_CANDIDATE};
+  QuerySelectionMode decision_mode{QuerySelectionMode::SENSITIVITY_ONLY};
+  SelectionBasis selection_basis{SelectionBasis::NONE};
+  DecisionEvidenceLevel evidence_level{DecisionEvidenceLevel::SYNTHETIC_TEST};
+  VerificationScope verification_scope{VerificationScope::SYNTHETIC_TEST};
+  std::size_t submitted_q{};
+  std::size_t phase1_used{};
+  std::size_t dp_solver_count{};
+  std::size_t baseline_dp_count{};
+  std::size_t refreeze_count{};
+  std::vector<QueryTraceEntry> query_trace;
+  std::vector<CostUpdateTraceEntry> cost_update_trace;
+  std::vector<std::string> revocation_trace;
+  std::string reason;
+};
+
+DecisionResult run_decision_cycle(
+  DecisionOracle & oracle, const DecisionCycleConfig & config,
+  std::uint64_t decision_id);
+
+const char * to_string(DecisionSelectionStatus value) noexcept;
+const char * to_string(DecisionStopReason value) noexcept;
+const char * to_string(DecisionEvidenceLevel value) noexcept;
+const char * to_string(VerificationScope value) noexcept;
+
+}  // namespace tag_ch2
