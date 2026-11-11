@@ -42,6 +42,8 @@ git diff --cached --check
 
 完整日志原则上保留在本地；正式报告保存关键结果、复现命令和证据位置。不得用旧结果或合成结果冒充本次真实验证。
 
+涉及 ROS adapter 的交付，必须检查是否使用项目规定的 ROS 构建环境（见 `TAG_CH2_BUILD_ENV.md`）。若未使用或无法核实，ROS adapter 结果必须明确标记为 `NOT_VERIFIED`；不得将宿主机缺失 Nav2/ROS 依赖误报为源码构建失败。
+
 ## 提交与推送
 
 提交说明包含任务编号。使用普通 `git push`，不强制推送、不重写历史，不擅自执行 `git reset --hard` 或 `git clean`。推送失败时保留已成功状态并报告原因；推送后核对本地 HEAD、上游分支和远程 HEAD。
