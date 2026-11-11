@@ -257,7 +257,9 @@ PlannerQueryBuildResult build_frozen_planner_query(
     return {PlannerQueryStatus::INVALID_REQUEST, std::nullopt,
       "requested directed edge is absent from the frozen joint snapshot"};
   }
-  auto result = build_planner_query_request(bundle.joint_snapshot, edge.source, edge.target);
+  auto result = build_planner_query_request(bundle.joint_snapshot, edge.source, edge.target,
+      bundle.planner_configuration.action_name, bundle.planner_configuration.planner_id,
+      bundle.planner_configuration.use_start);
   if (result.request &&
     (result.request->action_name != bundle.planner_configuration.action_name ||
     result.request->planner_id != bundle.planner_configuration.planner_id ||

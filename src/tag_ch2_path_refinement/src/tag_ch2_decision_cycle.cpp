@@ -69,10 +69,15 @@ bool valid_query_response(
     reason = "B3_CURRENT requires SUCCESS";
     return false;
   }
-  if (response.admission_kind == AdmissionKind::ONLINE_ESTIMATE &&
-    response.original_b3_status != OracleB3Status::STALE) {
-    reason = "ONLINE_ESTIMATE requires STALE";
-    return false;
+  if (response.admission_kind == AdmissionKind::ONLINE_ESTIMATE) {
+    const bool stale_b3 = response.original_b3_status == OracleB3Status::STALE;
+    const bool success_then_occupancy_only =
+      response.original_b3_status == OracleB3Status::SUCCESS &&
+      response.currency.occupancy_changed && !response.currency.hard_invalid();
+    if (!stale_b3 && !success_then_occupancy_only) {
+      reason = "ONLINE_ESTIMATE requires STALE or SUCCESS with occupancy-only use-time evidence";
+      return false;
+    }
   }
   if ((response.original_b3_status == OracleB3Status::TIMEOUT ||
     response.original_b3_status == OracleB3Status::FAILURE ||

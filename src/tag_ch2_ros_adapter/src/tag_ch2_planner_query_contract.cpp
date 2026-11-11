@@ -71,7 +71,7 @@ bool request_matches_frozen_snapshot(const PlannerQueryRequest & request)
     request.identity.source_revision != request.snapshot->batch()->metadata.source_revision ||
     request.identity.parameter_fingerprint != request.snapshot->batch()->metadata.parameter_fingerprint ||
     request.identity.local_parameter_version != request.snapshot->local_parameter_version() ||
-    request.action_name != "/compute_path_to_pose" || request.planner_id != "GridBased" || !request.use_start)
+    request.action_name.empty() || request.planner_id.empty())
   {
     return false;
   }
@@ -116,10 +116,11 @@ bool request_matches_frozen_snapshot(const PlannerQueryRequest & request)
 
 PlannerQueryBuildResult build_planner_query_request(
   std::shared_ptr<const JointDecisionSnapshot> snapshot,
-  std::size_t source_node_id, std::size_t target_node_id)
+  std::size_t source_node_id, std::size_t target_node_id,
+  std::string action_name, std::string planner_id, bool use_start)
 {
   if (!snapshot || !snapshot->maps() || !snapshot->candidate_pool() || source_node_id == target_node_id ||
-    target_node_id == 0U ||
+    target_node_id == 0U || action_name.empty() || planner_id.empty() ||
     snapshot->unified_cost().endpoint_policy != EndpointPolicy::REQUEST_ENDPOINT_ADJUSTED)
   {
     return {PlannerQueryStatus::INVALID_REQUEST, std::nullopt,
@@ -174,6 +175,9 @@ PlannerQueryBuildResult build_planner_query_request(
     source_node_id, target_node_id};
   request.start = std::move(request_start);
   request.goal = std::move(request_goal);
+  request.action_name = std::move(action_name);
+  request.planner_id = std::move(planner_id);
+  request.use_start = use_start;
   request.target_information_gain = gain;
   request.heuristic_cost = transform_path_length(
     euclidean_distance(start, goal), gain, request.snapshot->unified_cost());

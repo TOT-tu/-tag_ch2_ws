@@ -89,7 +89,9 @@ struct PlannerQueryBuildResult
 // callers cannot supply replacement world endpoints.
 PlannerQueryBuildResult build_planner_query_request(
   std::shared_ptr<const JointDecisionSnapshot> snapshot,
-  std::size_t source_node_id, std::size_t target_node_id);
+  std::size_t source_node_id, std::size_t target_node_id,
+  std::string action_name = "/compute_path_to_pose",
+  std::string planner_id = "GridBased", bool use_start = true);
 
 struct PlannerExecutionResult
 {
