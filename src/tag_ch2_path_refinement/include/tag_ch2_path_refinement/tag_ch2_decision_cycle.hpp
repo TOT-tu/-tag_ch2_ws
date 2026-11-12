@@ -135,6 +135,11 @@ enum class DecisionStopReason
   COMPLETED
 };
 
+// Read-only provenance for the branch that terminated a decision cycle.
+enum class DecisionTerminalStage {INITIAL_FREEZE_ACQUIRE, FREEZE_DECISION,
+  DECISION_CURRENCY_CHECK, QUERY_SELECTION, POST_QUERY_CURRENCY_CHECK,
+  FINAL_OUTPUT_CURRENCY_CHECK, COMPLETED};
+
 enum class DecisionEvidenceLevel
 {
   ONLINE_HEURISTIC,
@@ -205,6 +210,7 @@ struct DecisionResult
   std::vector<std::size_t> selected_sequence;
   DecisionSelectionStatus selection_status{DecisionSelectionStatus::NO_VALID_DECISION};
   DecisionStopReason stop_reason{DecisionStopReason::NO_QUERY_CANDIDATE};
+  DecisionTerminalStage terminal_stage{DecisionTerminalStage::COMPLETED};
   QuerySelectionMode decision_mode{QuerySelectionMode::SENSITIVITY_ONLY};
   SelectionBasis selection_basis{SelectionBasis::NONE};
   DecisionEvidenceLevel evidence_level{DecisionEvidenceLevel::SYNTHETIC_TEST};
@@ -229,6 +235,7 @@ DecisionResult run_decision_cycle(
 
 const char * to_string(DecisionSelectionStatus value) noexcept;
 const char * to_string(DecisionStopReason value) noexcept;
+const char * to_string(DecisionTerminalStage value) noexcept;
 const char * to_string(DecisionEvidenceLevel value) noexcept;
 const char * to_string(VerificationScope value) noexcept;
 

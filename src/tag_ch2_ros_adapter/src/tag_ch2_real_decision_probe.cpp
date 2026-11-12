@@ -384,6 +384,8 @@ private:
         << ",\"decision_total_duration_ns\":" << duration_ns(decision_finished_ - decision_started_)
         << ",\"selection_status\":"; json_string(out, to_string(result->selection_status));
       out << ",\"stop_reason\":"; json_string(out, to_string(result->stop_reason));
+      out << ",\"decision_terminal_stage\":"; json_string(out, to_string(result->terminal_stage));
+      out << ",\"decision_reason\":"; json_string(out, result->reason);
       out << ",\"decision_mode\":"; json_string(out, to_string(result->decision_mode));
       out << ",\"evidence_level\":"; json_string(out, to_string(result->evidence_level));
       out << ",\"verification_scope\":";
@@ -409,6 +411,23 @@ private:
     }
     const auto diagnostics = oracle_ ? oracle_->query_diagnostics() :
       std::vector<RealRosQueryDiagnostic>{};
+    const auto currency_diagnostics = oracle_ ? oracle_->currency_diagnostics() :
+      std::vector<RealRosCurrencyDiagnostic>{};
+    out << ",\n  \"currency_diagnostics\":[";
+    for (std::size_t i = 0; i < currency_diagnostics.size(); ++i) {
+      const auto & d = currency_diagnostics[i]; if (i) {out << ',';}
+      out << "{\"observation_sequence\":" << d.observation_sequence
+        << ",\"event\":"; json_string(out, d.event == RealRosCurrencyDiagnosticEvent::INITIAL_FREEZE_CURRENCY ? "INITIAL_FREEZE_CURRENCY" : d.event == RealRosCurrencyDiagnosticEvent::DECISION_CURRENCY_OBSERVATION ? "DECISION_CURRENCY_OBSERVATION" : d.event == RealRosCurrencyDiagnosticEvent::PRE_SUBMIT_CURRENCY ? "PRE_SUBMIT_CURRENCY" : "CURRENCY_IDENTITY_MISMATCH");
+      out << ",\"steady_offset_from_freeze_ns\":" << duration_ns(d.steady_offset_from_freeze)
+        << ",\"full_currency_status\":"; json_string(out, full_currency_status_string(d.full.status));
+      out << ",\"decision_hard_invalid\":" << (d.decision.hard_invalid() ? "true" : "false")
+        << ",\"occupancy_changed\":" << (d.full.occupancy_changed ? "true" : "false")
+        << ",\"raw_cost_changed\":" << (d.full.raw_cost_changed ? "true" : "false")
+        << ",\"candidate_changed\":" << (d.full.candidate_changed ? "true" : "false")
+        << ",\"fence_changed\":" << (d.full.fence_changed ? "true" : "false")
+        << ",\"source_missing\":" << (d.full.source_missing ? "true" : "false") << '}';
+    }
+    out << ']';
     if (oracle_) {write_action_diagnostics(out, diagnostics);}
     const auto evidence = classify_real_probe_evidence(enable_real_query_ && oracle_ != nullptr,
       result, diagnostics);

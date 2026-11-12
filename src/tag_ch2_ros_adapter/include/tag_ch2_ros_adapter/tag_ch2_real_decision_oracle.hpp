@@ -52,6 +52,17 @@ struct RealRosQueryDiagnostic
   SteadyDuration admission_duration{};
 };
 
+enum class RealRosCurrencyDiagnosticEvent {INITIAL_FREEZE_CURRENCY,
+  DECISION_CURRENCY_OBSERVATION, PRE_SUBMIT_CURRENCY, CURRENCY_IDENTITY_MISMATCH};
+struct RealRosCurrencyDiagnostic
+{
+  std::uint64_t observation_sequence{};
+  RealRosCurrencyDiagnosticEvent event{};
+  SteadyDuration steady_offset_from_freeze{};
+  FullCurrencyObservation full;
+  OracleCurrencyObservation decision;
+};
+
 class RealRosDecisionOracle final : public DecisionOracle
 {
 public:
@@ -77,6 +88,7 @@ public:
   void ros_notify_time_reset();
   bool ros_idle() const;
   std::vector<RealRosQueryDiagnostic> query_diagnostics() const;
+  std::vector<RealRosCurrencyDiagnostic> currency_diagnostics() const;
 
   // ROS-context-only data ingress.  Store access from the decision worker is
   // protected by the same data mutex used here.
@@ -102,6 +114,8 @@ private:
   OracleQueryResponse make_response(
     const std::shared_ptr<QueryExchange> & exchange, SteadyTimePoint used_at);
   void assert_ros_context();
+  void record_currency_locked(RealRosCurrencyDiagnosticEvent event,
+    const FullCurrencyObservation & full, const OracleCurrencyObservation & decision);
 
   RealRosDecisionOracleConfig config_;
   std::shared_ptr<PlannerActionExecutor> executor_;
@@ -116,6 +130,8 @@ private:
   bool shutdown_{};
   std::uint64_t next_query_id_{1U};
   std::vector<RealRosQueryDiagnostic> diagnostics_;
+  std::vector<RealRosCurrencyDiagnostic> currency_diagnostics_;
+  std::uint64_t next_currency_observation_{1U};
 };
 
 }  // namespace tag_ch2::ros_adapter

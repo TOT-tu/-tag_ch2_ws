@@ -187,6 +187,7 @@ DecisionResult run_decision_cycle(
   const auto prepare_started = oracle.now();
   const auto initial = oracle.acquire_initial_freeze();
   if (!initial) {
+    result.terminal_stage = DecisionTerminalStage::INITIAL_FREEZE_ACQUIRE;
     result.stop_reason = DecisionStopReason::PREPARATION_TIMEOUT;
     result.reason = "oracle did not provide an initial formal freeze";
     return result;
@@ -198,6 +199,7 @@ DecisionResult run_decision_cycle(
   auto frozen_result = freeze_decision(
     context, initial->source_identity, initial->candidate_pool, config.horizon, oracle.now());
   if (frozen_result.status != DecisionOperationStatus::ACCEPTED || !frozen_result.frozen) {
+    result.terminal_stage = DecisionTerminalStage::FREEZE_DECISION;
     result.stop_reason = oracle.now() >= context.prepare_deadline ?
       DecisionStopReason::PREPARATION_TIMEOUT : DecisionStopReason::HARD_INVALIDATION;
     result.reason = frozen_result.reason;
@@ -219,6 +221,7 @@ DecisionResult run_decision_cycle(
     }
     const auto currency = oracle.observe_currency(frozen->source_identity, now);
     if (hard_response(currency)) {
+      result.terminal_stage = DecisionTerminalStage::DECISION_CURRENCY_CHECK;
       mark_hard_invalid(*frozen, "oracle currency hard invalidation");
       const auto replacement = oracle.acquire_refreeze(frozen->source_identity);
       if (!replacement) {
@@ -247,6 +250,7 @@ DecisionResult run_decision_cycle(
     result.decision_mode = selection.mode;
     result.selection_basis = selection.basis;
     if (selection.status != QuerySelectionStatus::SELECTED || !selection.selected_edge) {
+      result.terminal_stage = DecisionTerminalStage::QUERY_SELECTION;
       switch (selection.status) {
         case QuerySelectionStatus::QUERY_BUDGET_EXHAUSTED: stop_reason = DecisionStopReason::QUERY_BUDGET_EXHAUSTED; break;
         case QuerySelectionStatus::DP_BUDGET_EXHAUSTED: stop_reason = DecisionStopReason::DP_BUDGET_EXHAUSTED; break;
@@ -318,6 +322,7 @@ DecisionResult run_decision_cycle(
       break;
     }
     if (hard_response(response.currency)) {
+      result.terminal_stage = DecisionTerminalStage::POST_QUERY_CURRENCY_CHECK;
       trace.stop_or_failure_reason = "currency hard invalidation after query";
       result.query_trace.push_back(std::move(trace));
       mark_hard_invalid(*frozen, "oracle currency hard invalidation after query");
@@ -371,6 +376,7 @@ DecisionResult run_decision_cycle(
     result.selected_sequence.clear();
   } else if (!frozen || frozen->hard_invalidated || hard_response(
       oracle.observe_currency(frozen->source_identity, final_now))) {
+    result.terminal_stage = DecisionTerminalStage::FINAL_OUTPUT_CURRENCY_CHECK;
     if (frozen) {
       mark_hard_invalid(*frozen, "oracle currency hard invalidation before final output");
     }
@@ -455,6 +461,20 @@ const char * to_string(DecisionStopReason value) noexcept
     case DecisionStopReason::NO_EXACT_K_SEQUENCE: return "NO_EXACT_K_SEQUENCE";
     case DecisionStopReason::CLEANUP_UNCONFIRMED: return "CLEANUP_UNCONFIRMED";
     case DecisionStopReason::COMPLETED: return "COMPLETED";
+  }
+  return "UNKNOWN";
+}
+
+const char * to_string(DecisionTerminalStage value) noexcept
+{
+  switch (value) {
+    case DecisionTerminalStage::INITIAL_FREEZE_ACQUIRE: return "INITIAL_FREEZE_ACQUIRE";
+    case DecisionTerminalStage::FREEZE_DECISION: return "FREEZE_DECISION";
+    case DecisionTerminalStage::DECISION_CURRENCY_CHECK: return "DECISION_CURRENCY_CHECK";
+    case DecisionTerminalStage::QUERY_SELECTION: return "QUERY_SELECTION";
+    case DecisionTerminalStage::POST_QUERY_CURRENCY_CHECK: return "POST_QUERY_CURRENCY_CHECK";
+    case DecisionTerminalStage::FINAL_OUTPUT_CURRENCY_CHECK: return "FINAL_OUTPUT_CURRENCY_CHECK";
+    case DecisionTerminalStage::COMPLETED: return "COMPLETED";
   }
   return "UNKNOWN";
 }

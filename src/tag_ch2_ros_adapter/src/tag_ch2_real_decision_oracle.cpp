@@ -91,6 +91,8 @@ RealRosDecisionOracle::RealRosDecisionOracle(RealRosDecisionOracleConfig config)
           "ROS action command no longer matches the active frozen request"};
       }
       const auto observed = observe_full_currency_locked();
+      record_currency_locked(RealRosCurrencyDiagnosticEvent::PRE_SUBMIT_CURRENCY, observed,
+        convert_full_currency(observed).decision);
       {
         std::lock_guard<std::mutex> exchange_lock(active_->exchange->mutex);
         active_->exchange->at_submit = observed;
@@ -121,7 +123,10 @@ SteadyTimePoint RealRosDecisionOracle::now() const
 std::optional<DecisionFreezeInput> RealRosDecisionOracle::acquire_initial_freeze()
 {
   std::lock_guard<std::mutex> lock(data_mutex_);
-  if (initial_freeze_consumed_ || observe_full_currency_locked().status != FullCurrencyStatus::CURRENT) {
+  const auto observed = observe_full_currency_locked();
+  const auto converted = convert_full_currency(observed).decision;
+  record_currency_locked(RealRosCurrencyDiagnosticEvent::INITIAL_FREEZE_CURRENCY, observed, converted);
+  if (initial_freeze_consumed_ || observed.status != FullCurrencyStatus::CURRENT) {
     return std::nullopt;
   }
   initial_freeze_consumed_ = true;
@@ -142,9 +147,28 @@ OracleCurrencyObservation RealRosDecisionOracle::observe_currency(
   if (!same_frozen_source_identity(identity, config_.initial_bundle.source_identity)) {
     OracleCurrencyObservation mismatch;
     mismatch.source_missing = true;
+    FullCurrencyObservation full; full.source_missing = true;
+    record_currency_locked(RealRosCurrencyDiagnosticEvent::CURRENCY_IDENTITY_MISMATCH, full, mismatch);
     return mismatch;
   }
-  return observe_bridge_currency_locked().decision;
+  const auto bridge = observe_bridge_currency_locked();
+  record_currency_locked(RealRosCurrencyDiagnosticEvent::DECISION_CURRENCY_OBSERVATION,
+    bridge.full, bridge.decision);
+  return bridge.decision;
+}
+
+void RealRosDecisionOracle::record_currency_locked(RealRosCurrencyDiagnosticEvent event,
+  const FullCurrencyObservation & full, const OracleCurrencyObservation & decision)
+{
+  if (currency_diagnostics_.size() >= 32U) {return;}
+  currency_diagnostics_.push_back({next_currency_observation_++, event,
+    std::chrono::steady_clock::now() - config_.initial_bundle.frozen_at, full, decision});
+}
+
+std::vector<RealRosCurrencyDiagnostic> RealRosDecisionOracle::currency_diagnostics() const
+{
+  std::lock_guard<std::mutex> lock(data_mutex_);
+  return currency_diagnostics_;
 }
 
 std::map<Edge, RiskEligibility> RealRosDecisionOracle::observe_risks(
