@@ -5,6 +5,7 @@
 #include <atomic>
 #include <chrono>
 #include <functional>
+#include <fstream>
 #include <iostream>
 #include <memory>
 #include <stdexcept>
@@ -23,6 +24,14 @@ constexpr char kRevision[] = "43c2d60b926190d615670d38f7d765124f42b037";
 void require(bool value, const std::string & reason)
 {
   if (!value) {throw std::runtime_error(reason);}
+}
+
+void write_json_file(const std::string & path, const std::string & json)
+{
+  std::ofstream out(path, std::ios::trunc);
+  require(out.good(), "failed to open JSON evidence file: " + path);
+  out << json << '\n';
+  require(out.good(), "failed to write JSON evidence file: " + path);
 }
 
 nav_msgs::msg::OccupancyGrid occupancy(std::int8_t first = 0)
@@ -354,11 +363,20 @@ int main()
       const auto records = oracle->currency_diagnostics();
       const auto json = serialize_currency_diagnostics_json(records,
         oracle->currency_diagnostics_truncated(), oracle->dropped_currency_observation_count());
-      require(json.find("\"currency_diagnostics\":[") != std::string::npos &&
-        json.find("\"full_currency_status\":\"CURRENT\"") != std::string::npos &&
-        json.find("\"observation_sequence\":1") != std::string::npos &&
-        json.find("\"currency_diagnostics_truncated\":false") != std::string::npos,
-        "production currency JSON path omitted CURRENT diagnostic fields");
+      write_json_file("tag_ch2_e1_current.json", json);
+      require(records.size() == 1U && records.front().full &&
+        records.front().full->status == FullCurrencyStatus::CURRENT,
+        "CURRENT diagnostic was not captured before JSON serialization");
+
+      oracle->ros_receive_cost(costmap(99U), 10 * kSecond, Clock::now());
+      oracle->observe_currency(fixture.bundle.source_identity, Clock::now());
+      const auto changed_records = oracle->currency_diagnostics();
+      write_json_file("tag_ch2_e1_raw_cost.json", serialize_currency_diagnostics_json(
+        changed_records, oracle->currency_diagnostics_truncated(),
+        oracle->dropped_currency_observation_count()));
+      const auto & changed = changed_records.back();
+      require(changed.full && changed.full->raw_cost_changed && changed.decision.hard_invalid(),
+        "raw Costmap change was not retained in production diagnostic input");
     });
     test("E2_identity_mismatch_json_path", []() {
       Fixture fixture; const auto oracle = make_oracle(fixture,
@@ -367,9 +385,10 @@ int main()
       oracle->observe_currency(wrong, Clock::now());
       const auto records = oracle->currency_diagnostics();
       const auto json = serialize_currency_diagnostics_json(records, false, 0U);
-      require(json.find("\"full_currency_observed\":false") != std::string::npos &&
-        json.find("\"full_currency_status\":null") != std::string::npos &&
-        json.find("\"decision_hard_invalid\":true") != std::string::npos,
+      write_json_file("tag_ch2_e2_identity_mismatch.json", json);
+      require(records.size() == 1U && records.front().event ==
+        RealRosCurrencyDiagnosticEvent::CURRENCY_IDENTITY_MISMATCH && !records.front().full &&
+        records.front().decision.hard_invalid(),
         "identity mismatch JSON fabricated a full currency observation");
     });
     test("D3_bounded_buffer_retains_first_hard_invalid", []() {

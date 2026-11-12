@@ -173,6 +173,12 @@ if(BUILD_TESTING)
   target_link_libraries(test_tag_ch2_real_decision_oracle PRIVATE tag_ch2_map_adapter)
   add_test(NAME test_tag_ch2_real_decision_oracle
     COMMAND test_tag_ch2_real_decision_oracle)
+  find_package(Python3 REQUIRED COMPONENTS Interpreter)
+  add_test(NAME test_tag_ch2_currency_diagnostics_json
+    COMMAND ${Python3_EXECUTABLE}
+      ${CMAKE_CURRENT_SOURCE_DIR}/test/check_currency_diagnostics_json.py)
+  set_tests_properties(test_tag_ch2_currency_diagnostics_json PROPERTIES
+    DEPENDS test_tag_ch2_real_decision_oracle)
   add_executable(test_tag_ch2_real_decision_probe_support
     test/test_tag_ch2_real_decision_probe_support.cpp)
   target_compile_options(test_tag_ch2_real_decision_probe_support PRIVATE

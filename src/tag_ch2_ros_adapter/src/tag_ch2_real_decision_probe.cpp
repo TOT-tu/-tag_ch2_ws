@@ -413,43 +413,10 @@ private:
       std::vector<RealRosQueryDiagnostic>{};
     const auto currency_diagnostics = oracle_ ? oracle_->currency_diagnostics() :
       std::vector<RealRosCurrencyDiagnostic>{};
-    out << ",\n  \"currency_diagnostics\":[";
-    for (std::size_t i = 0; i < currency_diagnostics.size(); ++i) {
-      const auto & d = currency_diagnostics[i]; if (i) {out << ',';}
-      out << "{\"observation_sequence\":" << d.observation_sequence
-        << ",\"event\":"; json_string(out, d.event == RealRosCurrencyDiagnosticEvent::INITIAL_FREEZE_CURRENCY ? "INITIAL_FREEZE_CURRENCY" : d.event == RealRosCurrencyDiagnosticEvent::DECISION_CURRENCY_OBSERVATION ? "DECISION_CURRENCY_OBSERVATION" : d.event == RealRosCurrencyDiagnosticEvent::PRE_SUBMIT_CURRENCY ? "PRE_SUBMIT_CURRENCY" : "CURRENCY_IDENTITY_MISMATCH");
-      out << ",\"steady_offset_from_freeze_ns\":" << duration_ns(d.steady_offset_from_freeze)
-        << ",\"full_currency_observed\":" << (d.full ? "true" : "false")
-        << ",\"full_currency_status\":";
-      if (d.full) {json_string(out, full_currency_status_string(d.full->status));} else {out << "null";}
-      out << ",\"decision_hard_invalid\":" << (d.decision.hard_invalid() ? "true" : "false");
-      if (d.full) {
-      out
-        << ",\"occupancy_changed\":" << (d.full->occupancy_changed ? "true" : "false")
-        << ",\"raw_cost_changed\":" << (d.full->raw_cost_changed ? "true" : "false")
-        << ",\"candidate_changed\":" << (d.full->candidate_changed ? "true" : "false")
-        << ",\"epoch_changed\":" << (d.full->epoch_changed ? "true" : "false")
-        << ",\"geometry_incompatible\":" << (d.full->geometry_incompatible ? "true" : "false")
-        << ",\"endpoints_changed\":" << (d.full->endpoints_changed ? "true" : "false")
-        << ",\"explorer_params_changed\":" << (d.full->explorer_params_changed ? "true" : "false")
-        << ",\"local_params_changed\":" << (d.full->local_params_changed ? "true" : "false")
-        << ",\"planner_config_changed\":" << (d.full->planner_config_changed ? "true" : "false")
-        << ",\"fence_changed\":" << (d.full->fence_changed ? "true" : "false")
-        << ",\"source_missing\":" << (d.full->source_missing ? "true" : "false")
-        << ",\"before_epoch\":" << d.full->before_epoch << ",\"after_epoch\":" << d.full->after_epoch
-        << ",\"before_occupancy_receive\":" << d.full->before_occupancy_receive << ",\"after_occupancy_receive\":" << d.full->after_occupancy_receive
-        << ",\"before_occupancy_content\":" << d.full->before_occupancy_content << ",\"after_occupancy_content\":" << d.full->after_occupancy_content
-        << ",\"before_cost_receive\":" << d.full->before_cost_receive << ",\"after_cost_receive\":" << d.full->after_cost_receive
-        << ",\"before_cost_content\":" << d.full->before_cost_content << ",\"after_cost_content\":" << d.full->after_cost_content
-        << ",\"before_candidate_receive\":" << d.full->before_candidate_receive << ",\"after_candidate_receive\":" << d.full->after_candidate_receive
-        << ",\"reasons\":[";
-      for (std::size_t j = 0; j < d.full->reasons.size(); ++j) {if (j) {out << ',';} json_string(out, d.full->reasons[j]);}
-      out << "]}";
-      } else {out << '}';}
-    }
-    out << ']';
-    out << ",\n  \"currency_diagnostics_truncated\":" << (oracle_ && oracle_->currency_diagnostics_truncated() ? "true" : "false")
-      << ",\n  \"dropped_currency_observation_count\":" << (oracle_ ? oracle_->dropped_currency_observation_count() : 0U);
+    out << ",\n  ";
+    write_currency_diagnostics_json(out, currency_diagnostics,
+      oracle_ && oracle_->currency_diagnostics_truncated(),
+      oracle_ ? oracle_->dropped_currency_observation_count() : 0U);
     out << ",\n  \"currency_diagnostics_canonical\":"
       << serialize_currency_diagnostics_json(currency_diagnostics,
       oracle_ && oracle_->currency_diagnostics_truncated(),

@@ -5,6 +5,8 @@
 
 #include <functional>
 #include <exception>
+#include <chrono>
+#include <cstdint>
 #include <optional>
 #include <string>
 #include <vector>
@@ -12,26 +14,113 @@
 
 namespace tag_ch2::ros_adapter
 {
+inline void write_currency_json_string(std::ostream & out, const std::string & value)
+{
+  out << '"';
+  for (const unsigned char ch : value) {
+    if (ch == '\\' || ch == '"') {out << '\\' << static_cast<char>(ch);}
+    else if (ch == '\n') {out << "\\n";}
+    else if (ch == '\r') {out << "\\r";}
+    else if (ch == '\t') {out << "\\t";}
+    else if (ch < 0x20U) {
+      static constexpr char hex[] = "0123456789abcdef";
+      out << "\\u00" << hex[(ch >> 4U) & 0x0fU] << hex[ch & 0x0fU];
+    } else {out << static_cast<char>(ch);}
+  }
+  out << '"';
+}
+
+inline std::int64_t currency_duration_ns(SteadyDuration value)
+{
+  return std::chrono::duration_cast<std::chrono::nanoseconds>(value).count();
+}
+
+inline const char * currency_diagnostic_event_string(RealRosCurrencyDiagnosticEvent event)
+{
+  switch (event) {
+    case RealRosCurrencyDiagnosticEvent::INITIAL_FREEZE_CURRENCY:
+      return "INITIAL_FREEZE_CURRENCY";
+    case RealRosCurrencyDiagnosticEvent::DECISION_CURRENCY_OBSERVATION:
+      return "DECISION_CURRENCY_OBSERVATION";
+    case RealRosCurrencyDiagnosticEvent::PRE_SUBMIT_CURRENCY:
+      return "PRE_SUBMIT_CURRENCY";
+    case RealRosCurrencyDiagnosticEvent::CURRENCY_IDENTITY_MISMATCH:
+      return "CURRENCY_IDENTITY_MISMATCH";
+  }
+  return "UNKNOWN";
+}
+
+// This is the canonical complete currency diagnostics serialization.  It is
+// deliberately emitted without surrounding braces so production audit JSON
+// can embed it alongside the other audit fields; callers that need a complete
+// standalone document should wrap the result in braces.
+inline void write_currency_diagnostics_json(
+  std::ostream & out, const std::vector<RealRosCurrencyDiagnostic> & records,
+  bool truncated, std::uint64_t dropped)
+{
+  out << "\"currency_diagnostics\":[";
+  for (std::size_t i = 0; i < records.size(); ++i) {
+    if (i) {out << ',';}
+    const auto & item = records[i];
+    out << "{\"observation_sequence\":" << item.observation_sequence
+      << ",\"event\":";
+    write_currency_json_string(out, currency_diagnostic_event_string(item.event));
+    out << ",\"steady_offset_from_freeze_ns\":"
+      << currency_duration_ns(item.steady_offset_from_freeze)
+      << ",\"full_currency_observed\":" << (item.full ? "true" : "false")
+      << ",\"full_currency_status\":";
+    if (item.full) {
+      write_currency_json_string(out, full_currency_status_string(item.full->status));
+    } else {
+      out << "null";
+    }
+    out << ",\"decision_hard_invalid\":"
+      << (item.decision.hard_invalid() ? "true" : "false");
+    if (item.full) {
+      const auto & full = *item.full;
+      out << ",\"occupancy_changed\":" << (full.occupancy_changed ? "true" : "false")
+        << ",\"raw_cost_changed\":" << (full.raw_cost_changed ? "true" : "false")
+        << ",\"candidate_changed\":" << (full.candidate_changed ? "true" : "false")
+        << ",\"epoch_changed\":" << (full.epoch_changed ? "true" : "false")
+        << ",\"geometry_incompatible\":" << (full.geometry_incompatible ? "true" : "false")
+        << ",\"endpoints_changed\":" << (full.endpoints_changed ? "true" : "false")
+        << ",\"explorer_params_changed\":" << (full.explorer_params_changed ? "true" : "false")
+        << ",\"local_params_changed\":" << (full.local_params_changed ? "true" : "false")
+        << ",\"planner_config_changed\":" << (full.planner_config_changed ? "true" : "false")
+        << ",\"fence_changed\":" << (full.fence_changed ? "true" : "false")
+        << ",\"source_missing\":" << (full.source_missing ? "true" : "false")
+        << ",\"before_epoch\":" << full.before_epoch << ",\"after_epoch\":" << full.after_epoch
+        << ",\"before_occupancy_receive\":" << full.before_occupancy_receive
+        << ",\"after_occupancy_receive\":" << full.after_occupancy_receive
+        << ",\"before_occupancy_content\":" << full.before_occupancy_content
+        << ",\"after_occupancy_content\":" << full.after_occupancy_content
+        << ",\"before_cost_receive\":" << full.before_cost_receive
+        << ",\"after_cost_receive\":" << full.after_cost_receive
+        << ",\"before_cost_content\":" << full.before_cost_content
+        << ",\"after_cost_content\":" << full.after_cost_content
+        << ",\"before_candidate_receive\":" << full.before_candidate_receive
+        << ",\"after_candidate_receive\":" << full.after_candidate_receive
+        << ",\"reasons\":[";
+      for (std::size_t j = 0; j < full.reasons.size(); ++j) {
+        if (j) {out << ',';}
+        write_currency_json_string(out, full.reasons[j]);
+      }
+      out << ']';
+    }
+    out << '}';
+  }
+  out << "],\"currency_diagnostics_truncated\":" << (truncated ? "true" : "false")
+    << ",\"dropped_currency_observation_count\":" << dropped;
+}
+
 inline std::string serialize_currency_diagnostics_json(
   const std::vector<RealRosCurrencyDiagnostic> & records, bool truncated,
   std::uint64_t dropped)
 {
-  auto quote = [](const std::string & value) {
-      std::ostringstream out; out << '"';
-      for (const char ch : value) {if (ch == '"' || ch == '\\') {out << '\\';} out << ch;}
-      out << '"'; return out.str();
-    };
-  std::ostringstream out; out << "{\"currency_diagnostics\":[";
-  for (std::size_t i = 0; i < records.size(); ++i) {
-    if (i) {out << ',';} const auto & item = records[i];
-    out << "{\"observation_sequence\":" << item.observation_sequence
-      << ",\"full_currency_observed\":" << (item.full ? "true" : "false")
-      << ",\"full_currency_status\":";
-    if (item.full) {out << quote(full_currency_status_string(item.full->status));} else {out << "null";}
-    out << ",\"decision_hard_invalid\":" << (item.decision.hard_invalid() ? "true" : "false") << '}';
-  }
-  out << "],\"currency_diagnostics_truncated\":" << (truncated ? "true" : "false")
-    << ",\"dropped_currency_observation_count\":" << dropped << '}';
+  std::ostringstream out;
+  out << '{';
+  write_currency_diagnostics_json(out, records, truncated, dropped);
+  out << '}';
   return out.str();
 }
 struct RealProbeWorkerOutcome
