@@ -59,7 +59,7 @@ struct RealRosCurrencyDiagnostic
   std::uint64_t observation_sequence{};
   RealRosCurrencyDiagnosticEvent event{};
   SteadyDuration steady_offset_from_freeze{};
-  FullCurrencyObservation full;
+  std::optional<FullCurrencyObservation> full;
   OracleCurrencyObservation decision;
 };
 
@@ -117,7 +117,7 @@ private:
     const std::shared_ptr<QueryExchange> & exchange, SteadyTimePoint used_at);
   void assert_ros_context();
   void record_currency_locked(RealRosCurrencyDiagnosticEvent event,
-    const FullCurrencyObservation & full, const OracleCurrencyObservation & decision);
+    std::optional<FullCurrencyObservation> full, const OracleCurrencyObservation & decision);
 
   RealRosDecisionOracleConfig config_;
   std::shared_ptr<PlannerActionExecutor> executor_;

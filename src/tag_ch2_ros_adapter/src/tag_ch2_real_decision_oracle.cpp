@@ -147,8 +147,7 @@ OracleCurrencyObservation RealRosDecisionOracle::observe_currency(
   if (!same_frozen_source_identity(identity, config_.initial_bundle.source_identity)) {
     OracleCurrencyObservation mismatch;
     mismatch.source_missing = true;
-    FullCurrencyObservation full; full.source_missing = true;
-    record_currency_locked(RealRosCurrencyDiagnosticEvent::CURRENCY_IDENTITY_MISMATCH, full, mismatch);
+    record_currency_locked(RealRosCurrencyDiagnosticEvent::CURRENCY_IDENTITY_MISMATCH, std::nullopt, mismatch);
     return mismatch;
   }
   const auto bridge = observe_bridge_currency_locked();
@@ -158,9 +157,21 @@ OracleCurrencyObservation RealRosDecisionOracle::observe_currency(
 }
 
 void RealRosDecisionOracle::record_currency_locked(RealRosCurrencyDiagnosticEvent event,
-  const FullCurrencyObservation & full, const OracleCurrencyObservation & decision)
+  std::optional<FullCurrencyObservation> full, const OracleCurrencyObservation & decision)
 {
-  if (currency_diagnostics_.size() >= 32U) {currency_diagnostics_truncated_ = true; ++dropped_currency_observation_count_; return;}
+  const bool first_hard_invalid = full && decision.hard_invalid() &&
+    std::none_of(currency_diagnostics_.begin(), currency_diagnostics_.end(),
+      [](const auto & item) {return item.full && item.decision.hard_invalid();});
+  if (currency_diagnostics_.size() >= 32U) {
+    currency_diagnostics_truncated_ = true; ++dropped_currency_observation_count_;
+    if (!first_hard_invalid) {return;}
+    const auto victim = std::find_if(currency_diagnostics_.begin(), currency_diagnostics_.end(),
+      [](const auto & item) {return !(item.full && item.decision.hard_invalid());});
+    if (victim == currency_diagnostics_.end()) {return;}
+    *victim = {next_currency_observation_++, event,
+      std::chrono::steady_clock::now() - config_.initial_bundle.frozen_at, std::move(full), decision};
+    return;
+  }
   currency_diagnostics_.push_back({next_currency_observation_++, event,
     std::chrono::steady_clock::now() - config_.initial_bundle.frozen_at, full, decision});
 }
