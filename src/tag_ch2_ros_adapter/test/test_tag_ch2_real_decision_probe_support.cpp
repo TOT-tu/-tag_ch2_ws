@@ -1,0 +1,69 @@
+#include "tag_ch2_ros_adapter/tag_ch2_real_decision_probe_support.hpp"
+
+#include <iostream>
+#include <stdexcept>
+
+namespace
+{
+using namespace tag_ch2;
+using namespace tag_ch2::ros_adapter;
+
+void require(bool value, const char * message)
+{
+  if (!value) {throw std::runtime_error(message);}
+}
+
+RealRosQueryDiagnostic completed_action()
+{
+  RealRosQueryDiagnostic diagnostic;
+  diagnostic.execution.goal_sent = true;
+  diagnostic.execution.action_terminal_confirmed = true;
+  return diagnostic;
+}
+}  // namespace
+
+int main()
+{
+  try {
+    const auto exception = run_real_probe_worker([]() -> DecisionResult {
+        throw std::runtime_error("deterministic worker failure");
+      });
+    require(!exception.result && exception.exception_reason == "deterministic worker failure",
+      "C3 worker exception was not retained without a result");
+
+    const auto disabled = classify_real_probe_evidence(false, std::nullopt, {});
+    require(disabled.achieved == RealProbeVerificationLevel::NOT_VERIFIED &&
+      disabled.reason == "REAL_ACTION_NOT_REQUESTED", "C4 disabled source was upgraded");
+    const auto no_action = classify_real_probe_evidence(true, std::nullopt, {});
+    require(no_action.achieved == RealProbeVerificationLevel::NOT_VERIFIED &&
+      no_action.reason == "REAL_ACTION_NOT_SUBMITTED", "C4 missing action was upgraded");
+    const auto level_one = classify_real_probe_evidence(true, std::nullopt, {completed_action()});
+    require(level_one.achieved == RealProbeVerificationLevel::LEVEL_1,
+      "C4 completed action did not reach LEVEL-1");
+    DecisionResult admitted;
+    admitted.query_trace.push_back(QueryTraceEntry{});
+    admitted.query_trace.back().admission_accepted = true;
+    admitted.cost_update_trace.push_back(CostUpdateTraceEntry{});
+    const auto level_two = classify_real_probe_evidence(true, admitted, {completed_action()});
+    require(level_two.achieved == RealProbeVerificationLevel::LEVEL_2,
+      "C4 admission without final DP was incorrectly classified");
+    admitted.selection_status = DecisionSelectionStatus::ONLINE_SELECTED;
+    admitted.selected_sequence = {0U};
+    const auto level_three = classify_real_probe_evidence(true, admitted, {completed_action()});
+    require(level_three.achieved == RealProbeVerificationLevel::LEVEL_3,
+      "C4 closed loop did not reach LEVEL-3");
+
+    DecisionCycleConfig configured; configured.horizon = 8U;
+    RosFrozenDecisionBundle small; small.candidate_count = 3U; small.effective_horizon = 3U;
+    require(with_effective_horizon(configured, small).horizon == 3U,
+      "C5 K_eff was not used when K_config exceeds M");
+    RosFrozenDecisionBundle large; large.candidate_count = 8U; large.effective_horizon = 3U;
+    configured.horizon = 3U;
+    require(with_effective_horizon(configured, large).horizon == 3U,
+      "C6 K_eff was incorrectly expanded");
+  } catch (const std::exception & error) {
+    std::cerr << "FAIL: " << error.what() << '\n'; return 1;
+  }
+  std::cout << "Real decision probe support tests passed: C3-C6\n";
+  return 0;
+}

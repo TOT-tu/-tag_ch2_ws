@@ -173,6 +173,13 @@ if(BUILD_TESTING)
   target_link_libraries(test_tag_ch2_real_decision_oracle PRIVATE tag_ch2_map_adapter)
   add_test(NAME test_tag_ch2_real_decision_oracle
     COMMAND test_tag_ch2_real_decision_oracle)
+  add_executable(test_tag_ch2_real_decision_probe_support
+    test/test_tag_ch2_real_decision_probe_support.cpp)
+  target_compile_options(test_tag_ch2_real_decision_probe_support PRIVATE
+    -Wall -Wextra -Wpedantic)
+  target_link_libraries(test_tag_ch2_real_decision_probe_support PRIVATE tag_ch2_map_adapter)
+  add_test(NAME test_tag_ch2_real_decision_probe_support
+    COMMAND test_tag_ch2_real_decision_probe_support)
   if(TAG_CH2_BUILD_REAL_FRONTIER_PROBE)
     add_executable(test_tag_ch2_frontier_probe_contract
       test/test_tag_ch2_frontier_probe_contract.cpp)

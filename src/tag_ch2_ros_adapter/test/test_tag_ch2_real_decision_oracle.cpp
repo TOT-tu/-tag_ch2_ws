@@ -268,11 +268,29 @@ int main()
         result.phase1_used == 1U && result.refreeze_count == 0U,
         "occupancy update created a new logical decision budget");
     });
+    test("B7_stop_drains_undispatched_command", []() {
+      Fixture fixture; const auto transport = std::make_shared<FakeTransport>(FakeTransport::Mode::SUCCESS);
+      const auto oracle = make_oracle(fixture, transport);
+      std::optional<OracleQueryResponse> response;
+      std::thread worker([&] {
+        response = oracle->submit_query({0U, 1U}, fixture.bundle.source_identity, Clock::now());
+      });
+      const auto deadline = Clock::now() + std::chrono::milliseconds(250);
+      while (oracle->ros_idle() && Clock::now() < deadline) {
+        std::this_thread::sleep_for(std::chrono::milliseconds(1));
+      }
+      require(!oracle->ros_idle(), "query was not actually queued before stop");
+      oracle->ros_request_stop();
+      worker.join();
+      require(response && response->state == OracleQueryState::NOT_SUBMITTED &&
+        !response->query_submitted && transport->send_count == 0U && oracle->ros_idle(),
+        "stop did not notify and drain the undispatched query without a submission");
+    });
   } catch (const std::exception & error) {
     std::cerr << "FAIL after " << passed << " cases: " << error.what() << '\n';
     return 1;
   }
-  require(passed == 6U, "not all RealRosDecisionOracle cases ran");
-  std::cout << "D-Fix-3.2-B RealRosDecisionOracle tests passed: 6/6\n";
+  require(passed == 7U, "not all RealRosDecisionOracle cases ran");
+  std::cout << "RealRosDecisionOracle tests passed: 7/7\n";
   return 0;
 }

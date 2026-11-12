@@ -1,6 +1,7 @@
 #include "tag_ch2_ros_adapter/tag_ch2_decision_ros_bridge.hpp"
 #include "tag_ch2_ros_adapter/tag_ch2_query_configuration.hpp"
 #include "tag_ch2_ros_adapter/tag_ch2_real_decision_oracle.hpp"
+#include "tag_ch2_ros_adapter/tag_ch2_real_decision_probe_support.hpp"
 
 #include <rclcpp/rclcpp.hpp>
 #include <rclcpp/executors/single_threaded_executor.hpp>
@@ -241,6 +242,7 @@ private:
       if (oracle_) {oracle_->ros_tick(std::chrono::steady_clock::now());}
       if (decision_done_.load()) {
         state_ = State::ACTION_DRAINING;
+        if (oracle_) {oracle_->ros_request_stop();}
         if (oracle_ && oracle_->ros_idle()) {finalize_after_worker();}
       }
     } catch (const std::exception & error) {
@@ -288,6 +290,7 @@ private:
       last_error_ = "initial full currency is not CURRENT"; ++freeze_rejected_; return;
     }
     frozen_bundle_ = *bundle.bundle;
+    decision_config_ = with_effective_horizon(decision_config_, *frozen_bundle_);
     freeze_completed_ = frozen_at;
     state_ = State::FROZEN_READY;
     if (!enable_real_query_) {
@@ -315,8 +318,14 @@ private:
     decision_started_ = std::chrono::steady_clock::now();
     state_ = State::DECISION_RUNNING;
     decision_thread_ = std::thread([this]() {
-      auto result = run_decision_cycle(*oracle_, decision_config_, 1U);
-      {std::lock_guard<std::mutex> lock(result_mutex_); decision_result_ = std::move(result);}
+      const auto outcome = run_real_probe_worker([this]() {
+          return run_decision_cycle(*oracle_, decision_config_, 1U);
+        });
+      {
+        std::lock_guard<std::mutex> lock(result_mutex_);
+        decision_result_ = outcome.result;
+        decision_exception_ = outcome.exception_reason;
+      }
       decision_done_.store(true);
     });
   }
@@ -359,6 +368,9 @@ private:
       out << ",\"planner_id\":"; json_string(out, planner_.planner_id);
       out << ",\"action_name\":"; json_string(out, planner_.action_name);
       out << ",\"use_start\":" << (planner_.use_start ? "true" : "false") << '}';
+      out << ",\n  \"configured_horizon\": " << frozen_bundle_->configured_horizon
+        << ",\n  \"effective_horizon\": " << frozen_bundle_->effective_horizon
+        << ",\n  \"candidate_count\": " << frozen_bundle_->candidate_count;
       out << ",\n  \"prepare_duration_ns\": " << duration_ns(freeze_completed_ - started_);
     }
     std::optional<DecisionResult> result;
@@ -395,7 +407,20 @@ private:
       }
       out << "]}";
     }
-    if (oracle_) {write_action_diagnostics(out, oracle_->query_diagnostics());}
+    const auto diagnostics = oracle_ ? oracle_->query_diagnostics() :
+      std::vector<RealRosQueryDiagnostic>{};
+    if (oracle_) {write_action_diagnostics(out, diagnostics);}
+    const auto evidence = classify_real_probe_evidence(enable_real_query_ && oracle_ != nullptr,
+      result, diagnostics);
+    out << ",\n  \"runtime_source\":"; json_string(out, evidence.runtime_source);
+    out << ",\"real_action_attempted\":" << (evidence.real_action_attempted ? "true" : "false")
+      << ",\"real_action_completed\":" << (evidence.real_action_completed ? "true" : "false")
+      << ",\"real_admission_accepted\":" << (evidence.real_admission_accepted ? "true" : "false")
+      << ",\"real_cost_applied\":" << (evidence.real_cost_applied ? "true" : "false")
+      << ",\"final_dp_completed\":" << (evidence.final_dp_completed ? "true" : "false")
+      << ",\"achieved_verification_level\":";
+    json_string(out, to_string(evidence.achieved));
+    out << ",\n  \"decision_worker_exception\":"; json_string(out, decision_exception_);
     out << ",\n  \"last_error\":"; json_string(out, last_error_); out << "\n}\n";
   }
 
@@ -497,6 +522,7 @@ private:
   std::thread decision_thread_;
   std::mutex result_mutex_;
   std::optional<DecisionResult> decision_result_;
+  std::string decision_exception_;
   std::atomic<bool> decision_done_{false};
   std::chrono::steady_clock::time_point started_, freeze_completed_{}, decision_started_{}, decision_finished_{};
   SteadyDuration prepare_timeout_{}, risk_max_age_{}, oracle_query_wait_{}, oracle_cleanup_wait_{};

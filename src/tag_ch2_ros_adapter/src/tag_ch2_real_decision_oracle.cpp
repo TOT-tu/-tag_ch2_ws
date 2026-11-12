@@ -163,14 +163,23 @@ OracleQueryResponse RealRosDecisionOracle::submit_query(
   exchange->edge = edge;
   exchange->identity = identity;
   exchange->requested_at = at;
+  bool rejected = false;
+  std::string rejection_reason;
   {
     std::lock_guard<std::mutex> lock(command_mutex_);
-    if (shutdown_) {
-      exchange->reason = "ROS oracle is shut down";
-      exchange->delivered = true;
+    if (shutdown_ || stop_requested_) {
+      rejected = true;
+      rejection_reason = shutdown_ ? "ROS oracle is shut down" :
+        "ROS oracle stop requested before query dispatch";
     } else {
       commands_.push_back(exchange);
     }
+  }
+  if (rejected) {
+    std::lock_guard<std::mutex> lock(exchange->mutex);
+    exchange->cancelled = true;
+    exchange->delivered = true;
+    exchange->reason = rejection_reason;
   }
 
   std::unique_lock<std::mutex> lock(exchange->mutex);
@@ -202,9 +211,14 @@ void RealRosDecisionOracle::ros_tick(SteadyTimePoint now_value)
   assert_ros_context();
   if (!active_) {start_next_command_ros(now_value);}
   if (!active_) {return;}
+  bool stopping = false;
+  {
+    std::lock_guard<std::mutex> command_lock(command_mutex_);
+    stopping = stop_requested_;
+  }
   {
     std::lock_guard<std::mutex> lock(active_->exchange->mutex);
-    if (stop_requested_ || active_->exchange->stop_requested) {executor_->request_stop(now_value);}
+    if (stopping || active_->exchange->stop_requested) {executor_->request_stop(now_value);}
   }
   executor_->tick(now_value);
   deliver_completed_ros();
@@ -213,22 +227,40 @@ void RealRosDecisionOracle::ros_tick(SteadyTimePoint now_value)
 void RealRosDecisionOracle::ros_request_stop()
 {
   assert_ros_context();
-  stop_requested_ = true;
+  std::deque<std::shared_ptr<QueryExchange>> pending;
+  {
+    std::lock_guard<std::mutex> lock(command_mutex_);
+    stop_requested_ = true;
+    pending.swap(commands_);
+  }
+  for (const auto & exchange : pending) {
+    {
+      std::lock_guard<std::mutex> lock(exchange->mutex);
+      if (exchange->delivered) {continue;}
+      exchange->cancelled = true;
+      exchange->delivered = true;
+      exchange->reason = "ROS oracle stop requested before query dispatch";
+    }
+    exchange->ready.notify_all();
+  }
 }
 
 void RealRosDecisionOracle::ros_shutdown()
 {
+  std::deque<std::shared_ptr<QueryExchange>> pending;
   {
     std::lock_guard<std::mutex> lock(command_mutex_);
     shutdown_ = true;
-    for (const auto & exchange : commands_) {
+    pending.swap(commands_);
+  }
+  for (const auto & exchange : pending) {
+    {
       std::lock_guard<std::mutex> exchange_lock(exchange->mutex);
       exchange->cancelled = true;
       exchange->delivered = true;
       exchange->reason = "ROS oracle shut down before query dispatch";
-      exchange->ready.notify_all();
     }
-    commands_.clear();
+    exchange->ready.notify_all();
   }
   if (active_) {
     std::lock_guard<std::mutex> exchange_lock(active_->exchange->mutex);
