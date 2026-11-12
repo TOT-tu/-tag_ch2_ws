@@ -2,6 +2,7 @@ from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument
 from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
+from launch_ros.parameter_descriptions import ParameterValue
 
 
 def generate_launch_description():
@@ -31,16 +32,33 @@ def generate_launch_description():
         DeclareLaunchArgument("cost_max_age_s", default_value="0.5"),
         DeclareLaunchArgument("risk_max_age_s", default_value="0.5"),
     ]
-    parameters = {"use_sim_time": True}
-    for name in [
-        "required_source_revision", "output_directory", "run_id", "enable_real_query",
-        "occupancy_topic", "raw_cost_topic", "candidate_topic", "planner_action_name",
-        "planner_id", "planner_use_start", "prepare_timeout_s", "server_wait_timeout_s",
-        "query_deadline_s", "cleanup_timeout_s", "oracle_query_wait_timeout_s",
-        "oracle_cleanup_wait_timeout_s", "decision_cycle_duration_s", "cost_max_age_s",
-        "risk_max_age_s",
-    ]:
-        parameters[name] = LaunchConfiguration(name)
+    def typed(name, value_type):
+        return ParameterValue(LaunchConfiguration(name), value_type=value_type)
+
+    # Launch configurations are strings.  Preserve their declared ROS parameter
+    # types so rclcpp's typed declarations receive compatible values.
+    parameters = {
+        "use_sim_time": True,
+        "required_source_revision": typed("required_source_revision", str),
+        "output_directory": typed("output_directory", str),
+        "run_id": typed("run_id", int),
+        "enable_real_query": typed("enable_real_query", bool),
+        "occupancy_topic": typed("occupancy_topic", str),
+        "raw_cost_topic": typed("raw_cost_topic", str),
+        "candidate_topic": typed("candidate_topic", str),
+        "planner_action_name": typed("planner_action_name", str),
+        "planner_id": typed("planner_id", str),
+        "planner_use_start": typed("planner_use_start", bool),
+        "prepare_timeout_s": typed("prepare_timeout_s", float),
+        "server_wait_timeout_s": typed("server_wait_timeout_s", float),
+        "query_deadline_s": typed("query_deadline_s", float),
+        "cleanup_timeout_s": typed("cleanup_timeout_s", float),
+        "oracle_query_wait_timeout_s": typed("oracle_query_wait_timeout_s", float),
+        "oracle_cleanup_wait_timeout_s": typed("oracle_cleanup_wait_timeout_s", float),
+        "decision_cycle_duration_s": typed("decision_cycle_duration_s", float),
+        "cost_max_age_s": typed("cost_max_age_s", float),
+        "risk_max_age_s": typed("risk_max_age_s", float),
+    }
     return LaunchDescription(arguments + [
         Node(
             package="tag_ch2_ros_adapter",
