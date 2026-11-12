@@ -8,9 +8,32 @@
 #include <optional>
 #include <string>
 #include <vector>
+#include <sstream>
 
 namespace tag_ch2::ros_adapter
 {
+inline std::string serialize_currency_diagnostics_json(
+  const std::vector<RealRosCurrencyDiagnostic> & records, bool truncated,
+  std::uint64_t dropped)
+{
+  auto quote = [](const std::string & value) {
+      std::ostringstream out; out << '"';
+      for (const char ch : value) {if (ch == '"' || ch == '\\') {out << '\\';} out << ch;}
+      out << '"'; return out.str();
+    };
+  std::ostringstream out; out << "{\"currency_diagnostics\":[";
+  for (std::size_t i = 0; i < records.size(); ++i) {
+    if (i) {out << ',';} const auto & item = records[i];
+    out << "{\"observation_sequence\":" << item.observation_sequence
+      << ",\"full_currency_observed\":" << (item.full ? "true" : "false")
+      << ",\"full_currency_status\":";
+    if (item.full) {out << quote(full_currency_status_string(item.full->status));} else {out << "null";}
+    out << ",\"decision_hard_invalid\":" << (item.decision.hard_invalid() ? "true" : "false") << '}';
+  }
+  out << "],\"currency_diagnostics_truncated\":" << (truncated ? "true" : "false")
+    << ",\"dropped_currency_observation_count\":" << dropped << '}';
+  return out.str();
+}
 struct RealProbeWorkerOutcome
 {
   std::optional<DecisionResult> result;

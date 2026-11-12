@@ -1,5 +1,7 @@
 #include "tag_ch2_ros_adapter/tag_ch2_real_decision_oracle.hpp"
+#include "tag_ch2_ros_adapter/tag_ch2_real_decision_probe_support.hpp"
 
+#include <algorithm>
 #include <atomic>
 #include <chrono>
 #include <functional>
@@ -286,11 +288,109 @@ int main()
         !response->query_submitted && transport->send_count == 0U && oracle->ros_idle(),
         "stop did not notify and drain the undispatched query without a submission");
     });
+    test("T1_raw_cost_currency_diagnostic", []() {
+      Fixture fixture; const auto oracle = make_oracle(fixture,
+        std::make_shared<FakeTransport>(FakeTransport::Mode::SUCCESS));
+      require(oracle->acquire_initial_freeze().has_value(), "initial freeze missing");
+      oracle->ros_receive_cost(costmap(99U), 10 * kSecond, Clock::now());
+      const auto observed = oracle->observe_currency(fixture.bundle.source_identity, Clock::now());
+      const auto records = oracle->currency_diagnostics();
+      require(observed.hard_invalid() && !records.empty() && records.back().full &&
+        records.back().full->raw_cost_changed && records.back().decision.hard_invalid(),
+        "raw Costmap diagnostic did not preserve same-observation hard invalidation");
+    });
+    test("T2_occupancy_only_currency_diagnostic", []() {
+      FullCurrencyObservation full;
+      full.status = FullCurrencyStatus::STALE;
+      full.occupancy_changed = true;
+      const auto bridge = convert_full_currency(full);
+      require(!bridge.decision.hard_invalid() && bridge.decision.occupancy_changed &&
+        !bridge.decision.raw_cost_changed && !bridge.decision.candidate_changed,
+        "production bridge upgraded pure occupancy-only currency to hard invalidation");
+    });
+    test("T3_version_fence_is_indeterminate", []() {
+      Fixture fixture;
+      const auto before_maps = fixture.maps->observe();
+      const auto before_candidates = fixture.candidates->observe();
+      fixture.maps->receive_cost(costmap(0U), 10 * kSecond, Clock::now());
+      const auto after_maps = fixture.maps->observe();
+      const auto after_candidates = fixture.candidates->observe();
+      const auto observed = observe_full_currency(*fixture.bundle.joint_snapshot,
+        before_maps, after_maps, before_candidates, after_candidates, 9U,
+        fixture.bundle.planner_configuration, fixture.bundle.planner_configuration);
+      const auto converted = convert_full_currency(observed);
+      require(observed.fence_changed && observed.status == FullCurrencyStatus::INDETERMINATE &&
+        converted.decision.source_missing && observed.before_cost_receive != observed.after_cost_receive,
+        "version fence change was not retained as INDETERMINATE evidence");
+    });
+    test("T5_identity_mismatch_is_not_map_observation", []() {
+      Fixture fixture; const auto oracle = make_oracle(fixture,
+        std::make_shared<FakeTransport>(FakeTransport::Mode::SUCCESS));
+      auto wrong = fixture.bundle.source_identity; ++wrong.freeze_id;
+      require(oracle->observe_currency(wrong, Clock::now()).hard_invalid(), "identity mismatch not rejected");
+      const auto records = oracle->currency_diagnostics();
+      const auto & record = records.back();
+      require(record.event == RealRosCurrencyDiagnosticEvent::CURRENCY_IDENTITY_MISMATCH &&
+        !record.full && record.decision.hard_invalid(), "identity mismatch impersonated map observation");
+    });
+    test("T6_current_diagnostic_is_noninterfering", []() {
+      Fixture first; auto first_transport = std::make_shared<FakeTransport>(FakeTransport::Mode::SUCCESS);
+      const auto first_result = run_with_ros(make_oracle(first, first_transport), cycle_config());
+      Fixture second; auto second_transport = std::make_shared<FakeTransport>(FakeTransport::Mode::SUCCESS);
+      const auto second_result = run_with_ros(make_oracle(second, second_transport), cycle_config());
+      require(first_transport->send_count == second_transport->send_count &&
+        first_result.submitted_q == second_result.submitted_q &&
+        first_result.selection_status == second_result.selection_status &&
+        first_result.selected_first == second_result.selected_first &&
+        first_result.selected_sequence == second_result.selected_sequence &&
+        first_result.cost_update_trace.size() == second_result.cost_update_trace.size() &&
+        first_result.dp_solver_count == second_result.dp_solver_count,
+        "currency diagnostics changed deterministic CURRENT decision behavior");
+    });
+    test("E1_production_currency_json_path", []() {
+      Fixture fixture; const auto oracle = make_oracle(fixture,
+        std::make_shared<FakeTransport>(FakeTransport::Mode::SUCCESS));
+      require(oracle->acquire_initial_freeze().has_value(), "initial freeze missing");
+      const auto records = oracle->currency_diagnostics();
+      const auto json = serialize_currency_diagnostics_json(records,
+        oracle->currency_diagnostics_truncated(), oracle->dropped_currency_observation_count());
+      require(json.find("\"currency_diagnostics\":[") != std::string::npos &&
+        json.find("\"full_currency_status\":\"CURRENT\"") != std::string::npos &&
+        json.find("\"observation_sequence\":1") != std::string::npos &&
+        json.find("\"currency_diagnostics_truncated\":false") != std::string::npos,
+        "production currency JSON path omitted CURRENT diagnostic fields");
+    });
+    test("E2_identity_mismatch_json_path", []() {
+      Fixture fixture; const auto oracle = make_oracle(fixture,
+        std::make_shared<FakeTransport>(FakeTransport::Mode::SUCCESS));
+      auto wrong = fixture.bundle.source_identity; ++wrong.freeze_id;
+      oracle->observe_currency(wrong, Clock::now());
+      const auto records = oracle->currency_diagnostics();
+      const auto json = serialize_currency_diagnostics_json(records, false, 0U);
+      require(json.find("\"full_currency_observed\":false") != std::string::npos &&
+        json.find("\"full_currency_status\":null") != std::string::npos &&
+        json.find("\"decision_hard_invalid\":true") != std::string::npos,
+        "identity mismatch JSON fabricated a full currency observation");
+    });
+    test("D3_bounded_buffer_retains_first_hard_invalid", []() {
+      Fixture fixture; const auto oracle = make_oracle(fixture,
+        std::make_shared<FakeTransport>(FakeTransport::Mode::SUCCESS));
+      require(oracle->acquire_initial_freeze().has_value(), "initial freeze missing");
+      for (unsigned i = 0; i < 40; ++i) {oracle->observe_currency(fixture.bundle.source_identity, Clock::now());}
+      oracle->ros_receive_cost(costmap(88U), 10 * kSecond, Clock::now());
+      oracle->observe_currency(fixture.bundle.source_identity, Clock::now());
+      const auto records = oracle->currency_diagnostics();
+      const auto hard = std::find_if(records.begin(), records.end(), [](const auto & d) {
+        return d.full && d.full->raw_cost_changed && d.decision.hard_invalid();});
+      require(records.size() == 32U && oracle->currency_diagnostics_truncated() &&
+        oracle->dropped_currency_observation_count() >= 1U && hard != records.end(),
+        "bounded buffer lost the first real hard invalidation");
+    });
   } catch (const std::exception & error) {
     std::cerr << "FAIL after " << passed << " cases: " << error.what() << '\n';
     return 1;
   }
-  require(passed == 7U, "not all RealRosDecisionOracle cases ran");
-  std::cout << "RealRosDecisionOracle tests passed: 7/7\n";
+  require(passed == 15U, "not all RealRosDecisionOracle cases ran");
+  std::cout << "RealRosDecisionOracle tests passed: 15/15\n";
   return 0;
 }

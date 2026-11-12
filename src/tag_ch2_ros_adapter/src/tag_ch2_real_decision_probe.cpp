@@ -450,6 +450,10 @@ private:
     out << ']';
     out << ",\n  \"currency_diagnostics_truncated\":" << (oracle_ && oracle_->currency_diagnostics_truncated() ? "true" : "false")
       << ",\n  \"dropped_currency_observation_count\":" << (oracle_ ? oracle_->dropped_currency_observation_count() : 0U);
+    out << ",\n  \"currency_diagnostics_canonical\":"
+      << serialize_currency_diagnostics_json(currency_diagnostics,
+      oracle_ && oracle_->currency_diagnostics_truncated(),
+      oracle_ ? oracle_->dropped_currency_observation_count() : 0U);
     if (oracle_) {write_action_diagnostics(out, diagnostics);}
     const auto evidence = classify_real_probe_evidence(enable_real_query_ && oracle_ != nullptr,
       result, diagnostics);

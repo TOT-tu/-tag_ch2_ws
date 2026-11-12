@@ -179,7 +179,6 @@ int main()
   one_query.query_budget = 1U;
   SyntheticDecisionOracle final_invalid(t0);
   final_invalid.set_initial_freeze({source, pool});
-  final_invalid.enqueue_currency({});
   OracleCurrencyObservation hard_currency;
   hard_currency.raw_cost_changed = true;
   final_invalid.enqueue_currency(hard_currency);
@@ -187,8 +186,38 @@ int main()
     AdmissionKind::NO_RESULT));
   const auto final_invalid_result = run_decision_cycle(final_invalid, one_query, 1U);
   assert(final_invalid_result.stop_reason == DecisionStopReason::HARD_INVALIDATION &&
+    final_invalid_result.terminal_stage == DecisionTerminalStage::DECISION_CURRENCY_CHECK &&
+    final_invalid_result.submitted_q == 0U &&
     final_invalid_result.selection_status == DecisionSelectionStatus::NO_VALID_DECISION &&
     !final_invalid_result.selected_first && final_invalid_result.selected_sequence.empty());
+
+  // D1: a hard currency result attached to a completed query is attributed to
+  // the post-query check and is not overwritten by final output handling.
+  SyntheticDecisionOracle post_query(t0);
+  post_query.set_initial_freeze({source, pool});
+  post_query.enqueue_currency({});
+  auto post_response = completed_response(source, t0 + std::chrono::milliseconds(10),
+    AdmissionKind::NO_RESULT);
+  post_response.currency.raw_cost_changed = true;
+  post_query.enqueue_query(post_response);
+  const auto post_result = run_decision_cycle(post_query, one_query, 1U);
+  assert(post_result.stop_reason == DecisionStopReason::HARD_INVALIDATION &&
+    post_result.terminal_stage == DecisionTerminalStage::POST_QUERY_CURRENCY_CHECK &&
+    post_result.submitted_q == 1U);
+
+  // D2: only a new hard result at the final output check gets the final stage.
+  SyntheticDecisionOracle final_stage(t0);
+  final_stage.set_initial_freeze({source, pool});
+  final_stage.enqueue_currency({});
+  final_stage.enqueue_query(completed_response(source, t0 + std::chrono::milliseconds(10),
+    AdmissionKind::NO_RESULT));
+  final_stage.enqueue_currency({});
+  OracleCurrencyObservation final_hard;
+  final_hard.raw_cost_changed = true;
+  final_stage.enqueue_currency(final_hard);
+  const auto final_stage_result = run_decision_cycle(final_stage, one_query, 1U);
+  assert(final_stage_result.stop_reason == DecisionStopReason::HARD_INVALIDATION &&
+    final_stage_result.terminal_stage == DecisionTerminalStage::FINAL_OUTPUT_CURRENCY_CHECK);
 
   // R3: a B3_CURRENT admission in an old freeze cannot upgrade the final
   // replacement freeze's evidence level.
