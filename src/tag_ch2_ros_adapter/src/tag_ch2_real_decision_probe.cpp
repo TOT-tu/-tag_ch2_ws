@@ -424,8 +424,23 @@ private:
         << ",\"occupancy_changed\":" << (d.full.occupancy_changed ? "true" : "false")
         << ",\"raw_cost_changed\":" << (d.full.raw_cost_changed ? "true" : "false")
         << ",\"candidate_changed\":" << (d.full.candidate_changed ? "true" : "false")
+        << ",\"epoch_changed\":" << (d.full.epoch_changed ? "true" : "false")
+        << ",\"geometry_incompatible\":" << (d.full.geometry_incompatible ? "true" : "false")
+        << ",\"endpoints_changed\":" << (d.full.endpoints_changed ? "true" : "false")
+        << ",\"explorer_params_changed\":" << (d.full.explorer_params_changed ? "true" : "false")
+        << ",\"local_params_changed\":" << (d.full.local_params_changed ? "true" : "false")
+        << ",\"planner_config_changed\":" << (d.full.planner_config_changed ? "true" : "false")
         << ",\"fence_changed\":" << (d.full.fence_changed ? "true" : "false")
-        << ",\"source_missing\":" << (d.full.source_missing ? "true" : "false") << '}';
+        << ",\"source_missing\":" << (d.full.source_missing ? "true" : "false")
+        << ",\"before_epoch\":" << d.full.before_epoch << ",\"after_epoch\":" << d.full.after_epoch
+        << ",\"before_occupancy_receive\":" << d.full.before_occupancy_receive << ",\"after_occupancy_receive\":" << d.full.after_occupancy_receive
+        << ",\"before_occupancy_content\":" << d.full.before_occupancy_content << ",\"after_occupancy_content\":" << d.full.after_occupancy_content
+        << ",\"before_cost_receive\":" << d.full.before_cost_receive << ",\"after_cost_receive\":" << d.full.after_cost_receive
+        << ",\"before_cost_content\":" << d.full.before_cost_content << ",\"after_cost_content\":" << d.full.after_cost_content
+        << ",\"before_candidate_receive\":" << d.full.before_candidate_receive << ",\"after_candidate_receive\":" << d.full.after_candidate_receive
+        << ",\"reasons\":[";
+      for (std::size_t j = 0; j < d.full.reasons.size(); ++j) {if (j) {out << ',';} json_string(out, d.full.reasons[j]);}
+      out << "]}";
     }
     out << ']';
     if (oracle_) {write_action_diagnostics(out, diagnostics);}

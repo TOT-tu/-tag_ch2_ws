@@ -160,10 +160,16 @@ OracleCurrencyObservation RealRosDecisionOracle::observe_currency(
 void RealRosDecisionOracle::record_currency_locked(RealRosCurrencyDiagnosticEvent event,
   const FullCurrencyObservation & full, const OracleCurrencyObservation & decision)
 {
-  if (currency_diagnostics_.size() >= 32U) {return;}
+  if (currency_diagnostics_.size() >= 32U) {currency_diagnostics_truncated_ = true; ++dropped_currency_observation_count_; return;}
   currency_diagnostics_.push_back({next_currency_observation_++, event,
     std::chrono::steady_clock::now() - config_.initial_bundle.frozen_at, full, decision});
 }
+
+bool RealRosDecisionOracle::currency_diagnostics_truncated() const
+{ std::lock_guard<std::mutex> lock(data_mutex_); return currency_diagnostics_truncated_; }
+
+std::uint64_t RealRosDecisionOracle::dropped_currency_observation_count() const
+{ std::lock_guard<std::mutex> lock(data_mutex_); return dropped_currency_observation_count_; }
 
 std::vector<RealRosCurrencyDiagnostic> RealRosDecisionOracle::currency_diagnostics() const
 {

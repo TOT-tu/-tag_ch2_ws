@@ -374,8 +374,14 @@ DecisionResult run_decision_cycle(
     result.selection_status = DecisionSelectionStatus::NO_VALID_DECISION;
     result.selected_first.reset();
     result.selected_sequence.clear();
-  } else if (!frozen || frozen->hard_invalidated || hard_response(
-      oracle.observe_currency(frozen->source_identity, final_now))) {
+  } else if (!frozen || frozen->hard_invalidated) {
+    // A prior stage already found the invalidation; retain its provenance.
+    stop_reason = DecisionStopReason::HARD_INVALIDATION;
+    result.selection_status = DecisionSelectionStatus::NO_VALID_DECISION;
+    result.selected_first.reset();
+    result.selected_sequence.clear();
+  } else if (hard_response(oracle.observe_currency(frozen->source_identity, final_now))) {
+    // This is the first final-output currency observation that found invalidity.
     result.terminal_stage = DecisionTerminalStage::FINAL_OUTPUT_CURRENCY_CHECK;
     if (frozen) {
       mark_hard_invalid(*frozen, "oracle currency hard invalidation before final output");

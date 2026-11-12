@@ -89,6 +89,8 @@ public:
   bool ros_idle() const;
   std::vector<RealRosQueryDiagnostic> query_diagnostics() const;
   std::vector<RealRosCurrencyDiagnostic> currency_diagnostics() const;
+  bool currency_diagnostics_truncated() const;
+  std::uint64_t dropped_currency_observation_count() const;
 
   // ROS-context-only data ingress.  Store access from the decision worker is
   // protected by the same data mutex used here.
@@ -132,6 +134,8 @@ private:
   std::vector<RealRosQueryDiagnostic> diagnostics_;
   std::vector<RealRosCurrencyDiagnostic> currency_diagnostics_;
   std::uint64_t next_currency_observation_{1U};
+  bool currency_diagnostics_truncated_{};
+  std::uint64_t dropped_currency_observation_count_{};
 };
 
 }  // namespace tag_ch2::ros_adapter
