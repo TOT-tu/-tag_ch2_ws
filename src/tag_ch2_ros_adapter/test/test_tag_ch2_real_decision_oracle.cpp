@@ -52,7 +52,7 @@ nav2_msgs::msg::Costmap costmap(std::uint8_t first = 0U)
   return value;
 }
 
-Batch batch()
+Batch batch(std::size_t candidate_count = 3U)
 {
   Batch value;
   value.header.frame_id = "map"; value.header.stamp.sec = 10; value.schema_version = 2U;
@@ -60,8 +60,9 @@ Batch batch()
   value.session_id = "real-oracle"; value.batch_id = 1U;
   value.event_type = Batch::EVENT_NORMAL_SELECTION; value.outcome = Batch::OUTCOME_CANDIDATES_AVAILABLE;
   value.suppression_filter_executed = true; value.suppression_enabled = true;
-  value.suppression_runtime_active = true; value.candidates_before_suppression = 3U;
-  value.candidates_after_suppression = 3U; value.map_generation = 1U;
+  value.suppression_runtime_active = true;
+  value.candidates_before_suppression = static_cast<std::uint32_t>(candidate_count);
+  value.candidates_after_suppression = static_cast<std::uint32_t>(candidate_count); value.map_generation = 1U;
   value.decision_map_generation = 2U; value.costmap_generation = 3U;
   value.local_costmap_generation = 4U; value.robot_pose.position.x = 2.5;
   value.robot_pose.position.y = 2.5; value.robot_pose.orientation.w = 1.0;
@@ -69,7 +70,7 @@ Batch batch()
   value.parameters.schema_version = 1U; value.parameters.global_frame = "map";
   value.parameters.robot_base_frame = "base_footprint";
   value.parameters.fingerprint_fnv1a64 = formal_candidate_parameter_fingerprint(value.parameters);
-  for (std::size_t index = 0U; index < 3U; ++index) {
+  for (std::size_t index = 0U; index < candidate_count; ++index) {
     frontier_exploration_ros2::msg::TagCh2FrontierCandidate candidate;
     candidate.source_index = static_cast<std::uint32_t>(index);
     candidate.pre_suppression_source_index = static_cast<std::uint32_t>(index);
@@ -89,25 +90,48 @@ PlannerConfigurationIdentity planner(const std::string & action = "/compute_path
 class FakeTransport final : public PlannerActionTransport
 {
 public:
-  enum class Mode {SUCCESS, HANG};
+  enum class Mode {SUCCESS, FAILURE, HANG, DELAY};
   explicit FakeTransport(Mode mode) : mode_(mode) {}
 
   bool server_ready() const override {return true;}
   void send_goal(std::shared_ptr<const PlannerQueryRequest> request, std::uint64_t query_id,
     GoalResponseCallback goal, ResultCallback result) override
   {
-    ++send_count; last_request = request; goal(true);
-    if (mode_ == Mode::SUCCESS) {
+    ++send_count; ++active_count; max_active_count = std::max(max_active_count, active_count);
+    last_request = request; goal(true);
+    if (mode_ == Mode::SUCCESS || mode_ == Mode::FAILURE) {
       PlannerExecutionResult execution;
-      execution.status = PlannerExecutionStatus::SUCCESS;
+      execution.status = mode_ == Mode::SUCCESS ? PlannerExecutionStatus::SUCCESS :
+        PlannerExecutionStatus::PLANNER_FAILURE;
       execution.path_frame_id = request->start.frame_id;
-      execution.path = {request->start.position,
-        {request->start.position.x + 0.5, request->start.position.y + 2.0}, request->goal.position};
+      if (mode_ == Mode::SUCCESS) {
+        execution.path = {request->start.position,
+          {request->start.position.x + 0.5, request->start.position.y + detour_y}, request->goal.position};
+      }
+      if (mode_ == Mode::FAILURE) {execution.path.clear();}
       execution.planner_error_code = 0; execution.planner_message = "deterministic detour";
       result(std::move(execution));
+      --active_count;
+    } else if (mode_ == Mode::DELAY) {
+      pending_result = std::move(result);
+      pending_request = request;
+      pending_query_id = query_id;
     } else {
       pending_query_id = query_id;
     }
+  }
+  void release_delayed()
+  {
+    if (!pending_result) {return;}
+    PlannerExecutionResult execution;
+    execution.status = PlannerExecutionStatus::SUCCESS;
+    execution.path_frame_id = pending_request->start.frame_id;
+    execution.path = {pending_request->start.position,
+      {pending_request->start.position.x + 0.5, pending_request->start.position.y + detour_y},
+      pending_request->goal.position};
+    auto callback = std::move(pending_result);
+    pending_request.reset(); --active_count;
+    callback(std::move(execution));
   }
   void cancel_goal(std::uint64_t, CancelResponseCallback) override {++cancel_count;}
 
@@ -116,6 +140,11 @@ public:
   std::size_t cancel_count{};
   std::uint64_t pending_query_id{};
   std::shared_ptr<const PlannerQueryRequest> last_request;
+  double detour_y{2.0};
+  ResultCallback pending_result;
+  std::shared_ptr<const PlannerQueryRequest> pending_request;
+  std::size_t active_count{};
+  std::size_t max_active_count{};
 };
 
 struct Fixture
@@ -125,7 +154,7 @@ struct Fixture
   std::shared_ptr<FrontierBatchStore> candidates;
   RosFrozenDecisionBundle bundle;
 
-  Fixture()
+  explicit Fixture(std::size_t candidate_count = 3U)
   {
     FrontierBatchAdapterConfig adapter; adapter.accepted_source_revisions = {kRevision};
     candidates = std::make_shared<FrontierBatchStore>(adapter);
@@ -133,12 +162,12 @@ struct Fixture
     maps->receive_cost(costmap(), 10 * kSecond, now);
     const auto captured = maps->capture(10 * kSecond);
     require(captured.snapshot != nullptr, "fixture map capture failed");
-    const auto adapted = candidates->receive(batch());
+    const auto adapted = candidates->receive(batch(candidate_count));
     require(adapted.batch != nullptr, "fixture candidate adaptation failed");
     JointSnapshotBuildRequest request;
     request.joint_snapshot_id = 101U; request.candidate_pool_snapshot_id = 201U;
     request.maps = captured.snapshot; request.batch = adapted.batch; request.required_source_revision = kRevision;
-    request.max_candidates = 3U; request.unified_cost = {1.0, 0.0, 0.0,
+    request.max_candidates = candidate_count; request.unified_cost = {1.0, 0.0, 0.0,
       EndpointPolicy::REQUEST_ENDPOINT_ADJUSTED, 0.0, 0.0, 1.0e-9};
     request.local_parameter_version = 9U; request.risk_configuration = {0.0, 65, {0.4, 0.2, 0.4}};
     request.map_evidence.claimed_status = SourceAssociationStatus::NOT_VERIFIED;
@@ -218,7 +247,13 @@ DecisionResult run_with_ros(const std::shared_ptr<RealRosDecisionOracle> & oracl
 int main()
 {
   unsigned passed = 0U;
-  struct CaseEvidence {const char * id; bool pass; std::size_t submissions; std::size_t admissions; bool phase2;};
+  struct CaseEvidence {
+    const char * id; bool pass; std::size_t submissions; std::size_t admissions; bool phase2;
+    std::vector<std::size_t> initial_sequence; std::vector<std::size_t> updated_sequence;
+    std::size_t matrix_revision_before{}; std::size_t matrix_revision_after{};
+    std::size_t phase2_candidate_count{}; const char * selection_mode{""};
+    bool ranking_verified{}; std::size_t max_inflight{}; const char * b3_status{""};
+  };
   std::vector<CaseEvidence> cases;
   const auto test = [&passed](const char * name, const std::function<void()> & body) {
       body(); ++passed; std::cout << "PASS " << name << '\n';
@@ -428,12 +463,26 @@ int main()
       cases.push_back({"A1", true, result.submitted_q, result.cost_update_trace.size(), false});
     });
     test("A2_selection_uses_updated_matrix_revision", [&]() {
-      Fixture fixture; const auto transport = std::make_shared<FakeTransport>(FakeTransport::Mode::SUCCESS);
+      Fixture fixture(4U); const auto transport = std::make_shared<FakeTransport>(FakeTransport::Mode::SUCCESS);
+      transport->detour_y = 20.0;
       const auto result = run_with_ros(make_oracle(fixture, transport), multi_cycle_config());
       require(result.cost_update_trace.size() == 2U && result.selection_trace.size() >= 2U &&
         result.selection_trace[1].matrix_revision_before == result.cost_update_trace[0].matrix_revision,
         "second selection did not observe the first C_work revision");
-      cases.push_back({"A2", true, result.submitted_q, result.cost_update_trace.size(), false});
+      require(result.selection_trace[0].current_selected_sequence !=
+        result.selection_trace[1].current_selected_sequence &&
+        !(result.query_trace[0].edge == result.query_trace[1].edge) &&
+        !(result.query_trace[1].edge.source == 0U &&
+          std::find(result.selection_trace[0].current_selected_sequence.begin(),
+            result.selection_trace[0].current_selected_sequence.end(), result.query_trace[1].edge.target) !=
+          result.selection_trace[0].current_selected_sequence.end() &&
+          result.query_trace[1].edge.target == result.selection_trace[0].current_selected_sequence.front()),
+        "second query was not selected from a changed optimal sequence");
+      cases.push_back({"A2", true, result.submitted_q, result.cost_update_trace.size(), false,
+        result.selection_trace[0].current_selected_sequence,
+        result.selection_trace[1].current_selected_sequence,
+        result.selection_trace[1].matrix_revision_before,
+        result.cost_update_trace.front().matrix_revision});
     });
     test("A3_phase_transition_is_audited", [&]() {
       Fixture fixture; const auto transport = std::make_shared<FakeTransport>(FakeTransport::Mode::SUCCESS);
@@ -443,7 +492,10 @@ int main()
         result.selection_trace[1].phase == QuerySelectionPhase::PHASE2 &&
         !result.selection_trace[1].phase2_candidates.empty(),
         "phase transition or PHASE2 candidate audit missing");
-      cases.push_back({"A3", true, result.submitted_q, result.cost_update_trace.size(), true});
+      cases.push_back({"A3", true, result.submitted_q, result.cost_update_trace.size(), true,
+        {}, {}, 0U, 0U, result.selection_trace[1].phase2_candidates.size(),
+        to_string(result.selection_trace[1].mode),
+        !result.selection_trace[1].phase2_candidates.empty()});
     });
     test("A4_failure_does_not_refund_or_repeat", [&]() {
       Fixture fixture; std::function<void()> mutate;
@@ -456,6 +508,27 @@ int main()
         "post-submit hard invalidation refunded or repeated the query");
       cases.push_back({"A4", true, result.submitted_q, result.cost_update_trace.size(), false});
     });
+    test("A4F_failed_action_spends_budget", [&]() {
+      Fixture fixture; const auto transport = std::make_shared<FakeTransport>(FakeTransport::Mode::FAILURE);
+      const auto result = run_with_ros(make_oracle(fixture, transport), multi_cycle_config());
+      require(transport->send_count == 2U && result.submitted_q == 2U &&
+        result.cost_update_trace.empty() && result.query_trace.size() == 2U &&
+        result.query_trace.front().original_b3_status != OracleB3Status::SUCCESS &&
+        !(result.query_trace[0].edge == result.query_trace[1].edge),
+        "failed Action refunded budget, repeated an edge, or admitted an invalid cost");
+      cases.push_back({"A4-F", true, result.submitted_q, result.cost_update_trace.size(), false});
+    });
+    test("A4S_stale_action_does_not_update_working_matrix", [&]() {
+      Fixture fixture; std::function<void()> mutate;
+      const auto transport = std::make_shared<FakeTransport>(FakeTransport::Mode::SUCCESS);
+      const auto oracle = make_oracle(fixture, transport, [&] {mutate();});
+      mutate = [&] {oracle->ros_receive_cost(costmap(91U), 10 * kSecond, Clock::now());};
+      const auto result = run_with_ros(oracle, multi_cycle_config());
+      require(transport->send_count == 1U && result.submitted_q == 1U &&
+        result.cost_update_trace.empty() && result.selection_status == DecisionSelectionStatus::NO_VALID_DECISION,
+        "STALE/hard-invalidated result was incorrectly admitted or refunded");
+      cases.push_back({"A4-S", true, result.submitted_q, result.cost_update_trace.size(), false});
+    });
     test("A5_cleanup_blocks_second_inflight_query", [&]() {
       Fixture fixture; const auto transport = std::make_shared<FakeTransport>(FakeTransport::Mode::HANG);
       const auto result = run_with_ros(make_oracle(fixture, transport), multi_cycle_config());
@@ -463,6 +536,20 @@ int main()
         result.selection_status == DecisionSelectionStatus::QUERY_CLEANUP_UNCONFIRMED,
         "unconfirmed cleanup permitted a second in-flight query");
       cases.push_back({"A5", true, result.submitted_q, result.cost_update_trace.size(), false});
+    });
+    test("A5_delayed_completion_preserves_single_inflight", [&]() {
+      Fixture fixture; const auto transport = std::make_shared<FakeTransport>(FakeTransport::Mode::DELAY);
+      std::thread releaser([transport] {
+        std::this_thread::sleep_for(std::chrono::milliseconds(5)); transport->release_delayed();
+      });
+      const auto result = run_with_ros(make_oracle(fixture, transport), multi_cycle_config());
+      releaser.join();
+      require(transport->send_count == 2U && transport->max_active_count == 1U &&
+        result.submitted_q == 2U && result.query_trace.size() == 2U &&
+        !(result.query_trace[0].edge == result.query_trace[1].edge),
+        "delayed completion allowed overlapping or repeated query submission");
+      cases.push_back({"A5-delay", true, result.submitted_q, result.cost_update_trace.size(), false,
+        {}, {}, 0U, 0U, 0U, "", false, transport->max_active_count, ""});
     });
     {
       std::ofstream out("tag_ch2_dfix_3_3_a_cases.json", std::ios::trunc);
@@ -473,7 +560,19 @@ int main()
         out << "{\"id\":\"" << cases[i].id << "\",\"status\":\""
           << (cases[i].pass ? "PASS" : "FAIL") << "\",\"submissions\":" << cases[i].submissions
           << ",\"admissions\":" << cases[i].admissions << ",\"phase2\":"
-          << (cases[i].phase2 ? "true" : "false") << '}';
+          << (cases[i].phase2 ? "true" : "false")
+          << ",\"matrix_revision_before\":" << cases[i].matrix_revision_before
+          << ",\"matrix_revision_after\":" << cases[i].matrix_revision_after
+          << ",\"phase2_candidate_count\":" << cases[i].phase2_candidate_count
+          << ",\"selection_mode\":\"" << cases[i].selection_mode << "\",\"ranking_verified\":"
+          << (cases[i].ranking_verified ? "true" : "false")
+          << ",\"max_inflight\":" << cases[i].max_inflight
+          << ",\"b3_status\":\"" << cases[i].b3_status << "\"";
+        out << ",\"initial_sequence\":[";
+        for (std::size_t j = 0; j < cases[i].initial_sequence.size(); ++j) {if (j) {out << ',';} out << cases[i].initial_sequence[j];}
+        out << "],\"updated_sequence\":[";
+        for (std::size_t j = 0; j < cases[i].updated_sequence.size(); ++j) {if (j) {out << ',';} out << cases[i].updated_sequence[j];}
+        out << "]}";
       }
       out << "]}\n";
     }
@@ -481,7 +580,7 @@ int main()
     std::cerr << "FAIL after " << passed << " cases: " << error.what() << '\n';
     return 1;
   }
-  require(passed == 20U, "not all RealRosDecisionOracle cases ran");
-  std::cout << "RealRosDecisionOracle tests passed: 20/20\n";
+  require(passed == 23U, "not all RealRosDecisionOracle cases ran");
+  std::cout << "RealRosDecisionOracle tests passed: 23/23\n";
   return 0;
 }

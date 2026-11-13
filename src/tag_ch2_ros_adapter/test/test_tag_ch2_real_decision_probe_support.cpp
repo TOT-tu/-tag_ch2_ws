@@ -2,6 +2,8 @@
 
 #include <iostream>
 #include <sstream>
+#include <fstream>
+#include <limits>
 #include <stdexcept>
 
 namespace
@@ -72,6 +74,21 @@ int main()
       json.str().find("\"matrix_revision_before\":2") != std::string::npos &&
       json.str().find("\"selected_edge\":{\"source\":0,\"target\":1}") != std::string::npos,
       "selection trace production serializer omitted required audit fields");
+    trace.critical_delta = std::numeric_limits<double>::infinity();
+    trace.sensitivity_score = std::numeric_limits<double>::quiet_NaN();
+    trace.risk_score = 0.25;
+    QuerySelectionResult::CandidateTrace candidate;
+    candidate.edge = Edge{0U, 2U}; candidate.risk_valid = true; candidate.risk_score = 0.5;
+    candidate.sensitivity_evaluated = false;
+    candidate.critical_delta = std::numeric_limits<double>::infinity();
+    candidate.priority_score = std::numeric_limits<double>::infinity();
+    trace.phase2_candidates = {candidate};
+    std::ofstream json_file("tag_ch2_selection_trace.json", std::ios::trunc);
+    require(json_file.good(), "failed to open selection trace JSON evidence");
+    json_file << '{';
+    write_selection_trace_json(json_file, {trace});
+    json_file << '}';
+    json_file << '\n';
   } catch (const std::exception & error) {
     std::cerr << "FAIL: " << error.what() << '\n'; return 1;
   }

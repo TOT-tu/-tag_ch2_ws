@@ -1,8 +1,10 @@
 #include "tag_ch2_path_refinement/tag_ch2_query_selection.hpp"
 
 #include <cassert>
+#include <algorithm>
 #include <chrono>
 #include <iostream>
+#include <fstream>
 #include <map>
 #include <string>
 
@@ -12,7 +14,7 @@ namespace
 {
 CandidatePoolSnapshot make_pool(
   std::uint64_t snapshot_id = 71U, std::uint64_t batch_id = 1U,
-  const std::string & session = "session")
+  const std::string & session = "session", std::size_t candidate_count = 3U)
 {
   CandidatePoolBuildRequest request;
   request.candidate_pool_snapshot_id = snapshot_id;
@@ -28,12 +30,12 @@ CandidatePoolSnapshot make_pool(
   request.batch_metadata.parameter_fingerprint = 7U;
   request.batch_metadata.processing_mode = CandidateProcessingMode::NORMAL;
   request.batch_metadata.suppression_status = SuppressionFilterStatus::CONFIRMED_FILTERED;
-  request.max_candidates = 3U;
+  request.max_candidates = candidate_count;
   request.parameter_version = 9U;
   request.unified_cost = {2.0, 0.0, 1.0, EndpointPolicy::REQUEST_ENDPOINT_ADJUSTED,
     0.0, 0.0, 1.0e-9};
   request.map_association.status = SourceAssociationStatus::NOT_VERIFIED;
-  for (std::size_t index = 0U; index < 3U; ++index) {
+  for (std::size_t index = 0U; index < candidate_count; ++index) {
     CandidateInput candidate;
     candidate.source_index = index;
     candidate.centroid = {5.0 + static_cast<double>(index) * 2.0, 5.0};
@@ -160,10 +162,13 @@ int main()
     phase2.mode == QuerySelectionMode::SENSITIVITY_ONLY);
   assert(context.submitted_q == 2U && context.phase1_used == 2U);
 
-  auto risk_context = make_decision_context(7U, 18U, 5U, 20U, 0.0, 2U, 0U,
+  const auto risk_pool = make_pool(73U, 3U, "risk", 4U);
+  auto risk_context = make_decision_context(7U, 18U, 5U, 20U, 0.0, 3U, 0U,
     std::chrono::seconds(5), std::chrono::seconds(20), t0);
   auto risk_source = source; risk_source.decision_id = 18U;
-  auto risk_freeze = freeze_decision(risk_context, risk_source, pool, 2U, t0 + std::chrono::seconds(1));
+  risk_source.candidate_pool_snapshot_id = 73U; risk_source.candidate_batch_id = 3U;
+  risk_source.candidate_session_id = "risk";
+  auto risk_freeze = freeze_decision(risk_context, risk_source, risk_pool, 3U, t0 + std::chrono::seconds(1));
   assert(risk_freeze.status == DecisionOperationStatus::ACCEPTED && risk_freeze.frozen);
   auto risk_frozen = std::move(*risk_freeze.frozen);
   DpBudgetExecutor risk_executor(risk_context);
@@ -179,6 +184,11 @@ int main()
     t0 + std::chrono::seconds(3));
   assert(risk_second.mode == QuerySelectionMode::RISK_SENSITIVITY ||
     risk_second.mode == QuerySelectionMode::SENSITIVITY_ONLY);
+  assert(risk_second.phase == QuerySelectionPhase::PHASE2 && risk_second.candidate_trace.size() >= 2U);
+  if (risk_second.mode == QuerySelectionMode::RISK_SENSITIVITY) {
+    assert(std::all_of(risk_second.candidate_trace.begin(), risk_second.candidate_trace.end(),
+      [](const auto & item) {return item.risk_valid && item.sensitivity_evaluated; }));
+  }
   assert(risk_context.submitted_q == 1U);
 
   auto stale_risk = risks_for(risk_first.current_selected_sequence, risk_source,
@@ -186,6 +196,16 @@ int main()
   auto degraded = select_next_query(risk_context, risk_frozen, risk_executor, risk_state,
     stale_risk, t0 + std::chrono::seconds(4));
   assert(degraded.mode != QuerySelectionMode::RISK_SENSITIVITY);
+  assert(degraded.mode == QuerySelectionMode::SENSITIVITY_ONLY);
+  assert(std::any_of(degraded.candidate_trace.begin(), degraded.candidate_trace.end(),
+    [](const auto & item) {return !item.risk_valid;}));
+  {
+    std::ofstream evidence("tag_ch2_dfix_3_3_a_selection_cases.json", std::ios::trunc);
+    evidence << "{\"A3-R\":{\"phase2_reached\":true,\"risk_sensitivity\":"
+      << (risk_second.mode == QuerySelectionMode::RISK_SENSITIVITY ? "true" : "false")
+      << "},\"A3-S\":{\"phase2_reached\":true,\"sensitivity_only\":"
+      << (degraded.mode == QuerySelectionMode::SENSITIVITY_ONLY ? "true" : "false") << "}}\n";
+  }
 
   risk_context.B_dp = risk_context.dp_solver_count + 1U;
   auto cached_only = select_next_query(risk_context, risk_frozen, risk_executor, risk_state,

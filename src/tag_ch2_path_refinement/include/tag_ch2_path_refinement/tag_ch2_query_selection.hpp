@@ -96,7 +96,7 @@ struct QuerySelectionResult
     std::optional<SensitivityState> sensitivity_state;
     std::optional<double> sensitivity_score;
     std::optional<double> critical_delta;
-    int priority_tier{};
+    std::optional<int> priority_tier;
     std::optional<double> priority_score;
     bool selected{};
     bool not_evaluated{};

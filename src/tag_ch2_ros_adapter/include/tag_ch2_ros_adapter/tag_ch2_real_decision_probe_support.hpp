@@ -12,9 +12,17 @@
 #include <vector>
 #include <sstream>
 #include <ostream>
+#include <cmath>
 
 namespace tag_ch2::ros_adapter
 {
+template<typename T>
+inline void write_optional_finite_json(std::ostream & out, const std::optional<T> & value)
+{
+  if (!value || !std::isfinite(static_cast<double>(*value))) {out << "null";}
+  else {out << *value;}
+}
+
 inline void write_selection_trace_json(
   std::ostream & out, const std::vector<SelectionTraceEntry> & traces)
 {
@@ -42,31 +50,26 @@ inline void write_selection_trace_json(
     if (s.selected_edge) {
       out << "{\"source\":" << s.selected_edge->source << ",\"target\":" << s.selected_edge->target << '}';
     } else {out << "null";}
-    out << ",\"risk_score\":";
-    if (s.risk_score) {out << *s.risk_score;} else {out << "null";}
+    out << ",\"risk_score\":"; write_optional_finite_json(out, s.risk_score);
     out << ",\"sensitivity_state\":";
     if (s.sensitivity_state) {out << '"' << to_string(*s.sensitivity_state) << '"';} else {out << "null";}
-    out << ",\"sensitivity_score\":";
-    if (s.sensitivity_score) {out << *s.sensitivity_score;} else {out << "null";}
-    out << ",\"critical_delta\":";
-    if (s.critical_delta) {out << *s.critical_delta;} else {out << "null";}
+    out << ",\"sensitivity_score\":"; write_optional_finite_json(out, s.sensitivity_score);
+    out << ",\"critical_delta\":"; write_optional_finite_json(out, s.critical_delta);
     out << ",\"phase2_candidates\":[";
     for (std::size_t j = 0; j < s.phase2_candidates.size(); ++j) {
       const auto & c = s.phase2_candidates[j]; if (j) {out << ',';}
       out << "{\"source\":" << c.edge.source << ",\"target\":" << c.edge.target
         << ",\"risk_valid\":" << (c.risk_valid ? "true" : "false")
         << ",\"risk_score\":";
-      if (c.risk_score) {out << *c.risk_score;} else {out << "null";}
+      write_optional_finite_json(out, c.risk_score);
       out << ",\"sensitivity_evaluated\":" << (c.sensitivity_evaluated ? "true" : "false")
         << ",\"sensitivity_state\":";
       if (c.sensitivity_state) {out << '"' << to_string(*c.sensitivity_state) << '"';} else {out << "null";}
-      out << ",\"sensitivity_score\":";
-      if (c.sensitivity_score) {out << *c.sensitivity_score;} else {out << "null";}
-      out << ",\"critical_delta\":";
-      if (c.critical_delta) {out << *c.critical_delta;} else {out << "null";}
-      out << ",\"priority_tier\":" << c.priority_tier
-        << ",\"priority_score\":";
-      if (c.priority_score) {out << *c.priority_score;} else {out << "null";}
+      out << ",\"sensitivity_score\":"; write_optional_finite_json(out, c.sensitivity_score);
+      out << ",\"critical_delta\":"; write_optional_finite_json(out, c.critical_delta);
+      out << ",\"priority_tier\":";
+      if (c.priority_tier) {out << *c.priority_tier;} else {out << "null";}
+      out << ",\"priority_score\":"; write_optional_finite_json(out, c.priority_score);
       out
         << ",\"selected\":" << (c.selected ? "true" : "false")
         << ",\"not_evaluated\":" << (c.not_evaluated ? "true" : "false") << '}';
