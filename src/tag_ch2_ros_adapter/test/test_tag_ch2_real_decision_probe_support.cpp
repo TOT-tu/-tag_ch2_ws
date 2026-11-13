@@ -1,6 +1,7 @@
 #include "tag_ch2_ros_adapter/tag_ch2_real_decision_probe_support.hpp"
 
 #include <iostream>
+#include <sstream>
 #include <stdexcept>
 
 namespace
@@ -61,6 +62,16 @@ int main()
     configured.horizon = 3U;
     require(with_effective_horizon(configured, large).horizon == 3U,
       "C6 K_eff was incorrectly expanded");
+    SelectionTraceEntry trace;
+    trace.decision_id = 7U; trace.freeze_id = 9U; trace.matrix_revision_before = 2U;
+    trace.phase = QuerySelectionPhase::PHASE2; trace.mode = QuerySelectionMode::SENSITIVITY_ONLY;
+    trace.status = QuerySelectionStatus::SELECTED; trace.selected_edge = Edge{0U, 1U};
+    trace.current_selected_sequence = {1U, 2U};
+    std::ostringstream json; write_selection_trace_json(json, {trace});
+    require(json.str().find("\"selection_trace\"") != std::string::npos &&
+      json.str().find("\"matrix_revision_before\":2") != std::string::npos &&
+      json.str().find("\"selected_edge\":{\"source\":0,\"target\":1}") != std::string::npos,
+      "selection trace production serializer omitted required audit fields");
   } catch (const std::exception & error) {
     std::cerr << "FAIL: " << error.what() << '\n'; return 1;
   }

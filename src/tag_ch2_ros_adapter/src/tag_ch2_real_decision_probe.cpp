@@ -90,9 +90,10 @@ public:
       raw_cost_topic_ == "/global_costmap/costmap" || required_source_revision_.empty()) {
       throw std::invalid_argument("formal candidates, /map, raw Costmap, and source revision are required");
     }
-    if (positive_u64("query_budget", 1U) != 1U || positive_u64("dp_budget", 32U) != 32U ||
+    const auto query_budget = positive_u64("query_budget", 1U);
+    if (query_budget > 3U || positive_u64("dp_budget", 32U) != 32U ||
       declare_parameter<std::int64_t>("max_refreezes", 0) != 0) {
-      throw std::invalid_argument("D-Fix-3.2-C fixes query_budget=1, dp_budget=32, max_refreezes=0");
+      throw std::invalid_argument("query_budget must be in [1,3], dp_budget=32, max_refreezes=0");
     }
 
     FreshnessPolicy freshness;
@@ -136,9 +137,13 @@ public:
       throw std::invalid_argument("planner action and planner_id must be nonempty");
     }
 
-    decision_config_.query_budget = 1U;
+    decision_config_.query_budget = static_cast<std::size_t>(query_budget);
     decision_config_.dp_budget = 32U;
     decision_config_.phase1_alpha = declare_parameter("phase1_alpha", 0.4);
+    if (!std::isfinite(decision_config_.phase1_alpha) ||
+      decision_config_.phase1_alpha < 0.0 || decision_config_.phase1_alpha > 1.0) {
+      throw std::invalid_argument("phase1_alpha must be finite and within [0,1]");
+    }
     decision_config_.horizon = planning_horizon_;
     decision_config_.max_refreezes = 0U;
     decision_config_.prepare_duration = prepare_timeout_;
@@ -407,7 +412,9 @@ private:
           q.original_b3_status == OracleB3Status::STALE ? "STALE" : q.original_b3_status == OracleB3Status::TIMEOUT ? "TIMEOUT" : "FAILURE");
         out << ",\"admission_accepted\":" << (q.admission_accepted ? "true" : "false") << '}';
       }
-      out << "]}";
+      out << ",";
+      write_selection_trace_json(out, result->selection_trace);
+      out << '}';
     }
     const auto diagnostics = oracle_ ? oracle_->query_diagnostics() :
       std::vector<RealRosQueryDiagnostic>{};

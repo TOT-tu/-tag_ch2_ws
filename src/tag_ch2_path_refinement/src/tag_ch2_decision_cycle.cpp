@@ -244,9 +244,33 @@ DecisionResult run_decision_cycle(
     expire_with_trace(*frozen, now, config.cost_max_age, result, "cost_expired_before_selection");
     const auto risks = oracle.observe_risks(frozen->source_identity, now);
     const auto selection_started = std::chrono::steady_clock::now();
+    const auto matrix_revision_before = frozen->matrix_revision;
+    const auto submitted_q_before = context.submitted_q;
     const auto selection = select_next_query(
       context, *frozen, executor, selection_state, risks, now, config.cost_max_age);
     result.dp_compute_duration += std::chrono::steady_clock::now() - selection_started;
+    SelectionTraceEntry selection_trace;
+    selection_trace.decision_id = decision_id;
+    selection_trace.freeze_id = frozen->source_identity.freeze_id;
+    selection_trace.matrix_revision_before = matrix_revision_before;
+    selection_trace.current_first_target = selection.current_first_target;
+    selection_trace.current_selected_sequence = selection.current_selected_sequence;
+    selection_trace.phase = selection.phase;
+    selection_trace.mode = selection.mode;
+    selection_trace.basis = selection.basis;
+    selection_trace.status = selection.status;
+    selection_trace.selected_edge = selection.selected_edge;
+    selection_trace.risk_score = selection.risk_score;
+    if (selection.sensitivity) {
+      selection_trace.sensitivity_state = selection.sensitivity->state;
+      selection_trace.sensitivity_score = selection.sensitivity->score;
+      selection_trace.critical_delta = selection.sensitivity->critical_delta;
+    }
+    selection_trace.sensitivity_partial = selection.sensitivity_partial;
+    selection_trace.submitted_q_before = submitted_q_before;
+    selection_trace.dp_solver_count_after_selection = context.dp_solver_count;
+    selection_trace.phase2_candidates = selection.candidate_trace;
+    result.selection_trace.push_back(std::move(selection_trace));
     result.decision_mode = selection.mode;
     result.selection_basis = selection.basis;
     if (selection.status != QuerySelectionStatus::SELECTED || !selection.selected_edge) {

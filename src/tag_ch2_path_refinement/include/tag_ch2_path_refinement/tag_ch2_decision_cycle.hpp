@@ -201,6 +201,28 @@ struct RevocationTraceEntry
   std::string reason;
 };
 
+struct SelectionTraceEntry
+{
+  std::uint64_t decision_id{};
+  std::uint64_t freeze_id{};
+  std::uint64_t matrix_revision_before{};
+  std::optional<std::size_t> current_first_target;
+  std::vector<std::size_t> current_selected_sequence;
+  QuerySelectionPhase phase{QuerySelectionPhase::PHASE1};
+  QuerySelectionMode mode{QuerySelectionMode::SENSITIVITY_ONLY};
+  SelectionBasis basis{SelectionBasis::NONE};
+  QuerySelectionStatus status{QuerySelectionStatus::INVALID_ARGUMENT};
+  std::optional<Edge> selected_edge;
+  std::optional<double> risk_score;
+  std::optional<SensitivityState> sensitivity_state;
+  std::optional<double> sensitivity_score;
+  std::optional<double> critical_delta;
+  bool sensitivity_partial{};
+  std::size_t submitted_q_before{};
+  std::size_t dp_solver_count_after_selection{};
+  std::vector<QuerySelectionResult::CandidateTrace> phase2_candidates;
+};
+
 struct DecisionResult
 {
   std::uint64_t decision_id{};
@@ -226,6 +248,7 @@ struct DecisionResult
   std::vector<QueryTraceEntry> query_trace;
   std::vector<CostUpdateTraceEntry> cost_update_trace;
   std::vector<RevocationTraceEntry> revocation_trace;
+  std::vector<SelectionTraceEntry> selection_trace;
   std::string reason;
 };
 

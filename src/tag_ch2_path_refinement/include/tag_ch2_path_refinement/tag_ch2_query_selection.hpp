@@ -87,6 +87,21 @@ struct QuerySelectionResult
   std::optional<double> risk_score;
   std::optional<EdgeSensitivity> sensitivity;
   bool sensitivity_partial{};
+  struct CandidateTrace
+  {
+    Edge edge;
+    bool risk_valid{};
+    std::optional<double> risk_score;
+    bool sensitivity_evaluated{};
+    std::optional<SensitivityState> sensitivity_state;
+    std::optional<double> sensitivity_score;
+    std::optional<double> critical_delta;
+    int priority_tier{};
+    std::optional<double> priority_score;
+    bool selected{};
+    bool not_evaluated{};
+  };
+  std::vector<CandidateTrace> candidate_trace;
   std::string reason;
 };
 
@@ -104,5 +119,6 @@ const char * to_string(QuerySelectionMode value) noexcept;
 const char * to_string(RiskEligibilityStatus value) noexcept;
 const char * to_string(QuerySelectionStatus value) noexcept;
 const char * to_string(SelectionBasis value) noexcept;
+int sensitivity_priority_tier(SensitivityState state) noexcept;
 
 }  // namespace tag_ch2

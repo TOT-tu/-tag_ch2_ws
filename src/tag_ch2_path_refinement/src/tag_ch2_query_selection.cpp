@@ -177,6 +177,16 @@ QuerySelectionResult select_next_query(
     result.reason = "no legal unattempted edge on current sequence";
     return result;
   }
+  result.candidate_trace.reserve(candidates.size());
+  for (const auto & edge : candidates) {
+    QuerySelectionResult::CandidateTrace trace;
+    trace.edge = edge;
+    const auto risk = risk_eligibility.find(edge);
+    trace.risk_valid = risk != risk_eligibility.end() &&
+      valid_risk(risk->second, frozen.source_identity, now);
+    if (trace.risk_valid) {trace.risk_score = risk->second.score;}
+    result.candidate_trace.push_back(std::move(trace));
+  }
   const std::size_t remaining_dp = context.B_dp > context.dp_solver_count ?
     context.B_dp - context.dp_solver_count : 0U;
   if (remaining_dp == 0U) {
@@ -187,6 +197,7 @@ QuerySelectionResult select_next_query(
   if (state.phase == QuerySelectionPhase::PHASE1) {
     result.status = QuerySelectionStatus::SELECTED;
     result.selected_edge = candidates.front();
+    result.candidate_trace.front().selected = true;
     result.basis = SelectionBasis::PHASE1_SEQUENCE_PREFIX;
     result.reason = "selected current optimal sequence prefix";
     return result;
@@ -216,12 +227,21 @@ QuerySelectionResult select_next_query(
     if (!executor.has_edge_sensitivity_cache(frozen, candidates[index]) &&
       new_evaluations >= new_evaluation_limit) {
       partial = true;
+      result.candidate_trace[index].not_evaluated = true;
       continue;
     }
     const auto sensitivity = executor.evaluate_edge_sensitivity(frozen, candidates[index], now);
     if (sensitivity.status == DpExecutionStatus::COMPUTED ||
       sensitivity.status == DpExecutionStatus::CACHE_HIT) {
-      if (sensitivity.sensitivity) {evaluated.emplace_back(candidates[index], *sensitivity.sensitivity);}
+      if (sensitivity.sensitivity) {
+        evaluated.emplace_back(candidates[index], *sensitivity.sensitivity);
+        auto & trace = result.candidate_trace[index];
+        trace.sensitivity_evaluated = true;
+        trace.sensitivity_state = sensitivity.sensitivity->state;
+        trace.sensitivity_score = sensitivity.sensitivity->score;
+        trace.critical_delta = sensitivity.sensitivity->critical_delta;
+        trace.priority_tier = sensitivity_rank(sensitivity.sensitivity->state);
+      }
       if (sensitivity.status == DpExecutionStatus::COMPUTED) {++new_evaluations;}
     } else if (sensitivity.status == DpExecutionStatus::DEADLINE_EXPIRED) {
       result.status = QuerySelectionStatus::DEADLINE_EXPIRED;
@@ -229,6 +249,7 @@ QuerySelectionResult select_next_query(
       return result;
     } else {
       partial = true;
+      result.candidate_trace[index].not_evaluated = true;
       break;
     }
   }
@@ -242,6 +263,7 @@ QuerySelectionResult select_next_query(
     }
     result.status = QuerySelectionStatus::SELECTED;
     result.selected_edge = candidates.front();
+    result.candidate_trace.front().selected = true;
     result.basis = SelectionBasis::DETERMINISTIC_BUDGET_FALLBACK;
     result.mode = state.mode;
     result.reason = "sensitivity not evaluated; deterministic budget fallback";
@@ -265,6 +287,24 @@ QuerySelectionResult select_next_query(
   const auto chosen = evaluated.front();
   result.status = QuerySelectionStatus::SELECTED;
   result.selected_edge = chosen.first;
+  for (auto & trace : result.candidate_trace) {
+    if (trace.edge == chosen.first) {
+      trace.selected = true;
+      if (trace.sensitivity_score) {
+        double score = *trace.sensitivity_score;
+        if (state.mode == QuerySelectionMode::RISK_SENSITIVITY && trace.risk_score) {
+          score *= *trace.risk_score;
+        }
+        trace.priority_score = score;
+      }
+    } else if (trace.sensitivity_score) {
+      double score = *trace.sensitivity_score;
+      if (state.mode == QuerySelectionMode::RISK_SENSITIVITY && trace.risk_score) {
+        score *= *trace.risk_score;
+      }
+      trace.priority_score = score;
+    }
+  }
   result.sensitivity = chosen.second;
   if (state.mode == QuerySelectionMode::RISK_SENSITIVITY) {
     result.risk_score = risk_eligibility.at(chosen.first).score;
@@ -327,6 +367,11 @@ const char * to_string(SelectionBasis value) noexcept
     case SelectionBasis::NONE: return "NONE";
   }
   return "UNKNOWN";
+}
+
+int sensitivity_priority_tier(SensitivityState state) noexcept
+{
+  return sensitivity_rank(state);
 }
 
 }  // namespace tag_ch2

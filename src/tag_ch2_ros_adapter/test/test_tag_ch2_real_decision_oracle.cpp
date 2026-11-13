@@ -161,6 +161,15 @@ DecisionCycleConfig cycle_config()
   return config;
 }
 
+DecisionCycleConfig multi_cycle_config()
+{
+  auto config = cycle_config();
+  config.query_budget = 2U;
+  config.phase1_alpha = 0.4;
+  config.horizon = 2U;
+  return config;
+}
+
 std::shared_ptr<RealRosDecisionOracle> make_oracle(
   Fixture & fixture, const std::shared_ptr<FakeTransport> & transport,
   std::function<void()> before_delivery = {}, const std::string & transport_action = "/compute_path_to_pose")
@@ -209,6 +218,8 @@ DecisionResult run_with_ros(const std::shared_ptr<RealRosDecisionOracle> & oracl
 int main()
 {
   unsigned passed = 0U;
+  struct CaseEvidence {const char * id; bool pass; std::size_t submissions; std::size_t admissions; bool phase2;};
+  std::vector<CaseEvidence> cases;
   const auto test = [&passed](const char * name, const std::function<void()> & body) {
       body(); ++passed; std::cout << "PASS " << name << '\n';
     };
@@ -405,11 +416,72 @@ int main()
         oracle->dropped_currency_observation_count() >= 1U && hard != records.end(),
         "bounded buffer lost the first real hard invalidation");
     });
+    test("A1_two_successes_consume_configured_budget", [&]() {
+      Fixture fixture; const auto transport = std::make_shared<FakeTransport>(FakeTransport::Mode::SUCCESS);
+      const auto result = run_with_ros(make_oracle(fixture, transport), multi_cycle_config());
+      require(transport->send_count == 2U && result.submitted_q == 2U &&
+        result.query_trace.size() == 2U && result.cost_update_trace.size() == 2U &&
+        result.selection_trace.size() >= 2U && result.selection_trace[1].matrix_revision_before >= 1U,
+        "configured multi-query cycle did not perform two serialized admissions");
+      require(!(result.query_trace[0].edge == result.query_trace[1].edge),
+        "multi-query cycle repeated an attempted edge");
+      cases.push_back({"A1", true, result.submitted_q, result.cost_update_trace.size(), false});
+    });
+    test("A2_selection_uses_updated_matrix_revision", [&]() {
+      Fixture fixture; const auto transport = std::make_shared<FakeTransport>(FakeTransport::Mode::SUCCESS);
+      const auto result = run_with_ros(make_oracle(fixture, transport), multi_cycle_config());
+      require(result.cost_update_trace.size() == 2U && result.selection_trace.size() >= 2U &&
+        result.selection_trace[1].matrix_revision_before == result.cost_update_trace[0].matrix_revision,
+        "second selection did not observe the first C_work revision");
+      cases.push_back({"A2", true, result.submitted_q, result.cost_update_trace.size(), false});
+    });
+    test("A3_phase_transition_is_audited", [&]() {
+      Fixture fixture; const auto transport = std::make_shared<FakeTransport>(FakeTransport::Mode::SUCCESS);
+      const auto result = run_with_ros(make_oracle(fixture, transport), multi_cycle_config());
+      require(result.selection_trace.size() >= 2U &&
+        result.selection_trace[0].phase == QuerySelectionPhase::PHASE1 &&
+        result.selection_trace[1].phase == QuerySelectionPhase::PHASE2 &&
+        !result.selection_trace[1].phase2_candidates.empty(),
+        "phase transition or PHASE2 candidate audit missing");
+      cases.push_back({"A3", true, result.submitted_q, result.cost_update_trace.size(), true});
+    });
+    test("A4_failure_does_not_refund_or_repeat", [&]() {
+      Fixture fixture; std::function<void()> mutate;
+      const auto transport = std::make_shared<FakeTransport>(FakeTransport::Mode::SUCCESS);
+      const auto oracle = make_oracle(fixture, transport, [&] {mutate();});
+      mutate = [&] {oracle->ros_receive_cost(costmap(99U), 10 * kSecond, Clock::now());};
+      const auto result = run_with_ros(oracle, multi_cycle_config());
+      require(transport->send_count == 1U && result.submitted_q == 1U &&
+        result.cost_update_trace.empty() && result.stop_reason == DecisionStopReason::HARD_INVALIDATION,
+        "post-submit hard invalidation refunded or repeated the query");
+      cases.push_back({"A4", true, result.submitted_q, result.cost_update_trace.size(), false});
+    });
+    test("A5_cleanup_blocks_second_inflight_query", [&]() {
+      Fixture fixture; const auto transport = std::make_shared<FakeTransport>(FakeTransport::Mode::HANG);
+      const auto result = run_with_ros(make_oracle(fixture, transport), multi_cycle_config());
+      require(transport->send_count == 1U && transport->cancel_count == 1U && result.submitted_q == 1U &&
+        result.selection_status == DecisionSelectionStatus::QUERY_CLEANUP_UNCONFIRMED,
+        "unconfirmed cleanup permitted a second in-flight query");
+      cases.push_back({"A5", true, result.submitted_q, result.cost_update_trace.size(), false});
+    });
+    {
+      std::ofstream out("tag_ch2_dfix_3_3_a_cases.json", std::ios::trunc);
+      require(out.good(), "failed to open D-Fix-3.3-A case evidence");
+      out << "{\"cases\":[";
+      for (std::size_t i = 0; i < cases.size(); ++i) {
+        if (i) {out << ',';}
+        out << "{\"id\":\"" << cases[i].id << "\",\"status\":\""
+          << (cases[i].pass ? "PASS" : "FAIL") << "\",\"submissions\":" << cases[i].submissions
+          << ",\"admissions\":" << cases[i].admissions << ",\"phase2\":"
+          << (cases[i].phase2 ? "true" : "false") << '}';
+      }
+      out << "]}\n";
+    }
   } catch (const std::exception & error) {
     std::cerr << "FAIL after " << passed << " cases: " << error.what() << '\n';
     return 1;
   }
-  require(passed == 15U, "not all RealRosDecisionOracle cases ran");
-  std::cout << "RealRosDecisionOracle tests passed: 15/15\n";
+  require(passed == 20U, "not all RealRosDecisionOracle cases ran");
+  std::cout << "RealRosDecisionOracle tests passed: 20/20\n";
   return 0;
 }

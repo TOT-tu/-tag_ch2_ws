@@ -12,6 +12,8 @@ def generate_launch_description():
         DeclareLaunchArgument("output_directory"),
         DeclareLaunchArgument("run_id", default_value="1"),
         DeclareLaunchArgument("enable_real_query", default_value="false"),
+        DeclareLaunchArgument("query_budget", default_value="1"),
+        DeclareLaunchArgument("phase1_alpha", default_value="0.4"),
         DeclareLaunchArgument("occupancy_topic", default_value="/map"),
         DeclareLaunchArgument(
             "raw_cost_topic", default_value="/global_costmap/costmap_raw"
@@ -43,6 +45,8 @@ def generate_launch_description():
         "output_directory": typed("output_directory", str),
         "run_id": typed("run_id", int),
         "enable_real_query": typed("enable_real_query", bool),
+        "query_budget": typed("query_budget", int),
+        "phase1_alpha": typed("phase1_alpha", float),
         "occupancy_topic": typed("occupancy_topic", str),
         "raw_cost_topic": typed("raw_cost_topic", str),
         "candidate_topic": typed("candidate_topic", str),
