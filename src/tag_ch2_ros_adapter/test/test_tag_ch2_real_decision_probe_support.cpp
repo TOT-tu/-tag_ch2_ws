@@ -89,6 +89,31 @@ int main()
     write_selection_trace_json(json_file, {trace});
     json_file << '}';
     json_file << '\n';
+
+    RefreezeTraceEntry refreeze;
+    refreeze.decision_id = 77U; refreeze.old_freeze_id = 1U; refreeze.new_freeze_id = 2U;
+    refreeze.trigger_stage = DecisionTerminalStage::POST_QUERY_CURRENCY_CHECK;
+    refreeze.trigger_reason = "raw cost changed"; refreeze.old_session_id = "session-a";
+    refreeze.old_batch_id = 11U; refreeze.new_session_id = "session-a";
+    refreeze.new_batch_id = 12U; refreeze.submitted_q_before = 1U;
+    refreeze.submitted_q_after = 1U; refreeze.dp_count_before = 3U;
+    refreeze.dp_count_after = 3U; refreeze.phase1_used_before = 1U;
+    refreeze.phase1_used_after = 1U;
+    refreeze.requested_at = SteadyTimePoint(std::chrono::nanoseconds(100));
+    refreeze.completed_at = SteadyTimePoint(std::chrono::nanoseconds(200));
+    refreeze.acquire_status = RefreezeAcquireStatus::ACQUIRED;
+    refreeze.activation_status = RefreezeActivationStatus::ACTIVATED;
+    refreeze.reason = "pending frozen bundle activated";
+    RefreezeTraceEntry failed;
+    failed.decision_id = 77U; failed.old_freeze_id = 2U;
+    failed.trigger_stage = DecisionTerminalStage::DECISION_CURRENCY_CHECK;
+    failed.trigger_reason = "candidate changed"; failed.old_session_id = "session-a";
+    failed.old_batch_id = 12U; failed.acquire_status = RefreezeAcquireStatus::DEADLINE_EXPIRED;
+    failed.reason = "bounded wait expired";
+    std::ofstream refreeze_json("tag_ch2_refreeze_trace.json", std::ios::trunc);
+    require(refreeze_json.good(), "failed to open refreeze trace JSON evidence");
+    refreeze_json << '{'; write_refreeze_trace_json(refreeze_json, {refreeze, failed});
+    refreeze_json << "}\n";
   } catch (const std::exception & error) {
     std::cerr << "FAIL: " << error.what() << '\n'; return 1;
   }

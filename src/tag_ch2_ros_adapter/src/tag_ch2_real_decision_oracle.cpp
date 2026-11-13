@@ -72,7 +72,7 @@ struct RealRosDecisionOracle::ActiveQuery
 };
 
 RealRosDecisionOracle::RealRosDecisionOracle(RealRosDecisionOracleConfig config)
-: config_(std::move(config))
+: config_(std::move(config)), active_bundle_(config_.initial_bundle)
 {
   if (!config_.maps || !config_.candidates || !config_.initial_bundle.joint_snapshot ||
     !config_.transport || config_.transport_action_name.empty() ||
@@ -83,6 +83,16 @@ RealRosDecisionOracle::RealRosDecisionOracle(RealRosDecisionOracleConfig config)
   {
     throw std::invalid_argument("complete frozen ROS sources, planner identity, transport, and waits are required");
   }
+  if (config_.required_source_revision.empty()) {
+    config_.required_source_revision = config_.initial_bundle.source_identity.source_revision;
+  }
+  if (config_.max_candidates == 0U) {
+    config_.max_candidates = config_.initial_bundle.candidate_count;
+  }
+  next_joint_snapshot_id_ = config_.initial_bundle.source_identity.joint_snapshot_id + 1U;
+  next_candidate_pool_snapshot_id_ =
+    config_.initial_bundle.source_identity.candidate_pool_snapshot_id + 1U;
+  next_freeze_id_ = config_.initial_bundle.source_identity.freeze_id + 1U;
   PlannerActionExecutorCallbacks callbacks;
   callbacks.before_submit = [this](const PlannerQueryRequest & request, SteadyTimePoint) {
       std::lock_guard<std::mutex> lock(data_mutex_);
@@ -134,17 +144,180 @@ std::optional<DecisionFreezeInput> RealRosDecisionOracle::acquire_initial_freeze
     *config_.initial_bundle.joint_snapshot->candidate_pool()};
 }
 
-std::optional<DecisionFreezeInput> RealRosDecisionOracle::acquire_refreeze(
-  const FrozenSourceIdentity &)
+RefreezeAcquireResult RealRosDecisionOracle::acquire_refreeze(
+  const FrozenSourceIdentity & invalidated_identity, SteadyTimePoint cycle_deadline)
 {
-  return std::nullopt;
+  if (now() >= cycle_deadline) {
+    return {RefreezeAcquireStatus::DEADLINE_EXPIRED, std::nullopt,
+      "cycle deadline already expired before refreeze acquisition"};
+  }
+  std::shared_ptr<const AdaptedFrontierBatch> batch;
+  std::shared_ptr<const MapSnapshot> map_snapshot;
+  std::uint64_t joint_snapshot_id{};
+  std::uint64_t pool_snapshot_id{};
+  std::uint64_t freeze_id{};
+  RosFrozenDecisionBundle active;
+  bool saw_new_formal_batch = false;
+  while (now() < cycle_deadline) {
+    std::int64_t simulation_time_ns{};
+    {
+      std::unique_lock<std::mutex> lock(data_mutex_);
+      if (!same_frozen_source_identity(invalidated_identity, active_bundle_.source_identity)) {
+        return {RefreezeAcquireStatus::INVALID_JOINT_SNAPSHOT, std::nullopt,
+          "invalidated identity is not the active frozen bundle"};
+      }
+      const auto generation = data_generation_;
+      const auto ready = [this, &invalidated_identity, generation] {
+          const auto latest = config_.candidates->latest();
+          const bool new_batch = latest &&
+            (latest->metadata.session_id != invalidated_identity.candidate_session_id ||
+            (latest->metadata.session_id == invalidated_identity.candidate_session_id &&
+            latest->metadata.batch_id > invalidated_identity.candidate_batch_id));
+          const bool rejected_new_batch =
+            !last_rejected_candidate_session_id_.empty() &&
+            (last_rejected_candidate_session_id_ != invalidated_identity.candidate_session_id ||
+            last_rejected_candidate_batch_id_ > invalidated_identity.candidate_batch_id);
+          return refreeze_stop_requested_ ||
+                 rejected_new_batch || (new_batch && latest_simulation_time_ns_.has_value()) ||
+                 data_generation_ != generation;
+        };
+      refreeze_ready_.wait_until(lock, cycle_deadline, ready);
+      if (refreeze_stop_requested_) {
+        return {RefreezeAcquireStatus::STOPPED, std::nullopt,
+          "ROS oracle stopped while waiting for refreeze input"};
+      }
+      const bool rejected_new_batch =
+        !last_rejected_candidate_session_id_.empty() &&
+        (last_rejected_candidate_session_id_ != invalidated_identity.candidate_session_id ||
+        last_rejected_candidate_batch_id_ > invalidated_identity.candidate_batch_id);
+      if (rejected_new_batch) {
+        return {RefreezeAcquireStatus::INVALID_JOINT_SNAPSHOT, std::nullopt,
+          last_candidate_rejection_reason_.empty() ?
+          "new formal candidate batch was rejected" : last_candidate_rejection_reason_};
+      }
+      const auto latest = config_.candidates->latest();
+      if (!latest ||
+        (latest->metadata.session_id == invalidated_identity.candidate_session_id &&
+        latest->metadata.batch_id <= invalidated_identity.candidate_batch_id))
+      {
+        continue;
+      }
+      if (!latest_simulation_time_ns_) {continue;}
+      batch = latest;
+      saw_new_formal_batch = true;
+      simulation_time_ns = *latest_simulation_time_ns_;
+      active = active_bundle_;
+      joint_snapshot_id = next_joint_snapshot_id_++;
+      pool_snapshot_id = next_candidate_pool_snapshot_id_++;
+      freeze_id = next_freeze_id_++;
+    }
+
+    const auto captured = config_.maps->capture(simulation_time_ns);
+    if (!captured.snapshot) {
+      continue;
+    }
+    map_snapshot = captured.snapshot;
+    JointSnapshotBuildRequest request;
+    request.joint_snapshot_id = joint_snapshot_id;
+    request.candidate_pool_snapshot_id = pool_snapshot_id;
+    request.maps = map_snapshot;
+    request.batch = batch;
+    request.required_source_revision = config_.required_source_revision;
+    request.max_candidates = config_.max_candidates;
+    request.unified_cost = active.joint_snapshot->unified_cost();
+    request.local_parameter_version = config_.current_local_parameter_version;
+    request.risk_configuration = active.joint_snapshot->risk_configuration();
+    request.map_evidence.claimed_status = SourceAssociationStatus::NOT_VERIFIED;
+    request.max_candidate_map_time_delta_ns = config_.max_candidate_map_time_delta_ns;
+    FastCorridorWorkspace workspace;
+    const auto joint = build_joint_decision_snapshot(request, workspace);
+    if (!joint.snapshot) {
+      return {RefreezeAcquireStatus::INVALID_JOINT_SNAPSHOT, std::nullopt, joint.reason};
+    }
+    if (joint.snapshot->candidate_pool()->candidates().size() < active.effective_horizon) {
+      return {RefreezeAcquireStatus::INSUFFICIENT_CANDIDATES, std::nullopt,
+        "new formal batch cannot preserve the effective exact-K horizon"};
+    }
+    const auto built = build_ros_frozen_decision_bundle({joint.snapshot,
+      active.source_identity.run_id, active.source_identity.decision_id, freeze_id,
+      active.effective_horizon, active.planner_configuration, now()});
+    if (!built.bundle) {
+      return {RefreezeAcquireStatus::INVALID_JOINT_SNAPSHOT, std::nullopt, built.reason};
+    }
+    const auto observed = observe_ros_decision_currency(*built.bundle, *config_.maps,
+      *config_.candidates, config_.current_local_parameter_version, config_.current_planner);
+    if (observed.full.status != FullCurrencyStatus::CURRENT) {
+      continue;
+    }
+    {
+      std::lock_guard<std::mutex> lock(data_mutex_);
+      if (refreeze_stop_requested_) {
+        return {RefreezeAcquireStatus::STOPPED, std::nullopt,
+          "ROS oracle stopped before pending refreeze publication"};
+      }
+      if (now() >= cycle_deadline) {break;}
+      if (!same_frozen_source_identity(invalidated_identity, active_bundle_.source_identity)) {
+        return {RefreezeAcquireStatus::INVALID_JOINT_SNAPSHOT, std::nullopt,
+          "active frozen identity changed during refreeze construction"};
+      }
+      pending_bundle_ = *built.bundle;
+      return {RefreezeAcquireStatus::ACQUIRED,
+        DecisionFreezeInput{pending_bundle_->source_identity,
+          *pending_bundle_->joint_snapshot->candidate_pool()},
+        "new formal batch and CURRENT joint snapshot acquired"};
+    }
+  }
+  return {saw_new_formal_batch ? RefreezeAcquireStatus::DEADLINE_EXPIRED :
+    RefreezeAcquireStatus::NO_NEW_FORMAL_BATCH, std::nullopt,
+    saw_new_formal_batch ? "cycle deadline expired while building a legal refreeze" :
+    "no new formal candidate batch arrived before the cycle deadline"};
+}
+
+RefreezeActivationResult RealRosDecisionOracle::activate_refreeze(
+  const FrozenSourceIdentity & accepted_identity, SteadyTimePoint cycle_deadline)
+{
+  {
+    std::lock_guard<std::mutex> command_lock(command_mutex_);
+    if (shutdown_ || stop_requested_) {
+      return {RefreezeActivationStatus::STOPPED,
+        "ROS oracle stopped before pending refreeze activation"};
+    }
+    if (cleanup_unconfirmed_gate_ || action_inflight_ || !commands_.empty()) {
+      return {RefreezeActivationStatus::ACTION_NOT_CLEAN,
+        "query command or Action cleanup remains active"};
+    }
+  }
+  std::lock_guard<std::mutex> lock(data_mutex_);
+  if (now() >= cycle_deadline) {
+    return {RefreezeActivationStatus::DEADLINE_EXPIRED,
+      "cycle deadline expired before pending refreeze activation"};
+  }
+  if (!pending_bundle_) {
+    return {RefreezeActivationStatus::NO_PENDING_FREEZE, "no pending frozen bundle"};
+  }
+  if (!same_frozen_source_identity(pending_bundle_->source_identity, accepted_identity)) {
+    return {RefreezeActivationStatus::IDENTITY_MISMATCH,
+      "accepted decision identity does not match pending frozen bundle"};
+  }
+  const auto observed = observe_full_currency_for_locked(*pending_bundle_);
+  if (observed.status != FullCurrencyStatus::CURRENT) {
+    return {RefreezeActivationStatus::NOT_CURRENT,
+      "pending frozen bundle is no longer CURRENT"};
+  }
+  active_bundle_ = *pending_bundle_;
+  pending_bundle_.reset();
+  return {RefreezeActivationStatus::ACTIVATED, "pending frozen bundle activated"};
 }
 
 OracleCurrencyObservation RealRosDecisionOracle::observe_currency(
   const FrozenSourceIdentity & identity, SteadyTimePoint)
 {
+  const auto observation_index = ++decision_currency_observation_count_;
+  if (config_.before_currency_observation) {
+    config_.before_currency_observation(observation_index);
+  }
   std::lock_guard<std::mutex> lock(data_mutex_);
-  if (!same_frozen_source_identity(identity, config_.initial_bundle.source_identity)) {
+  if (!same_frozen_source_identity(identity, active_bundle_.source_identity)) {
     OracleCurrencyObservation mismatch;
     mismatch.source_missing = true;
     record_currency_locked(RealRosCurrencyDiagnosticEvent::CURRENCY_IDENTITY_MISMATCH, std::nullopt, mismatch);
@@ -192,9 +365,9 @@ std::map<Edge, RiskEligibility> RealRosDecisionOracle::observe_risks(
   const FrozenSourceIdentity & identity, SteadyTimePoint at)
 {
   std::lock_guard<std::mutex> lock(data_mutex_);
-  if (!same_frozen_source_identity(identity, config_.initial_bundle.source_identity)) {return {};}
+  if (!same_frozen_source_identity(identity, active_bundle_.source_identity)) {return {};}
   const auto currency = observe_full_currency_locked();
-  return build_risk_eligibility(config_.initial_bundle, currency, at, config_.risk_admission).eligible;
+  return build_risk_eligibility(active_bundle_, currency, at, config_.risk_admission).eligible;
 }
 
 OracleQueryResponse RealRosDecisionOracle::submit_query(
@@ -208,10 +381,11 @@ OracleQueryResponse RealRosDecisionOracle::submit_query(
   std::string rejection_reason;
   {
     std::lock_guard<std::mutex> lock(command_mutex_);
-    if (shutdown_ || stop_requested_) {
+    if (shutdown_ || stop_requested_ || cleanup_unconfirmed_gate_) {
       rejected = true;
       rejection_reason = shutdown_ ? "ROS oracle is shut down" :
-        "ROS oracle stop requested before query dispatch";
+        (cleanup_unconfirmed_gate_ ? "unconfirmed Action cleanup blocks query dispatch" :
+        "ROS oracle stop requested before query dispatch");
     } else {
       commands_.push_back(exchange);
     }
@@ -274,6 +448,12 @@ void RealRosDecisionOracle::ros_request_stop()
     stop_requested_ = true;
     pending.swap(commands_);
   }
+  {
+    std::lock_guard<std::mutex> lock(data_mutex_);
+    refreeze_stop_requested_ = true;
+    ++data_generation_;
+  }
+  refreeze_ready_.notify_all();
   for (const auto & exchange : pending) {
     {
       std::lock_guard<std::mutex> lock(exchange->mutex);
@@ -294,6 +474,12 @@ void RealRosDecisionOracle::ros_shutdown()
     shutdown_ = true;
     pending.swap(commands_);
   }
+  {
+    std::lock_guard<std::mutex> lock(data_mutex_);
+    refreeze_stop_requested_ = true;
+    ++data_generation_;
+  }
+  refreeze_ready_.notify_all();
   for (const auto & exchange : pending) {
     {
       std::lock_guard<std::mutex> exchange_lock(exchange->mutex);
@@ -314,6 +500,9 @@ void RealRosDecisionOracle::ros_observe_simulation_time(std::int64_t simulation_
   assert_ros_context();
   std::lock_guard<std::mutex> lock(data_mutex_);
   config_.maps->observe_simulation_time(simulation_time_ns);
+  latest_simulation_time_ns_ = simulation_time_ns;
+  ++data_generation_;
+  refreeze_ready_.notify_all();
 }
 
 void RealRosDecisionOracle::ros_notify_time_reset()
@@ -324,12 +513,15 @@ void RealRosDecisionOracle::ros_notify_time_reset()
   // held freeze will therefore fail currency rather than reusing evidence
   // captured before a simulated-clock rollback.
   config_.maps->notify_time_reset();
+  latest_simulation_time_ns_.reset();
+  ++data_generation_;
+  refreeze_ready_.notify_all();
 }
 
 bool RealRosDecisionOracle::ros_idle() const
 {
   std::lock_guard<std::mutex> lock(command_mutex_);
-  return commands_.empty() && !active_ && !executor_->has_active_query();
+  return commands_.empty() && !action_inflight_ && !active_ && !executor_->has_active_query();
 }
 
 std::vector<RealRosQueryDiagnostic> RealRosDecisionOracle::query_diagnostics() const
@@ -345,6 +537,9 @@ void RealRosDecisionOracle::ros_receive_occupancy(
   assert_ros_context();
   std::lock_guard<std::mutex> lock(data_mutex_);
   config_.maps->receive_occupancy(message, receive_time_ns, received_at);
+  latest_simulation_time_ns_ = receive_time_ns;
+  ++data_generation_;
+  refreeze_ready_.notify_all();
 }
 
 void RealRosDecisionOracle::ros_receive_cost(
@@ -354,6 +549,9 @@ void RealRosDecisionOracle::ros_receive_cost(
   assert_ros_context();
   std::lock_guard<std::mutex> lock(data_mutex_);
   config_.maps->receive_cost(message, receive_time_ns, received_at);
+  latest_simulation_time_ns_ = receive_time_ns;
+  ++data_generation_;
+  refreeze_ready_.notify_all();
 }
 
 void RealRosDecisionOracle::ros_receive_candidates(
@@ -361,21 +559,38 @@ void RealRosDecisionOracle::ros_receive_candidates(
 {
   assert_ros_context();
   std::lock_guard<std::mutex> lock(data_mutex_);
-  (void)config_.candidates->receive(message);
+  const auto adapted = config_.candidates->receive(message);
+  if (!adapted.batch) {
+    last_candidate_rejection_reason_ = adapted.reason;
+    last_rejected_candidate_session_id_ = message.session_id;
+    last_rejected_candidate_batch_id_ = message.batch_id;
+  } else {
+    last_rejected_candidate_session_id_.clear();
+    last_rejected_candidate_batch_id_ = 0U;
+    last_candidate_rejection_reason_.clear();
+  }
+  ++data_generation_;
+  refreeze_ready_.notify_all();
 }
 
 FullCurrencyObservation RealRosDecisionOracle::observe_full_currency_locked() const
 {
-  if (!config_.initial_bundle.joint_snapshot) {
+  return observe_full_currency_for_locked(active_bundle_);
+}
+
+FullCurrencyObservation RealRosDecisionOracle::observe_full_currency_for_locked(
+  const RosFrozenDecisionBundle & bundle) const
+{
+  if (!bundle.joint_snapshot) {
     FullCurrencyObservation missing;
     missing.status = FullCurrencyStatus::INDETERMINATE;
     missing.source_missing = true;
     missing.reasons.emplace_back("missing_frozen_joint_snapshot");
     return missing;
   }
-  return observe_full_currency(*config_.initial_bundle.joint_snapshot, *config_.maps,
+  return observe_full_currency(*bundle.joint_snapshot, *config_.maps,
     *config_.candidates, config_.current_local_parameter_version,
-    config_.initial_bundle.planner_configuration, config_.current_planner);
+    bundle.planner_configuration, config_.current_planner);
 }
 
 RosCurrencyBridgeResult RealRosDecisionOracle::observe_bridge_currency_locked() const
@@ -387,7 +602,7 @@ FrozenDecisionIdentity RealRosDecisionOracle::identity_for_request_locked(
   const PlannerQueryRequest & request) const
 {
   FrozenDecisionIdentity identity;
-  const auto & source = config_.initial_bundle.source_identity;
+  const auto & source = active_bundle_.source_identity;
   identity.run_id = source.run_id;
   identity.decision_id = source.decision_id;
   identity.freeze_id = source.freeze_id;
@@ -407,7 +622,7 @@ FrozenDecisionIdentity RealRosDecisionOracle::identity_for_request_locked(
   identity.start = request.start.position;
   identity.goal = request.goal.position;
   identity.frame_id = request.start.frame_id;
-  identity.planner = config_.initial_bundle.planner_configuration;
+  identity.planner = active_bundle_.planner_configuration;
   return identity;
 }
 
@@ -422,6 +637,10 @@ void RealRosDecisionOracle::handle_executor_event(const PlannerActionExecutorEve
     return;
   }
   if (!event.completion) {return;}
+  if (event.completion->cleanup == CleanupStatus::UNCONFIRMED) {
+    std::lock_guard<std::mutex> command_lock(command_mutex_);
+    cleanup_unconfirmed_gate_ = true;
+  }
   FullCurrencyObservation complete;
   {
     std::lock_guard<std::mutex> lock(data_mutex_);
@@ -437,11 +656,17 @@ void RealRosDecisionOracle::handle_executor_event(const PlannerActionExecutorEve
 void RealRosDecisionOracle::start_next_command_ros(SteadyTimePoint now_value)
 {
   std::shared_ptr<QueryExchange> exchange;
+  RosFrozenDecisionBundle bundle;
   {
     std::lock_guard<std::mutex> lock(command_mutex_);
-    if (commands_.empty() || shutdown_ || stop_requested_) {return;}
+    if (commands_.empty() || shutdown_ || stop_requested_ || cleanup_unconfirmed_gate_) {return;}
     exchange = commands_.front();
     commands_.pop_front();
+    action_inflight_ = true;
+  }
+  {
+    std::lock_guard<std::mutex> lock(data_mutex_);
+    bundle = active_bundle_;
   }
   {
     std::lock_guard<std::mutex> lock(exchange->mutex);
@@ -449,23 +674,29 @@ void RealRosDecisionOracle::start_next_command_ros(SteadyTimePoint now_value)
       exchange->delivered = true;
       exchange->reason = "decision worker cancelled query before ROS dispatch";
       exchange->ready.notify_all();
+      std::lock_guard<std::mutex> command_lock(command_mutex_);
+      action_inflight_ = false;
       return;
     }
   }
-  if (!same_frozen_source_identity(exchange->identity, config_.initial_bundle.source_identity)) {
+  if (!same_frozen_source_identity(exchange->identity, bundle.source_identity)) {
     std::lock_guard<std::mutex> lock(exchange->mutex);
     exchange->delivered = true;
     exchange->reason = "query identity does not match the held frozen decision bundle";
     exchange->ready.notify_all();
+    std::lock_guard<std::mutex> command_lock(command_mutex_);
+    action_inflight_ = false;
     return;
   }
   const auto built = build_frozen_planner_query(
-    config_.initial_bundle, exchange->identity, exchange->edge);
+    bundle, exchange->identity, exchange->edge);
   if (!built.request || built.request->action_name != config_.transport_action_name) {
     std::lock_guard<std::mutex> lock(exchange->mutex);
     exchange->delivered = true;
     exchange->reason = built.request ? "frozen action endpoint differs from transport endpoint" : built.reason;
     exchange->ready.notify_all();
+    std::lock_guard<std::mutex> command_lock(command_mutex_);
+    action_inflight_ = false;
     return;
   }
   active_ = std::make_shared<ActiveQuery>();
@@ -479,6 +710,8 @@ void RealRosDecisionOracle::start_next_command_ros(SteadyTimePoint now_value)
     exchange->reason = started.reason;
     active_.reset();
     exchange->ready.notify_all();
+    std::lock_guard<std::mutex> command_lock(command_mutex_);
+    action_inflight_ = false;
     return;
   }
   executor_->tick(now_value);
@@ -503,6 +736,10 @@ void RealRosDecisionOracle::deliver_completed_ros()
   }
   exchange->ready.notify_all();
   active_.reset();
+  {
+    std::lock_guard<std::mutex> command_lock(command_mutex_);
+    action_inflight_ = false;
+  }
 }
 
 OracleQueryResponse RealRosDecisionOracle::make_response(
@@ -544,17 +781,19 @@ OracleQueryResponse RealRosDecisionOracle::make_response(
 
   FullCurrencyObservation at_use;
   FrozenDecisionIdentity source;
+  PlannerConfigurationIdentity response_planner;
   {
     std::lock_guard<std::mutex> lock(data_mutex_);
     at_use = observe_full_currency_locked();
     source = identity_for_request_locked(*completion->request);
+    response_planner = active_bundle_.planner_configuration;
   }
   const auto gated = gate_planner_result_by_currency(*completion->query_result,
     query_currency_status(*at_submit), query_currency_status(*at_complete));
   response.original_b3_status = oracle_b3_status(gated.result.status);
   const auto observation = build_planner_observation(*completion->request, completion->execution,
     gated, response.submitted_at, response.completed_at, used_at, source,
-    config_.initial_bundle.planner_configuration, *at_submit, *at_complete, at_use,
+    response_planner, *at_submit, *at_complete, at_use,
     completion->cleanup, completion->action_terminal_confirmed);
   const auto admission_started = std::chrono::steady_clock::now();
   const auto admission = admit_cost(observation, config_.cost_admission);

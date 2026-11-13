@@ -18,6 +18,43 @@ struct DecisionFreezeInput
   CandidatePoolSnapshot candidate_pool;
 };
 
+enum class RefreezeAcquireStatus
+{
+  ACQUIRED,
+  NO_NEW_FORMAL_BATCH,
+  INVALID_JOINT_SNAPSHOT,
+  INSUFFICIENT_CANDIDATES,
+  DEADLINE_EXPIRED,
+  STOPPED,
+  CLEANUP_UNCONFIRMED,
+  MAX_REFREEZES_REACHED
+};
+
+struct RefreezeAcquireResult
+{
+  RefreezeAcquireStatus status{RefreezeAcquireStatus::NO_NEW_FORMAL_BATCH};
+  std::optional<DecisionFreezeInput> freeze;
+  std::string reason;
+};
+
+enum class RefreezeActivationStatus
+{
+  ACTIVATED,
+  IDENTITY_MISMATCH,
+  NOT_CURRENT,
+  ACTION_NOT_CLEAN,
+  DEADLINE_EXPIRED,
+  STOPPED,
+  NO_PENDING_FREEZE
+};
+
+struct RefreezeActivationResult
+{
+  RefreezeActivationStatus status{RefreezeActivationStatus::NO_PENDING_FREEZE};
+  std::string reason;
+  bool activated() const noexcept {return status == RefreezeActivationStatus::ACTIVATED;}
+};
+
 enum class OracleB3Status {NOT_RUN, SUCCESS, STALE, FAILURE, TIMEOUT};
 enum class OracleCleanupStatus {CONFIRMED, UNCONFIRMED};
 enum class OracleQueryState {NOT_SUBMITTED, SUBMITTED, COMPLETED};
@@ -65,8 +102,12 @@ public:
   virtual ~DecisionOracle() = default;
   virtual SteadyTimePoint now() const = 0;
   virtual std::optional<DecisionFreezeInput> acquire_initial_freeze() = 0;
-  virtual std::optional<DecisionFreezeInput> acquire_refreeze(
-    const FrozenSourceIdentity & invalidated_identity) = 0;
+  virtual RefreezeAcquireResult acquire_refreeze(
+    const FrozenSourceIdentity & invalidated_identity,
+    SteadyTimePoint cycle_deadline) = 0;
+  virtual RefreezeActivationResult activate_refreeze(
+    const FrozenSourceIdentity & accepted_identity,
+    SteadyTimePoint cycle_deadline) = 0;
   virtual OracleCurrencyObservation observe_currency(
     const FrozenSourceIdentity & identity, SteadyTimePoint at) = 0;
   virtual std::map<Edge, RiskEligibility> observe_risks(
@@ -94,8 +135,10 @@ public:
 
   SteadyTimePoint now() const override {return now_;}
   std::optional<DecisionFreezeInput> acquire_initial_freeze() override;
-  std::optional<DecisionFreezeInput> acquire_refreeze(
-    const FrozenSourceIdentity &) override;
+  RefreezeAcquireResult acquire_refreeze(
+    const FrozenSourceIdentity &, SteadyTimePoint) override;
+  RefreezeActivationResult activate_refreeze(
+    const FrozenSourceIdentity &, SteadyTimePoint) override;
   OracleCurrencyObservation observe_currency(
     const FrozenSourceIdentity &, SteadyTimePoint) override;
   std::map<Edge, RiskEligibility> observe_risks(
@@ -107,6 +150,7 @@ private:
   SteadyTimePoint now_;
   std::optional<DecisionFreezeInput> initial_;
   std::deque<DecisionFreezeInput> refreezes_;
+  std::optional<FrozenSourceIdentity> pending_refreeze_identity_;
   std::deque<OracleCurrencyObservation> currency_events_;
   std::deque<OracleQueryResponse> query_events_;
   std::map<Edge, RiskEligibility> risks_;
@@ -223,6 +267,30 @@ struct SelectionTraceEntry
   std::vector<QuerySelectionResult::CandidateTrace> phase2_candidates;
 };
 
+struct RefreezeTraceEntry
+{
+  std::uint64_t decision_id{};
+  std::uint64_t old_freeze_id{};
+  std::optional<std::uint64_t> new_freeze_id;
+  DecisionTerminalStage trigger_stage{DecisionTerminalStage::DECISION_CURRENCY_CHECK};
+  std::string trigger_reason;
+  std::string old_session_id;
+  std::uint64_t old_batch_id{};
+  std::optional<std::string> new_session_id;
+  std::optional<std::uint64_t> new_batch_id;
+  std::size_t submitted_q_before{};
+  std::size_t submitted_q_after{};
+  std::size_t dp_count_before{};
+  std::size_t dp_count_after{};
+  std::size_t phase1_used_before{};
+  std::size_t phase1_used_after{};
+  SteadyTimePoint requested_at{};
+  SteadyTimePoint completed_at{};
+  RefreezeAcquireStatus acquire_status{RefreezeAcquireStatus::NO_NEW_FORMAL_BATCH};
+  std::optional<RefreezeActivationStatus> activation_status;
+  std::string reason;
+};
+
 struct DecisionResult
 {
   std::uint64_t decision_id{};
@@ -249,6 +317,7 @@ struct DecisionResult
   std::vector<CostUpdateTraceEntry> cost_update_trace;
   std::vector<RevocationTraceEntry> revocation_trace;
   std::vector<SelectionTraceEntry> selection_trace;
+  std::vector<RefreezeTraceEntry> refreeze_trace;
   std::string reason;
 };
 
@@ -261,5 +330,7 @@ const char * to_string(DecisionStopReason value) noexcept;
 const char * to_string(DecisionTerminalStage value) noexcept;
 const char * to_string(DecisionEvidenceLevel value) noexcept;
 const char * to_string(VerificationScope value) noexcept;
+const char * to_string(RefreezeAcquireStatus value) noexcept;
+const char * to_string(RefreezeActivationStatus value) noexcept;
 
 }  // namespace tag_ch2

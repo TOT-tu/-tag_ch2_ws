@@ -115,6 +115,84 @@ void copy_counters(DecisionResult & result, const DecisionContext & context)
   result.baseline_dp_count = context.baseline_dp_count;
   result.refreeze_count = context.refreeze_count;
 }
+
+bool perform_refreeze(
+  DecisionOracle & oracle, DecisionContext & context, const DecisionCycleConfig & config,
+  std::optional<FrozenDecisionContext> & frozen, DecisionResult & result,
+  DecisionTerminalStage trigger_stage, const std::string & trigger_reason,
+  DecisionStopReason & stop_reason)
+{
+  RefreezeTraceEntry trace;
+  trace.decision_id = result.decision_id;
+  trace.old_freeze_id = frozen->source_identity.freeze_id;
+  trace.trigger_stage = trigger_stage;
+  trace.trigger_reason = trigger_reason;
+  trace.old_session_id = frozen->source_identity.candidate_session_id;
+  trace.old_batch_id = frozen->source_identity.candidate_batch_id;
+  trace.submitted_q_before = context.submitted_q;
+  trace.dp_count_before = context.dp_solver_count;
+  trace.phase1_used_before = context.phase1_used;
+  trace.requested_at = oracle.now();
+
+  if (!context.cycle_deadline || context.refreeze_count >= context.max_refreezes) {
+    trace.acquire_status = RefreezeAcquireStatus::MAX_REFREEZES_REACHED;
+    trace.reason = "decision refreeze budget exhausted";
+  } else {
+    const auto acquired = oracle.acquire_refreeze(
+      frozen->source_identity, *context.cycle_deadline);
+    trace.acquire_status = acquired.status;
+    trace.reason = acquired.reason;
+    trace.completed_at = oracle.now();
+    if (acquired.freeze) {
+      trace.new_freeze_id = acquired.freeze->source_identity.freeze_id;
+      trace.new_session_id = acquired.freeze->source_identity.candidate_session_id;
+      trace.new_batch_id = acquired.freeze->source_identity.candidate_batch_id;
+    }
+    if (acquired.status == RefreezeAcquireStatus::ACQUIRED && acquired.freeze &&
+      trace.completed_at < *context.cycle_deadline)
+    {
+      auto refrozen = refreeze_decision(
+        context, acquired.freeze->source_identity, acquired.freeze->candidate_pool,
+        config.horizon, trace.completed_at);
+      if (refrozen.status == DecisionOperationStatus::ACCEPTED && refrozen.frozen) {
+        const auto activated = oracle.activate_refreeze(
+          acquired.freeze->source_identity, *context.cycle_deadline);
+        trace.completed_at = oracle.now();
+        trace.activation_status = activated.status;
+        if (activated.activated()) {
+          frozen = std::move(refrozen.frozen);
+          result.source_identity = frozen->source_identity;
+          result.final_freeze_id = frozen->source_identity.freeze_id;
+          trace.reason = activated.reason;
+          trace.submitted_q_after = context.submitted_q;
+          trace.dp_count_after = context.dp_solver_count;
+          trace.phase1_used_after = context.phase1_used;
+          result.refreeze_trace.push_back(std::move(trace));
+          return true;
+        }
+        trace.reason = activated.reason;
+        result.selection_status = DecisionSelectionStatus::NO_VALID_DECISION;
+      } else {
+        trace.reason = refrozen.reason;
+      }
+    } else if (acquired.status == RefreezeAcquireStatus::ACQUIRED) {
+      trace.acquire_status = RefreezeAcquireStatus::DEADLINE_EXPIRED;
+      trace.reason = "cycle deadline expired before refreeze contract acceptance";
+    }
+  }
+  if (trace.completed_at == SteadyTimePoint{}) {trace.completed_at = oracle.now();}
+  trace.submitted_q_after = context.submitted_q;
+  trace.dp_count_after = context.dp_solver_count;
+  trace.phase1_used_after = context.phase1_used;
+  const bool activation_failed = trace.activation_status.has_value() &&
+    *trace.activation_status != RefreezeActivationStatus::ACTIVATED;
+  result.refreeze_trace.push_back(std::move(trace));
+  result.terminal_stage = trigger_stage;
+  stop_reason = DecisionStopReason::HARD_INVALIDATION;
+  result.selection_status = activation_failed ? DecisionSelectionStatus::NO_VALID_DECISION :
+    DecisionSelectionStatus::RESTART_REQUIRED;
+  return false;
+}
 }  // namespace
 
 std::optional<DecisionFreezeInput> SyntheticDecisionOracle::acquire_initial_freeze()
@@ -124,13 +202,41 @@ std::optional<DecisionFreezeInput> SyntheticDecisionOracle::acquire_initial_free
   return result;
 }
 
-std::optional<DecisionFreezeInput> SyntheticDecisionOracle::acquire_refreeze(
-  const FrozenSourceIdentity &)
+RefreezeAcquireResult SyntheticDecisionOracle::acquire_refreeze(
+  const FrozenSourceIdentity &, SteadyTimePoint cycle_deadline)
 {
-  if (refreezes_.empty()) {return std::nullopt;}
+  if (now_ >= cycle_deadline) {
+    return {RefreezeAcquireStatus::DEADLINE_EXPIRED, std::nullopt,
+      "synthetic cycle deadline expired"};
+  }
+  if (refreezes_.empty()) {
+    return {RefreezeAcquireStatus::NO_NEW_FORMAL_BATCH, std::nullopt,
+      "synthetic oracle has no scripted refreeze"};
+  }
   auto result = std::move(refreezes_.front());
   refreezes_.pop_front();
-  return result;
+  pending_refreeze_identity_ = result.source_identity;
+  return {RefreezeAcquireStatus::ACQUIRED, std::move(result),
+    "synthetic pending refreeze acquired"};
+}
+
+RefreezeActivationResult SyntheticDecisionOracle::activate_refreeze(
+  const FrozenSourceIdentity & identity, SteadyTimePoint cycle_deadline)
+{
+  if (now_ >= cycle_deadline) {
+    return {RefreezeActivationStatus::DEADLINE_EXPIRED,
+      "synthetic cycle deadline expired before activation"};
+  }
+  if (!pending_refreeze_identity_) {
+    return {RefreezeActivationStatus::NO_PENDING_FREEZE,
+      "synthetic oracle has no pending refreeze"};
+  }
+  if (!same_frozen_source_identity(*pending_refreeze_identity_, identity)) {
+    return {RefreezeActivationStatus::IDENTITY_MISMATCH,
+      "synthetic pending refreeze identity mismatch"};
+  }
+  pending_refreeze_identity_.reset();
+  return {RefreezeActivationStatus::ACTIVATED, "synthetic refreeze activated"};
 }
 
 OracleCurrencyObservation SyntheticDecisionOracle::observe_currency(
@@ -221,23 +327,10 @@ DecisionResult run_decision_cycle(
     }
     const auto currency = oracle.observe_currency(frozen->source_identity, now);
     if (hard_response(currency)) {
-      result.terminal_stage = DecisionTerminalStage::DECISION_CURRENCY_CHECK;
       mark_hard_invalid(*frozen, "oracle currency hard invalidation");
-      const auto replacement = oracle.acquire_refreeze(frozen->source_identity);
-      if (!replacement) {
-        stop_reason = DecisionStopReason::HARD_INVALIDATION;
-        result.selection_status = DecisionSelectionStatus::RESTART_REQUIRED;
-        break;
-      }
-      auto refrozen = refreeze_decision(
-        context, replacement->source_identity, replacement->candidate_pool, config.horizon, now);
-      if (refrozen.status != DecisionOperationStatus::ACCEPTED || !refrozen.frozen) {
-        stop_reason = DecisionStopReason::HARD_INVALIDATION;
-        break;
-      }
-      frozen = std::move(refrozen.frozen);
-      result.source_identity = frozen->source_identity;
-      result.final_freeze_id = frozen->source_identity.freeze_id;
+      if (!perform_refreeze(oracle, context, config, frozen, result,
+          DecisionTerminalStage::DECISION_CURRENCY_CHECK,
+          "oracle currency hard invalidation", stop_reason)) {break;}
       continue;
     }
 
@@ -346,25 +439,12 @@ DecisionResult run_decision_cycle(
       break;
     }
     if (hard_response(response.currency)) {
-      result.terminal_stage = DecisionTerminalStage::POST_QUERY_CURRENCY_CHECK;
       trace.stop_or_failure_reason = "currency hard invalidation after query";
       result.query_trace.push_back(std::move(trace));
       mark_hard_invalid(*frozen, "oracle currency hard invalidation after query");
-      const auto replacement = oracle.acquire_refreeze(frozen->source_identity);
-      if (!replacement) {
-        stop_reason = DecisionStopReason::HARD_INVALIDATION;
-        result.selection_status = DecisionSelectionStatus::RESTART_REQUIRED;
-        break;
-      }
-      auto refrozen = refreeze_decision(
-        context, replacement->source_identity, replacement->candidate_pool, config.horizon, oracle.now());
-      if (refrozen.status != DecisionOperationStatus::ACCEPTED || !refrozen.frozen) {
-        stop_reason = DecisionStopReason::HARD_INVALIDATION;
-        break;
-      }
-      frozen = std::move(refrozen.frozen);
-      result.source_identity = frozen->source_identity;
-      result.final_freeze_id = frozen->source_identity.freeze_id;
+      if (!perform_refreeze(oracle, context, config, frozen, result,
+          DecisionTerminalStage::POST_QUERY_CURRENCY_CHECK,
+          "oracle currency hard invalidation after query", stop_reason)) {break;}
       continue;
     }
 
@@ -525,6 +605,35 @@ const char * to_string(VerificationScope value) noexcept
     case VerificationScope::STATIC_REVIEW: return "STATIC_REVIEW";
     case VerificationScope::SYNTHETIC_TEST: return "SYNTHETIC_TEST";
     case VerificationScope::REAL_ROS_VERIFIED: return "REAL_ROS_VERIFIED";
+  }
+  return "UNKNOWN";
+}
+
+const char * to_string(RefreezeAcquireStatus value) noexcept
+{
+  switch (value) {
+    case RefreezeAcquireStatus::ACQUIRED: return "ACQUIRED";
+    case RefreezeAcquireStatus::NO_NEW_FORMAL_BATCH: return "NO_NEW_FORMAL_BATCH";
+    case RefreezeAcquireStatus::INVALID_JOINT_SNAPSHOT: return "INVALID_JOINT_SNAPSHOT";
+    case RefreezeAcquireStatus::INSUFFICIENT_CANDIDATES: return "INSUFFICIENT_CANDIDATES";
+    case RefreezeAcquireStatus::DEADLINE_EXPIRED: return "DEADLINE_EXPIRED";
+    case RefreezeAcquireStatus::STOPPED: return "STOPPED";
+    case RefreezeAcquireStatus::CLEANUP_UNCONFIRMED: return "CLEANUP_UNCONFIRMED";
+    case RefreezeAcquireStatus::MAX_REFREEZES_REACHED: return "MAX_REFREEZES_REACHED";
+  }
+  return "UNKNOWN";
+}
+
+const char * to_string(RefreezeActivationStatus value) noexcept
+{
+  switch (value) {
+    case RefreezeActivationStatus::ACTIVATED: return "ACTIVATED";
+    case RefreezeActivationStatus::IDENTITY_MISMATCH: return "IDENTITY_MISMATCH";
+    case RefreezeActivationStatus::NOT_CURRENT: return "NOT_CURRENT";
+    case RefreezeActivationStatus::ACTION_NOT_CLEAN: return "ACTION_NOT_CLEAN";
+    case RefreezeActivationStatus::DEADLINE_EXPIRED: return "DEADLINE_EXPIRED";
+    case RefreezeActivationStatus::STOPPED: return "STOPPED";
+    case RefreezeActivationStatus::NO_PENDING_FREEZE: return "NO_PENDING_FREEZE";
   }
   return "UNKNOWN";
 }

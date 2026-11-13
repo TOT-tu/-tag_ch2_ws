@@ -31,11 +31,18 @@ struct RealRosDecisionOracleConfig
   PlannerActionExecutorConfig executor_config;
   CostAdmissionConfig cost_admission;
   RiskAdmissionConfig risk_admission;
+  std::string required_source_revision;
+  std::size_t max_candidates{};
+  std::optional<std::int64_t> max_candidate_map_time_delta_ns{2000000000LL};
   std::chrono::steady_clock::duration query_wait_timeout{std::chrono::seconds(5)};
   std::chrono::steady_clock::duration cleanup_wait_timeout{std::chrono::seconds(5)};
   // Deterministic integration-test seam.  It runs on the ROS context after
   // at_complete is captured and before the decision worker is notified.
   std::function<void()> before_result_delivery;
+  // Deterministic integration-test seam. It runs on the decision worker before
+  // each explicit decision currency observation and must not drive the Action
+  // executor. Production leaves it empty.
+  std::function<void(std::size_t)> before_currency_observation;
 };
 
 // Immutable, read-only audit material for a query that reached an executor
@@ -71,8 +78,12 @@ public:
 
   SteadyTimePoint now() const override;
   std::optional<DecisionFreezeInput> acquire_initial_freeze() override;
-  std::optional<DecisionFreezeInput> acquire_refreeze(
-    const FrozenSourceIdentity & invalidated_identity) override;
+  RefreezeAcquireResult acquire_refreeze(
+    const FrozenSourceIdentity & invalidated_identity,
+    SteadyTimePoint cycle_deadline) override;
+  RefreezeActivationResult activate_refreeze(
+    const FrozenSourceIdentity & accepted_identity,
+    SteadyTimePoint cycle_deadline) override;
   OracleCurrencyObservation observe_currency(
     const FrozenSourceIdentity & identity, SteadyTimePoint at) override;
   std::map<Edge, RiskEligibility> observe_risks(
@@ -108,6 +119,8 @@ private:
   struct ActiveQuery;
 
   FullCurrencyObservation observe_full_currency_locked() const;
+  FullCurrencyObservation observe_full_currency_for_locked(
+    const RosFrozenDecisionBundle & bundle) const;
   RosCurrencyBridgeResult observe_bridge_currency_locked() const;
   FrozenDecisionIdentity identity_for_request_locked(const PlannerQueryRequest & request) const;
   void handle_executor_event(const PlannerActionExecutorEvent & event);
@@ -120,8 +133,11 @@ private:
     std::optional<FullCurrencyObservation> full, const OracleCurrencyObservation & decision);
 
   RealRosDecisionOracleConfig config_;
+  RosFrozenDecisionBundle active_bundle_;
+  std::optional<RosFrozenDecisionBundle> pending_bundle_;
   std::shared_ptr<PlannerActionExecutor> executor_;
   mutable std::mutex data_mutex_;
+  std::condition_variable refreeze_ready_;
   mutable std::mutex command_mutex_;
   mutable std::mutex diagnostic_mutex_;
   std::deque<std::shared_ptr<QueryExchange>> commands_;
@@ -130,10 +146,22 @@ private:
   bool initial_freeze_consumed_{};
   bool stop_requested_{};
   bool shutdown_{};
+  bool refreeze_stop_requested_{};
+  bool action_inflight_{};
+  bool cleanup_unconfirmed_gate_{};
+  std::optional<std::int64_t> latest_simulation_time_ns_;
+  std::uint64_t data_generation_{};
+  std::string last_candidate_rejection_reason_;
+  std::string last_rejected_candidate_session_id_;
+  std::uint64_t last_rejected_candidate_batch_id_{};
+  std::uint64_t next_joint_snapshot_id_{};
+  std::uint64_t next_candidate_pool_snapshot_id_{};
+  std::uint64_t next_freeze_id_{};
   std::uint64_t next_query_id_{1U};
   std::vector<RealRosQueryDiagnostic> diagnostics_;
   std::vector<RealRosCurrencyDiagnostic> currency_diagnostics_;
   std::uint64_t next_currency_observation_{1U};
+  std::size_t decision_currency_observation_count_{};
   bool currency_diagnostics_truncated_{};
   std::uint64_t dropped_currency_observation_count_{};
 };

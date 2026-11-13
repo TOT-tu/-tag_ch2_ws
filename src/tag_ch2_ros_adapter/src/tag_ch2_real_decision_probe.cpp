@@ -91,9 +91,10 @@ public:
       throw std::invalid_argument("formal candidates, /map, raw Costmap, and source revision are required");
     }
     const auto query_budget = positive_u64("query_budget", 1U);
+    const auto max_refreezes = declare_parameter<std::int64_t>("max_refreezes", 0);
     if (query_budget > 3U || positive_u64("dp_budget", 32U) != 32U ||
-      declare_parameter<std::int64_t>("max_refreezes", 0) != 0) {
-      throw std::invalid_argument("query_budget must be in [1,3], dp_budget=32, max_refreezes=0");
+      max_refreezes < 0 || max_refreezes > 1) {
+      throw std::invalid_argument("query_budget must be in [1,3], dp_budget=32, max_refreezes in [0,1]");
     }
 
     FreshnessPolicy freshness;
@@ -145,7 +146,7 @@ public:
       throw std::invalid_argument("phase1_alpha must be finite and within [0,1]");
     }
     decision_config_.horizon = planning_horizon_;
-    decision_config_.max_refreezes = 0U;
+    decision_config_.max_refreezes = static_cast<std::size_t>(max_refreezes);
     decision_config_.prepare_duration = prepare_timeout_;
     decision_config_.cycle_duration = seconds_to_steady(
       declare_parameter("decision_cycle_duration_s", 24.0));
@@ -317,6 +318,10 @@ private:
     config.cost_admission.max_age = decision_config_.cost_max_age;
     config.cost_admission.decision_deadline = std::chrono::steady_clock::now() + decision_config_.cycle_duration;
     config.risk_admission.max_age = risk_max_age_;
+    config.required_source_revision = required_source_revision_;
+    config.max_candidates = configuration_.values.max_candidates;
+    config.max_candidate_map_time_delta_ns =
+      configuration_.values.max_candidate_map_time_delta_ns;
     config.query_wait_timeout = oracle_query_wait_;
     config.cleanup_wait_timeout = oracle_cleanup_wait_;
     oracle_ = std::make_shared<RealRosDecisionOracle>(std::move(config));
@@ -377,6 +382,8 @@ private:
         << ",\n  \"effective_horizon\": " << frozen_bundle_->effective_horizon
         << ",\n  \"candidate_count\": " << frozen_bundle_->candidate_count;
       out << ",\n  \"prepare_duration_ns\": " << duration_ns(freeze_completed_ - started_);
+      out << ",\n  \"freeze_identity_role\": \"INITIAL\""
+        << ",\n  \"initial_freeze_id\": " << id.freeze_id;
     }
     std::optional<DecisionResult> result;
     {std::lock_guard<std::mutex> lock(result_mutex_); result = decision_result_;}
@@ -395,6 +402,16 @@ private:
       out << ",\"evidence_level\":"; json_string(out, to_string(result->evidence_level));
       out << ",\"verification_scope\":";
       json_string(out, to_string(result->verification_scope));
+      const auto & final_id = result->source_identity;
+      out << ",\"final_freeze_identity\":{\"run_id\":"; json_u64(out, final_id.run_id);
+      out << ",\"decision_id\":"; json_u64(out, final_id.decision_id);
+      out << ",\"freeze_id\":"; json_u64(out, final_id.freeze_id);
+      out << ",\"joint_snapshot_id\":"; json_u64(out, final_id.joint_snapshot_id);
+      out << ",\"candidate_pool_snapshot_id\":";
+      json_u64(out, final_id.candidate_pool_snapshot_id);
+      out << ",\"map_snapshot_id\":"; json_u64(out, final_id.map_snapshot_id);
+      out << ",\"session_id\":"; json_string(out, final_id.candidate_session_id);
+      out << ",\"batch_id\":"; json_u64(out, final_id.candidate_batch_id); out << '}';
       out << ",\"selected_first\":";
       if (result->selected_first) {out << *result->selected_first;} else {out << "null";}
       out << ",\"selected_sequence\":[";
@@ -414,6 +431,8 @@ private:
       }
       out << ",";
       write_selection_trace_json(out, result->selection_trace);
+      out << ',';
+      write_refreeze_trace_json(out, result->refreeze_trace);
       out << '}';
     }
     const auto diagnostics = oracle_ ? oracle_->query_diagnostics() :

@@ -16,6 +16,8 @@
 
 namespace tag_ch2::ros_adapter
 {
+inline void write_currency_json_string(std::ostream & out, const std::string & value);
+
 template<typename T>
 inline void write_optional_finite_json(std::ostream & out, const std::optional<T> & value)
 {
@@ -75,6 +77,45 @@ inline void write_selection_trace_json(
         << ",\"not_evaluated\":" << (c.not_evaluated ? "true" : "false") << '}';
     }
     out << "]}";
+  }
+  out << ']';
+}
+
+inline std::int64_t steady_time_ns(SteadyTimePoint value)
+{
+  return std::chrono::duration_cast<std::chrono::nanoseconds>(
+    value.time_since_epoch()).count();
+}
+
+inline void write_refreeze_trace_json(
+  std::ostream & out, const std::vector<RefreezeTraceEntry> & traces)
+{
+  out << "\"refreeze_trace\":[";
+  for (std::size_t i = 0; i < traces.size(); ++i) {
+    const auto & item = traces[i]; if (i) {out << ',';}
+    out << "{\"decision_id\":" << item.decision_id
+      << ",\"old_freeze_id\":" << item.old_freeze_id << ",\"new_freeze_id\":";
+    if (item.new_freeze_id) {out << *item.new_freeze_id;} else {out << "null";}
+    out << ",\"trigger_stage\":\"" << to_string(item.trigger_stage)
+      << "\",\"trigger_reason\":"; write_currency_json_string(out, item.trigger_reason);
+    out << ",\"old_session_id\":"; write_currency_json_string(out, item.old_session_id);
+    out << ",\"old_batch_id\":" << item.old_batch_id << ",\"new_session_id\":";
+    if (item.new_session_id) {write_currency_json_string(out, *item.new_session_id);} else {out << "null";}
+    out << ",\"new_batch_id\":";
+    if (item.new_batch_id) {out << *item.new_batch_id;} else {out << "null";}
+    out << ",\"submitted_q_before\":" << item.submitted_q_before
+      << ",\"submitted_q_after\":" << item.submitted_q_after
+      << ",\"dp_count_before\":" << item.dp_count_before
+      << ",\"dp_count_after\":" << item.dp_count_after
+      << ",\"phase1_used_before\":" << item.phase1_used_before
+      << ",\"phase1_used_after\":" << item.phase1_used_after
+      << ",\"requested_at_steady_ns\":" << steady_time_ns(item.requested_at)
+      << ",\"completed_at_steady_ns\":" << steady_time_ns(item.completed_at)
+      << ",\"result\":\"" << to_string(item.acquire_status)
+      << "\",\"activation_result\":";
+    if (item.activation_status) {out << '"' << to_string(*item.activation_status) << '"';}
+    else {out << "null";}
+    out << ",\"reason\":"; write_currency_json_string(out, item.reason); out << '}';
   }
   out << ']';
 }

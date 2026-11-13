@@ -13,6 +13,7 @@ def generate_launch_description():
         DeclareLaunchArgument("run_id", default_value="1"),
         DeclareLaunchArgument("enable_real_query", default_value="false"),
         DeclareLaunchArgument("query_budget", default_value="1"),
+        DeclareLaunchArgument("max_refreezes", default_value="0"),
         DeclareLaunchArgument("phase1_alpha", default_value="0.4"),
         DeclareLaunchArgument("occupancy_topic", default_value="/map"),
         DeclareLaunchArgument(
@@ -46,6 +47,7 @@ def generate_launch_description():
         "run_id": typed("run_id", int),
         "enable_real_query": typed("enable_real_query", bool),
         "query_budget": typed("query_budget", int),
+        "max_refreezes": typed("max_refreezes", int),
         "phase1_alpha": typed("phase1_alpha", float),
         "occupancy_topic": typed("occupancy_topic", str),
         "raw_cost_topic": typed("raw_cost_topic", str),

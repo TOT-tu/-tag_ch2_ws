@@ -173,6 +173,11 @@ if(BUILD_TESTING)
   target_link_libraries(test_tag_ch2_real_decision_oracle PRIVATE tag_ch2_map_adapter)
   add_test(NAME test_tag_ch2_real_decision_oracle
     COMMAND test_tag_ch2_real_decision_oracle)
+  add_executable(test_tag_ch2_real_refreeze
+    test/test_tag_ch2_real_refreeze.cpp)
+  target_compile_options(test_tag_ch2_real_refreeze PRIVATE -Wall -Wextra -Wpedantic)
+  target_link_libraries(test_tag_ch2_real_refreeze PRIVATE tag_ch2_map_adapter)
+  add_test(NAME test_tag_ch2_real_refreeze COMMAND test_tag_ch2_real_refreeze)
   find_package(Python3 REQUIRED COMPONENTS Interpreter)
   add_test(NAME test_tag_ch2_currency_diagnostics_json
     COMMAND ${Python3_EXECUTABLE}
@@ -183,6 +188,11 @@ if(BUILD_TESTING)
     COMMAND ${Python3_EXECUTABLE}
       ${CMAKE_CURRENT_SOURCE_DIR}/test/check_selection_trace_json.py)
   set_tests_properties(test_tag_ch2_selection_trace_json PROPERTIES
+    DEPENDS test_tag_ch2_real_decision_probe_support)
+  add_test(NAME test_tag_ch2_refreeze_trace_json
+    COMMAND ${Python3_EXECUTABLE}
+      ${CMAKE_CURRENT_SOURCE_DIR}/test/check_refreeze_trace_json.py)
+  set_tests_properties(test_tag_ch2_refreeze_trace_json PROPERTIES
     DEPENDS test_tag_ch2_real_decision_probe_support)
   add_executable(test_tag_ch2_real_decision_probe_support
     test/test_tag_ch2_real_decision_probe_support.cpp)
