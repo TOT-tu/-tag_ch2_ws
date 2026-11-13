@@ -1,4 +1,5 @@
 #include "tag_ch2_ros_adapter/tag_ch2_real_decision_oracle.hpp"
+#include "tag_ch2_ros_adapter/tag_ch2_real_decision_probe_support.hpp"
 
 #include <algorithm>
 #include <atomic>
@@ -6,6 +7,7 @@
 #include <condition_variable>
 #include <fstream>
 #include <future>
+#include <functional>
 #include <iostream>
 #include <memory>
 #include <mutex>
@@ -172,6 +174,7 @@ struct CurrencyMutation
   std::size_t request_index{};
   bool waiting{};
   bool applied{};
+  bool reset_map_on_apply{};
 
   void before_observation(std::size_t index)
   {
@@ -188,7 +191,8 @@ std::shared_ptr<RealRosDecisionOracle> make_oracle(
   Fixture & fixture, const std::shared_ptr<FakeTransport> & transport,
   CurrencyMutation * mutation = nullptr,
   std::chrono::milliseconds query_wait = std::chrono::milliseconds(500),
-  std::chrono::milliseconds cleanup_wait = std::chrono::milliseconds(500))
+  std::chrono::milliseconds cleanup_wait = std::chrono::milliseconds(500),
+  std::function<void(std::uint64_t)> attempt_observer = {})
 {
   RealRosDecisionOracleConfig config;
   config.maps = fixture.maps; config.candidates = fixture.candidates;
@@ -200,6 +204,7 @@ std::shared_ptr<RealRosDecisionOracle> make_oracle(
   config.required_source_revision = kRevision; config.max_candidates = fixture.bundle.candidate_count;
   config.query_wait_timeout = query_wait;
   config.cleanup_wait_timeout = cleanup_wait;
+  config.refreeze_attempt_observer = std::move(attempt_observer);
   if (mutation) {
     config.before_currency_observation =
       [mutation](std::size_t index) {mutation->before_observation(index);};
@@ -218,7 +223,8 @@ DecisionCycleConfig cycle_config(std::size_t budget = 2U)
 
 DecisionResult run_with_pump(
   const std::shared_ptr<RealRosDecisionOracle> & oracle, const DecisionCycleConfig & config,
-  Fixture & fixture, CurrencyMutation * mutation = nullptr)
+  Fixture & fixture, CurrencyMutation * mutation = nullptr,
+  std::function<void()> pump_hook = {})
 {
   DecisionResult result; std::exception_ptr failure; std::atomic<bool> done{false};
   std::thread worker([&] {
@@ -236,9 +242,15 @@ DecisionResult run_with_pump(
       if (mutation->waiting && !mutation->applied) {
         const auto index = mutation->request_index;
         lock.unlock();
-        oracle->ros_receive_cost(costmap(static_cast<std::uint8_t>(40U + index)),
-          10 * kSecond, Clock::now());
-        oracle->ros_receive_candidates(batch(next_batch++, fixture.bundle.candidate_count));
+        if (mutation->reset_map_on_apply) {
+          oracle->ros_notify_time_reset();
+          oracle->ros_receive_candidates(batch(next_batch++, fixture.bundle.candidate_count));
+          oracle->ros_observe_simulation_time(10 * kSecond);
+        } else {
+          oracle->ros_receive_cost(costmap(static_cast<std::uint8_t>(40U + index)),
+            10 * kSecond, Clock::now());
+          oracle->ros_receive_candidates(batch(next_batch++, fixture.bundle.candidate_count));
+        }
         lock.lock(); mutation->applied = true; lock.unlock(); mutation->completed.notify_all();
       } else {
         mutation->requested.wait_for(lock, std::chrono::milliseconds(1),
@@ -247,6 +259,7 @@ DecisionResult run_with_pump(
     } else {
       std::this_thread::yield();
     }
+    if (pump_hook) {pump_hook();}
   }
   if (!done.load()) {oracle->ros_request_stop();}
   while (!done.load() && Clock::now() < deadline + std::chrono::seconds(1)) {
@@ -261,6 +274,7 @@ struct Evidence
   std::string id; std::uint64_t old_freeze{}; std::uint64_t new_freeze{};
   std::size_t submitted{}; std::size_t dp{}; std::size_t phase1{};
   std::size_t refreezes{}; std::size_t max_inflight{};
+  std::size_t attempts{}; bool restored{};
   std::string status; std::string reason;
 };
 
@@ -276,7 +290,9 @@ void write_evidence(const std::vector<Evidence> & cases)
       << item.new_freeze << ",\"submitted_q\":" << item.submitted
       << ",\"dp_solver_count\":" << item.dp << ",\"phase1_used\":" << item.phase1
       << ",\"refreeze_count\":" << item.refreezes << ",\"max_inflight\":"
-      << item.max_inflight << ",\"reason\":\"" << item.reason << "\"}";
+      << item.max_inflight << ",\"attempts\":" << item.attempts
+      << ",\"restored\":" << (item.restored ? "true" : "false")
+      << ",\"reason\":\"" << item.reason << "\"}";
   }
   out << "]}\n"; require(out.good(), "failed to write D-Fix-3.3-B evidence");
 }
@@ -305,7 +321,7 @@ int main()
         "legal refreeze did not isolate the invalid old freeze and query freeze 2");
       evidence.push_back({"B1", 1U, result.final_freeze_id, result.submitted_q,
         result.dp_solver_count, result.phase1_used, result.refreeze_count,
-        transport->max_active_count, "PASS", to_string(result.refreeze_trace[0].acquire_status)});
+        transport->max_active_count, 0U, false, "PASS", to_string(result.refreeze_trace[0].acquire_status)});
     });
     test("B2_cost_and_attempted_isolation", [&] {
       Fixture fixture; CurrencyMutation mutation; mutation.target_observations = {2U};
@@ -322,7 +338,7 @@ int main()
         "old online cost or attempted state leaked into the new frozen context");
       evidence.push_back({"B2", 1U, result.final_freeze_id, result.submitted_q,
         result.dp_solver_count, result.phase1_used, result.refreeze_count,
-        transport->max_active_count, "PASS", "freeze-local C_work and attempted state"});
+        transport->max_active_count, 0U, false, "PASS", "freeze-local C_work and attempted state"});
     });
     test("B3_budget_deadline_and_single_refreeze", [&] {
       Fixture fixture; CurrencyMutation mutation; mutation.target_observations = {3U, 5U};
@@ -343,7 +359,7 @@ int main()
         "budgets were reset or a second refreeze was accepted");
       evidence.push_back({"B3", 1U, result.final_freeze_id, result.submitted_q,
         result.dp_solver_count, result.phase1_used, result.refreeze_count,
-        transport->max_active_count, "PASS", to_string(result.refreeze_trace[1].acquire_status)});
+        transport->max_active_count, 0U, false, "PASS", to_string(result.refreeze_trace[1].acquire_status)});
     });
     test("B4_bounded_refreeze_failures", [&] {
       Fixture no_batch; const auto oracle = make_oracle(no_batch, std::make_shared<FakeTransport>());
@@ -414,7 +430,7 @@ int main()
         expired.bundle.source_identity, Clock::now() - std::chrono::nanoseconds(1));
       require(already_expired.status == RefreezeAcquireStatus::DEADLINE_EXPIRED &&
         !already_expired.freeze, "expired cycle deadline did not reject refreeze immediately");
-      evidence.push_back({"B4", 1U, 0U, 0U, 0U, 0U, 0U, 0U, "PASS",
+      evidence.push_back({"B4", 1U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, false, "PASS",
         "NO_NEW_FORMAL_BATCH,INVALID_JOINT_SNAPSHOT,INSUFFICIENT_CANDIDATES,DEADLINE_EXPIRED"});
     });
     test("B5_action_stop_and_late_result_isolation", [&] {
@@ -495,11 +511,78 @@ int main()
       require(stopped_result.status == RefreezeAcquireStatus::STOPPED,
         "Stop did not wake the bounded refreeze wait");
       evidence.push_back({"B5", 1U, pending.freeze->source_identity.freeze_id, 1U, 0U, 0U,
-        0U, transport->max_active_count, "PASS", "ACTION_NOT_CLEAN,STOPPED,late-old-isolated"});
+        0U, transport->max_active_count, 0U, false, "PASS", "ACTION_NOT_CLEAN,STOPPED,late-old-isolated"});
+    });
+    test("C1-T1_failed_capture_retries_only_after_recovery", [&] {
+      Fixture fixture; CurrencyMutation mutation; mutation.target_observations = {1U};
+      mutation.reset_map_on_apply = true;
+      const auto transport = std::make_shared<FakeTransport>();
+      bool restored = false;
+      const auto oracle = make_oracle(fixture, transport, &mutation);
+      const auto result = run_with_pump(oracle, cycle_config(1U), fixture, &mutation,
+        [&] {
+          if (!restored && oracle->refreeze_build_attempt_count() == 1U) {
+            oracle->ros_receive_occupancy(occupancy(), 10 * kSecond, Clock::now());
+            oracle->ros_receive_cost(costmap(), 10 * kSecond, Clock::now());
+            restored = true;
+          }
+        });
+      require(restored && oracle->refreeze_build_attempt_count() == 2U &&
+        result.refreeze_count == 1U && result.final_freeze_id == 2U &&
+        result.submitted_q == 1U,
+        "failed refreeze capture was retried without a relevant input recovery: restored=" +
+        std::to_string(restored) + " attempts=" +
+        std::to_string(oracle->refreeze_build_attempt_count()) + " refreezes=" +
+        std::to_string(result.refreeze_count) + " final=" +
+        std::to_string(result.final_freeze_id));
+      evidence.push_back({"C1-T1", 1U, result.final_freeze_id, result.submitted_q,
+        result.dp_solver_count, result.phase1_used, result.refreeze_count,
+        transport->max_active_count, oracle->refreeze_build_attempt_count(), restored,
+        "PASS", "one failed capture, one recovery-triggered retry"});
+    });
+
+    test("C2-T1_cross_freeze_trace_identity", [&] {
+      Fixture fixture; CurrencyMutation mutation; mutation.target_observations = {2U};
+      const auto transport = std::make_shared<FakeTransport>();
+      const auto oracle = make_oracle(fixture, transport, &mutation);
+      const auto result = run_with_pump(oracle, cycle_config(2U), fixture, &mutation);
+      require(result.query_trace.size() == 2U && result.cost_update_trace.size() == 2U &&
+        result.query_trace[0].edge == result.query_trace[1].edge &&
+        result.query_trace[0].freeze_id == 1U && result.query_trace[1].freeze_id == 2U,
+        "cross-freeze query trace did not preserve edge and freeze identity");
+      std::ofstream out("tag_ch2_dfix_3_3_b_cross_freeze.json", std::ios::trunc);
+      require(out.good(), "failed to open cross-freeze evidence");
+      out << "{\"decision\":{";
+      write_query_trace_json(out, result.query_trace); out << ',';
+      write_cost_update_trace_json(out, result.cost_update_trace); out << "},\"action_diagnostics\":[";
+      const auto diagnostics = oracle->query_diagnostics();
+      for (std::size_t i = 0; i < diagnostics.size(); ++i) {
+        if (i) {out << ',';} write_action_identity_json(out, diagnostics[i]);
+      }
+      out << "]}\n";
+      require(out.good(), "failed to write cross-freeze evidence");
+      evidence.push_back({"C2-T1", 1U, result.final_freeze_id, result.submitted_q,
+        result.dp_solver_count, result.phase1_used, result.refreeze_count,
+        transport->max_active_count, 0U, false, "PASS", "cross-freeze identity trace"});
+    });
+
+    test("C2-T2_final_freeze_without_new_cost_update", [&] {
+      Fixture fixture; CurrencyMutation mutation; mutation.target_observations = {2U};
+      const auto transport = std::make_shared<FakeTransport>();
+      const auto oracle = make_oracle(fixture, transport, &mutation);
+      auto config = cycle_config(1U);
+      const auto result = run_with_pump(oracle, config, fixture, &mutation);
+      require(result.final_freeze_id == 2U && result.final_matrix_revision.has_value() &&
+        *result.final_matrix_revision == 0U && result.cost_update_trace.size() == 1U &&
+        result.cost_update_trace.front().freeze_id == 1U,
+        "final matrix revision was confused with the last historical update");
+      evidence.push_back({"C2-T2", 1U, result.final_freeze_id, result.submitted_q,
+        result.dp_solver_count, result.phase1_used, result.refreeze_count,
+        transport->max_active_count, 0U, false, "PASS", "final freeze revision is distinct"});
     });
     write_evidence(evidence);
-    require(evidence.size() == 5U, "incomplete B1-B5 evidence matrix");
-    std::cout << "5 D-Fix-3.3-B refreeze cases passed\n";
+    require(evidence.size() == 8U, "incomplete D-Fix-3.3-B evidence matrix");
+    std::cout << "B1-B5, C1-T1, C2-T1, C2-T2 passed\n";
   } catch (const std::exception & error) {
     std::cerr << "FAIL: " << error.what() << '\n'; return 1;
   }

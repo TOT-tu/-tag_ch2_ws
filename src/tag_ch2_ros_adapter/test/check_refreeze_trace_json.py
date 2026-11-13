@@ -2,9 +2,12 @@
 import json
 from pathlib import Path
 
+def reject_constant(value):
+    raise ValueError(f"non-finite JSON constant: {value}")
+
 path = Path("tag_ch2_refreeze_trace.json")
 with path.open("r", encoding="utf-8") as stream:
-    document = json.load(stream)
+    document = json.load(stream, parse_constant=reject_constant)
 
 trace = document["refreeze_trace"]
 assert len(trace) == 2
@@ -28,3 +31,16 @@ assert failure["new_batch_id"] is None
 assert failure["result"] == "DEADLINE_EXPIRED"
 assert failure["activation_result"] is None
 print("PASS production refreeze_trace JSON structure and null semantics")
+
+with Path("tag_ch2_c2_audit.json").open("r", encoding="utf-8") as stream:
+    c2 = json.load(stream, parse_constant=reject_constant)
+decision = c2["decision"]
+assert decision["final_matrix_revision"] == 0
+assert decision["last_cost_update_freeze_id"] == 1
+assert decision["last_cost_update_matrix_revision"] == 1
+assert [item["freeze_id"] for item in decision["query_trace"]] == [1, 2]
+assert decision["query_trace"][0]["source"] == decision["query_trace"][1]["source"] == 0
+assert decision["query_trace"][0]["target"] == decision["query_trace"][1]["target"] == 1
+assert [item["freeze_id"] for item in decision["cost_update_trace"]] == [1, 2]
+assert [item["freeze_id"] for item in c2["action_diagnostics"]] == [1, 2]
+print("PASS cross-freeze query/cost/action identity JSON and strict parsing")

@@ -392,6 +392,13 @@ private:
         << ",\"phase1_used\":" << result->phase1_used << ",\"dp_solver_count\":" << result->dp_solver_count
         << ",\"baseline_dp_count\":" << result->baseline_dp_count << ",\"matrix_revision\":"
         << (result->cost_update_trace.empty() ? 0U : result->cost_update_trace.back().matrix_revision)
+        << ",\"final_matrix_revision\":";
+      if (result->final_matrix_revision) {out << *result->final_matrix_revision;} else {out << "null";}
+      out << ",\"last_cost_update_freeze_id\":";
+      if (result->cost_update_trace.empty()) {out << "null";} else {out << result->cost_update_trace.back().freeze_id;}
+      out << ",\"last_cost_update_matrix_revision\":";
+      if (result->cost_update_trace.empty()) {out << "null";} else {out << result->cost_update_trace.back().matrix_revision;}
+      out
         << ",\"dp_compute_duration_ns\":" << duration_ns(result->dp_compute_duration)
         << ",\"decision_total_duration_ns\":" << duration_ns(decision_finished_ - decision_started_)
         << ",\"selection_status\":"; json_string(out, to_string(result->selection_status));
@@ -418,18 +425,11 @@ private:
       for (std::size_t i = 0; i < result->selected_sequence.size(); ++i) {
         if (i) {out << ',';} out << result->selected_sequence[i];
       }
-      out << "],\"query_trace\":[";
-      for (std::size_t i = 0; i < result->query_trace.size(); ++i) {
-        const auto & q = result->query_trace[i]; if (i) {out << ',';}
-        out << "{\"source\":" << q.edge.source << ",\"target\":" << q.edge.target
-          << ",\"submitted\":" << (q.submitted ? "true" : "false") << ",\"cost_before\":" << q.cost_before
-          << ",\"cost_after\":"; if (q.cost_after) {out << *q.cost_after;} else {out << "null";}
-        out << ",\"matrix_revision\":" << q.matrix_revision << ",\"original_b3_status\":";
-        json_string(out, q.original_b3_status == OracleB3Status::SUCCESS ? "SUCCESS" :
-          q.original_b3_status == OracleB3Status::STALE ? "STALE" : q.original_b3_status == OracleB3Status::TIMEOUT ? "TIMEOUT" : "FAILURE");
-        out << ",\"admission_accepted\":" << (q.admission_accepted ? "true" : "false") << '}';
-      }
-      out << ",";
+      out << "],";
+      write_query_trace_json(out, result->query_trace);
+      out << ',';
+      write_cost_update_trace_json(out, result->cost_update_trace);
+      out << ',';
       write_selection_trace_json(out, result->selection_trace);
       out << ',';
       write_refreeze_trace_json(out, result->refreeze_trace);
@@ -467,7 +467,8 @@ private:
     out << ",\n  \"action_diagnostics\":[";
     for (std::size_t i = 0; i < diagnostics.size(); ++i) {
       const auto & d = diagnostics[i]; if (i) {out << ',';}
-      out << "{\"query_id\":"; json_u64(out, d.query_id);
+      out << '{';
+      write_action_identity_fields(out, d);
       out << ",\"submission\":"; json_string(out, to_string(d.execution.submission));
       out << ",\"goal_sent\":" << (d.execution.goal_sent ? "true" : "false")
         << ",\"goal_accepted\":";

@@ -158,6 +158,8 @@ RefreezeAcquireResult RealRosDecisionOracle::acquire_refreeze(
   std::uint64_t freeze_id{};
   RosFrozenDecisionBundle active;
   bool saw_new_formal_batch = false;
+  bool attempted_input = false;
+  std::uint64_t attempted_generation = 0U;
   while (now() < cycle_deadline) {
     std::int64_t simulation_time_ns{};
     {
@@ -166,22 +168,24 @@ RefreezeAcquireResult RealRosDecisionOracle::acquire_refreeze(
         return {RefreezeAcquireStatus::INVALID_JOINT_SNAPSHOT, std::nullopt,
           "invalidated identity is not the active frozen bundle"};
       }
-      const auto generation = data_generation_;
-      const auto ready = [this, &invalidated_identity, generation] {
+      const auto generation = refreeze_input_generation_;
+      const auto wait_ready = [this, &invalidated_identity, attempted_input,
+          attempted_generation, generation] {
           const auto latest = config_.candidates->latest();
           const bool new_batch = latest &&
             (latest->metadata.session_id != invalidated_identity.candidate_session_id ||
             (latest->metadata.session_id == invalidated_identity.candidate_session_id &&
             latest->metadata.batch_id > invalidated_identity.candidate_batch_id));
-          const bool rejected_new_batch =
-            !last_rejected_candidate_session_id_.empty() &&
-            (last_rejected_candidate_session_id_ != invalidated_identity.candidate_session_id ||
-            last_rejected_candidate_batch_id_ > invalidated_identity.candidate_batch_id);
-          return refreeze_stop_requested_ ||
-                 rejected_new_batch || (new_batch && latest_simulation_time_ns_.has_value()) ||
-                 data_generation_ != generation;
+          if (attempted_input) {
+            return refreeze_stop_requested_ || refreeze_input_generation_ != attempted_generation;
+          }
+          return refreeze_stop_requested_ || refreeze_input_generation_ != generation ||
+                 (new_batch && latest_simulation_time_ns_.has_value());
         };
-      refreeze_ready_.wait_until(lock, cycle_deadline, ready);
+      if ((attempted_input && refreeze_input_generation_ == attempted_generation) ||
+        (!attempted_input && !wait_ready())) {
+        refreeze_ready_.wait_until(lock, cycle_deadline, wait_ready);
+      }
       if (refreeze_stop_requested_) {
         return {RefreezeAcquireStatus::STOPPED, std::nullopt,
           "ROS oracle stopped while waiting for refreeze input"};
@@ -205,13 +209,26 @@ RefreezeAcquireResult RealRosDecisionOracle::acquire_refreeze(
       if (!latest_simulation_time_ns_) {continue;}
       batch = latest;
       saw_new_formal_batch = true;
+      attempted_input = true;
+      attempted_generation = refreeze_input_generation_;
       simulation_time_ns = *latest_simulation_time_ns_;
       active = active_bundle_;
       joint_snapshot_id = next_joint_snapshot_id_++;
       pool_snapshot_id = next_candidate_pool_snapshot_id_++;
-      freeze_id = next_freeze_id_++;
+      // Reserve the identity only for a successfully built/published bundle.
+      // Failed capture/build attempts must not consume externally visible
+      // freeze IDs or create artificial gaps in the refreeze trace.
+      freeze_id = next_freeze_id_;
     }
 
+    std::uint64_t attempt_number{};
+    {
+      std::lock_guard<std::mutex> lock(data_mutex_);
+      attempt_number = ++refreeze_build_attempts_;
+    }
+    if (config_.refreeze_attempt_observer) {
+      config_.refreeze_attempt_observer(attempt_number);
+    }
     const auto captured = config_.maps->capture(simulation_time_ns);
     if (!captured.snapshot) {
       continue;
@@ -261,6 +278,7 @@ RefreezeAcquireResult RealRosDecisionOracle::acquire_refreeze(
           "active frozen identity changed during refreeze construction"};
       }
       pending_bundle_ = *built.bundle;
+      ++next_freeze_id_;
       return {RefreezeAcquireStatus::ACQUIRED,
         DecisionFreezeInput{pending_bundle_->source_identity,
           *pending_bundle_->joint_snapshot->candidate_pool()},
@@ -354,6 +372,9 @@ bool RealRosDecisionOracle::currency_diagnostics_truncated() const
 
 std::uint64_t RealRosDecisionOracle::dropped_currency_observation_count() const
 { std::lock_guard<std::mutex> lock(data_mutex_); return dropped_currency_observation_count_; }
+
+std::uint64_t RealRosDecisionOracle::refreeze_build_attempt_count() const
+{ std::lock_guard<std::mutex> lock(data_mutex_); return refreeze_build_attempts_; }
 
 std::vector<RealRosCurrencyDiagnostic> RealRosDecisionOracle::currency_diagnostics() const
 {
@@ -515,6 +536,7 @@ void RealRosDecisionOracle::ros_notify_time_reset()
   config_.maps->notify_time_reset();
   latest_simulation_time_ns_.reset();
   ++data_generation_;
+  ++refreeze_input_generation_;
   refreeze_ready_.notify_all();
 }
 
@@ -539,6 +561,7 @@ void RealRosDecisionOracle::ros_receive_occupancy(
   config_.maps->receive_occupancy(message, receive_time_ns, received_at);
   latest_simulation_time_ns_ = receive_time_ns;
   ++data_generation_;
+  ++refreeze_input_generation_;
   refreeze_ready_.notify_all();
 }
 
@@ -551,6 +574,7 @@ void RealRosDecisionOracle::ros_receive_cost(
   config_.maps->receive_cost(message, receive_time_ns, received_at);
   latest_simulation_time_ns_ = receive_time_ns;
   ++data_generation_;
+  ++refreeze_input_generation_;
   refreeze_ready_.notify_all();
 }
 
@@ -570,6 +594,7 @@ void RealRosDecisionOracle::ros_receive_candidates(
     last_candidate_rejection_reason_.clear();
   }
   ++data_generation_;
+  ++refreeze_input_generation_;
   refreeze_ready_.notify_all();
 }
 
@@ -773,9 +798,12 @@ OracleQueryResponse RealRosDecisionOracle::make_response(
   if (!completion->query_result || !at_submit || !at_complete) {
     response.original_b3_status = oracle_b3_status(completion->status);
     std::lock_guard<std::mutex> diagnostic_lock(diagnostic_mutex_);
-    diagnostics_.push_back(RealRosQueryDiagnostic{
+    RealRosQueryDiagnostic diagnostic{
       completion->query_id, *completion, at_submit, at_complete, std::nullopt, std::nullopt,
-      SteadyDuration::zero()});
+      SteadyDuration::zero()};
+    diagnostic.source_identity = exchange->identity;
+    diagnostic.edge = exchange->edge;
+    diagnostics_.push_back(std::move(diagnostic));
     return response;
   }
 
@@ -803,9 +831,12 @@ OracleQueryResponse RealRosDecisionOracle::make_response(
   response.currency = convert_full_currency(at_use).decision;
   {
     std::lock_guard<std::mutex> diagnostic_lock(diagnostic_mutex_);
-    diagnostics_.push_back(RealRosQueryDiagnostic{
+    RealRosQueryDiagnostic diagnostic{
       completion->query_id, *completion, at_submit, at_complete, at_use, admission,
-      admission_duration});
+      admission_duration};
+    diagnostic.source_identity = exchange->identity;
+    diagnostic.edge = exchange->edge;
+    diagnostics_.push_back(std::move(diagnostic));
   }
   return response;
 }

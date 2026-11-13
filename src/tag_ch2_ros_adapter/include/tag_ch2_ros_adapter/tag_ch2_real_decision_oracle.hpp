@@ -43,6 +43,9 @@ struct RealRosDecisionOracleConfig
   // each explicit decision currency observation and must not drive the Action
   // executor. Production leaves it empty.
   std::function<void(std::size_t)> before_currency_observation;
+  // Optional deterministic test seam called once per actual joint-snapshot
+  // build attempt. It is empty in production deployments.
+  std::function<void(std::uint64_t)> refreeze_attempt_observer;
 };
 
 // Immutable, read-only audit material for a query that reached an executor
@@ -57,6 +60,8 @@ struct RealRosQueryDiagnostic
   std::optional<FullCurrencyObservation> at_use;
   std::optional<CostAdmissionResult> admission;
   SteadyDuration admission_duration{};
+  FrozenSourceIdentity source_identity;
+  Edge edge;
 };
 
 enum class RealRosCurrencyDiagnosticEvent {INITIAL_FREEZE_CURRENCY,
@@ -151,6 +156,8 @@ private:
   bool cleanup_unconfirmed_gate_{};
   std::optional<std::int64_t> latest_simulation_time_ns_;
   std::uint64_t data_generation_{};
+  std::uint64_t refreeze_input_generation_{};
+  std::uint64_t refreeze_build_attempts_{};
   std::string last_candidate_rejection_reason_;
   std::string last_rejected_candidate_session_id_;
   std::uint64_t last_rejected_candidate_batch_id_{};
@@ -164,6 +171,10 @@ private:
   std::size_t decision_currency_observation_count_{};
   bool currency_diagnostics_truncated_{};
   std::uint64_t dropped_currency_observation_count_{};
+
+public:
+  // Read-only diagnostic used by deterministic refreeze integration tests.
+  std::uint64_t refreeze_build_attempt_count() const;
 };
 
 }  // namespace tag_ch2::ros_adapter

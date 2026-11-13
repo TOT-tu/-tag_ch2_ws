@@ -541,6 +541,7 @@ DecisionResult run_decision_cycle(
   if (frozen) {
     result.final_freeze_id = frozen->source_identity.freeze_id;
     result.source_identity = frozen->source_identity;
+    result.final_matrix_revision = frozen->matrix_revision;
   }
   copy_counters(result, context);
   return result;

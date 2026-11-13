@@ -193,7 +193,7 @@ if(BUILD_TESTING)
     COMMAND ${Python3_EXECUTABLE}
       ${CMAKE_CURRENT_SOURCE_DIR}/test/check_refreeze_trace_json.py)
   set_tests_properties(test_tag_ch2_refreeze_trace_json PROPERTIES
-    DEPENDS test_tag_ch2_real_decision_probe_support)
+    DEPENDS "test_tag_ch2_real_decision_probe_support;test_tag_ch2_real_refreeze")
   add_executable(test_tag_ch2_real_decision_probe_support
     test/test_tag_ch2_real_decision_probe_support.cpp)
   target_compile_options(test_tag_ch2_real_decision_probe_support PRIVATE

@@ -114,6 +114,29 @@ int main()
     require(refreeze_json.good(), "failed to open refreeze trace JSON evidence");
     refreeze_json << '{'; write_refreeze_trace_json(refreeze_json, {refreeze, failed});
     refreeze_json << "}\n";
+
+    QueryTraceEntry q1; q1.decision_id = 77U; q1.freeze_id = 1U; q1.edge = Edge{0U, 1U};
+    q1.submitted = true; q1.admission_accepted = true; q1.matrix_revision = 1U;
+    QueryTraceEntry q2 = q1; q2.freeze_id = 2U; q2.matrix_revision = 0U;
+    CostUpdateTraceEntry c1; c1.freeze_id = 1U; c1.edge = q1.edge;
+    c1.cost_before = 1.0; c1.cost_after = 2.0; c1.matrix_revision = 1U;
+    CostUpdateTraceEntry c2 = c1; c2.freeze_id = 2U; c2.cost_before = 2.0;
+    c2.cost_after = 3.0; c2.matrix_revision = 2U;
+    RealRosQueryDiagnostic d1; d1.query_id = 1U; d1.edge = q1.edge;
+    d1.source_identity.freeze_id = 1U; d1.source_identity.joint_snapshot_id = 101U;
+    d1.source_identity.candidate_pool_snapshot_id = 201U; d1.source_identity.map_snapshot_id = 301U;
+    d1.source_identity.candidate_batch_id = 11U;
+    RealRosQueryDiagnostic d2 = d1; d2.query_id = 2U; d2.source_identity.freeze_id = 2U;
+    d2.source_identity.joint_snapshot_id = 102U; d2.source_identity.candidate_pool_snapshot_id = 202U;
+    d2.source_identity.map_snapshot_id = 302U; d2.source_identity.candidate_batch_id = 12U;
+    std::ofstream c2_json("tag_ch2_c2_audit.json", std::ios::trunc);
+    require(c2_json.good(), "failed to open C2 audit JSON evidence");
+    c2_json << "{\"decision\":{\"final_matrix_revision\":0,\"last_cost_update_freeze_id\":1,\"last_cost_update_matrix_revision\":1,";
+    write_query_trace_json(c2_json, {q1, q2}); c2_json << ',';
+    write_cost_update_trace_json(c2_json, {c1, c2}); c2_json << "},\"action_diagnostics\":[";
+    write_action_identity_json(c2_json, d1); c2_json << ','; write_action_identity_json(c2_json, d2);
+    c2_json << "]}\n";
+    require(c2_json.good(), "failed to write C2 audit JSON evidence");
   } catch (const std::exception & error) {
     std::cerr << "FAIL: " << error.what() << '\n'; return 1;
   }

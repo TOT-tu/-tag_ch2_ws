@@ -18,6 +18,74 @@ namespace tag_ch2::ros_adapter
 {
 inline void write_currency_json_string(std::ostream & out, const std::string & value);
 
+inline void write_query_trace_json(
+  std::ostream & out, const std::vector<QueryTraceEntry> & traces)
+{
+  out << "\"query_trace\":[";
+  for (std::size_t i = 0; i < traces.size(); ++i) {
+    const auto & q = traces[i]; if (i) {out << ',';}
+    out << "{\"decision_id\":" << q.decision_id
+      << ",\"freeze_id\":" << q.freeze_id
+      << ",\"phase\":\"" << to_string(q.phase)
+      << "\",\"selection_basis\":\"" << to_string(q.selection_basis)
+      << "\",\"source\":" << q.edge.source << ",\"target\":" << q.edge.target
+      << ",\"submitted\":" << (q.submitted ? "true" : "false")
+      << ",\"original_b3_status\":";
+    const char * b3 = q.original_b3_status == OracleB3Status::SUCCESS ? "SUCCESS" :
+      q.original_b3_status == OracleB3Status::STALE ? "STALE" :
+      q.original_b3_status == OracleB3Status::TIMEOUT ? "TIMEOUT" :
+      q.original_b3_status == OracleB3Status::NOT_RUN ? "NOT_RUN" : "FAILURE";
+    write_currency_json_string(out, b3);
+    out << ",\"admission_kind\":\"" << to_string(q.admission_kind)
+      << "\",\"admission_accepted\":" << (q.admission_accepted ? "true" : "false")
+      << ",\"cost_before\":" << q.cost_before << ",\"cost_after\":";
+    if (q.cost_after) {out << *q.cost_after;} else {out << "null";}
+    out << ",\"matrix_revision\":" << q.matrix_revision << ",\"stop_or_failure_reason\":";
+    write_currency_json_string(out, q.stop_or_failure_reason);
+    out << '}';
+  }
+  out << ']';
+}
+
+inline void write_cost_update_trace_json(
+  std::ostream & out, const std::vector<CostUpdateTraceEntry> & traces)
+{
+  out << "\"cost_update_trace\":[";
+  for (std::size_t i = 0; i < traces.size(); ++i) {
+    const auto & item = traces[i]; if (i) {out << ',';}
+    out << "{\"freeze_id\":" << item.freeze_id
+      << ",\"source\":" << item.edge.source << ",\"target\":" << item.edge.target
+      << ",\"cost_before\":" << item.cost_before
+      << ",\"cost_after\":" << item.cost_after
+      << ",\"matrix_revision\":" << item.matrix_revision << ",\"reason\":";
+    write_currency_json_string(out, item.reason);
+    out << '}';
+  }
+  out << ']';
+}
+
+inline void write_action_identity_fields(
+  std::ostream & out, const RealRosQueryDiagnostic & diagnostic)
+{
+  out << "\"query_id\":" << diagnostic.query_id
+    << ",\"freeze_id\":" << diagnostic.source_identity.freeze_id
+    << ",\"joint_snapshot_id\":" << diagnostic.source_identity.joint_snapshot_id
+    << ",\"candidate_pool_snapshot_id\":"
+    << diagnostic.source_identity.candidate_pool_snapshot_id
+    << ",\"map_snapshot_id\":" << diagnostic.source_identity.map_snapshot_id
+    << ",\"candidate_batch_id\":" << diagnostic.source_identity.candidate_batch_id
+    << ",\"source\":" << diagnostic.edge.source
+    << ",\"target\":" << diagnostic.edge.target;
+}
+
+inline void write_action_identity_json(
+  std::ostream & out, const RealRosQueryDiagnostic & diagnostic)
+{
+  out << '{';
+  write_action_identity_fields(out, diagnostic);
+  out << '}';
+}
+
 template<typename T>
 inline void write_optional_finite_json(std::ostream & out, const std::optional<T> & value)
 {
