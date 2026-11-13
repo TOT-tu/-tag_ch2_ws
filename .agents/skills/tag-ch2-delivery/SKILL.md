@@ -52,6 +52,8 @@ git diff --cached --check
 
 Skill 负责核查当前任务的完整验收、测试矩阵、报告和 Git 范围；不替代开发过程，也不要求每次 `IN_PROGRESS` 汇报执行交付。提交前逐项确认：功能完成、强制测试已实现、强制测试实际 PASS、必要构建与回归 PASS、测试对应当前源码、报告准确且用户已授权正式交付。任一条件不满足，不得标记 `COMPLETE`，默认保留工作区；用户明确授权的检查点提交必须标记 `INCOMPLETE`。
 
+对于已有 `scripts/verification/stages/<stage_id>.json` 清单的代码阶段，正式交付前必须实际执行 `bash scripts/verification/verify_stage.sh --stage <stage_id>`，核对退出码为0、机器报告为`PASS`且内容指纹对应当前待交付文件。文档类任务和没有阶段清单的任务不机械执行无关ROS门禁。
+
 正式报告必须记录任务编号、每项测试名称、实际命令、结果、证据位置和未完成/失败项目。禁止以旧结果、手工 PASS、构建成功或 Git 提交成功替代功能验收；合成测试不得冒充真实 ROS 证据。
 
 正式交付状态统一使用 `COMPLETE`、`INCOMPLETE`、`BLOCKED`、`FAILED`；只有 `COMPLETE` 表示当前任务全部强制验收要求满足。保持显式暂存、禁止无差别 `git add .`、禁止强制推送/重写历史、不得覆盖用户修改及不得提交大型产物等原有 Git 安全规则。
