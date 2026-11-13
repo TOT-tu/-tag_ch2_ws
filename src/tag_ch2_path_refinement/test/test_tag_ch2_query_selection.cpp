@@ -98,6 +98,38 @@ std::map<Edge, RiskEligibility> all_risks(
   }
   return risks;
 }
+
+int independent_tier(SensitivityState state)
+{
+  switch (state) {
+    case SensitivityState::STRICT_FLIP: return 0;
+    case SensitivityState::TIED: return 1;
+    case SensitivityState::TIE_ONLY: return 2;
+    case SensitivityState::NO_COMPETITOR: return 3;
+    case SensitivityState::NO_FINITE_CRITICAL: return 4;
+  }
+  return 5;
+}
+
+Edge independent_expected(
+  const std::vector<QuerySelectionResult::CandidateTrace> & candidates, bool use_risk)
+{
+  assert(candidates.size() >= 2U);
+  auto better = [use_risk](const auto & lhs, const auto & rhs) {
+      assert(lhs.sensitivity_state && lhs.sensitivity_score);
+      assert(rhs.sensitivity_state && rhs.sensitivity_score);
+      const int lhs_tier = independent_tier(*lhs.sensitivity_state);
+      const int rhs_tier = independent_tier(*rhs.sensitivity_state);
+      if (lhs_tier != rhs_tier) {return lhs_tier < rhs_tier;}
+      const double lhs_score = *lhs.sensitivity_score *
+        (use_risk ? lhs.risk_score.value() : 1.0);
+      const double rhs_score = *rhs.sensitivity_score *
+        (use_risk ? rhs.risk_score.value() : 1.0);
+      if (lhs_score != rhs_score) {return lhs_score > rhs_score;}
+      return lhs.edge < rhs.edge;
+    };
+  return std::min_element(candidates.begin(), candidates.end(), better)->edge;
+}
 }
 
 int main()
@@ -179,17 +211,53 @@ int main()
   assert(risk_first.status == QuerySelectionStatus::SELECTED && risk_first.selected_edge);
   assert(record_query_submitted(risk_context, risk_frozen, *risk_first.selected_edge, false,
     t0 + std::chrono::seconds(2)) == DecisionOperationStatus::ACCEPTED);
-  auto risk_second = select_next_query(risk_context, risk_frozen, risk_executor, risk_state,
-    all_risks(risk_frozen, risk_source, t0 + std::chrono::seconds(3), 0.0),
-    t0 + std::chrono::seconds(3));
-  assert(risk_second.mode == QuerySelectionMode::RISK_SENSITIVITY ||
-    risk_second.mode == QuerySelectionMode::SENSITIVITY_ONLY);
-  assert(risk_second.phase == QuerySelectionPhase::PHASE2 && risk_second.candidate_trace.size() >= 2U);
-  if (risk_second.mode == QuerySelectionMode::RISK_SENSITIVITY) {
-    assert(std::all_of(risk_second.candidate_trace.begin(), risk_second.candidate_trace.end(),
-      [](const auto & item) {return item.risk_valid && item.sensitivity_evaluated; }));
+  auto ranked_risks = all_risks(
+    risk_frozen, risk_source, t0 + std::chrono::seconds(3), 0.2);
+  for (auto & item : ranked_risks) {
+    if (item.first.target == 3U) {item.second.score = 0.9;}
   }
+  auto risk_second = select_next_query(risk_context, risk_frozen, risk_executor, risk_state,
+    ranked_risks,
+    t0 + std::chrono::seconds(3));
+  assert(risk_second.mode == QuerySelectionMode::RISK_SENSITIVITY);
+  assert(risk_second.phase == QuerySelectionPhase::PHASE2 && risk_second.candidate_trace.size() >= 2U);
+  assert(std::all_of(risk_second.candidate_trace.begin(), risk_second.candidate_trace.end(),
+    [](const auto & item) {
+      return item.risk_valid && item.risk_score && *item.risk_score > 0.0 &&
+             item.sensitivity_evaluated && item.sensitivity_state &&
+             item.sensitivity_score && *item.sensitivity_score > 0.0;
+    }));
+  assert(risk_second.candidate_trace[0].sensitivity_state ==
+    risk_second.candidate_trace[1].sensitivity_state);
+  const auto expected_risk_edge = independent_expected(risk_second.candidate_trace, true);
+  assert(risk_second.selected_edge && *risk_second.selected_edge == expected_risk_edge);
   assert(risk_context.submitted_q == 1U);
+
+  auto flipped_context = make_decision_context(7U, 19U, 5U, 20U, 0.0, 3U, 0U,
+    std::chrono::seconds(5), std::chrono::seconds(20), t0);
+  auto flipped_source = risk_source; flipped_source.decision_id = 19U;
+  auto flipped_freeze_result = freeze_decision(
+    flipped_context, flipped_source, risk_pool, 3U, t0 + std::chrono::seconds(1));
+  assert(flipped_freeze_result.status == DecisionOperationStatus::ACCEPTED &&
+    flipped_freeze_result.frozen);
+  auto flipped_frozen = std::move(*flipped_freeze_result.frozen);
+  assert(record_query_submitted(flipped_context, flipped_frozen, *risk_first.selected_edge, false,
+    t0 + std::chrono::seconds(2)) == DecisionOperationStatus::ACCEPTED);
+  auto flipped_risks = all_risks(
+    flipped_frozen, flipped_source, t0 + std::chrono::seconds(3), 0.2);
+  for (auto & item : flipped_risks) {
+    if (item.first.target == 3U) {item.second.score = 0.9;}
+    if (item.first.target == 4U) {item.second.score = 0.01;}
+  }
+  DpBudgetExecutor flipped_executor(flipped_context);
+  QuerySelectionState flipped_state;
+  const auto flipped = select_next_query(flipped_context, flipped_frozen, flipped_executor,
+    flipped_state, flipped_risks, t0 + std::chrono::seconds(3));
+  assert(flipped.mode == QuerySelectionMode::RISK_SENSITIVITY &&
+    flipped.candidate_trace.size() == risk_second.candidate_trace.size());
+  const auto expected_flipped_edge = independent_expected(flipped.candidate_trace, true);
+  assert(flipped.selected_edge && *flipped.selected_edge == expected_flipped_edge &&
+    !(*flipped.selected_edge == *risk_second.selected_edge));
 
   auto stale_risk = risks_for(risk_first.current_selected_sequence, risk_source,
     t0 + std::chrono::seconds(3), true);
@@ -197,14 +265,47 @@ int main()
     stale_risk, t0 + std::chrono::seconds(4));
   assert(degraded.mode != QuerySelectionMode::RISK_SENSITIVITY);
   assert(degraded.mode == QuerySelectionMode::SENSITIVITY_ONLY);
+  assert(degraded.candidate_trace.size() >= 2U && degraded.selected_edge);
   assert(std::any_of(degraded.candidate_trace.begin(), degraded.candidate_trace.end(),
     [](const auto & item) {return !item.risk_valid;}));
+  assert(std::all_of(degraded.candidate_trace.begin(), degraded.candidate_trace.end(),
+    [](const auto & item) {return item.sensitivity_evaluated && item.sensitivity_state &&
+      item.sensitivity_score;}));
+  const auto expected_sensitivity_edge = independent_expected(degraded.candidate_trace, false);
+  assert(*degraded.selected_edge == expected_sensitivity_edge);
   {
     std::ofstream evidence("tag_ch2_dfix_3_3_a_selection_cases.json", std::ios::trunc);
-    evidence << "{\"A3-R\":{\"phase2_reached\":true,\"risk_sensitivity\":"
-      << (risk_second.mode == QuerySelectionMode::RISK_SENSITIVITY ? "true" : "false")
-      << "},\"A3-S\":{\"phase2_reached\":true,\"sensitivity_only\":"
-      << (degraded.mode == QuerySelectionMode::SENSITIVITY_ONLY ? "true" : "false") << "}}\n";
+    const auto write_edge = [&evidence](const Edge & edge) {
+        evidence << "{\"source\":" << edge.source << ",\"target\":" << edge.target << '}';
+      };
+    const auto write_candidates = [&evidence, &write_edge](const auto & candidates) {
+        evidence << '[';
+        for (std::size_t i = 0U; i < candidates.size(); ++i) {
+          if (i) {evidence << ',';}
+          const auto & item = candidates[i]; evidence << "{\"edge\":"; write_edge(item.edge);
+          evidence << ",\"risk_score\":";
+          if (item.risk_score) {evidence << *item.risk_score;} else {evidence << "null";}
+          evidence << ",\"sensitivity_state\":\"" << to_string(*item.sensitivity_state)
+            << "\",\"sensitivity_score\":" << *item.sensitivity_score
+            << ",\"priority_tier\":" << *item.priority_tier << ",\"priority_score\":";
+          if (item.priority_score) {evidence << *item.priority_score;} else {evidence << "null";}
+          evidence << '}';
+        }
+        evidence << ']';
+      };
+    evidence << "{\"A3-R\":{\"phase2_reached\":true,\"risk_sensitivity\":true,"
+      "\"ranking_verified\":true,\"risk_flip_verified\":true,\"candidate_edges\":";
+    write_candidates(risk_second.candidate_trace);
+    evidence << ",\"expected_edge\":"; write_edge(expected_risk_edge);
+    evidence << ",\"selected_edge\":"; write_edge(*risk_second.selected_edge);
+    evidence << ",\"flipped_expected_edge\":"; write_edge(expected_flipped_edge);
+    evidence << ",\"flipped_selected_edge\":"; write_edge(*flipped.selected_edge);
+    evidence << "},\"A3-S\":{\"phase2_reached\":true,\"sensitivity_only\":true,"
+      "\"ranking_verified\":true,\"missing_risk_preserved\":true,\"candidate_edges\":";
+    write_candidates(degraded.candidate_trace);
+    evidence << ",\"expected_edge\":"; write_edge(expected_sensitivity_edge);
+    evidence << ",\"selected_edge\":"; write_edge(*degraded.selected_edge);
+    evidence << "}}\n";
   }
 
   risk_context.B_dp = risk_context.dp_solver_count + 1U;

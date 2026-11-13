@@ -97,7 +97,8 @@ public:
   void send_goal(std::shared_ptr<const PlannerQueryRequest> request, std::uint64_t query_id,
     GoalResponseCallback goal, ResultCallback result) override
   {
-    ++send_count; ++active_count; max_active_count = std::max(max_active_count, active_count);
+    ++send_count; sent_query_ids.push_back(query_id);
+    ++active_count; max_active_count = std::max(max_active_count, active_count);
     last_request = request; goal(true);
     if (mode_ == Mode::SUCCESS || mode_ == Mode::FAILURE) {
       PlannerExecutionResult execution;
@@ -123,6 +124,7 @@ public:
   void release_delayed()
   {
     if (!pending_result) {return;}
+    const auto completed_id = pending_query_id;
     PlannerExecutionResult execution;
     execution.status = PlannerExecutionStatus::SUCCESS;
     execution.path_frame_id = pending_request->start.frame_id;
@@ -132,6 +134,7 @@ public:
     auto callback = std::move(pending_result);
     pending_request.reset(); --active_count;
     callback(std::move(execution));
+    ++completion_count; completed_query_ids.push_back(completed_id);
   }
   void cancel_goal(std::uint64_t, CancelResponseCallback) override {++cancel_count;}
 
@@ -145,6 +148,9 @@ public:
   std::shared_ptr<const PlannerQueryRequest> pending_request;
   std::size_t active_count{};
   std::size_t max_active_count{};
+  std::size_t completion_count{};
+  std::vector<std::uint64_t> sent_query_ids;
+  std::vector<std::uint64_t> completed_query_ids;
 };
 
 struct Fixture
@@ -217,7 +223,7 @@ std::shared_ptr<RealRosDecisionOracle> make_oracle(
 }
 
 DecisionResult run_with_ros(const std::shared_ptr<RealRosDecisionOracle> & oracle,
-  const DecisionCycleConfig & config)
+  const DecisionCycleConfig & config, std::function<void()> tick_hook = {})
 {
   DecisionResult result;
   std::exception_ptr failure;
@@ -230,11 +236,13 @@ DecisionResult run_with_ros(const std::shared_ptr<RealRosDecisionOracle> & oracl
   const auto deadline = Clock::now() + std::chrono::seconds(2);
   while (!done.load() && Clock::now() < deadline) {
     oracle->ros_tick(Clock::now());
+    if (tick_hook) {tick_hook();}
     std::this_thread::sleep_for(std::chrono::milliseconds(1));
   }
   if (!done.load()) {oracle->ros_request_stop();}
   while (!done.load() && Clock::now() < deadline + std::chrono::seconds(1)) {
     oracle->ros_tick(Clock::now());
+    if (tick_hook) {tick_hook();}
     std::this_thread::sleep_for(std::chrono::milliseconds(1));
   }
   require(done.load(), "decision worker did not terminate under bounded ROS pumping");
@@ -253,6 +261,9 @@ int main()
     std::size_t matrix_revision_before{}; std::size_t matrix_revision_after{};
     std::size_t phase2_candidate_count{}; const char * selection_mode{""};
     bool ranking_verified{}; std::size_t max_inflight{}; const char * b3_status{""};
+    std::size_t completion_count{};
+    std::vector<std::uint64_t> sent_query_ids;
+    std::vector<std::uint64_t> completed_query_ids;
   };
   std::vector<CaseEvidence> cases;
   const auto test = [&passed](const char * name, const std::function<void()> & body) {
@@ -539,17 +550,43 @@ int main()
     });
     test("A5_delayed_completion_preserves_single_inflight", [&]() {
       Fixture fixture; const auto transport = std::make_shared<FakeTransport>(FakeTransport::Mode::DELAY);
-      std::thread releaser([transport] {
-        std::this_thread::sleep_for(std::chrono::milliseconds(5)); transport->release_delayed();
-      });
-      const auto result = run_with_ros(make_oracle(fixture, transport), multi_cycle_config());
-      releaser.join();
-      require(transport->send_count == 2U && transport->max_active_count == 1U &&
+      bool first_wait_observed = false;
+      bool second_wait_observed = false;
+      std::size_t first_hold_ticks = 0U;
+      const auto tick_hook = [&] {
+        if (transport->send_count == 1U && transport->completion_count == 0U) {
+          first_wait_observed = true;
+          require(transport->active_count == 1U && transport->max_active_count == 1U,
+            "first delayed query violated single-inflight state");
+          if (++first_hold_ticks >= 3U) {transport->release_delayed();}
+        } else if (transport->send_count == 2U && transport->completion_count == 1U) {
+          second_wait_observed = true;
+          require(transport->active_count == 1U && transport->max_active_count == 1U,
+            "second query overlapped the first query");
+          transport->release_delayed();
+        }
+      };
+      const auto result = run_with_ros(
+        make_oracle(fixture, transport), multi_cycle_config(), tick_hook);
+      require(first_wait_observed && second_wait_observed &&
+        transport->send_count == 2U && transport->completion_count == 2U &&
+        transport->sent_query_ids.size() == 2U && transport->completed_query_ids.size() == 2U &&
+        transport->sent_query_ids[0] != transport->sent_query_ids[1] &&
+        transport->sent_query_ids == transport->completed_query_ids &&
+        transport->max_active_count == 1U && transport->active_count == 0U &&
         result.submitted_q == 2U && result.query_trace.size() == 2U &&
+        result.query_trace[0].completed_at && result.query_trace[1].completed_at &&
+        result.query_trace[0].original_b3_status == OracleB3Status::SUCCESS &&
+        result.query_trace[1].original_b3_status == OracleB3Status::SUCCESS &&
         !(result.query_trace[0].edge == result.query_trace[1].edge),
-        "delayed completion allowed overlapping or repeated query submission");
-      cases.push_back({"A5-delay", true, result.submitted_q, result.cost_update_trace.size(), false,
-        {}, {}, 0U, 0U, 0U, "", false, transport->max_active_count, ""});
+        "delayed completion did not produce two serialized trusted terminal results");
+      CaseEvidence evidence{"A5-delay", true, result.submitted_q,
+        result.cost_update_trace.size(), false};
+      evidence.max_inflight = transport->max_active_count;
+      evidence.completion_count = transport->completion_count;
+      evidence.sent_query_ids = transport->sent_query_ids;
+      evidence.completed_query_ids = transport->completed_query_ids;
+      cases.push_back(std::move(evidence));
     });
     {
       std::ofstream out("tag_ch2_dfix_3_3_a_cases.json", std::ios::trunc);
@@ -567,11 +604,16 @@ int main()
           << ",\"selection_mode\":\"" << cases[i].selection_mode << "\",\"ranking_verified\":"
           << (cases[i].ranking_verified ? "true" : "false")
           << ",\"max_inflight\":" << cases[i].max_inflight
+          << ",\"completion_count\":" << cases[i].completion_count
           << ",\"b3_status\":\"" << cases[i].b3_status << "\"";
         out << ",\"initial_sequence\":[";
         for (std::size_t j = 0; j < cases[i].initial_sequence.size(); ++j) {if (j) {out << ',';} out << cases[i].initial_sequence[j];}
         out << "],\"updated_sequence\":[";
         for (std::size_t j = 0; j < cases[i].updated_sequence.size(); ++j) {if (j) {out << ',';} out << cases[i].updated_sequence[j];}
+        out << "],\"sent_query_ids\":[";
+        for (std::size_t j = 0; j < cases[i].sent_query_ids.size(); ++j) {if (j) {out << ',';} out << cases[i].sent_query_ids[j];}
+        out << "],\"completed_query_ids\":[";
+        for (std::size_t j = 0; j < cases[i].completed_query_ids.size(); ++j) {if (j) {out << ',';} out << cases[i].completed_query_ids[j];}
         out << "]}";
       }
       out << "]}\n";
