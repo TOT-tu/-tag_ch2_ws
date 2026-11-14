@@ -18,8 +18,21 @@ namespace tag_ch2::ros_adapter
 {
 inline void write_currency_json_string(std::ostream & out, const std::string & value);
 
+inline void write_optional_steady_offset_json(
+  std::ostream & out, const std::optional<SteadyTimePoint> & value,
+  SteadyTimePoint decision_started)
+{
+  if (!value) {
+    out << "null";
+    return;
+  }
+  out << std::chrono::duration_cast<std::chrono::nanoseconds>(
+    *value - decision_started).count();
+}
+
 inline void write_query_trace_json(
-  std::ostream & out, const std::vector<QueryTraceEntry> & traces)
+  std::ostream & out, const std::vector<QueryTraceEntry> & traces,
+  SteadyTimePoint decision_started)
 {
   out << "\"query_trace\":[";
   for (std::size_t i = 0; i < traces.size(); ++i) {
@@ -40,8 +53,31 @@ inline void write_query_trace_json(
       << "\",\"admission_accepted\":" << (q.admission_accepted ? "true" : "false")
       << ",\"cost_before\":" << q.cost_before << ",\"cost_after\":";
     if (q.cost_after) {out << *q.cost_after;} else {out << "null";}
-    out << ",\"matrix_revision\":" << q.matrix_revision << ",\"stop_or_failure_reason\":";
+    out << ",\"matrix_revision\":" << q.matrix_revision
+      << ",\"submitted_at_offset_ns\":";
+    write_optional_steady_offset_json(out, q.submitted_at, decision_started);
+    out << ",\"completed_at_offset_ns\":";
+    write_optional_steady_offset_json(out, q.completed_at, decision_started);
+    out << ",\"used_at_offset_ns\":";
+    write_optional_steady_offset_json(out, q.used_at, decision_started);
+    out << ",\"stop_or_failure_reason\":";
     write_currency_json_string(out, q.stop_or_failure_reason);
+    out << '}';
+  }
+  out << ']';
+}
+
+inline void write_revocation_trace_json(
+  std::ostream & out, const std::vector<RevocationTraceEntry> & traces)
+{
+  out << "\"revocation_trace\":[";
+  for (std::size_t i = 0; i < traces.size(); ++i) {
+    const auto & item = traces[i]; if (i) {out << ',';}
+    out << "{\"freeze_id\":" << item.freeze_id
+      << ",\"source\":" << item.edge.source << ",\"target\":" << item.edge.target
+      << ",\"old_cost\":" << item.old_cost << ",\"new_cost\":" << item.new_cost
+      << ",\"matrix_revision\":" << item.matrix_revision << ",\"reason\":";
+    write_currency_json_string(out, item.reason);
     out << '}';
   }
   out << ']';

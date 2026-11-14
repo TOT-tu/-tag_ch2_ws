@@ -553,7 +553,7 @@ int main()
       std::ofstream out("tag_ch2_dfix_3_3_b_cross_freeze.json", std::ios::trunc);
       require(out.good(), "failed to open cross-freeze evidence");
       out << "{\"decision\":{";
-      write_query_trace_json(out, result.query_trace); out << ',';
+      write_query_trace_json(out, result.query_trace, SteadyTimePoint{}); out << ',';
       write_cost_update_trace_json(out, result.cost_update_trace); out << "},\"action_diagnostics\":[";
       const auto diagnostics = oracle->query_diagnostics();
       for (std::size_t i = 0; i < diagnostics.size(); ++i) {

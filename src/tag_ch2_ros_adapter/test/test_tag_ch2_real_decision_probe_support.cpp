@@ -1,4 +1,5 @@
 #include "tag_ch2_ros_adapter/tag_ch2_real_decision_probe_support.hpp"
+#include "tag_ch2_path_refinement/tag_ch2_decision_cycle.hpp"
 
 #include <iostream>
 #include <sstream>
@@ -22,6 +23,73 @@ RealRosQueryDiagnostic completed_action()
   diagnostic.execution.goal_sent = true;
   diagnostic.execution.action_terminal_confirmed = true;
   return diagnostic;
+}
+
+CandidatePoolSnapshot pcc_pool()
+{
+  CandidatePoolBuildRequest request;
+  request.candidate_pool_snapshot_id = 901U;
+  request.map_geometry = {30U, 30U, 1.0, {0.0, 0.0}, 0.0};
+  request.map_frame_id = "map";
+  request.robot_pose = {{2.0, 2.0}, 0.0, "map", 10, "pcc", 1U};
+  request.batch_metadata.source_kind = CandidateSourceKind::SYNTHETIC;
+  request.batch_metadata.source_label = "pcc";
+  request.batch_metadata.schema_version = 1U;
+  request.batch_metadata.source_revision = "pcc";
+  request.batch_metadata.session_id = "pcc-session";
+  request.batch_metadata.batch_id = 1U;
+  request.batch_metadata.parameter_fingerprint = 7U;
+  request.batch_metadata.processing_mode = CandidateProcessingMode::NORMAL;
+  request.batch_metadata.suppression_status = SuppressionFilterStatus::CONFIRMED_FILTERED;
+  request.max_candidates = 3U;
+  request.parameter_version = 9U;
+  request.unified_cost = {2.0, 0.0, 1.0, EndpointPolicy::REQUEST_ENDPOINT_ADJUSTED,
+    0.0, 0.0, 1.0e-9};
+  request.map_association.status = SourceAssociationStatus::NOT_VERIFIED;
+  for (std::size_t index = 0U; index < 3U; ++index) {
+    CandidateInput candidate;
+    candidate.source_index = index;
+    candidate.centroid = {5.0 + 2.0 * static_cast<double>(index), 5.0};
+    candidate.center_point = candidate.centroid;
+    candidate.goal_point = candidate.centroid;
+    candidate.frontier_size = static_cast<std::int64_t>(4U + index);
+    candidate.source_frame_id = "map";
+    candidate.source_kind = CandidateSourceKind::SYNTHETIC;
+    candidate.processing_mode = CandidateProcessingMode::NORMAL;
+    candidate.suppression_status = SuppressionFilterStatus::CONFIRMED_FILTERED;
+    request.candidates.push_back(candidate);
+  }
+  const auto built = build_candidate_pool_snapshot(request);
+  require(built.status == CandidatePoolBuildStatus::VALID && built.snapshot,
+    "failed to build PCC synthetic pool");
+  return *built.snapshot;
+}
+
+FrozenSourceIdentity pcc_identity()
+{
+  FrozenSourceIdentity value;
+  value.run_id = 7U; value.decision_id = 8U; value.freeze_id = 9U;
+  value.joint_snapshot_id = 10U; value.candidate_pool_snapshot_id = 901U;
+  value.map_snapshot_id = 11U; value.occupancy_content_version = 12U;
+  value.cost_content_version = 13U; value.candidate_session_id = "pcc-session";
+  value.candidate_batch_id = 1U; value.source_revision = "pcc";
+  value.explorer_parameter_fingerprint = 7U; value.local_parameter_version = 9U;
+  value.planner = {"/compute_path_to_pose", "GridBased", true, "pcc", "pcc", 1U};
+  return value;
+}
+
+OracleQueryResponse pcc_completed(
+  const FrozenSourceIdentity & source, SteadyTimePoint submitted, double cost)
+{
+  OracleQueryResponse response;
+  response.state = OracleQueryState::COMPLETED;
+  response.query_submitted = true; response.query_finished = true;
+  response.original_b3_status = OracleB3Status::SUCCESS;
+  response.admission_kind = AdmissionKind::B3_CURRENT;
+  response.admitted_cost = cost; response.source_identity = source;
+  response.submitted_at = submitted;
+  response.completed_at = submitted + std::chrono::milliseconds(10);
+  return response;
 }
 }  // namespace
 
@@ -132,11 +200,69 @@ int main()
     std::ofstream c2_json("tag_ch2_c2_audit.json", std::ios::trunc);
     require(c2_json.good(), "failed to open C2 audit JSON evidence");
     c2_json << "{\"decision\":{\"final_matrix_revision\":0,\"last_cost_update_freeze_id\":1,\"last_cost_update_matrix_revision\":1,";
-    write_query_trace_json(c2_json, {q1, q2}); c2_json << ',';
+    write_query_trace_json(c2_json, {q1, q2}, SteadyTimePoint{}); c2_json << ',';
     write_cost_update_trace_json(c2_json, {c1, c2}); c2_json << "},\"action_diagnostics\":[";
     write_action_identity_json(c2_json, d1); c2_json << ','; write_action_identity_json(c2_json, d2);
     c2_json << "]}\n";
     require(c2_json.good(), "failed to write C2 audit JSON evidence");
+
+    // PCC-1 T1: run the real decision-cycle implementation, then serialize its
+    // resulting traces through the same functions used by the production node.
+    const auto t0 = SteadyTimePoint(std::chrono::nanoseconds(1000));
+    const auto identity = pcc_identity();
+    SyntheticDecisionOracle expiry(t0);
+    expiry.set_initial_freeze({identity, pcc_pool()});
+    expiry.enqueue_query(pcc_completed(identity, t0 + std::chrono::milliseconds(10), 100.0));
+    OracleQueryResponse no_result;
+    no_result.state = OracleQueryState::COMPLETED;
+    no_result.query_submitted = true; no_result.query_finished = true;
+    no_result.original_b3_status = OracleB3Status::SUCCESS;
+    no_result.admission_kind = AdmissionKind::NO_RESULT;
+    no_result.source_identity = identity;
+    no_result.submitted_at = t0 + std::chrono::milliseconds(200);
+    no_result.completed_at = t0 + std::chrono::milliseconds(210);
+    expiry.enqueue_query(no_result);
+    DecisionCycleConfig expiry_config;
+    expiry_config.horizon = 1U; expiry_config.query_budget = 2U;
+    expiry_config.dp_budget = 20U; expiry_config.phase1_alpha = 0.5;
+    expiry_config.cycle_duration = std::chrono::seconds(20);
+    expiry_config.cost_max_age = std::chrono::milliseconds(50);
+    const auto expiry_result = run_decision_cycle(expiry, expiry_config, identity.decision_id);
+    require(expiry_result.cost_update_trace.size() == 1U && expiry_result.revocation_trace.size() == 1U,
+      "PCC-1 T1 did not admit then revoke an online cost");
+    const auto & update = expiry_result.cost_update_trace.front();
+    const auto & revoke = expiry_result.revocation_trace.front();
+    require(update.freeze_id == revoke.freeze_id && update.edge == revoke.edge &&
+      update.matrix_revision == 1U && revoke.matrix_revision == 2U &&
+      revoke.old_cost == update.cost_after && revoke.new_cost == update.cost_before &&
+      expiry_result.final_matrix_revision && *expiry_result.final_matrix_revision == revoke.matrix_revision,
+      "PCC-1 T1 matrix revisions or restored cost are inconsistent");
+    std::ofstream pcc_audit("tag_ch2_pcc1_audit.json", std::ios::trunc);
+    require(pcc_audit.good(), "failed to open PCC-1 audit JSON");
+    pcc_audit << "{\"decision\":{\"final_matrix_revision\":"
+      << *expiry_result.final_matrix_revision << ',';
+    write_query_trace_json(pcc_audit, expiry_result.query_trace, t0); pcc_audit << ',';
+    write_cost_update_trace_json(pcc_audit, expiry_result.cost_update_trace); pcc_audit << ',';
+    write_revocation_trace_json(pcc_audit, expiry_result.revocation_trace); pcc_audit << "}}\n";
+    require(pcc_audit.good(), "failed to write PCC-1 audit JSON");
+
+    // PCC-1 T2: each lifecycle state is emitted from QueryTraceEntry values;
+    // absent timestamps remain JSON null and no timestamp is synthesized.
+    QueryTraceEntry complete = expiry_result.query_trace.front();
+    QueryTraceEntry unsubmitted; unsubmitted.edge = Edge{0U, 2U};
+    QueryTraceEntry submitted_only; submitted_only.edge = Edge{1U, 2U};
+    submitted_only.submitted = true;
+    submitted_only.submitted_at = t0 + std::chrono::nanoseconds(20);
+    QueryTraceEntry completed_not_used = submitted_only;
+    completed_not_used.edge = Edge{2U, 1U};
+    completed_not_used.completed_at = t0 + std::chrono::nanoseconds(30);
+    std::ofstream lifecycle("tag_ch2_pcc1_lifecycle.json", std::ios::trunc);
+    require(lifecycle.good(), "failed to open PCC-1 lifecycle JSON");
+    lifecycle << '{';
+    write_query_trace_json(lifecycle,
+      {complete, unsubmitted, submitted_only, completed_not_used}, t0);
+    lifecycle << "}\n";
+    require(lifecycle.good(), "failed to write PCC-1 lifecycle JSON");
   } catch (const std::exception & error) {
     std::cerr << "FAIL: " << error.what() << '\n'; return 1;
   }

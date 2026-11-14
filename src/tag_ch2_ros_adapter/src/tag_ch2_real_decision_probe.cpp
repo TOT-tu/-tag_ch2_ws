@@ -426,9 +426,11 @@ private:
         if (i) {out << ',';} out << result->selected_sequence[i];
       }
       out << "],";
-      write_query_trace_json(out, result->query_trace);
+      write_query_trace_json(out, result->query_trace, decision_started_);
       out << ',';
       write_cost_update_trace_json(out, result->cost_update_trace);
+      out << ',';
+      write_revocation_trace_json(out, result->revocation_trace);
       out << ',';
       write_selection_trace_json(out, result->selection_trace);
       out << ',';
