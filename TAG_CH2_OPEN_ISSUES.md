@@ -8,7 +8,7 @@
 | OI-02 | 严格地图关联可信验证器尚未实现；B3-CLOSEOUT-2新增的内容变化事件记录仍不证明候选、双地图和Nav2内部地图严格同源；D-Fix-1仅提供在线资格，不关闭该问题。 | OPEN | 后续地图同步/认证阶段 | `e737f37`、`4bbdf67`、B2-CLOSEOUT-2、B3-CLOSEOUT-1、B3-CLOSEOUT-2、D-Fix-1 |
 | OI-03 | STOP-Fix已在开发 overlay 部署；真实立即 Stop 后观察窗口内没有新的目标派发。 | RESOLVED | 已完成 | explorer `43c2d60`、B2-CLOSEOUT-2 |
 | OI-04 | B3查询已实现请求契约、查询前后currency、过期结果隔离、查询预算、服务器/查询/清理期限和严格串行生命周期；B3-CLOSEOUT-1补充了内容派生的冻结本地参数版本，并以非零诊断配置完成一条`CURRENT`真实查询。 | RESOLVED | 已完成 | B3.2、`536e0aa2d49eb0965f279dac9d86ee2f37bfd5c4`、B3-CLOSEOUT-1源码提交 |
-| OI-05 | R4已完成真实单边闭环；D-Fix-3.3-C-1已在同一合法冻结下完成3条不同真实 Action–Admission–`C_work`–DP 连续闭环，含两阶段选择和更新后DP。真实跨冻结闭环仍待后续授权验证。 | OPEN | 后续跨冻结验证阶段 | D-Fix-3.2-C-REAL-VERIFY-R4、D-Fix-3.3-A、D-Fix-3.3-B、D-Fix-3.3-C-1 |
+| OI-05 | R4已完成真实单边闭环；D-Fix-3.3-C-1已完成同一合法冻结下3条不同真实 Action–Admission–`C_work`–DP 连续闭环。D-Fix-3.3-C-2三次自然窗口均未发生硬失效/实际重冻结（第三次无合法候选冻结）；真实跨冻结闭环仍待后续授权验证。 | OPEN | 后续跨冻结验证阶段 | D-Fix-3.2-C-REAL-VERIFY-R4、D-Fix-3.3-A、D-Fix-3.3-B、D-Fix-3.3-C-1、D-Fix-3.3-C-2 |
 | OI-06 | B3.1/B3.3规划查询使用规范化代表位置和冻结关系端点，真实e0j/eij请求已记录；探索器最终`NavigateToPose`派发端点与该查询端点的一致性仍待集成证明。 | OPEN | 决策集成验证 | B1.6、B2.2.3-B、B3.1、`536e0aa2d49eb0965f279dac9d86ee2f37bfd5c4` |
 | OI-07 | 正常立即 Stop 的在线验证已完成；取消拒绝、Nav2服务异常和进程退出的最终收敛边界仍缺真实在线证据。 | NEEDS_ONLINE_VALIDATION | 部署/安全验证 | explorer `43c2d60`、B2-CLOSEOUT-2 |
 | OI-08 | B3.2、B3.3、B3-CLOSEOUT-1/2已取得少量真实规划代价、`CURRENT`与`STALE`隔离样本；风险—路径代价偏差关系、权重有效性、足量样本和论文对照实验仍未完成。 | OPEN | 论文实验阶段 | A1-A4、B3.2、B3-CLOSEOUT-1、B3-CLOSEOUT-2 |
