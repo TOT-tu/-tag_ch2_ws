@@ -8,6 +8,8 @@ find_package(rclcpp_action REQUIRED)
 find_package(frontier_exploration_ros2 REQUIRED)
 find_package(tag_ch2_path_refinement CONFIG REQUIRED)
 find_package(Threads REQUIRED)
+find_package(nlohmann_json REQUIRED)
+find_package(ament_index_cpp REQUIRED)
 
 option(TAG_CH2_BUILD_REAL_FRONTIER_PROBE
   "Build the passive B2.2.2 probe against an audited frontier_exploration_ros2 source tree" OFF)
@@ -36,6 +38,14 @@ target_include_directories(tag_ch2_map_adapter PUBLIC
 target_link_libraries(tag_ch2_map_adapter PUBLIC tag_ch2::tag_ch2_core Threads::Threads)
 ament_target_dependencies(tag_ch2_map_adapter PUBLIC
   frontier_exploration_ros2 nav_msgs nav2_msgs rclcpp_action)
+
+add_library(tag_ch2_fixed_problem_io src/tag_ch2_fixed_problem_io.cpp)
+target_compile_features(tag_ch2_fixed_problem_io PUBLIC cxx_std_17)
+target_compile_options(tag_ch2_fixed_problem_io PRIVATE -Wall -Wextra -Wpedantic)
+target_link_libraries(tag_ch2_fixed_problem_io PUBLIC tag_ch2_map_adapter PRIVATE nlohmann_json::nlohmann_json)
+add_executable(tag_ch2_fixed_problem_exporter src/tag_ch2_fixed_problem_exporter.cpp)
+target_link_libraries(tag_ch2_fixed_problem_exporter PRIVATE tag_ch2_fixed_problem_io nlohmann_json::nlohmann_json)
+ament_target_dependencies(tag_ch2_fixed_problem_exporter PUBLIC rclcpp ament_index_cpp)
 
 add_executable(tag_ch2_snapshot_probe src/tag_ch2_snapshot_probe.cpp)
 target_compile_features(tag_ch2_snapshot_probe PRIVATE cxx_std_17)
@@ -125,6 +135,11 @@ endif()
 
 if(BUILD_TESTING)
   enable_testing()
+  add_executable(test_tag_ch2_fixed_problem_io test/test_tag_ch2_fixed_problem_io.cpp)
+  target_link_libraries(test_tag_ch2_fixed_problem_io PRIVATE tag_ch2_fixed_problem_io nlohmann_json::nlohmann_json)
+  target_compile_definitions(test_tag_ch2_fixed_problem_io PRIVATE
+    C1_VALIDATOR_SCRIPT="${CMAKE_CURRENT_SOURCE_DIR}/../../scripts/verification/validate_c1_problem.py")
+  add_test(NAME test_tag_ch2_fixed_problem_io COMMAND test_tag_ch2_fixed_problem_io)
   set(TAG_CH2_REAL_BATCH_EVIDENCE_CSV "" CACHE FILEPATH
     "Optional B2.2.3-A real candidate evidence CSV used for offline contract validation")
   add_executable(test_tag_ch2_map_snapshot test/test_tag_ch2_map_snapshot.cpp)
@@ -179,6 +194,10 @@ if(BUILD_TESTING)
   target_link_libraries(test_tag_ch2_real_refreeze PRIVATE tag_ch2_map_adapter)
   add_test(NAME test_tag_ch2_real_refreeze COMMAND test_tag_ch2_real_refreeze)
   find_package(Python3 REQUIRED COMPONENTS Interpreter)
+  add_test(NAME test_tag_ch2_fixed_problem_validation COMMAND ${Python3_EXECUTABLE}
+    ${CMAKE_CURRENT_SOURCE_DIR}/test/check_fixed_problem.py
+    ${CMAKE_CURRENT_SOURCE_DIR}/../../scripts/verification/validate_c1_problem.py)
+  set_tests_properties(test_tag_ch2_fixed_problem_validation PROPERTIES DEPENDS test_tag_ch2_fixed_problem_io)
   add_test(NAME test_tag_ch2_currency_diagnostics_json
     COMMAND ${Python3_EXECUTABLE}
       ${CMAKE_CURRENT_SOURCE_DIR}/test/check_currency_diagnostics_json.py)
@@ -215,6 +234,10 @@ endif()
 
 install(TARGETS tag_ch2_map_adapter EXPORT tag_ch2_map_adapter_targets
   ARCHIVE DESTINATION lib LIBRARY DESTINATION lib RUNTIME DESTINATION bin)
+install(TARGETS tag_ch2_fixed_problem_io ARCHIVE DESTINATION lib LIBRARY DESTINATION lib)
+install(TARGETS tag_ch2_fixed_problem_exporter DESTINATION lib/${PROJECT_NAME})
+install(PROGRAMS ${CMAKE_CURRENT_SOURCE_DIR}/../../scripts/verification/validate_c1_problem.py
+  DESTINATION share/${PROJECT_NAME}/scripts)
 install(TARGETS tag_ch2_snapshot_probe tag_ch2_joint_snapshot_validator tag_ch2_single_edge_query
   tag_ch2_readonly_decision_probe tag_ch2_real_decision_probe
   DESTINATION lib/${PROJECT_NAME})
