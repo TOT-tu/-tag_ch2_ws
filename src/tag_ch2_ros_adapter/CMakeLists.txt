@@ -198,6 +198,10 @@ if(BUILD_TESTING)
     ${CMAKE_CURRENT_SOURCE_DIR}/test/check_fixed_problem.py
     ${CMAKE_CURRENT_SOURCE_DIR}/../../scripts/verification/validate_c1_problem.py)
   set_tests_properties(test_tag_ch2_fixed_problem_validation PROPERTIES DEPENDS test_tag_ch2_fixed_problem_io)
+  add_test(NAME test_tag_ch2_controlled_environment COMMAND ${Python3_EXECUTABLE}
+    ${CMAKE_CURRENT_SOURCE_DIR}/../../scripts/c2/test_controlled_environment.py)
+  set_tests_properties(test_tag_ch2_controlled_environment PROPERTIES
+    DEPENDS test_tag_ch2_fixed_problem_io)
   add_test(NAME test_tag_ch2_currency_diagnostics_json
     COMMAND ${Python3_EXECUTABLE}
       ${CMAKE_CURRENT_SOURCE_DIR}/test/check_currency_diagnostics_json.py)
