@@ -75,7 +75,24 @@ public:
         executor_->tick(Clock::now());
         std::this_thread::sleep_for(std::chrono::milliseconds(10));
       }
-      if (!completion_) {executor_->request_stop(Clock::now()); throw std::runtime_error("bounded action loop deadline");}
+      if (!completion_) {
+        // The outer deadline is a stop request, not an immediate process abort:
+        // keep servicing callbacks and ticking the existing lifecycle until the
+        // bounded cleanup window has either confirmed a terminal result or ends.
+        executor_->request_stop(Clock::now());
+        const auto cleanup_deadline = std::chrono::steady_clock::now() +
+          std::chrono::duration<double>(get_parameter("cleanup_seconds").as_double() + 2.0);
+        while (!completion_ && std::chrono::steady_clock::now() < cleanup_deadline) {
+          rclcpp::spin_some(get_node_base_interface());
+          executor_->tick(Clock::now());
+          std::this_thread::sleep_for(std::chrono::milliseconds(10));
+        }
+        if (!completion_) {
+          stop_invalid_("OUTER_DEADLINE_CLEANUP_UNCONFIRMED");
+          write_audit();
+          return 1;
+        }
+      }
       audit_["action"] = action_json(*completion_);
       if (!completion_->action_terminal_confirmed ||
         completion_->submission == PlannerActionSubmission::SUBMISSION_UNCERTAIN ||
@@ -150,11 +167,16 @@ private:
     const auto origin_y = baseline_geometry_.at("origin_y").get<double>();
     // Match NavFn's nearest-cell world-to-grid conversion for start-cell
     // clearing classification in the post-query mutation audit.
-    const auto cell_x = static_cast<std::size_t>(std::llround(
+    const auto cell_x_signed = static_cast<long long>(std::llround(
       (request_->start.position.x - origin_x) / resolution));
-    const auto cell_y = static_cast<std::size_t>(std::llround(
+    const auto cell_y_signed = static_cast<long long>(std::llround(
       (request_->start.position.y - origin_y) / resolution));
-    start_index_ = cell_y * width + cell_x;
+    const auto height = baseline_geometry_.at("height").get<std::size_t>();
+    start_index_valid_ = cell_x_signed >= 0 && cell_y_signed >= 0 &&
+      static_cast<std::size_t>(cell_x_signed) < width && static_cast<std::size_t>(cell_y_signed) < height;
+    if (start_index_valid_) {
+      start_index_ = static_cast<std::size_t>(cell_y_signed) * width + static_cast<std::size_t>(cell_x_signed);
+    }
     audit_ = {{"schema", "c2_2_controlled_query_audit_v1"}, {"problem_id", request_->problem_id},
       {"reference_context_id", request_->reference_context_id}, {"query_id", query_id_},
       {"source_node_id", request_->source_node_id}, {"target_node_id", request_->target_node_id},
@@ -191,6 +213,7 @@ private:
     const auto state = call<lifecycle_msgs::srv::GetState>(planner_state_,
       std::make_shared<lifecycle_msgs::srv::GetState::Request>(), "planner get_state");
     if (state->current_state.id != 3U) {return {false, PlannerQueryStatus::STALE, "planner is not ACTIVE"};}
+    if (!start_index_valid_) {return {false, PlannerQueryStatus::STALE, "start pose is outside baseline Costmap"};}
     const auto observed = current_costmap();
     const bool geometry_equal = observed.frame_id == baseline_frame_id_ && observed.geometry == baseline_geometry_;
     const bool equal = geometry_equal && observed.raw == baseline_;
@@ -231,8 +254,19 @@ private:
     audit_["restore"] = {{"service_called", true}, {"first_equal_h0", restored1_ok},
       {"second_equal_h0", restored2_ok}, {"first_changed_cell_count", changed(restored1.raw)},
       {"second_changed_cell_count", changed(restored2.raw)}};
-    if (!ok) {stop_invalid_("RESTORE_SERVICE_SUCCESS_BUT_BASELINE_MISMATCH"); return;}
-    if (!mutation_valid) {stop_invalid_("POST_QUERY_COSTMAP_UNEXPECTED_MUTATION"); return;}
+    if (!ok) {
+      if (audit_.contains("action")) {audit_["action"]["query_validity"] = "REFERENCE_DATA_INVALID";}
+      stop_invalid_("RESTORE_SERVICE_SUCCESS_BUT_BASELINE_MISMATCH"); return;
+    }
+    if (!mutation_valid) {
+      if (audit_.contains("action")) {audit_["action"]["query_validity"] = "REFERENCE_DATA_INVALID";}
+      stop_invalid_("POST_QUERY_COSTMAP_UNEXPECTED_MUTATION"); return;
+    }
+    if (audit_.contains("action")) {
+      const auto status = audit_["action"].value("status", "");
+      audit_["action"]["query_validity"] = status == "SUCCESS" ? "L2_QUERY_VALID" :
+        "L2_BASELINE_VERIFIED";
+    }
     audit_["status"] = "PASS";
   }
 
@@ -249,7 +283,10 @@ private:
   {
     if (read.frame_id != baseline_frame_id_ || read.geometry != baseline_geometry_) {return "GEOMETRY_CHANGED";}
     if (read.raw == baseline_) {return "NO_CHANGE";}
-    if (changed_indices_.size() == 1U && changed_indices_[0].get<std::size_t>() == start_index_) {
+    if (start_index_valid_ && changed_indices_.size() == 1U &&
+      changed_indices_[0].get<std::size_t>() == start_index_ &&
+      start_index_ < baseline_.size() && start_index_ < read.raw.size() &&
+      baseline_[start_index_] != 0U && read.raw[start_index_] == 0U) {
       return "EXPECTED_NAVFN_START_CLEAR";
     }
     return "UNEXPECTED_COSTMAP_MUTATION";
@@ -273,7 +310,7 @@ private:
       result["target_information_gain"] = q.target_information_gain;
       result["heuristic_cost"] = q.heuristic_cost;
       result["path_validity"] = r.status == PlannerQueryStatus::SUCCESS ? "VALID" : "INVALID";
-      result["query_validity"] = r.status == PlannerQueryStatus::SUCCESS ? "L2_QUERY_VALID" : "REFERENCE_DATA_INVALID";
+      result["query_validity"] = r.status == PlannerQueryStatus::SUCCESS ? "PENDING_VALIDATION" : "REFERENCE_DATA_INVALID";
       result["reference_cost"] = r.refined_cost ? Json(*r.refined_cost) : Json(nullptr);
       result["start_endpoint_deviation_m"] = r.unified_cost ? Json(r.unified_cost->start_deviation) : Json(nullptr);
       result["goal_endpoint_deviation_m"] = r.unified_cost ? Json(r.unified_cost->goal_deviation) : Json(nullptr);
@@ -293,6 +330,7 @@ private:
 
   std::string baseline_file_, audit_file_, baseline_frame_id_, planner_configuration_identity_;
   Json baseline_geometry_; std::vector<unsigned char> baseline_; std::uint64_t query_id_{}; std::size_t start_index_{};
+  bool start_index_valid_{};
   std::shared_ptr<const ControlledEdgeRequest> request_; std::shared_ptr<PlannerActionTransport> transport_;
   std::unique_ptr<PlannerActionExecutor> executor_; std::optional<PlannerActionExecutionResult> completion_;
   rclcpp::Client<nav2_msgs::srv::GetCostmap>::SharedPtr costmap_;
