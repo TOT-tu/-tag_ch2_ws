@@ -102,6 +102,9 @@ struct PlannerExecutionResult
   std::string planner_message;
   std::optional<double> elapsed_seconds;
   std::optional<double> nav2_planning_seconds;
+  // Transport-provided terminal evidence; empty only for non-ROS synthetic
+  // callers which did not have an Action result code to preserve.
+  std::string raw_action_terminal;
 };
 
 struct PlannerQueryResult

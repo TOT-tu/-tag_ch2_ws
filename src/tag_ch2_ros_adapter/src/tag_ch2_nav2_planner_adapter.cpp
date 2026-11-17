@@ -42,10 +42,19 @@ PlannerExecutionStatus mapped(Nav2ActionTerminal terminal, std::optional<std::ui
 nav2_msgs::action::ComputePathToPose::Goal make_compute_path_goal(
   const PlannerQueryRequest & request, std::int32_t stamp_sec, std::uint32_t stamp_nanosec)
 {
+  return make_compute_path_goal(
+    request.start, request.goal, request.planner_id, request.use_start, stamp_sec, stamp_nanosec);
+}
+
+nav2_msgs::action::ComputePathToPose::Goal make_compute_path_goal(
+  const PlannerPose & start, const PlannerPose & goal_pose, const std::string & planner_id,
+  bool use_start, std::int32_t stamp_sec, std::uint32_t stamp_nanosec)
+{
+  if (planner_id.empty()) {throw std::invalid_argument("planner id is required");}
   nav2_msgs::action::ComputePathToPose::Goal goal;
-  goal.start = pose(request.start, stamp_sec, stamp_nanosec);
-  goal.goal = pose(request.goal, stamp_sec, stamp_nanosec);
-  goal.planner_id = request.planner_id; goal.use_start = request.use_start;
+  goal.start = pose(start, stamp_sec, stamp_nanosec);
+  goal.goal = pose(goal_pose, stamp_sec, stamp_nanosec);
+  goal.planner_id = planner_id; goal.use_start = use_start;
   return goal;
 }
 
@@ -58,6 +67,7 @@ PlannerExecutionResult adapt_nav2_action_result(
   result.status = mapped(terminal, error_code); result.planner_error_code = error_code.value_or(-1);
   result.planner_message = message + (error_code ? "" : "; Nav2 error code unavailable");
   result.nav2_planning_seconds = planning_seconds;
+  result.raw_action_terminal = to_string(terminal);
   if (path) {
     result.path_frame_id = path->header.frame_id;
     for (const auto & pose_value : path->poses) {
@@ -73,5 +83,18 @@ PlannerExecutionResult adapt_nav2_action_result(
     result.planner_message += "; action succeeded with non-zero Nav2 error code";
   }
   return result;
+}
+
+const char * to_string(Nav2ActionTerminal terminal) noexcept
+{
+  switch (terminal) {
+    case Nav2ActionTerminal::SUCCEEDED: return "SUCCEEDED";
+    case Nav2ActionTerminal::CANCELED: return "CANCELED";
+    case Nav2ActionTerminal::ABORTED: return "ABORTED";
+    case Nav2ActionTerminal::REJECTED: return "REJECTED";
+    case Nav2ActionTerminal::SERVER_UNAVAILABLE: return "SERVER_UNAVAILABLE";
+    case Nav2ActionTerminal::TIMEOUT: return "TIMEOUT";
+  }
+  return "UNKNOWN";
 }
 }  // namespace tag_ch2::ros_adapter

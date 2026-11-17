@@ -44,7 +44,14 @@ def policy(problem):
                 static_footprint_clearing=False, subscribe_to_updates=False)
 
 
-def query_policy():
+def query_policy(controlled=False):
+    if controlled:
+        return dict(schema='c2_2_controlled_query_policy_v1', compute_path_goals_allowed=1,
+                    navigate_goals_allowed=0, clear_service_calls_allowed=1,
+                    single_inflight=True, baseline_verification='FULL_CONTENT',
+                    restore_method='ClearEntireCostmap', restore_confirmation_reads=2,
+                    lifecycle_timeout_s=15.0, baseline_timeout_s=10.0,
+                    stable_read_min_update_periods=1, query_restore_policy_status='IMPLEMENTED')
     # C2-1 executes neither query nor restoration. Future policy changes create another ID.
     return dict(schema='c2_1_zero_action_policy_v1', compute_path_goals_allowed=0,
                 navigate_goals_allowed=0, clear_service_calls_allowed=0,
@@ -204,7 +211,7 @@ def context_payload(problem, occupancy, cost, runtime, construction, queries):
                 map_construction_policy=construction, query_and_restore_policy=queries)
 
 
-def validate_context(directory, problem_directory, require_report=True):
+def validate_context(directory, problem_directory, require_report=True, controlled=False):
     root = Path(directory); problem = read_c1_problem(problem_directory)
     c1.require(root.is_dir() and not root.is_symlink(), 'unsafe context directory')
     manifest = c1.strict_json(root/'context_manifest.json')
@@ -240,7 +247,7 @@ def validate_context(directory, problem_directory, require_report=True):
         c1.require(all(isinstance(h, str) and len(h) == 64 and all(c in '0123456789abcdef' for c in h)
                        for h in values.values()), 'invalid implementation hash')
     c1.require(identity(implementation) == runtime['implementation_identity'], 'implementation ID mismatch')
-    payload = context_payload(problem, occ, cost, runtime, policy(problem), query_policy())
+    payload = context_payload(problem, occ, cost, runtime, policy(problem), query_policy(controlled))
     c1.require(manifest['identity_payload'] == payload and
                manifest['reference_context_id'] == identity(payload), 'CONTEXT_IDENTITY_INVALID')
     c1.require(baseline['planner_state'] == 3 and baseline['costmap_state'] == 3 and
@@ -266,7 +273,7 @@ def validate_context(directory, problem_directory, require_report=True):
     return report
 
 
-def publish_context(output, problem, metadata, raw, runtime, baseline):
+def publish_context(output, problem, metadata, raw, runtime, baseline, controlled=False):
     output = Path(output); output.mkdir(parents=True, exist_ok=True)
     problem.assert_source_unchanged()
     stage = Path(tempfile.mkdtemp(prefix='.staging_', dir=output))
@@ -283,7 +290,7 @@ def publish_context(output, problem, metadata, raw, runtime, baseline):
         write('planner_runtime_configuration.json', runtime)
         write('map_comparison.json', compare_maps(problem, metadata, raw))
         write('baseline_validation.json', baseline)
-        payload = context_payload(problem, occ, cost, runtime, policy(problem), query_policy())
+        payload = context_payload(problem, occ, cost, runtime, policy(problem), query_policy(controlled))
         context_id = identity(payload)
         write('context_manifest.json', dict(schema_version=1, validity_level=L1, identity_payload=payload,
               reference_context_id=context_id, problem_id=problem.problem_id,
@@ -291,9 +298,9 @@ def publish_context(output, problem, metadata, raw, runtime, baseline):
               c1_file_sha256=plain(problem.manifest['file_sha256']),
               c1_manifest_sha256=c1.sha((problem.directory/'problem_manifest.json').read_bytes()),
               file_sha256={name:c1.sha((stage/name).read_bytes()) for name in DATA_FILES}))
-        report = validate_context(stage, problem.directory, require_report=False)
+        report = validate_context(stage, problem.directory, require_report=False, controlled=controlled)
         write('validation_report.json', report)
-        validate_context(stage, problem.directory)
+        validate_context(stage, problem.directory, controlled=controlled)
         for file in stage.iterdir():
             with file.open('rb') as stream: os.fsync(stream.fileno())
             file.chmod(0o444)
@@ -303,7 +310,7 @@ def publish_context(output, problem, metadata, raw, runtime, baseline):
         if libc.renameat2(-100, os.fsencode(stage), -100, os.fsencode(target), 1) != 0:
             error = ctypes.get_errno()
             if error != 17: raise OSError(error, os.strerror(error))
-            validate_context(target, problem.directory)
+            validate_context(target, problem.directory, controlled=controlled)
             # Equal content ID with different runtime/provenance is not an overwrite license.
             c1.require(all((target/n).read_bytes() == (stage/n).read_bytes()
                            for n in (*DATA_FILES, 'context_manifest.json', 'validation_report.json')),

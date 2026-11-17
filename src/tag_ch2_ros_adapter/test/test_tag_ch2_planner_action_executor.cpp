@@ -134,6 +134,26 @@ std::shared_ptr<const PlannerQueryRequest> request()
   return std::make_shared<const PlannerQueryRequest>(*built.request);
 }
 
+std::shared_ptr<const ControlledEdgeRequest> controlled_request()
+{
+  ControlledEdgeRequest value;
+  value.problem_id = "c1-problem";
+  value.reference_context_id = "c2-context";
+  value.baseline_hash = "h0";
+  value.relation_identity = "c1-relation-row";
+  value.source_node_id = 0U;
+  value.target_node_id = 1U;
+  value.start = {{2.5, 2.5}, 0.0, "map"};
+  value.goal = {{5.5, 5.5}, 0.7853981633974483, "map"};
+  value.action_name = "/compute_path_to_pose";
+  value.planner_id = "GridBased";
+  value.use_start = true;
+  value.target_information_gain = 5.0;
+  value.heuristic_cost = 1.0;
+  value.unified_cost = {1.0, 0.0, 0.0, EndpointPolicy::REQUEST_ENDPOINT_ADJUSTED, 0.0, 0.0, 1.0e-9};
+  return std::make_shared<const ControlledEdgeRequest>(std::move(value));
+}
+
 PlannerExecutionResult success_result(const PlannerQueryRequest & value)
 {
   PlannerExecutionResult result;
@@ -171,6 +191,15 @@ public:
     if (throw_after_send) {
       throw std::runtime_error("simulated transport submission uncertainty");
     }
+  }
+
+  void send_controlled_goal(
+    std::shared_ptr<const ControlledEdgeRequest>, std::uint64_t query_id,
+    GoalResponseCallback goal_response, ResultCallback result) override
+  {
+    ++send_count;
+    pending[query_id] = {std::move(goal_response), std::move(result), {}};
+    if (throw_after_send) {throw std::runtime_error("simulated controlled submission uncertainty");}
   }
 
   void cancel_goal(std::uint64_t query_id, CancelResponseCallback response) override
@@ -423,6 +452,60 @@ void test_late_callbacks_after_executor_destruction()
   require(events.size() == 1U,
     "late transport callbacks accessed a destroyed executor or delivered completion");
 }
+
+void test_controlled_success_isolated_from_b3()
+{
+  Harness harness;
+  std::size_t online_gate_calls = 0U;
+  std::size_t controlled_gate_calls = 0U;
+  PlannerActionExecutorCallbacks callbacks;
+  callbacks.before_submit = [&online_gate_calls](const PlannerQueryRequest &, Clock::time_point) {
+      ++online_gate_calls; return PlannerActionSubmissionDecision{};
+    };
+  callbacks.before_submit_controlled = [&controlled_gate_calls](const ControlledEdgeRequest &, Clock::time_point) {
+      ++controlled_gate_calls; return PlannerActionSubmissionDecision{};
+    };
+  callbacks.event = [&harness](const PlannerActionExecutorEvent & event) {harness.events.push_back(event);};
+  harness.executor = std::make_shared<PlannerActionExecutor>(
+    PlannerActionExecutorConfig{1.0, 1.0, 1.0}, harness.transport, std::move(callbacks));
+  const auto value = controlled_request();
+  require(harness.executor->start_controlled(16U, value, harness.now).accepted,
+    "controlled start rejected");
+  harness.executor->tick(harness.now);
+  harness.transport->respond_goal(16U, true);
+  PlannerExecutionResult result;
+  result.status = PlannerExecutionStatus::SUCCESS;
+  result.path_frame_id = "map";
+  result.path = {value->start.position, value->goal.position};
+  harness.transport->respond_result(16U, result);
+  const auto completions = harness.completions();
+  require(completions.size() == 1U && completions.front().source == PlannerActionRequestSource::CONTROLLED_REFERENCE &&
+    !completions.front().request && completions.front().controlled_request &&
+    !completions.front().query_result && completions.front().controlled_result &&
+    completions.front().controlled_result->status == PlannerQueryStatus::SUCCESS &&
+    online_gate_calls == 0U && controlled_gate_calls == 1U,
+    "controlled source contaminated the online B3 request path");
+}
+
+void test_controlled_gate_denies_before_submission()
+{
+  Harness harness;
+  PlannerActionExecutorCallbacks callbacks;
+  callbacks.before_submit_controlled = [](const ControlledEdgeRequest &, Clock::time_point) {
+      return PlannerActionSubmissionDecision{false, PlannerQueryStatus::STALE, "H0 permit absent"};
+    };
+  callbacks.event = [&harness](const PlannerActionExecutorEvent & event) {harness.events.push_back(event);};
+  harness.executor = std::make_shared<PlannerActionExecutor>(
+    PlannerActionExecutorConfig{1.0, 1.0, 1.0}, harness.transport, std::move(callbacks));
+  require(harness.executor->start_controlled(17U, controlled_request(), harness.now).accepted,
+    "controlled test start rejected early");
+  harness.executor->tick(harness.now);
+  const auto completions = harness.completions();
+  require(harness.transport->send_count == 0U && completions.size() == 1U &&
+    completions.front().submission == PlannerActionSubmission::NOT_SUBMITTED &&
+    completions.front().status == PlannerQueryStatus::STALE,
+    "controlled baseline gate permitted a submission");
+}
 }  // namespace
 
 int main()
@@ -440,6 +523,8 @@ int main()
     {"T10_submission_uncertain_remains_gated", test_submission_uncertain_remains_gated},
     {"T11_late_callbacks_after_executor_destruction",
       test_late_callbacks_after_executor_destruction}
+    ,{"Q1_controlled_success_isolated_from_b3", test_controlled_success_isolated_from_b3}
+    ,{"Q2_controlled_gate_denies_before_submission", test_controlled_gate_denies_before_submission}
   };
   try {
     for (const auto & test : tests) {

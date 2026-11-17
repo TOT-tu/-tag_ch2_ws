@@ -188,7 +188,7 @@ class ControlledPlannerEnvironment:
                     packages=packages, binaries=binaries,
                     controller_files={str(p.relative_to(root)):c1.sha(p.read_bytes()) for p in sorted(files)})
 
-    def establish(self, before, graph):
+    def establish(self, before, graph, controlled=False):
         samples = []; original = None; started = time.monotonic()
         period = 1/before['global_costmap']['update_frequency']['value']
         while time.monotonic()-started < 10:
@@ -213,7 +213,41 @@ class ControlledPlannerEnvironment:
                         runtime_parameters_after=after, graph_before=graph, graph_after=after_graph,
                         compute_path_submissions=0, navigate_submissions=0, clear_service_calls=0)
         save(self.output/'baseline_capture.json', baseline)
-        return publish_context(self.output/'contexts', self.problem, meta, raw, runtime, baseline)
+        return publish_context(self.output/'contexts', self.problem, meta, raw, runtime, baseline, controlled)
+
+    def run_controlled_query(self, target, relation, executable, run_output):
+        manifest = c1.strict_json(Path(target) / 'context_manifest.json')
+        cost_identity = c1.strict_json(Path(target) / 'controlled_costmap_identity.json')
+        values = self.problem.loaded['configuration']['values']
+        request = {
+            'problem_id': self.problem.problem_id,
+            'reference_context_id': manifest['reference_context_id'],
+            'baseline_hash': cost_identity['content_id'],
+            'relation_identity': c1.sha(c1.encoded(plain(relation))),
+            'source_node_id': int(relation['source_node_id']),
+            'target_node_id': int(relation['target_node_id']),
+            'start': {'x': relation['requested_start_x'], 'y': relation['requested_start_y'],
+                      'yaw': relation['requested_start_yaw'], 'frame_id': relation['frame_id']},
+            'goal': {'x': relation['requested_goal_x'], 'y': relation['requested_goal_y'],
+                     'yaw': relation['requested_goal_yaw'], 'frame_id': relation['frame_id']},
+            'action_name': '/reference' + self.problem.loaded['configuration']['source_identity']['planner']['action_name'],
+            'planner_id': relation['planner_id'], 'use_start': relation['planner_use_start'] == 'true',
+            'target_information_gain': relation['target_information_gain'],
+            'heuristic_cost': relation['heuristic_cost'],
+            'unified_cost': {'w_d': values['distance_weight'], 'r_s': values['sensor_range_m'],
+                             'gamma': values['gain_exponent'], 'epsilon': values['cost_epsilon']},
+            'query_id': int(relation['source_node_id']) * 100 + int(relation['target_node_id']) + 1}
+        request_file = self.output / ('controlled_request_%d_%d.json' %
+                                      (relation['source_node_id'], relation['target_node_id']))
+        audit_file = Path(run_output) / 'controlled_query_audit.json'; Path(run_output).mkdir(parents=True, exist_ok=True)
+        request_file.write_bytes(c1.encoded(request) + b'\n')
+        baseline_file = Path(target) / 'controlled_costmap.bin'
+        command = [executable, '--ros-args', '-p', 'request_file:=' + str(request_file),
+                   '-p', 'audit_file:=' + str(audit_file), '-p', 'baseline_costmap_file:=' + str(baseline_file)]
+        result = subprocess.run(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+                                timeout=45, check=False)
+        (Path(run_output) / 'probe.log').write_text(result.stdout)
+        return result.returncode, audit_file
 
     def close(self):
         if self.duplicate is not None: self.node.destroy_publisher(self.duplicate)
@@ -269,6 +303,9 @@ def main():
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--inject-duplicate-map-source', action='store_true',
                         help='one minimal exception-cleanup regression; never publishes L1')
+    parser.add_argument('--controlled-executable', type=Path, default=None)
+    parser.add_argument('--controlled-relations', type=str, default='',
+                        help='comma-separated directed relation indices, e.g. 0,1')
     args = parser.parse_args()
     problem = read_c1_problem(args.problem); restore_occupancy(problem)
     rclpy.init(); environment = None
@@ -289,9 +326,18 @@ def main():
                                duplicate_source_rejected=True, expected_exception=str(error))
             else: raise RuntimeError('duplicate map source was accepted')
         else:
-            target, report = environment.establish(before,graph)
+            target, report = environment.establish(before, graph, bool(args.controlled_executable))
             summary.update(report)
             summary.update(evidence_type='REAL_ROS_VERIFIED', context_directory=str(target))
+            if args.controlled_executable:
+                indices = [int(x) for x in args.controlled_relations.split(',') if x]
+                for index in indices:
+                    relation = problem.loaded['relations'][index]
+                    code, audit = environment.run_controlled_query(target, relation,
+                                                                  str(args.controlled_executable), args.output / ('query_%d' % index))
+                    summary.setdefault('controlled_queries', []).append({'relation_index': index,
+                        'returncode': code, 'audit': str(audit)})
+                    if code != 0: raise RuntimeError('controlled query failed: relation index %d' % index)
     except Exception as error:
         summary.update(status='FAIL', error=str(error))
         raise

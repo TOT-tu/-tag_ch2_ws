@@ -5,6 +5,7 @@ find_package(nav_msgs REQUIRED)
 find_package(nav2_msgs REQUIRED)
 find_package(rclcpp REQUIRED)
 find_package(rclcpp_action REQUIRED)
+find_package(lifecycle_msgs REQUIRED)
 find_package(frontier_exploration_ros2 REQUIRED)
 find_package(tag_ch2_path_refinement CONFIG REQUIRED)
 find_package(Threads REQUIRED)
@@ -22,6 +23,7 @@ add_library(tag_ch2_map_adapter
   src/tag_ch2_frontier_batch_adapter.cpp
   src/tag_ch2_joint_snapshot.cpp
   src/tag_ch2_planner_query_contract.cpp
+  src/tag_ch2_controlled_query.cpp
   src/tag_ch2_nav2_planner_adapter.cpp
   src/tag_ch2_query_configuration.cpp
   src/tag_ch2_query_diagnostics.cpp
@@ -90,6 +92,15 @@ target_compile_options(tag_ch2_real_decision_probe PRIVATE -Wall -Wextra -Wpedan
 target_link_libraries(tag_ch2_real_decision_probe PRIVATE tag_ch2_map_adapter)
 ament_target_dependencies(tag_ch2_real_decision_probe PUBLIC
   rclcpp rclcpp_action nav_msgs nav2_msgs frontier_exploration_ros2)
+
+# C2-2: isolated reference-only client.  It is deliberately not linked to
+# online Admission/DP code and has no NavigateToPose client.
+add_executable(tag_ch2_controlled_query_probe src/tag_ch2_controlled_query_probe.cpp)
+target_compile_features(tag_ch2_controlled_query_probe PRIVATE cxx_std_17)
+target_compile_options(tag_ch2_controlled_query_probe PRIVATE -Wall -Wextra -Wpedantic)
+target_link_libraries(tag_ch2_controlled_query_probe PRIVATE tag_ch2_map_adapter nlohmann_json::nlohmann_json)
+ament_target_dependencies(tag_ch2_controlled_query_probe PUBLIC
+  rclcpp rclcpp_action nav2_msgs lifecycle_msgs)
 
 if(TAG_CH2_BUILD_REAL_FRONTIER_PROBE)
   find_package(frontier_exploration_ros2 REQUIRED)
@@ -243,7 +254,7 @@ install(TARGETS tag_ch2_fixed_problem_exporter DESTINATION lib/${PROJECT_NAME})
 install(PROGRAMS ${CMAKE_CURRENT_SOURCE_DIR}/../../scripts/verification/validate_c1_problem.py
   DESTINATION share/${PROJECT_NAME}/scripts)
 install(TARGETS tag_ch2_snapshot_probe tag_ch2_joint_snapshot_validator tag_ch2_single_edge_query
-  tag_ch2_readonly_decision_probe tag_ch2_real_decision_probe
+  tag_ch2_readonly_decision_probe tag_ch2_real_decision_probe tag_ch2_controlled_query_probe
   DESTINATION lib/${PROJECT_NAME})
 install(DIRECTORY include/ DESTINATION include)
 install(DIRECTORY launch DESTINATION share/${PROJECT_NAME})

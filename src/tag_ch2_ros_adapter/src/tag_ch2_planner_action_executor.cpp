@@ -127,6 +127,60 @@ public:
     client_->async_send_goal(goal, options);
   }
 
+  void send_controlled_goal(
+    std::shared_ptr<const ControlledEdgeRequest> request, std::uint64_t query_id,
+    GoalResponseCallback goal_response, ResultCallback result) override
+  {
+    if (!request || request->action_name != action_name_) {
+      throw std::invalid_argument("controlled planner request action identity differs from transport");
+    }
+    const auto stamp_ns = node_->get_clock()->now().nanoseconds();
+    const auto stamp_sec = static_cast<std::int32_t>(stamp_ns / 1000000000LL);
+    const auto stamp_nanosec = static_cast<std::uint32_t>(stamp_ns % 1000000000LL);
+    const auto goal = make_compute_path_goal(
+      request->start, request->goal, request->planner_id, request->use_start, stamp_sec, stamp_nanosec);
+    rclcpp_action::Client<ComputePath>::SendGoalOptions options;
+    const std::weak_ptr<SharedState> weak_state{state_};
+    options.goal_response_callback = [weak_state, query_id, goal_response](GoalHandle::SharedPtr handle) {
+        const auto state = weak_state.lock();
+        if (!state) {return;}
+        {
+          const std::lock_guard<std::mutex> lock(state->mutex);
+          if (!state->alive) {return;}
+          state->goal_response_seen.insert(query_id);
+          if (state->result_before_goal.erase(query_id) != 0U) {
+            state->goal_response_seen.erase(query_id);
+            return;
+          }
+          if (handle) {state->handles[query_id] = handle;}
+        }
+        goal_response(static_cast<bool>(handle));
+      };
+    options.result_callback = [weak_state, query_id, result](const GoalHandle::WrappedResult & wrapped) {
+        const auto state = weak_state.lock();
+        if (!state) {return;}
+        const auto terminal = terminal_from_result(wrapped.code);
+        std::optional<nav_msgs::msg::Path> path;
+        std::optional<std::uint16_t> error_code;
+        std::optional<double> planning_seconds;
+        if (wrapped.result) {
+          path = wrapped.result->path;
+          error_code = wrapped.result->error_code;
+          planning_seconds = wrapped.result->planning_time.sec +
+            wrapped.result->planning_time.nanosec * 1.0e-9;
+        }
+        {
+          const std::lock_guard<std::mutex> lock(state->mutex);
+          if (!state->alive) {return;}
+          state->handles.erase(query_id);
+          if (state->goal_response_seen.erase(query_id) == 0U) {state->result_before_goal.insert(query_id);}
+        }
+        result(adapt_nav2_action_result(
+          terminal, error_code, path, "Nav2 action terminal", planning_seconds));
+      };
+    client_->async_send_goal(goal, options);
+  }
+
   void cancel_goal(std::uint64_t query_id, CancelResponseCallback response) override
   {
     GoalHandle::SharedPtr handle;
@@ -196,6 +250,8 @@ PlannerActionStartResult PlannerActionExecutor::start(
   }
   query_id_ = query_id;
   request_ = std::move(request);
+  controlled_request_.reset();
+  source_ = PlannerActionRequestSource::ONLINE_FROZEN;
   submission_ = PlannerActionSubmission::NOT_SUBMITTED;
   submitted_at_.reset();
   goal_accepted_.reset();
@@ -207,6 +263,34 @@ PlannerActionStartResult PlannerActionExecutor::start(
   lifecycle_->begin_waiting(now);
   active_ = true;
   return {true, "planner action query started"};
+}
+
+PlannerActionStartResult PlannerActionExecutor::start_controlled(
+  std::uint64_t query_id, std::shared_ptr<const ControlledEdgeRequest> request, Clock::time_point now)
+{
+  if (query_id == 0U || !request) {
+    return {false, "query id and immutable controlled planner request are required"};
+  }
+  std::string reason;
+  if (!controlled_request_is_valid(*request, &reason)) {return {false, reason};}
+  if (!can_start_next()) {
+    return {false, "planner action executor has an in-flight or unconfirmed query"};
+  }
+  query_id_ = query_id;
+  request_.reset();
+  controlled_request_ = std::move(request);
+  source_ = PlannerActionRequestSource::CONTROLLED_REFERENCE;
+  submission_ = PlannerActionSubmission::NOT_SUBMITTED;
+  submitted_at_.reset();
+  goal_accepted_.reset();
+  cancel_requested_ = false;
+  cancel_response_received_ = false;
+  cancel_response_accepted_ = false;
+  lifecycle_ = std::make_unique<QueryLifecycle>(
+    config_.server_wait_seconds, config_.query_seconds, config_.cleanup_seconds);
+  lifecycle_->begin_waiting(now);
+  active_ = true;
+  return {true, "controlled planner action query started"};
 }
 
 void PlannerActionExecutor::tick(Clock::time_point now)
@@ -264,7 +348,12 @@ void PlannerActionExecutor::dispatch_goal(Clock::time_point now)
 {
   PlannerActionSubmissionDecision decision;
   try {
-    if (callbacks_.before_submit) {decision = callbacks_.before_submit(*request_, now);}
+    if (source_ == PlannerActionRequestSource::ONLINE_FROZEN && callbacks_.before_submit) {
+      decision = callbacks_.before_submit(*request_, now);
+    }
+    if (source_ == PlannerActionRequestSource::CONTROLLED_REFERENCE && callbacks_.before_submit_controlled) {
+      decision = callbacks_.before_submit_controlled(*controlled_request_, now);
+    }
   } catch (const std::exception & error) {
     decision.allow = false;
     decision.rejection_status = PlannerQueryStatus::STALE;
@@ -283,15 +372,21 @@ void PlannerActionExecutor::dispatch_goal(Clock::time_point now)
   emit_submission();
   const auto weak_state = std::weak_ptr<CallbackState>(callback_state_);
   try {
-    transport_->send_goal(request_, query_id_,
+    const auto goal_response =
       [weak_state, query_id = query_id_](bool accepted) {
         const auto state = weak_state.lock();
         if (state && state->owner) {state->owner->on_goal_response(query_id, accepted);}
-      },
+      };
+    const auto result_response =
       [weak_state, query_id = query_id_](PlannerExecutionResult result) {
         const auto state = weak_state.lock();
         if (state && state->owner) {state->owner->on_result(query_id, std::move(result));}
-      });
+      };
+    if (source_ == PlannerActionRequestSource::ONLINE_FROZEN) {
+      transport_->send_goal(request_, query_id_, goal_response, result_response);
+    } else {
+      transport_->send_controlled_goal(controlled_request_, query_id_, goal_response, result_response);
+    }
   } catch (const std::exception &) {
     submission_ = PlannerActionSubmission::SUBMISSION_UNCERTAIN;
     lifecycle_->submission_uncertain(now);
@@ -311,15 +406,18 @@ void PlannerActionExecutor::on_goal_response(std::uint64_t query_id, bool accept
     complete_with_execution(
       PlannerExecutionResult{PlannerExecutionStatus::TIMEOUT, {}, {}, -1,
         "late goal response rejected after client timeout", elapsed_since_submission(), std::nullopt},
-      std::nullopt, "late goal response rejected after client timeout");
+      std::nullopt, std::nullopt, "late goal response rejected after client timeout");
     return;
   }
   PlannerExecutionResult execution;
   execution.status = PlannerExecutionStatus::PLANNER_FAILURE;
   execution.planner_message = "action goal rejected";
   execution.elapsed_seconds = elapsed_since_submission();
-  auto query_result = adapt_planner_execution_result(*request_, execution);
-  complete_with_execution(std::move(execution), std::move(query_result), "action goal rejected");
+  const auto query_result = source_ == PlannerActionRequestSource::ONLINE_FROZEN ?
+    std::optional<PlannerQueryResult>(adapt_planner_execution_result(*request_, execution)) : std::nullopt;
+  const auto controlled_result = source_ == PlannerActionRequestSource::CONTROLLED_REFERENCE ?
+    std::optional<ControlledQueryResult>(adapt_controlled_execution_result(*controlled_request_, execution)) : std::nullopt;
+  complete_with_execution(std::move(execution), query_result, controlled_result, "action goal rejected");
 }
 
 void PlannerActionExecutor::on_result(std::uint64_t query_id, PlannerExecutionResult result)
@@ -330,19 +428,25 @@ void PlannerActionExecutor::on_result(std::uint64_t query_id, PlannerExecutionRe
   }
   const bool timed_out = lifecycle_->locked_status() == PlannerQueryStatus::TIMEOUT &&
     lifecycle_->phase() == QueryPhase::CLEANUP;
-  auto query_result = adapt_planner_execution_result(*request_, result);
-  lifecycle_->result(query_result.status);
+  const auto query_result = source_ == PlannerActionRequestSource::ONLINE_FROZEN ?
+    std::optional<PlannerQueryResult>(adapt_planner_execution_result(*request_, result)) : std::nullopt;
+  const auto controlled_result = source_ == PlannerActionRequestSource::CONTROLLED_REFERENCE ?
+    std::optional<ControlledQueryResult>(adapt_controlled_execution_result(*controlled_request_, result)) : std::nullopt;
+  lifecycle_->result(query_result ? query_result->status : controlled_result->status);
   if (timed_out) {
     PlannerExecutionResult timeout;
     timeout.status = PlannerExecutionStatus::TIMEOUT;
     timeout.planner_message = "late action terminal observed after client timeout";
     timeout.elapsed_seconds = result.elapsed_seconds;
-    auto timeout_result = adapt_planner_execution_result(*request_, timeout);
-    complete_with_execution(std::move(timeout), std::move(timeout_result),
+    const auto timeout_result = source_ == PlannerActionRequestSource::ONLINE_FROZEN ?
+      std::optional<PlannerQueryResult>(adapt_planner_execution_result(*request_, timeout)) : std::nullopt;
+    const auto controlled_timeout_result = source_ == PlannerActionRequestSource::CONTROLLED_REFERENCE ?
+      std::optional<ControlledQueryResult>(adapt_controlled_execution_result(*controlled_request_, timeout)) : std::nullopt;
+    complete_with_execution(std::move(timeout), timeout_result, controlled_timeout_result,
       "late action terminal observed after client timeout");
     return;
   }
-  complete_with_execution(std::move(result), std::move(query_result), "action terminal received");
+  complete_with_execution(std::move(result), query_result, controlled_result, "action terminal received");
 }
 
 void PlannerActionExecutor::on_cancel_response(std::uint64_t query_id, bool accepted)
@@ -385,7 +489,7 @@ void PlannerActionExecutor::handle_lifecycle_event(
         "planner action submission status remained uncertain at cleanup deadline" :
         "action cleanup remained unconfirmed at its deadline",
         elapsed_since_submission(), std::nullopt},
-      std::nullopt,
+      std::nullopt, std::nullopt,
       submission_ == PlannerActionSubmission::SUBMISSION_UNCERTAIN ?
       "planner action submission status remained uncertain at cleanup deadline" :
       "action cleanup remained unconfirmed at its deadline");
@@ -399,6 +503,8 @@ void PlannerActionExecutor::complete_without_action(
   PlannerActionExecutionResult output;
   output.query_id = query_id_;
   output.request = request_;
+  output.controlled_request = controlled_request_;
+  output.source = source_;
   output.submission = PlannerActionSubmission::NOT_SUBMITTED;
   output.state = PlannerActionState::NOT_SUBMITTED;
   output.status = status;
@@ -414,12 +520,15 @@ void PlannerActionExecutor::complete_without_action(
 
 void PlannerActionExecutor::complete_with_execution(
   PlannerExecutionResult execution, std::optional<PlannerQueryResult> query_result,
+  std::optional<ControlledQueryResult> controlled_result,
   const std::string & reason)
 {
   if (!active_) {return;}
   PlannerActionExecutionResult output;
   output.query_id = query_id_;
   output.request = request_;
+  output.controlled_request = controlled_request_;
+  output.source = source_;
   output.submission = submission_;
   output.state = lifecycle_ && lifecycle_->cleanup() == CleanupStatus::UNCONFIRMED ?
     PlannerActionState::CLEANUP_UNCONFIRMED : PlannerActionState::TERMINAL;
@@ -427,9 +536,11 @@ void PlannerActionExecutor::complete_with_execution(
   output.goal_accepted = goal_accepted_;
   output.action_terminal_confirmed = output.goal_sent &&
     output.state != PlannerActionState::CLEANUP_UNCONFIRMED;
-  output.status = query_result ? query_result->status : status_from_execution(execution.status);
+  output.status = query_result ? query_result->status :
+    (controlled_result ? controlled_result->status : status_from_execution(execution.status));
   output.execution = execution;
   output.query_result = std::move(query_result);
+  output.controlled_result = std::move(controlled_result);
   output.submitted_at = submitted_at_;
   output.terminal_at = Clock::now();
   output.cleanup = lifecycle_ ? lifecycle_->cleanup() : CleanupStatus::NOT_REQUIRED;
@@ -466,7 +577,7 @@ void PlannerActionExecutor::emit_completion(PlannerActionExecutionResult result)
 
 bool PlannerActionExecutor::is_current(std::uint64_t query_id) const noexcept
 {
-  return active_ && query_id_ == query_id && lifecycle_ && request_;
+  return active_ && query_id_ == query_id && lifecycle_ && (request_ || controlled_request_);
 }
 
 double PlannerActionExecutor::elapsed_since_submission() const
@@ -507,6 +618,15 @@ const char * to_string(PlannerActionExecutorEventType value) noexcept
   switch (value) {
     case PlannerActionExecutorEventType::SUBMISSION_ATTEMPT: return "SUBMISSION_ATTEMPT";
     case PlannerActionExecutorEventType::COMPLETED: return "COMPLETED";
+  }
+  return "UNKNOWN";
+}
+
+const char * to_string(PlannerActionRequestSource value) noexcept
+{
+  switch (value) {
+    case PlannerActionRequestSource::ONLINE_FROZEN: return "ONLINE_FROZEN";
+    case PlannerActionRequestSource::CONTROLLED_REFERENCE: return "CONTROLLED_REFERENCE";
   }
   return "UNKNOWN";
 }
