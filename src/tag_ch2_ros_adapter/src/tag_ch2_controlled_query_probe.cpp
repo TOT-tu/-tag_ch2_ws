@@ -26,6 +26,12 @@ using Clock = PlannerActionExecutor::Clock;
 
 class Probe final : public rclcpp::Node
 {
+  struct CostmapRead
+  {
+    std::vector<unsigned char> raw;
+    std::string frame_id;
+    Json geometry;
+  };
 public:
   Probe()
   : Node("c2_controlled_query", "/reference")
@@ -111,6 +117,9 @@ private:
       throw std::runtime_error("request_file, baseline_costmap_file, and audit_file are required");
     }
     std::ifstream in(file); Json value; in >> value;
+    baseline_frame_id_ = value.at("baseline_frame_id").get<std::string>();
+    baseline_geometry_ = value.at("baseline_geometry");
+    planner_configuration_identity_ = value.at("planner_configuration_identity").get<std::string>();
     std::ifstream baseline(baseline_file_, std::ios::binary);
     baseline_.assign(std::istreambuf_iterator<char>(baseline), {});
     if (baseline_.empty()) {throw std::runtime_error("baseline Costmap bytes are missing");}
@@ -135,29 +144,61 @@ private:
       value.at("unified_cost").at("epsilon").get<double>()};
     query_id_ = value.at("query_id").get<std::uint64_t>();
     request_ = std::move(request);
+    const auto width = baseline_geometry_.at("width").get<std::size_t>();
+    const auto resolution = baseline_geometry_.at("resolution").get<double>();
+    const auto origin_x = baseline_geometry_.at("origin_x").get<double>();
+    const auto origin_y = baseline_geometry_.at("origin_y").get<double>();
+    // Match NavFn's nearest-cell world-to-grid conversion for start-cell
+    // clearing classification in the post-query mutation audit.
+    const auto cell_x = static_cast<std::size_t>(std::llround(
+      (request_->start.position.x - origin_x) / resolution));
+    const auto cell_y = static_cast<std::size_t>(std::llround(
+      (request_->start.position.y - origin_y) / resolution));
+    start_index_ = cell_y * width + cell_x;
     audit_ = {{"schema", "c2_2_controlled_query_audit_v1"}, {"problem_id", request_->problem_id},
       {"reference_context_id", request_->reference_context_id}, {"query_id", query_id_},
       {"source_node_id", request_->source_node_id}, {"target_node_id", request_->target_node_id},
       {"submission_count", 0}, {"status", "STOP_INVALID"}};
   }
 
-  std::vector<unsigned char> current_costmap()
+  CostmapRead current_costmap()
   {
     const auto response = call<nav2_msgs::srv::GetCostmap>(costmap_,
       std::make_shared<nav2_msgs::srv::GetCostmap::Request>(), "get_costmap");
-    return response->map.data;
+    const auto & map = response->map;
+    const auto & origin = map.metadata.origin;
+    CostmapRead read;
+    read.raw = map.data; read.frame_id = map.header.frame_id;
+    read.geometry = {{"width", map.metadata.size_x}, {"height", map.metadata.size_y},
+      {"resolution", map.metadata.resolution}, {"origin_x", origin.position.x},
+      {"origin_y", origin.position.y}, {"origin_z", origin.position.z}, {"origin_yaw", 0.0}};
+    return read;
   }
 
   PlannerActionSubmissionDecision consume_permit(const ControlledEdgeRequest & request)
   {
     if (permit_used_) {return {false, PlannerQueryStatus::STALE, "BaselinePermit already consumed"};}
+    const auto get_costmap_count = count_services("/reference/global_costmap/get_costmap");
+    const auto clear_count = count_services("/reference/global_costmap/clear_entirely_global_costmap");
+    const auto send_goal_count = count_services("/reference/compute_path_to_pose/_action/send_goal");
+    const auto map_publishers = get_publishers_info_by_topic("/reference/map").size();
+    audit_["instance_ownership"] = {{"get_costmap_services", get_costmap_count},
+      {"clear_services", clear_count}, {"send_goal_services", send_goal_count},
+      {"map_publishers", map_publishers}};
+    if (get_costmap_count != 1U || clear_count != 1U || send_goal_count != 1U || map_publishers != 1U) {
+      return {false, PlannerQueryStatus::STALE, "controlled instance ownership is not unique"};
+    }
     const auto state = call<lifecycle_msgs::srv::GetState>(planner_state_,
       std::make_shared<lifecycle_msgs::srv::GetState::Request>(), "planner get_state");
     if (state->current_state.id != 3U) {return {false, PlannerQueryStatus::STALE, "planner is not ACTIVE"};}
     const auto observed = current_costmap();
-    const bool equal = observed == baseline_;
-    audit_["baseline_before_submit"] = {{"equal", equal}, {"observed_bytes", observed.size()},
-      {"baseline_bytes", baseline_.size()}, {"reference_context_id", request.reference_context_id}};
+    const bool geometry_equal = observed.frame_id == baseline_frame_id_ && observed.geometry == baseline_geometry_;
+    const bool equal = geometry_equal && observed.raw == baseline_;
+    audit_["baseline_before_submit"] = {{"equal", equal}, {"geometry_equal", geometry_equal},
+      {"frame_id", observed.frame_id}, {"observed_geometry", observed.geometry},
+      {"baseline_geometry", baseline_geometry_}, {"observed_bytes", observed.raw.size()},
+      {"baseline_bytes", baseline_.size()}, {"reference_context_id", request.reference_context_id},
+      {"planner_configuration_identity", planner_configuration_identity_}};
     if (!equal) {return {false, PlannerQueryStatus::STALE, "H0 Costmap mismatch before submit"};}
     permit_used_ = true;
     return {};
@@ -166,8 +207,16 @@ private:
   void post_and_restore()
   {
     const auto post = current_costmap();
-    audit_["post_query_costmap"] = {{"equal_h0", post == baseline_}, {"changed_cell_count", changed(post)},
-      {"changed_indices", changed_indices_}};
+    const bool post_geometry_equal = post.frame_id == baseline_frame_id_ && post.geometry == baseline_geometry_;
+    const auto changed_count = changed(post.raw);
+    const auto mutation = classify_mutation(post);
+    audit_["post_query_costmap"] = {{"equal_h0", post_geometry_equal && post.raw == baseline_},
+      {"geometry_equal", post_geometry_equal}, {"changed_cell_count", changed_count},
+      {"changed_indices", changed_indices_}, {"mutation_classification", mutation},
+      {"navfn_start_linear_index", start_index_},
+      {"baseline_start_cell_cost", start_index_ < baseline_.size() ? Json(baseline_[start_index_]) : Json(nullptr)},
+      {"post_start_cell_cost", start_index_ < post.raw.size() ? Json(post.raw[start_index_]) : Json(nullptr)} };
+    const bool mutation_valid = mutation == "NO_CHANGE" || mutation == "EXPECTED_NAVFN_START_CLEAR";
     const auto response = call<nav2_msgs::srv::ClearEntireCostmap>(clear_,
       std::make_shared<nav2_msgs::srv::ClearEntireCostmap::Request>(),
       "clear_entirely_global_costmap");
@@ -176,11 +225,14 @@ private:
     const auto restored1 = current_costmap();
     std::this_thread::sleep_for(std::chrono::duration<double>(get_parameter("restore_wait_seconds").as_double()));
     const auto restored2 = current_costmap();
-    const bool ok = restored1 == baseline_ && restored2 == baseline_;
-    audit_["restore"] = {{"service_called", true}, {"first_equal_h0", restored1 == baseline_},
-      {"second_equal_h0", restored2 == baseline_}, {"first_changed_cell_count", changed(restored1)},
-      {"second_changed_cell_count", changed(restored2)}};
+    const bool restored1_ok = restored1.frame_id == baseline_frame_id_ && restored1.geometry == baseline_geometry_ && restored1.raw == baseline_;
+    const bool restored2_ok = restored2.frame_id == baseline_frame_id_ && restored2.geometry == baseline_geometry_ && restored2.raw == baseline_;
+    const bool ok = restored1_ok && restored2_ok;
+    audit_["restore"] = {{"service_called", true}, {"first_equal_h0", restored1_ok},
+      {"second_equal_h0", restored2_ok}, {"first_changed_cell_count", changed(restored1.raw)},
+      {"second_changed_cell_count", changed(restored2.raw)}};
     if (!ok) {stop_invalid_("RESTORE_SERVICE_SUCCESS_BUT_BASELINE_MISMATCH"); return;}
+    if (!mutation_valid) {stop_invalid_("POST_QUERY_COSTMAP_UNEXPECTED_MUTATION"); return;}
     audit_["status"] = "PASS";
   }
 
@@ -193,19 +245,54 @@ private:
     }
     return n;
   }
+  std::string classify_mutation(const CostmapRead & read) const
+  {
+    if (read.frame_id != baseline_frame_id_ || read.geometry != baseline_geometry_) {return "GEOMETRY_CHANGED";}
+    if (read.raw == baseline_) {return "NO_CHANGE";}
+    if (changed_indices_.size() == 1U && changed_indices_[0].get<std::size_t>() == start_index_) {
+      return "EXPECTED_NAVFN_START_CLEAR";
+    }
+    return "UNEXPECTED_COSTMAP_MUTATION";
+  }
   Json action_json(const PlannerActionExecutionResult & value) const
   {
     Json goal_accepted = value.goal_accepted ? Json(*value.goal_accepted) : Json(nullptr);
-    return Json{{"submission", to_string(value.submission)}, {"state", to_string(value.state)},
+    Json raw_path = Json::array();
+    for (const auto & point : value.execution.path) {raw_path.push_back({{"x", point.x}, {"y", point.y}});}
+    Json result = Json{{"submission", to_string(value.submission)}, {"state", to_string(value.state)},
       {"source", to_string(value.source)}, {"goal_sent", value.goal_sent}, {"goal_accepted", goal_accepted},
       {"action_terminal_confirmed", value.action_terminal_confirmed}, {"status", to_string(value.status)},
       {"raw_action_terminal", value.execution.raw_action_terminal}, {"planner_error_code", value.execution.planner_error_code}, {"planner_message", value.execution.planner_message},
-      {"cleanup", static_cast<int>(value.cleanup)}, {"reason", value.reason}};
+      {"path_frame_id", value.execution.path_frame_id}, {"path_point_count", value.execution.path.size()},
+      {"raw_path", raw_path}, {"cleanup", static_cast<int>(value.cleanup)}, {"reason", value.reason}};
+    if (value.controlled_result && value.controlled_request) {
+      const auto & r = *value.controlled_result; const auto & q = *value.controlled_request;
+      result["path_polyline_length_m"] = r.path_polyline_length ? Json(*r.path_polyline_length) : Json(nullptr);
+      result["path_start"] = r.path_start ? Json{{"x", r.path_start->x}, {"y", r.path_start->y}} : Json(nullptr);
+      result["path_goal"] = r.path_goal ? Json{{"x", r.path_goal->x}, {"y", r.path_goal->y}} : Json(nullptr);
+      result["target_information_gain"] = q.target_information_gain;
+      result["heuristic_cost"] = q.heuristic_cost;
+      result["path_validity"] = r.status == PlannerQueryStatus::SUCCESS ? "VALID" : "INVALID";
+      result["query_validity"] = r.status == PlannerQueryStatus::SUCCESS ? "L2_QUERY_VALID" : "REFERENCE_DATA_INVALID";
+      result["reference_cost"] = r.refined_cost ? Json(*r.refined_cost) : Json(nullptr);
+      result["start_endpoint_deviation_m"] = r.unified_cost ? Json(r.unified_cost->start_deviation) : Json(nullptr);
+      result["goal_endpoint_deviation_m"] = r.unified_cost ? Json(r.unified_cost->goal_deviation) : Json(nullptr);
+      result["refined_length_m"] = r.unified_cost ? Json(r.unified_cost->refined_length) : Json(nullptr);
+      result["unified_cost"] = r.unified_cost ? Json{{"lower_length", r.unified_cost->lower_length},
+        {"refined_length", r.unified_cost->refined_length}, {"lower_cost", r.unified_cost->lower_cost},
+        {"refined_cost", r.unified_cost->refined_cost}, {"valid_path", r.unified_cost->valid_path},
+        {"lower_bound_verified", r.unified_cost->lower_bound_verified}} : Json(nullptr);
+    } else {
+      result["path_validity"] = "INVALID"; result["query_validity"] = "REFERENCE_DATA_INVALID";
+      result["reference_cost"] = nullptr; result["raw_path"] = nullptr;
+    }
+    return result;
   }
   void stop_invalid_(const std::string & reason) {audit_["status"] = "STOP_INVALID"; audit_["failure_reason"] = reason;}
   void write_audit() {audit_["submission_count"] = submission_count_; std::ofstream(audit_file_) << std::setw(2) << audit_ << '\n';}
 
-  std::string baseline_file_, audit_file_; std::vector<unsigned char> baseline_; std::uint64_t query_id_{};
+  std::string baseline_file_, audit_file_, baseline_frame_id_, planner_configuration_identity_;
+  Json baseline_geometry_; std::vector<unsigned char> baseline_; std::uint64_t query_id_{}; std::size_t start_index_{};
   std::shared_ptr<const ControlledEdgeRequest> request_; std::shared_ptr<PlannerActionTransport> transport_;
   std::unique_ptr<PlannerActionExecutor> executor_; std::optional<PlannerActionExecutionResult> completion_;
   rclcpp::Client<nav2_msgs::srv::GetCostmap>::SharedPtr costmap_;

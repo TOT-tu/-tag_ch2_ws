@@ -15,9 +15,18 @@ def main():
         assert audit['baseline_before_submit']['equal'] is True
         assert audit['post_query_costmap']['changed_cell_count'] in (0, 1)
         assert len(audit['post_query_costmap']['changed_indices']) == audit['post_query_costmap']['changed_cell_count']
+        assert audit['post_query_costmap']['mutation_classification'] in (
+            'NO_CHANGE', 'EXPECTED_NAVFN_START_CLEAR')
         assert audit['restore']['first_equal_h0'] is True and audit['restore']['second_equal_h0'] is True
         assert audit['action']['source'] == 'CONTROLLED_REFERENCE'
-        if audit['action']['status'] == 'SUCCESS': successes += 1
+        if audit['action']['status'] == 'SUCCESS':
+            assert audit['action']['action_terminal_confirmed'] is True
+            assert audit['action']['query_validity'] == 'L2_QUERY_VALID'
+            assert audit['action']['path_frame_id'] == 'map'
+            assert audit['action']['path_point_count'] >= 2
+            assert len(audit['action']['raw_path']) == audit['action']['path_point_count']
+            assert audit['action']['refined_length_m'] is not None
+            successes += 1
     assert seen == expected and successes >= 1
     result = {'status': 'PASS', 'pairs': sorted([list(x) for x in seen]), 'successful_queries': successes,
              'evidence_type': 'REAL_ROS_VERIFIED'}

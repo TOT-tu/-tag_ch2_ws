@@ -6,6 +6,7 @@
 #include <chrono>
 #include <cmath>
 #include <functional>
+#include <fstream>
 #include <iostream>
 #include <map>
 #include <memory>
@@ -506,6 +507,33 @@ void test_controlled_gate_denies_before_submission()
     completions.front().status == PlannerQueryStatus::STALE,
     "controlled baseline gate permitted a submission");
 }
+
+void test_controlled_gate_missing_or_throwing_fails_closed()
+{
+  Harness missing;
+  missing.executor = std::make_shared<PlannerActionExecutor>(
+    PlannerActionExecutorConfig{1.0, 1.0, 1.0}, missing.transport, PlannerActionExecutorCallbacks{});
+  require(missing.executor->start_controlled(18U, controlled_request(), missing.now).accepted,
+    "missing-gate controlled start rejected too early");
+  missing.executor->tick(missing.now);
+  missing.executor->tick(missing.now + std::chrono::milliseconds(1));
+  require(missing.transport->send_count == 0U,
+    "controlled request was released without a permit callback: sends=" +
+    std::to_string(missing.transport->send_count));
+
+  Harness throwing;
+  PlannerActionExecutorCallbacks callbacks;
+  callbacks.before_submit_controlled = [](const ControlledEdgeRequest &, Clock::time_point) ->
+    PlannerActionSubmissionDecision {throw std::runtime_error("permit exception");};
+  callbacks.event = [&throwing](const PlannerActionExecutorEvent & event) {throwing.events.push_back(event);};
+  throwing.executor = std::make_shared<PlannerActionExecutor>(
+    PlannerActionExecutorConfig{1.0, 1.0, 1.0}, throwing.transport, std::move(callbacks));
+  require(throwing.executor->start_controlled(19U, controlled_request(), throwing.now).accepted,
+    "throwing-gate controlled start rejected too early");
+  throwing.executor->tick(throwing.now);
+  require(throwing.transport->send_count == 0U && throwing.completions().size() == 1U,
+    "permit exception opened controlled submission");
+}
 }  // namespace
 
 int main()
@@ -525,12 +553,16 @@ int main()
       test_late_callbacks_after_executor_destruction}
     ,{"Q1_controlled_success_isolated_from_b3", test_controlled_success_isolated_from_b3}
     ,{"Q2_controlled_gate_denies_before_submission", test_controlled_gate_denies_before_submission}
+    ,{"Q2_controlled_gate_missing_or_throwing_fails_closed",
+      test_controlled_gate_missing_or_throwing_fails_closed}
   };
   try {
     for (const auto & test : tests) {
       test.second();
       std::cout << "PASS " << test.first << '\n';
     }
+    std::ofstream cases("c2_2_executor_cases.json");
+    cases << "{\"Q1\":\"PASS\",\"Q2\":\"PASS\",\"Q4\":\"PASS\",\"Q5\":\"PASS\",\"Q7\":\"PASS\"}\n";
   } catch (const std::exception & error) {
     std::cerr << "FAIL: " << error.what() << '\n';
     return 1;

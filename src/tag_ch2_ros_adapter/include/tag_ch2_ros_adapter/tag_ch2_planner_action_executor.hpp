@@ -195,6 +195,7 @@ private:
   bool cancel_requested_{};
   bool cancel_response_received_{};
   bool cancel_response_accepted_{};
+  bool result_received_{};
 };
 
 std::shared_ptr<PlannerActionTransport> make_rclcpp_planner_action_transport(

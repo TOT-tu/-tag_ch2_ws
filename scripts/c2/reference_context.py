@@ -50,7 +50,11 @@ def query_policy(controlled=False):
                     navigate_goals_allowed=0, clear_service_calls_allowed=1,
                     single_inflight=True, baseline_verification='FULL_CONTENT',
                     restore_method='ClearEntireCostmap', restore_confirmation_reads=2,
-                    lifecycle_timeout_s=15.0, baseline_timeout_s=10.0,
+                    server_wait_seconds=5.0, query_seconds=15.0, cleanup_seconds=5.0,
+                    service_wait_seconds=5.0, service_response_seconds=5.0,
+                    restore_confirmation_interval_seconds=0.45, restore_total_timeout_seconds=5.0,
+                    outer_query_deadline_seconds=30.0, baseline_check_policy='FULL_CONTENT',
+                    post_query_mutation_policy='NO_CHANGE_OR_EXPECTED_NAVFN_START_CLEAR',
                     stable_read_min_update_periods=1, query_restore_policy_status='IMPLEMENTED')
     # C2-1 executes neither query nor restoration. Future policy changes create another ID.
     return dict(schema='c2_1_zero_action_policy_v1', compute_path_goals_allowed=0,

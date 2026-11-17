@@ -21,7 +21,7 @@ from tf2_msgs.msg import TFMessage
 from c1_problem_reader import read_c1_problem, plain, c1
 from fixed_map_source import restore_occupancy, verify_occupancy, frozen_transform
 from reference_context import (identity, content_payload, typed_parameter, validate_parameters,
-                               validate_ownership, publish_context)
+                               validate_ownership, validate_context, publish_context)
 
 
 def save(path, value):
@@ -43,8 +43,9 @@ def process_group(pgid):
 
 
 class ControlledPlannerEnvironment:
-    def __init__(self, problem, output):
+    def __init__(self, problem, output, controlled_executable=None):
         self.problem = problem; self.output = Path(output)
+        self.controlled_executable = Path(controlled_executable) if controlled_executable else None
         self.output.mkdir(parents=True, exist_ok=False)
         self.node = Node('c2_environment', namespace='/reference')
         self.owned = []; self.cleanup_report = None; self.received_map = None; self.received_tf = None
@@ -179,6 +180,9 @@ class ControlledPlannerEnvironment:
                  if line.split()[-1].startswith('/') and '.so' in line.split()[-1]}
         paths.add(Path('/opt/ros/jazzy/lib/nav2_planner/planner_server'))
         binaries = {p.name:c1.sha(p.read_bytes()) for p in sorted(paths)}
+        if self.controlled_executable is not None:
+            c1.require(self.controlled_executable.is_file(), 'controlled probe binary unavailable')
+            binaries[self.controlled_executable.name] = c1.sha(self.controlled_executable.read_bytes())
         c1.require(any('navfn' in p for p in binaries) and any('costmap' in p for p in binaries)
                    and any('layers' in p for p in binaries), 'implementation libraries not loaded')
         here = Path(__file__).resolve().parent; root = here.parents[1]
@@ -216,6 +220,21 @@ class ControlledPlannerEnvironment:
         return publish_context(self.output/'contexts', self.problem, meta, raw, runtime, baseline, controlled)
 
     def run_controlled_query(self, target, relation, executable, run_output):
+        target = Path(target); run_output = Path(run_output)
+        validate_context(target, self.problem.directory, controlled=True)
+        runtime_identity = c1.strict_json(target / 'planner_runtime_configuration.json')
+        current_parameters = self.parameters(); validate_parameters(
+            current_parameters, self.problem.loaded['maps']['occupancy']['frame_id'])
+        graph = self.graph(); validate_ownership(graph)
+        qualification = {'status': 'PASS', 'context_id': c1.strict_json(target/'context_manifest.json')['reference_context_id'],
+                         'configuration_identity_expected': runtime_identity['configuration_identity'],
+                         'configuration_identity_observed': identity(current_parameters),
+                         'planner_parameters_match': current_parameters == runtime_identity['parameters'],
+                         'graph': graph}
+        if not qualification['planner_parameters_match']:
+            raise RuntimeError('PLANNER_CONFIGURATION_MISMATCH before controlled query')
+        run_output.mkdir(parents=True, exist_ok=True)
+        save(run_output / 'pre_query_qualification.json', qualification)
         manifest = c1.strict_json(Path(target) / 'context_manifest.json')
         cost_identity = c1.strict_json(Path(target) / 'controlled_costmap_identity.json')
         values = self.problem.loaded['configuration']['values']
@@ -223,6 +242,9 @@ class ControlledPlannerEnvironment:
             'problem_id': self.problem.problem_id,
             'reference_context_id': manifest['reference_context_id'],
             'baseline_hash': cost_identity['content_id'],
+            'baseline_frame_id': cost_identity['metadata']['frame_id'],
+            'baseline_geometry': cost_identity['metadata']['geometry'],
+            'planner_configuration_identity': runtime_identity['configuration_identity'],
             'relation_identity': c1.sha(c1.encoded(plain(relation))),
             'source_node_id': int(relation['source_node_id']),
             'target_node_id': int(relation['target_node_id']),
@@ -312,7 +334,7 @@ def main():
     summary = dict(status='INCOMPLETE',problem_id=problem.problem_id, compute_path_submissions=0,
                    navigate_submissions=0,clear_service_calls=0)
     try:
-        environment = ControlledPlannerEnvironment(problem,args.output)
+        environment = ControlledPlannerEnvironment(problem,args.output,args.controlled_executable)
         before, graph = environment.start()
         if args.inject_duplicate_map_source:
             environment.duplicate = environment.node.create_publisher(OccupancyGrid,'/reference/map',

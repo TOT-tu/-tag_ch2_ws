@@ -258,6 +258,7 @@ PlannerActionStartResult PlannerActionExecutor::start(
   cancel_requested_ = false;
   cancel_response_received_ = false;
   cancel_response_accepted_ = false;
+  result_received_ = false;
   lifecycle_ = std::make_unique<QueryLifecycle>(
     config_.server_wait_seconds, config_.query_seconds, config_.cleanup_seconds);
   lifecycle_->begin_waiting(now);
@@ -286,6 +287,7 @@ PlannerActionStartResult PlannerActionExecutor::start_controlled(
   cancel_requested_ = false;
   cancel_response_received_ = false;
   cancel_response_accepted_ = false;
+  result_received_ = false;
   lifecycle_ = std::make_unique<QueryLifecycle>(
     config_.server_wait_seconds, config_.query_seconds, config_.cleanup_seconds);
   lifecycle_->begin_waiting(now);
@@ -351,8 +353,14 @@ void PlannerActionExecutor::dispatch_goal(Clock::time_point now)
     if (source_ == PlannerActionRequestSource::ONLINE_FROZEN && callbacks_.before_submit) {
       decision = callbacks_.before_submit(*request_, now);
     }
-    if (source_ == PlannerActionRequestSource::CONTROLLED_REFERENCE && callbacks_.before_submit_controlled) {
-      decision = callbacks_.before_submit_controlled(*controlled_request_, now);
+    if (source_ == PlannerActionRequestSource::CONTROLLED_REFERENCE) {
+      if (!callbacks_.before_submit_controlled) {
+        decision.allow = false;
+        decision.rejection_status = PlannerQueryStatus::STALE;
+        decision.reason = "controlled submission permit callback is required";
+      } else {
+        decision = callbacks_.before_submit_controlled(*controlled_request_, now);
+      }
     }
   } catch (const std::exception & error) {
     decision.allow = false;
@@ -423,6 +431,7 @@ void PlannerActionExecutor::on_goal_response(std::uint64_t query_id, bool accept
 void PlannerActionExecutor::on_result(std::uint64_t query_id, PlannerExecutionResult result)
 {
   if (!is_current(query_id)) {return;}
+  result_received_ = true;
   if (submitted_at_) {
     result.elapsed_seconds = std::chrono::duration<double>(Clock::now() - *submitted_at_).count();
   }
@@ -534,7 +543,7 @@ void PlannerActionExecutor::complete_with_execution(
     PlannerActionState::CLEANUP_UNCONFIRMED : PlannerActionState::TERMINAL;
   output.goal_sent = submission_ != PlannerActionSubmission::NOT_SUBMITTED;
   output.goal_accepted = goal_accepted_;
-  output.action_terminal_confirmed = output.goal_sent &&
+  output.action_terminal_confirmed = result_received_ && goal_accepted_.value_or(false) &&
     output.state != PlannerActionState::CLEANUP_UNCONFIRMED;
   output.status = query_result ? query_result->status :
     (controlled_result ? controlled_result->status : status_from_execution(execution.status));
