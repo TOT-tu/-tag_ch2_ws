@@ -48,7 +48,7 @@ UTF-8、首行字段名、RFC 4180 引号规则、classic locale、浮点17位�
 | `planner_use_start` | `true`/`false` | 当前schema 1要求 `true` |
 | `target_information_gain` | integer或有限binary64 | C1目标收益；不得从日志重估 |
 | `heuristic_cost` | finite binary64 | C1快速估计 `C^lower`，仅诊断，绝不补 `reference_cost` |
-| `path_point_count` | integer/empty | 成功路径至少2；失败为空 |
+| `path_point_count` | integer/empty | 成功路径非空；若请求起终点距离大于 `epsilon`，至少2点且折线非退化；若距离不大于 `epsilon`，允许满足现有端点一致性合同的单点路径 |
 | `path_polyline_length_m` | finite binary64/empty，m | 从保存XY序列复算 |
 | `start_endpoint_deviation_m`,`goal_endpoint_deviation_m` | finite binary64/empty，m | 请求端点到路径首尾欧氏距离 |
 | `refined_length_m` | finite binary64/empty，m | 三段长度之和 |
@@ -58,6 +58,8 @@ UTF-8、首行字段名、RFC 4180 引号规则、classic locale、浮点17位�
 | `failure_reason` | string/empty | 失败/未查询必填明确原因 |
 
 CSV数值缺失使用空字段并由状态解释，不写字面量 `null`、`nan` 或无穷。成功行必须具有全部路径与代价值；其他状态的 `reference_cost` 必须为空。主表的 `heuristic_cost` 与 `reference_cost` 语义不同，验证器禁止二者互相替代。
+
+每条合法关系默认只允许一次正式查询；C3-1验证器支持记录 `attempt_id`，但不提供自动重试。未经阶段指令预先授权的多个正式attempt直接拒绝形成有效矩阵；重复性诊断必须单独标记，不能从多个attempt挑选成功结果替换首次失败。严格有效矩阵进入正式数据集目录；`REFERENCE_DATA_INCOMPLETE` 和 `REFERENCE_DATA_INVALID` 只保留诊断数据，不进入有效矩阵命名空间。
 
 ## 4. 矩阵文件
 
