@@ -1,0 +1,130 @@
+# TAG_CH2 C3 参考数据格式 schema 1
+
+状态：技术设计。本文定义未来 C3 产物，不声明任何 C3 数据已经生成或取得 L3。
+
+## 1. 数据集与节点域
+
+一个 C3 数据集只绑定一个已验证 C1 `problem_id` 和一个已验证 C2 `reference_context_id`。C1 候选数为 `M`；节点 `0` 是冻结机器人，节点 `1..M` 按 C1 `candidate_pool.json` 的既定顺序表示候选。合法关系集合为：
+
+```text
+E = {(0,j) | 1<=j<=M} union {(i,j) | 1<=i,j<=M, i!=j}
+```
+
+因此 `|E|=M²`。自环、目标为0的边和集合外节点均为结构性 `NOT_APPLICABLE`，不得查询、不得出现在主边表中，也不得用对称边填充。`i→j` 与 `j→i` 是两条独立关系。
+
+## 2. 正式目录
+
+```text
+reference_dataset_<reference_matrix_id>/
+  reference_manifest.json
+  edge_reference_costs.csv
+  reference_matrix.csv
+  reference_status_matrix.csv
+  provenance.json
+  validation_report.json
+```
+
+原始 attempt、路径和 ROS 日志位于不可变运行证据目录，由 `provenance.json` 以相对逻辑名、SHA-256 和外部获取说明关联；不把大型证据复制进正式数据集。正式目录使用私有 staging、逐文件校验/fsync 和 `renameat2(RENAME_NOREPLACE)` 发布。
+
+## 3. `edge_reference_costs.csv`
+
+UTF-8、首行字段名、RFC 4180 引号规则、classic locale、浮点17位有效数字。固定按 `(source_node_id,target_node_id)` 数值升序排列，恰有 `M²` 行。字段如下：
+
+| 字段 | 类型/单位 | 规则 |
+|---|---|---|
+| `schema_version` | integer | 固定 `1` |
+| `problem_id` | 64位小写hex字符串 | 所有行相同 |
+| `reference_context_id` | 64位小写hex字符串 | 所有行相同 |
+| `source_node_id`,`target_node_id` | integer | 必须属于 E |
+| `relation_identity` | 64位小写hex字符串 | C1规范化关系行的 SHA-256；必须由正式loader重算 |
+| `final_status` | enum | 见第6节 |
+| `l2_query_validity` | enum | `L2_QUERY_VALID`、`L2_BASELINE_VERIFIED`、`REFERENCE_DATA_INVALID`、`NOT_QUERIED` |
+| `selected_attempt_id` | string/empty | 已执行关系必填；未查询为空 |
+| `requested_start_x`,`requested_start_y` | binary64，m | 直接来自C1关系 |
+| `requested_start_yaw` | binary64，rad | 直接来自C1关系 |
+| `requested_goal_x`,`requested_goal_y` | binary64，m | 直接来自C1关系 |
+| `requested_goal_yaw` | binary64，rad | 直接来自C1关系 |
+| `frame_id`,`planner_id` | string | 与C1和Context一致 |
+| `planner_use_start` | `true`/`false` | 当前schema 1要求 `true` |
+| `target_information_gain` | integer或有限binary64 | C1目标收益；不得从日志重估 |
+| `heuristic_cost` | finite binary64 | C1快速估计 `C^lower`，仅诊断，绝不补 `reference_cost` |
+| `path_point_count` | integer/empty | 成功路径至少2；失败为空 |
+| `path_polyline_length_m` | finite binary64/empty，m | 从保存XY序列复算 |
+| `start_endpoint_deviation_m`,`goal_endpoint_deviation_m` | finite binary64/empty，m | 请求端点到路径首尾欧氏距离 |
+| `refined_length_m` | finite binary64/empty，m | 三段长度之和 |
+| `reference_cost` | finite binary64/empty | 统一访问代价；只在 `SUCCESS` 且L2有效时存在 |
+| `attempt_audit_sha256` | 64位hex/empty | 选定attempt审计文件哈希 |
+| `path_evidence_sha256` | 64位hex/empty | 保存的 `path_xy_polyline` 证据哈希；失败可空 |
+| `failure_reason` | string/empty | 失败/未查询必填明确原因 |
+
+CSV数值缺失使用空字段并由状态解释，不写字面量 `null`、`nan` 或无穷。成功行必须具有全部路径与代价值；其他状态的 `reference_cost` 必须为空。主表的 `heuristic_cost` 与 `reference_cost` 语义不同，验证器禁止二者互相替代。
+
+## 4. 矩阵文件
+
+两份矩阵均为 `(M+1)×(M+1)` 数据区，首行列标签 `node_id,0,1,...,M`，每行首列为行节点。行表示源，列表示目标。
+
+- `reference_matrix.csv`：仅对 `final_status=SUCCESS`、`l2_query_validity=L2_QUERY_VALID` 且独立复算通过的合法边填写有限 `reference_cost`；失败、未查询和结构性无效格为空。
+- `reference_status_matrix.csv`：每格必须有状态。合法边复制主表 `final_status`；自环和目标0固定为 `NOT_APPLICABLE`。
+
+两个矩阵只能由已验证并排序的主边表确定性生成。验证器反向逐格核对；拒绝遗漏、重复、额外关系、行列标签错误、错误转置、对称复制、空状态或在无效格填数。
+
+## 5. `reference_matrix_id`
+
+使用 C1 的 `canonical()` + `encoded()` 规则（有限binary64大端hex标签、±0归一、键排序、紧凑UTF-8、数组保序）计算：
+
+```text
+reference_matrix_identity_v1 = {
+  schema: "tag_ch2_reference_matrix_identity_v1",
+  matrix_schema_version: 1,
+  problem_id,
+  reference_context_id,
+  node_count: M+1,
+  legal_relation_count: M*M,
+  relations: [
+    {source_node_id, target_node_id, relation_identity,
+     final_status, l2_query_validity,
+     reference_cost: finite-value-or-null}
+    ...严格按(source,target)排序
+  ]
+}
+reference_matrix_id = SHA256(canonical_encode(identity_object))
+```
+
+路径、目录、PID、ROS domain、创建时间、attempt ID、Action日志、等待耗时和原始文件位置不进入语义ID，归入 `provenance.json`。相同问题、Context和语义关系结果在重复运行中产生同一ID；不同attempt可形成不同provenance包，但不得覆盖已有正式目录。同名ID而内容、文件摘要或provenance绑定冲突时拒绝发布并报告碰撞/损坏。不同浮点结果或状态必然形成不同ID。
+
+`reference_manifest.json` 保存上述identity对象、`reference_matrix_id`、各正式文件SHA-256、schema、资格结论和源绑定；manifest不自哈希。`provenance.json` 保存全部attempt（含失败与重试）、选定规则、Action/恢复证据哈希、运行身份、时间和证据获取方式。未被选定的attempt不得删除。
+
+## 6. 状态与缺失规则
+
+`final_status` 枚举：
+
+- `SUCCESS`：可信成功终态、有效路径与代价、完整L2闭环。
+- `NO_VALID_PATH`：规划器可信报告无路径；不是理论不可达。
+- `TIMEOUT`：查询期限到达；不得改写为不可达。
+- `ACTION_FAILED`：Goal拒绝、ABORTED或明确规划失败（保留原始码）。
+- `CANCELED`：可信取消终态，无成功代价。
+- `INVALID_RESULT`：Path/frame/数值/端点/下界或代价合同失败。
+- `CLEANUP_UNCONFIRMED`：Action清理未确认，安全阻断。
+- `BASELINE_MISMATCH`：查询前、后变化或恢复不满足H0合同。
+- `NOT_QUERIED`：批次在该边前安全停止或未获执行授权。
+- `NOT_APPLICABLE`：仅用于矩阵结构性无效格；不得出现在M²行主表。
+
+除 `SUCCESS` 外，`reference_cost` 均为空。`NO_VALID_PATH` 可以有 `L2_BASELINE_VERIFIED`，表示查询控制闭环有效但无有限代价；生命周期/基线失败必须为 `REFERENCE_DATA_INVALID`。失败状态不得由启发式代价补齐。
+
+## 7. 资格计数与L3
+
+分母均为 `M²`：
+
+```text
+relation_accounting_complete = recorded_relations == M²
+query_coverage_complete = attempted_relations == M²
+all_reference_costs_valid = valid_finite_reference_cost_relations == M²
+```
+
+`recorded_relations` 包含 `NOT_QUERIED` 行；`attempted_relations` 仅含实际提交过受控Action的合法关系；`valid_finite_reference_cost_relations` 仅含 `SUCCESS + L2_QUERY_VALID + 独立复算通过`。
+
+严格矩阵L3 `REFERENCE_DATA_VALID` 要求三项布尔值均为真，并且C1、Context、关系、Action、H0/恢复、路径/统一代价、三份CSV、manifest、文件哈希和发布原子性全部验证通过。否则保留部分数据和原因，整体资格为 `REFERENCE_DATA_INCOMPLETE` 或 `REFERENCE_DATA_INVALID`，不授予完整有限参考矩阵L3。
+
+## 8. 科学边界
+
+C3参考代价绑定指定受控Context。风险口径仍分为 A `ORIGINAL_FROZEN_INPUT` 与 B `CONTROLLED_INPUT_VARIANT`；本schema不修改风险公式，也不声称C1原raw Costmap等于C2基准Costmap。L3不证明规划器全局最优、在线风险模型有效或某种查询策略更优。
