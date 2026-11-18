@@ -11,7 +11,7 @@ import json
 import math
 import os
 from pathlib import Path
-import tempfile
+import struct
 from typing import Any
 
 import sys
@@ -59,6 +59,13 @@ def finite(value: Any) -> bool:
 
 def close(a: float, b: float, abs_tol: float = 1e-9, rel_tol: float = 1e-9) -> bool:
     return math.isclose(float(a), float(b), abs_tol=abs_tol, rel_tol=rel_tol)
+
+
+def binary64_equal(a: Any, b: Any) -> bool:
+    """C1 identity parameters use exact IEEE-754 binary64 semantics."""
+    if not finite(a) or not finite(b):
+        return False
+    return struct.pack(">d", float(a)) == struct.pack(">d", float(b))
 
 
 def expected_edges(m: int) -> set[tuple[int, int]]:
@@ -137,14 +144,64 @@ def load_inputs(problem_dir: Path, context_dir: Path, evidence_dir: Path) -> dic
     except Exception as error:
         fail(f"C2 context validation failed: {error}")
     run = Path(evidence_dir) / "run"
-    summary = strict_json(run / "run_result.json")
+    summary_path = run / "run_result.json"
+    summary = strict_json(summary_path)
     if summary.get("problem_id") != problem.problem_id:
         fail("evidence problem_id does not match strict C1 loader")
     if summary.get("reference_context_id") != strict_json(context / "context_manifest.json")["reference_context_id"]:
         fail("evidence Context ID mismatch")
     problem.assert_source_unchanged()
     return {"problem": problem, "context": context, "context_report": context_report,
-            "evidence": Path(evidence_dir), "summary": summary}
+            "evidence": Path(evidence_dir).resolve(), "summary": summary,
+            "run_result_sha256": sha_bytes(summary_path.read_bytes())}
+
+
+def _registered_attempts(inputs: dict[str, Any], relations: list[dict[str, Any]]) -> dict[tuple[int, int], dict[str, Any]]:
+    """Resolve attempts through run_result; filesystem discovery is only a completeness check."""
+    summary = inputs["summary"]
+    if summary.get("status") != "PASS" or summary.get("cleanup", {}).get("status") != "PASS":
+        fail("run_result or whole-run cleanup is not PASS")
+    registered = summary.get("controlled_queries")
+    if not isinstance(registered, list):
+        fail("run_result controlled_queries is not an array")
+    run_dir = inputs["evidence"] / "run"
+    attempts: dict[tuple[int, int], dict[str, Any]] = {}
+    audit_paths: set[Path] = set()
+    relation_indices: set[int] = set()
+    for item in registered:
+        if not isinstance(item, dict) or type(item.get("relation_index")) is not int:
+            fail("run_result has invalid relation_index")
+        index = item["relation_index"]
+        if index in relation_indices or index < 0 or index >= len(relations):
+            fail(f"duplicate or invalid run relation_index {index}")
+        relation_indices.add(index)
+        if item.get("returncode") != 0:
+            fail(f"registered query {index} did not exit successfully")
+        audit_ref = item.get("audit")
+        if not isinstance(audit_ref, str) or not audit_ref.startswith("/evidence/run/"):
+            fail(f"invalid registered audit reference for relation_index {index}")
+        audit_candidate = run_dir / audit_ref.removeprefix("/evidence/run/")
+        if audit_candidate.is_symlink():
+            fail(f"registered audit is a symlink: {audit_ref}")
+        audit_path = audit_candidate.resolve()
+        if run_dir.resolve() not in audit_path.parents or audit_path in audit_paths:
+            fail("duplicate or escaping registered audit reference")
+        audit_paths.add(audit_path)
+        if not audit_path.is_file() or audit_path.is_symlink():
+            fail(f"registered audit is missing or not a regular file: {audit_ref}")
+        audit = strict_json(audit_path)
+        relation = relations[index]
+        edge = (int(relation["source_node_id"]), int(relation["target_node_id"]))
+        if edge in attempts:
+            fail(f"duplicate formal attempt for {edge}")
+        if (audit.get("source_node_id"), audit.get("target_node_id")) != edge:
+            fail(f"run/audit relation mismatch for relation_index {index}")
+        attempts[edge] = {"relation_index": index, "audit_ref": audit_ref,
+                          "audit_path": audit_path, "audit": audit}
+    discovered = {path.resolve() for path in run_dir.glob("query_*/controlled_query_audit.json")}
+    if discovered != audit_paths:
+        fail("unregistered or missing controlled query audit")
+    return attempts
 
 
 def build_edges(inputs: dict[str, Any]) -> list[dict[str, Any]]:
@@ -157,25 +214,23 @@ def build_edges(inputs: dict[str, Any]) -> list[dict[str, Any]]:
         edge = (int(relation["source_node_id"]), int(relation["target_node_id"]))
         if edge in relation_map or edge not in expected: fail(f"invalid or duplicate C1 relation {edge}")
         relation_map[edge] = relation
-        if relation_identity(relation) != relation_identity(relation): fail("unreachable identity check")
     if set(relation_map) != expected or len(relations) != m * m:
         fail("C1 M² directed relation coverage failed")
     values = plain(problem.loaded["configuration"]["values"])
-    request_files = {}
+    request_files: dict[tuple[int, int], tuple[Path, dict[str, Any]]] = {}
     for path in inputs["evidence"].glob("run/controlled_request_*.json"):
         request = strict_json(path)
-        request_files[(int(request["source_node_id"]), int(request["target_node_id"]))] = request
-    audits = {}
-    for path in inputs["evidence"].glob("run/query_*/controlled_query_audit.json"):
-        audit = strict_json(path)
-        edge = (int(audit["source_node_id"]), int(audit["target_node_id"]))
-        if edge in audits: fail(f"duplicate attempt evidence for {edge}")
-        audits[edge] = (path, audit)
-    if set(request_files) != expected or set(audits) != expected:
+        edge = (int(request["source_node_id"]), int(request["target_node_id"]))
+        if edge in request_files:
+            fail(f"duplicate controlled request for {edge}")
+        request_files[edge] = (path.resolve(), request)
+    attempts = _registered_attempts(inputs, relations)
+    if set(request_files) != expected or set(attempts) != expected:
         fail("evidence does not cover all C1 M² relations")
-    edges = []
+    edges = []; provenance_attempts = []; query_ids: set[int] = set(); attempt_ids: set[str] = set()
     for edge in sorted(expected):
-        relation = relation_map[edge]; request = request_files[edge]; audit_path, audit = audits[edge]
+        relation = relation_map[edge]; request_path, request = request_files[edge]
+        attempt = attempts[edge]; audit_path = attempt["audit_path"]; audit = attempt["audit"]
         rid = relation_identity(relation)
         if request.get("relation_identity") != rid:
             fail(f"relation identity mismatch for {edge}")
@@ -187,6 +242,11 @@ def build_edges(inputs: dict[str, Any]) -> list[dict[str, Any]]:
             fail(f"planner configuration identity mismatch for {edge}")
         if audit.get("problem_id") != problem.problem_id or audit.get("reference_context_id") != expected_context:
             fail(f"audit identity mismatch for {edge}")
+        if type(request.get("query_id")) is not int or request.get("query_id") != audit.get("query_id"):
+            fail(f"request/audit query_id mismatch for {edge}")
+        if request["query_id"] in query_ids:
+            fail(f"query_id reused by multiple relations: {request['query_id']}")
+        query_ids.add(request["query_id"])
         checks = {
             "source_node_id": int(request["source_node_id"]) == edge[0] == int(relation["source_node_id"]),
             "target_node_id": int(request["target_node_id"]) == edge[1] == int(relation["target_node_id"]),
@@ -205,6 +265,11 @@ def build_edges(inputs: dict[str, Any]) -> list[dict[str, Any]]:
             fail(f"target gain mismatch {edge}")
         expected_heuristic = float(relation["heuristic_cost"])
         if not close(float(request["heuristic_cost"]), expected_heuristic): fail(f"heuristic mismatch {edge}")
+        unified = request.get("unified_cost", {})
+        for request_name, c1_name in (("w_d", "distance_weight"), ("r_s", "sensor_range_m"),
+                                      ("gamma", "gain_exponent"), ("epsilon", "cost_epsilon")):
+            if not binary64_equal(unified.get(request_name), values.get(c1_name)):
+                fail(f"unified cost identity mismatch {edge}: {request_name}")
         action = audit.get("action", {})
         status = action.get("status")
         query_validity = action.get("query_validity")
@@ -227,7 +292,10 @@ def build_edges(inputs: dict[str, Any]) -> list[dict[str, Any]]:
         if restore.get("first_equal_h0") is not True or restore.get("second_equal_h0") is not True:
             fail(f"restore evidence incomplete for {edge}")
         if status == "SUCCESS":
-            if action.get("goal_accepted") is not True or action.get("action_terminal_confirmed") is not True or action.get("raw_action_terminal") != "SUCCEEDED":
+            if (action.get("goal_sent") is not True or action.get("goal_accepted") is not True or
+                    action.get("action_terminal_confirmed") is not True or action.get("raw_action_terminal") != "SUCCEEDED" or
+                    action.get("planner_error_code") != 0 or action.get("state") != "TERMINAL" or
+                    action.get("cleanup") not in (0, 1)):
                 fail(f"successful Action lifecycle is not trusted for {edge}")
             if query_validity != "L2_QUERY_VALID": fail(f"successful edge lacks L2 validity {edge}")
             metrics = independent_path_cost(request, action, values)
@@ -237,8 +305,19 @@ def build_edges(inputs: dict[str, Any]) -> list[dict[str, Any]]:
         else:
             if query_validity not in ("L2_BASELINE_VERIFIED", "REFERENCE_DATA_INVALID"):
                 fail(f"invalid failed-edge query validity {edge}")
+            if (status not in STATUSES - {"SUCCESS", "NOT_APPLICABLE"} or
+                    action.get("action_terminal_confirmed") is not True or
+                    action.get("raw_action_terminal") == "SUCCEEDED" or
+                    action.get("planner_error_code") in (None, 0) or
+                    action.get("state") != "TERMINAL" or action.get("cleanup") not in (0, 1) or
+                    action.get("raw_path") not in (None, []) or action.get("reference_cost") not in (None, "")):
+                fail(f"failed Action terminal/code/path contract invalid for {edge}")
             final_status = status if status in STATUSES else "ACTION_FAILED"; cost = None
-        attempt_id = f"c2-3-readonly-{edge[0]}-{edge[1]}-{sha_bytes(audit_path.read_bytes())[:16]}"
+        audit_sha = sha_bytes(audit_path.read_bytes()); request_sha = sha_bytes(request_path.read_bytes())
+        attempt_id = f"c2-3-readonly-{edge[0]}-{edge[1]}-{audit_sha[:16]}"
+        if attempt_id in attempt_ids: fail("derived attempt identity reused")
+        attempt_ids.add(attempt_id)
+        path_sha = canonical_id(action.get("raw_path")) if status == "SUCCESS" else ""
         edges.append({"schema_version": 1, "problem_id": problem.problem_id,
                       "reference_context_id": expected_context,
                       "source_node_id": edge[0], "target_node_id": edge[1], "relation_identity": rid,
@@ -255,11 +334,36 @@ def build_edges(inputs: dict[str, Any]) -> list[dict[str, Any]]:
                       "goal_endpoint_deviation_m": metrics["goal_endpoint_deviation_m"] if status == "SUCCESS" else "",
                       "refined_length_m": metrics["refined_length_m"] if status == "SUCCESS" else "",
                       "reference_cost": cost if cost is not None else "",
-                      "attempt_audit_sha256": sha_bytes(audit_path.read_bytes()),
-                      "path_evidence_sha256": canonical_id(action.get("raw_path")) if status == "SUCCESS" else "",
+                      "attempt_audit_sha256": audit_sha,
+                      "path_evidence_sha256": path_sha,
                       "failure_reason": "" if status == "SUCCESS" else action.get("reason", final_status)})
+        provenance_attempts.append({"relation_index": attempt["relation_index"],
+                                    "source_node_id": edge[0], "target_node_id": edge[1],
+                                    "relation_identity": rid, "selected_attempt_id": attempt_id,
+                                    "attempt_identity_kind": "HISTORICAL_C2_3_READONLY_DERIVED",
+                                    "request_reference": str(request_path.relative_to(inputs["evidence"])),
+                                    "request_sha256": request_sha, "request_query_id": request["query_id"],
+                                    "audit_reference": str(audit_path.relative_to(inputs["evidence"])),
+                                    "audit_sha256": audit_sha, "audit_query_id": audit["query_id"],
+                                    "path_xy_sha256": path_sha or None})
+    inputs["provenance_attempts"] = provenance_attempts
     inputs["problem"].assert_source_unchanged()
     return edges
+
+
+def build_provenance(inputs: dict[str, Any]) -> dict[str, Any]:
+    if "provenance_attempts" not in inputs:
+        fail("edges must be built before provenance")
+    return {"schema_version": 1, "dataset_status": "C2_SAMPLE_DERIVED",
+            "problem_id": inputs["problem"].problem_id,
+            "reference_context_id": inputs["summary"]["reference_context_id"],
+            "source_problem_directory": str(inputs["problem"].directory.resolve()),
+            "source_context_directory": str(inputs["context"].resolve()),
+            "source_evidence_directory": str(inputs["evidence"].resolve()),
+            "selection_policy": "readonly-c2-3-adapter; exactly one run-registered attempt per relation; no retry selection",
+            "run_result_reference": "run/run_result.json",
+            "run_result_sha256": inputs["run_result_sha256"],
+            "attempts": inputs["provenance_attempts"]}
 
 
 CSV_FIELDS = [

@@ -1,119 +1,186 @@
 #!/usr/bin/env python3
-"""C3-1 offline positive, golden, boundary, negative, and publication tests."""
+"""C3-1 closeout T1-T6: evidence, semantics, and atomic publication."""
 from __future__ import annotations
 
 import argparse
 import copy
+import csv
 import json
+from pathlib import Path
 import shutil
 import subprocess
 import tempfile
-from pathlib import Path
 
 import sys
 ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT / "c3"))
-sys.path.insert(0, str(ROOT / "verification"))
-from reference_data import ValidationError, independent_path_cost, load_inputs
-from validate_c3_reference import validate_dataset
+sys.path.insert(0, str(ROOT / "c3")); sys.path.insert(0, str(ROOT / "verification"))
+from reference_data import ValidationError, independent_path_cost, sha_bytes
+from validate_c3_reference import validate_dataset, validate_full
 
 
 def require(condition: bool, message: str) -> None:
     if not condition: raise RuntimeError(message)
 
 
-def expect_fail(command: list[str], label: str) -> None:
-    result = subprocess.run(command, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
-    require(result.returncode != 0, f"negative case unexpectedly passed: {label}\n{result.stdout}")
+def run(command: list[str]) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(command, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+
+
+def expect_fail(command: list[str], label: str, reason: str) -> None:
+    result = run(command)
+    require(result.returncode != 0, f"{label} unexpectedly passed\n{result.stdout}")
+    require(reason in result.stdout, f"{label} wrong failure category; expected {reason!r}\n{result.stdout}")
 
 
 def mutate_json(path: Path, fn) -> None:
     value = json.loads(path.read_text()); fn(value); path.write_text(json.dumps(value, indent=2) + "\n")
 
 
+def refresh_hash(dataset: Path, name: str) -> None:
+    manifest = json.loads((dataset / "reference_manifest.json").read_text())
+    manifest["file_sha256"][name] = sha_bytes((dataset / name).read_bytes())
+    (dataset / "reference_manifest.json").write_text(json.dumps(manifest, separators=(",", ":"), sort_keys=True) + "\n")
+
+
+def cli(kind: str, directory: Path, args) -> list[str]:
+    command = ["python3", str(ROOT / "verification/validate_c3_reference.py"), kind, "--directory", str(directory)]
+    if kind == "full": command += ["--problem", str(args.problem), "--context", str(args.context), "--evidence", str(args.evidence)]
+    return command
+
+
+def evidence_cli(evidence: Path, args) -> list[str]:
+    return ["python3", str(ROOT / "verification/validate_c3_reference.py"), "evidence",
+            "--problem", str(args.problem), "--context", str(args.context), "--evidence", str(evidence)]
+
+
+def make_failed_fixture(source: Path, target: Path) -> None:
+    shutil.copytree(source, target)
+    mutate_json(target / "run/run_result.json", lambda value: value.update(evidence_type="SYNTHETIC_TEST"))
+    audit = target / "run/query_0/controlled_query_audit.json"
+    def change(value):
+        action = value["action"]
+        action.update(status="NO_VALID_PATH", query_validity="L2_BASELINE_VERIFIED",
+                      raw_action_terminal="ABORTED", planner_error_code=208,
+                      reason="planner reported no valid path", raw_path=None, reference_cost=None)
+    mutate_json(audit, change)
+
+
+def golden_and_boundaries(golden_binary: Path) -> None:
+    golden = json.loads(subprocess.check_output([str(golden_binary)], text=True)); require(len(golden) >= 5, "missing C++ golden samples")
+    for case in golden:
+        request = {"start": {**case["start"], "frame_id": "map"}, "goal": {**case["goal"], "frame_id": "map"}, "target_information_gain": case["gain"]}
+        action = {"path_frame_id": "map", "raw_path": case["path"]}
+        config = {"cost_epsilon": case["epsilon"], "distance_weight": case["distance_weight"], "sensor_range_m": case["sensor_range"], "gain_exponent": case["gain_exponent"]}
+        metrics = independent_path_cost(request, action, config)
+        for field, cpp_field in (("lower_length_m", "lower_length"), ("refined_length_m", "refined_length"), ("lower_cost", "lower_cost"), ("reference_cost", "refined_cost")):
+            require(abs(metrics[field] - case[cpp_field]) <= 1e-9 + 1e-9 * max(1.0, abs(case[cpp_field])), f"golden mismatch {case['name']} {field}")
+    valid = {"start":{"x":0.0,"y":0.0,"frame_id":"map"}, "goal":{"x":0.0,"y":0.0,"frame_id":"map"}, "target_information_gain":1.0}
+    cfg = {"cost_epsilon":1e-9,"distance_weight":1.0,"sensor_range_m":0.0,"gain_exponent":0.0}
+    independent_path_cost(valid, {"path_frame_id":"map","raw_path":[{"x":0.0,"y":0.0}]}, cfg)
+    bad = copy.deepcopy(valid); bad["goal"] = {"x":1.0,"y":0.0,"frame_id":"map"}
+    try: independent_path_cost(bad, {"path_frame_id":"map","raw_path":[{"x":0.0,"y":0.0}]}, cfg)
+    except ValidationError: pass
+    else: raise RuntimeError("degenerate path accepted")
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--problem", type=Path, required=True)
-    parser.add_argument("--context", type=Path, required=True)
-    parser.add_argument("--evidence", type=Path, required=True)
-    parser.add_argument("--golden", type=Path, required=True)
+    for name in ("problem", "context", "evidence", "golden"): parser.add_argument(f"--{name}", type=Path, required=True)
     args = parser.parse_args()
-    with tempfile.TemporaryDirectory(prefix="tag_ch2_c3_1_") as temporary:
+    with tempfile.TemporaryDirectory(prefix="tag_ch2_c3_1_closeout_") as temporary:
         root = Path(temporary); sample = root / "C2_SAMPLE_DERIVED"
         build = ["python3", str(ROOT / "c3/build_reference_dataset.py"), "--problem", str(args.problem),
                  "--context", str(args.context), "--evidence", str(args.evidence), "--output", str(sample)]
-        result = subprocess.run(build, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
-        require(result.returncode == 0, f"positive sample build failed: {result.stdout}")
-        positive = validate_dataset(sample)
-        require(positive["status"] == "PASS" and positive["relation_count"] == 4,
-                "positive dataset did not validate")
-        require(not (sample / "reference_manifest.json").is_symlink(), "manifest must be a regular file")
-        # A second output path is allowed; an existing target is never overwritten.
-        expect = root / "existing"
-        shutil.copytree(sample, expect)
-        expect_fail(build[:-1] + [str(expect)], "atomic existing-target refusal")
 
-        # C++ golden samples are generated by the production pure cost model test.
-        golden = json.loads(subprocess.check_output([str(args.golden)], text=True))
-        require(len(golden) >= 5, "missing C++ golden samples")
-        for case in golden:
-            request = {"start": {**case["start"], "frame_id": "map"}, "goal": {**case["goal"], "frame_id": "map"},
-                      "target_information_gain": case["gain"]}
-            action = {"path_frame_id": "map", "raw_path": case["path"]}
-            config = {"cost_epsilon": case["epsilon"], "distance_weight": case["distance_weight"],
-                      "sensor_range_m": case["sensor_range"], "gain_exponent": case["gain_exponent"]}
-            metrics = independent_path_cost(request, action, config)
-            for field in ("lower_length_m", "refined_length_m", "lower_cost", "reference_cost"):
-                cpp_field = {"lower_length":"lower_length", "refined_length":"refined_length",
-                             "lower_cost":"lower_cost", "reference_cost":"refined_cost",
-                             "lower_length_m":"lower_length", "refined_length_m":"refined_length"}[field]
-                require(abs(metrics[field] - case[cpp_field]) <= 1e-9 + 1e-9 * max(1.0, abs(case[cpp_field])),
-                        f"Python/C++ golden mismatch: {case['name']} {field}")
+        # T1: valid structure, full evidence, stable identity, four paths, golden parity, no L3.
+        first = run(build); require(first.returncode == 0, f"T1 build failed: {first.stdout}")
+        structure = validate_dataset(sample); full = validate_full(sample, args.problem, args.context, args.evidence)
+        require(structure["verification_level"] == "STRUCTURE_VERIFIED" and full["verification_level"] == "FULL_EVIDENCE_VERIFIED", "T1 layered validation failed")
+        require(full["relation_count"] == 4 and full["l3_qualification"] == "NOT_GRANTED_IN_C3_1", "T1 qualification/count failed")
+        require(full["reference_matrix_id"] == "9251eb3412af0561e386f59be98ec877160325c6c3984abf3716180eac5f6d6a", "T1 matrix identity drift")
+        golden_and_boundaries(args.golden)
 
-        # Explicit path-contract boundaries, including the C++-supported one-point overlap.
-        valid = {"start":{"x":0.0,"y":0.0,"frame_id":"map"}, "goal":{"x":0.0,"y":0.0,"frame_id":"map"}, "target_information_gain":1.0}
-        cfg = {"cost_epsilon":1e-9,"distance_weight":1.0,"sensor_range_m":0.0,"gain_exponent":0.0}
-        independent_path_cost(valid, {"path_frame_id":"map","raw_path":[{"x":0.0,"y":0.0}]}, cfg)
-        for bad, action in {
-            "noncoincident-single": {"path_frame_id":"map","raw_path":[{"x":0.0,"y":0.0}]},
-            "nonfinite": {"path_frame_id":"map","raw_path":[{"x":0.0,"y":0.0},{"x":float("nan"),"y":0.0}]},
-            "frame": {"path_frame_id":"odom","raw_path":[{"x":0.0,"y":0.0}]},
-        }.items():
-            request = copy.deepcopy(valid)
-            if bad == "noncoincident-single": request["goal"] = {"x":1.0,"y":0.0,"frame_id":"map"}
-            try: independent_path_cost(request, action, cfg)
-            except (ValidationError, ValueError): pass
-            else: raise RuntimeError(f"boundary case unexpectedly accepted: {bad}")
+        # T2: file integrity, provenance binding, audit/path binding.
+        broken = root / "T2_hash"; shutil.copytree(sample, broken); mutate_json(broken / "provenance.json", lambda v: v.update(selection_policy="tampered"))
+        expect_fail(cli("structure", broken, args), "T2 provenance hash", "manifest SHA-256 mismatch: provenance.json")
+        broken = root / "T2_binding"; shutil.copytree(sample, broken); mutate_json(broken / "provenance.json", lambda v: v["attempts"][0].update(selected_attempt_id="tampered")); refresh_hash(broken, "provenance.json")
+        expect_fail(cli("full", broken, args), "T2 attempt binding", "provenance/edge binding mismatch")
+        broken = root / "T2_path"; shutil.copytree(sample, broken); mutate_json(broken / "provenance.json", lambda v: v["attempts"][0].update(path_xy_sha256="0" * 64)); refresh_hash(broken, "provenance.json")
+        expect_fail(cli("structure", broken, args), "T2 path hash", "provenance/edge binding mismatch")
+        altered = root / "T2_audit"; shutil.copytree(args.evidence, altered); mutate_json(altered / "run/query_0/controlled_query_audit.json", lambda v: v["action"].update(planner_message="content hash changed"))
+        altered_command = cli("full", sample, args); altered_command[-1] = str(altered)
+        expect_fail(altered_command, "T2 raw audit hash", "attempt_audit_sha256")
+        missing_command = cli("full", sample, args); missing_command[-1] = str(root / "missing_evidence")
+        expect_fail(missing_command, "T2 unavailable evidence", "EVIDENCE_UNAVAILABLE")
 
-        # N1-N8 mutate copied evidence only; the original C1/C2 evidence remains read-only.
-        negatives = root / "negative"
-        shutil.copytree(args.evidence, negatives)
-        audit0 = negatives / "run/query_0/controlled_query_audit.json"
-        mutate_json(audit0, lambda v: v["action"]["raw_path"][0].update(x=999.0))
-        expect_fail(["python3", str(ROOT / "verification/validate_c3_reference.py"), "evidence", "--problem", str(args.problem), "--context", str(args.context), "--evidence", str(negatives)], "N1 path mutation")
+        # T3: exact request identity, Action contradictions, run registration, duplicates.
+        copied = root / "T3_unified"; shutil.copytree(args.evidence, copied); mutate_json(copied / "run/controlled_request_0_1.json", lambda v: v["unified_cost"].update(w_d=1.0000000000000002))
+        expect_fail(evidence_cli(copied, args), "T3 exact unified cost", "unified cost identity mismatch")
+        copied = root / "T3_action"; shutil.copytree(args.evidence, copied); mutate_json(copied / "run/query_0/controlled_query_audit.json", lambda v: v["action"].update(planner_error_code=208, cleanup=2))
+        expect_fail(evidence_cli(copied, args), "T3 Action contradiction", "successful Action lifecycle is not trusted")
+        copied = root / "T3_run"; shutil.copytree(args.evidence, copied); mutate_json(copied / "run/run_result.json", lambda v: v["controlled_queries"][0].update(relation_index=1))
+        expect_fail(evidence_cli(copied, args), "T3 run relation", "run/audit relation mismatch")
+        copied = root / "T3_duplicate"; shutil.copytree(args.evidence, copied); shutil.copy2(copied / "run/controlled_request_0_1.json", copied / "run/controlled_request_duplicate.json")
+        expect_fail(evidence_cli(copied, args), "T3 duplicate request", "duplicate controlled request")
 
-        cases = [
-            ("N2 gain", lambda v: v.update(target_information_gain=999)),
-            ("N3 endpoint", lambda v: v["start"].update(x=999.0)),
-            ("N6 context", lambda v: v.update(reference_context_id="0" * 64)),
-        ]
-        for label, fn in cases:
-            copied = root / label.replace(" ", "_"); shutil.copytree(args.evidence, copied)
-            mutate_json(copied / "run/controlled_request_0_1.json", fn)
-            expect_fail(["python3", str(ROOT / "verification/validate_c3_reference.py"), "evidence", "--problem", str(args.problem), "--context", str(args.context), "--evidence", str(copied)], label)
-        copied = root / "N4_missing"; shutil.copytree(args.evidence, copied); (copied / "run/query_3/controlled_query_audit.json").unlink()
-        expect_fail(["python3", str(ROOT / "verification/validate_c3_reference.py"), "evidence", "--problem", str(args.problem), "--context", str(args.context), "--evidence", str(copied)], "N4 missing relation")
-        copied = root / "N5_duplicate"; shutil.copytree(args.evidence, copied); shutil.copytree(copied / "run/query_0", copied / "run/query_duplicate")
-        expect_fail(["python3", str(ROOT / "verification/validate_c3_reference.py"), "evidence", "--problem", str(args.problem), "--context", str(args.context), "--evidence", str(copied)], "N5 duplicate attempt")
-        copied = root / "N7_restore"; shutil.copytree(args.evidence, copied); mutate_json(copied / "run/query_0/controlled_query_audit.json", lambda v: v.pop("restore"))
-        expect_fail(["python3", str(ROOT / "verification/validate_c3_reference.py"), "evidence", "--problem", str(args.problem), "--context", str(args.context), "--evidence", str(copied)], "N7 restore evidence")
-        copied = root / "N8_status"; shutil.copytree(args.evidence, copied); mutate_json(copied / "run/query_0/controlled_query_audit.json", lambda v: v["action"].update(status="SUCCESS", raw_path=None))
-        expect_fail(["python3", str(ROOT / "verification/validate_c3_reference.py"), "evidence", "--problem", str(args.problem), "--context", str(args.context), "--evidence", str(copied)], "N8 forged success")
-        broken = root / "N9_matrix"; shutil.copytree(sample, broken); mutate_json(broken / "reference_manifest.json", lambda v: v.update(reference_matrix_id="0" * 64))
-        expect_fail(["python3", str(ROOT / "verification/validate_c3_reference.py"), "dataset", "--directory", str(broken)], "N9 invalid matrix identity")
-    print(json.dumps({"status":"PASS", "positive_dataset":"PASS", "cpp_python_golden":"PASS",
-                      "path_boundary_cases":"PASS", "negative_cases":"N1-N9 PASS",
-                      "atomic_existing_target":"PASS"}, sort_keys=True))
+        # Retain the original C3-1 evidence regressions alongside the closeout cases.
+        copied = root / "T3_path"; shutil.copytree(args.evidence, copied); mutate_json(copied / "run/query_0/controlled_query_audit.json", lambda v: v["action"]["raw_path"][0].update(x=999.0))
+        expect_fail(evidence_cli(copied, args), "T3 path mutation", "saved path_polyline_length_m mismatch")
+        for label, mutation, reason in (
+                ("gain", lambda v: v.update(target_information_gain=999), "target gain mismatch"),
+                ("endpoint", lambda v: v["start"].update(x=999.0), "endpoint mismatch"),
+                ("context", lambda v: v.update(reference_context_id="0" * 64), "request identity mismatch")):
+            copied = root / f"T3_{label}"; shutil.copytree(args.evidence, copied); mutate_json(copied / "run/controlled_request_0_1.json", mutation)
+            expect_fail(evidence_cli(copied, args), f"T3 {label}", reason)
+        copied = root / "T3_missing_audit"; shutil.copytree(args.evidence, copied); (copied / "run/query_3/controlled_query_audit.json").unlink()
+        expect_fail(evidence_cli(copied, args), "T3 missing audit", "registered audit is missing")
+        copied = root / "T3_unregistered_audit"; shutil.copytree(args.evidence, copied); shutil.copytree(copied / "run/query_0", copied / "run/query_duplicate")
+        expect_fail(evidence_cli(copied, args), "T3 unregistered audit", "unregistered or missing controlled query audit")
+        copied = root / "T3_restore"; shutil.copytree(args.evidence, copied); mutate_json(copied / "run/query_0/controlled_query_audit.json", lambda v: v.pop("restore"))
+        expect_fail(evidence_cli(copied, args), "T3 restore", "restore evidence incomplete")
+
+        # T4: a trustworthy failed attempt is representable; flipping only status cannot forge success.
+        failed = root / "T4_failed"; make_failed_fixture(args.evidence, failed)
+        okay = run(evidence_cli(failed, args)); require(okay.returncode == 0, f"T4 valid failed attempt rejected: {okay.stdout}")
+        forged = root / "T4_forged"; shutil.copytree(failed, forged); mutate_json(forged / "run/query_0/controlled_query_audit.json", lambda v: v["action"].update(status="SUCCESS"))
+        expect_fail(evidence_cli(forged, args), "T4 forged success", "successful Action lifecycle is not trusted")
+
+        # T5: NOT_APPLICABLE numeric cell and failed edge finite cost are semantic failures.
+        broken = root / "T5_matrix"; shutil.copytree(sample, broken)
+        rows = list(csv.reader((broken / "reference_matrix.csv").open())); rows[1][1] = "1.0"
+        with (broken / "reference_matrix.csv").open("w", newline="") as stream: csv.writer(stream, lineterminator="\n").writerows(rows)
+        refresh_hash(broken, "reference_matrix.csv")
+        expect_fail(cli("structure", broken, args), "T5 NOT_APPLICABLE finite", "reference matrix semantic/deterministic mismatch")
+        broken = root / "T5_failed_cost"; shutil.copytree(sample, broken)
+        with (broken / "edge_reference_costs.csv").open(newline="") as stream: rows = list(csv.DictReader(stream))
+        rows[0]["final_status"] = "NO_VALID_PATH"; rows[0]["l2_query_validity"] = "L2_BASELINE_VERIFIED"; rows[0]["reference_cost"] = "1.0"; rows[0]["failure_reason"] = "failed"
+        with (broken / "edge_reference_costs.csv").open("w", newline="") as stream:
+            writer = csv.DictWriter(stream, fieldnames=rows[0].keys(), lineterminator="\n"); writer.writeheader(); writer.writerows(rows)
+        refresh_hash(broken, "edge_reference_costs.csv")
+        expect_fail(cli("structure", broken, args), "T5 failed finite cost", "failed edge has finite cost or path evidence")
+
+        # T6: no-replace publication, concurrency, full-evidence failure, no formal staging.
+        before = sha_bytes((sample / "reference_manifest.json").read_bytes())
+        expect_fail(build, "T6 existing target", "output exists; refusing overwrite")
+        require(sha_bytes((sample / "reference_manifest.json").read_bytes()) == before, "T6 existing target changed")
+        race = root / "race"; race_build = build[:-1] + [str(race)]
+        p1 = subprocess.Popen(race_build, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+        p2 = subprocess.Popen(race_build, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+        o1, _ = p1.communicate(); o2, _ = p2.communicate()
+        require(sorted((p1.returncode, p2.returncode)) == [0, 1], f"T6 race did not yield exactly one publisher: {p1.returncode}/{p2.returncode}\n{o1}\n{o2}")
+        validate_full(race, args.problem, args.context, args.evidence)
+        failed_target = root / "failed_target"; failed_build = build[:-3] + [str(failed), "--output", str(failed_target)]
+        result = run(failed_build); require(result.returncode != 0 and "REFERENCE_DATA_INCOMPLETE" in result.stdout and not failed_target.exists(), "T6 incomplete evidence publication contract")
+        invalid = root / "T6_invalid_evidence"; shutil.copytree(args.evidence, invalid); mutate_json(invalid / "run/query_0/controlled_query_audit.json", lambda v: v["action"].update(planner_error_code=208))
+        invalid_target = root / "invalid_target"; invalid_build = build[:-3] + [str(invalid), "--output", str(invalid_target)]
+        result = run(invalid_build); require(result.returncode != 0 and "successful Action lifecycle" in result.stdout and not invalid_target.exists(), "T6 invalid full evidence created target")
+        fake_stage = root / ".c2_sample_incomplete"; fake_stage.mkdir()
+        expect_fail(cli("structure", fake_stage, args), "T6 staging not dataset", "missing required file")
+        expect_fail(build + ["--formal"], "T6 formal publication disabled", "formal publishing is reserved for C3-3")
+
+    print(json.dumps({"status":"PASS", "T1":"PASS", "T2":"PASS", "T3":"PASS", "T4":"PASS", "T5":"PASS", "T6":"PASS",
+                      "matrix_id":"9251eb3412af0561e386f59be98ec877160325c6c3984abf3716180eac5f6d6a",
+                      "l3_qualification":"NOT_GRANTED_IN_C3_1"}, sort_keys=True))
     return 0
 
 

@@ -94,7 +94,9 @@ reference_matrix_id = SHA256(canonical_encode(identity_object))
 
 路径、目录、PID、ROS domain、创建时间、attempt ID、Action日志、等待耗时和原始文件位置不进入语义ID，归入 `provenance.json`。相同问题、Context和语义关系结果在重复运行中产生同一ID；不同attempt可形成不同provenance包，但不得覆盖已有正式目录。同名ID而内容、文件摘要或provenance绑定冲突时拒绝发布并报告碰撞/损坏。不同浮点结果或状态必然形成不同ID。
 
-`reference_manifest.json` 保存上述identity对象、`reference_matrix_id`、各正式文件SHA-256、schema、资格结论和源绑定；manifest不自哈希。`provenance.json` 保存全部attempt（含失败与重试）、选定规则、Action/恢复证据哈希、运行身份、时间和证据获取方式。未被选定的attempt不得删除。
+`reference_manifest.json` 保存上述identity对象、`reference_matrix_id`、四个正式文件（主边表、两份矩阵和provenance）的SHA-256、schema、资格结论和源绑定；manifest不自哈希。`provenance.json` 保存源problem、Context、证据目录、`run_result.json`摘要和全部attempt绑定。C2-3历史样本的每条attempt至少记录 `relation_index`、关系身份、只读派生attempt ID、request/audit相对引用及文件摘要、双方query ID和成功路径规范XY摘要；该派生ID不是C3-2正式attempt ID。未被选定的attempt不得删除。
+
+验证分为两层：`STRUCTURE_VERIFIED`只证明数据集文件完整、内部身份/类型/覆盖/矩阵语义一致；`FULL_EVIDENCE_VERIFIED`还要求当前提供的严格C1问题、受控Context和C2运行证据能够逐项重建主边表及provenance。外部证据不可访问时，结构验证可以通过，但完整验证必须返回 `EVIDENCE_UNAVAILABLE` 和非零退出码。两层验证均不自动授予L3；C3-1样本固定为 `NOT_GRANTED_IN_C3_1`。
 
 ## 6. 状态与缺失规则
 

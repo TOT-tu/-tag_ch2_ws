@@ -7,6 +7,8 @@ explicitly disabled unless --formal is supplied by a later C3-3 task.
 from __future__ import annotations
 
 import argparse
+import ctypes
+import errno
 import json
 import os
 from pathlib import Path
@@ -17,8 +19,32 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "c2")); sys.path.insert(0, str(ROOT / "verification"))
 from c1_problem_reader import c1
-from reference_data import CSV_FIELDS, ValidationError, build_edges, load_inputs, matrix_identity, matrix_rows, write_edge_csv, write_csv, sha_bytes
-from validate_c3_reference import validate_dataset
+from reference_data import (ValidationError, build_edges, build_provenance, load_inputs,
+                            matrix_identity, matrix_rows, write_edge_csv, write_csv, sha_bytes)
+from validate_c3_reference import validate_dataset, validate_full
+
+
+def write_json(path: Path, value) -> None:
+    path.write_bytes(c1.encoded(value) + b"\n")
+    with path.open("rb") as stream: os.fsync(stream.fileno())
+
+
+def fsync_directory(path: Path) -> None:
+    descriptor = os.open(path, os.O_RDONLY | os.O_DIRECTORY)
+    try: os.fsync(descriptor)
+    finally: os.close(descriptor)
+
+
+def rename_noreplace(source: Path, target: Path) -> None:
+    """Linux atomic publication with no overwrite and no exists/rename race."""
+    libc = ctypes.CDLL(None, use_errno=True)
+    renameat2 = libc.renameat2
+    renameat2.argtypes = (ctypes.c_int, ctypes.c_char_p, ctypes.c_int, ctypes.c_char_p, ctypes.c_uint)
+    renameat2.restype = ctypes.c_int
+    if renameat2(-100, os.fsencode(source), -100, os.fsencode(target), 1) != 0:  # RENAME_NOREPLACE
+        code = ctypes.get_errno()
+        if code == errno.EEXIST: raise ValidationError(f"output exists; refusing overwrite: {target}")
+        raise OSError(code, os.strerror(code), str(target))
 
 
 def main() -> int:
@@ -34,6 +60,8 @@ def main() -> int:
     try:
         inputs = load_inputs(args.problem, args.context, args.evidence)
         edges = build_edges(inputs)
+        if not all(row["final_status"] == "SUCCESS" and row["l2_query_validity"] == "L2_QUERY_VALID" for row in edges):
+            raise ValidationError("REFERENCE_DATA_INCOMPLETE: strict sample publication requires all valid costs")
         m = len(inputs["problem"].loaded["candidates"]["candidates"])
         matrix_id, identity = matrix_identity(edges, m, inputs["problem"].problem_id, inputs["summary"]["reference_context_id"])
         stage_parent = args.output.parent.resolve(); stage_parent.mkdir(parents=True, exist_ok=True)
@@ -43,14 +71,7 @@ def main() -> int:
             values, statuses = matrix_rows(edges, m)
             write_csv(stage / "reference_matrix.csv", values)
             write_csv(stage / "reference_status_matrix.csv", statuses)
-            provenance = {"schema_version": 1, "dataset_status": "C2_SAMPLE_DERIVED",
-                          "problem_id": inputs["problem"].problem_id,
-                          "reference_context_id": inputs["summary"]["reference_context_id"],
-                          "source_evidence_directory": str(Path(args.evidence).resolve()),
-                          "selection_policy": "readonly-c2-3-adapter; no retry selection"}
-            (stage / "provenance.json").write_bytes(c1.encoded(provenance) + b"\n")
-            for path in (stage / "provenance.json",):
-                with path.open("rb") as stream: os.fsync(stream.fileno())
+            write_json(stage / "provenance.json", build_provenance(inputs))
             files = ["edge_reference_costs.csv", "reference_matrix.csv", "reference_status_matrix.csv", "provenance.json"]
             manifest = {"schema_version": 1, "dataset_status": "C2_SAMPLE_DERIVED",
                         "problem_id": inputs["problem"].problem_id,
@@ -61,14 +82,20 @@ def main() -> int:
                         "relation_accounting_complete": len(edges) == m * m,
                         "query_coverage_complete": all(row["selected_attempt_id"] for row in edges),
                         "all_reference_costs_valid": all(row["final_status"] == "SUCCESS" for row in edges)}
-            (stage / "reference_manifest.json").write_bytes(c1.encoded(manifest) + b"\n")
-            validation = {**validate_dataset(stage), "dataset_status": "C2_SAMPLE_DERIVED",
+            write_json(stage / "reference_manifest.json", manifest)
+            validate_dataset(stage)
+            validation = {**validate_full(stage, args.problem, args.context, args.evidence),
+                          "dataset_status": "C2_SAMPLE_DERIVED",
                           "l3_qualification": "NOT_GRANTED_IN_C3_1"}
-            (stage / "validation_report.json").write_bytes(c1.encoded(validation) + b"\n")
+            write_json(stage / "validation_report.json", validation)
+            for name in (*files, "reference_manifest.json", "validation_report.json"):
+                with (stage / name).open("rb") as stream: os.fsync(stream.fileno())
+            fsync_directory(stage)
             target = args.output.resolve()
-            if target.exists():
-                raise ValidationError(f"output exists; refusing overwrite: {target}")
-            os.replace(stage, target)
+            rename_noreplace(stage, target)
+            fsync_directory(stage_parent)
+            validate_dataset(target)
+            validate_full(target, args.problem, args.context, args.evidence)
             print(json.dumps(validation, sort_keys=True))
         finally:
             if stage.exists(): shutil.rmtree(stage)
