@@ -20,8 +20,9 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "c2")); sys.path.insert(0, str(ROOT / "verification"))
 from c1_problem_reader import c1
 from reference_data import (ValidationError, build_edges, build_provenance, load_inputs,
-                            matrix_identity, matrix_rows, write_edge_csv, write_csv, sha_bytes)
-from validate_c3_reference import validate_dataset, validate_full
+                            matrix_identity, matrix_rows, require_real_evidence,
+                            write_edge_csv, write_csv, sha_bytes)
+from validate_c3_reference import validate_dataset, validate_full, validate_validation_report
 
 
 def write_json(path: Path, value) -> None:
@@ -59,6 +60,7 @@ def main() -> int:
         raise SystemExit("formal publishing is reserved for C3-3")
     try:
         inputs = load_inputs(args.problem, args.context, args.evidence)
+        require_real_evidence(inputs)
         edges = build_edges(inputs)
         if not all(row["final_status"] == "SUCCESS" and row["l2_query_validity"] == "L2_QUERY_VALID" for row in edges):
             raise ValidationError("REFERENCE_DATA_INCOMPLETE: strict sample publication requires all valid costs")
@@ -88,6 +90,7 @@ def main() -> int:
                           "dataset_status": "C2_SAMPLE_DERIVED",
                           "l3_qualification": "NOT_GRANTED_IN_C3_1"}
             write_json(stage / "validation_report.json", validation)
+            validate_validation_report(stage)
             for name in (*files, "reference_manifest.json", "validation_report.json"):
                 with (stage / name).open("rb") as stream: os.fsync(stream.fileno())
             fsync_directory(stage)
@@ -96,6 +99,7 @@ def main() -> int:
             fsync_directory(stage_parent)
             validate_dataset(target)
             validate_full(target, args.problem, args.context, args.evidence)
+            validate_validation_report(target)
             print(json.dumps(validation, sort_keys=True))
         finally:
             if stage.exists(): shutil.rmtree(stage)

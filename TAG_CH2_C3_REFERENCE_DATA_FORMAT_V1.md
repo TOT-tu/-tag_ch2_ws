@@ -115,6 +115,10 @@ reference_matrix_id = SHA256(canonical_encode(identity_object))
 
 除 `SUCCESS` 外，`reference_cost` 均为空。`NO_VALID_PATH` 可以有 `L2_BASELINE_VERIFIED`，表示查询控制闭环有效但无有限代价；生命周期/基线失败必须为 `REFERENCE_DATA_INVALID`。失败状态不得由启发式代价补齐。
 
+Action证据必须与现有Nav2适配器映射一致：`SUCCESS`要求原始 `SUCCEEDED + error_code 0`；`NO_VALID_PATH`要求适配结果为无路径（当前明确组合为 `ABORTED + 208`）；`TIMEOUT`要求原始超时终态、`ABORTED + 207`，或生命周期超时锁定后得到确认的取消终态；`CANCELED`要求原始取消终态；一般Planner失败及203—206端点错误只可归入 `ACTION_FAILED`。`cleanup=0 (NOT_REQUIRED)`可用于正常终态；`cleanup=3 (CONFIRMED)`还必须具有与清理态一致的超时锁定/取消终态证据；1、2、4均不是可信完成状态。无路径/超时/取消/一般失败记录的路径必须为空、点数为0，且路径长度、端点、精化代价及统一代价字段不得残留成功值。
+
+离线证据诊断允许显式 `SYNTHETIC_TEST` fixture，但输出必须保留该等级且不授予正式资格。`FULL_EVIDENCE_VERIFIED`及数据集发布只接受来源明确为 `REAL_ROS_VERIFIED`的证据，并继续执行全部内容绑定；该标签本身不替代对历史文件的完整核验。
+
 ## 7. 资格计数与L3
 
 分母均为 `M²`：

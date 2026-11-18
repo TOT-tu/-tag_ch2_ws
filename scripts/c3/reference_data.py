@@ -32,6 +32,13 @@ STATUSES = {
 }
 L2_VALUES = {"L2_QUERY_VALID", "L2_BASELINE_VERIFIED", "REFERENCE_DATA_INVALID", "NOT_QUERIED"}
 SUCCESS = "SUCCESS"
+REAL_EVIDENCE = "REAL_ROS_VERIFIED"
+
+PATH_RESULT_FIELDS = (
+    "path_polyline_length_m", "path_start", "path_goal",
+    "start_endpoint_deviation_m", "goal_endpoint_deviation_m",
+    "refined_length_m", "reference_cost", "unified_cost",
+)
 
 
 def fail(message: str) -> None:
@@ -66,6 +73,65 @@ def binary64_equal(a: Any, b: Any) -> bool:
     if not finite(a) or not finite(b):
         return False
     return struct.pack(">d", float(a)) == struct.pack(">d", float(b))
+
+
+def require_real_evidence(inputs: dict[str, Any]) -> None:
+    evidence_type = inputs["summary"].get("evidence_type")
+    if evidence_type != REAL_EVIDENCE:
+        fail(f"source evidence level is not {REAL_EVIDENCE}: {evidence_type!r}")
+
+
+def _mapped_execution_status(action: dict[str, Any]) -> str:
+    """Mirror tag_ch2_nav2_planner_adapter.cpp::mapped without inventing codes."""
+    terminal = action.get("raw_action_terminal")
+    code = action.get("planner_error_code")
+    if type(code) is not int:
+        fail("Planner error code is not an integer")
+    if terminal == "SUCCEEDED": return "SUCCESS" if code == 0 else "ACTION_FAILED"
+    if terminal == "TIMEOUT": return "TIMEOUT"
+    if terminal == "CANCELED": return "CANCELED"
+    if terminal in ("REJECTED", "SERVER_UNAVAILABLE"): return "ACTION_FAILED"
+    if terminal != "ABORTED": fail(f"unknown raw Action terminal: {terminal!r}")
+    if code in (203, 204, 205, 206): return "INVALID_ENDPOINT"
+    if code == 207: return "TIMEOUT"
+    if code == 208: return "NO_VALID_PATH"
+    return "ACTION_FAILED"
+
+
+def validate_action_contract(action: dict[str, Any], status: str) -> None:
+    """Bind final status, raw Nav2 evidence, cleanup state, and path fields."""
+    if (action.get("goal_sent") is not True or action.get("goal_accepted") is not True or
+            action.get("action_terminal_confirmed") is not True or action.get("state") != "TERMINAL"):
+        fail("Action terminal lifecycle is not trusted")
+    cleanup = action.get("cleanup")
+    if cleanup in (1, 2, 4):
+        fail(f"Action cleanup is not complete: {cleanup}")
+    if cleanup not in (0, 3):
+        fail(f"unknown Action cleanup status: {cleanup!r}")
+    mapped = _mapped_execution_status(action)
+    if cleanup == 3:
+        if status != "TIMEOUT" or action.get("raw_action_terminal") != "CANCELED":
+            fail("confirmed cleanup lacks a timeout-locked canceled terminal")
+    else:
+        allowed = {
+            "SUCCESS": {"SUCCESS"}, "NO_VALID_PATH": {"NO_VALID_PATH"},
+            "TIMEOUT": {"TIMEOUT"}, "CANCELED": {"CANCELED"},
+            "ACTION_FAILED": {"ACTION_FAILED", "INVALID_ENDPOINT"},
+            "INVALID_RESULT": {"SUCCESS"},
+        }
+        if status not in allowed or mapped not in allowed[status]:
+            fail(f"final status/Planner error code mismatch: {status} vs {mapped}")
+    raw_path = action.get("raw_path")
+    path_count = action.get("path_point_count")
+    if status == "SUCCESS":
+        if (not isinstance(raw_path, list) or not raw_path or type(path_count) is not int or
+                path_count != len(raw_path) or action.get("path_validity") != "VALID" or
+                any(action.get(field) is None for field in PATH_RESULT_FIELDS)):
+            fail("successful Action path fields are inconsistent")
+    elif status in ("NO_VALID_PATH", "TIMEOUT", "ACTION_FAILED", "CANCELED"):
+        if (raw_path not in (None, []) or path_count != 0 or action.get("path_validity") != "INVALID" or
+                any(action.get(field) is not None for field in PATH_RESULT_FIELDS)):
+            fail("failed Action retains successful path fields")
 
 
 def expected_edges(m: int) -> set[tuple[int, int]]:
@@ -271,7 +337,9 @@ def build_edges(inputs: dict[str, Any]) -> list[dict[str, Any]]:
             if not binary64_equal(unified.get(request_name), values.get(c1_name)):
                 fail(f"unified cost identity mismatch {edge}: {request_name}")
         action = audit.get("action", {})
-        status = action.get("status")
+        reported_status = action.get("status")
+        status = {"PLANNER_FAILURE": "ACTION_FAILED", "INVALID_ENDPOINT": "ACTION_FAILED"}.get(
+            reported_status, reported_status)
         query_validity = action.get("query_validity")
         if audit.get("status") != "PASS": fail(f"attempt audit is not PASS for {edge}")
         if audit.get("submission_count") != 1: fail(f"attempt submission count invalid for {edge}")
@@ -292,11 +360,8 @@ def build_edges(inputs: dict[str, Any]) -> list[dict[str, Any]]:
         if restore.get("first_equal_h0") is not True or restore.get("second_equal_h0") is not True:
             fail(f"restore evidence incomplete for {edge}")
         if status == "SUCCESS":
-            if (action.get("goal_sent") is not True or action.get("goal_accepted") is not True or
-                    action.get("action_terminal_confirmed") is not True or action.get("raw_action_terminal") != "SUCCEEDED" or
-                    action.get("planner_error_code") != 0 or action.get("state") != "TERMINAL" or
-                    action.get("cleanup") not in (0, 1)):
-                fail(f"successful Action lifecycle is not trusted for {edge}")
+            try: validate_action_contract(action, status)
+            except ValidationError as error: fail(f"successful Action contract failed for {edge}: {error}")
             if query_validity != "L2_QUERY_VALID": fail(f"successful edge lacks L2 validity {edge}")
             metrics = independent_path_cost(request, action, values)
             for field in ("path_polyline_length_m", "start_endpoint_deviation_m", "goal_endpoint_deviation_m", "refined_length_m", "reference_cost"):
@@ -305,13 +370,8 @@ def build_edges(inputs: dict[str, Any]) -> list[dict[str, Any]]:
         else:
             if query_validity not in ("L2_BASELINE_VERIFIED", "REFERENCE_DATA_INVALID"):
                 fail(f"invalid failed-edge query validity {edge}")
-            if (status not in STATUSES - {"SUCCESS", "NOT_APPLICABLE"} or
-                    action.get("action_terminal_confirmed") is not True or
-                    action.get("raw_action_terminal") == "SUCCEEDED" or
-                    action.get("planner_error_code") in (None, 0) or
-                    action.get("state") != "TERMINAL" or action.get("cleanup") not in (0, 1) or
-                    action.get("raw_path") not in (None, []) or action.get("reference_cost") not in (None, "")):
-                fail(f"failed Action terminal/code/path contract invalid for {edge}")
+            try: validate_action_contract(action, status)
+            except ValidationError as error: fail(f"failed Action contract invalid for {edge}: {error}")
             final_status = status if status in STATUSES else "ACTION_FAILED"; cost = None
         audit_sha = sha_bytes(audit_path.read_bytes()); request_sha = sha_bytes(request_path.read_bytes())
         attempt_id = f"c2-3-readonly-{edge[0]}-{edge[1]}-{audit_sha[:16]}"

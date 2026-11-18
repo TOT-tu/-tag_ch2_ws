@@ -15,7 +15,8 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "c3"))
 from reference_data import (CSV_FIELDS, STATUSES, ValidationError, build_edges,
                             build_provenance, expected_edges, load_inputs,
-                            matrix_identity, matrix_rows, sha_bytes, strict_json)
+                            matrix_identity, matrix_rows, require_real_evidence,
+                            sha_bytes, strict_json)
 
 OFFICIAL_FILES = ("edge_reference_costs.csv", "reference_matrix.csv",
                   "reference_status_matrix.csv", "provenance.json")
@@ -169,7 +170,9 @@ def _same_value(actual, expected, field: str) -> bool:
 
 def validate_full(dataset: Path, problem: Path, context: Path, evidence: Path) -> dict:
     structure = validate_dataset(dataset)
-    inputs = load_inputs(problem, context, evidence); expected = build_edges(inputs)
+    inputs = load_inputs(problem, context, evidence)
+    require_real_evidence(inputs)
+    expected = build_edges(inputs)
     manifest = strict_json(dataset / "reference_manifest.json")
     actual = read_edges(dataset / "edge_reference_costs.csv", manifest["problem_id"], manifest["reference_context_id"], manifest["node_count"] - 1)
     for index, (published, reconstructed) in enumerate(zip(actual, expected)):
@@ -184,6 +187,22 @@ def validate_full(dataset: Path, problem: Path, context: Path, evidence: Path) -
             "l3_qualification": "NOT_GRANTED_IN_C3_1"}
 
 
+def validate_validation_report(dataset: Path) -> dict:
+    dataset = dataset.resolve(); regular_file(dataset / "validation_report.json")
+    manifest = strict_json(dataset / "reference_manifest.json")
+    report = strict_json(dataset / "validation_report.json")
+    if report.get("reference_matrix_id") != manifest.get("reference_matrix_id"):
+        raise ValidationError("validation report matrix identity mismatch")
+    if report.get("dataset_status") != "C2_SAMPLE_DERIVED":
+        raise ValidationError("validation report dataset status mismatch")
+    if (report.get("verification_level") != "FULL_EVIDENCE_VERIFIED" or
+            report.get("full_evidence_status") != "PASS"):
+        raise ValidationError("validation report evidence level mismatch")
+    if report.get("l3_qualification") != "NOT_GRANTED_IN_C3_1":
+        raise ValidationError("validation report improperly grants L3")
+    return report
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(); sub = parser.add_subparsers(dest="command", required=True)
     evidence_p = sub.add_parser("evidence")
@@ -196,7 +215,9 @@ def main() -> int:
         if args.command == "evidence":
             inputs = load_inputs(args.problem, args.context, args.evidence); edges = build_edges(inputs)
             report = {"status": "PASS", "relation_count": len(edges), "problem_id": inputs["problem"].problem_id,
-                      "reference_context_id": inputs["summary"]["reference_context_id"]}
+                      "reference_context_id": inputs["summary"]["reference_context_id"],
+                      "evidence_type": inputs["summary"].get("evidence_type"),
+                      "formal_evidence_qualification": "NOT_GRANTED"}
         elif args.command in ("structure", "dataset"): report = validate_dataset(args.directory)
         else:
             validate_dataset(args.directory)

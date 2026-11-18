@@ -15,7 +15,7 @@ import sys
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "c3")); sys.path.insert(0, str(ROOT / "verification"))
 from reference_data import ValidationError, independent_path_cost, sha_bytes
-from validate_c3_reference import validate_dataset, validate_full
+from validate_c3_reference import validate_dataset, validate_full, validate_validation_report
 
 
 def require(condition: bool, message: str) -> None:
@@ -61,7 +61,11 @@ def make_failed_fixture(source: Path, target: Path) -> None:
         action = value["action"]
         action.update(status="NO_VALID_PATH", query_validity="L2_BASELINE_VERIFIED",
                       raw_action_terminal="ABORTED", planner_error_code=208,
-                      reason="planner reported no valid path", raw_path=None, reference_cost=None)
+                      reason="planner reported no valid path", raw_path=[], path_point_count=0,
+                      path_validity="INVALID", path_polyline_length_m=None,
+                      path_start=None, path_goal=None, start_endpoint_deviation_m=None,
+                      goal_endpoint_deviation_m=None, refined_length_m=None,
+                      reference_cost=None, unified_cost=None)
     mutate_json(audit, change)
 
 
@@ -95,9 +99,11 @@ def main() -> int:
         # T1: valid structure, full evidence, stable identity, four paths, golden parity, no L3.
         first = run(build); require(first.returncode == 0, f"T1 build failed: {first.stdout}")
         structure = validate_dataset(sample); full = validate_full(sample, args.problem, args.context, args.evidence)
+        report = validate_validation_report(sample)
         require(structure["verification_level"] == "STRUCTURE_VERIFIED" and full["verification_level"] == "FULL_EVIDENCE_VERIFIED", "T1 layered validation failed")
         require(full["relation_count"] == 4 and full["l3_qualification"] == "NOT_GRANTED_IN_C3_1", "T1 qualification/count failed")
         require(full["reference_matrix_id"] == "9251eb3412af0561e386f59be98ec877160325c6c3984abf3716180eac5f6d6a", "T1 matrix identity drift")
+        require(report["reference_matrix_id"] == full["reference_matrix_id"], "T1 validation report identity mismatch")
         golden_and_boundaries(args.golden)
 
         # T2: file integrity, provenance binding, audit/path binding.
@@ -117,7 +123,7 @@ def main() -> int:
         copied = root / "T3_unified"; shutil.copytree(args.evidence, copied); mutate_json(copied / "run/controlled_request_0_1.json", lambda v: v["unified_cost"].update(w_d=1.0000000000000002))
         expect_fail(evidence_cli(copied, args), "T3 exact unified cost", "unified cost identity mismatch")
         copied = root / "T3_action"; shutil.copytree(args.evidence, copied); mutate_json(copied / "run/query_0/controlled_query_audit.json", lambda v: v["action"].update(planner_error_code=208, cleanup=2))
-        expect_fail(evidence_cli(copied, args), "T3 Action contradiction", "successful Action lifecycle is not trusted")
+        expect_fail(evidence_cli(copied, args), "T3 Action contradiction", "Action cleanup is not complete")
         copied = root / "T3_run"; shutil.copytree(args.evidence, copied); mutate_json(copied / "run/run_result.json", lambda v: v["controlled_queries"][0].update(relation_index=1))
         expect_fail(evidence_cli(copied, args), "T3 run relation", "run/audit relation mismatch")
         copied = root / "T3_duplicate"; shutil.copytree(args.evidence, copied); shutil.copy2(copied / "run/controlled_request_0_1.json", copied / "run/controlled_request_duplicate.json")
@@ -139,11 +145,24 @@ def main() -> int:
         copied = root / "T3_restore"; shutil.copytree(args.evidence, copied); mutate_json(copied / "run/query_0/controlled_query_audit.json", lambda v: v.pop("restore"))
         expect_fail(evidence_cli(copied, args), "T3 restore", "restore evidence incomplete")
 
-        # T4: a trustworthy failed attempt is representable; flipping only status cannot forge success.
+        # T4 / CLOSEOUT-2 C2-2..C2-9: exact failure, cleanup, path, and evidence-level contracts.
         failed = root / "T4_failed"; make_failed_fixture(args.evidence, failed)
         okay = run(evidence_cli(failed, args)); require(okay.returncode == 0, f"T4 valid failed attempt rejected: {okay.stdout}")
+        diagnostic = json.loads(okay.stdout)
+        require(diagnostic["evidence_type"] == "SYNTHETIC_TEST" and diagnostic["formal_evidence_qualification"] == "NOT_GRANTED", "synthetic diagnostic evidence level was lost")
+        wrong_code = root / "T4_wrong_code"; shutil.copytree(failed, wrong_code); mutate_json(wrong_code / "run/query_0/controlled_query_audit.json", lambda v: v["action"].update(planner_error_code=207))
+        expect_fail(evidence_cli(wrong_code, args), "NO_VALID_PATH code 207", "final status/Planner error code mismatch")
+        pending_cleanup = root / "T4_cleanup_1"; shutil.copytree(args.evidence, pending_cleanup); mutate_json(pending_cleanup / "run/query_0/controlled_query_audit.json", lambda v: v["action"].update(cleanup=1))
+        expect_fail(evidence_cli(pending_cleanup, args), "SUCCESS cleanup pending", "Action cleanup is not complete: 1")
+        confirmed_cleanup = root / "T4_cleanup_3"; shutil.copytree(failed, confirmed_cleanup)
+        mutate_json(confirmed_cleanup / "run/query_0/controlled_query_audit.json", lambda v: v["action"].update(status="TIMEOUT", raw_action_terminal="CANCELED", planner_error_code=0, cleanup=3, reason="timeout locked; canceled terminal confirmed"))
+        confirmed = run(evidence_cli(confirmed_cleanup, args)); require(confirmed.returncode == 0, f"confirmed cleanup fixture rejected: {confirmed.stdout}")
         forged = root / "T4_forged"; shutil.copytree(failed, forged); mutate_json(forged / "run/query_0/controlled_query_audit.json", lambda v: v["action"].update(status="SUCCESS"))
-        expect_fail(evidence_cli(forged, args), "T4 forged success", "successful Action lifecycle is not trusted")
+        expect_fail(evidence_cli(forged, args), "T4 forged success", "final status/Planner error code mismatch")
+        residual = root / "T4_residual_path"; shutil.copytree(failed, residual); mutate_json(residual / "run/query_0/controlled_query_audit.json", lambda v: v["action"].update(path_point_count=3))
+        expect_fail(evidence_cli(residual, args), "T4 residual path count", "failed Action retains successful path fields")
+        synthetic_full = cli("full", sample, args); synthetic_full[-1] = str(failed)
+        expect_fail(synthetic_full, "synthetic full evidence", "source evidence level is not REAL_ROS_VERIFIED")
 
         # T5: NOT_APPLICABLE numeric cell and failed edge finite cost are semantic failures.
         broken = root / "T5_matrix"; shutil.copytree(sample, broken)
@@ -170,15 +189,16 @@ def main() -> int:
         require(sorted((p1.returncode, p2.returncode)) == [0, 1], f"T6 race did not yield exactly one publisher: {p1.returncode}/{p2.returncode}\n{o1}\n{o2}")
         validate_full(race, args.problem, args.context, args.evidence)
         failed_target = root / "failed_target"; failed_build = build[:-3] + [str(failed), "--output", str(failed_target)]
-        result = run(failed_build); require(result.returncode != 0 and "REFERENCE_DATA_INCOMPLETE" in result.stdout and not failed_target.exists(), "T6 incomplete evidence publication contract")
+        result = run(failed_build); require(result.returncode != 0 and "source evidence level is not REAL_ROS_VERIFIED" in result.stdout and not failed_target.exists(), "T6 synthetic evidence publication contract")
         invalid = root / "T6_invalid_evidence"; shutil.copytree(args.evidence, invalid); mutate_json(invalid / "run/query_0/controlled_query_audit.json", lambda v: v["action"].update(planner_error_code=208))
         invalid_target = root / "invalid_target"; invalid_build = build[:-3] + [str(invalid), "--output", str(invalid_target)]
-        result = run(invalid_build); require(result.returncode != 0 and "successful Action lifecycle" in result.stdout and not invalid_target.exists(), "T6 invalid full evidence created target")
+        result = run(invalid_build); require(result.returncode != 0 and "final status/Planner error code mismatch" in result.stdout and not invalid_target.exists(), "T6 invalid full evidence created target")
         fake_stage = root / ".c2_sample_incomplete"; fake_stage.mkdir()
         expect_fail(cli("structure", fake_stage, args), "T6 staging not dataset", "missing required file")
         expect_fail(build + ["--formal"], "T6 formal publication disabled", "formal publishing is reserved for C3-3")
 
     print(json.dumps({"status":"PASS", "T1":"PASS", "T2":"PASS", "T3":"PASS", "T4":"PASS", "T5":"PASS", "T6":"PASS",
+                      **{f"C2-{index}": "PASS" for index in range(1, 15)},
                       "matrix_id":"9251eb3412af0561e386f59be98ec877160325c6c3984abf3716180eac5f6d6a",
                       "l3_qualification":"NOT_GRANTED_IN_C3_1"}, sort_keys=True))
     return 0
