@@ -8,6 +8,7 @@ from __future__ import annotations
 import csv
 import hashlib
 import json
+import math
 import os
 from pathlib import Path
 import re
@@ -60,6 +61,59 @@ def write_json(path: Path, value: Any) -> None:
     path.write_bytes(payload)
     with path.open("rb") as stream:
         os.fsync(stream.fileno())
+
+
+def evidence_json_bytes(value: Any) -> bytes:
+    """Encode synthetic evidence as ordinary deterministic JSON, never C1 identity JSON."""
+    try:
+        return json.dumps(value, sort_keys=True, ensure_ascii=False, separators=(",", ":"),
+                          allow_nan=False).encode("utf-8") + b"\n"
+    except (TypeError, ValueError) as error:
+        fail(f"evidence is not finite JSON: {error}")
+
+
+def strict_json_bytes(payload: bytes, label: str) -> Any:
+    def pairs(items: list[tuple[str, Any]]) -> dict[str, Any]:
+        result: dict[str, Any] = {}
+        for key, value in items:
+            if key in result:
+                fail(f"invalid JSON {label}: duplicate JSON key: {key}")
+            result[key] = value
+        return result
+
+    def reject(value: str) -> None:
+        fail(f"invalid JSON {label}: nonstandard JSON number: {value}")
+
+    try:
+        value = json.loads(payload.decode("utf-8"), parse_constant=reject,
+                           object_pairs_hook=pairs)
+    except ContractError:
+        raise
+    except Exception as error:
+        fail(f"invalid JSON {label}: {error}")
+
+    def finite(item: Any) -> None:
+        if isinstance(item, float) and not math.isfinite(item):
+            fail(f"invalid JSON {label}: nonfinite JSON number")
+        if isinstance(item, dict):
+            for child in item.values():
+                finite(child)
+        elif isinstance(item, list):
+            for child in item:
+                finite(child)
+
+    finite(value)
+    return value
+
+
+def _same_json(left: Any, right: Any) -> bool:
+    if type(left) is not type(right):
+        return False
+    if isinstance(left, dict):
+        return left.keys() == right.keys() and all(_same_json(left[key], right[key]) for key in left)
+    if isinstance(left, list):
+        return len(left) == len(right) and all(_same_json(a, b) for a, b in zip(left, right))
+    return left == right
 
 
 def fsync_dir(path: Path) -> None:
@@ -243,10 +297,22 @@ def validate_attempt_contract(manifest: dict[str, Any], request: dict[str, Any],
         fail("invalid attempt_status")
     if manifest["evidence_type"] not in ("SYNTHETIC_TEST", "REAL_ROS_VERIFIED"):
         fail("unsupported evidence_type")
+    if manifest["request_reference"] != "controlled_request.json":
+        fail("invalid request_reference")
+    if manifest["audit_reference"] != "controlled_query_audit.json":
+        fail("invalid audit_reference")
+    _hex(manifest["request_sha256"], "request_sha256")
+    _hex(manifest["audit_sha256"], "audit_sha256")
+    if manifest["evidence_type"] == "REAL_ROS_VERIFIED" and (request_bytes is None or audit_bytes is None):
+        fail("REAL_ROS_VERIFIED requires original request/audit bytes")
     if request_bytes is not None and sha_bytes(request_bytes) != manifest["request_sha256"]:
         fail("request SHA-256 mismatch")
     if audit_bytes is not None and sha_bytes(audit_bytes) != manifest["audit_sha256"]:
         fail("audit SHA-256 mismatch")
+    if request_bytes is not None and not _same_json(strict_json_bytes(request_bytes, "request evidence"), request):
+        fail("request bytes do not match request data")
+    if audit_bytes is not None and not _same_json(strict_json_bytes(audit_bytes, "audit evidence"), audit):
+        fail("audit bytes do not match audit data")
     for field in ("batch_id", "problem_id", "reference_context_id"):
         if request.get(field) != manifest[field] or audit.get(field) != manifest[field]:
             fail(f"attempt {field} mismatch")
@@ -258,8 +324,14 @@ def validate_attempt_contract(manifest: dict[str, Any], request: dict[str, Any],
     terminal = action["observed_action_terminal"]
     code = action["observed_planner_error_code"]
     cleanup = action["cleanup_status"]
-    if type(action["timeout_locked"]) is not bool or type(action["goal_sent"]) is not bool or type(action["goal_accepted"]) is not bool or type(action["action_terminal_confirmed"]) is not bool:
+    boolean_fields = ("timeout_locked", "goal_sent", "goal_accepted", "action_terminal_confirmed",
+                      "cancel_requested", "cancel_response_received", "cancel_response_accepted")
+    if any(type(action[field]) is not bool for field in boolean_fields):
         fail("attempt action boolean field has invalid type")
+    if action["cancel_response_accepted"] and not action["cancel_response_received"]:
+        fail("cancel response accepted without response received")
+    if action["cancel_response_received"] and not action["cancel_requested"]:
+        fail("cancel response received without cancel request")
     if type(code) is not int or type(cleanup) is not int or cleanup not in range(5):
         fail("attempt action enum field has invalid type/value")
     if not action["goal_sent"] or not action["goal_accepted"] or not action["action_terminal_confirmed"]:
@@ -292,10 +364,17 @@ def build_attempt_manifest(plan: dict[str, Any], relation_index: int, attempt_se
                            request_reference: str = "controlled_request.json",
                            audit_reference: str = "controlled_query_audit.json",
                            evidence_type: str = "SYNTHETIC_TEST", attempt_status: str = "COMMITTED",
-                           failure_reason: str = "") -> dict[str, Any]:
+                           failure_reason: str = "", request_bytes: bytes | None = None,
+                           audit_bytes: bytes | None = None) -> dict[str, Any]:
     identity = attempt_identity(plan, relation_index, attempt_sequence, 1, query_id)
-    request_bytes = c1.encoded(c1.canonical(request)) + b"\n"
-    audit_bytes = c1.encoded(c1.canonical(audit)) + b"\n"
+    if evidence_type == "REAL_ROS_VERIFIED" and (request_bytes is None or audit_bytes is None):
+        fail("REAL_ROS_VERIFIED requires original request/audit bytes")
+    request_bytes = evidence_json_bytes(request) if request_bytes is None else request_bytes
+    audit_bytes = evidence_json_bytes(audit) if audit_bytes is None else audit_bytes
+    if not _same_json(strict_json_bytes(request_bytes, "request evidence"), request):
+        fail("request bytes do not match request data")
+    if not _same_json(strict_json_bytes(audit_bytes, "audit evidence"), audit):
+        fail("audit bytes do not match audit data")
     manifest = {**identity, "request_reference": request_reference, "request_sha256": sha_bytes(request_bytes),
                 "audit_reference": audit_reference, "audit_sha256": sha_bytes(audit_bytes),
                 "evidence_type": evidence_type, "attempt_status": attempt_status,
@@ -348,6 +427,17 @@ def append_event(batch_dir: Path, event_type: str, attempt_id: str | None = None
     if event_type not in EVENTS or event_type == "BATCH_CREATED": fail("invalid appended batch event")
     events = _load_events(batch_dir)
     state = replay_events(plan, events)
+    if state["completed"]:
+        fail("BATCH_ALREADY_COMPLETED")
+    if state["stopped"] and event_type != "BATCH_COMPLETED":
+        fail("BATCH_ALREADY_STOPPED")
+    published = _published_attempt_ids(batch_dir)
+    committed = {key for key, value in state["by_attempt"].items() if value == "COMMITTED"}
+    orphan = published - committed
+    if orphan and event_type != "ATTEMPT_COMMITTED":
+        fail("RECOVERY_REQUIRED: published attempt lacks ledger commit")
+    if event_type == "ATTEMPT_COMMITTED" and orphan and orphan != {attempt_id}:
+        fail("RECOVERY_REQUIRED: commit does not uniquely match published attempt")
     if event_type == "QUERY_INTENT":
         if (not isinstance(relation_identity, str) or
                 relation_identity not in {x["relation_identity"] for x in plan["ordered_relations"]} or
@@ -355,17 +445,33 @@ def append_event(batch_dir: Path, event_type: str, attempt_id: str | None = None
             fail("QUERY_INTENT has unknown relation_identity or attempt_id")
         if state["by_relation"].get(relation_identity) != "NOT_QUERIED": fail("duplicate or late QUERY_INTENT")
         if attempt_id in state["by_attempt"]: fail("duplicate QUERY_INTENT attempt_id")
+        if any(value == "IN_FLIGHT" for value in state["by_relation"].values()):
+            fail("SINGLE_IN_FLIGHT_VIOLATION")
+        relation = next(item for item in plan["ordered_relations"]
+                        if item["relation_identity"] == relation_identity)
+        expected = attempt_identity(plan, relation["relation_index"], relation["planned_sequence"])
+        if attempt_id != expected["attempt_id"]:
+            fail("QUERY_INTENT attempt_id is not canonical for planned relation")
     if event_type == "QUERY_SUBMISSION_OBSERVED":
         if state["by_attempt"].get(attempt_id) != "IN_FLIGHT": fail("submission observed without QUERY_INTENT")
+        if attempt_id in state["submission_observed"]:
+            fail("duplicate QUERY_SUBMISSION_OBSERVED")
     if event_type == "ATTEMPT_COMMITTED":
         if not attempt_id or not relation_identity or state["by_relation"].get(relation_identity) != "IN_FLIGHT":
             fail("attempt committed without in-flight relation")
+        if attempt_id not in state["submission_observed"]:
+            fail("attempt committed without QUERY_SUBMISSION_OBSERVED")
         if not (batch_dir / "attempts" / attempt_id / "attempt_manifest.json").is_file():
             fail("attempt committed event references missing attempt")
+        if state["attempt_relations"].get(attempt_id) != relation_identity:
+            fail("attempt committed relation does not match QUERY_INTENT")
     if event_type == "BATCH_COMPLETED" and state["recovery_required"]:
         fail("cannot complete batch while recovery is required")
     if event_type == "BATCH_COMPLETED" and not state["stopped"]:
         fail("BATCH_COMPLETED requires BATCH_STOPPED")
+    if event_type == "BATCH_COMPLETED" and any(
+            value != "COMMITTED" for value in state["by_relation"].values()):
+        fail("BATCH_COMPLETED requires all planned relations COMMITTED")
     if event_type == "BATCH_STOPPED" and state["stopped"]: fail("duplicate BATCH_STOPPED")
     if event_type == "BATCH_COMPLETED" and state["completed"]: fail("duplicate BATCH_COMPLETED")
     event = {"event_sequence": len(events), "batch_id": plan["batch_id"], "event_type": event_type}
@@ -377,20 +483,47 @@ def append_event(batch_dir: Path, event_type: str, attempt_id: str | None = None
     return event
 
 
-def publish_attempt(batch_dir: Path, manifest: dict[str, Any], request: dict[str, Any], audit: dict[str, Any]) -> Path:
+def publish_attempt(batch_dir: Path, manifest: dict[str, Any], request: dict[str, Any], audit: dict[str, Any],
+                    request_bytes: bytes | None = None, audit_bytes: bytes | None = None) -> Path:
     batch_dir = Path(batch_dir).resolve(); plan = strict_json(batch_dir / "batch_manifest.json"); validate_batch_plan(plan)
-    if manifest["batch_id"] != plan["batch_id"]: fail("attempt batch identity mismatch")
+    if (manifest.get("batch_id") != plan["batch_id"] or manifest.get("problem_id") != plan["problem_id"] or
+            manifest.get("reference_context_id") != plan["reference_context_id"]):
+        fail("attempt batch source identity mismatch")
     relation = _relation(plan, manifest["relation_index"])
     expected_identity = attempt_identity(plan, manifest["relation_index"], manifest["attempt_sequence"],
                                          manifest["attempt_number"], manifest["query_id"])
     if (manifest["relation_identity"] != relation["relation_identity"] or
             manifest["source_node_id"] != relation["source_node_id"] or
             manifest["target_node_id"] != relation["target_node_id"] or
+            manifest["attempt_sequence"] != relation["planned_sequence"] or
+            manifest["query_id"] != relation["planned_sequence"] + 1 or
             manifest["attempt_id"] != expected_identity["attempt_id"]):
         fail("attempt manifest does not match batch relation identity")
-    request_bytes = c1.encoded(c1.canonical(request)) + b"\n"; audit_bytes = c1.encoded(c1.canonical(audit)) + b"\n"
+    if manifest["evidence_type"] == "REAL_ROS_VERIFIED" and (request_bytes is None or audit_bytes is None):
+        fail("REAL_ROS_VERIFIED requires original request/audit bytes")
+    request_bytes = evidence_json_bytes(request) if request_bytes is None else request_bytes
+    audit_bytes = evidence_json_bytes(audit) if audit_bytes is None else audit_bytes
+    if not _same_json(strict_json_bytes(request_bytes, "request evidence"), request):
+        fail("request bytes do not match request data")
+    if not _same_json(strict_json_bytes(audit_bytes, "audit evidence"), audit):
+        fail("audit bytes do not match audit data")
     validate_attempt_contract(manifest, request, audit, request_bytes, audit_bytes)
     target = batch_dir / "attempts" / manifest["attempt_id"]
+    if target.exists() or target.is_symlink():
+        fail(f"immutable target already exists: {target}")
+    events = _load_events(batch_dir)
+    state = replay_events(plan, events)
+    published = _published_attempt_ids(batch_dir)
+    committed = {key for key, value in state["by_attempt"].items() if value == "COMMITTED"}
+    if published - committed:
+        fail("RECOVERY_REQUIRED: published attempt lacks ledger commit")
+    if state["stopped"] or state["completed"]:
+        fail("batch is terminal; attempt publication is forbidden")
+    if (state["by_attempt"].get(manifest["attempt_id"]) != "IN_FLIGHT" or
+            state["attempt_relations"].get(manifest["attempt_id"]) != manifest["relation_identity"]):
+        fail("attempt publication requires matching QUERY_INTENT")
+    if manifest["attempt_id"] not in state["submission_observed"]:
+        fail("attempt publication requires QUERY_SUBMISSION_OBSERVED")
     stage = Path(tempfile.mkdtemp(prefix=f".{manifest['attempt_id']}.", dir=batch_dir / "attempts"))
     try:
         write_json(stage / "attempt_manifest.json", manifest)
@@ -399,6 +532,9 @@ def publish_attempt(batch_dir: Path, manifest: dict[str, Any], request: dict[str
         (stage / "controlled_query_audit.json").write_bytes(audit_bytes)
         with (stage / "controlled_query_audit.json").open("rb") as stream: os.fsync(stream.fileno())
         fsync_dir(stage); rename_noreplace(stage, target); fsync_dir(batch_dir / "attempts")
+        if (sha_bytes((target / "controlled_request.json").read_bytes()) != manifest["request_sha256"] or
+                sha_bytes((target / "controlled_query_audit.json").read_bytes()) != manifest["audit_sha256"]):
+            fail("published evidence SHA-256 mismatch")
         append_event(batch_dir, "ATTEMPT_COMMITTED", manifest["attempt_id"], manifest["relation_identity"])
         return target
     finally:
@@ -410,26 +546,45 @@ def replay_events(plan: dict[str, Any], events: list[dict[str, Any]]) -> dict[st
     if not events or events[0].get("event_type") != "BATCH_CREATED": fail("ledger must begin with BATCH_CREATED")
     states = {item["relation_identity"]: "NOT_QUERIED" for item in plan["ordered_relations"]}
     by_attempt: dict[str, str] = {}; attempt_relations: dict[str, str] = {}
-    seen_attempts: set[str] = set(); stopped = completed = False; recovery = False
+    seen_attempts: set[str] = set(); submitted: set[str] = set()
+    stopped = completed = False; recovery = False
     for expected_sequence, event in enumerate(events):
         if event.get("event_sequence") != expected_sequence or event.get("batch_id") != plan["batch_id"]:
             fail("ledger event sequence or batch identity mismatch")
         event_type = event.get("event_type")
         if event_type not in EVENTS: fail(f"unknown ledger event type: {event_type}")
-        if expected_sequence == 0: continue
+        if expected_sequence == 0:
+            if event_type != "BATCH_CREATED" or event.get("attempt_id") is not None or event.get("relation_identity") is not None:
+                fail("invalid BATCH_CREATED")
+            continue
+        if completed:
+            fail("BATCH_ALREADY_COMPLETED")
+        if stopped and event_type != "BATCH_COMPLETED":
+            fail("BATCH_ALREADY_STOPPED")
+        if event_type == "BATCH_CREATED":
+            fail("BATCH_CREATED may only appear as the first ledger event")
         relation = event.get("relation_identity"); attempt = event.get("attempt_id")
         if event_type == "QUERY_INTENT":
             if relation not in states or states[relation] != "NOT_QUERIED" or not attempt or attempt in by_attempt:
                 fail("duplicate or invalid QUERY_INTENT")
+            if any(value == "IN_FLIGHT" for value in states.values()):
+                fail("SINGLE_IN_FLIGHT_VIOLATION")
+            planned = next(item for item in plan["ordered_relations"] if item["relation_identity"] == relation)
+            canonical = attempt_identity(plan, planned["relation_index"], planned["planned_sequence"])
+            if attempt != canonical["attempt_id"]:
+                fail("QUERY_INTENT attempt_id is not canonical for planned relation")
             states[relation] = "IN_FLIGHT"
             by_attempt[attempt] = "IN_FLIGHT"
             attempt_relations[attempt] = relation
         elif event_type == "QUERY_SUBMISSION_OBSERVED":
             if not attempt or by_attempt.get(attempt) != "IN_FLIGHT": fail("invalid QUERY_SUBMISSION_OBSERVED")
+            if attempt in submitted: fail("duplicate QUERY_SUBMISSION_OBSERVED")
+            if relation is not None: fail("invalid QUERY_SUBMISSION_OBSERVED relation_identity")
+            submitted.add(attempt)
         elif event_type == "ATTEMPT_COMMITTED":
             if (not attempt or not relation or states.get(relation) != "IN_FLIGHT" or
                     by_attempt.get(attempt) != "IN_FLIGHT" or attempt_relations.get(attempt) != relation or
-                    attempt in seen_attempts):
+                    attempt in seen_attempts or attempt not in submitted):
                 fail("invalid or duplicate ATTEMPT_COMMITTED")
             states[relation] = "COMMITTED"; by_attempt[attempt] = "COMMITTED"; seen_attempts.add(attempt)
         elif event_type == "BATCH_STOPPED":
@@ -439,11 +594,26 @@ def replay_events(plan: dict[str, Any], events: list[dict[str, Any]]) -> dict[st
                 if value == "IN_FLIGHT": states[identity] = "RECOVERY_REQUIRED"; recovery = True
                 elif value == "NOT_QUERIED": states[identity] = "NOT_QUERIED"
         elif event_type == "BATCH_COMPLETED":
-            if completed or not stopped or relation is not None or attempt is not None or recovery: fail("invalid BATCH_COMPLETED")
+            if (completed or not stopped or relation is not None or attempt is not None or recovery or
+                    any(value != "COMMITTED" for value in states.values())):
+                fail("BATCH_COMPLETED requires all planned relations COMMITTED")
             completed = True
     recovery = recovery or any(value == "IN_FLIGHT" for value in states.values())
-    return {"by_relation": states, "by_attempt": by_attempt, "attempt_relations": attempt_relations, "stopped": stopped,
+    return {"by_relation": states, "by_attempt": by_attempt, "attempt_relations": attempt_relations,
+            "submission_observed": submitted, "stopped": stopped,
             "completed": completed, "recovery_required": recovery}
+
+
+def _published_attempt_ids(batch_dir: Path) -> set[str]:
+    attempts_dir = batch_dir / "attempts"
+    if not attempts_dir.is_dir() or attempts_dir.is_symlink():
+        fail("attempts directory is missing or unsafe")
+    result: set[str] = set()
+    for path in attempts_dir.iterdir():
+        if path.is_symlink() or not path.is_dir():
+            fail(f"unsafe or unknown attempt entry: {path.name}")
+        result.add(path.name)
+    return result
 
 
 def validate_batch(batch_dir: Path) -> dict[str, Any]:
@@ -453,24 +623,56 @@ def validate_batch(batch_dir: Path) -> dict[str, Any]:
     events = _load_events(batch_dir); state = replay_events(plan, events)
     attempts_dir = batch_dir / "attempts"
     if not attempts_dir.is_dir() or attempts_dir.is_symlink(): fail("attempts directory is missing or unsafe")
-    committed_dirs = {path.name for path in attempts_dir.iterdir() if path.is_dir() and not path.is_symlink()}
+    committed_dirs = _published_attempt_ids(batch_dir)
     committed_ids = {attempt_id for attempt_id, value in state["by_attempt"].items() if value == "COMMITTED"}
-    if committed_dirs != committed_ids: fail("attempt directories do not match committed ledger events")
+    missing = committed_ids - committed_dirs
+    if missing: fail(f"committed ledger attempts are missing directories: {sorted(missing)}")
+    orphan_ids = committed_dirs - committed_ids
     query_ids: set[int] = set(); sequences: set[int] = set()
-    for attempt_id in committed_ids:
-        manifest = strict_json(attempts_dir / attempt_id / "attempt_manifest.json")
-        request_path = attempts_dir / attempt_id / "controlled_request.json"; audit_path = attempts_dir / attempt_id / "controlled_query_audit.json"
+    for attempt_id in committed_dirs:
+        manifest_path = attempts_dir / attempt_id / "attempt_manifest.json"
+        if not manifest_path.is_file() or manifest_path.is_symlink():
+            fail("attempt manifest is missing or unsafe")
+        manifest = strict_json(manifest_path)
+        if (manifest.get("batch_id") != plan["batch_id"] or manifest.get("problem_id") != plan["problem_id"] or
+                manifest.get("reference_context_id") != plan["reference_context_id"]):
+            fail("attempt does not match batch source identities")
+        if (manifest.get("request_reference") != "controlled_request.json" or
+                manifest.get("audit_reference") != "controlled_query_audit.json"):
+            fail("attempt evidence reference does not match schema")
+        request_path = attempts_dir / attempt_id / manifest["request_reference"]
+        audit_path = attempts_dir / attempt_id / manifest["audit_reference"]
+        if (not request_path.is_file() or request_path.is_symlink() or
+                not audit_path.is_file() or audit_path.is_symlink()):
+            fail("attempt evidence file is missing or unsafe")
         request_bytes = request_path.read_bytes(); audit_bytes = audit_path.read_bytes()
         validate_attempt_contract(manifest, strict_json(request_path), strict_json(audit_path), request_bytes, audit_bytes)
         expected_identity = attempt_identity(plan, manifest["relation_index"], manifest["attempt_sequence"],
                                              manifest["attempt_number"], manifest["query_id"])
         relation = _relation(plan, manifest["relation_index"])
         if (manifest.get("attempt_id") != attempt_id or manifest.get("attempt_id") != expected_identity["attempt_id"] or
-                manifest.get("relation_identity") != relation["relation_identity"]):
+                manifest.get("relation_identity") != relation["relation_identity"] or
+                manifest.get("source_node_id") != relation["source_node_id"] or
+                manifest.get("target_node_id") != relation["target_node_id"] or
+                manifest.get("attempt_sequence") != relation["planned_sequence"] or
+                manifest.get("query_id") != relation["planned_sequence"] + 1):
             fail("attempt directory/name identity mismatch")
+        ledger_relation = state["attempt_relations"].get(attempt_id)
+        if ledger_relation != manifest["relation_identity"]:
+            fail("ledger relation identity does not match attempt manifest")
+        if attempt_id in orphan_ids:
+            if (state["by_attempt"].get(attempt_id) != "IN_FLIGHT" or
+                    attempt_id not in state["submission_observed"]):
+                fail("unknown published attempt is not bound to submitted in-flight intent")
         if manifest["query_id"] in query_ids: fail("duplicate query_id in batch attempts")
         if manifest["attempt_sequence"] in sequences: fail("duplicate attempt_sequence in batch attempts")
         query_ids.add(manifest["query_id"]); sequences.add(manifest["attempt_sequence"])
-    return {"status": "PASS", "batch_id": plan["batch_id"], "relation_states": state["by_relation"],
-            "recovery_required": state["recovery_required"], "completed": state["completed"],
+    recovery_required = state["recovery_required"] or bool(orphan_ids)
+    relation_states = dict(state["by_relation"])
+    for attempt_id in orphan_ids:
+        relation_states[state["attempt_relations"][attempt_id]] = "RECOVERY_REQUIRED"
+    return {"status": "RECOVERY_REQUIRED" if recovery_required else "PASS",
+            "batch_id": plan["batch_id"], "relation_states": relation_states,
+            "recovery_required": recovery_required, "orphan_published_attempt_ids": sorted(orphan_ids),
+            "completed": state["completed"],
             "committed_attempt_count": len(committed_ids)}

@@ -7,13 +7,15 @@ import multiprocessing
 from pathlib import Path
 import shutil
 import tempfile
+import copy
 
 import sys
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "c3"))
+import batch_attempt_contract as contract
 from batch_attempt_contract import (ContractError, append_event, attempt_identity,
     build_attempt_manifest, create_batch_plan, publish_attempt, publish_batch,
-    validate_attempt_contract, validate_batch, validate_batch_plan)
+    evidence_json_bytes, validate_attempt_contract, validate_batch, validate_batch_plan)
 from c1_problem_reader import c1
 
 
@@ -115,11 +117,11 @@ def main() -> int:
         duplicate_query = make_attempt(plan, 1, query_id=1)
         append_event(batch, "QUERY_INTENT", duplicate_query[0]["attempt_id"], duplicate_query[0]["relation_identity"])
         append_event(batch, "QUERY_SUBMISSION_OBSERVED", duplicate_query[0]["attempt_id"])
-        publish_attempt(batch, duplicate_query[0], duplicate_query[1], duplicate_query[2])
-        expect_fail(lambda: validate_batch(batch), "duplicate query_id in batch attempts", "T3 duplicate query_id")
+        expect_fail(lambda: publish_attempt(batch, duplicate_query[0], duplicate_query[1], duplicate_query[2]),
+                    "attempt manifest does not match batch relation identity", "T3 duplicate query_id")
         # T4: request/audit identity and SHA binding.
-        request_bytes = c1.encoded(c1.canonical(request)) + b"\n"
-        audit_bytes = c1.encoded(c1.canonical(audit)) + b"\n"
+        request_bytes = evidence_json_bytes(request)
+        audit_bytes = evidence_json_bytes(audit)
         expect_fail(lambda: validate_attempt_contract({**manifest, "request_sha256": "0" * 64}, request, audit, request_bytes, audit_bytes), "request SHA-256 mismatch", "T4 request hash")
         bad_audit = dict(audit); bad_audit["query_id"] = 999
         expect_fail(lambda: validate_attempt_contract(manifest, request, bad_audit), "attempt query_id mismatch", "T4 query identity")
@@ -186,9 +188,249 @@ def main() -> int:
         require(manifest["evidence_type"] == "SYNTHETIC_TEST", "T10 synthetic evidence marker lost")
         require(validate_attempt_contract(manifest, request, audit)["formal_qualification"] == "NOT_GRANTED", "T10 synthetic evidence elevated")
 
+        # C1: a stopped batch rejects new query intent for the terminal-state reason.
+        stopped_plan = create_batch_plan(args.problem, args.context, "123e4567-e89b-42d3-a456-426614174010")
+        stopped_batch = publish_batch(stopped_plan, root)
+        stopped_attempt = make_attempt(stopped_plan, 0)
+        append_event(stopped_batch, "BATCH_STOPPED")
+        expect_fail(lambda: append_event(stopped_batch, "QUERY_INTENT", stopped_attempt[0]["attempt_id"],
+                                         stopped_attempt[0]["relation_identity"]),
+                    "BATCH_ALREADY_STOPPED", "C1 stopped query gate")
+        stopped_history = root / "stopped_history"; shutil.copytree(stopped_batch, stopped_history)
+        stopped_event = {"event_sequence": 2, "batch_id": stopped_plan["batch_id"],
+                         "event_type": "QUERY_INTENT", "attempt_id": stopped_attempt[0]["attempt_id"],
+                         "relation_identity": stopped_attempt[0]["relation_identity"]}
+        with (stopped_history / "batch_ledger.jsonl").open("ab") as stream:
+            stream.write(c1.encoded(c1.canonical(stopped_event)) + b"\n")
+        expect_fail(lambda: validate_batch(stopped_history), "BATCH_ALREADY_STOPPED",
+                    "C1 stopped history replay")
+
+        # C3: the ledger itself enforces one in-flight query.
+        serial_plan = create_batch_plan(args.problem, args.context, "123e4567-e89b-42d3-a456-426614174011")
+        serial_batch = publish_batch(serial_plan, root)
+        serial_a = make_attempt(serial_plan, 0); serial_b = make_attempt(serial_plan, 1)
+        append_event(serial_batch, "QUERY_INTENT", serial_a[0]["attempt_id"], serial_a[0]["relation_identity"])
+        append_event(serial_batch, "QUERY_SUBMISSION_OBSERVED", serial_a[0]["attempt_id"])
+        expect_fail(lambda: append_event(serial_batch, "QUERY_SUBMISSION_OBSERVED", serial_a[0]["attempt_id"]),
+                    "duplicate QUERY_SUBMISSION_OBSERVED", "C3 duplicate submission")
+        expect_fail(lambda: append_event(serial_batch, "QUERY_INTENT", serial_b[0]["attempt_id"],
+                                         serial_b[0]["relation_identity"]),
+                    "SINGLE_IN_FLIGHT_VIOLATION", "C3 single in-flight")
+        serial_history = root / "serial_history"; shutil.copytree(serial_batch, serial_history)
+        second_intent = {"event_sequence": 3, "batch_id": serial_plan["batch_id"],
+                         "event_type": "QUERY_INTENT", "attempt_id": serial_b[0]["attempt_id"],
+                         "relation_identity": serial_b[0]["relation_identity"]}
+        with (serial_history / "batch_ledger.jsonl").open("ab") as stream:
+            stream.write(c1.encoded(c1.canonical(second_intent)) + b"\n")
+        expect_fail(lambda: validate_batch(serial_history), "SINGLE_IN_FLIGHT_VIOLATION",
+                    "C3 single in-flight history replay")
+
+        # C4: stopping an incomplete batch is legal; completing it is not.
+        incomplete_plan = create_batch_plan(args.problem, args.context, "123e4567-e89b-42d3-a456-426614174012")
+        incomplete_batch = publish_batch(incomplete_plan, root)
+        append_event(incomplete_batch, "BATCH_STOPPED")
+        expect_fail(lambda: append_event(incomplete_batch, "BATCH_COMPLETED"),
+                    "all planned relations COMMITTED", "C4 incomplete completion")
+        incomplete_history = root / "incomplete_history"; shutil.copytree(incomplete_batch, incomplete_history)
+        incomplete_complete = {"event_sequence": 2, "batch_id": incomplete_plan["batch_id"],
+                               "event_type": "BATCH_COMPLETED"}
+        with (incomplete_history / "batch_ledger.jsonl").open("ab") as stream:
+            stream.write(c1.encoded(c1.canonical(incomplete_complete)) + b"\n")
+        expect_fail(lambda: validate_batch(incomplete_history), "all planned relations COMMITTED",
+                    "C4 incomplete completion history replay")
+        partial_plan = create_batch_plan(args.problem, args.context, "123e4567-e89b-42d3-a456-426614174019")
+        partial_batch = publish_batch(partial_plan, root)
+        for sequence in range(partial_plan["legal_relation_count"] - 1):
+            partial = make_attempt(partial_plan, sequence)
+            append_event(partial_batch, "QUERY_INTENT", partial[0]["attempt_id"], partial[0]["relation_identity"])
+            append_event(partial_batch, "QUERY_SUBMISSION_OBSERVED", partial[0]["attempt_id"])
+            publish_attempt(partial_batch, *partial)
+        append_event(partial_batch, "BATCH_STOPPED")
+        expect_fail(lambda: append_event(partial_batch, "BATCH_COMPLETED"),
+                    "all planned relations COMMITTED", "C4 three-of-four completion")
+
+        # C5: every relation commits; a qualified NO_VALID_PATH is still a committed attempt.
+        complete_plan = create_batch_plan(args.problem, args.context, "123e4567-e89b-42d3-a456-426614174013")
+        complete_batch = publish_batch(complete_plan, root)
+        for sequence in range(len(complete_plan["ordered_relations"])):
+            values = (make_attempt(complete_plan, sequence, "NO_VALID_PATH", "ABORTED", 208)
+                      if sequence == 1 else make_attempt(complete_plan, sequence))
+            append_event(complete_batch, "QUERY_INTENT", values[0]["attempt_id"], values[0]["relation_identity"])
+            append_event(complete_batch, "QUERY_SUBMISSION_OBSERVED", values[0]["attempt_id"])
+            publish_attempt(complete_batch, *values)
+        append_event(complete_batch, "BATCH_STOPPED")
+        append_event(complete_batch, "BATCH_COMPLETED")
+        completed = validate_batch(complete_batch)
+        require(completed["status"] == "PASS" and completed["completed"] and
+                completed["committed_attempt_count"] == complete_plan["legal_relation_count"],
+                "C5 complete M² batch")
+
+        # C2: no business event is legal after BATCH_COMPLETED.
+        expect_fail(lambda: append_event(complete_batch, "QUERY_INTENT", "f" * 64,
+                                         complete_plan["ordered_relations"][0]["relation_identity"]),
+                    "BATCH_ALREADY_COMPLETED", "C2 completed event gate")
+        completed_history = root / "completed_history"; shutil.copytree(complete_batch, completed_history)
+        extra_event = {"event_sequence": len(contract._load_events(completed_history)),
+                       "batch_id": complete_plan["batch_id"], "event_type": "BATCH_STOPPED"}
+        with (completed_history / "batch_ledger.jsonl").open("ab") as stream:
+            stream.write(c1.encoded(c1.canonical(extra_event)) + b"\n")
+        expect_fail(lambda: validate_batch(completed_history), "BATCH_ALREADY_COMPLETED",
+                    "C2 completed history replay")
+        repeated_created_plan = create_batch_plan(args.problem, args.context, "123e4567-e89b-42d3-a456-426614174020")
+        repeated_created = publish_batch(repeated_created_plan, root)
+        second_created = {"event_sequence": 1, "batch_id": repeated_created_plan["batch_id"],
+                          "event_type": "BATCH_CREATED"}
+        with (repeated_created / "batch_ledger.jsonl").open("ab") as stream:
+            stream.write(c1.encoded(c1.canonical(second_created)) + b"\n")
+        expect_fail(lambda: validate_batch(repeated_created), "may only appear as the first",
+                    "C2 repeated BATCH_CREATED")
+
+        # C6: manifest/request/audit cannot collectively impersonate another problem or Context.
+        source_plan = create_batch_plan(args.problem, args.context, "123e4567-e89b-42d3-a456-426614174014")
+        source_batch = publish_batch(source_plan, root); sm, sr, sa = make_attempt(source_plan, 0)
+        append_event(source_batch, "QUERY_INTENT", sm["attempt_id"], sm["relation_identity"])
+        append_event(source_batch, "QUERY_SUBMISSION_OBSERVED", sm["attempt_id"])
+        for field, fake in (("problem_id", "a" * 64), ("reference_context_id", "b" * 64)):
+            tm, tr, ta = copy.deepcopy(sm), copy.deepcopy(sr), copy.deepcopy(sa)
+            tm[field] = tr[field] = ta[field] = fake
+            rb, ab = evidence_json_bytes(tr), evidence_json_bytes(ta)
+            tm["request_sha256"] = contract.sha_bytes(rb); tm["audit_sha256"] = contract.sha_bytes(ab)
+            expect_fail(lambda tm=tm, tr=tr, ta=ta, rb=rb, ab=ab:
+                        publish_attempt(source_batch, tm, tr, ta, rb, ab),
+                        "attempt batch source identity mismatch", f"C6 cross {field}")
+        tampered_batch = root / "tampered_source"; shutil.copytree(complete_batch, tampered_batch)
+        tampered_dir = next((tampered_batch / "attempts").iterdir())
+        tampered_manifest = contract.strict_json(tampered_dir / "attempt_manifest.json")
+        tampered_request = contract.strict_json(tampered_dir / "controlled_request.json")
+        tampered_audit = contract.strict_json(tampered_dir / "controlled_query_audit.json")
+        for value in (tampered_manifest, tampered_request, tampered_audit):
+            value["problem_id"] = "d" * 64
+        tampered_request_bytes = evidence_json_bytes(tampered_request)
+        tampered_audit_bytes = evidence_json_bytes(tampered_audit)
+        tampered_manifest["request_sha256"] = contract.sha_bytes(tampered_request_bytes)
+        tampered_manifest["audit_sha256"] = contract.sha_bytes(tampered_audit_bytes)
+        (tampered_dir / "controlled_request.json").write_bytes(tampered_request_bytes)
+        (tampered_dir / "controlled_query_audit.json").write_bytes(tampered_audit_bytes)
+        contract.write_json(tampered_dir / "attempt_manifest.json", tampered_manifest)
+        expect_fail(lambda: validate_batch(tampered_batch), "does not match batch source identities",
+                    "C6 persisted cross problem")
+
+        # C7: ledger relation identity must bind to the same planned attempt.
+        mismatch_plan = create_batch_plan(args.problem, args.context, "123e4567-e89b-42d3-a456-426614174015")
+        mismatch_batch = publish_batch(mismatch_plan, root); mm = make_attempt(mismatch_plan, 0)
+        expect_fail(lambda: append_event(mismatch_batch, "QUERY_INTENT", "c" * 64,
+                                         mm[0]["relation_identity"]),
+                    "not canonical for planned relation", "C7 forged intent identity")
+        append_event(mismatch_batch, "QUERY_INTENT", mm[0]["attempt_id"], mm[0]["relation_identity"])
+        expect_fail(lambda: publish_attempt(mismatch_batch, *mm),
+                    "requires QUERY_SUBMISSION_OBSERVED", "C7 publication without submission")
+        wrong_relation = mismatch_plan["ordered_relations"][1]["relation_identity"]
+        bad_event = {"event_sequence": 2, "batch_id": mismatch_plan["batch_id"],
+                     "event_type": "ATTEMPT_COMMITTED", "attempt_id": mm[0]["attempt_id"],
+                     "relation_identity": wrong_relation}
+        with (mismatch_batch / "batch_ledger.jsonl").open("ab") as stream:
+            stream.write(c1.encoded(c1.canonical(bad_event)) + b"\n")
+        expect_fail(lambda: validate_batch(mismatch_batch), "invalid or duplicate ATTEMPT_COMMITTED",
+                    "C7 ledger relation mismatch")
+
+        # C8: simulate interruption after immutable publication but before ledger commit.
+        recovery_plan = create_batch_plan(args.problem, args.context, "123e4567-e89b-42d3-a456-426614174016")
+        recovery_batch = publish_batch(recovery_plan, root); rm, rr, ra = make_attempt(recovery_plan, 0)
+        append_event(recovery_batch, "QUERY_INTENT", rm["attempt_id"], rm["relation_identity"])
+        append_event(recovery_batch, "QUERY_SUBMISSION_OBSERVED", rm["attempt_id"])
+        saved_append = contract.append_event
+        def interrupt_commit(*unused_args, **unused_kwargs):
+            raise ContractError("simulated interruption before ledger commit")
+        contract.append_event = interrupt_commit
+        try:
+            expect_fail(lambda: publish_attempt(recovery_batch, rm, rr, ra),
+                        "simulated interruption", "C8 injected interruption")
+        finally:
+            contract.append_event = saved_append
+        recovered = validate_batch(recovery_batch)
+        require(recovered["status"] == "RECOVERY_REQUIRED" and recovered["recovery_required"] and
+                recovered["orphan_published_attempt_ids"] == [rm["attempt_id"]] and
+                (recovery_batch / "attempts" / rm["attempt_id"]).is_dir(), "C8 recovery classification")
+        next_attempt = make_attempt(recovery_plan, 1)
+        expect_fail(lambda: append_event(recovery_batch, "QUERY_INTENT", next_attempt[0]["attempt_id"],
+                                         next_attempt[0]["relation_identity"]),
+                    "RECOVERY_REQUIRED", "C8 next query blocked")
+        expect_fail(lambda: publish_attempt(recovery_batch, rm, rr, ra),
+                    "immutable target already exists", "C8 retry blocked")
+
+        # C9: cancel evidence uses strict booleans and causal implications.
+        for field, value in (("cancel_requested", 1), ("cancel_response_received", "true"),
+                             ("cancel_response_accepted", None)):
+            cm, cr, ca = make_attempt(complete_plan, 0)
+            ca["action"][field] = value
+            expect_fail(lambda cm=cm, cr=cr, ca=ca: validate_attempt_contract(cm, cr, ca),
+                        "boolean field has invalid type", f"C9 {field} type")
+        cm, cr, ca = make_attempt(complete_plan, 0)
+        ca["action"].update(cancel_requested=False, cancel_response_received=True,
+                            cancel_response_accepted=False)
+        expect_fail(lambda: validate_attempt_contract(cm, cr, ca),
+                    "received without cancel request", "C9 response causality")
+        cm, cr, ca = make_attempt(complete_plan, 0)
+        ca["action"].update(cancel_requested=True, cancel_response_received=False,
+                            cancel_response_accepted=True)
+        expect_fail(lambda: validate_attempt_contract(cm, cr, ca),
+                    "accepted without response received", "C9 acceptance causality")
+
+        # C10: schema V1 references are fixed and evidence symlinks are rejected.
+        fm, fr, fa = make_attempt(complete_plan, 0)
+        bad_reference = {**fm, "request_reference": "../other_request.json"}
+        expect_fail(lambda: validate_attempt_contract(bad_reference, fr, fa),
+                    "invalid request_reference", "C10 path escape")
+        unsafe = root / "unsafe_reference"; shutil.copytree(complete_batch, unsafe)
+        unsafe_attempt = next((unsafe / "attempts").iterdir())
+        request_path = unsafe_attempt / "controlled_request.json"
+        request_payload = request_path.read_bytes(); request_path.unlink()
+        outside = root / "outside_request.json"; outside.write_bytes(request_payload)
+        request_path.symlink_to(outside)
+        expect_fail(lambda: validate_batch(unsafe), "evidence file is missing or unsafe", "C10 symlink")
+
+        # C11: ordinary JSON floats remain floats in request and audit evidence.
+        float_plan = create_batch_plan(args.problem, args.context, "123e4567-e89b-42d3-a456-426614174017")
+        float_batch = publish_batch(float_plan, root); fm, fr, fa = make_attempt(float_plan, 0)
+        fr["start"] = {"x": 1.25, "y": -0.5, "yaw": 0.7853981633974483}
+        fr["unified_cost"] = {"w_d": 1.0, "r_s": 1.5, "gamma": 0.5, "epsilon": 1e-9}
+        fa["path_xy"] = [[1.25, -0.5], [2.75, 3.5]]
+        fm = build_attempt_manifest(float_plan, fr["relation_index"], 0, 1, fr, fa)
+        append_event(float_batch, "QUERY_INTENT", fm["attempt_id"], fm["relation_identity"])
+        append_event(float_batch, "QUERY_SUBMISSION_OBSERVED", fm["attempt_id"])
+        float_dir = publish_attempt(float_batch, fm, fr, fa)
+        persisted_request = json.loads((float_dir / "controlled_request.json").read_text())
+        persisted_audit = json.loads((float_dir / "controlled_query_audit.json").read_text())
+        require(type(persisted_request["start"]["x"]) is float and persisted_request["start"]["x"] == 1.25 and
+                type(persisted_audit["path_xy"][0][0]) is float and
+                b"__c1_f64__" not in (float_dir / "controlled_request.json").read_bytes() and
+                b"__c1_f64__" not in (float_dir / "controlled_query_audit.json").read_bytes(),
+                "C11 ordinary float preservation")
+
+        # C12: supplied original JSON bytes, whitespace and SHA are immutable.
+        raw_plan = create_batch_plan(args.problem, args.context, "123e4567-e89b-42d3-a456-426614174018")
+        raw_batch = publish_batch(raw_plan, root); xm, xr, xa = make_attempt(raw_plan, 0)
+        xr["start"] = {"x": 1.25, "y": -0.5, "yaw": 0.7853981633974483}
+        xa["path_xy"] = [[1.25, -0.5], [2.75, 3.5]]
+        raw_request = json.dumps(xr, ensure_ascii=False, indent=3, allow_nan=False).encode() + b"\n"
+        raw_audit = json.dumps(xa, ensure_ascii=False, indent=2, allow_nan=False).encode() + b"\n"
+        expect_fail(lambda: build_attempt_manifest(raw_plan, xr["relation_index"], 0, 1, xr, xa,
+                                                   evidence_type="REAL_ROS_VERIFIED"),
+                    "requires original request/audit bytes", "C12 real evidence requires bytes")
+        xm = build_attempt_manifest(raw_plan, xr["relation_index"], 0, 1, xr, xa,
+                                    request_bytes=raw_request, audit_bytes=raw_audit)
+        append_event(raw_batch, "QUERY_INTENT", xm["attempt_id"], xm["relation_identity"])
+        append_event(raw_batch, "QUERY_SUBMISSION_OBSERVED", xm["attempt_id"])
+        raw_dir = publish_attempt(raw_batch, xm, xr, xa, raw_request, raw_audit)
+        require((raw_dir / "controlled_request.json").read_bytes() == raw_request and
+                (raw_dir / "controlled_query_audit.json").read_bytes() == raw_audit and
+                xm["request_sha256"] == contract.sha_bytes(raw_request) and
+                xm["audit_sha256"] == contract.sha_bytes(raw_audit), "C12 original bytes/SHA")
+
     print(json.dumps({"status": "PASS", "evidence_type": "SYNTHETIC_TEST",
                       **{f"T{i}": "PASS" for i in range(1, 11)},
-                      "qualification": "C3_2_1_ATTEMPT_CONTRACT_READY",
+                      **{f"C{i}": "PASS" for i in range(1, 13)},
+                      "qualification": "C3_2_1_ATTEMPT_CONTRACT_CLOSED",
                       "real_ros_verified": False}, sort_keys=True))
     return 0
 

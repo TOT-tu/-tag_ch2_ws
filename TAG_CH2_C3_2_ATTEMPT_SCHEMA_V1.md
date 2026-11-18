@@ -39,9 +39,13 @@ attempt身份对象为：
 
 `attempt_id`是现有C1 `canonical()` + `encoded()`规则对该对象进行SHA-256；不使用路径、PID、时间或字符串拼接。默认 `attempt_number=1`，C3-2.1不支持自动重试。离线分配的 `query_id=attempt_sequence+1`仅是通用正整数分配规则，C3-2.2才传入实际查询入口，不使用旧的 `source*100+target+1`公式。
 
-`attempt_manifest.json`自身不自引用SHA，至少包含批次/Context/关系身份、attempt序号、attempt ID、query ID、request/audit相对引用及SHA、`evidence_type`、`attempt_status`和失败原因。request和audit必须实际存在、摘要匹配，且双方的批次、关系、query ID一致。
+`attempt_manifest.json`自身不自引用SHA，至少包含批次/Context/关系身份、attempt序号、attempt ID、query ID、request/audit相对引用及SHA、`evidence_type`、`attempt_status`和失败原因。request和audit必须实际存在、摘要匹配，且双方的批次、关系、query ID一致。schema V1只允许引用同目录普通非符号链接文件 `controlled_request.json` 与 `controlled_query_audit.json`，不接受路径逃逸或任意替代引用。
+
+首次正式attempt固定使用该关系的 `planned_sequence` 作为 `attempt_sequence`，并使用 `planned_sequence+1` 作为C3-2.1离线 `query_id`。`QUERY_INTENT`中的attempt ID必须由所属关系及该序号规范计算，不能由调用方任意提供。manifest、request、audit和ledger必须同时绑定所属batch的 `problem_id`、`reference_context_id`、关系编号、端点和关系身份。
 
 `evidence_type=SYNTHETIC_TEST`只可用于本阶段离线诊断，输出资格固定为 `NOT_GRANTED`；本阶段不产生 `REAL_ROS_VERIFIED`。
+
+身份计算继续使用C1 `canonical()`对浮点进行IEEE-754包装；证据文件持久化不得使用该身份专用表示。合成证据使用确定性的普通JSON编码，浮点保持JSON number。未来 `REAL_ROS_VERIFIED` attempt必须明确提供经严格JSON解析且与传入数据一致的原始request/audit字节；SHA直接对原始字节计算，发布时逐字节保存并在发布后复核，不允许通过Python字典重新序列化冒充原始证据。
 
 ## 3. Action和cleanup合同
 
@@ -65,6 +69,8 @@ cancel_response_accepted
 
 cleanup枚举遵循C++：0 `NOT_REQUIRED`、1 `CANCEL_PENDING_HANDLE`、2 `CANCEL_REQUESTED`、3 `CONFIRMED`、4 `UNCONFIRMED`。1、2、4不能冒充完成清理；3必须同时有超时/清理和Action终态证据。
 
+`cancel_requested`、`cancel_response_received`和`cancel_response_accepted`必须是JSON boolean；整数、字符串和null均非法。基本因果约束为：accepted意味着received，received意味着requested。Action终态可以早于cancel响应到达，因此cleanup确认不机械要求收到或接受cancel响应。
+
 已知C3-2.2最小接口缺口：`PlannerActionExecutor`在超时锁定后可能只保存新的有效状态，未独立保留迟到Action的实际终态和原始Planner错误码；同时需核对cancel请求/响应字段是否完整进入audit。本阶段不修改C++执行器。
 
 ## 4. 不可变发布与事件日志
@@ -82,6 +88,10 @@ BATCH_STOPPED
 BATCH_COMPLETED
 ```
 
-每条事件含连续 `event_sequence`、`batch_id`，适用时含attempt和relation身份。`QUERY_INTENT`必须先于提交观察和attempt提交。事件重放拒绝重复关系、未知attempt、错误顺序、序号断裂、未知事件和损坏尾记录。
+每条事件含连续 `event_sequence`、`batch_id`，适用时含attempt和relation身份。`BATCH_CREATED`只能作为首条事件出现一次。`QUERY_INTENT`必须先于提交观察和attempt提交；同一时间最多一个关系处于 `IN_FLIGHT`，同一attempt最多一次 `QUERY_SUBMISSION_OBSERVED`。事件追加和事件重放执行相同状态语义，均拒绝重复关系、未知或非规范attempt、错误顺序、序号断裂、未知事件和损坏尾记录。
+
+`BATCH_STOPPED`只表示禁止后续查询，可以是正常结束或提前安全停止，不表示M²已经处理完成。停止后除满足条件的一次 `BATCH_COMPLETED`外，不允许其他业务事件。`BATCH_COMPLETED`要求已停止、无恢复事项且每条计划关系均为 `COMMITTED`；COMMITTED允许可信失败终态，不等同于路径SUCCESS。完成后不允许任何业务事件。
 
 事件状态与路径结果状态分离：`NOT_QUERIED`、`IN_FLIGHT`、`COMMITTED`、`BLOCKED`、`RECOVERY_REQUIRED`不是Nav2结果。存在QUERY_INTENT但没有可信ATTEMPT_COMMITTED时保持 `RECOVERY_REQUIRED`，不得自动改为NOT_QUERIED或自动重试。只有明确BATCH_STOPPED且无后续查询意图的剩余关系才可保持NOT_QUERIED。
+
+attempt目录发布成功但ledger缺少匹配 `ATTEMPT_COMMITTED`时，回读结果为 `RECOVERY_REQUIRED`并列出 `orphan_published_attempt_ids`。该目录原样保留；新关系意图、自动重试和正常完成均被阻断。只有存在同batch、同关系、规范attempt ID的合法intent（正常已提交Action还要求submission观察）时才允许进入attempt发布；完全未知或来源不匹配的目录属于非法数据，不自动归入可恢复证据。
