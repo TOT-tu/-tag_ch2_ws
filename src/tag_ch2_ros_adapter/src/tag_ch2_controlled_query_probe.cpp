@@ -2,6 +2,7 @@
 // is the audited ClearEntireCostmap recovery service after a confirmed action
 // terminal.  It never subscribes to formal candidates or calls Admission/DP.
 #include "tag_ch2_ros_adapter/tag_ch2_planner_action_executor.hpp"
+#include "tag_ch2_ros_adapter/tag_ch2_action_evidence.hpp"
 
 #include <lifecycle_msgs/srv/get_state.hpp>
 #include <nav2_msgs/srv/clear_entire_costmap.hpp>
@@ -10,6 +11,7 @@
 #include <rclcpp/rclcpp.hpp>
 
 #include <chrono>
+#include <array>
 #include <fstream>
 #include <iomanip>
 #include <iostream>
@@ -160,6 +162,27 @@ private:
       EndpointPolicy::REQUEST_ENDPOINT_ADJUSTED, 0.0, 0.0,
       value.at("unified_cost").at("epsilon").get<double>()};
     query_id_ = value.at("query_id").get<std::uint64_t>();
+    const std::array<const char *, 5> c3_fields{
+      "c3_attempt_binding_schema", "batch_id", "relation_index", "attempt_sequence", "attempt_id"};
+    bool has_c3_binding = false;
+    for (const auto * field : c3_fields) {has_c3_binding = has_c3_binding || value.contains(field);}
+    if (has_c3_binding) {
+      for (const auto * field : c3_fields) {
+        if (!value.contains(field)) {
+          throw std::runtime_error(std::string("C3 request binding is incomplete: missing ") + field);
+        }
+      }
+      if (value.at("c3_attempt_binding_schema").get<std::string>() !=
+        ControlledEdgeRequest::C3_BINDING_SCHEMA)
+      {
+        throw std::runtime_error("unsupported C3 request binding schema");
+      }
+      request->c3_attempt_binding_schema = value.at("c3_attempt_binding_schema").get<std::string>();
+      request->batch_id = value.at("batch_id").get<std::string>();
+      request->relation_index = value.at("relation_index").get<std::size_t>();
+      request->attempt_sequence = value.at("attempt_sequence").get<std::size_t>();
+      request->attempt_id = value.at("attempt_id").get<std::string>();
+    }
     request_ = std::move(request);
     const auto width = baseline_geometry_.at("width").get<std::size_t>();
     const auto resolution = baseline_geometry_.at("resolution").get<double>();
@@ -181,6 +204,14 @@ private:
       {"reference_context_id", request_->reference_context_id}, {"query_id", query_id_},
       {"source_node_id", request_->source_node_id}, {"target_node_id", request_->target_node_id},
       {"submission_count", 0}, {"status", "STOP_INVALID"}};
+    if (request_->c3_attempt_binding_schema) {
+      audit_["c3_attempt_binding_schema"] = *request_->c3_attempt_binding_schema;
+      audit_["batch_id"] = *request_->batch_id;
+      audit_["relation_index"] = *request_->relation_index;
+      audit_["attempt_sequence"] = *request_->attempt_sequence;
+      audit_["attempt_id"] = *request_->attempt_id;
+      audit_["relation_identity"] = request_->relation_identity;
+    }
   }
 
   CostmapRead current_costmap()
@@ -293,15 +324,7 @@ private:
   }
   Json action_json(const PlannerActionExecutionResult & value) const
   {
-    Json goal_accepted = value.goal_accepted ? Json(*value.goal_accepted) : Json(nullptr);
-    Json raw_path = Json::array();
-    for (const auto & point : value.execution.path) {raw_path.push_back({{"x", point.x}, {"y", point.y}});}
-    Json result = Json{{"submission", to_string(value.submission)}, {"state", to_string(value.state)},
-      {"source", to_string(value.source)}, {"goal_sent", value.goal_sent}, {"goal_accepted", goal_accepted},
-      {"action_terminal_confirmed", value.action_terminal_confirmed}, {"status", to_string(value.status)},
-      {"raw_action_terminal", value.execution.raw_action_terminal}, {"planner_error_code", value.execution.planner_error_code}, {"planner_message", value.execution.planner_message},
-      {"path_frame_id", value.execution.path_frame_id}, {"path_point_count", value.execution.path.size()},
-      {"raw_path", raw_path}, {"cleanup", static_cast<int>(value.cleanup)}, {"reason", value.reason}};
+    Json result = serialize_planner_action_execution_result(value);
     if (value.controlled_result && value.controlled_request) {
       const auto & r = *value.controlled_result; const auto & q = *value.controlled_request;
       result["path_polyline_length_m"] = r.path_polyline_length ? Json(*r.path_polyline_length) : Json(nullptr);

@@ -126,13 +126,21 @@ def main() -> int:
         bad_audit = dict(audit); bad_audit["query_id"] = 999
         expect_fail(lambda: validate_attempt_contract(manifest, request, bad_audit), "attempt query_id mismatch", "T4 query identity")
 
-        # T5: legal synthetic SUCCESS and NO_VALID_PATH contracts.
+        # T5: legal synthetic SUCCESS and NO_VALID_PATH contracts, plus the
+        # two distinct timeout sources and their cleanup counterexamples.
         no_path_manifest, no_path_request, no_path_audit = make_attempt(plan, 1, "NO_VALID_PATH", "ABORTED", 208)
         require(validate_attempt_contract(no_path_manifest, no_path_request, no_path_audit)["status"] == "PASS", "T5 NO_VALID_PATH")
+        planner_timeout = make_attempt(plan, 1, "TIMEOUT", "ABORTED", 207, False, 0)
+        require(validate_attempt_contract(*planner_timeout)["effective_query_status"] == "TIMEOUT",
+                "T7 planner-reported TIMEOUT")
+        expect_fail(lambda: validate_attempt_contract(*make_attempt(plan, 1, "NO_VALID_PATH", "ABORTED", 208, False, 3)),
+                    "NO_VALID_PATH contradicts raw Action", "T8 NO_VALID_PATH cleanup conflict")
         # T6: timeout lock wins over a late successful Action result.
         timeout_manifest, timeout_request, timeout_audit = make_attempt(plan, 2, "TIMEOUT", "SUCCEEDED", 0, True, 3)
         timeout_result = validate_attempt_contract(timeout_manifest, timeout_request, timeout_audit)
         require(timeout_result["effective_query_status"] == "TIMEOUT", "T6 timeout lock was downgraded")
+        expect_fail(lambda: validate_attempt_contract(*make_attempt(plan, 2, "TIMEOUT", "SUCCEEDED", 0, True, 0)),
+                    "client TIMEOUT requires confirmed cleanup", "T8 client timeout cleanup conflict")
         expect_fail(lambda: validate_attempt_contract({**timeout_manifest}, timeout_request,
             {**timeout_audit, "action": {**timeout_audit["action"], "effective_query_status": "SUCCESS"}}),
             "SUCCESS contradicts raw Action", "T6 timeout forged success")

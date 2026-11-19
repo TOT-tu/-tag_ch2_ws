@@ -65,13 +65,13 @@ cancel_response_received
 cancel_response_accepted
 ```
 
-`SUCCESS`要求未锁定超时、原始 `SUCCEEDED`、错误码0、最终状态SUCCESS、Goal已接受、终态已确认、cleanup为 `NOT_REQUIRED=0`。`NO_VALID_PATH`要求 `ABORTED+208`、未锁定超时、终态确认；不产生参考代价。`TIMEOUT`以客户端 `timeout_locked=true`为准，即使迟到原始终态为 `SUCCEEDED+0`，最终状态仍是TIMEOUT且没有参考代价；若清理后有确认终态可使用 `CONFIRMED=3`。`CANCELED`要求原始取消终态。无法可靠区分原始终态和最终状态时拒绝可信完成资格。
+`SUCCESS`要求未锁定超时、原始 `SUCCEEDED`、错误码0、最终状态SUCCESS、Goal已接受、终态已确认、cleanup为 `NOT_REQUIRED=0`。`NO_VALID_PATH`要求 `ABORTED+208`、未锁定超时、终态确认；不产生参考代价。Planner报告的TIMEOUT是原始 `ABORTED+207`、`timeout_locked=false`、cleanup为0；它不应被误当作客户端期限锁定。客户端锁定TIMEOUT即使迟到原始终态为 `SUCCEEDED+0`，最终状态仍是TIMEOUT且没有参考代价；若清理后有确认终态必须使用 `CONFIRMED=3`。`CANCELED`要求原始取消终态。无法可靠区分原始终态和最终状态时拒绝可信完成资格。
 
 cleanup枚举遵循C++：0 `NOT_REQUIRED`、1 `CANCEL_PENDING_HANDLE`、2 `CANCEL_REQUESTED`、3 `CONFIRMED`、4 `UNCONFIRMED`。1、2、4不能冒充完成清理；3必须同时有超时/清理和Action终态证据。
 
 `cancel_requested`、`cancel_response_received`和`cancel_response_accepted`必须是JSON boolean；整数、字符串和null均非法。基本因果约束为：accepted意味着received，received意味着requested。Action终态可以早于cancel响应到达，因此cleanup确认不机械要求收到或接受cancel响应。
 
-已知C3-2.2最小接口缺口：`PlannerActionExecutor`在超时锁定后可能只保存新的有效状态，未独立保留迟到Action的实际终态和原始Planner错误码；同时需核对cancel请求/响应字段是否完整进入audit。本阶段不修改C++执行器。
+受控Action接口将上述证据以生产JSON字段原样交给C3：`observed_action_terminal`和`observed_planner_error_code`只来自结果回调，没有结果时为JSON `null`；`timeout_locked`只表示客户端生命周期锁定；`effective_query_status`和历史 `status`表示最终有效状态；`cleanup_status`与历史 `cleanup`保持同一枚举值。生产probe与离线跨语言测试共用同一序列化函数，cancel三个字段保持实际JSON boolean，不由cleanup整数反推。C3身份在查询前扩展request，使用 `c3_attempt_binding_schema=tag_ch2_c3_attempt_binding_v1` 以及 `batch_id`、`relation_index`、`attempt_sequence`、`attempt_id`；历史C2请求不含这些字段时仍按旧路径处理，部分C3绑定则拒绝。
 
 ## 4. 不可变发布与事件日志
 

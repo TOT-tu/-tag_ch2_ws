@@ -43,7 +43,13 @@ bool controlled_request_is_valid(const ControlledEdgeRequest & request, std::str
     std::isfinite(request.target_information_gain) && request.target_information_gain >= 0.0 &&
     std::isfinite(request.heuristic_cost) && request.heuristic_cost >= 0.0 &&
     request.unified_cost.endpoint_policy == EndpointPolicy::REQUEST_ENDPOINT_ADJUSTED &&
-    std::isfinite(request.unified_cost.epsilon) && request.unified_cost.epsilon >= 0.0;
+    std::isfinite(request.unified_cost.epsilon) && request.unified_cost.epsilon >= 0.0 &&
+    ((!request.c3_attempt_binding_schema && !request.batch_id && !request.relation_index &&
+      !request.attempt_sequence && !request.attempt_id) ||
+     (request.c3_attempt_binding_schema && request.batch_id && request.relation_index.has_value() &&
+      request.attempt_sequence.has_value() && request.attempt_id &&
+      *request.c3_attempt_binding_schema == ControlledEdgeRequest::C3_BINDING_SCHEMA &&
+      !request.batch_id->empty() && !request.attempt_id->empty()));
   if (!valid && reason) {*reason = "controlled request has missing identity or invalid frozen relation fields";}
   return valid;
 }

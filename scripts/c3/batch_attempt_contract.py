@@ -332,22 +332,32 @@ def validate_attempt_contract(manifest: dict[str, Any], request: dict[str, Any],
         fail("cancel response accepted without response received")
     if action["cancel_response_received"] and not action["cancel_requested"]:
         fail("cancel response received without cancel request")
-    if type(code) is not int or type(cleanup) is not int or cleanup not in range(5):
+    if code is not None and type(code) is not int:
+        fail("attempt planner error code must be integer or null")
+    if type(cleanup) is not int or cleanup not in range(5):
         fail("attempt action enum field has invalid type/value")
+    if action["observed_action_terminal"] is not None and type(action["observed_action_terminal"]) is not str:
+        fail("attempt observed Action terminal must be string or null")
     if not action["goal_sent"] or not action["goal_accepted"] or not action["action_terminal_confirmed"]:
         fail("attempt Action terminal evidence is incomplete")
     if cleanup in (1, 2, 4): fail(f"attempt cleanup is not confirmed: {cleanup}")
     if status == "SUCCESS":
-        if action["timeout_locked"] or terminal != "SUCCEEDED" or code != 0 or cleanup != 0:
+        if (action["timeout_locked"] or terminal != "SUCCEEDED" or code != 0 or cleanup != 0 or
+                action["observed_action_terminal"] is None):
             fail("SUCCESS contradicts raw Action, timeout lock, or cleanup")
     elif status == "NO_VALID_PATH":
-        if action["timeout_locked"] or terminal != "ABORTED" or code != 208:
+        if (action["timeout_locked"] or terminal != "ABORTED" or code != 208 or cleanup != 0 or
+                action["observed_action_terminal"] is None):
             fail("NO_VALID_PATH contradicts raw Action or timeout lock")
     elif status == "TIMEOUT":
-        if not action["timeout_locked"]:
-            fail("TIMEOUT is missing timeout lock")
-        if cleanup == 3 and terminal not in ("SUCCEEDED", "CANCELED", "ABORTED", "TIMEOUT"):
-            fail("confirmed timeout cleanup lacks terminal evidence")
+        if action["timeout_locked"]:
+            if cleanup != 3:
+                fail("client TIMEOUT requires confirmed cleanup")
+            if not action["action_terminal_confirmed"] or action["observed_action_terminal"] is None:
+                fail("client TIMEOUT cleanup lacks observed terminal evidence")
+        else:
+            if terminal != "ABORTED" or code != 207 or cleanup != 0 or action["observed_action_terminal"] is None:
+                fail("Planner TIMEOUT contradicts raw Action or cleanup")
     elif status == "CANCELED":
         if action["timeout_locked"] or terminal != "CANCELED": fail("CANCELED contradicts raw Action")
     elif status not in ("ACTION_FAILED", "INVALID_RESULT"):

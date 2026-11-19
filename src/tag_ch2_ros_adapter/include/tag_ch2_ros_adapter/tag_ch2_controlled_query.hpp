@@ -15,6 +15,7 @@ namespace tag_ch2::ros_adapter
 // order to use the controlled reference environment.
 struct ControlledEdgeRequest
 {
+  static constexpr const char * C3_BINDING_SCHEMA = "tag_ch2_c3_attempt_binding_v1";
   std::string problem_id;
   std::string reference_context_id;
   std::string baseline_hash;
@@ -30,6 +31,12 @@ struct ControlledEdgeRequest
   UnifiedCostConfig unified_cost;
   // SHA-256 of the exact C1 directed-relations row used to build this value.
   std::string relation_identity;
+  // Optional C3-2.2 binding.  Absence preserves historical C2 request behavior.
+  std::optional<std::string> c3_attempt_binding_schema;
+  std::optional<std::string> batch_id;
+  std::optional<std::size_t> relation_index;
+  std::optional<std::size_t> attempt_sequence;
+  std::optional<std::string> attempt_id;
 };
 
 struct ControlledQueryResult

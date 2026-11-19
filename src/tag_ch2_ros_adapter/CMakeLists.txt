@@ -31,6 +31,7 @@ add_library(tag_ch2_map_adapter
   src/tag_ch2_online_admission.cpp
   src/tag_ch2_b3_action_scheduler.cpp
   src/tag_ch2_planner_action_executor.cpp
+  src/tag_ch2_action_evidence.cpp
   src/tag_ch2_real_decision_oracle.cpp
   src/tag_ch2_decision_ros_bridge.cpp)
 target_compile_features(tag_ch2_map_adapter PUBLIC cxx_std_17)
@@ -193,6 +194,17 @@ if(BUILD_TESTING)
   target_link_libraries(test_tag_ch2_planner_action_executor PRIVATE tag_ch2_map_adapter)
   add_test(NAME test_tag_ch2_planner_action_executor
     COMMAND test_tag_ch2_planner_action_executor)
+  find_package(Python3 REQUIRED COMPONENTS Interpreter)
+  add_executable(test_tag_ch2_action_evidence
+    test/test_tag_ch2_action_evidence.cpp)
+  target_compile_options(test_tag_ch2_action_evidence PRIVATE -Wall -Wextra -Wpedantic)
+  target_link_libraries(test_tag_ch2_action_evidence PRIVATE tag_ch2_map_adapter)
+  add_test(NAME test_tag_ch2_action_evidence COMMAND test_tag_ch2_action_evidence)
+  add_test(NAME test_tag_ch2_action_evidence_python
+    COMMAND ${Python3_EXECUTABLE}
+      ${CMAKE_CURRENT_SOURCE_DIR}/test/check_c3_action_evidence.py)
+  set_tests_properties(test_tag_ch2_action_evidence_python PROPERTIES
+    DEPENDS test_tag_ch2_action_evidence)
   add_executable(test_tag_ch2_real_decision_oracle
     test/test_tag_ch2_real_decision_oracle.cpp)
   target_compile_options(test_tag_ch2_real_decision_oracle PRIVATE -Wall -Wextra -Wpedantic)

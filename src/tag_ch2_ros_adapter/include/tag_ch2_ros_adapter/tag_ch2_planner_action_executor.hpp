@@ -58,6 +58,12 @@ struct PlannerActionExecutionResult
   // Null means no goal-response callback was observed before completion.
   std::optional<bool> goal_accepted;
   bool action_terminal_confirmed{};
+  // These fields describe only an actually observed Action result callback.
+  // They remain empty when the executor synthesized a timeout or no result
+  // callback was received.
+  std::optional<std::string> observed_action_terminal;
+  std::optional<std::int32_t> observed_planner_error_code;
+  bool timeout_locked{};
   PlannerQueryStatus status{PlannerQueryStatus::INVALID_REQUEST};
   PlannerExecutionResult execution;
   std::optional<PlannerQueryResult> query_result;
@@ -196,6 +202,9 @@ private:
   bool cancel_response_received_{};
   bool cancel_response_accepted_{};
   bool result_received_{};
+  std::optional<std::string> observed_action_terminal_;
+  std::optional<std::int32_t> observed_planner_error_code_;
+  bool timeout_locked_{};
 };
 
 std::shared_ptr<PlannerActionTransport> make_rclcpp_planner_action_transport(

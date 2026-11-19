@@ -159,9 +159,22 @@ PlannerExecutionResult success_result(const PlannerQueryRequest & value)
 {
   PlannerExecutionResult result;
   result.status = PlannerExecutionStatus::SUCCESS;
+  result.planner_error_code = 0;
+  result.raw_action_terminal = "SUCCEEDED";
   result.path_frame_id = value.start.frame_id;
   result.path = {value.start.position, value.goal.position};
   result.planner_message = "fake success";
+  return result;
+}
+
+PlannerExecutionResult no_path_result(const PlannerQueryRequest & value)
+{
+  PlannerExecutionResult result;
+  result.status = PlannerExecutionStatus::NO_VALID_PATH;
+  result.planner_error_code = 208;
+  result.raw_action_terminal = "ABORTED";
+  result.path_frame_id = value.start.frame_id;
+  result.planner_message = "fake no valid path";
   return result;
 }
 
@@ -275,8 +288,43 @@ void test_success()
   const auto results = harness.completions();
   require(results.size() == 1U && results.front().status == PlannerQueryStatus::SUCCESS &&
     results.front().goal_sent && results.front().action_terminal_confirmed &&
+    results.front().observed_action_terminal == "SUCCEEDED" &&
+    results.front().observed_planner_error_code == 0 && !results.front().timeout_locked &&
     results.front().query_result && results.front().query_result->refined_cost,
     "normal action result was not complete and successful");
+}
+
+void test_no_valid_path_evidence()
+{
+  Harness harness;
+  start_and_send(harness, 20U);
+  harness.transport->respond_goal(20U, true);
+  harness.transport->respond_result(20U, no_path_result(*request()));
+  const auto results = harness.completions();
+  require(results.size() == 1U && results.front().status == PlannerQueryStatus::NO_VALID_PATH &&
+    results.front().observed_action_terminal == "ABORTED" &&
+    results.front().observed_planner_error_code == 208 && !results.front().timeout_locked &&
+    results.front().cleanup == CleanupStatus::NOT_REQUIRED,
+    "NO_VALID_PATH raw evidence was not preserved");
+}
+
+void test_planner_reported_timeout_evidence()
+{
+  Harness harness;
+  start_and_send(harness, 21U);
+  harness.transport->respond_goal(21U, true);
+  PlannerExecutionResult result;
+  result.status = PlannerExecutionStatus::TIMEOUT;
+  result.planner_error_code = 207;
+  result.raw_action_terminal = "ABORTED";
+  result.planner_message = "planner timeout";
+  harness.transport->respond_result(21U, result);
+  const auto results = harness.completions();
+  require(results.size() == 1U && results.front().status == PlannerQueryStatus::TIMEOUT &&
+    results.front().observed_action_terminal == "ABORTED" &&
+    results.front().observed_planner_error_code == 207 && !results.front().timeout_locked &&
+    results.front().cleanup == CleanupStatus::NOT_REQUIRED,
+    "Planner TIMEOUT was confused with client timeout lock");
 }
 
 void test_server_timeout()
@@ -314,6 +362,10 @@ void test_active_timeout_late_success()
   const auto results = harness.completions();
   require(results.size() == 1U && results.front().status == PlannerQueryStatus::TIMEOUT,
     "late success overwrote active timeout");
+  require(results.front().observed_action_terminal == "SUCCEEDED" &&
+    results.front().observed_planner_error_code == 0 && results.front().timeout_locked &&
+    results.front().cleanup == CleanupStatus::CONFIRMED,
+    "late Action evidence was not separated from client TIMEOUT");
 }
 
 void test_pending_timeout_late_handle()
@@ -325,11 +377,14 @@ void test_pending_timeout_late_handle()
   harness.transport->respond_goal(5U, true);
   require(harness.transport->cancel_count == 1U && harness.completions().empty(),
     "late accepted handle was not canceled or cleanup was skipped");
+  harness.transport->respond_cancel(5U, true);
   harness.transport->respond_result(5U, PlannerExecutionResult{
       PlannerExecutionStatus::CANCELED, {}, {}, -1, "canceled", {}, {}});
   const auto results = harness.completions();
   require(results.size() == 1U && results.front().status == PlannerQueryStatus::TIMEOUT &&
-    harness.executor->can_start_next(), "pending timeout cleanup did not confirm");
+    results.front().cancel_requested && results.front().cancel_response_received &&
+    results.front().cancel_response_accepted && harness.executor->can_start_next(),
+    "pending timeout cleanup did not confirm cancel evidence");
 }
 
 void test_cleanup_unconfirmed()
@@ -345,6 +400,9 @@ void test_cleanup_unconfirmed()
     "unconfirmed cleanup opened the executor gate");
   require(!harness.executor->start(7U, request(), harness.now).accepted,
     "executor allowed a second query after unconfirmed cleanup");
+  require(!results.front().observed_action_terminal && !results.front().observed_planner_error_code &&
+    results.front().timeout_locked && !results.front().action_terminal_confirmed,
+    "unconfirmed cleanup fabricated raw Action evidence");
 }
 
 void test_single_flight_and_late_query_id()
@@ -540,6 +598,8 @@ int main()
 {
   const std::vector<std::pair<const char *, std::function<void()>>> tests{
     {"T1_success", test_success},
+    {"T1b_no_valid_path_evidence", test_no_valid_path_evidence},
+    {"T1c_planner_reported_timeout_evidence", test_planner_reported_timeout_evidence},
     {"T2_server_timeout", test_server_timeout},
     {"T3_rejection", test_rejection},
     {"T4_active_timeout_late_success", test_active_timeout_late_success},

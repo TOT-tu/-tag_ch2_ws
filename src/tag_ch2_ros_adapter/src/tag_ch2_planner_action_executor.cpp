@@ -255,6 +255,9 @@ PlannerActionStartResult PlannerActionExecutor::start(
   submission_ = PlannerActionSubmission::NOT_SUBMITTED;
   submitted_at_.reset();
   goal_accepted_.reset();
+  observed_action_terminal_.reset();
+  observed_planner_error_code_.reset();
+  timeout_locked_ = false;
   cancel_requested_ = false;
   cancel_response_received_ = false;
   cancel_response_accepted_ = false;
@@ -284,6 +287,9 @@ PlannerActionStartResult PlannerActionExecutor::start_controlled(
   submission_ = PlannerActionSubmission::NOT_SUBMITTED;
   submitted_at_.reset();
   goal_accepted_.reset();
+  observed_action_terminal_.reset();
+  observed_planner_error_code_.reset();
+  timeout_locked_ = false;
   cancel_requested_ = false;
   cancel_response_received_ = false;
   cancel_response_accepted_ = false;
@@ -432,11 +438,16 @@ void PlannerActionExecutor::on_result(std::uint64_t query_id, PlannerExecutionRe
 {
   if (!is_current(query_id)) {return;}
   result_received_ = true;
+  if (!result.raw_action_terminal.empty()) {
+    observed_action_terminal_ = result.raw_action_terminal;
+  }
+  if (result.planner_error_code != -1) {
+    observed_planner_error_code_ = result.planner_error_code;
+  }
   if (submitted_at_) {
     result.elapsed_seconds = std::chrono::duration<double>(Clock::now() - *submitted_at_).count();
   }
-  const bool timed_out = lifecycle_->locked_status() == PlannerQueryStatus::TIMEOUT &&
-    lifecycle_->phase() == QueryPhase::CLEANUP;
+  const bool timed_out = timeout_locked_ && lifecycle_->phase() == QueryPhase::CLEANUP;
   const auto query_result = source_ == PlannerActionRequestSource::ONLINE_FROZEN ?
     std::optional<PlannerQueryResult>(adapt_planner_execution_result(*request_, result)) : std::nullopt;
   const auto controlled_result = source_ == PlannerActionRequestSource::CONTROLLED_REFERENCE ?
@@ -487,6 +498,9 @@ void PlannerActionExecutor::handle_lifecycle_event(
   const LifecycleEvent & event, Clock::time_point)
 {
   if (!active_ || !lifecycle_) {return;}
+  if (event.status == PlannerQueryStatus::TIMEOUT && lifecycle_->phase() == QueryPhase::CLEANUP) {
+    timeout_locked_ = true;
+  }
   if (event.command == LifecycleCommand::CANCEL_GOAL) {
     request_cancel();
   } else if (event.command == LifecycleCommand::STOP_BATCH &&
@@ -517,6 +531,9 @@ void PlannerActionExecutor::complete_without_action(
   output.submission = PlannerActionSubmission::NOT_SUBMITTED;
   output.state = PlannerActionState::NOT_SUBMITTED;
   output.status = status;
+  output.observed_action_terminal = observed_action_terminal_;
+  output.observed_planner_error_code = observed_planner_error_code_;
+  output.timeout_locked = timeout_locked_;
   output.cleanup = lifecycle_ ? lifecycle_->cleanup() : CleanupStatus::NOT_REQUIRED;
   output.terminal_at = Clock::now();
   output.cancel_requested = cancel_requested_;
@@ -545,6 +562,9 @@ void PlannerActionExecutor::complete_with_execution(
   output.goal_accepted = goal_accepted_;
   output.action_terminal_confirmed = result_received_ && goal_accepted_.value_or(false) &&
     output.state != PlannerActionState::CLEANUP_UNCONFIRMED;
+  output.observed_action_terminal = observed_action_terminal_;
+  output.observed_planner_error_code = observed_planner_error_code_;
+  output.timeout_locked = timeout_locked_;
   output.status = query_result ? query_result->status :
     (controlled_result ? controlled_result->status : status_from_execution(execution.status));
   output.execution = execution;
