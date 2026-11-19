@@ -42,10 +42,8 @@ def _exact_json(actual: Any, expected: Any, field: str) -> None:
         fail(f"C2 request frozen field mismatch: {field}")
 
 
-def verify_frozen_controlled_request(plan: dict[str, Any], request: dict[str, Any],
-                                     relation_index: int, problem_dir: Path,
-                                     context_dir: Path) -> dict[str, Any]:
-    """Verify a request against strict C1/C2 sources; never dispatch an Action."""
+def _frozen_request_fields(plan: dict[str, Any], relation_index: int,
+                           problem_dir: Path, context_dir: Path) -> dict[str, Any]:
     problem_dir = Path(problem_dir)
     context_dir = Path(context_dir)
     validate_batch_plan(plan, problem_dir, context_dir)
@@ -70,7 +68,7 @@ def verify_frozen_controlled_request(plan: dict[str, Any], request: dict[str, An
     values = plain(problem.loaded["configuration"]["values"])
     source_planner = plain(problem.loaded["configuration"]["source_identity"]["planner"])
     expected_identity = c1.sha(c1.encoded(relation))
-    expected = {
+    fields = {
         "problem_id": problem.problem_id,
         "reference_context_id": manifest["reference_context_id"],
         "baseline_hash": cost["content_id"],
@@ -92,16 +90,34 @@ def verify_frozen_controlled_request(plan: dict[str, Any], request: dict[str, An
         "unified_cost": {"w_d": values["distance_weight"], "r_s": values["sensor_range_m"],
                          "gamma": values["gain_exponent"], "epsilon": values["cost_epsilon"]},
     }
-    for field, value in expected.items():
+    if (planned["relation_identity"] != expected_identity or
+            planned["source_node_id"] != fields["source_node_id"] or
+            planned["target_node_id"] != fields["target_node_id"]):
+        fail("validated C3 plan does not match frozen C1 relation")
+    problem.assert_source_unchanged()
+    return {"relation": relation, "planned": planned, "fields": fields}
+
+
+def build_frozen_controlled_request(plan: dict[str, Any], relation_index: int,
+                                    problem_dir: Path, context_dir: Path) -> dict[str, Any]:
+    """Build the C2-shaped request fields solely from strict frozen sources."""
+    frozen = _frozen_request_fields(plan, relation_index, problem_dir, context_dir)
+    relation = frozen["relation"]
+    request = json.loads(json.dumps(frozen["fields"], ensure_ascii=False, allow_nan=False))
+    request["query_id"] = int(relation["source_node_id"]) * 100 + int(relation["target_node_id"]) + 1
+    return request
+
+
+def verify_frozen_controlled_request(plan: dict[str, Any], request: dict[str, Any],
+                                     relation_index: int, problem_dir: Path,
+                                     context_dir: Path) -> dict[str, Any]:
+    """Verify a request against strict C1/C2 sources; never dispatch an Action."""
+    frozen = _frozen_request_fields(plan, relation_index, problem_dir, context_dir)
+    for field, value in frozen["fields"].items():
         if field not in request:
             fail(f"C2 request missing frozen field: {field}")
         _exact_json(request[field], value, field)
-    if (planned["relation_identity"] != expected_identity or
-            planned["source_node_id"] != expected["source_node_id"] or
-            planned["target_node_id"] != expected["target_node_id"]):
-        fail("validated C3 plan does not match frozen C1 relation")
-    problem.assert_source_unchanged()
-    return {"relation": relation, "planned": planned, "expected": expected}
+    return frozen
 
 
 def adapt_controlled_request(plan: dict[str, Any], c2_request: dict[str, Any],

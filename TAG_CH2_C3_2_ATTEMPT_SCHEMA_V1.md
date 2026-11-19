@@ -99,3 +99,11 @@ BATCH_COMPLETED
 事件状态与路径结果状态分离：`NOT_QUERIED`、`IN_FLIGHT`、`COMMITTED`、`BLOCKED`、`RECOVERY_REQUIRED`不是Nav2结果。存在QUERY_INTENT但没有可信ATTEMPT_COMMITTED时保持 `RECOVERY_REQUIRED`，不得自动改为NOT_QUERIED或自动重试。只有明确BATCH_STOPPED且无后续查询意图的剩余关系才可保持NOT_QUERIED。
 
 attempt目录发布成功但ledger缺少匹配 `ATTEMPT_COMMITTED`时，回读结果为 `RECOVERY_REQUIRED`并列出 `orphan_published_attempt_ids`。该目录原样保留；新关系意图、自动重试和正常完成均被阻断。只有存在同batch、同关系、规范attempt ID的合法intent（正常已提交Action还要求submission观察）时才允许进入attempt发布；完全未知或来源不匹配的目录属于非法数据，不自动归入可恢复证据。
+
+## 5. C3-2.2-B离线Coordinator边界
+
+批次正式入口只创建新的UUIDv4 batch，不自动接管既有批次。Coordinator使用 `batch_run.lock` 的非阻塞Linux `flock`在整个调度期间保持单写入者；锁文件不删除，也不代表恢复授权。每条关系严格按 `planned_sequence`执行，工作文件位于 `work/<attempt_id>/`，request在`QUERY_INTENT`之前以普通JSON不可覆盖写入、fsync、回读、SHA及冻结来源复核。Runner只接收该request路径、预定audit路径与Context路径，不能生成新的query身份。
+
+只有audit实际证明单次受控Action提交后才记录 `QUERY_SUBMISSION_OBSERVED`。发布前还必须验证查询前H0、允许的Costmap变化、双读H0恢复、Action/timeout/cleanup合同和失败结果无参考代价；随后用原始request/audit字节建立manifest并调用既有不可变attempt发布。全部M²关系提交后才写入 `BATCH_STOPPED`和 `BATCH_COMPLETED`。QUERY_INTENT后的任何不确定性均停止后续调度并保持 `RECOVERY_REQUIRED`，不自动重试；发布目录存在但ledger提交缺失时也不自动补账。
+
+该Coordinator的注入式Runner证据固定为 `SYNTHETIC_TEST`。它不认证当前C3 probe的实际二进制身份，不赋予 `REAL_ROS_VERIFIED`或L3资格。
