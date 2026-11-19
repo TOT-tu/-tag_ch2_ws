@@ -13,4 +13,5 @@ python3 -m py_compile \
   "$ROOT/scripts/c3/tests/test_batch_attempt_contract.py" \
   "$ROOT/scripts/c3/tests/test_c3_controlled_request_adapter.py"
 python3 "$ROOT/scripts/c3/tests/test_batch_attempt_contract.py" --problem "$1" --context "$2"
-python3 "$ROOT/scripts/c3/tests/test_c3_controlled_request_adapter.py"
+python3 "$ROOT/scripts/c3/tests/test_c3_controlled_request_adapter.py" \
+  --problem "$1" --context "$2"

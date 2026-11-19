@@ -41,6 +41,8 @@ attempt身份对象为：
 
 `attempt_manifest.json`自身不自引用SHA，至少包含批次/Context/关系身份、attempt序号、attempt ID、query ID、request/audit相对引用及SHA、`evidence_type`、`attempt_status`和失败原因。request和audit必须实际存在、摘要匹配，且双方的批次、关系、query ID一致。schema V1只允许引用同目录普通非符号链接文件 `controlled_request.json` 与 `controlled_query_audit.json`，不接受路径逃逸或任意替代引用。
 
+正式C3 attempt还要求manifest、request和audit三者的 `attempt_sequence`、`attempt_id`完全一致；request与audit必须同时包含 `c3_attempt_binding_schema=tag_ch2_c3_attempt_binding_v1`。序号必须是非负JSON整数且不能是boolean，attempt ID必须是小写SHA-256。缺失或错误字段不得因历史C2兼容而跳过；历史C2证据继续由原C2/C3-1只读路径处理，不属于正式C3 attempt验证器的输入。
+
 首次正式attempt固定使用该关系的 `planned_sequence` 作为 `attempt_sequence`，并使用 `planned_sequence+1` 作为C3-2.1离线 `query_id`。`QUERY_INTENT`中的attempt ID必须由所属关系及该序号规范计算，不能由调用方任意提供。manifest、request、audit和ledger必须同时绑定所属batch的 `problem_id`、`reference_context_id`、关系编号、端点和关系身份。
 
 `evidence_type=SYNTHETIC_TEST`只可用于本阶段离线诊断，输出资格固定为 `NOT_GRANTED`；本阶段不产生 `REAL_ROS_VERIFIED`。
@@ -72,6 +74,8 @@ cleanup枚举遵循C++：0 `NOT_REQUIRED`、1 `CANCEL_PENDING_HANDLE`、2 `CANCE
 `cancel_requested`、`cancel_response_received`和`cancel_response_accepted`必须是JSON boolean；整数、字符串和null均非法。基本因果约束为：accepted意味着received，received意味着requested。Action终态可以早于cancel响应到达，因此cleanup确认不机械要求收到或接受cancel响应。
 
 受控Action接口将上述证据以生产JSON字段原样交给C3：`observed_action_terminal`和`observed_planner_error_code`只来自结果回调，没有结果时为JSON `null`；`timeout_locked`只表示客户端生命周期锁定；`effective_query_status`和历史 `status`表示最终有效状态；`cleanup_status`与历史 `cleanup`保持同一枚举值。生产probe与离线跨语言测试共用同一序列化函数，cancel三个字段保持实际JSON boolean，不由cleanup整数反推。C3身份在查询前扩展request，使用 `c3_attempt_binding_schema=tag_ch2_c3_attempt_binding_v1` 以及 `batch_id`、`relation_index`、`attempt_sequence`、`attempt_id`；历史C2请求不含这些字段时仍按旧路径处理，部分C3绑定则拒绝。
+
+正式请求适配和复核必须显式提供严格C1 problem目录与已验证C2 Context目录。入口先执行C1 loader、受控Context验证及与源目录绑定的batch plan验证，再按C1 relation表逐项核对端点、yaw、frame、Planner参数、收益、启发式代价和统一代价配置，并按Context文件核对Costmap、frame、geometry及Planner配置身份。浮点冻结值使用IEEE-754 binary64精确比较；适配只允许按 `planned_sequence+1`替换历史C2 query ID。纯结构性自报身份不得获得冻结来源验证资格。
 
 ## 4. 不可变发布与事件日志
 

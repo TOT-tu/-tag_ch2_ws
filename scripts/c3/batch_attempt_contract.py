@@ -31,6 +31,7 @@ class ContractError(ValueError):
 SCHEMA_VERSION = 1
 ATTEMPT_SCHEMA = "tag_ch2_c3_attempt_identity_v1"
 BATCH_SCHEMA = "tag_ch2_c3_batch_manifest_v1"
+C3_BINDING_SCHEMA = "tag_ch2_c3_attempt_binding_v1"
 EVENTS = {
     "BATCH_CREATED", "QUERY_INTENT", "QUERY_SUBMISSION_OBSERVED",
     "ATTEMPT_COMMITTED", "BATCH_STOPPED", "BATCH_COMPLETED",
@@ -319,6 +320,16 @@ def validate_attempt_contract(manifest: dict[str, Any], request: dict[str, Any],
     for field in ("relation_index", "source_node_id", "target_node_id", "query_id", "relation_identity"):
         if request.get(field) != manifest[field] or audit.get(field) != manifest[field]:
             fail(f"attempt {field} mismatch")
+    for evidence_name, evidence in (("request", request), ("audit", audit)):
+        if evidence.get("c3_attempt_binding_schema") != C3_BINDING_SCHEMA:
+            fail(f"attempt {evidence_name} C3 binding schema mismatch")
+        if type(evidence.get("attempt_sequence")) is not int or evidence["attempt_sequence"] < 0:
+            fail(f"attempt {evidence_name} attempt_sequence is invalid")
+        _hex(evidence.get("attempt_id"), f"{evidence_name} attempt_id")
+        if evidence["attempt_sequence"] != manifest["attempt_sequence"]:
+            fail(f"attempt {evidence_name} attempt_sequence mismatch")
+        if evidence["attempt_id"] != manifest["attempt_id"]:
+            fail(f"attempt {evidence_name} attempt_id mismatch")
     action = _action_contract(audit)
     status = action["effective_query_status"]
     terminal = action["observed_action_terminal"]

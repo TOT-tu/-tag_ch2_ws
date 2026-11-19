@@ -34,22 +34,30 @@ def expect_fail(fn, reason: str, label: str) -> None:
 
 
 def request_for(plan: dict, relation: dict, query_id: int) -> dict:
-    return {"batch_id": plan["batch_id"], "problem_id": plan["problem_id"],
+    identity = attempt_identity(plan, relation["relation_index"], relation["planned_sequence"], 1, query_id)
+    return {"c3_attempt_binding_schema": "tag_ch2_c3_attempt_binding_v1",
+            "batch_id": plan["batch_id"], "problem_id": plan["problem_id"],
             "reference_context_id": plan["reference_context_id"],
             "relation_index": relation["relation_index"],
             "source_node_id": relation["source_node_id"], "target_node_id": relation["target_node_id"],
-            "relation_identity": relation["relation_identity"], "query_id": query_id,
+            "relation_identity": relation["relation_identity"],
+            "attempt_sequence": relation["planned_sequence"], "attempt_id": identity["attempt_id"],
+            "query_id": query_id,
             "planner_id": "GridBased", "use_start": True}
 
 
 def audit_for(plan: dict, relation: dict, query_id: int, status: str = "SUCCESS",
               terminal: str = "SUCCEEDED", code: int = 0, timeout_locked: bool = False,
               cleanup: int = 0) -> dict:
-    return {"batch_id": plan["batch_id"], "problem_id": plan["problem_id"],
+    identity = attempt_identity(plan, relation["relation_index"], relation["planned_sequence"], 1, query_id)
+    return {"c3_attempt_binding_schema": "tag_ch2_c3_attempt_binding_v1",
+            "batch_id": plan["batch_id"], "problem_id": plan["problem_id"],
             "reference_context_id": plan["reference_context_id"],
             "relation_index": relation["relation_index"],
             "source_node_id": relation["source_node_id"], "target_node_id": relation["target_node_id"],
-            "relation_identity": relation["relation_identity"], "query_id": query_id,
+            "relation_identity": relation["relation_identity"],
+            "attempt_sequence": relation["planned_sequence"], "attempt_id": identity["attempt_id"],
+            "query_id": query_id,
             "query_validity": "L2_QUERY_VALID" if status == "SUCCESS" else "L2_BASELINE_VERIFIED",
             "baseline_before": {"equal": True}, "post_query_costmap": {"mutation_classification": "NO_CHANGE"},
             "restore": {"first_equal_h0": True, "second_equal_h0": True},
@@ -125,6 +133,43 @@ def main() -> int:
         expect_fail(lambda: validate_attempt_contract({**manifest, "request_sha256": "0" * 64}, request, audit, request_bytes, audit_bytes), "request SHA-256 mismatch", "T4 request hash")
         bad_audit = dict(audit); bad_audit["query_id"] = 999
         expect_fail(lambda: validate_attempt_contract(manifest, request, bad_audit), "attempt query_id mismatch", "T4 query identity")
+        # F2: hashes may be internally consistent while C3 attempt identities disagree.
+        bad_request = {**request, "attempt_id": "f" * 64}
+        bad_request_bytes = contract.evidence_json_bytes(bad_request)
+        expect_fail(lambda: validate_attempt_contract(
+            {**manifest, "request_sha256": contract.sha_bytes(bad_request_bytes)},
+            bad_request, audit, bad_request_bytes, contract.evidence_json_bytes(audit)),
+            "request attempt_id mismatch", "F2-N1 request attempt ID")
+        sequence_request = {**request, "attempt_sequence": 1}
+        sequence_audit = {**audit, "attempt_sequence": 1}
+        sequence_request_bytes = contract.evidence_json_bytes(sequence_request)
+        sequence_audit_bytes = contract.evidence_json_bytes(sequence_audit)
+        expect_fail(lambda: validate_attempt_contract(
+            {**manifest,
+             "request_sha256": contract.sha_bytes(sequence_request_bytes),
+             "audit_sha256": contract.sha_bytes(sequence_audit_bytes)},
+            sequence_request, sequence_audit, sequence_request_bytes, sequence_audit_bytes),
+            "request attempt_sequence mismatch", "F2-N2 sequence")
+        wrong_both_request = {**request, "attempt_id": "e" * 64}
+        wrong_both_audit = {**audit, "attempt_id": "e" * 64}
+        wrong_both_request_bytes = contract.evidence_json_bytes(wrong_both_request)
+        wrong_both_audit_bytes = contract.evidence_json_bytes(wrong_both_audit)
+        expect_fail(lambda: validate_attempt_contract(
+            {**manifest,
+             "request_sha256": contract.sha_bytes(wrong_both_request_bytes),
+             "audit_sha256": contract.sha_bytes(wrong_both_audit_bytes)},
+            wrong_both_request, wrong_both_audit, wrong_both_request_bytes, wrong_both_audit_bytes),
+            "request attempt_id mismatch", "F2-N3 synchronized wrong ID")
+        missing_schema = dict(audit); missing_schema.pop("c3_attempt_binding_schema")
+        missing_schema_bytes = contract.evidence_json_bytes(missing_schema)
+        expect_fail(lambda: validate_attempt_contract(
+            {**manifest, "audit_sha256": contract.sha_bytes(missing_schema_bytes)},
+            request, missing_schema, contract.evidence_json_bytes(request), missing_schema_bytes),
+            "audit C3 binding schema mismatch", "F2-N4 missing schema")
+        print("PASS F2-N1_request_attempt_id_mismatch")
+        print("PASS F2-N2_attempt_sequence_mismatch")
+        print("PASS F2-N3_synchronized_wrong_attempt_id")
+        print("PASS F2-N4_missing_C3_binding_schema")
 
         # T5: legal synthetic SUCCESS and NO_VALID_PATH contracts, plus the
         # two distinct timeout sources and their cleanup counterexamples.
