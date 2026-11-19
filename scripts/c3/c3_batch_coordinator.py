@@ -206,10 +206,13 @@ class C3BatchCoordinator:
         query_validity = action.get("query_validity")
         if status == "SUCCESS":
             if (not isinstance(reference_cost, (int, float)) or isinstance(reference_cost, bool) or
-                    not math.isfinite(float(reference_cost)) or query_validity != "L2_QUERY_VALID"):
-                raise CoordinatorError("SUCCESS_EVIDENCE_INVALID", "finite cost and L2 validity required")
-        elif reference_cost is not None or query_validity not in (
-                "L2_BASELINE_VERIFIED", "REFERENCE_DATA_INVALID"):
+                    not math.isfinite(float(reference_cost)) or float(reference_cost) < 0.0 or
+                    query_validity != "L2_QUERY_VALID"):
+                raise CoordinatorError(
+                    "SUCCESS_EVIDENCE_INVALID", "non-negative finite cost and L2 validity required")
+        elif query_validity != "L2_BASELINE_VERIFIED":
+            raise CoordinatorError("FAILED_RESULT_NOT_TRUSTED", repr(query_validity))
+        elif reference_cost is not None:
             raise CoordinatorError("FAILED_RESULT_HAS_REFERENCE_COST", repr(reference_cost))
 
     def _run_relation(self, relation: dict) -> None:

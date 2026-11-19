@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import copy
 import json
+import math
 import multiprocessing
 import os
 from pathlib import Path
@@ -74,6 +75,16 @@ class FakeRunner:
                           timeout_locked=True, effective_query_status="TIMEOUT",
                           action_terminal_confirmed=False, cleanup_status=4, cleanup=4,
                           query_validity="L2_BASELINE_VERIFIED", reference_cost=None)
+        elif self.mode in ("invalid_no_path_qualification", "invalid_timeout_qualification"):
+            action["query_validity"] = "REFERENCE_DATA_INVALID"
+        elif self.mode == "negative_success_cost":
+            action["reference_cost"] = -1.0
+        elif self.mode == "zero_success_cost":
+            action["reference_cost"] = 0.0
+        elif self.mode == "nan_success_cost":
+            action["reference_cost"] = math.nan
+        elif self.mode == "infinite_success_cost":
+            action["reference_cost"] = math.inf
         audit = {
             "c3_attempt_binding_schema": request["c3_attempt_binding_schema"],
             "batch_id": request["batch_id"], "problem_id": request["problem_id"],
@@ -134,6 +145,27 @@ def new_coordinator(problem: Path, context: Path, root: Path, runner: FakeRunner
     return C3BatchCoordinator.create_new(problem, context, root, runner, batch_id)
 
 
+def require_rejected_attempt(coordinator: C3BatchCoordinator, runner: FakeRunner,
+                             audit_expected: bool, label: str) -> dict | None:
+    state = contract.validate_batch(coordinator.batch_dir)
+    require(len(runner.calls) == 1 and state["recovery_required"] and
+            state["committed_attempt_count"] == 0 and
+            list(state["relation_states"].values()).count("RECOVERY_REQUIRED") == 1 and
+            list(state["relation_states"].values()).count("NOT_QUERIED") == 3,
+            f"{label}: invalid relationship state")
+    attempt_id = runner.calls[0]["request"]["attempt_id"]
+    audit_path = coordinator.batch_dir / "work" / attempt_id / "controlled_query_audit.json"
+    require(audit_path.exists() is audit_expected and
+            not (coordinator.batch_dir / "attempts" / attempt_id).exists(),
+            f"{label}: audit/attempt retention mismatch")
+    call_count = len(runner.calls)
+    expect_category(C3BatchCoordinator(
+        coordinator.problem_dir, coordinator.context_dir, coordinator.batch_dir, runner).run,
+        "BATCH_NOT_FRESH", label + " automatic retry")
+    require(len(runner.calls) == call_count, f"{label}: automatically retried")
+    return contract.strict_json(audit_path) if audit_expected else None
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--problem", type=Path, required=True)
@@ -188,6 +220,68 @@ def main() -> int:
                 timeout_audit["action"]["reference_cost"] is None,
                 "T2 trustworthy failed results were not safely committed")
         print("PASS T2_success_and_no_valid_path_mix")
+        print("PASS F1-P1_trusted_no_valid_path")
+        print("PASS F1-P2_trusted_planner_timeout")
+        print("PASS F2-P1_positive_success_cost")
+
+        # F1: REFERENCE_DATA_INVALID is diagnostic, never a trusted failed attempt.
+        runner_f1_n1 = FakeRunner({0: "NO_VALID_PATH"}, mode="invalid_no_path_qualification")
+        coordinator_f1_n1 = new_coordinator(
+            args.problem, args.context, root / "f1_n1", runner_f1_n1, 201)
+        expect_category(coordinator_f1_n1.run, "FAILED_RESULT_NOT_TRUSTED", "F1-N1 NO_VALID_PATH")
+        audit_f1_n1 = require_rejected_attempt(
+            coordinator_f1_n1, runner_f1_n1, True, "F1-N1")
+        require(audit_f1_n1["action"]["query_validity"] == "REFERENCE_DATA_INVALID" and
+                audit_f1_n1["action"]["reference_cost"] is None,
+                "F1-N1 raw invalid audit was altered")
+        print("PASS F1-N1_reject_untrusted_no_valid_path")
+
+        runner_f1_n2 = FakeRunner({0: "TIMEOUT"}, mode="invalid_timeout_qualification")
+        coordinator_f1_n2 = new_coordinator(
+            args.problem, args.context, root / "f1_n2", runner_f1_n2, 202)
+        expect_category(coordinator_f1_n2.run, "FAILED_RESULT_NOT_TRUSTED", "F1-N2 TIMEOUT")
+        audit_f1_n2 = require_rejected_attempt(
+            coordinator_f1_n2, runner_f1_n2, True, "F1-N2")
+        require(audit_f1_n2["action"]["query_validity"] == "REFERENCE_DATA_INVALID" and
+                audit_f1_n2["action"]["observed_planner_error_code"] == 207,
+                "F1-N2 raw invalid audit was altered")
+        print("PASS F1-N2_reject_untrusted_timeout")
+
+        # F2: SUCCESS cost is finite, non-boolean, and non-negative; zero is legal.
+        runner_f2_n1 = FakeRunner(mode="negative_success_cost")
+        coordinator_f2_n1 = new_coordinator(
+            args.problem, args.context, root / "f2_n1", runner_f2_n1, 203)
+        expect_category(coordinator_f2_n1.run, "SUCCESS_EVIDENCE_INVALID", "F2-N1 negative cost")
+        audit_f2_n1 = require_rejected_attempt(
+            coordinator_f2_n1, runner_f2_n1, True, "F2-N1")
+        require(audit_f2_n1["action"]["reference_cost"] == -1.0,
+                "F2-N1 raw negative audit was altered")
+        print("PASS F2-N1_reject_negative_success_cost")
+
+        for suffix, mode in ((204, "nan_success_cost"), (205, "infinite_success_cost")):
+            runner_nonfinite = FakeRunner(mode=mode)
+            coordinator_nonfinite = new_coordinator(
+                args.problem, args.context, root / mode, runner_nonfinite, suffix)
+            error_nonfinite = expect_category(
+                coordinator_nonfinite.run, "COORDINATOR_FAILURE", "F2-N2 " + mode)
+            require("evidence is not finite JSON" in str(error_nonfinite),
+                    "F2-N2 strict JSON rejection reason")
+            require_rejected_attempt(
+                coordinator_nonfinite, runner_nonfinite, False, "F2-N2 " + mode)
+        print("PASS F2-N2_reject_nan_and_infinity")
+
+        runner_f2_p2 = FakeRunner(mode="zero_success_cost")
+        coordinator_f2_p2 = new_coordinator(
+            args.problem, args.context, root / "f2_p2", runner_f2_p2, 206)
+        result_f2_p2 = coordinator_f2_p2.run()
+        require(result_f2_p2["completed"] and result_f2_p2["committed_attempt_count"] == 4,
+                "F2-P2 zero cost batch did not complete")
+        for call in runner_f2_p2.calls:
+            audit = contract.strict_json(coordinator_f2_p2.batch_dir / "attempts" /
+                call["request"]["attempt_id"] / "controlled_query_audit.json")
+            require(audit["action"]["reference_cost"] == 0.0,
+                    "F2-P2 zero cost was not retained")
+        print("PASS F2-P2_zero_success_cost")
 
         # T3: two real processes compete for the same flock; only one executes.
         seed = new_coordinator(args.problem, args.context, root / "t3", FakeRunner(), 103)
@@ -263,6 +357,7 @@ def main() -> int:
 
     print(json.dumps({"status": "PASS", "evidence_type": "SYNTHETIC_TEST",
                       **{f"T{i}": "PASS" for i in range(1, 9)},
+                      "F1": "PASS", "F2": "PASS",
                       "qualification": "C3_2_2_B_OFFLINE_COORDINATOR_READY",
                       "real_ros_verified": False}, sort_keys=True))
     return 0

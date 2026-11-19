@@ -104,6 +104,6 @@ attempt目录发布成功但ledger缺少匹配 `ATTEMPT_COMMITTED`时，回读�
 
 批次正式入口只创建新的UUIDv4 batch，不自动接管既有批次。Coordinator使用 `batch_run.lock` 的非阻塞Linux `flock`在整个调度期间保持单写入者；锁文件不删除，也不代表恢复授权。每条关系严格按 `planned_sequence`执行，工作文件位于 `work/<attempt_id>/`，request在`QUERY_INTENT`之前以普通JSON不可覆盖写入、fsync、回读、SHA及冻结来源复核。Runner只接收该request路径、预定audit路径与Context路径，不能生成新的query身份。
 
-只有audit实际证明单次受控Action提交后才记录 `QUERY_SUBMISSION_OBSERVED`。发布前还必须验证查询前H0、允许的Costmap变化、双读H0恢复、Action/timeout/cleanup合同和失败结果无参考代价；随后用原始request/audit字节建立manifest并调用既有不可变attempt发布。全部M²关系提交后才写入 `BATCH_STOPPED`和 `BATCH_COMPLETED`。QUERY_INTENT后的任何不确定性均停止后续调度并保持 `RECOVERY_REQUIRED`，不自动重试；发布目录存在但ledger提交缺失时也不自动补账。
+只有audit实际证明单次受控Action提交后才记录 `QUERY_SUBMISSION_OBSERVED`。发布前还必须验证查询前H0、允许的Costmap变化、双读H0恢复、Action/timeout/cleanup合同；SUCCESS必须具有 `L2_QUERY_VALID`及非负有限参考代价，可信NO_VALID_PATH/TIMEOUT必须具有 `L2_BASELINE_VERIFIED`且参考代价为null。`REFERENCE_DATA_INVALID`不能作为可信失败attempt提交。随后用原始request/audit字节建立manifest并调用既有不可变attempt发布。全部M²关系提交后才写入 `BATCH_STOPPED`和 `BATCH_COMPLETED`。QUERY_INTENT后的任何不确定性均停止后续调度并保持 `RECOVERY_REQUIRED`，不自动重试；发布目录存在但ledger提交缺失时也不自动补账。
 
 该Coordinator的注入式Runner证据固定为 `SYNTHETIC_TEST`。它不认证当前C3 probe的实际二进制身份，不赋予 `REAL_ROS_VERIFIED`或L3资格。

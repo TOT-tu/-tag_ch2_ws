@@ -1,0 +1,33 @@
+{
+  "task_id": "TAG_CH2-C3-2-2-B-CLOSEOUT-1",
+  "evidence_type": "OFFLINE_TEST_LOG",
+  "source_baseline_sha": "f7308d08e79ddcc0d32d7a81dcc43853f89cc4e7",
+  "test_command": "bash scripts/verification/run_c3_2_2_b_checks.sh <C1_problem_dir> <C2_context_dir>",
+  "test_exit_code": 0,
+  "executed_at": "2026-11-19T16:55:40+08:00",
+  "python_version": "3.10.12",
+  "results": {
+    "T1_T8": "PASS",
+    "F1_F2": "PASS",
+    "C3_2_1_REGRESSION": "PASS",
+    "C3_2_2_A_REGRESSION": "PASS"
+  },
+  "logs": {
+    "closeout_gate.log": {
+      "sha256": "7e1f5b374c28aab01beff494e4ff5e83be7e73171d6e5ffbf4b95845d48e14c6",
+      "size_bytes": 2402,
+      "status": "FINAL_CLOSEOUT_RUN"
+    },
+    "previous_b_gate.log": {
+      "sha256": "3b404cf0b91990f39cef63bac44a96c654e2ffcc799fc447f51c5f449c08f39f",
+      "size_bytes": 2091,
+      "status": "ORIGINAL_FILE_COPIED_BYTE_FOR_BYTE"
+    }
+  },
+  "previous_b_gate_source": "/tmp/tag_ch2_c3_2_2_b/full_gate_final.log",
+  "previous_b_gate_status": "AVAILABLE_AND_ARCHIVED",
+  "real_ros_verified": false,
+  "m2_real_query_verified": false,
+  "l3_granted": false,
+  "strict_online_map_coherence_verified": false
+}

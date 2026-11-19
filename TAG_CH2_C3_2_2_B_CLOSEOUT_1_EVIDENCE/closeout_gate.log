@@ -1,0 +1,37 @@
+PASS T1_complete_M2_serial_batch
+PASS T2_success_and_no_valid_path_mix
+PASS F1-P1_trusted_no_valid_path
+PASS F1-P2_trusted_planner_timeout
+PASS F2-P1_positive_success_cost
+PASS F1-N1_reject_untrusted_no_valid_path
+PASS F1-N2_reject_untrusted_timeout
+PASS F2-N1_reject_negative_success_cost
+PASS F2-N2_reject_nan_and_infinity
+PASS F2-P2_zero_success_cost
+PASS T3_cross_process_single_writer_lock
+PASS T4_pre_query_request_tamper
+PASS T5_restore_failure_stops_batch
+PASS T6_cleanup_unconfirmed_rejected
+PASS T7_interruption_requires_recovery
+PASS T8_published_attempt_without_ledger_commit
+{"F1": "PASS", "F2": "PASS", "T1": "PASS", "T2": "PASS", "T3": "PASS", "T4": "PASS", "T5": "PASS", "T6": "PASS", "T7": "PASS", "T8": "PASS", "evidence_type": "SYNTHETIC_TEST", "qualification": "C3_2_2_B_OFFLINE_COORDINATOR_READY", "real_ros_verified": false, "status": "PASS"}
+PASS F2-N1_request_attempt_id_mismatch
+PASS F2-N2_attempt_sequence_mismatch
+PASS F2-N3_synchronized_wrong_attempt_id
+PASS F2-N4_missing_C3_binding_schema
+{"C1": "PASS", "C10": "PASS", "C11": "PASS", "C12": "PASS", "C2": "PASS", "C3": "PASS", "C4": "PASS", "C5": "PASS", "C6": "PASS", "C7": "PASS", "C8": "PASS", "C9": "PASS", "T1": "PASS", "T10": "PASS", "T2": "PASS", "T3": "PASS", "T4": "PASS", "T5": "PASS", "T6": "PASS", "T7": "PASS", "T8": "PASS", "T9": "PASS", "evidence_type": "SYNTHETIC_TEST", "qualification": "C3_2_1_ATTEMPT_CONTRACT_CLOSED", "real_ros_verified": false, "status": "PASS"}
+PASS F2-N1_request_attempt_id_mismatch
+PASS F2-N2_attempt_sequence_mismatch
+PASS F2-N3_synchronized_wrong_attempt_id
+PASS F2-N4_missing_C3_binding_schema
+{"C1": "PASS", "C10": "PASS", "C11": "PASS", "C12": "PASS", "C2": "PASS", "C3": "PASS", "C4": "PASS", "C5": "PASS", "C6": "PASS", "C7": "PASS", "C8": "PASS", "C9": "PASS", "T1": "PASS", "T10": "PASS", "T2": "PASS", "T3": "PASS", "T4": "PASS", "T5": "PASS", "T6": "PASS", "T7": "PASS", "T8": "PASS", "T9": "PASS", "evidence_type": "SYNTHETIC_TEST", "qualification": "C3_2_1_ATTEMPT_CONTRACT_CLOSED", "real_ros_verified": false, "status": "PASS"}
+PASS F1_valid_actual_C1_C2_frozen_request
+PASS F1_reject_start.x
+PASS F1_reject_goal.yaw
+PASS F1_reject_unified_cost.w_d
+PASS F1_reject_planner_configuration_identity
+PASS F1_reject_baseline_hash
+PASS F1_reject_baseline_geometry.width
+PASS T9_c3_identity_binding
+PASS T10_historical_c2_compatibility
+PASS T11_ordinary_json_evidence_values
