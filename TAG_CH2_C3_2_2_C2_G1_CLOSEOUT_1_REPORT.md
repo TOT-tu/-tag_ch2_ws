@@ -80,7 +80,7 @@ C1_REGRESSION:  0 / PASS
 提交的结构化结果：
 
 - [CLOSEOUT结构化结果](/home/robot/tag_ch2_ws/TAG_CH2_C3_2_2_C2_G1_CLOSEOUT_1_TEST_RESULT.json)
-- SHA-256：`18b14427e1b264d21e15d9a77dcd47dc1ada76d3b99727bd185d4dc474301de3`
+- SHA-256：`a95a6c20aa7900b2f5f80a5f751bebdf58be2774a149914cc2def70ed9f278b0`
 - 正式门禁结果原件：`/home/robot/TAG_CH2_C3_2_2_C2_G1_CLOSEOUT_VERIFY_20261120/verification_result.json`
 - 正式结果原件SHA-256：`105863213dce22b01338e5fb01c39c02de2c041cd2426637afb081e37668e653`
 - 完整日志：`/home/robot/TAG_CH2_C3_2_2_C2_G1_CLOSEOUT_VERIFY_20261120/verification_result.log`
@@ -109,3 +109,17 @@ Docker镜像、固定问题、Context和完整日志作为已记录身份的仓�
 G2前置事项仍为：实际Docker/容器身份核查、正式probe构建、Planner及动态库身份检查、新Controlled Context、
 零Action部署验证，以及查询前资格和部署证据的长期保存与SHA绑定。本轮不实现这些功能，不发送真实Nav2
 Action，不进入G2/G3。
+
+## G. 测试证据SHA-256勘误记录
+
+- 勘误任务：`TAG_CH2-C3-2-2-C2-G1-HASH-ERRATA-1`。
+- 原报告记录：`18b14427e1b264d21e15d9a77dcd47dc1ada76d3b99727bd185d4dc474301de3`。
+- 更正后SHA-256：`a95a6c20aa7900b2f5f80a5f751bebdf58be2774a149914cc2def70ed9f278b0`。
+- 本地文件SHA-256：`a95a6c20aa7900b2f5f80a5f751bebdf58be2774a149914cc2def70ed9f278b0`。
+- Git正式对象SHA-256：`a95a6c20aa7900b2f5f80a5f751bebdf58be2774a149914cc2def70ed9f278b0`。
+- 字节一致性：`true`；`cmp`返回0，且 `git diff HEAD -- TAG_CH2_C3_2_2_C2_G1_CLOSEOUT_1_TEST_RESULT.json` 为空。
+- 差异调查：旧摘要仅在本报告历史引用中出现；当前Git可追溯对象和仓库外正式原件均未发现对应旧JSON字节版本，具体产生时点为 `ROOT_CAUSE_NOT_DETERMINED`。本次确认是报告元数据引用错误，不是当前证据文件被测试后修改。
+- `ORIGINAL_TEST_EVIDENCE_MODIFIED = false`。
+- `TESTS_RERUN = false`；本轮仅执行SHA、字节、引用和Git范围核查。
+- `ALGORITHM_SOURCE_MODIFIED = false`。
+- 原始结构化测试证据、G1算法源码、测试脚本、C1/C2证据及探索器均未修改。
