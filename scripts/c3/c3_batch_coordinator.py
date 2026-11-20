@@ -280,18 +280,26 @@ class C3BatchCoordinator:
         except Exception as error:  # preserve the original failure and persisted evidence
             return str(error)
 
-    def run(self) -> dict:
+    def run(self, max_relations: int | None = None) -> dict:
+        legal_count = self.plan["legal_relation_count"]
+        if (max_relations is not None and
+                (type(max_relations) is not int or max_relations < 1 or
+                 max_relations > legal_count)):
+            raise CoordinatorError(
+                "INVALID_RELATION_LIMIT", f"max_relations={max_relations!r}, legal={legal_count}")
+        relation_limit = legal_count if max_relations is None else max_relations
         self._acquire_lock()
         try:
             self._require_fresh_batch()
-            for relation in self.plan["ordered_relations"]:
+            for relation in self.plan["ordered_relations"][:relation_limit]:
                 self._run_relation(relation)
             contract.append_event(self.batch_dir, "BATCH_STOPPED")
-            contract.append_event(self.batch_dir, "BATCH_COMPLETED")
+            if relation_limit == legal_count:
+                contract.append_event(self.batch_dir, "BATCH_COMPLETED")
             result = contract.validate_batch(self.batch_dir)
-            if (result["status"] != "PASS" or not result["completed"] or
-                    result["recovery_required"] or
-                    result["committed_attempt_count"] != self.plan["legal_relation_count"]):
+            if (result["status"] != "PASS" or result["recovery_required"] or
+                    result["committed_attempt_count"] != relation_limit or
+                    result["completed"] != (relation_limit == legal_count)):
                 raise CoordinatorError("FINAL_BATCH_INVALID", repr(result))
             return result
         except CoordinatorError as error:

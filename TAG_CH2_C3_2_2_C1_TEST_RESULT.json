@@ -1,0 +1,41 @@
+{
+  "evidence_type": "STRUCTURED_TEST_RESULT",
+  "jazzy_image_id": "sha256:8a4fb7bc31bc7ea81893e34e5d979acd02bf8f220ed95f17c56500242c2a1e59",
+  "l3_granted": false,
+  "problem_id": "2c5ed321703c1576d290413717d6f6baf66afc16bedbc63f6e9e6a51fecc7478",
+  "real_action_submitted": false,
+  "real_ros_verified": false,
+  "reference_context_id": "3cfa9830e6b410c803c083dafffee0404227ab30b5fe1edf2e3ef20fa729d1bb",
+  "results": {
+    "C3_2_2_A_CONTRACT": "PASS",
+    "C3_2_2_B_T1_T8": "PASS",
+    "JAZZY_INTERFACE": "PASS",
+    "PYTHON_COMPILE": "PASS",
+    "T1": "PASS",
+    "T2": "PASS",
+    "T3": "PASS",
+    "T4": "PASS",
+    "T5": "PASS",
+    "T6": "PASS",
+    "T7": "PASS",
+    "T8": "PASS"
+  },
+  "ros_distro": "jazzy",
+  "source_file_sha256": {
+    "scripts/c2/planner_environment.py": "94627aea5acf04c87143d8d49b43eb1dcd42429f7dfdfdd3adf6aeaa7356ca7b",
+    "scripts/c3/c3_batch_coordinator.py": "a914d6c097c58d45f673bbb5d7e87a8989fa532053803b2ea688bf1c8c1cbc32",
+    "scripts/c3/c3_execution_proof.py": "c9744c81cfa89714eac9221ec6926296e0dc9dac2746b44bc5c215af3b24cb91",
+    "scripts/c3/c3_real_controlled_runner.py": "bda9d56da5c7e743b602c804ef354ab9a5ab89cbebe69b69f65d7038a9393ae4",
+    "scripts/c3/tests/c3_c1_test_support.py": "1b719a71bc256bfe4dd37d193e8983e71906200363bcdf061122b8dca6610eb8",
+    "scripts/c3/tests/test_c3_execution_proof.py": "68ba143376a560a2b4fff8b1c64f84b0101a4e650c7d80d89f3df864caf39ef0",
+    "scripts/c3/tests/test_c3_real_controlled_runner.py": "077149aad441c5afded6f52886f6a66bc164c771744144a5b05b8f9bb2ad1607",
+    "scripts/c3/tests/test_c3_relation_limits.py": "f047238cc38c8ff6e6c1c5fd9b4c37b5a5dfca1b1b36cd6c3ca0ff2f69a6671d",
+    "scripts/verification/run_c3_2_2_c1_checks.sh": "68d1062ee16d44c60aaf3be7c9d5f5885978059d63e9fa350385c2d4097132de"
+  },
+  "source_head_at_test": "686f6da16c475169a1f8c05d5bd61447800bc459",
+  "status": "PASS",
+  "task_id": "TAG_CH2-C3-2-2-C1",
+  "test_command": "bash scripts/verification/run_c3_2_2_c1_checks.sh <C1_PROBLEM> <C2_CONTEXT> <RESULT_JSON>",
+  "test_exit_code": 0,
+  "working_tree_sources_tested": true
+}

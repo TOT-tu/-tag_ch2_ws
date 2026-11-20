@@ -1,9 +1,11 @@
 """Bounded, owned zero-Action Nav2 environment. No clear or Action client exists here."""
 import argparse
+from dataclasses import dataclass
 import json
 import os
 from pathlib import Path
 import signal
+import stat
 import subprocess
 import sys
 import time
@@ -22,6 +24,23 @@ from c1_problem_reader import read_c1_problem, plain, c1
 from fixed_map_source import restore_occupancy, verify_occupancy, frozen_transform
 from reference_context import (identity, content_payload, typed_parameter, validate_parameters,
                                validate_ownership, validate_context, publish_context)
+
+
+@dataclass(frozen=True)
+class PreboundQueryExecution:
+    returncode: int
+    audit_path: Path
+    log_path: Path
+    execution_status: str
+    request_sha256: str
+    probe_sha256: str
+    reference_context_id: str
+    planner_configuration_identity: str
+    planner_implementation_identity: str
+    docker_image_id: str
+    runtime_configuration_checked: bool = True
+    instance_ownership_checked: bool = True
+    context_implementation_matched: bool = True
 
 
 def save(path, value):
@@ -219,26 +238,14 @@ class ControlledPlannerEnvironment:
         save(self.output/'baseline_capture.json', baseline)
         return publish_context(self.output/'contexts', self.problem, meta, raw, runtime, baseline, controlled)
 
-    def run_controlled_query(self, target, relation, executable, run_output):
-        target = Path(target); run_output = Path(run_output)
-        validate_context(target, self.problem.directory, controlled=True)
+    def _legacy_controlled_request(self, target, relation):
+        """Build the historical C2 request without any C3 binding fields."""
+        target = Path(target)
         runtime_identity = c1.strict_json(target / 'planner_runtime_configuration.json')
-        current_parameters = self.parameters(); validate_parameters(
-            current_parameters, self.problem.loaded['maps']['occupancy']['frame_id'])
-        graph = self.graph(); validate_ownership(graph)
-        qualification = {'status': 'PASS', 'context_id': c1.strict_json(target/'context_manifest.json')['reference_context_id'],
-                         'configuration_identity_expected': runtime_identity['configuration_identity'],
-                         'configuration_identity_observed': identity(current_parameters),
-                         'planner_parameters_match': current_parameters == runtime_identity['parameters'],
-                         'graph': graph}
-        if not qualification['planner_parameters_match']:
-            raise RuntimeError('PLANNER_CONFIGURATION_MISMATCH before controlled query')
-        run_output.mkdir(parents=True, exist_ok=True)
-        save(run_output / 'pre_query_qualification.json', qualification)
-        manifest = c1.strict_json(Path(target) / 'context_manifest.json')
-        cost_identity = c1.strict_json(Path(target) / 'controlled_costmap_identity.json')
+        manifest = c1.strict_json(target / 'context_manifest.json')
+        cost_identity = c1.strict_json(target / 'controlled_costmap_identity.json')
         values = self.problem.loaded['configuration']['values']
-        request = {
+        return {
             'problem_id': self.problem.problem_id,
             'reference_context_id': manifest['reference_context_id'],
             'baseline_hash': cost_identity['content_id'],
@@ -259,6 +266,33 @@ class ControlledPlannerEnvironment:
             'unified_cost': {'w_d': values['distance_weight'], 'r_s': values['sensor_range_m'],
                              'gamma': values['gain_exponent'], 'epsilon': values['cost_epsilon']},
             'query_id': int(relation['source_node_id']) * 100 + int(relation['target_node_id']) + 1}
+
+    def _controlled_pre_query_qualification(self, target):
+        target = Path(target)
+        validate_context(target, self.problem.directory, controlled=True)
+        runtime_identity = c1.strict_json(target / 'planner_runtime_configuration.json')
+        current_parameters = self.parameters()
+        validate_parameters(current_parameters, self.problem.loaded['maps']['occupancy']['frame_id'])
+        graph = self.graph()
+        validate_ownership(graph)
+        qualification = {
+            'status': 'PASS',
+            'context_id': c1.strict_json(target / 'context_manifest.json')['reference_context_id'],
+            'configuration_identity_expected': runtime_identity['configuration_identity'],
+            'configuration_identity_observed': identity(current_parameters),
+            'planner_parameters_match': current_parameters == runtime_identity['parameters'],
+            'graph': graph,
+        }
+        if not qualification['planner_parameters_match']:
+            raise RuntimeError('PLANNER_CONFIGURATION_MISMATCH before controlled query')
+        return runtime_identity, qualification
+
+    def run_controlled_query(self, target, relation, executable, run_output):
+        target = Path(target); run_output = Path(run_output)
+        _, qualification = self._controlled_pre_query_qualification(target)
+        run_output.mkdir(parents=True, exist_ok=True)
+        save(run_output / 'pre_query_qualification.json', qualification)
+        request = self._legacy_controlled_request(target, relation)
         request_file = self.output / ('controlled_request_%d_%d.json' %
                                       (relation['source_node_id'], relation['target_node_id']))
         audit_file = Path(run_output) / 'controlled_query_audit.json'; Path(run_output).mkdir(parents=True, exist_ok=True)
@@ -270,6 +304,114 @@ class ControlledPlannerEnvironment:
                                 timeout=45, check=False)
         (Path(run_output) / 'probe.log').write_text(result.stdout)
         return result.returncode, audit_file
+
+    def run_prebound_controlled_query(self, context_dir, request_path, audit_path,
+                                      executable, plan, outer_timeout=90.0):
+        """Run one already-bound C3 request without rewriting any evidence bytes."""
+        context_dir = Path(context_dir).resolve()
+        request_source = Path(request_path)
+        audit_source = Path(audit_path)
+        executable_source = Path(executable)
+        if (isinstance(outer_timeout, bool) or not isinstance(outer_timeout, (int, float)) or
+                outer_timeout <= 0):
+            raise RuntimeError('INVALID_OUTER_TIMEOUT')
+        if (executable_source.is_symlink() or not executable_source.is_file() or
+                not stat.S_ISREG(executable_source.stat().st_mode) or
+                not os.access(executable_source, os.X_OK)):
+            raise RuntimeError('PROBE_EXECUTABLE_INVALID')
+        if request_source.is_symlink() or not request_source.is_file():
+            raise RuntimeError('PREBOUND_REQUEST_INVALID')
+        if audit_source.exists() or audit_source.is_symlink():
+            raise RuntimeError('PREBOUND_AUDIT_ALREADY_EXISTS')
+        request_path = request_source.resolve()
+        audit_path = audit_source.resolve()
+        executable = executable_source.resolve()
+
+        runtime, qualification = self._controlled_pre_query_qualification(context_dir)
+        observed_implementation = self.implementation()
+        if (observed_implementation != runtime['implementation'] or
+                identity(observed_implementation) != runtime['implementation_identity']):
+            raise RuntimeError('PLANNER_IMPLEMENTATION_MISMATCH')
+        expected_image = runtime['implementation']['image_id']
+        if observed_implementation.get('image_id') != expected_image:
+            raise RuntimeError('DOCKER_IMAGE_MISMATCH')
+        probe_sha = c1.sha(executable.read_bytes())
+        if runtime['implementation']['binaries'].get(executable.name) != probe_sha:
+            raise RuntimeError('PROBE_IMPLEMENTATION_MISMATCH')
+
+        request_bytes = request_path.read_bytes()
+        request_sha = c1.sha(request_bytes)
+        request = c1.strict_json(request_path)
+        scripts = Path(__file__).resolve().parents[1]
+        c3_dir = scripts / 'c3'
+        if str(c3_dir) not in sys.path:
+            sys.path.insert(0, str(c3_dir))
+        from c3_controlled_request_adapter import validate_c3_bound_request
+        validate_c3_bound_request(plan, request, self.problem.directory, context_dir)
+        manifest = c1.strict_json(context_dir / 'context_manifest.json')
+        cost = c1.strict_json(context_dir / 'controlled_costmap_identity.json')
+        if (request['reference_context_id'] != manifest['reference_context_id'] or
+                request['planner_configuration_identity'] != runtime['configuration_identity'] or
+                request['baseline_hash'] != cost['content_id'] or
+                request['baseline_frame_id'] != cost['metadata']['frame_id'] or
+                request['baseline_geometry'] != cost['metadata']['geometry']):
+            raise RuntimeError('PREBOUND_REQUEST_CONTEXT_MISMATCH')
+
+        audit_path.parent.mkdir(parents=True, exist_ok=True)
+        qualification.update({
+            'implementation_identity_expected': runtime['implementation_identity'],
+            'implementation_identity_observed': identity(observed_implementation),
+            'docker_image_id': expected_image,
+            'probe_binary_sha256': probe_sha,
+            'request_sha256': request_sha,
+        })
+        save(audit_path.parent / 'pre_query_qualification.json', qualification)
+        log_path = audit_path.parent / 'probe.log'
+        command = [str(executable), '--ros-args', '-p', 'request_file:=' + str(request_path),
+                   '-p', 'audit_file:=' + str(audit_path), '-p',
+                   'baseline_costmap_file:=' + str(context_dir / 'controlled_costmap.bin')]
+        process = subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                                   text=True, start_new_session=True)
+        execution_status = 'NORMAL_EXIT'
+        try:
+            output, _ = process.communicate(timeout=float(outer_timeout))
+        except subprocess.TimeoutExpired:
+            execution_status = 'OUTER_TIMEOUT'
+            try:
+                os.killpg(process.pid, signal.SIGTERM)
+            except ProcessLookupError:
+                pass
+            try:
+                output, _ = process.communicate(timeout=3.0)
+            except subprocess.TimeoutExpired:
+                try:
+                    os.killpg(process.pid, signal.SIGKILL)
+                except ProcessLookupError:
+                    pass
+                try:
+                    output, _ = process.communicate(timeout=2.0)
+                except subprocess.TimeoutExpired:
+                    output = ''
+            if process_group(process.pid):
+                execution_status = 'PROCESS_TERMINATION_UNCONFIRMED'
+        if execution_status == 'NORMAL_EXIT' and process.returncode != 0:
+            execution_status = 'NONZERO_EXIT'
+        log_path.write_text(output or '')
+        if c1.sha(request_path.read_bytes()) != request_sha:
+            raise RuntimeError('PREBOUND_REQUEST_SHA_CHANGED')
+        if execution_status == 'OUTER_TIMEOUT':
+            returncode = 124
+        elif execution_status == 'PROCESS_TERMINATION_UNCONFIRMED':
+            returncode = 125
+        else:
+            returncode = int(process.returncode)
+        return PreboundQueryExecution(
+            returncode=returncode, audit_path=audit_path, log_path=log_path,
+            execution_status=execution_status, request_sha256=request_sha,
+            probe_sha256=probe_sha, reference_context_id=manifest['reference_context_id'],
+            planner_configuration_identity=runtime['configuration_identity'],
+            planner_implementation_identity=runtime['implementation_identity'],
+            docker_image_id=expected_image)
 
     def close(self):
         if self.duplicate is not None: self.node.destroy_publisher(self.duplicate)

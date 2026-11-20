@@ -107,3 +107,11 @@ attempt目录发布成功但ledger缺少匹配 `ATTEMPT_COMMITTED`时，回读�
 只有audit实际证明单次受控Action提交后才记录 `QUERY_SUBMISSION_OBSERVED`。发布前还必须验证查询前H0、允许的Costmap变化、双读H0恢复、Action/timeout/cleanup合同；SUCCESS必须具有 `L2_QUERY_VALID`及非负有限参考代价，可信NO_VALID_PATH/TIMEOUT必须具有 `L2_BASELINE_VERIFIED`且参考代价为null。`REFERENCE_DATA_INVALID`不能作为可信失败attempt提交。随后用原始request/audit字节建立manifest并调用既有不可变attempt发布。全部M²关系提交后才写入 `BATCH_STOPPED`和 `BATCH_COMPLETED`。QUERY_INTENT后的任何不确定性均停止后续调度并保持 `RECOVERY_REQUIRED`，不自动重试；发布目录存在但ledger提交缺失时也不自动补账。
 
 该Coordinator的注入式Runner证据固定为 `SYNTHETIC_TEST`。它不认证当前C3 probe的实际二进制身份，不赋予 `REAL_ROS_VERIFIED`或L3资格。
+
+## 6. C3-2.2-C1真实接口准备边界
+
+C2预绑定入口只执行Coordinator已持久化的原始request，不重新分配query ID或重编码request。执行前必须通过严格受控Context、当前参数与ROS实例所有权、当前Planner实现和Docker镜像、实际probe普通文件及SHA、C3冻结请求与Context身份检查；执行后再次核对request SHA。外层进程期限是内部Action/cleanup期限之外的独立保护，结果区分 `NORMAL_EXIT`、`NONZERO_EXIT`、`OUTER_TIMEOUT`和 `PROCESS_TERMINATION_UNCONFIRMED`，不推测Action终态或cleanup资格。
+
+Coordinator的 `max_relations`只允许 `None`或不超过合法关系数的正整数（boolean非法）。部分成功执行只追加 `BATCH_STOPPED`，未执行关系保持 `NOT_QUERIED`，不得追加 `BATCH_COMPLETED`或重新打开同一batch；完整M²仍使用原完成条件。任何关系的安全失败优先于执行上限并立即停止。
+
+`c3_execution_proof_v1`将batch/attempt/关系/query、problem/Context、原始request/audit SHA、当前Git与固定Coordinator/Runner源码摘要、Docker/Planner/probe身份、probe返回码及运行检查状态绑定。C1生成器只产生 `PREPARED_ONLY + NOT_VERIFIED`，合成proof不得请求 `REAL_ROS_VERIFIED`。C3-2.2-C2首次真实查询前仍须将proof原始字节及SHA与正式attempt建立不可变双向关联，并由独立真实执行资格门禁决定证据等级。
