@@ -1,0 +1,63 @@
+{
+  "algorithm_git_sha": "e9364aa61663fdf27c3d31c8ae003c07daaae05c",
+  "all_required_pass": true,
+  "context_directory": "/home/robot/TAG_CH2_C3_2_2_C2_G2_VERIFY_20261121/preflight6/environment/contexts/reference_context_0920e0f836a0fe42e225b65ffbe6a8a1984b2bf114b56241d0043fb5b6f84b9c",
+  "ctest_evidence": "/home/robot/TAG_CH2_C3_2_2_C2_G2_VERIFY_20261121/ctest.log",
+  "frontier_git_sha": "37db975e0ec26cba504a194b0d5dad2a22d6d012",
+  "negative_checks": {
+    "CLEANUP_FAILURE_REJECTED": {
+      "status": "PASS"
+    },
+    "H0_MISMATCH_REJECTED": {
+      "status": "PASS"
+    },
+    "IMAGE_ID_MISMATCH_REJECTED": {
+      "status": "PASS"
+    },
+    "IMPLEMENTATION_MISMATCH_REJECTED": {
+      "status": "PASS"
+    }
+  },
+  "probe_real_decision_sha256": "5538240caa2368258c3890d8e6e463f0e3912525a449adbcd13bce8ea654beba",
+  "probe_sha256": "b18d5f54275b32b258b2fe7bbad9c5f1f24bbb4ecf1d3f2dfe7688ec54df2700",
+  "schema": "tag_ch2_c3_2_2_c2_g2_test_result_v1",
+  "stage_id": "TAG_CH2-C3-2-2-C2-G2",
+  "tests": {
+    "T10_ZERO_ACTION": {
+      "status": "PASS"
+    },
+    "T11_CLEANUP": {
+      "status": "PASS"
+    },
+    "T12_EVIDENCE_IDENTITY": {
+      "status": "PASS"
+    },
+    "T1_DOCKER_IDENTITY": {
+      "status": "PASS"
+    },
+    "T2_DEBUG_BUILD": {
+      "status": "PASS"
+    },
+    "T3_FORMAL_PROBE": {
+      "status": "PASS"
+    },
+    "T4_IMPLEMENTATION_ID": {
+      "status": "PASS"
+    },
+    "T5_CTEST_AND_ASSERTS": {
+      "status": "PASS"
+    },
+    "T6_UNIQUE_PLANNER": {
+      "status": "PASS"
+    },
+    "T7_NEW_CONTEXT": {
+      "status": "PASS"
+    },
+    "T8_H0_STABLE": {
+      "status": "PASS"
+    },
+    "T9_C3_REQUEST": {
+      "status": "PASS"
+    }
+  }
+}
