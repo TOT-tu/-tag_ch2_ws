@@ -14,6 +14,7 @@ batch_<batch_id>/
     attempt_manifest.json
     controlled_request.json
     controlled_query_audit.json
+    execution_proof.json          # REAL_ROS_VERIFIED必需；合成记录可选
 ```
 
 `batch_manifest.json`绑定严格C1 loader产生的 `problem_id`、已验证C2 Context的 `reference_context_id`、UUIDv4 `batch_id`、`attempt_schema_version=1`、节点数量和M²数量。合法有向集合固定为：
@@ -45,7 +46,7 @@ attempt身份对象为：
 
 首次正式attempt固定使用该关系的 `planned_sequence` 作为 `attempt_sequence`，并使用 `planned_sequence+1` 作为C3-2.1离线 `query_id`。`QUERY_INTENT`中的attempt ID必须由所属关系及该序号规范计算，不能由调用方任意提供。manifest、request、audit和ledger必须同时绑定所属batch的 `problem_id`、`reference_context_id`、关系编号、端点和关系身份。
 
-`evidence_type=SYNTHETIC_TEST`只可用于本阶段离线诊断，输出资格固定为 `NOT_GRANTED`；本阶段不产生 `REAL_ROS_VERIFIED`。
+`evidence_type=SYNTHETIC_TEST`用于离线诊断，输出资格固定为 `NOT_GRANTED`。历史三文件合成记录继续合法；合成测试若验证四文件原子发布，只允许绑定 `PREPARED_ONLY + NOT_VERIFIED` proof。`REAL_ROS_VERIFIED`记录必须声明固定同目录普通文件 `execution_proof.json`及其原始字节SHA-256，并绑定 `CONTROLLED_EXECUTION_VERIFIED + SOURCE_BOUND` proof；缺失proof、路径替换、符号链接、摘要或身份不一致均拒绝。四文件内部自洽只完成attempt结构验证，不独立证明历史ROS执行真实。
 
 身份计算继续使用C1 `canonical()`对浮点进行IEEE-754包装；证据文件持久化不得使用该身份专用表示。合成证据使用确定性的普通JSON编码，浮点保持JSON number。未来 `REAL_ROS_VERIFIED` attempt必须明确提供经严格JSON解析且与传入数据一致的原始request/audit字节；SHA直接对原始字节计算，发布时逐字节保存并在发布后复核，不允许通过Python字典重新序列化冒充原始证据。
 
@@ -106,7 +107,7 @@ attempt目录发布成功但ledger缺少匹配 `ATTEMPT_COMMITTED`时，回读�
 
 只有audit实际证明单次受控Action提交后才记录 `QUERY_SUBMISSION_OBSERVED`。发布前还必须验证查询前H0、允许的Costmap变化、双读H0恢复、Action/timeout/cleanup合同；SUCCESS必须具有 `L2_QUERY_VALID`及非负有限参考代价，可信NO_VALID_PATH/TIMEOUT必须具有 `L2_BASELINE_VERIFIED`且参考代价为null。`REFERENCE_DATA_INVALID`不能作为可信失败attempt提交。随后用原始request/audit字节建立manifest并调用既有不可变attempt发布。全部M²关系提交后才写入 `BATCH_STOPPED`和 `BATCH_COMPLETED`。QUERY_INTENT后的任何不确定性均停止后续调度并保持 `RECOVERY_REQUIRED`，不自动重试；发布目录存在但ledger提交缺失时也不自动补账。
 
-该Coordinator的注入式Runner证据固定为 `SYNTHETIC_TEST`。它不认证当前C3 probe的实际二进制身份，不赋予 `REAL_ROS_VERIFIED`或L3资格。
+普通注入式Runner证据固定为 `SYNTHETIC_TEST`。它不认证当前C3 probe的实际二进制身份，不赋予 `REAL_ROS_VERIFIED`或L3资格。任意Runner自报字符串、布尔值、普通字典或修改Prepared proof状态均不能选择真实发布分支。
 
 ## 6. C3-2.2-C1真实接口准备边界
 
@@ -114,4 +115,14 @@ C2预绑定入口只执行Coordinator已持久化的原始request，不重新分
 
 Coordinator的 `max_relations`只允许 `None`或不超过合法关系数的正整数（boolean非法）。部分成功执行只追加 `BATCH_STOPPED`，未执行关系保持 `NOT_QUERIED`，不得追加 `BATCH_COMPLETED`或重新打开同一batch；完整M²仍使用原完成条件。任何关系的安全失败优先于执行上限并立即停止。
 
-`c3_execution_proof_v1`将batch/attempt/关系/query、problem/Context、原始request/audit SHA、当前Git与固定Coordinator/Runner源码摘要、Docker/Planner/probe身份、probe返回码及运行检查状态绑定。C1生成器只产生 `PREPARED_ONLY + NOT_VERIFIED`，合成proof不得请求 `REAL_ROS_VERIFIED`。C3-2.2-C2首次真实查询前仍须将proof原始字节及SHA与正式attempt建立不可变双向关联，并由独立真实执行资格门禁决定证据等级。
+`c3_execution_proof_v1`将batch/attempt/关系/query、problem/Context、原始request/audit SHA、当前Git与固定Coordinator/Runner源码摘要、Docker/Planner/probe身份、probe返回码及运行检查状态绑定。Prepared生成器只产生 `PREPARED_ONLY + NOT_VERIFIED`，合成proof不得请求 `REAL_ROS_VERIFIED`。
+
+## 7. C3-2.2-C2-G1真实proof与发布接口
+
+受控RealRunner每次调用在 `RunnerResult.execution_observation` 中返回独立、不可变的 `PreboundQueryExecution`，不再把可覆盖的 `last_execution`作为Coordinator的proof来源。执行记录同时绑定request/audit/qualification路径、request与probe摘要、退出状态、Context、Planner配置与实现身份、Context镜像身份及部署启动器提供的镜像身份记录。`last_execution`仅保留兼容诊断用途。
+
+独立真实proof验证器必须重新读取并联合核对严格C1问题、受控C2 Context、batch计划、原始request/audit、`pre_query_qualification.json`、probe文件及当次执行记录；要求正常退出且返回码0、一次提交、参数匹配、实例所有权VERIFIED、实现MATCHED、Action合同及H0双读恢复通过。可信结果仅为SUCCESS、NO_VALID_PATH和TIMEOUT；可信失败的参考代价为null。部署镜像记录必须与Context匹配，但G1不把该记录单独视为Docker真实身份认证，独立容器/镜像核查留给G2。
+
+真实manifest固定增加 `execution_proof_reference=execution_proof.json` 和原始proof摘要。proof反向绑定batch、attempt、关系、query、problem、Context及request/audit摘要；proof不保存manifest摘要，避免循环哈希。发布继续复用既有同文件系统staging、逐文件fsync、不可覆盖rename、父目录fsync和发布后摘要复核；四文件完整发布后才追加 `ATTEMPT_COMMITTED`。目录发布后ledger失败仍为 `RECOVERY_REQUIRED`，不得自动补账或重试。
+
+Coordinator保持合成三文件路径不变。仅项目受控RealRunner返回的当次强类型执行记录，在原Action/H0门禁之后通过独立真实proof构建和复核，才进入四文件 `REAL_ROS_VERIFIED`发布路径。G1离线测试不产生真实正例、不提交Action、不授予真实ROS或L3资格。

@@ -13,10 +13,12 @@ from c3_batch_coordinator import RunnerResult
 
 
 class C3RealControlledQueryRunner:
-    def __init__(self, environment, executable: Path, outer_timeout: float = 90.0):
+    def __init__(self, environment, executable: Path, deployment_image_id: str,
+                 outer_timeout: float = 90.0):
         self.environment = environment
         self.executable = Path(executable)
         self.outer_timeout = outer_timeout
+        self.deployment_image_id = deployment_image_id
         self.last_execution = None
 
     @staticmethod
@@ -45,10 +47,11 @@ class C3RealControlledQueryRunner:
             executable=self.executable,
             plan=plan,
             outer_timeout=self.outer_timeout,
+            deployment_image_id=self.deployment_image_id,
         )
         if request_path.read_bytes() != request_before:
             raise RuntimeError("C3_REQUEST_BYTES_CHANGED")
         if execution.audit_path.resolve() != audit_path.resolve():
             raise RuntimeError("C3_AUDIT_PATH_CHANGED")
         self.last_execution = execution
-        return RunnerResult(execution.returncode, execution.audit_path)
+        return RunnerResult(execution.returncode, execution.audit_path, execution)

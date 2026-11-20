@@ -1,6 +1,5 @@
 """Bounded, owned zero-Action Nav2 environment. No clear or Action client exists here."""
 import argparse
-from dataclasses import dataclass
 import json
 import os
 from pathlib import Path
@@ -24,23 +23,7 @@ from c1_problem_reader import read_c1_problem, plain, c1
 from fixed_map_source import restore_occupancy, verify_occupancy, frozen_transform
 from reference_context import (identity, content_payload, typed_parameter, validate_parameters,
                                validate_ownership, validate_context, publish_context)
-
-
-@dataclass(frozen=True)
-class PreboundQueryExecution:
-    returncode: int
-    audit_path: Path
-    log_path: Path
-    execution_status: str
-    request_sha256: str
-    probe_sha256: str
-    reference_context_id: str
-    planner_configuration_identity: str
-    planner_implementation_identity: str
-    docker_image_id: str
-    runtime_configuration_checked: bool = True
-    instance_ownership_checked: bool = True
-    context_implementation_matched: bool = True
+from controlled_execution_observation import PreboundQueryExecution
 
 
 def save(path, value):
@@ -306,7 +289,8 @@ class ControlledPlannerEnvironment:
         return result.returncode, audit_file
 
     def run_prebound_controlled_query(self, context_dir, request_path, audit_path,
-                                      executable, plan, outer_timeout=90.0):
+                                      executable, plan, outer_timeout=90.0,
+                                      deployment_image_id=None):
         """Run one already-bound C3 request without rewriting any evidence bytes."""
         context_dir = Path(context_dir).resolve()
         request_source = Path(request_path)
@@ -335,6 +319,8 @@ class ControlledPlannerEnvironment:
         expected_image = runtime['implementation']['image_id']
         if observed_implementation.get('image_id') != expected_image:
             raise RuntimeError('DOCKER_IMAGE_MISMATCH')
+        if not isinstance(deployment_image_id, str) or deployment_image_id != expected_image:
+            raise RuntimeError('DEPLOYMENT_IMAGE_ID_MISMATCH')
         probe_sha = c1.sha(executable.read_bytes())
         if runtime['implementation']['binaries'].get(executable.name) != probe_sha:
             raise RuntimeError('PROBE_IMPLEMENTATION_MISMATCH')
@@ -362,10 +348,15 @@ class ControlledPlannerEnvironment:
             'implementation_identity_expected': runtime['implementation_identity'],
             'implementation_identity_observed': identity(observed_implementation),
             'docker_image_id': expected_image,
+            'deployment_image_id': deployment_image_id,
+            'deployment_image_record_source': 'DEPLOYMENT_LAUNCHER_RECORD',
             'probe_binary_sha256': probe_sha,
             'request_sha256': request_sha,
+            'instance_ownership': 'VERIFIED',
+            'implementation_identity': 'MATCHED',
         })
-        save(audit_path.parent / 'pre_query_qualification.json', qualification)
+        qualification_path = audit_path.parent / 'pre_query_qualification.json'
+        save(qualification_path, qualification)
         log_path = audit_path.parent / 'probe.log'
         command = [str(executable), '--ros-args', '-p', 'request_file:=' + str(request_path),
                    '-p', 'audit_file:=' + str(audit_path), '-p',
@@ -407,11 +398,13 @@ class ControlledPlannerEnvironment:
             returncode = int(process.returncode)
         return PreboundQueryExecution(
             returncode=returncode, audit_path=audit_path, log_path=log_path,
+            qualification_path=qualification_path, request_path=request_path,
+            probe_path=executable,
             execution_status=execution_status, request_sha256=request_sha,
             probe_sha256=probe_sha, reference_context_id=manifest['reference_context_id'],
             planner_configuration_identity=runtime['configuration_identity'],
             planner_implementation_identity=runtime['implementation_identity'],
-            docker_image_id=expected_image)
+            docker_image_id=expected_image, deployment_image_id=deployment_image_id)
 
     def close(self):
         if self.duplicate is not None: self.node.destroy_publisher(self.duplicate)

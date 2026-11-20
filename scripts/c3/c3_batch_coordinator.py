@@ -4,7 +4,6 @@ from __future__ import annotations
 from dataclasses import dataclass
 import errno
 import fcntl
-import math
 import os
 from pathlib import Path
 import stat
@@ -14,6 +13,10 @@ import batch_attempt_contract as contract
 from batch_attempt_contract import ContractError
 from c3_controlled_request_adapter import (adapt_controlled_request,
     build_frozen_controlled_request, validate_c3_bound_request)
+from c3_evidence_qualification import (EvidenceQualificationError,
+    submission_observed, validate_safety_evidence)
+from c3_execution_proof import (build_verified_execution_proof,
+    validate_verified_execution_proof)
 
 
 class CoordinatorError(RuntimeError):
@@ -26,6 +29,7 @@ class CoordinatorError(RuntimeError):
 class RunnerResult:
     returncode: int
     audit_path: Path
+    execution_observation: object | None = None
 
 
 class ControlledQueryRunner(Protocol):
@@ -165,55 +169,14 @@ class C3BatchCoordinator:
 
     @staticmethod
     def _submission_observed(audit: dict) -> bool:
-        action = audit.get("action")
-        return (type(audit.get("submission_count")) is int and audit["submission_count"] == 1 and
-                isinstance(action, dict) and
-                action.get("source") == "CONTROLLED_REFERENCE" and
-                action.get("submission") == "SUBMITTED")
+        return submission_observed(audit)
 
     @staticmethod
     def _validate_safety_evidence(audit: dict) -> None:
-        if audit.get("status") != "PASS":
-            raise CoordinatorError("AUDIT_STATUS_INVALID", repr(audit.get("status")))
-        if audit.get("baseline_before_submit", {}).get("equal") is not True:
-            raise CoordinatorError("BASELINE_MISMATCH", "baseline_before_submit.equal is not true")
-        post = audit.get("post_query_costmap")
-        if not isinstance(post, dict):
-            raise CoordinatorError("POST_QUERY_EVIDENCE_INVALID", "missing Costmap evidence")
-        classification = post.get("mutation_classification")
-        if classification not in ("NO_CHANGE", "EXPECTED_NAVFN_START_CLEAR"):
-            raise CoordinatorError("POST_QUERY_MUTATION_UNSAFE", repr(classification))
-        changed = post.get("changed_indices")
-        count = post.get("changed_cell_count")
-        if not isinstance(changed, list) or type(count) is not int or count != len(changed):
-            raise CoordinatorError("POST_QUERY_DIFF_INVALID", "changed cell count/index mismatch")
-        if classification == "NO_CHANGE" and count != 0:
-            raise CoordinatorError("POST_QUERY_DIFF_INVALID", "NO_CHANGE has changed cells")
-        if classification == "EXPECTED_NAVFN_START_CLEAR":
-            if (count != 1 or changed[0] != post.get("navfn_start_linear_index") or
-                    type(post.get("baseline_start_cell_cost")) is not int or
-                    post["baseline_start_cell_cost"] == 0 or post.get("post_start_cell_cost") != 0):
-                raise CoordinatorError("NAVFN_START_CLEAR_INVALID", "single-cell evidence mismatch")
-        restore = audit.get("restore")
-        if (not isinstance(restore, dict) or restore.get("first_equal_h0") is not True or
-                restore.get("second_equal_h0") is not True):
-            raise CoordinatorError("H0_RESTORE_FAILED", "two equal-H0 reads are required")
-        action = audit.get("action", {})
-        status = action.get("effective_query_status")
-        if status not in ("SUCCESS", "NO_VALID_PATH", "TIMEOUT"):
-            raise CoordinatorError("UNSUPPORTED_EFFECTIVE_STATUS", repr(status))
-        reference_cost = action.get("reference_cost")
-        query_validity = action.get("query_validity")
-        if status == "SUCCESS":
-            if (not isinstance(reference_cost, (int, float)) or isinstance(reference_cost, bool) or
-                    not math.isfinite(float(reference_cost)) or float(reference_cost) < 0.0 or
-                    query_validity != "L2_QUERY_VALID"):
-                raise CoordinatorError(
-                    "SUCCESS_EVIDENCE_INVALID", "non-negative finite cost and L2 validity required")
-        elif query_validity != "L2_BASELINE_VERIFIED":
-            raise CoordinatorError("FAILED_RESULT_NOT_TRUSTED", repr(query_validity))
-        elif reference_cost is not None:
-            raise CoordinatorError("FAILED_RESULT_HAS_REFERENCE_COST", repr(reference_cost))
+        try:
+            validate_safety_evidence(audit)
+        except EvidenceQualificationError as error:
+            raise CoordinatorError(error.category, str(error)) from error
 
     def _run_relation(self, relation: dict) -> None:
         relation_index = relation["relation_index"]
@@ -253,16 +216,46 @@ class C3BatchCoordinator:
             raise CoordinatorError("SUBMISSION_NOT_OBSERVED", identity["attempt_id"])
         self._validate_safety_evidence(audit)
         status = audit["action"]["effective_query_status"]
+        execution_proof = None
+        execution_proof_bytes = None
+        evidence_type = "SYNTHETIC_TEST"
+        observation = result.execution_observation
+        if observation is not None:
+            # Deferred import avoids a module cycle.  Only the project-owned
+            # adapter may present an execution observation; arbitrary runner
+            # strings, booleans, or dictionaries never select the real path.
+            from c3_real_controlled_runner import C3RealControlledQueryRunner
+            if type(self.runner) is not C3RealControlledQueryRunner:
+                raise CoordinatorError(
+                    "EXECUTION_SOURCE_UNVERIFIED", type(self.runner).__name__)
+            try:
+                execution_proof = build_verified_execution_proof(
+                    self.plan, request_path, audit_path, self.problem_dir,
+                    self.context_dir, observation)
+                execution_proof_bytes = contract.evidence_json_bytes(execution_proof)
+                validate_verified_execution_proof(
+                    execution_proof, self.plan, request_bytes, audit_bytes,
+                    self.problem_dir, self.context_dir, observation)
+            except ContractError as error:
+                raise CoordinatorError("RUNTIME_EVIDENCE_INCOMPLETE", str(error)) from error
+            evidence_type = "REAL_ROS_VERIFIED"
+        else:
+            from c3_real_controlled_runner import C3RealControlledQueryRunner
+            if type(self.runner) is C3RealControlledQueryRunner:
+                raise CoordinatorError("PROOF_MISSING", identity["attempt_id"])
         try:
             manifest = contract.build_attempt_manifest(
                 self.plan, relation_index, sequence, sequence + 1, request, audit,
-                evidence_type="SYNTHETIC_TEST", failure_reason="" if status == "SUCCESS" else status,
-                request_bytes=request_bytes, audit_bytes=audit_bytes)
+                evidence_type=evidence_type, failure_reason="" if status == "SUCCESS" else status,
+                request_bytes=request_bytes, audit_bytes=audit_bytes,
+                execution_proof=execution_proof,
+                execution_proof_bytes=execution_proof_bytes)
         except ContractError as error:
             raise CoordinatorError("ATTEMPT_CONTRACT_INVALID", str(error)) from error
         try:
             contract.publish_attempt(
-                self.batch_dir, manifest, request, audit, request_bytes, audit_bytes)
+                self.batch_dir, manifest, request, audit, request_bytes, audit_bytes,
+                execution_proof, execution_proof_bytes)
         except ContractError as error:
             raise CoordinatorError("ATTEMPT_PUBLISH_FAILED", str(error)) from error
         validation = contract.validate_batch(self.batch_dir)

@@ -101,7 +101,9 @@ def main() -> int:
         request, request_path, audit_path = prepared_request(
             args.problem, context, root / "batches_t1", "123e4567-e89b-42d3-a456-426614175001")
         before = request_path.read_bytes()
-        runner = C3RealControlledQueryRunner(environment, probe, outer_timeout=2.0)
+        image_id = runtime["implementation"]["image_id"]
+        runner = C3RealControlledQueryRunner(
+            environment, probe, image_id, outer_timeout=2.0)
         result = runner.run(request_path, audit_path, context)
         audit_bytes = audit_path.read_bytes()
         audit = json.loads(audit_bytes)
@@ -150,7 +152,7 @@ def main() -> int:
         _, request3, audit3 = prepared_request(
             args.problem, context, root / "batches_t3", "123e4567-e89b-42d3-a456-426614175003")
         expect_runtime(lambda: C3RealControlledQueryRunner(
-            environment, bad_probe).run(request3, audit3, context),
+            environment, bad_probe, image_id).run(request3, audit3, context),
             "PROBE_IMPLEMENTATION_MISMATCH", "T3 probe mismatch")
         require(not audit3.exists(), "T3 started mismatched probe")
         print("PASS T3_probe_implementation_mismatch_pre_dispatch")
@@ -162,7 +164,7 @@ def main() -> int:
         _, request4, audit4 = prepared_request(
             args.problem, context, root / "batches_t4", "123e4567-e89b-42d3-a456-426614175004")
         expect_runtime(lambda: C3RealControlledQueryRunner(
-            changed_environment, probe).run(request4, audit4, context),
+            changed_environment, probe, image_id).run(request4, audit4, context),
             "PLANNER_CONFIGURATION_MISMATCH", "T4 planner configuration")
         require(not audit4.exists(), "T4 started probe after configuration mismatch")
         print("PASS T4_planner_configuration_mismatch_pre_dispatch")
@@ -171,7 +173,8 @@ def main() -> int:
             args.problem, context, root / "batches_timeout", "123e4567-e89b-42d3-a456-426614175005")
         os.environ["TAG_CH2_C1_FAKE_SLEEP"] = "1"
         try:
-            timeout_runner = C3RealControlledQueryRunner(environment, probe, outer_timeout=0.05)
+            timeout_runner = C3RealControlledQueryRunner(
+                environment, probe, image_id, outer_timeout=0.05)
             timeout_result = timeout_runner.run(request_timeout, audit_timeout, context)
         finally:
             os.environ.pop("TAG_CH2_C1_FAKE_SLEEP", None)
@@ -181,6 +184,13 @@ def main() -> int:
                 not process_group(pid) and not audit_timeout.exists(),
                 "T1 outer timeout did not terminate the process group safely")
         print("PASS T1_outer_timeout_bounded_cleanup")
+        require(result.execution_observation is runner.last_execution and
+                timeout_result.execution_observation is timeout_runner.last_execution and
+                result.execution_observation is not timeout_result.execution_observation and
+                result.execution_observation.request_path.resolve() == request_path.resolve() and
+                timeout_result.execution_observation.request_path.resolve() == request_timeout.resolve(),
+                "G1-T8 per-call execution observations were overwritten or cross-bound")
+        print("PASS G1_T8_per_call_execution_observation_isolation")
 
     print(json.dumps({"status": "PASS", "evidence_type": "SYNTHETIC_TEST",
                       "T1": "PASS", "T2": "PASS", "T3": "PASS", "T4": "PASS",

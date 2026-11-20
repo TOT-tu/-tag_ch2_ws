@@ -277,8 +277,45 @@ def _action_contract(audit: dict[str, Any]) -> dict[str, Any]:
     return action
 
 
+def _validate_execution_proof_binding(manifest: dict[str, Any], proof: dict[str, Any],
+                                      proof_bytes: bytes) -> None:
+    if manifest.get("execution_proof_reference") != "execution_proof.json":
+        fail("invalid execution_proof_reference")
+    _hex(manifest.get("execution_proof_sha256"), "execution_proof_sha256")
+    if sha_bytes(proof_bytes) != manifest["execution_proof_sha256"]:
+        fail("execution proof SHA-256 mismatch")
+    if not _same_json(strict_json_bytes(proof_bytes, "execution proof evidence"), proof):
+        fail("execution proof bytes do not match proof data")
+    if proof.get("schema") != "c3_execution_proof_v1":
+        fail("execution proof schema mismatch")
+    for field in ("batch_id", "attempt_id", "relation_index", "relation_identity", "query_id",
+                  "problem_id", "reference_context_id"):
+        if proof.get(field) != manifest.get(field):
+            fail(f"execution proof identity mismatch: {field}")
+    if (proof.get("request_sha256") != manifest["request_sha256"] or
+            proof.get("audit_sha256") != manifest["audit_sha256"]):
+        fail("execution proof request/audit SHA mismatch")
+    if manifest["evidence_type"] == "REAL_ROS_VERIFIED":
+        if (proof.get("execution_verification_status") != "CONTROLLED_EXECUTION_VERIFIED" or
+                proof.get("formal_qualification") != "SOURCE_BOUND"):
+            fail("real attempt requires SOURCE_BOUND controlled execution proof")
+        required_runtime = ("execution_status", "probe_returncode", "deployment_image_id",
+                            "pre_query_qualification_sha256", "runtime_configuration_checked",
+                            "instance_ownership_checked", "context_implementation_matched")
+        if (proof.get("execution_status") != "NORMAL_EXIT" or proof.get("probe_returncode") != 0 or
+                not isinstance(proof.get("deployment_image_id"), str) or
+                any(proof.get(field) is not True for field in required_runtime[4:])):
+            fail("real execution proof lacks qualified runtime evidence")
+        _hex(proof.get("pre_query_qualification_sha256"), "pre_query_qualification_sha256")
+    elif (proof.get("execution_verification_status") != "PREPARED_ONLY" or
+          proof.get("formal_qualification") != "NOT_VERIFIED"):
+        fail("synthetic proof cannot grant real qualification")
+
+
 def validate_attempt_contract(manifest: dict[str, Any], request: dict[str, Any], audit: dict[str, Any],
-                             request_bytes: bytes | None = None, audit_bytes: bytes | None = None) -> dict[str, Any]:
+                             request_bytes: bytes | None = None, audit_bytes: bytes | None = None,
+                             execution_proof: dict[str, Any] | None = None,
+                             execution_proof_bytes: bytes | None = None) -> dict[str, Any]:
     """Validate state separation; this never computes a reference path cost."""
     required = ("schema_version", "schema", "batch_id", "problem_id", "reference_context_id",
                 "relation_index", "source_node_id", "target_node_id", "relation_identity",
@@ -306,6 +343,18 @@ def validate_attempt_contract(manifest: dict[str, Any], request: dict[str, Any],
     _hex(manifest["audit_sha256"], "audit_sha256")
     if manifest["evidence_type"] == "REAL_ROS_VERIFIED" and (request_bytes is None or audit_bytes is None):
         fail("REAL_ROS_VERIFIED requires original request/audit bytes")
+    proof_fields = ("execution_proof_reference", "execution_proof_sha256")
+    proof_declared = any(field in manifest for field in proof_fields)
+    if proof_declared != all(field in manifest for field in proof_fields):
+        fail("execution proof manifest fields are incomplete")
+    if manifest["evidence_type"] == "REAL_ROS_VERIFIED" and not proof_declared:
+        fail("REAL_ROS_VERIFIED requires execution proof")
+    if proof_declared:
+        if execution_proof is None or execution_proof_bytes is None:
+            fail("execution proof bytes are required")
+        _validate_execution_proof_binding(manifest, execution_proof, execution_proof_bytes)
+    elif execution_proof is not None or execution_proof_bytes is not None:
+        fail("undeclared execution proof is forbidden")
     if request_bytes is not None and sha_bytes(request_bytes) != manifest["request_sha256"]:
         fail("request SHA-256 mismatch")
     if audit_bytes is not None and sha_bytes(audit_bytes) != manifest["audit_sha256"]:
@@ -386,7 +435,9 @@ def build_attempt_manifest(plan: dict[str, Any], relation_index: int, attempt_se
                            audit_reference: str = "controlled_query_audit.json",
                            evidence_type: str = "SYNTHETIC_TEST", attempt_status: str = "COMMITTED",
                            failure_reason: str = "", request_bytes: bytes | None = None,
-                           audit_bytes: bytes | None = None) -> dict[str, Any]:
+                           audit_bytes: bytes | None = None,
+                           execution_proof: dict[str, Any] | None = None,
+                           execution_proof_bytes: bytes | None = None) -> dict[str, Any]:
     identity = attempt_identity(plan, relation_index, attempt_sequence, 1, query_id)
     if evidence_type == "REAL_ROS_VERIFIED" and (request_bytes is None or audit_bytes is None):
         fail("REAL_ROS_VERIFIED requires original request/audit bytes")
@@ -400,7 +451,13 @@ def build_attempt_manifest(plan: dict[str, Any], relation_index: int, attempt_se
                 "audit_reference": audit_reference, "audit_sha256": sha_bytes(audit_bytes),
                 "evidence_type": evidence_type, "attempt_status": attempt_status,
                 "failure_reason": failure_reason}
-    validate_attempt_contract(manifest, request, audit, request_bytes, audit_bytes)
+    if execution_proof is not None or execution_proof_bytes is not None:
+        if execution_proof is None or execution_proof_bytes is None:
+            fail("execution proof data is incomplete")
+        manifest.update({"execution_proof_reference": "execution_proof.json",
+                         "execution_proof_sha256": sha_bytes(execution_proof_bytes)})
+    validate_attempt_contract(manifest, request, audit, request_bytes, audit_bytes,
+                              execution_proof, execution_proof_bytes)
     return manifest
 
 
@@ -505,7 +562,9 @@ def append_event(batch_dir: Path, event_type: str, attempt_id: str | None = None
 
 
 def publish_attempt(batch_dir: Path, manifest: dict[str, Any], request: dict[str, Any], audit: dict[str, Any],
-                    request_bytes: bytes | None = None, audit_bytes: bytes | None = None) -> Path:
+                    request_bytes: bytes | None = None, audit_bytes: bytes | None = None,
+                    execution_proof: dict[str, Any] | None = None,
+                    execution_proof_bytes: bytes | None = None) -> Path:
     batch_dir = Path(batch_dir).resolve(); plan = strict_json(batch_dir / "batch_manifest.json"); validate_batch_plan(plan)
     if (manifest.get("batch_id") != plan["batch_id"] or manifest.get("problem_id") != plan["problem_id"] or
             manifest.get("reference_context_id") != plan["reference_context_id"]):
@@ -528,7 +587,8 @@ def publish_attempt(batch_dir: Path, manifest: dict[str, Any], request: dict[str
         fail("request bytes do not match request data")
     if not _same_json(strict_json_bytes(audit_bytes, "audit evidence"), audit):
         fail("audit bytes do not match audit data")
-    validate_attempt_contract(manifest, request, audit, request_bytes, audit_bytes)
+    validate_attempt_contract(manifest, request, audit, request_bytes, audit_bytes,
+                              execution_proof, execution_proof_bytes)
     target = batch_dir / "attempts" / manifest["attempt_id"]
     if target.exists() or target.is_symlink():
         fail(f"immutable target already exists: {target}")
@@ -552,10 +612,17 @@ def publish_attempt(batch_dir: Path, manifest: dict[str, Any], request: dict[str
         with (stage / "controlled_request.json").open("rb") as stream: os.fsync(stream.fileno())
         (stage / "controlled_query_audit.json").write_bytes(audit_bytes)
         with (stage / "controlled_query_audit.json").open("rb") as stream: os.fsync(stream.fileno())
+        if execution_proof_bytes is not None:
+            (stage / "execution_proof.json").write_bytes(execution_proof_bytes)
+            with (stage / "execution_proof.json").open("rb") as stream: os.fsync(stream.fileno())
         fsync_dir(stage); rename_noreplace(stage, target); fsync_dir(batch_dir / "attempts")
         if (sha_bytes((target / "controlled_request.json").read_bytes()) != manifest["request_sha256"] or
                 sha_bytes((target / "controlled_query_audit.json").read_bytes()) != manifest["audit_sha256"]):
             fail("published evidence SHA-256 mismatch")
+        if (execution_proof_bytes is not None and
+                sha_bytes((target / "execution_proof.json").read_bytes()) !=
+                manifest["execution_proof_sha256"]):
+            fail("published execution proof SHA-256 mismatch")
         append_event(batch_dir, "ATTEMPT_COMMITTED", manifest["attempt_id"], manifest["relation_identity"])
         return target
     finally:
@@ -651,10 +718,18 @@ def validate_batch(batch_dir: Path) -> dict[str, Any]:
     orphan_ids = committed_dirs - committed_ids
     query_ids: set[int] = set(); sequences: set[int] = set()
     for attempt_id in committed_dirs:
+        attempt_dir = attempts_dir / attempt_id
         manifest_path = attempts_dir / attempt_id / "attempt_manifest.json"
         if not manifest_path.is_file() or manifest_path.is_symlink():
             fail("attempt manifest is missing or unsafe")
         manifest = strict_json(manifest_path)
+        declared_names = {"attempt_manifest.json", "controlled_request.json",
+                          "controlled_query_audit.json"}
+        if "execution_proof_reference" in manifest:
+            declared_names.add("execution_proof.json")
+        actual_names = {entry.name for entry in attempt_dir.iterdir()}
+        if actual_names != declared_names:
+            fail("attempt file set does not match declared immutable evidence")
         if (manifest.get("batch_id") != plan["batch_id"] or manifest.get("problem_id") != plan["problem_id"] or
                 manifest.get("reference_context_id") != plan["reference_context_id"]):
             fail("attempt does not match batch source identities")
@@ -667,7 +742,20 @@ def validate_batch(batch_dir: Path) -> dict[str, Any]:
                 not audit_path.is_file() or audit_path.is_symlink()):
             fail("attempt evidence file is missing or unsafe")
         request_bytes = request_path.read_bytes(); audit_bytes = audit_path.read_bytes()
-        validate_attempt_contract(manifest, strict_json(request_path), strict_json(audit_path), request_bytes, audit_bytes)
+        proof = proof_bytes = None
+        if "execution_proof_reference" in manifest:
+            if manifest["execution_proof_reference"] != "execution_proof.json":
+                fail("attempt execution proof reference does not match schema")
+            proof_path = attempts_dir / attempt_id / "execution_proof.json"
+            if not proof_path.is_file() or proof_path.is_symlink():
+                fail("attempt execution proof is missing or unsafe")
+            proof_bytes = proof_path.read_bytes()
+            proof = strict_json_bytes(proof_bytes, "attempt execution proof")
+        elif ((attempts_dir / attempt_id / "execution_proof.json").exists() or
+              (attempts_dir / attempt_id / "execution_proof.json").is_symlink()):
+            fail("undeclared execution proof file")
+        validate_attempt_contract(manifest, strict_json(request_path), strict_json(audit_path),
+                                  request_bytes, audit_bytes, proof, proof_bytes)
         expected_identity = attempt_identity(plan, manifest["relation_index"], manifest["attempt_sequence"],
                                              manifest["attempt_number"], manifest["query_id"])
         relation = _relation(plan, manifest["relation_index"])

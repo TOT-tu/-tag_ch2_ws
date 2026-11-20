@@ -19,8 +19,10 @@ if [[ "$ACTUAL_IMAGE_ID" != "$EXPECTED_IMAGE_ID" ]]; then
 fi
 
 python3 -m py_compile \
+  "$ROOT/scripts/c2/controlled_execution_observation.py" \
   "$ROOT/scripts/c2/planner_environment.py" \
   "$ROOT/scripts/c3/c3_batch_coordinator.py" \
+  "$ROOT/scripts/c3/c3_evidence_qualification.py" \
   "$ROOT/scripts/c3/c3_real_controlled_runner.py" \
   "$ROOT/scripts/c3/c3_execution_proof.py" \
   "$ROOT/scripts/c3/tests/c3_c1_test_support.py" \
@@ -57,8 +59,10 @@ problem = json.loads((Path(os.environ["TAG_CH2_C1_PROBLEM"]) / "problem_manifest
 context = json.loads((Path(os.environ["TAG_CH2_C1_CONTEXT"]) / "context_manifest.json").read_text())
 root = Path(os.environ["TAG_CH2_C1_ROOT"])
 sources = [
+    "scripts/c2/controlled_execution_observation.py",
     "scripts/c2/planner_environment.py",
     "scripts/c3/c3_batch_coordinator.py",
+    "scripts/c3/c3_evidence_qualification.py",
     "scripts/c3/c3_real_controlled_runner.py",
     "scripts/c3/c3_execution_proof.py",
     "scripts/c3/tests/c3_c1_test_support.py",
