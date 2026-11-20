@@ -1,0 +1,46 @@
+{
+  "task_id": "TAG_CH2-C3-2-2-C2-G1-CLOSEOUT-1",
+  "source_baseline_sha": "ded985e360ed71e847686134814b924b8ab007bd",
+  "test_command": "bash scripts/verification/run_c3_2_2_c2_g1_checks.sh <C1_PROBLEM> <C2_CONTEXT> <RESULT_JSON>",
+  "test_exit_code": 0,
+  "status": "PASS",
+  "steps": {
+    "PYTHON_COMPILE": {"exit_code": 0, "status": "PASS"},
+    "G1_TESTS": {"exit_code": 0, "status": "PASS"},
+    "C1_REGRESSION": {"exit_code": 0, "status": "PASS"}
+  },
+  "gate_negative_test_results": {
+    "GATE-N1": {"injected_steps": {"PYTHON_COMPILE": 0, "G1_TESTS": 77, "C1_REGRESSION": 0}, "gate_exit_code": 77, "status": "PASS"},
+    "GATE-N2": {"injected_steps": {"PYTHON_COMPILE": 0, "G1_TESTS": 0, "C1_REGRESSION": 51}, "gate_exit_code": 51, "status": "PASS"},
+    "GATE-P1": {"injected_steps": {"PYTHON_COMPILE": 0, "G1_TESTS": 0, "C1_REGRESSION": 0}, "gate_exit_code": 0, "status": "PASS"}
+  },
+  "g1_test_results": {"T1": "PASS", "T2": "PASS", "T3": "PASS", "T4": "PASS", "T5": "PASS", "T6": "PASS", "T7": "PASS", "T8": "PASS"},
+  "regression_results": {
+    "C3_2_1_T1_T10_C1_C12": "PASS",
+    "C3_2_2_A": "PASS",
+    "C3_2_2_B_T1_T8_F1_F2": "PASS",
+    "C3_2_2_C1_T1_T8": "PASS",
+    "PYTHON_COMPILE": "PASS",
+    "JAZZY_INTERFACE": "PASS"
+  },
+  "source_file_sha256": {
+    "scripts/verification/run_c3_2_2_c2_g1_checks.sh": "55cdb4e0135a47d0d6b9fbde431bc99c8972ea0a40e30f0938e7490de7f312fe",
+    "scripts/verification/test_c3_2_2_c2_g1_gate_status.py": "af4d4be4c3fbe51fdab7c3fe09a9ca188bf5f5d318cd8afb950bc32a911d7675"
+  },
+  "environment_identity": {
+    "ros_distro": "jazzy",
+    "docker_image_id": "sha256:8a4fb7bc31bc7ea81893e34e5d979acd02bf8f220ed95f17c56500242c2a1e59",
+    "problem_id": "2c5ed321703c1576d290413717d6f6baf66afc16bedbc63f6e9e6a51fecc7478",
+    "reference_context_id": "3cfa9830e6b410c803c083dafffee0404227ab30b5fe1edf2e3ef20fa729d1bb"
+  },
+  "formal_gate_result_path": "/home/robot/TAG_CH2_C3_2_2_C2_G1_CLOSEOUT_VERIFY_20261120/verification_result.json",
+  "formal_gate_result_sha256": "105863213dce22b01338e5fb01c39c02de2c041cd2426637afb081e37668e653",
+  "fault_injection_result_path": "/home/robot/TAG_CH2_C3_2_2_C2_G1_CLOSEOUT_VERIFY_20261120/gate_failure_injection_result.json",
+  "fault_injection_result_sha256": "13e92322baad0a67916b4a4029fb48a4fadd34d6c19a174bd8f9d37c1ea2b61f",
+  "log_path": "/home/robot/TAG_CH2_C3_2_2_C2_G1_CLOSEOUT_VERIFY_20261120/verification_result.log",
+  "log_sha256": "4121e85273ef1a9e841f0714889ad8b92404237cb27b80051e992ccfe876ae1b",
+  "real_action_submitted": false,
+  "real_ros_verified": false,
+  "formal_qualification": "NOT_GRANTED",
+  "l3_granted": false
+}
