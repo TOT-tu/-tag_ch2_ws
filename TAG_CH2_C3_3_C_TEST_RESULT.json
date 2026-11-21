@@ -1,0 +1,19 @@
+{
+  "task_id": "TAG_CH2-C3-3-C",
+  "status": "PASS",
+  "qualification_status": "REFERENCE_DATA_VALID",
+  "stage_status": "C3_L3_REFERENCE_DATA_VALID",
+  "reference_matrix_id": "cd5b9de54e422c4b65ba9c2a89636d93527cb17542e16cb3a55ebcd093ec43ae",
+  "relation_accounting_complete": true,
+  "query_coverage_complete": true,
+  "all_reference_costs_valid": true,
+  "verification_level": "FULL_EVIDENCE_VERIFIED",
+  "tests": {"T1":"PASS","T2":"PASS","T3":"PASS","T4":"PASS","T5":"PASS","T6":"PASS","T7":"PASS","T8":"PASS","T9":"PASS","T10":"PASS","T11":"PASS"},
+  "candidate_unchanged": true,
+  "ros_started": false,
+  "nav2_action_submissions": 0,
+  "runtime_dependency_git_coverage": "PASS",
+  "python_version": "3.10.12",
+  "cross_python_version_identity": "DIFF_DETECTED",
+  "qualification_package": "/home/robot/TAG_CH2_C3_3_C_VERIFY_20261121/l3_qualification_cd5b9de54e422c4b65ba9c2a89636d93527cb17542e16cb3a55ebcd093ec43ae"
+}
