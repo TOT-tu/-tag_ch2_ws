@@ -1,0 +1,41 @@
+{
+  "task_id": "TAG_CH2-C3-3-B",
+  "status": "C3_3_B_FORMAL_MATRIX_CANDIDATE_PUBLISHED",
+  "builder_source_sha": "7c6450e1d87b573d02a5cfce95c56197a5460f56",
+  "problem_id": "2c5ed321703c1576d290413717d6f6baf66afc16bedbc63f6e9e6a51fecc7478",
+  "reference_context_id": "0920e0f836a0fe42e225b65ffbe6a8a1984b2bf114b56241d0043fb5b6f84b9c",
+  "batch_id": "d77dd6dc-a5e3-4039-9ef8-f6d40c31f076",
+  "reference_matrix_id": "cd5b9de54e422c4b65ba9c2a89636d93527cb17542e16cb3a55ebcd093ec43ae",
+  "dataset_directory": "/home/robot/TAG_CH2_C3_3_B_VERIFY_20261121_FINAL/candidates/reference_dataset_cd5b9de54e422c4b65ba9c2a89636d93527cb17542e16cb3a55ebcd093ec43ae",
+  "node_count": 3,
+  "legal_relation_count": 4,
+  "python_production": "3.10.12",
+  "cross_python_version_identity": "DIFF_DETECTED",
+  "python310_matrix_id": "cd5b9de54e422c4b65ba9c2a89636d93527cb17542e16cb3a55ebcd093ec43ae",
+  "python312_matrix_id": "5043cdbe80ac51e1d1aba828b3728fcc18844ab4ca7d44c0d3da3c37c5b1f088",
+  "coverage": {
+    "relation_accounting_complete": true,
+    "query_coverage_complete": true,
+    "all_reference_costs_valid": true
+  },
+  "files": {
+    "edge_reference_costs.csv": "c0bb4035adba9e775b5dabd1a2c431af2f06592892fc099c8d150c9d2eb24025",
+    "reference_matrix.csv": "574adb66d259cba15489202a559d617c82375e3f393fdd798d4035da44a43e1b",
+    "reference_status_matrix.csv": "d93d8cd404eed9f3fb68541d5fb163213c0cc0e32f2e3773e3c39414a4c9fe48",
+    "reference_manifest.json": "e49318adf664b8ed36f2a8b0973a4a321817717b83df36c0377b04222e859df6",
+    "provenance.json": "8720d9ce68ccbfc937599e06acb0a8625342d2c2fd1ce1ae967d5b7dacb17936",
+    "validation_report.json": "4c5f0c52b9caf8fd1af6d0146b892388623d95fc98381ab57cf2ea7a7ebdb222"
+  },
+  "tests": {
+    "T1": "PASS", "T2": "PASS", "T3": "PASS", "T4": "PASS", "T5": "PASS",
+    "T6": "PASS", "T7": "PASS", "T8": "PASS", "T9": "PASS"
+  },
+  "post_publish_validation": "PASS",
+  "atomic_no_replace": "PASS",
+  "original_evidence_unchanged": true,
+  "ros_started": false,
+  "nav2_action_submissions": 0,
+  "dataset_status": "FORMAL_C3_BATCH_PENDING_L3",
+  "l3_qualification": "NOT_GRANTED_PENDING_C3_3_C",
+  "external_evidence_directory": "/home/robot/TAG_CH2_C3_3_B_VERIFY_20261121_FINAL"
+}
