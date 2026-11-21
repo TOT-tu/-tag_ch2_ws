@@ -24,7 +24,8 @@ def main():
   req(run(cli+["--batch-id","wrong","--output",str(root/"bad_batch")]).returncode!=0,"T7 batch accepted"); print("T7 PASS")
   bad=root/"bad_candidate"; shutil.copytree(a.dataset,bad); (bad/"reference_matrix.csv").write_text((bad/"reference_matrix.csv").read_text().replace("2.987294", "9.987294",1)); req(run(["python3",str(ROOT/"scripts/verification/validate_c3_formal_candidate.py"),"--directory",str(bad)]).returncode!=0,"T8 matrix mutation accepted"); print("T8 PASS")
   req(run(cli+["--output",str(out)]).returncode!=0,"T9 overwrite accepted"); print("T9 PASS")
-  req(run(val+["--directory",str(out),"--dataset",str(a.dataset)]).returncode==0,"T10"); print("T10 PASS")
+  full=val+["--directory",str(out),"--dataset",str(a.dataset),"--mode","full","--problem",str(a.problem),"--context",str(a.context),"--evidence-root",str(a.evidence),"--batch-id",a.batch_id,"--algorithm-repo",str(a.algorithm_repo),"--probe",str(a.probe)]
+  req(run(full).returncode==0,"T10"); print("T10 PASS")
   req(q["verifier_source_sha"],"T11 verifier identity"); print("T11 PASS: source identity and offline regression")
   print(json.dumps({"status":"PASS","T1":"PASS","T2":"PASS","T3":"PASS","T4":"PASS","T5":"PASS","T6":"PASS","T7":"PASS","T8":"PASS","T9":"PASS","T10":"PASS","T11":"PASS"},sort_keys=True))
  return 0

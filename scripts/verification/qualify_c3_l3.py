@@ -29,12 +29,15 @@ def main():
             q=result["qualification"]; q["evidence_index_sha256"]=file_sha(stage/"evidence_index.json"); q["verification_report_sha256"]=file_sha(stage/"verification_report.json"); write(stage/"l3_qualification.json",q)
             # Internal package checks before publish.
             if q["qualification_status"]!="REFERENCE_DATA_VALID": raise RuntimeError("QUALIFICATION_NOT_VALID")
+            from validate_c3_l3_qualification import validate_package
+            validate_package(stage, a.dataset, mode="structure")
             for f in stage.iterdir():
                 with f.open("rb") as s: os.fsync(s.fileno())
             rename_noreplace(stage,target); fsync_directory(parent)
-            # Re-read independently after publication.
-            from validate_c3_l3_qualification import validate_package
-            validate_package(target, a.dataset)
+            # Re-read independently after publication and repeat full source validation.
+            validate_package(target, a.dataset, mode="full", problem=a.problem, context=a.context,
+                             evidence_root=a.evidence_root, batch_id=a.batch_id,
+                             algorithm_repo=a.algorithm_repo, probe=a.probe)
             print(json.dumps({"status":"PASS","qualification_status":q["qualification_status"],"reference_matrix_id":q["reference_matrix_id"]},sort_keys=True)); return 0
         finally:
             if stage.exists(): shutil.rmtree(stage)
