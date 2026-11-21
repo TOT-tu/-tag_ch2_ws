@@ -1,0 +1,82 @@
+{
+  "task_id": "TAG_CH2-C3-3-A",
+  "status": "C3_3_A_FORMAL_BATCH_COST_RECOMPUTED",
+  "tested_git_base": "9a72ff5011f0006cd5c9f0f50024e968254f1ca2",
+  "problem_id": "2c5ed321703c1576d290413717d6f6baf66afc16bedbc63f6e9e6a51fecc7478",
+  "reference_context_id": "0920e0f836a0fe42e225b65ffbe6a8a1984b2bf114b56241d0043fb5b6f84b9c",
+  "batch_id": "d77dd6dc-a5e3-4039-9ef8-f6d40c31f076",
+  "execution_source_sha": "b5652490787fffc110811031a4e97b86069ad2e6",
+  "source_binding_status": "PASS",
+  "attempt_evidence_status": "PASS",
+  "independent_cost_status": "PASS",
+  "relations": [
+    {
+      "edge": "0->1",
+      "reported_reference_cost": 2.9872943066643423,
+      "independent_reference_cost": 2.987294306664342,
+      "absolute_difference": 4.440892098500626e-16,
+      "status": "PASS"
+    },
+    {
+      "edge": "0->2",
+      "reported_reference_cost": 5.353847585208585,
+      "independent_reference_cost": 5.353847585208587,
+      "absolute_difference": 2.6645352591003757e-15,
+      "status": "PASS"
+    },
+    {
+      "edge": "1->2",
+      "reported_reference_cost": 1.0810820105672772,
+      "independent_reference_cost": 1.081082010567277,
+      "absolute_difference": 2.220446049250313e-16,
+      "status": "PASS"
+    },
+    {
+      "edge": "2->1",
+      "reported_reference_cost": 1.0127633952712003,
+      "independent_reference_cost": 1.0127633952712003,
+      "absolute_difference": 0.0,
+      "status": "PASS"
+    }
+  ],
+  "test_matrix": {
+    "T1": "PASS",
+    "T2": "PASS",
+    "T3": "PASS",
+    "T4": "PASS",
+    "T5": "PASS",
+    "T6": "PASS",
+    "T7": "PASS",
+    "T8": "PASS",
+    "T9": "PASS",
+    "T10": "PASS",
+    "T11": "PASS",
+    "T12": "PASS",
+    "T13": "PASS"
+  },
+  "docker_cleanup_gate": {
+    "positive_revalidation": "PASS",
+    "missing_status_negative": "PASS",
+    "failed_status_negative": "PASS",
+    "exit_mismatch_negative": "PASS",
+    "live_container_observation": "REMOVAL_INDEPENDENTLY_OBSERVED"
+  },
+  "source_file_sha256": {
+    "scripts/c3/c3_formal_batch_cost.py": "7e87756432147e8fed583a8d313d7b68e83a2572f592eced9eb410c02f9b5642",
+    "scripts/c3/tests/test_c3_formal_batch_cost.py": "1c8cbbe0d68d86cf653bbb73f387dc6f879eac23b72f5d5ce4e4be932e32e11b",
+    "scripts/verification/check_c3_2_2_c3.py": "be1ce6d3124467cebd0420fffe2a34f6a8fb81108037cc571d1ca69c65357f74",
+    "scripts/verification/check_c3_3_a.py": "c2a283e48217b62a4c8a44a0d5c992d7d106e4ad618c7dbbabda002705451243"
+  },
+  "external_evidence": {
+    "directory": "/home/robot/TAG_CH2_C3_3_A_VERIFY_20261121",
+    "c3_3_a_independent_cost_result.json": "e556171b868c09447393937b39c9d3fd4598f9d89fe179dc62db3d8346ca11e2",
+    "t1_t13.log": "e5a36d583e58643139971cc7a76c7f3260637d90fa4d25666e8a1fc789294958",
+    "t13_c3_1_regression.log": "91aa265dadd2582fda362bdbe589e982b0e3c912c7b36fd62d334ea0bce7a572",
+    "c3_2_2_c3_revalidation.json": "d3159dc9740c4b9ee9606e728fd7c195258a8b3dfeebde517e8cfe87ebb5db16",
+    "docker_live_cleanup_check.json": "8904209eb07d2fcdc1793f2599639c41251c8c2fb59097c0b8c4402b6d9a6e74"
+  },
+  "real_ros_reexecuted": false,
+  "nav2_action_submitted": false,
+  "formal_reference_matrix_generated": false,
+  "l3_granted": false
+}

@@ -6,6 +6,8 @@ import argparse
 import hashlib
 import json
 from pathlib import Path
+import shutil
+import subprocess
 import sys
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -18,6 +20,54 @@ from c3_full_m2_diagnostic import build_full_m2_diagnostic, sha256
 def require(value: bool, message: str) -> None:
     if not value:
         raise RuntimeError(message)
+
+
+def validate_docker_cleanup(evidence: Path, deployment: dict) -> dict:
+    """Validate recorded cleanup, and observe removal when Docker is available."""
+    cleanup_path = evidence / "container_cleanup_status.txt"
+    require(cleanup_path.is_file() and not cleanup_path.is_symlink(),
+            "DOCKER_CLEANUP_STATUS_MISSING")
+    require(cleanup_path.read_text().strip() == "PASS", "DOCKER_CLEANUP_STATUS_INVALID")
+    container_id_path = evidence / "container_id.txt"
+    exit_code_path = evidence / "container_exit_code.txt"
+    state_path = evidence / "container_state.json"
+    require(all(path.is_file() and not path.is_symlink() for path in
+                (container_id_path, exit_code_path, state_path)),
+            "DOCKER_CONTAINER_EVIDENCE_MISSING")
+    container_id = container_id_path.read_text().strip()
+    try:
+        recorded_exit = int(exit_code_path.read_text().strip())
+        states = json.loads(state_path.read_text())
+    except (ValueError, json.JSONDecodeError) as error:
+        raise RuntimeError("DOCKER_CONTAINER_EVIDENCE_INVALID") from error
+    require(isinstance(states, list) and len(states) == 1 and isinstance(states[0], dict),
+            "DOCKER_CONTAINER_STATE_INVALID")
+    state = states[0]
+    state_exit = state.get("State", {}).get("ExitCode")
+    require(container_id and container_id == deployment.get("container_id") == state.get("Id"),
+            "DOCKER_CONTAINER_ID_MISMATCH")
+    require(recorded_exit == deployment.get("container_exit_code") == state_exit == 0,
+            "DOCKER_CONTAINER_EXIT_MISMATCH")
+
+    live_observation = "NOT_CHECKED"
+    docker = shutil.which("docker")
+    if docker:
+        daemon = subprocess.run([docker, "info"], stdout=subprocess.DEVNULL,
+                                stderr=subprocess.DEVNULL, check=False)
+        if daemon.returncode == 0:
+            inspect = subprocess.run([docker, "container", "inspect", container_id],
+                                     stdout=subprocess.DEVNULL, stderr=subprocess.PIPE,
+                                     text=True, check=False)
+            require(inspect.returncode != 0, "DOCKER_CONTAINER_STILL_EXISTS")
+            require("No such object" in inspect.stderr or "No such container" in inspect.stderr,
+                    "DOCKER_LIVE_CHECK_FAILED")
+            live_observation = "REMOVAL_INDEPENDENTLY_OBSERVED"
+    return {
+        "recorded_cleanup_status": "PASS",
+        "container_id": container_id,
+        "container_exit_code": recorded_exit,
+        "live_container_observation": live_observation,
+    }
 
 
 def main() -> int:
@@ -40,6 +90,7 @@ def main() -> int:
             deployment["network_mode"] == "none" and
             deployment["container_exit_code"] == 0,
             "DEPLOYMENT_IDENTITY_INVALID")
+    docker_cleanup = validate_docker_cleanup(evidence, deployment)
     require(diagnostic["deployment_identity_sha256"] == hashlib.sha256(
         (evidence / "deployment_identity.json").read_bytes()).hexdigest(),
         "DEPLOYMENT_DIAGNOSTIC_BINDING_INVALID")
@@ -79,6 +130,7 @@ def main() -> int:
         "action_submission_count": 4, "proof_sha256": proofs,
         "batch_completed": True, "recovery_required": False,
         "ros_cleanup": "PASS", "docker_cleanup": "PASS",
+        "docker_cleanup_evidence": docker_cleanup,
         "diagnostic_sha256": sha256(diagnostic_path), "l3_granted": False,
     }
     text = json.dumps(payload, indent=2, sort_keys=True) + "\n"
