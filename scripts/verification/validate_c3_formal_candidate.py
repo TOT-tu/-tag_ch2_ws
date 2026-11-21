@@ -65,6 +65,7 @@ def read_edge(path: Path, manifest: dict) -> list[dict]:
     expected = sorted(expected_edges(m)); typed_rows=[]
     manifest_rel = {(r.get("source_node_id"), r.get("target_node_id")): r for r in manifest.get("identity_payload", {}).get("relations", [])}
     for i,row in enumerate(rows):
+        if row.get("schema_version") != "1": fail("EDGE_SCHEMA_VERSION_INVALID")
         try: edge=(int(row["source_node_id"]),int(row["target_node_id"]))
         except (TypeError, ValueError): fail("invalid edge node id")
         if edge != expected[i]: fail("edge ordering/coverage mismatch")
@@ -123,9 +124,11 @@ def validate(directory: Path) -> dict:
     if {a.get("relation_index") for a in attempts} != set(range(len(rows))): fail("relation index coverage mismatch")
     by_edge={(a.get("source_node_id"),a.get("target_node_id")):a for a in attempts}
     if set(by_edge)!=set((r["source_node_id"],r["target_node_id"]) for r in rows) or len(by_edge)!=len(rows): fail("provenance edge uniqueness mismatch")
+    expected_indexes = {(r["source_node_id"], r["target_node_id"]): i for i, r in enumerate(rows)}
     for row in rows:
         a=by_edge[(row["source_node_id"],row["target_node_id"])]
         if a.get("attempt_identity_kind") != "C3_IMMUTABLE_BATCH" or a.get("selected_attempt_id") != row["selected_attempt_id"] or a.get("relation_identity") != row["relation_identity"]: fail("provenance attempt binding mismatch")
+        if type(a.get("relation_index")) is not int or a.get("relation_index") != expected_indexes[(row["source_node_id"], row["target_node_id"] )]: fail("RELATION_INDEX_BINDING_INVALID")
         for field in ("selected_attempt_id","relation_identity","request_sha256","audit_sha256","execution_proof_sha256","pre_query_qualification_sha256"): sha(a.get(field), field)
         if a.get("query_id", 0) <= 0: fail("invalid query id")
         for field in ("request_reference","audit_reference","execution_proof_reference","pre_query_qualification_reference"): safe_ref(a.get(field), field)
