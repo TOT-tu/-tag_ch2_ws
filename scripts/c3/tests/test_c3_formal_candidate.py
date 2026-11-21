@@ -102,6 +102,40 @@ def main():
         bad = root / "bad_name"; result = run(builder[:-1] + [str(bad)]); require(result.returncode != 0 and not bad.exists(), "T7 invalid output published")
         print("T7 PASS: atomic publication and no-overwrite behavior")
 
+        # F1: production publish path validates both sides of the atomic rename.
+        import build_c3_formal_candidate as builder_module
+        import argparse
+        publish_args = argparse.Namespace(problem=args.problem, context=args.context, evidence_root=args.evidence,
+            batch_id=args.batch_id, algorithm_repo=args.algorithm_repo, probe=args.probe,
+            output=root / "pre_failure" / target1.name)
+        original_validate = builder_module.validate
+        def reject_pre(_path):
+            raise builder_module.CandidateError("injected pre-publish failure")
+        builder_module.validate = reject_pre
+        try:
+            try: builder_module.publish(publish_args); raise RuntimeError("F1 pre failure accepted")
+            except builder_module.FormalMatrixError as error:
+                require(error.category == "PRE_PUBLISH_STRUCTURE_INVALID", "F1 pre category")
+        finally:
+            builder_module.validate = original_validate
+        require(not publish_args.output.exists(), "F1 pre-failure target exists")
+        post_target = root / "post_failure" / target1.name
+        publish_args.output = post_target
+        calls = {"n": 0}
+        def reject_post(path):
+            calls["n"] += 1
+            if calls["n"] == 2: raise builder_module.CandidateError("injected post-publish failure")
+            return original_validate(path)
+        builder_module.validate = reject_post
+        try:
+            try: builder_module.publish(publish_args); raise RuntimeError("F1 post failure accepted")
+            except builder_module.FormalMatrixError as error:
+                require(error.category == "POST_PUBLISH_STRUCTURE_INVALID", "F1 post category")
+        finally:
+            builder_module.validate = original_validate
+        require(post_target.is_dir() and hashes(post_target) == hashes(target1), "F1 post target not retained")
+        print("F1 PASS: pre/post publication validation failures are explicit and non-destructive")
+
         # T8: standalone validator rejects tampered hash, NaN and early L3 grant.
         bad = root / "t8_hash"; shutil.copytree(target1, bad)
         (bad / "edge_reference_costs.csv").write_text((bad / "edge_reference_costs.csv").read_text().replace("2.987", "9.987", 1))

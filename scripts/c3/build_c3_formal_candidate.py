@@ -19,6 +19,7 @@ from c3_formal_matrix_model import (
 )
 from reference_data import sha_bytes
 from build_reference_dataset import fsync_directory, rename_noreplace
+from validate_c3_formal_candidate import validate, CandidateError
 
 
 def write_text(path: Path, text: str) -> None:
@@ -83,11 +84,19 @@ def publish(args) -> dict:
             "execution_source_sha": model["verified"]["execution_source_sha"], "builder_source_sha": builder_sha,
         }
         write_json(stage / "validation_report.json", report)
+        try:
+            validate(stage)
+        except Exception as error:
+            raise FormalMatrixError("PRE_PUBLISH_STRUCTURE_INVALID", str(error)) from error
         for path in stage.iterdir():
             with path.open("rb") as stream: os.fsync(stream.fileno())
         fsync_directory(stage)
         rename_noreplace(stage, target)
         fsync_directory(parent)
+        try:
+            validate(target)
+        except Exception as error:
+            raise FormalMatrixError("POST_PUBLISH_STRUCTURE_INVALID", str(error)) from error
         return report
     finally:
         if stage.exists():

@@ -1,0 +1,20 @@
+{
+  "task_id": "TAG_CH2-C3-3-B-CLOSEOUT-1",
+  "status": "PASS",
+  "f1_publish_gate": "PASS",
+  "f2_provenance_validation": "PASS",
+  "pre_publish_negative": "PASS",
+  "post_publish_negative": "PASS",
+  "provenance_mutation_negative": "PASS",
+  "main_edge_contract_negative": "PASS",
+  "c3_3_b_regression": "PASS",
+  "c3_1_regression": "PASS",
+  "c3_3_a_regression": "PASS",
+  "original_candidate_validation": "PASS",
+  "original_candidate_sha_unchanged": true,
+  "reference_matrix_id": "cd5b9de54e422c4b65ba9c2a89636d93527cb17542e16cb3a55ebcd093ec43ae",
+  "dataset_status": "FORMAL_C3_BATCH_PENDING_L3",
+  "l3_qualification": "NOT_GRANTED_PENDING_C3_3_C",
+  "runtime_dependency_git_coverage": "PASS",
+  "tests": {"T1":"PASS","T2":"PASS","T3":"PASS","T4":"PASS","T5":"PASS","T6":"PASS","T7":"PASS","T8":"PASS","T9":"PASS"}
+}
