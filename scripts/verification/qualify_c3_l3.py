@@ -31,10 +31,14 @@ def main():
             if q["qualification_status"]!="REFERENCE_DATA_VALID": raise RuntimeError("QUALIFICATION_NOT_VALID")
             from validate_c3_l3_qualification import validate_package
             validate_package(stage, a.dataset, mode="structure")
+            if os.environ.get("TAG_CH2_INJECT_PRE_QUALIFICATION_FAILURE") == "1":
+                raise RuntimeError("PRE_QUALIFICATION_PUBLISH_INVALID")
             for f in stage.iterdir():
                 with f.open("rb") as s: os.fsync(s.fileno())
             fsync_directory(stage)
             rename_noreplace(stage,target); fsync_directory(parent)
+            if os.environ.get("TAG_CH2_INJECT_POST_QUALIFICATION_FAILURE") == "1":
+                raise RuntimeError("POST_QUALIFICATION_PUBLISH_INVALID")
             # Re-read independently after publication and repeat full source validation.
             validate_package(target, a.dataset, mode="full", problem=a.problem, context=a.context,
                              evidence_root=a.evidence_root, batch_id=a.batch_id,
