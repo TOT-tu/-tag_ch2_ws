@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Generate an independently verified C3-3-C qualification package."""
 from __future__ import annotations
-import argparse, json, os, shutil, tempfile
+import argparse, json, os, shutil, tempfile, subprocess
 from pathlib import Path
 import sys
 ROOT=Path(__file__).resolve().parents[1]; sys.path.insert(0,str(ROOT/"c3"))
@@ -17,7 +17,9 @@ def main():
     for n in ("dataset","problem","context","evidence_root","algorithm_repo","probe","output"): p.add_argument("--"+n,required=True,type=Path)
     p.add_argument("--batch-id",required=True); a=p.parse_args()
     try:
-        source=os.popen(f"git -C {a.algorithm_repo} rev-parse HEAD").read().strip()
+        clean=subprocess.run(["git","-C",str(a.algorithm_repo),"status","--porcelain","--untracked-files=all"],text=True,stdout=subprocess.PIPE,check=False)
+        if clean.stdout.strip(): raise RuntimeError("ALGORITHM_REPOSITORY_NOT_CLEAN")
+        source=subprocess.run(["git","-C",str(a.algorithm_repo),"rev-parse","HEAD"],text=True,stdout=subprocess.PIPE,check=True).stdout.strip()
         result=qualify(a.dataset,a.problem,a.context,a.evidence_root,a.batch_id,a.algorithm_repo,a.probe,source)
         target=a.output.resolve(); expected="l3_qualification_"+result["qualification"]["reference_matrix_id"]
         if target.name!=expected: raise RuntimeError("OUTPUT_IDENTITY_MISMATCH")
