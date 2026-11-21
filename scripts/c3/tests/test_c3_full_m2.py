@@ -127,6 +127,7 @@ def main() -> int:
                 "T5 directed identities/query IDs invalid")
         source = (ROOT / "c3" / "c3_c3_full_m2_action.py").read_text()
         require(source.count("coordinator.run(max_relations=None)") == 1 and
+                '"attempt_id": request["attempt_id"]' not in source and
                 parser().parse_args(["--problem", "/p", "--output", "/o", "--probe", "/x",
                     "--expected-probe-sha", "0", "--algorithm-repo", "/a",
                     "--algorithm-sha", "1", "--frontier-repo", "/f",

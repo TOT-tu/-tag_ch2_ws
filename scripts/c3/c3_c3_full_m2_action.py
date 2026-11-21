@@ -107,8 +107,7 @@ def main(argv: list[str] | None = None) -> int:
             requests.append({"relation_index": relation["relation_index"],
                              "source_node_id": relation["source_node_id"],
                              "target_node_id": relation["target_node_id"],
-                             "query_id": request["query_id"],
-                             "attempt_id": request["attempt_id"]})
+                             "query_id": request["query_id"]})
         require([item["query_id"] for item in requests] == [1, 2, 3, 4],
                 "FORMAL_QUERY_ID_SEQUENCE_INVALID")
         runner = C3RealControlledQueryRunner(
