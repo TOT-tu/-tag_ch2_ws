@@ -1,0 +1,34 @@
+{
+  "cleanup": "PASS",
+  "docker_cleanup": "PASS",
+  "docker_image_id": "sha256:8a4fb7bc31bc7ea81893e34e5d979acd02bf8f220ed95f17c56500242c2a1e59",
+  "entry_sha256": "2d15e5099165cdfc0f41197034259c47c6f5a39bb8506e026268d60d44daa51c",
+  "evidence_directory": "/home/robot/TAG_CH2_C3_2_2_C2_G3_VERIFY_20261121_R5",
+  "evidence_types": {
+    "P1-P9": "SYNTHETIC_TEST",
+    "P10": "REAL_ZERO_ACTION_PREFLIGHT"
+  },
+  "h0_preflight": "PASS",
+  "l3_granted": false,
+  "launcher_sha256": "0b286e548140110461966cee50a72e27babcb1a074d623d9f6492c71b8f9aaae",
+  "planner_implementation_identity": "13a78c8d127b95110f11a5825bd2c91d2cee69262cc44752275efd98d00ca3f2",
+  "probe_sha256": "b18d5f54275b32b258b2fe7bbad9c5f1f24bbb4ecf1d3f2dfe7688ec54df2700",
+  "real_action_submitted": false,
+  "real_ros_verified": false,
+  "reference_context_id": "0920e0f836a0fe42e225b65ffbe6a8a1984b2bf114b56241d0043fb5b6f84b9c",
+  "status": "G3_PREPARED_WAITING_ACTION_AUTHORIZATION",
+  "task_id": "TAG_CH2-C3-2-2-C2-G3-PREP",
+  "tests": {
+    "P1": "PASS",
+    "P10": "PASS",
+    "P2": "PASS",
+    "P3": "PASS",
+    "P4": "PASS",
+    "P5": "PASS",
+    "P6": "PASS",
+    "P7": "PASS",
+    "P8": "PASS",
+    "P9": "PASS"
+  },
+  "validator_sha256": "bbc9888947af95dff61012865d5da753de0753ab55c39e70b389dca92ad9a268"
+}

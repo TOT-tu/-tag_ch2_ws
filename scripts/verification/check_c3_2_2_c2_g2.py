@@ -224,6 +224,21 @@ def negative_checks(root: Path, run_name: str, problem_dir: Path,
     return results
 
 
+def require_negative_gate(negatives: dict) -> None:
+    """Fail the whole G2 verification if any required negative did not reject."""
+    required = {f"N{i}_" for i in range(1, 8)}
+    require(len(negatives) == 7, "G2_NEGATIVE_GATE_FAILED: count")
+    require(all(any(name.startswith(prefix) for name in negatives) for prefix in required),
+            "G2_NEGATIVE_GATE_FAILED: names")
+    for name, result in negatives.items():
+        require(result.get("status") == "PASS" and
+                result.get("formal_verifier_rejected") is True,
+                f"G2_NEGATIVE_GATE_FAILED: {name}")
+    n2 = next(value for name, value in negatives.items() if name.startswith("N2_"))
+    require(n2.get("direct_identity_rejected") is True,
+            "G2_NEGATIVE_GATE_FAILED: N2 direct identity")
+
+
 def _mutate_deployment(root: Path, field: str, value: str) -> None:
     path = root / "deployment_identity.json"
     data = load(path); data[field] = value
@@ -268,6 +283,7 @@ def main() -> int:
                                  args.algorithm_sha, args.frontier_sha, args.ctest_log.resolve())
     negatives = negative_checks(root, args.run_directory, args.problem.resolve(),
                                 args.algorithm_sha, args.frontier_sha, args.ctest_log.resolve())
+    require_negative_gate(negatives)
     result = {
         "task_id": "TAG_CH2-C3-2-2-C2-G2-CLOSEOUT-1", "status": "COMPLETE",
         "g2_execution_source_sha": G2_ALGORITHM,
