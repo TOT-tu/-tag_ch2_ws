@@ -99,21 +99,15 @@ set -e
 docker inspect "$container" > "$output/container_state.json"
 printf '%s\n' "$exit_code" > "$output/container_exit_code.txt"
 
-python3 - "$output" "$algorithm_sha" "$frontier_sha" "$actual_image" "$actual_probe" <<'PY'
-import hashlib, json, pathlib, sys
-root=pathlib.Path(sys.argv[1]); inspect=json.loads((root/'container_inspect.json').read_text())[0]
-payload={'schema':'tag_ch2_c3_2_2_c2_g3_deployment_v1','algorithm_git_sha':sys.argv[2],
- 'frontier_git_sha':sys.argv[3],'docker_image_name':'autonomous-exploration-benchmark:jazzy-harmonic',
- 'docker_image_id':sys.argv[4],'container_id':inspect['Id'],'container_image_id':inspect['Image'],
- 'network_mode':inspect['HostConfig']['NetworkMode'],'ros_domain_id':'190','ros_localhost_only':True,
- 'probe_sha256':sys.argv[5],'container_exit_code':int((root/'container_exit_code.txt').read_text())}
-(root/'deployment_identity.json').write_text(json.dumps(payload,indent=2,sort_keys=True)+'\n')
-index=root/'run/execution_evidence_index.json'
-if index.is_file():
- data=json.loads(index.read_text())
- data['deployment_identity_sha256']=hashlib.sha256((root/'deployment_identity.json').read_bytes()).hexdigest()
- index.write_text(json.dumps(data,indent=2,sort_keys=True)+'\n')
-PY
+# The evidence files are created by the root user inside the isolated runtime
+# container.  Finalize them in the same fixed image instead of relying on the
+# host user to rewrite root-owned files.
+docker run --rm --network none \
+  -v "$ALGORITHM_REPO":/workspace/tag_ch2_ws:ro \
+  -v "$output":/g3 \
+  "$IMAGE_NAME" python3 /workspace/tag_ch2_ws/scripts/c3/finalize_g3_deployment.py \
+  --output /g3 --algorithm-sha "$algorithm_sha" --frontier-sha "$frontier_sha" \
+  --image-id "$actual_image" --probe-sha "$actual_probe"
 
 cleanup_container
 created=false
