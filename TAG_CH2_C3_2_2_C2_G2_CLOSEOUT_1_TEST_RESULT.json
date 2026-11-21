@@ -1,0 +1,98 @@
+{
+  "T1_T12_results": {
+    "T10_ZERO_ACTION": {
+      "status": "PASS"
+    },
+    "T11_CLEANUP": {
+      "status": "PASS"
+    },
+    "T12_EVIDENCE_IDENTITY": {
+      "status": "PASS"
+    },
+    "T1_DOCKER_IDENTITY": {
+      "status": "PASS"
+    },
+    "T2_DEBUG_BUILD": {
+      "status": "PASS"
+    },
+    "T3_FORMAL_PROBE": {
+      "status": "PASS"
+    },
+    "T4_IMPLEMENTATION_ID": {
+      "status": "PASS"
+    },
+    "T5_CTEST_AND_ASSERTS": {
+      "status": "PASS"
+    },
+    "T6_UNIQUE_PLANNER": {
+      "status": "PASS"
+    },
+    "T7_NEW_CONTEXT": {
+      "status": "PASS"
+    },
+    "T8_H0_STABLE": {
+      "status": "PASS"
+    },
+    "T9_C3_REQUEST": {
+      "status": "PASS"
+    }
+  },
+  "algorithm_git_sha_at_g2": "e9364aa61663fdf27c3d31c8ae003c07daaae05c",
+  "closeout_validator_source_sha256": "f5fb77cd97a6e0c294ea9b3a0dd1c7b8f9820784776904f5f0e867fd795f287e",
+  "compile_configuration_evidence": "/home/robot/TAG_CH2_C3_2_2_C2_G2_VERIFY_20261121/deployment_ws/build",
+  "context_manifest_sha256": "bac3fd6b1c533e6a019104cfd04001538285cb82c469e5a07b704366d99d9c2c",
+  "costmap_sha256": "3d890a225af79a9725679056f1c6e43e5578d910154b848bdb35238d5196b069",
+  "ctest": {
+    "compile_commands": 64,
+    "packages": {
+      "tag_ch2_path_refinement": "15/15",
+      "tag_ch2_ros_adapter": "18/18"
+    },
+    "status": "PASS"
+  },
+  "ctest_evidence": "/home/robot/TAG_CH2_C3_2_2_C2_G2_VERIFY_20261121/ctest_closeout.log",
+  "frontier_git_sha_at_g2": "37db975e0ec26cba504a194b0d5dad2a22d6d012",
+  "g2_execution_source_sha": "e9364aa61663fdf27c3d31c8ae003c07daaae05c",
+  "l3_granted": false,
+  "negative_check_results": {
+    "N1_IMAGE_ID_MISMATCH": {
+      "formal_verifier_rejected": true,
+      "status": "PASS"
+    },
+    "N2_IMPLEMENTATION_ID_MISMATCH": {
+      "direct_identity_rejected": true,
+      "formal_verifier_rejected": true,
+      "status": "PASS"
+    },
+    "N3_H0_CONTENT_MISMATCH": {
+      "formal_verifier_rejected": true,
+      "status": "PASS"
+    },
+    "N4_CLEANUP_NOT_PASS": {
+      "formal_verifier_rejected": true,
+      "status": "PASS"
+    },
+    "N5_MISSING_CTEST_EVIDENCE": {
+      "formal_verifier_rejected": true,
+      "status": "PASS"
+    },
+    "N6_MISSING_COMPILE_COMMANDS": {
+      "formal_verifier_rejected": true,
+      "status": "PASS"
+    },
+    "N7_MANIFEST_SHA_MISMATCH": {
+      "formal_verifier_rejected": true,
+      "status": "PASS"
+    }
+  },
+  "original_evidence_modified": false,
+  "probe_sha256": "b18d5f54275b32b258b2fe7bbad9c5f1f24bbb4ecf1d3f2dfe7688ec54df2700",
+  "problem_id": "2c5ed321703c1576d290413717d6f6baf66afc16bedbc63f6e9e6a51fecc7478",
+  "real_action_submitted": false,
+  "reference_context_id": "0920e0f836a0fe42e225b65ffbe6a8a1984b2bf114b56241d0043fb5b6f84b9c",
+  "run_directory": "preflight6",
+  "status": "COMPLETE",
+  "task_id": "TAG_CH2-C3-2-2-C2-G2-CLOSEOUT-1",
+  "verification_command": "scripts/verification/check_c3_2_2_c2_g2.py --evidence /home/robot/TAG_CH2_C3_2_2_C2_G2_VERIFY_20261121 --run-directory preflight6 --problem /home/robot/TAG_CH2_C1_FIXED_PROBLEM_VERIFY_20261115/real_bookstore_resume_02/problem_2c5ed321703c1576d290413717d6f6baf66afc16bedbc63f6e9e6a51fecc7478 --algorithm-sha e9364aa61663fdf27c3d31c8ae003c07daaae05c --frontier-sha 37db975e0ec26cba504a194b0d5dad2a22d6d012 --ctest-log /home/robot/TAG_CH2_C3_2_2_C2_G2_VERIFY_20261121/ctest_closeout.log",
+  "verification_exit_code": 0
+}
