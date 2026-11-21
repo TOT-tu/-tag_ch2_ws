@@ -46,7 +46,8 @@ def qualify(dataset, problem_dir, context_dir, evidence_root, batch_id, algorith
         audit_path=Path(evidence_root)/att["audit_reference"]; request_path=Path(evidence_root)/att["request_reference"]
         audit=json.loads(audit_path.read_text()); request=json.loads(request_path.read_text()); action=audit["action"]
         if row["relation_identity"] != relation_identity(rel) or att["relation_identity"] != row["relation_identity"]: raise ValueError("relation identity mismatch")
-        if any(att.get(k) != src.get(k) for k in ("relation_index","selected_attempt_id","query_id","request_sha256","audit_sha256","execution_proof_sha256","pre_query_qualification_sha256")):
+        source_binding={"relation_index":"relation_index","selected_attempt_id":"attempt_id","query_id":"query_id","request_sha256":"request_sha256","audit_sha256":"audit_sha256","execution_proof_sha256":"execution_proof_sha256","pre_query_qualification_sha256":"pre_query_qualification_sha256"}
+        if any(att.get(k) != src.get(v) for k,v in source_binding.items()):
             raise ValueError("ATTEMPT_SOURCE_BINDING_INVALID")
         prefix=f"run/batches/batch_{batch_id}/attempts/{att['selected_attempt_id']}/"
         expected_refs={"request_reference":prefix+"controlled_request.json","audit_reference":prefix+"controlled_query_audit.json","execution_proof_reference":prefix+"execution_proof.json","pre_query_qualification_reference":f"run/batches/batch_{batch_id}/work/{att['selected_attempt_id']}/pre_query_qualification.json"}
