@@ -33,6 +33,7 @@ def main():
             validate_package(stage, a.dataset, mode="structure")
             for f in stage.iterdir():
                 with f.open("rb") as s: os.fsync(s.fileno())
+            fsync_directory(stage)
             rename_noreplace(stage,target); fsync_directory(parent)
             # Re-read independently after publication and repeat full source validation.
             validate_package(target, a.dataset, mode="full", problem=a.problem, context=a.context,
