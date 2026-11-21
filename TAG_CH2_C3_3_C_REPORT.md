@@ -12,7 +12,7 @@
 - `reference_matrix_id`：`cd5b9de54e422c4b65ba9c2a89636d93527cb17542e16cb3a55ebcd093ec43ae`
 - 执行源码：`b5652490787fffc110811031a4e97b86069ad2e6`
 - 候选生成源码：`7c6450e1d87b573d02a5cfce95c56197a5460f56`
-- 验证器源码：`108de7e80452839d2b2a0aed80bbce8671ba1e32`
+- 验证器源码：`ec3dbbabba82c9d7e86c958a5f4624c5d787aff5`
 - Python：`3.10.12`；跨版本状态：`DIFF_DETECTED`，未采用 Python 3.12 矩阵。
 
 C1、Controlled Context、Batch 完成状态、四个真实 Attempt/Execution Proof、Action/L2 及 H0 恢复均通过独立来源验证。四条关系的 `relation_accounting_complete`、`query_coverage_complete`、`all_reference_costs_valid` 均由来源重新计算为 `true`。
@@ -47,10 +47,10 @@ validation_report.json         4c5f0c52b9caf8fd1af6d0146b892388623d95fc98381ab57
 
 ## 资格证明包
 
-外部目录：`/home/robot/TAG_CH2_C3_3_C_VERIFY_20261121/l3_qualification_cd5b9de54e422c4b65ba9c2a89636d93527cb17542e16cb3a55ebcd093ec43ae`
+外部目录：`/home/robot/TAG_CH2_C3_3_C_VERIFY_20261121_R2/l3_qualification_cd5b9de54e422c4b65ba9c2a89636d93527cb17542e16cb3a55ebcd093ec43ae`
 
 ```text
-l3_qualification.json  29b6d57c553140daa7dff03b246cc91e0f8204b3ac7c97dfc8479d3d0aca7cc9
+l3_qualification.json  499c6c7d6d38824061a0549ba63625444d1d96ec55bbbd6d995c7cbff4b40e4e
 evidence_index.json    7e4b73173bca3eb6cf5f546983b34276f366f50ab72ea8827d9804e688dda4e7
 verification_report.json efd8e82d98dc3ff45b8f662d8c43ceb3c0d1fd991d9e01214a73bff83019d60e
 ```
