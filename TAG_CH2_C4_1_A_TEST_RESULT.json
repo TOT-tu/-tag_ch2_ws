@@ -1,0 +1,68 @@
+{
+  "task_id": "TAG_CH2-C4-1-A",
+  "target_status": "C4_1_A_MULTI_M_IMPLEMENTATION_READY",
+  "result": "PASS",
+  "evidence_type": "STRUCTURED_TEST_RESULT",
+  "source_baseline_sha": "4a8505dc3205b8b607aaa57323869779d3fc2f0d",
+  "python_version": "3.10.12",
+  "real_ros_started": false,
+  "nav2_action_submission_count": 0,
+  "synthetic_fixture_classification": "SYNTHETIC_OFFLINE_FIXTURE",
+  "external_evidence_root": "/home/robot/TAG_CH2_C4_1_A_VERIFY_20261122.AOWnQr",
+  "tests": [
+    {"id": "T1", "status": "PASS", "assertion": "M=2 directed relation contract, node_count=3, query IDs 1..4"},
+    {"id": "T2", "status": "PASS", "assertion": "M=3 directed relation contract, nine unique canonical edges, query IDs 1..9"},
+    {"id": "T3", "status": "PASS", "assertion": "M=4 directed relation contract, sixteen unique canonical edges, query IDs 1..16"},
+    {"id": "T4", "status": "PASS", "assertion": "permuted C1 relation_index remains distinct from planned_sequence and query_id"},
+    {"id": "T5", "status": "PASS", "assertion": "deployment/source records and trusted Git commit objects resolve a dynamic SOURCE_CONTENT_BOUND identity"},
+    {"id": "T6", "status": "PASS", "assertion": "deployment SHA, Proof SHA, coordinator blob, runner blob, and missing commit mutations are specifically rejected"},
+    {"id": "T7", "status": "PASS", "assertion": "historical Batch remains frozen to execution SHA b5652490787fffc110811031a4e97b86069ad2e6"},
+    {"id": "T8", "status": "PASS", "assertion": "M=2/3/4 directed matrices, production candidate M² structural helper, and synthetic-only qualification-package structure coverage"},
+    {"id": "T9", "status": "PASS", "assertion": "missing, duplicate, illegal, self-loop, target-zero, incomplete attempt, and failed-cost inputs cannot satisfy complete finite coverage"},
+    {"id": "T10", "status": "PASS", "assertion": "historical M=2 full evidence, matrix ID, six candidate SHA-256 values, and three R3 SHA-256 values revalidated"},
+    {"id": "T11", "status": "PASS", "assertion": "offline-only execution; no ROS/Nav2 process or Action invocation"}
+  ],
+  "commands": [
+    {
+      "name": "T1-T11 current-source acceptance",
+      "command": "python3 scripts/c3/tests/test_c4_1_a_multi_m.py --historical-problem /home/robot/TAG_CH2_C1_FIXED_PROBLEM_VERIFY_20261115/real_bookstore_resume_02/problem_2c5ed321703c1576d290413717d6f6baf66afc16bedbc63f6e9e6a51fecc7478 --historical-context /tmp/TAG_CH2_C3_3_B_INPUT.6R402O/run/environment/contexts/reference_context_0920e0f836a0fe42e225b65ffbe6a8a1984b2bf114b56241d0043fb5b6f84b9c --historical-evidence /tmp/TAG_CH2_C3_3_B_INPUT.6R402O --historical-candidate /home/robot/TAG_CH2_C3_3_B_VERIFY_20261121_FINAL/candidates/reference_dataset_cd5b9de54e422c4b65ba9c2a89636d93527cb17542e16cb3a55ebcd093ec43ae --historical-qualification /home/robot/TAG_CH2_C3_3_C_CLOSEOUT_1_VERIFY_20261121_R3_FINAL/l3_qualification_cd5b9de54e422c4b65ba9c2a89636d93527cb17542e16cb3a55ebcd093ec43ae --historical-probe /home/robot/TAG_CH2_C3_2_2_C2_G2_VERIFY_20261121/deployment_ws/install/tag_ch2_ros_adapter/lib/tag_ch2_ros_adapter/tag_ch2_controlled_query_probe",
+      "exit_code": 0,
+      "log": "/home/robot/TAG_CH2_C4_1_A_VERIFY_20261122.AOWnQr/test_logs/t1_t11_final.log",
+      "log_sha256": "5953e87f95b210236cf6fd8b267b945f0d65b6679a954dda0377cc1f3602803c"
+    },
+    {
+      "name": "affected full-M2 scheduler regression",
+      "command": "python3 scripts/c3/tests/test_c3_full_m2.py --problem <historical-problem> --context <historical-context>",
+      "exit_code": 0,
+      "log": "/home/robot/TAG_CH2_C4_1_A_VERIFY_20261122.AOWnQr/test_logs/test_c3_full_m2.log",
+      "log_sha256": "cb4a4ef439e9602362e922b83518d71ceb0de7269b8b13899f2a8c3e7edb4387"
+    },
+    {
+      "name": "L3 certificate integrity regression",
+      "command": "python3 scripts/c3/tests/test_c4_0_l3_certificate_integrity.py --certificate <historical-R3> --dataset <historical-candidate> --problem <historical-problem> --context <historical-context> --evidence-root /tmp/TAG_CH2_C3_3_B_INPUT.6R402O --algorithm-repo /home/robot/tag_ch2_ws --probe <historical-probe> --batch-id d77dd6dc-a5e3-4039-9ef8-f6d40c31f076",
+      "exit_code": 0,
+      "log": "/home/robot/TAG_CH2_C4_1_A_VERIFY_20261122.AOWnQr/test_logs/test_c4_0_l3_certificate_integrity.log",
+      "log_sha256": "d1a301b98a979e06ae9328092aea85d6a70b56bdc906afa0ba5c2392836b6e75"
+    },
+    {
+      "name": "Python syntax and diff hygiene",
+      "command": "python3 -m py_compile <six production/validator modules> scripts/c3/tests/test_c4_1_a_multi_m.py && git diff --check",
+      "exit_code": 0
+    }
+  ],
+  "historical_identity": {
+    "problem_id": "2c5ed321703c1576d290413717d6f6baf66afc16bedbc63f6e9e6a51fecc7478",
+    "reference_context_id": "0920e0f836a0fe42e225b65ffbe6a8a1984b2bf114b56241d0043fb5b6f84b9c",
+    "batch_id": "d77dd6dc-a5e3-4039-9ef8-f6d40c31f076",
+    "reference_matrix_id": "cd5b9de54e422c4b65ba9c2a89636d93527cb17542e16cb3a55ebcd093ec43ae",
+    "execution_source_sha": "b5652490787fffc110811031a4e97b86069ad2e6",
+    "candidate_six_files_unchanged": true,
+    "r3_three_files_unchanged": true,
+    "full_source_inventory_recomputed": true
+  },
+  "limitations": [
+    "M=3 and M=4 results are synthetic offline fixtures, not REAL_ROS_VERIFIED.",
+    "SOURCE_CONTENT_BOUND is not a cryptographic signature.",
+    "No new Batch, matrix, or L3 qualification was generated."
+  ]
+}

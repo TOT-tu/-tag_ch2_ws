@@ -86,6 +86,35 @@ def read_edge(path: Path, manifest: dict) -> list[dict]:
     return typed_rows
 
 
+def validate_candidate_m2_structure(manifest: dict, rows: list[dict],
+                                    attempts: list[dict]) -> int:
+    """Validate scale-independent directed-edge and attempt coverage."""
+    node_count = manifest.get("node_count")
+    if (type(node_count) is not int or node_count < 2 or
+            manifest.get("legal_relation_count") != (node_count - 1) ** 2):
+        fail("manifest M² count invalid")
+    m = node_count - 1; count = m * m
+    row_edges = [(r.get("source_node_id"), r.get("target_node_id")) for r in rows]
+    if len(rows) != count or row_edges != sorted(expected_edges(m)):
+        fail("edge ordering/coverage mismatch")
+    if any(r.get("final_status") != "SUCCESS" or
+           r.get("l2_query_validity") != "L2_QUERY_VALID" or
+           not isinstance(r.get("reference_cost"), (int, float)) or
+           isinstance(r.get("reference_cost"), bool) or
+           not math.isfinite(float(r["reference_cost"])) for r in rows):
+        fail("formal candidate contains non-success or invalid-cost edge")
+    if not isinstance(attempts, list) or len(attempts) != count:
+        fail("provenance coverage mismatch")
+    if (len({a.get("selected_attempt_id") for a in attempts}) != count or
+            {a.get("query_id") for a in attempts} != set(range(1, count + 1)) or
+            {a.get("relation_index") for a in attempts} != set(range(count))):
+        fail("attempt/query/index coverage mismatch")
+    attempt_edges = {(a.get("source_node_id"), a.get("target_node_id")) for a in attempts}
+    if attempt_edges != expected_edges(m):
+        fail("provenance edge uniqueness mismatch")
+    return m
+
+
 def validate(directory: Path) -> dict:
     directory=directory.resolve()
     files=("edge_reference_costs.csv","reference_matrix.csv","reference_status_matrix.csv","provenance.json","reference_manifest.json","validation_report.json")
@@ -119,16 +148,12 @@ def validate(directory: Path) -> dict:
     for field in ("run_result_sha256","batch_manifest_sha256","batch_ledger_sha256","context_manifest_sha256","deployment_identity_sha256"): sha(provenance.get(field), field)
     for field in ("run_result_reference","batch_manifest_reference","batch_ledger_reference","context_manifest_reference","deployment_identity_reference"): safe_ref(provenance.get(field), field)
     attempts=provenance.get("attempts")
-    if not isinstance(attempts,list) or len(attempts)!=len(rows): fail("provenance coverage mismatch")
-    if len({a.get("selected_attempt_id") for a in attempts}) != len(attempts) or len({a.get("query_id") for a in attempts}) != len(attempts): fail("attempt/query uniqueness mismatch")
-    if {a.get("relation_index") for a in attempts} != set(range(len(rows))): fail("relation index coverage mismatch")
+    validate_candidate_m2_structure(manifest, rows, attempts)
     by_edge={(a.get("source_node_id"),a.get("target_node_id")):a for a in attempts}
-    if set(by_edge)!=set((r["source_node_id"],r["target_node_id"]) for r in rows) or len(by_edge)!=len(rows): fail("provenance edge uniqueness mismatch")
-    expected_indexes = {(r["source_node_id"], r["target_node_id"]): i for i, r in enumerate(rows)}
     for row in rows:
         a=by_edge[(row["source_node_id"],row["target_node_id"])]
         if a.get("attempt_identity_kind") != "C3_IMMUTABLE_BATCH" or a.get("selected_attempt_id") != row["selected_attempt_id"] or a.get("relation_identity") != row["relation_identity"]: fail("provenance attempt binding mismatch")
-        if type(a.get("relation_index")) is not int or a.get("relation_index") != expected_indexes[(row["source_node_id"], row["target_node_id"] )]: fail("RELATION_INDEX_BINDING_INVALID")
+        if type(a.get("relation_index")) is not int or a.get("relation_index") not in range(len(rows)): fail("RELATION_INDEX_BINDING_INVALID")
         for field in ("selected_attempt_id","relation_identity","request_sha256","audit_sha256","execution_proof_sha256","pre_query_qualification_sha256"): sha(a.get(field), field)
         if a.get("query_id", 0) <= 0: fail("invalid query id")
         for field in ("request_reference","audit_reference","execution_proof_reference","pre_query_qualification_reference"): safe_ref(a.get(field), field)

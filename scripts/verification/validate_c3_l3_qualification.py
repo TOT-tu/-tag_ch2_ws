@@ -6,6 +6,8 @@ from pathlib import Path
 import sys
 ROOT=Path(__file__).resolve().parents[1]; sys.path.insert(0,str(ROOT/"c3"))
 from c3_l3_qualification import qualify
+from reference_data import expected_edges
+from validate_c3_formal_candidate import validate as validate_candidate
 HEX40=re.compile(r"[0-9a-f]{40}\Z"); HEX64=re.compile(r"[0-9a-f]{64}\Z")
 OFFICIAL_CANDIDATE_FILES={"edge_reference_costs.csv","reference_matrix.csv","reference_status_matrix.csv","reference_manifest.json","provenance.json","validation_report.json"}
 PACKAGE_FILES={"l3_qualification.json","evidence_index.json","verification_report.json"}
@@ -37,7 +39,49 @@ def validate_structure(directory,dataset=None):
     if digest(d/"evidence_index.json") != q["evidence_index_sha256"] or digest(d/"verification_report.json") != q["verification_report_sha256"]: raise ValueError("PACKAGE_SHA_MISMATCH")
     if q["problem_id"]!=e.get("problem_id") or q["reference_context_id"]!=e.get("reference_context_id") or q["batch_id"]!=e.get("batch_id"): raise ValueError("PACKAGE_SOURCE_IDENTITY_MISMATCH")
     if q["reference_matrix_id"]!=r.get("reference_matrix_id"): raise ValueError("PACKAGE_MATRIX_ID_MISMATCH")
-    if len(e.get("attempts",[])) != 4 or len({a.get("query_id") for a in e["attempts"]}) != 4: raise ValueError("ATTEMPT_COVERAGE_INVALID")
+    attempts=e.get("attempts",[])
+    if not isinstance(attempts,list) or not attempts: raise ValueError("ATTEMPT_COVERAGE_INVALID")
+    if dataset is not None:
+        candidate_result=validate_candidate(Path(dataset))
+        manifest=strict(Path(dataset)/"reference_manifest.json")
+        m=manifest.get("node_count",0)-1
+        if (type(m) is not int or m < 1 or manifest.get("legal_relation_count") != m*m or
+                q["problem_id"] != manifest.get("problem_id") or
+                q["reference_context_id"] != manifest.get("reference_context_id") or
+                q["batch_id"] != manifest.get("batch_id") or
+                q["reference_matrix_id"] != manifest.get("reference_matrix_id") or
+                candidate_result.get("reference_matrix_id") != q["reference_matrix_id"]):
+            raise ValueError("CERTIFICATE_CANDIDATE_IDENTITY_INVALID")
+        provenance=strict(Path(dataset)/"provenance.json")
+        candidate_attempts={(a.get("source_node_id"),a.get("target_node_id")):a
+                            for a in provenance.get("attempts",[])}
+    else:
+        nodes={value for a in attempts for value in (a.get("source_node_id"),a.get("target_node_id"))
+               if type(value) is int}
+        if not nodes or 0 not in nodes or nodes != set(range(max(nodes)+1)):
+            raise ValueError("ATTEMPT_NODE_SET_INVALID")
+        m=max(nodes)
+    count=m*m
+    edges={(a.get("source_node_id"),a.get("target_node_id")) for a in attempts}
+    if (len(attempts) != count or edges != expected_edges(m) or
+            {a.get("query_id") for a in attempts} != set(range(1,count+1)) or
+            {a.get("relation_index") for a in attempts} != set(range(count))):
+        raise ValueError("ATTEMPT_COVERAGE_INVALID")
+    for attempt in attempts:
+        if (not isinstance(attempt.get("relation_identity"),str) or
+                HEX64.fullmatch(attempt["relation_identity"]) is None or
+                not isinstance(attempt.get("attempt_id"),str) or
+                HEX64.fullmatch(attempt["attempt_id"]) is None):
+            raise ValueError("ATTEMPT_IDENTITY_INVALID")
+        if dataset is not None:
+            candidate=candidate_attempts.get(
+                (attempt["source_node_id"],attempt["target_node_id"]))
+            if (candidate is None or
+                    candidate.get("relation_index") != attempt["relation_index"] or
+                    candidate.get("relation_identity") != attempt["relation_identity"] or
+                    candidate.get("selected_attempt_id") != attempt["attempt_id"] or
+                    candidate.get("query_id") != attempt["query_id"]):
+                raise ValueError("CERTIFICATE_ATTEMPT_CANDIDATE_BINDING_INVALID")
     return q,e,r
 def validate_package(directory,dataset=None,mode="structure",problem=None,context=None,evidence_root=None,batch_id=None,algorithm_repo=None,probe=None):
     q,e,r=validate_structure(directory,dataset)

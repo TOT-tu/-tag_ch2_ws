@@ -6,6 +6,7 @@ import hashlib
 import json
 import math
 from pathlib import Path
+import re
 import subprocess
 import sys
 from typing import Any
@@ -24,6 +25,7 @@ import reference_context
 TASK_ID = "TAG_CH2-C3-3-A"
 SUCCESS_STATUS = "C3_3_A_FORMAL_BATCH_COST_RECOMPUTED"
 EXECUTION_SOURCE_SHA = "b5652490787fffc110811031a4e97b86069ad2e6"
+HISTORICAL_BATCH_ID = "d77dd6dc-a5e3-4039-9ef8-f6d40c31f076"
 TOLERANCE = {"absolute": 1e-9, "relative": 1e-9}
 
 
@@ -102,8 +104,39 @@ def _git_object_sha(repo: Path, revision: str, relative: str) -> str:
          "show", f"{revision}:{relative}"],
         stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=False)
     if process.returncode != 0:
-        reject("HISTORICAL_SOURCE_UNAVAILABLE", process.stderr.decode(errors="replace").strip())
+        reject("EXECUTION_SOURCE_OBJECT_UNAVAILABLE",
+               process.stderr.decode(errors="replace").strip())
     return sha256_bytes(process.stdout)
+
+
+def resolve_verified_execution_source(deployment: dict, source_identity: dict,
+                                      algorithm_repo: Path, batch_id: str) -> dict[str, str]:
+    """Resolve the execution commit from immutable deployment/source records."""
+    deployment_sha = deployment.get("algorithm_git_sha")
+    source_sha = source_identity.get("algorithm", {}).get("head")
+    if (not isinstance(deployment_sha, str) or
+            re.fullmatch(r"[0-9a-f]{40}", deployment_sha) is None):
+        reject("EXECUTION_SOURCE_SHA_INVALID", repr(deployment_sha))
+    if deployment_sha != source_sha or source_identity.get("algorithm", {}).get("clean") is not True:
+        reject("EXECUTION_SOURCE_IDENTITY_MISMATCH", "deployment/source identity")
+    if batch_id == HISTORICAL_BATCH_ID and deployment_sha != EXECUTION_SOURCE_SHA:
+        reject("HISTORICAL_EXECUTION_SOURCE_MISMATCH", deployment_sha)
+    commit = subprocess.run(
+        ["git", "-c", f"safe.directory={algorithm_repo}", "-C", str(algorithm_repo),
+         "cat-file", "-e", f"{deployment_sha}^{{commit}}"],
+        stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=False)
+    if commit.returncode != 0:
+        reject("EXECUTION_SOURCE_OBJECT_UNAVAILABLE", deployment_sha)
+    resolved = {
+        "algorithm_git_sha": deployment_sha,
+        "coordinator_source_sha256": _git_object_sha(
+            algorithm_repo, deployment_sha, "scripts/c3/c3_batch_coordinator.py"),
+        "runner_source_sha256": _git_object_sha(
+            algorithm_repo, deployment_sha, "scripts/c3/c3_real_controlled_runner.py"),
+    }
+    if source_identity.get("proof_source_identity") != resolved:
+        reject("SOURCE_IDENTITY_INVALID", "recorded source bytes differ from Git objects")
+    return resolved
 
 
 def _relation_set(problem: Any) -> tuple[list[dict], set[tuple[int, int]]]:
@@ -201,7 +234,8 @@ def _validate_prequalification(qualification: dict, proof: dict, request_sha: st
 def _validate_proof(proof: dict, proof_sha: str, manifest: dict, request_sha: str,
                     audit_sha: str, qualification: dict, qualification_sha: str,
                     probe_sha: str, algorithm_repo: Path, deployment: dict,
-                    context_manifest: dict, runtime: dict) -> None:
+                    context_manifest: dict, runtime: dict,
+                    expected_sources: dict[str, str]) -> None:
     for field in ("batch_id", "attempt_id", "relation_index", "relation_identity", "query_id",
                   "problem_id", "reference_context_id"):
         if proof.get(field) != manifest.get(field):
@@ -209,11 +243,9 @@ def _validate_proof(proof: dict, proof_sha: str, manifest: dict, request_sha: st
     expected = {
         "request_sha256": request_sha,
         "audit_sha256": audit_sha,
-        "algorithm_git_sha": EXECUTION_SOURCE_SHA,
-        "coordinator_source_sha256": _git_object_sha(
-            algorithm_repo, EXECUTION_SOURCE_SHA, "scripts/c3/c3_batch_coordinator.py"),
-        "runner_source_sha256": _git_object_sha(
-            algorithm_repo, EXECUTION_SOURCE_SHA, "scripts/c3/c3_real_controlled_runner.py"),
+        "algorithm_git_sha": expected_sources["algorithm_git_sha"],
+        "coordinator_source_sha256": expected_sources["coordinator_source_sha256"],
+        "runner_source_sha256": expected_sources["runner_source_sha256"],
         "docker_image_id": runtime["implementation"]["image_id"],
         "deployment_image_id": deployment["docker_image_id"],
         "planner_implementation_identity": runtime["implementation_identity"],
@@ -285,20 +317,10 @@ def verify_formal_batch(problem_dir: Path, context_dir: Path, evidence_root: Pat
                                      "RUN_RESULT_INVALID")
     diagnostic, _ = strict_json_file(evidence_root / "run/c3_full_m2_query_diagnostic.json", evidence_root,
                                      "DIAGNOSTIC_INVALID")
-    if (deployment.get("algorithm_git_sha") != EXECUTION_SOURCE_SHA or
-            source_identity.get("algorithm", {}).get("head") != EXECUTION_SOURCE_SHA or
-            source_identity.get("algorithm", {}).get("clean") is not True or
-            deployment.get("network_mode") != "none" or deployment.get("container_exit_code") != 0):
+    if deployment.get("network_mode") != "none" or deployment.get("container_exit_code") != 0:
         reject("DEPLOYMENT_IDENTITY_INVALID", "execution source/container identity")
-    historical_sources = {
-        "algorithm_git_sha": EXECUTION_SOURCE_SHA,
-        "coordinator_source_sha256": _git_object_sha(
-            algorithm_repo, EXECUTION_SOURCE_SHA, "scripts/c3/c3_batch_coordinator.py"),
-        "runner_source_sha256": _git_object_sha(
-            algorithm_repo, EXECUTION_SOURCE_SHA, "scripts/c3/c3_real_controlled_runner.py"),
-    }
-    if source_identity.get("proof_source_identity") != historical_sources:
-        reject("SOURCE_IDENTITY_INVALID", "recorded historical source bytes differ from Git objects")
+    verified_sources = resolve_verified_execution_source(
+        deployment, source_identity, algorithm_repo, batch_id)
     deployment_sha = sha256_bytes((evidence_root / "deployment_identity.json").read_bytes())
     if diagnostic.get("deployment_identity_sha256") != deployment_sha:
         reject("DIAGNOSTIC_INVALID", "deployment identity SHA binding")
@@ -354,7 +376,7 @@ def verify_formal_batch(problem_dir: Path, context_dir: Path, evidence_root: Pat
             reject("C1_REQUEST_BINDING_INVALID", str(error))
         _validate_proof(proof, proof_sha, manifest, request_sha, audit_sha,
                         qualification, qualification_sha, probe_sha, algorithm_repo,
-                        deployment, context_manifest, runtime)
+                        deployment, context_manifest, runtime, verified_sources)
         try:
             validate_safety_evidence(audit)
         except Exception as error:
@@ -411,7 +433,7 @@ def verify_formal_batch(problem_dir: Path, context_dir: Path, evidence_root: Pat
         "problem_id": problem.problem_id,
         "reference_context_id": context_report["reference_context_id"],
         "batch_id": batch_id,
-        "execution_source_sha": EXECUTION_SOURCE_SHA,
+        "execution_source_sha": verified_sources["algorithm_git_sha"],
         "verification_source_sha": verification_source_sha,
         "legal_relation_count": len(expected),
         "committed_relation_count": len(results),

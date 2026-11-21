@@ -75,15 +75,21 @@ def format_csv_value(field: str, value: Any) -> str:
 def edge_rows_from_verified(problem_dir: Path, context_dir: Path, evidence_root: Path,
                             verified: dict) -> list[dict]:
     problem = read_c1_problem(problem_dir)
+    m = len(problem.loaded["candidates"]["candidates"])
+    expected = expected_edges(m)
+    expected_count = m * m
     relations = [plain(item) for item in problem.loaded["relations"]]
     if verified.get("status") != "C3_3_A_FORMAL_BATCH_COST_RECOMPUTED":
         reject("SOURCE_REVALIDATION_REQUIRED", "C3-3-A status is not PASS")
-    if verified.get("legal_relation_count") != 4 or verified.get("committed_relation_count") != 4:
-        reject("RELATION_COVERAGE_INVALID", "formal Batch must contain exactly four relations")
+    if (verified.get("legal_relation_count") != expected_count or
+            verified.get("committed_relation_count") != expected_count or
+            len(verified.get("relations", [])) != expected_count):
+        reject("RELATION_COVERAGE_INVALID", "formal Batch M² count is incomplete")
     by_edge = {(int(item["source_node_id"]), int(item["target_node_id"])): item for item in relations}
     verified_by_edge = {(item["source_node_id"], item["target_node_id"]): item
                         for item in verified.get("relations", [])}
-    if len(by_edge) != 4 or len(verified_by_edge) != 4 or set(by_edge) != set(verified_by_edge):
+    if (len(by_edge) != expected_count or len(verified_by_edge) != expected_count or
+            set(by_edge) != expected or set(verified_by_edge) != expected):
         reject("RELATION_BINDING_INVALID", "C1 and verified relation sets differ")
     edges: list[dict] = []
     for edge in sorted(by_edge):

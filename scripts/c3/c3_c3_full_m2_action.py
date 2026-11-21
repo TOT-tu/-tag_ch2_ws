@@ -14,6 +14,38 @@ sys.path[:0] = [str(ROOT / "scripts/c2"), str(ROOT / "scripts/c3")]
 
 from c3_g3_single_real_action import (IMAGE_ID, git_state,
     proof_source_identity_preflight, require, save, sha)
+from reference_data import expected_edges
+
+
+def validate_formal_m2_plan(problem, plan: dict, requests: list[dict]) -> dict:
+    """Pure validation of the strict-C1 M² plan and request identities."""
+    m = len(problem.loaded["candidates"]["candidates"])
+    expected = sorted(expected_edges(m))
+    ordered = plan.get("ordered_relations", [])
+    edges = [(item.get("source_node_id"), item.get("target_node_id")) for item in ordered]
+    require(plan.get("problem_id") == problem.problem_id, "FORMAL_PROBLEM_ID_MISMATCH")
+    require(plan.get("node_count") == m + 1 and
+            plan.get("legal_relation_count") == m * m and edges == expected,
+            "FORMAL_M2_PLAN_INVALID")
+    require([item.get("planned_sequence") for item in ordered] == list(range(m * m)),
+            "FORMAL_PLANNED_SEQUENCE_INVALID")
+    require({item.get("relation_index") for item in ordered} == set(range(m * m)) and
+            all(type(item.get("relation_index")) is int for item in ordered),
+            "FORMAL_RELATION_INDEX_INVALID")
+    require(len(requests) == m * m, "FORMAL_REQUEST_COVERAGE_INVALID")
+    query_ids = []
+    for relation, request in zip(ordered, requests):
+        require(request.get("relation_index") == relation.get("relation_index") and
+                request.get("attempt_sequence") == relation.get("planned_sequence") and
+                request.get("query_id") == relation.get("planned_sequence") + 1 and
+                (request.get("source_node_id"), request.get("target_node_id")) ==
+                (relation.get("source_node_id"), relation.get("target_node_id")),
+                "FORMAL_REQUEST_IDENTITY_INVALID")
+        query_ids.append(request["query_id"])
+    require(set(query_ids) == set(range(1, m * m + 1)) and len(query_ids) == len(set(query_ids)),
+            "FORMAL_QUERY_ID_SEQUENCE_INVALID")
+    return {"status": "PASS", "candidate_count": m,
+            "legal_relation_count": m * m, "edges": expected, "query_ids": query_ids}
 
 
 def parser() -> argparse.ArgumentParser:
@@ -60,9 +92,6 @@ def main(argv: list[str] | None = None) -> int:
     from reference_context import content_payload, identity, validate_context
 
     problem = read_c1_problem(args.problem)
-    require(problem.problem_id ==
-            "2c5ed321703c1576d290413717d6f6baf66afc16bedbc63f6e9e6a51fecc7478",
-            "FORMAL_PROBLEM_ID_MISMATCH")
     restore_occupancy(problem)
     rclpy.init()
     environment = coordinator = None
@@ -92,11 +121,6 @@ def main(argv: list[str] | None = None) -> int:
 
         plan = contract.create_batch_plan(problem.directory, context, str(uuid.uuid4()))
         contract.validate_batch_plan(plan, problem.directory, context)
-        expected_edges = [(0, 1), (0, 2), (1, 2), (2, 1)]
-        edges = [(item["source_node_id"], item["target_node_id"])
-                 for item in plan["ordered_relations"]]
-        require(plan["node_count"] == 3 and plan["legal_relation_count"] == 4 and
-                edges == expected_edges, "FORMAL_M2_PLAN_INVALID")
         requests = []
         for relation in plan["ordered_relations"]:
             base = build_frozen_controlled_request(
@@ -105,11 +129,11 @@ def main(argv: list[str] | None = None) -> int:
                 plan, base, relation["relation_index"], problem.directory, context)
             validate_c3_bound_request(plan, request, problem.directory, context)
             requests.append({"relation_index": relation["relation_index"],
+                             "attempt_sequence": request["attempt_sequence"],
                              "source_node_id": relation["source_node_id"],
                              "target_node_id": relation["target_node_id"],
                              "query_id": request["query_id"]})
-        require([item["query_id"] for item in requests] == [1, 2, 3, 4],
-                "FORMAL_QUERY_ID_SEQUENCE_INVALID")
+        plan_validation = validate_formal_m2_plan(problem, plan, requests)
         runner = C3RealControlledQueryRunner(
             environment=environment, executable=args.probe,
             deployment_image_id=args.deployment_image_id, outer_timeout=90.0)
@@ -123,7 +147,8 @@ def main(argv: list[str] | None = None) -> int:
                        "planner_configuration_identity": runtime["configuration_identity"],
                        "probe_sha256": sha(args.probe), "h0_preflight": "PASS",
                        "planned_relations": requests, "runner_type": type(runner).__name__,
-                       "runner_outer_timeout": runner.outer_timeout})
+                       "runner_outer_timeout": runner.outer_timeout,
+                       "plan_validation": plan_validation})
         if mode == "PREPARE_ONLY":
             result.update({"status": "PASS", "real_action_submitted": False})
         else:
@@ -136,9 +161,10 @@ def main(argv: list[str] | None = None) -> int:
             query_wall_time_s = time.monotonic() - started
             diagnostic = build_full_m2_diagnostic(
                 coordinator.batch_dir, args.algorithm_sha, query_wall_time_s, require_real=True)
-            require(batch_result["committed_attempt_count"] == 4 and
+            expected_count = plan["legal_relation_count"]
+            require(batch_result["committed_attempt_count"] == expected_count and
                     batch_result["completed"] and not batch_result["recovery_required"] and
-                    diagnostic["action_submission_count"] == 4 and
+                    diagnostic["action_submission_count"] == expected_count and
                     diagnostic["not_queried_count"] == 0,
                     "FULL_M2_BATCH_RESULT_INVALID")
             save(args.output / "c3_full_m2_query_diagnostic.json", diagnostic)
