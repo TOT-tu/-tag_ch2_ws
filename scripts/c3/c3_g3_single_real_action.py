@@ -77,6 +77,78 @@ def validate_first_relation(plan: dict) -> dict:
     return first
 
 
+def proof_source_identity_preflight(expected_algorithm_sha: str) -> dict:
+    """Call the exact Execution Proof source identity function before ROS/batch work."""
+    try:
+        from c3_execution_proof import _source_identity
+        record = _source_identity()
+    except Exception as error:
+        raise RuntimeError(
+            f"PROOF_SOURCE_IDENTITY_PREFLIGHT_FAILED: {type(error).__name__}: {error}") from error
+    expected = {
+        "algorithm_git_sha": expected_algorithm_sha,
+        "coordinator_source_sha256": sha(ROOT / "scripts/c3/c3_batch_coordinator.py"),
+        "runner_source_sha256": sha(ROOT / "scripts/c3/c3_real_controlled_runner.py"),
+    }
+    require(record == expected, "PROOF_SOURCE_IDENTITY_PREFLIGHT_FAILED: identity mismatch")
+    return record
+
+
+def summarize_batch_state(batch_dir: Path | None) -> dict:
+    """Read only persisted ledger/audit/attempt facts; never repairs a batch."""
+    if batch_dir is None:
+        return {"query_intent_recorded": False, "query_submission_observed": False,
+                "action_terminal_confirmed": False, "effective_query_status": "NOT_VERIFIED",
+                "attempt_committed": False, "recovery_required": False,
+                "batch_stopped": False, "batch_completed": False,
+                "real_action_submitted": False, "real_ros_verified": False}
+    import batch_attempt_contract as contract
+    batch_dir = Path(batch_dir)
+    plan = contract.strict_json(batch_dir / "batch_manifest.json")
+    events = contract._load_events(batch_dir)
+    event_types = [item["event_type"] for item in events]
+    replay = contract.replay_events(plan, events)
+    intent = "QUERY_INTENT" in event_types
+    submission_event = "QUERY_SUBMISSION_OBSERVED" in event_types
+    committed_event = "ATTEMPT_COMMITTED" in event_types
+    audit_paths = list((batch_dir / "work").glob("*/controlled_query_audit.json"))
+    audit = contract.strict_json(audit_paths[0]) if len(audit_paths) == 1 else None
+    audit_submitted = bool(audit and audit.get("submission_count") == 1 and
+                           audit.get("action", {}).get("submission") == "SUBMITTED")
+    if submission_event and audit_submitted:
+        submitted: bool | str = True
+    elif not intent:
+        submitted = False
+    else:
+        submitted = "NOT_VERIFIED"
+    attempts = list((batch_dir / "attempts").glob("*/attempt_manifest.json"))
+    attempt_committed = committed_event and len(attempts) == 1
+    real_verified = False
+    if attempt_committed:
+        manifest = contract.strict_json(attempts[0])
+        proof_path = attempts[0].parent / "execution_proof.json"
+        proof = contract.strict_json(proof_path) if proof_path.is_file() else {}
+        real_verified = (manifest.get("evidence_type") == "REAL_ROS_VERIFIED" and
+                         proof.get("execution_verification_status") ==
+                         "CONTROLLED_EXECUTION_VERIFIED" and
+                         proof.get("formal_qualification") == "SOURCE_BOUND")
+    validation = contract.validate_batch(batch_dir)
+    states = list(validation["relation_states"].values())
+    return {"query_intent_recorded": intent,
+            "query_submission_observed": submission_event,
+            "action_terminal_confirmed": (audit.get("action", {}).get(
+                "action_terminal_confirmed") if audit else "NOT_VERIFIED"),
+            "effective_query_status": (audit.get("action", {}).get(
+                "effective_query_status", "NOT_VERIFIED") if audit else "NOT_VERIFIED"),
+            "attempt_committed": attempt_committed,
+            "recovery_required": validation["recovery_required"],
+            "batch_stopped": replay["stopped"], "batch_completed": validation["completed"],
+            "real_action_submitted": submitted, "real_ros_verified": real_verified,
+            "committed_relation_count": states.count("COMMITTED"),
+            "not_queried_relation_count": states.count("NOT_QUERIED"),
+            "batch_validation_status": validation["status"]}
+
+
 def build_execution_index(batch_dir: Path, context: Path) -> dict:
     """Index immutable and working evidence after the coordinator validated it."""
     attempts = [path for path in (batch_dir / "attempts").iterdir() if path.is_dir()]
@@ -122,6 +194,7 @@ def main(argv: list[str] | None = None) -> int:
                               require_clean=args.execute_one_action),
         "g2_probe_source_sha": G2_SOURCE_SHA,
     }
+    source["proof_source_identity"] = proof_source_identity_preflight(args.algorithm_sha)
     args.output.mkdir(parents=True, exist_ok=False)
     save(args.output / "source_identity.json", source)
 
@@ -140,11 +213,12 @@ def main(argv: list[str] | None = None) -> int:
     restore_occupancy(problem)
     rclpy.init()
     environment = None
+    coordinator = None
     result = {"schema": "tag_ch2_c3_2_2_c2_g3_prep_v1", "mode": mode,
               "status": "INCOMPLETE", "evidence_type": "REAL_ZERO_ACTION_PREFLIGHT"
               if mode == "PREPARE_ONLY" else "REAL_ACTION_EVIDENCE",
-              "real_action_submitted": False, "real_ros_verified": False,
-              "l3_granted": False, "problem_id": problem.problem_id}
+              "l3_granted": False, "problem_id": problem.problem_id,
+              **summarize_batch_state(None)}
     pending_error = None
     try:
         environment = ControlledPlannerEnvironment(problem, args.output / "run", args.probe)
@@ -206,17 +280,21 @@ def main(argv: list[str] | None = None) -> int:
                     not batch_result["recovery_required"], "SINGLE_ACTION_BATCH_RESULT_INVALID")
             evidence_index = build_execution_index(coordinator.batch_dir, context)
             save(args.output / "execution_evidence_index.json", evidence_index)
-            real_verified = evidence_index["evidence_type"] == "REAL_ROS_VERIFIED"
             result.update({"status": "PASS", "batch_created": True,
                            "coordinator_run_called": True,
-                           "real_action_submitted": batch_result["committed_attempt_count"] == 1,
-                           "real_ros_verified": real_verified, "batch_result": batch_result,
+                           "batch_result": batch_result,
                            "batch_directory": str(coordinator.batch_dir),
                            "execution_evidence_index": evidence_index})
     except Exception as error:
         pending_error = error
         result.update({"status": "FAIL", "error": f"{type(error).__name__}: {error}"})
     finally:
+        if coordinator is not None:
+            try:
+                result.update(summarize_batch_state(coordinator.batch_dir))
+            except Exception as summary_error:
+                result["state_summary_error"] = (
+                    f"{type(summary_error).__name__}: {summary_error}")
         if environment is not None:
             try:
                 environment.close()

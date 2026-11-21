@@ -75,6 +75,9 @@ if [[ "$execute" == true ]]; then action_arg=(--execute-one-action); fi
 docker create --name "$container" --network none \
   -e ROS_DISTRO=jazzy -e ROS_DOMAIN_ID="$ROS_DOMAIN_ID_VALUE" -e ROS_LOCALHOST_ONLY=1 \
   -e TAG_CH2_IMAGE_ID="$IMAGE_ID" \
+  -e GIT_CONFIG_COUNT=1 \
+  -e GIT_CONFIG_KEY_0=safe.directory \
+  -e GIT_CONFIG_VALUE_0=/workspace/tag_ch2_ws \
   -v "$ALGORITHM_REPO":/workspace/tag_ch2_ws:ro \
   -v "$FRONTIER_REPO":/workspace/frontier_exploration_ros2:ro \
   -v "$problem":/input/c1_problem:ro \
