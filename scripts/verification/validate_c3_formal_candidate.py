@@ -112,6 +112,13 @@ def validate_candidate_m2_structure(manifest: dict, rows: list[dict],
     attempt_edges = {(a.get("source_node_id"), a.get("target_node_id")) for a in attempts}
     if attempt_edges != expected_edges(m):
         fail("provenance edge uniqueness mismatch")
+    expected_query_ids = {
+        edge: sequence + 1 for sequence, edge in enumerate(sorted(expected_edges(m)))}
+    for attempt in attempts:
+        edge = (attempt.get("source_node_id"), attempt.get("target_node_id"))
+        if (type(attempt.get("query_id")) is not int or
+                attempt["query_id"] != expected_query_ids[edge]):
+            fail("QUERY_ID_EDGE_BINDING_INVALID")
     return m
 
 

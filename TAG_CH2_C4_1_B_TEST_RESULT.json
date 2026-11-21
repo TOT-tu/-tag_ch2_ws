@@ -1,0 +1,44 @@
+{
+  "task_id": "TAG_CH2-C4-1-B",
+  "target_status": "C4_1_B_OFFLINE_INTEGRATION_GATE_PASS",
+  "status": "PASS",
+  "evidence_type": "STRUCTURED_TEST_RESULT",
+  "algorithm_base_sha": "61a783a56d70109cb6db5e8fc1ad87ffc9a0303a",
+  "python_version": "3.10.12",
+  "real_ros_started": false,
+  "container_started": false,
+  "nav2_action_submission_count": 0,
+  "tests": [
+    {"test_id": "B-T1", "status": "PASS", "classification": "SYNTHETIC_TEST+FULL_EVIDENCE_COPY", "assertion": "per-edge Query ID binding accepts canonical M=2/3 and rejects synchronized swapped IDs with QUERY_ID_EDGE_BINDING_INVALID"},
+    {"test_id": "B-T2", "status": "PASS", "classification": "FULL_EVIDENCE_VERIFIED", "assertion": "historical strict M=2 C1 -> controlled Context -> four-edge Batch"},
+    {"test_id": "B-T3", "status": "PASS", "classification": "SYNTHETIC_OFFLINE_FIXTURE", "assertion": "strict-loader M=3 C1 -> synthetic Context -> nine-edge Batch"},
+    {"test_id": "B-T4", "status": "PASS", "classification": "SYNTHETIC_OFFLINE_FIXTURE", "assertion": "strict-loader M=4 C1 -> synthetic Context -> sixteen-edge Batch"},
+    {"test_id": "B-T5", "status": "PASS", "classification": "SYNTHETIC_TEST", "assertion": "all M² frozen requests and endpoint/index/query/attempt/Context negatives"},
+    {"test_id": "B-T6", "status": "PASS", "classification": "SYNTHETIC_BATCH_CONTRACT_VERIFIED", "assertion": "M=3 coordinator committed nine immutable attempts and rejected rerun"},
+    {"test_id": "B-T7", "status": "PASS", "classification": "SYNTHETIC_BATCH_CONTRACT_VERIFIED", "assertion": "M=4 coordinator committed sixteen immutable attempts and rejected rerun"},
+    {"test_id": "B-T8", "status": "PASS", "classification": "SYNTHETIC_BATCH_CONTRACT_VERIFIED", "assertion": "NO_VALID_PATH/TIMEOUT have null costs; H0 restore failure and duplicate ledger are rejected"},
+    {"test_id": "B-T9", "status": "PASS", "classification": "SYNTHETIC_TEST", "assertion": "directed matrices are dynamic and synthetic Batch is rejected as formal L3 source"},
+    {"test_id": "B-T10", "status": "PASS", "classification": "STATIC_REVIEW", "assertion": "deployment chain, source fences, Git object hashes and PREPARE_ONLY ROS initialization warning checked"},
+    {"test_id": "B-T11", "status": "PASS", "classification": "FULL_EVIDENCE_VERIFIED", "assertion": "historical Matrix ID, execution SHA and full L3 source remain valid"},
+    {"test_id": "B-T12", "status": "PASS", "classification": "STATIC_REVIEW", "assertion": "offline-only process; zero ROS/container/Action/online capture; staged runtime-dependency Git coverage PASS"}
+  ],
+  "command": "python3 scripts/c3/tests/test_c4_1_b_offline_integration.py --historical-problem <historical-C1> --historical-context <historical-Context> --historical-evidence /tmp/TAG_CH2_C3_3_B_INPUT.6R402O --historical-candidate <historical-candidate> --historical-qualification <historical-R3> --probe <G2-probe> --algorithm-repo /home/robot/tag_ch2_ws --frontier-repo /home/robot/frontier_exploration_ros2",
+  "exit_code": 0,
+  "original_log_path": "/home/robot/TAG_CH2_C4_1_B_VERIFY_20261122.IguMsN/test_logs/b_t1_b_t12_final.log",
+  "original_log_sha256": "c377fbbcb22ceebe5157797694d3107aecf142bd00a2032a20151e27ad659f09",
+  "git_coverage_log_path": "/home/robot/TAG_CH2_C4_1_B_VERIFY_20261122.IguMsN/test_logs/b_t12_git_coverage.log",
+  "git_coverage_log_sha256": "067b8c0b3ace57ce9d05a1e272af093ce84bdd6f4a9bcb42ceb2158f351c8ade",
+  "regressions": [
+    {"name": "C4-1-A T1-T11", "status": "PASS", "log_sha256": "5953e87f95b210236cf6fd8b267b945f0d65b6679a954dda0377cc1f3602803c"},
+    {"name": "C4-0 certificate integrity A-T1..A-T7", "status": "PASS", "log_sha256": "d1a301b98a979e06ae9328092aea85d6a70b56bdc906afa0ba5c2392836b6e75"}
+  ],
+  "static_gate": {
+    "docker_image_id": "sha256:8a4fb7bc31bc7ea81893e34e5d979acd02bf8f220ed95f17c56500242c2a1e59",
+    "ros_distro": "jazzy",
+    "probe_sha256": "b18d5f54275b32b258b2fe7bbad9c5f1f24bbb4ecf1d3f2dfe7688ec54df2700",
+    "probe_source_diff_from_g2": false,
+    "m3_real_problem_status": "M3_REAL_PROBLEM_NOT_AVAILABLE",
+    "runtime_resource_assessment": "TIMING_ESTIMATE_INSUFFICIENT",
+    "action_authorization": "NOT_AUTHORIZED"
+  }
+}

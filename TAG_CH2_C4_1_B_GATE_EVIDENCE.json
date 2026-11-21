@@ -1,0 +1,43 @@
+{
+  "task_id": "TAG_CH2-C4-1-B",
+  "evidence_policy": "TAG_CH2_DELIVERY_EVIDENCE_POLICY_V1",
+  "algorithm_source_sha": "61a783a56d70109cb6db5e8fc1ad87ffc9a0303a",
+  "working_tree_content_identity": {
+    "scripts/verification/validate_c3_formal_candidate.py": "ba93edd1eddbc9c2a316b77082f79c97c2ceec19f9f5e7f3b17f4881dd3f6678",
+    "scripts/c3/tests/test_c4_1_b_offline_integration.py": "b0b5a7cfbf2f3dca370593b8c09b68c09c5f7f37d0d2efa804504f0621136cff"
+  },
+  "actual_command": "python3 scripts/c3/tests/test_c4_1_b_offline_integration.py --historical-problem <historical-C1> --historical-context <historical-Context> --historical-evidence /tmp/TAG_CH2_C3_3_B_INPUT.6R402O --historical-candidate <historical-candidate> --historical-qualification <historical-R3> --probe <G2-probe> --algorithm-repo /home/robot/tag_ch2_ws --frontier-repo /home/robot/frontier_exploration_ros2",
+  "exit_code": 0,
+  "original_log_path": "/home/robot/TAG_CH2_C4_1_B_VERIFY_20261122.IguMsN/test_logs/b_t1_b_t12_final.log",
+  "original_log_sha256": "c377fbbcb22ceebe5157797694d3107aecf142bd00a2032a20151e27ad659f09",
+  "environment_identity": {
+    "python": "3.10.12",
+    "docker_check": "READ_ONLY_IMAGE_INSPECT_ONLY",
+    "docker_image_id": "sha256:8a4fb7bc31bc7ea81893e34e5d979acd02bf8f220ed95f17c56500242c2a1e59",
+    "ros_distro_from_image_config": "jazzy",
+    "real_ros_started": false,
+    "container_started": false
+  },
+  "external_input_identity": {
+    "problem_id": "2c5ed321703c1576d290413717d6f6baf66afc16bedbc63f6e9e6a51fecc7478",
+    "reference_context_id": "0920e0f836a0fe42e225b65ffbe6a8a1984b2bf114b56241d0043fb5b6f84b9c",
+    "batch_id": "d77dd6dc-a5e3-4039-9ef8-f6d40c31f076",
+    "reference_matrix_id": "cd5b9de54e422c4b65ba9c2a89636d93527cb17542e16cb3a55ebcd093ec43ae",
+    "historical_execution_sha": "b5652490787fffc110811031a4e97b86069ad2e6"
+  },
+  "evidence": [
+    {"test_id": "B-T1", "test_classification": "SYNTHETIC_TEST+FULL_EVIDENCE_COPY", "key_assertion": "canonical per-edge Query IDs pass and swapped IDs reject", "actual_output_excerpt": "B-T1 PASS [SYNTHETIC_TEST+FULL_EVIDENCE_COPY]: per-edge query binding and synchronized M2/M3 swap rejection", "excerpt_classification": "VERBATIM_EXCERPT"},
+    {"test_id": "B-T3", "test_classification": "SYNTHETIC_OFFLINE_FIXTURE", "key_assertion": "strict-loader M=3 chain has nine edges", "actual_output_excerpt": "B-T3 PASS [SYNTHETIC_OFFLINE_FIXTURE]: strict synthetic M=3 C1 -> Context -> 9-edge Batch", "excerpt_classification": "VERBATIM_EXCERPT"},
+    {"test_id": "B-T4", "test_classification": "SYNTHETIC_OFFLINE_FIXTURE", "key_assertion": "strict-loader M=4 chain has sixteen edges", "actual_output_excerpt": "B-T4 PASS [SYNTHETIC_OFFLINE_FIXTURE]: strict synthetic M=4 C1 -> Context -> 16-edge Batch", "excerpt_classification": "VERBATIM_EXCERPT"},
+    {"test_id": "B-T6", "test_classification": "SYNTHETIC_BATCH_CONTRACT_VERIFIED", "key_assertion": "M=3 coordinator commits nine immutable attempts", "actual_output_excerpt": "B-T6 PASS [SYNTHETIC_BATCH_CONTRACT_VERIFIED]: M=3 coordinator committed 9 immutable attempts", "excerpt_classification": "VERBATIM_EXCERPT"},
+    {"test_id": "B-T7", "test_classification": "SYNTHETIC_BATCH_CONTRACT_VERIFIED", "key_assertion": "M=4 coordinator commits sixteen immutable attempts", "actual_output_excerpt": "B-T7 PASS [SYNTHETIC_BATCH_CONTRACT_VERIFIED]: M=4 coordinator committed 16 immutable attempts", "excerpt_classification": "VERBATIM_EXCERPT"},
+    {"test_id": "B-T9", "test_classification": "SYNTHETIC_TEST", "key_assertion": "synthetic Batch cannot become formal L3 source", "actual_output_excerpt": "B-T9 PASS [SYNTHETIC_TEST]: M=2/3/4 directed matrices; synthetic Batch rejected as formal L3 source", "excerpt_classification": "VERBATIM_EXCERPT"},
+    {"test_id": "B-T11", "test_classification": "FULL_EVIDENCE_VERIFIED", "key_assertion": "historical complete source remains valid", "actual_output_excerpt": "B-T11 PASS [FULL_EVIDENCE_VERIFIED]: historical Matrix ID, execution SHA and full L3 source remain valid", "excerpt_classification": "VERBATIM_EXCERPT"}
+    ,{"test_id": "B-T12", "test_classification": "STATIC_REVIEW", "key_assertion": "all current-stage runtime dependencies are tracked and staged", "actual_output_excerpt": "RUNTIME_DEPENDENCY_GIT_COVERAGE=PASS", "excerpt_classification": "VERBATIM_EXCERPT", "original_log_path": "/home/robot/TAG_CH2_C4_1_B_VERIFY_20261122.IguMsN/test_logs/b_t12_git_coverage.log", "original_log_sha256": "067b8c0b3ace57ce9d05a1e272af093ce84bdd6f4a9bcb42ceb2158f351c8ade"}
+  ],
+  "limitations": [
+    "M=3 and M=4 fixtures are synthetic and do not grant REAL_ROS_VERIFIED.",
+    "Static Docker inspection did not start a container.",
+    "No new L3 qualification or Action authorization is granted."
+  ]
+}
