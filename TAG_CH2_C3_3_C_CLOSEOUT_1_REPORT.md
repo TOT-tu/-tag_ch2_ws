@@ -11,7 +11,7 @@
 - `dataset_status_at_verification` 修正为 `FORMAL_C3_BATCH_PENDING_L3`，另记录 `candidate_l3_status_at_verification=NOT_GRANTED_PENDING_C3_3_C`。
 - `qualify_c3_l3.py` 增加 staging 结构验证、staging fsync、不可覆盖原子发布及发布后 full 独立复验。
 
-正式验证器源码 SHA：`b5a93984b65df44412e8817e04ef0b4e0eedb38e`。
+正式验证器源码 SHA：`945e285f2a4afe14d6461f35789938e0b215f3b8`。
 
 ## 身份与数值结果
 
@@ -33,7 +33,7 @@ Attempt ID、Query ID、Relation Index、Request/Audit/Proof/Pre-query SHA 和 P
 
 ## F4 测试
 
-T1—T11 全部实际通过，日志：`/tmp/tag_ch2_c3_3_c_closeout1_t1_t11.log`，SHA-256：`2b40fa88befce893db5ca164a9b34d5a1b9b1b4ba6517017297586631a36ee93`。
+T1—T11 全部实际通过，日志：`/tmp/tag_ch2_c3_3_c_closeout1_t1_t11.log`，SHA-256：`458d5bc33bbe382bc42ceb01eb89a8a3ee86db5164857efa865cdb2c9e6744d8`。
 
 - T1：full 来源复验 PASS
 - T2：结构包与候选六文件绑定 PASS
@@ -49,12 +49,12 @@ T1—T11 全部实际通过，日志：`/tmp/tag_ch2_c3_3_c_closeout1_t1_t11.log
 
 R2 目录保持原样：`/home/robot/TAG_CH2_C3_3_C_VERIFY_20261121_R2/...`。新 R3 目录：
 
-`/home/robot/TAG_CH2_C3_3_C_CLOSEOUT_1_VERIFY_20261121_R3/l3_qualification_cd5b9de54e422c4b65ba9c2a89636d93527cb17542e16cb3a55ebcd093ec43ae`
+`/home/robot/TAG_CH2_C3_3_C_CLOSEOUT_1_VERIFY_20261121_R3_FINAL/l3_qualification_cd5b9de54e422c4b65ba9c2a89636d93527cb17542e16cb3a55ebcd093ec43ae`
 
 R3 文件 SHA：
 
 ```text
-l3_qualification.json   611f61c585f6f6ef825144bb14feae915cc38f59385c9ecefb3080ec24b3d46e
+l3_qualification.json   ab86b9e378ed4f9fae05346fed4286aed7e8d735757259049c58ef9d9dfce2be
 evidence_index.json     7e4b73173bca3eb6cf5f546983b34276f366f50ab72ea8827d9804e688dda4e7
 verification_report.json efd8e82d98dc3ff45b8f662d8c43ceb3c0d1fd991d9e01214a73bff83019d60e
 ```

@@ -17,6 +17,6 @@
   "python_version": "3.10.12",
   "cross_python_version_identity": "DIFF_DETECTED",
   "runtime_dependency_git_coverage": "PASS",
-  "verifier_source_sha": "b5a93984b65df44412e8817e04ef0b4e0eedb38e",
-  "qualification_package": "/home/robot/TAG_CH2_C3_3_C_CLOSEOUT_1_VERIFY_20261121_R3/l3_qualification_cd5b9de54e422c4b65ba9c2a89636d93527cb17542e16cb3a55ebcd093ec43ae"
+  "verifier_source_sha": "945e285f2a4afe14d6461f35789938e0b215f3b8",
+  "qualification_package": "/home/robot/TAG_CH2_C3_3_C_CLOSEOUT_1_VERIFY_20261121_R3_FINAL/l3_qualification_cd5b9de54e422c4b65ba9c2a89636d93527cb17542e16cb3a55ebcd093ec43ae"
 }
