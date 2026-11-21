@@ -47,9 +47,18 @@ def validate_package(directory,dataset=None,mode="structure",problem=None,contex
     current=subprocess.run(["git","-C",str(algorithm_repo),"rev-parse","HEAD"],text=True,stdout=subprocess.PIPE,check=True).stdout.strip()
     result=qualify(dataset,problem,context,evidence_root,batch_id,algorithm_repo,probe,current)
     rq,re,rr=result["qualification"],result["evidence_index"],result["verification_report"]
-    if rq["qualification_status"] != "REFERENCE_DATA_VALID": raise ValueError("REFERENCE_DATA_INVALID")
+    if q.get("qualification_status") != rq.get("qualification_status") or rq.get("qualification_status") != "REFERENCE_DATA_VALID": raise ValueError("QUALIFICATION_STATUS_MISMATCH")
     if q["reference_matrix_id"]!=rq["reference_matrix_id"] or q["candidate_file_sha256"]!=rq["candidate_file_sha256"] or q["problem_id"]!=rq["problem_id"] or q["reference_context_id"]!=rq["reference_context_id"] or q["batch_id"]!=rq["batch_id"]: raise ValueError("CERTIFICATE_SOURCE_RECOMPUTATION_MISMATCH")
-    if e.get("attempts") != re.get("attempts") or r.get("relations") != rr.get("relations"): raise ValueError("CERTIFICATE_EVIDENCE_RECOMPUTATION_MISMATCH")
+    for field in ("execution_source_sha","builder_source_sha","dataset_status_at_verification","candidate_l3_status_at_verification","relation_accounting_complete","query_coverage_complete","all_reference_costs_valid","schema_version","task_id","qualification_scope"):
+        if q.get(field) != rq.get(field): raise ValueError("QUALIFICATION_FIELD_MISMATCH:"+field)
+    if any(q.get(field) is not True for field in ("relation_accounting_complete","query_coverage_complete","all_reference_costs_valid")): raise ValueError("QUALIFICATION_COVERAGE_INVALID")
+    if e.get("attempts") != re.get("attempts"): raise ValueError("CERTIFICATE_ATTEMPT_RECOMPUTATION_MISMATCH")
+    if e.get("source_evidence_root_identity") != re.get("source_evidence_root_identity") or e.get("source_file_inventory") != re.get("source_file_inventory"): raise ValueError("EVIDENCE_INDEX_SOURCE_INVENTORY_MISMATCH")
+    if r.get("relations") != rr.get("relations"): raise ValueError("CERTIFICATE_RELATION_RECOMPUTATION_MISMATCH")
+    if r.get("qualification_status") != rr.get("qualification_status") or rr.get("qualification_status") != "REFERENCE_DATA_VALID": raise ValueError("VERIFICATION_REPORT_STATUS_MISMATCH")
+    if r.get("verification_level") != rr.get("verification_level") or rr.get("verification_level") != "FULL_EVIDENCE_VERIFIED": raise ValueError("VERIFICATION_REPORT_LEVEL_MISMATCH")
+    for field in ("source_validation","batch_validation","attempt_validation","cost_validation","matrix_validation","publication_validation"):
+        if r.get(field) != rr.get(field) or rr.get(field) != "PASS": raise ValueError("VERIFICATION_REPORT_FIELD_MISMATCH:"+field)
     if subprocess.run(["git","-C",str(algorithm_repo),"cat-file","-e",q["verifier_source_sha"]+"^{commit}"],check=False).returncode != 0: raise ValueError("CERTIFICATE_VERIFIER_SOURCE_UNAVAILABLE")
     return {"status":"PASS","structure_status":"PASS","full_evidence_status":"PASS","verification_level":"FULL_EVIDENCE_VERIFIED","qualification_status":"REFERENCE_DATA_VALID"}
 def main():
