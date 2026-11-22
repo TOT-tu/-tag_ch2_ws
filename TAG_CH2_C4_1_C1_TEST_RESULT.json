@@ -1,0 +1,125 @@
+{
+  "action_evidence": {
+    "c1_exporter_action_submissions": 0,
+    "c3_reference_query_submissions": 0,
+    "explorer_dispatches": {
+      "accepted_callbacks": 1,
+      "cancel_requests": 0,
+      "dispatch_requests": 1,
+      "rejected_callbacks": 0
+    },
+    "goal_states": {
+      "383a8c3bedea3da2b55ff03fd479cb33": 5
+    },
+    "unique_server_goals": 1
+  },
+  "algorithm_head_at_verification": "50fbfe04a734dac6a4d7a970df5ec82eb227cb81",
+  "all_problems": [
+    {
+      "candidate_count": 3,
+      "directory": "/home/robot/TAG_CH2_C4_1_C1_REAL_M3_CAPTURE_20261122.HkiXyB/attempt_01/c1_export/problem_2bcdd12009ae71fa8c52c5c9f96cfd18012aca0c076d387d38d12dc339f84f2a",
+      "effective_horizon": 3,
+      "frozen_roundtrip_verified": true,
+      "legal_relation_count": 9,
+      "occupancy_grid_sha256": "0fdd6c67c361d957e0f80ed1b0ce486e271575e4dc2a547a211c79c2393e2b96",
+      "problem_id": "2bcdd12009ae71fa8c52c5c9f96cfd18012aca0c076d387d38d12dc339f84f2a",
+      "raw_costmap_sha256": "adfdb36010e3a2f97a052e6c4740b660e9a093e32e25bdf8657ced879b0f0e14",
+      "source_revision": "37db975e0ec26cba504a194b0d5dad2a22d6d012",
+      "strict_loader_stdout": "{\"problem_id\": \"2bcdd12009ae71fa8c52c5c9f96cfd18012aca0c076d387d38d12dc339f84f2a\", \"candidate_count\": 3, \"relation_count\": 9, \"status\": \"PASS\"}"
+    },
+    {
+      "candidate_count": 3,
+      "directory": "/home/robot/TAG_CH2_C4_1_C1_REAL_M3_CAPTURE_20261122.HkiXyB/attempt_01/c1_export/problem_5eea582d2cba674b2832e1409d4923d867d9f60ec5f43313b83095b45dcb1126",
+      "effective_horizon": 3,
+      "frozen_roundtrip_verified": true,
+      "legal_relation_count": 9,
+      "occupancy_grid_sha256": "0fdd6c67c361d957e0f80ed1b0ce486e271575e4dc2a547a211c79c2393e2b96",
+      "problem_id": "5eea582d2cba674b2832e1409d4923d867d9f60ec5f43313b83095b45dcb1126",
+      "raw_costmap_sha256": "82aee64c0e70dc2245f282959cdd58ba5b9119557f2e9650ec2d813c356ba542",
+      "source_revision": "37db975e0ec26cba504a194b0d5dad2a22d6d012",
+      "strict_loader_stdout": "{\"problem_id\": \"5eea582d2cba674b2832e1409d4923d867d9f60ec5f43313b83095b45dcb1126\", \"candidate_count\": 3, \"relation_count\": 9, \"status\": \"PASS\"}"
+    },
+    {
+      "candidate_count": 3,
+      "directory": "/home/robot/TAG_CH2_C4_1_C1_REAL_M3_CAPTURE_20261122.HkiXyB/attempt_01/c1_export/problem_d9070892780bd458404a2f3d6e34a17d45bab6fe092d2230fdbe1bb66c93a088",
+      "effective_horizon": 3,
+      "frozen_roundtrip_verified": true,
+      "legal_relation_count": 9,
+      "occupancy_grid_sha256": "e0c0382947f886054a09782c6dd6d9ca1ec683bddca9120776af61b254417dcc",
+      "problem_id": "d9070892780bd458404a2f3d6e34a17d45bab6fe092d2230fdbe1bb66c93a088",
+      "raw_costmap_sha256": "adfdb36010e3a2f97a052e6c4740b660e9a093e32e25bdf8657ced879b0f0e14",
+      "source_revision": "37db975e0ec26cba504a194b0d5dad2a22d6d012",
+      "strict_loader_stdout": "{\"problem_id\": \"d9070892780bd458404a2f3d6e34a17d45bab6fe092d2230fdbe1bb66c93a088\", \"candidate_count\": 3, \"relation_count\": 9, \"status\": \"PASS\"}"
+    }
+  ],
+  "binary_sha256": {
+    "frontier_exploration_ctl": "d2e52d83ee47b02d6fdb6c5a9d775e56cdc950bb737502cd8ac775936d69c8bd",
+    "frontier_explorer": "5af4d0b431b9f242b9c1ef75d665305963b7b4ed4fe38294ba68665e238ca21b",
+    "run_c4_1_c1_real_capture.py": "efa7f2b82efd76c98fc4a7ed34dae6c8433d7c954bce5ddcf9389f8a7fb95c97",
+    "tag_ch2_fixed_problem_exporter": "908e19e2aba892efbf80cf04a48f1b21e988cc744c0e04c4b112827d5d43fbf4",
+    "tag_ch2_fixed_problem_exporter.launch.py": "ef3bd9afe0e3ac0aa96b1b38d7f3b5bc79a1fa9de0aad55778d7cba99a9b4763",
+    "validate_c1_problem.py": "4c418a9f12bba511ab77a724bfda7ddb27ada88036cbd920b791741052c98e70"
+  },
+  "capture_inventory_file_count": 65,
+  "capture_inventory_path": "/home/robot/TAG_CH2_C4_1_C1_REAL_M3_CAPTURE_20261122.HkiXyB/source_inventory.json",
+  "capture_inventory_sha256": "317987e9be442a5bde0d0ee876c59c72f9f855b9284f8148e18383b1fe809719",
+  "capture_runner_commit": "50fbfe04a734dac6a4d7a970df5ec82eb227cb81",
+  "capture_runner_sha256": "efa7f2b82efd76c98fc4a7ed34dae6c8433d7c954bce5ddcf9389f8a7fb95c97",
+  "checker_sha256": "9958cc63e6a182cb28a6ea603f6d7af3251bd62c35be01e7cd199516533d3931",
+  "controlled_stop": "PASS",
+  "delivery_files": [
+    {
+      "path": "scripts/c3/check_c4_1_c1_capture.py",
+      "sha256": "9958cc63e6a182cb28a6ea603f6d7af3251bd62c35be01e7cd199516533d3931"
+    },
+    {
+      "path": "TAG_CH2_C4_1_C1_REPORT.md",
+      "sha256": "52176cf34806f5800ff4a2421d98c6aaa9ed1fb83319da9a019936a43b6eddeb"
+    },
+    {
+      "path": "TAG_CH2_C4_1_C1_GATE_EVIDENCE.json",
+      "sha256": "0b12272763f87c60301fc390efb53ac9467f482ff5d13ae93353a3403c3c3374"
+    },
+    {
+      "path": "TAG_CH2_C4_1_C2_RUN_READINESS.md",
+      "sha256": "7602598a190b5837dc0adc05266239a054b12b80e23943c126bdc0f7eee1b1ec"
+    }
+  ],
+  "docker_image_id": "sha256:8a4fb7bc31bc7ea81893e34e5d979acd02bf8f220ed95f17c56500242c2a1e59",
+  "episodes": 1,
+  "evidence_type": "REAL_ROS_VERIFIED",
+  "explorer_head": "37db975e0ec26cba504a194b0d5dad2a22d6d012",
+  "historical_evidence_files_checked": 9,
+  "historical_evidence_unchanged": true,
+  "reference_cost_matrix": "NOT_GENERATED",
+  "ros_distribution": "jazzy",
+  "ros_domain_id": "191",
+  "run_id": 6411,
+  "runtime_dependency_git_coverage": "PASS",
+  "selected_problem": {
+    "candidate_count": 3,
+    "directory": "/home/robot/TAG_CH2_C4_1_C1_REAL_M3_CAPTURE_20261122.HkiXyB/attempt_01/c1_export/problem_5eea582d2cba674b2832e1409d4923d867d9f60ec5f43313b83095b45dcb1126",
+    "effective_horizon": 3,
+    "frozen_roundtrip_verified": true,
+    "legal_relation_count": 9,
+    "occupancy_grid_sha256": "0fdd6c67c361d957e0f80ed1b0ce486e271575e4dc2a547a211c79c2393e2b96",
+    "problem_id": "5eea582d2cba674b2832e1409d4923d867d9f60ec5f43313b83095b45dcb1126",
+    "raw_costmap_sha256": "82aee64c0e70dc2245f282959cdd58ba5b9119557f2e9650ec2d813c356ba542",
+    "source_revision": "37db975e0ec26cba504a194b0d5dad2a22d6d012",
+    "strict_loader_stdout": "{\"problem_id\": \"5eea582d2cba674b2832e1409d4923d867d9f60ec5f43313b83095b45dcb1126\", \"candidate_count\": 3, \"relation_count\": 9, \"status\": \"PASS\"}"
+  },
+  "source_map_association": "NOT_VERIFIED",
+  "status": "PASS",
+  "target_status": "C4_1_C1_REAL_M3_PROBLEM_READY",
+  "task_id": "TAG_CH2-C4-1-C1",
+  "tests": {
+    "C1-T1": "PASS",
+    "C1-T2": "PASS",
+    "C1-T3": "PASS",
+    "C1-T4": "PASS",
+    "C1-T5": "PASS",
+    "C1-T6": "PASS",
+    "C1-T7": "PASS",
+    "C1-T8": "PASS"
+  }
+}

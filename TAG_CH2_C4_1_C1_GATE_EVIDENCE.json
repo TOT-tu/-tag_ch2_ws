@@ -1,0 +1,79 @@
+{
+  "task_id": "TAG_CH2-C4-1-C1",
+  "evidence_policy": "TAG_CH2_DELIVERY_EVIDENCE_POLICY_V1",
+  "evidence_type": "REAL_ROS_VERIFIED",
+  "capture_root": "/home/robot/TAG_CH2_C4_1_C1_REAL_M3_CAPTURE_20261122.HkiXyB",
+  "episode": {
+    "attempt": 1,
+    "run_id": 6411,
+    "ros_domain_id": 191,
+    "status": "PASS",
+    "termination_reason": "STRICT_M3_OBTAINED",
+    "summary_path": "attempt_01/runtime/real_execution_summary.json",
+    "summary_sha256": "30764b1665e4f4daf027d5f898ba862fb6cea6065e1fc0f67e7716ab3e3903b4"
+  },
+  "real_m3_problem": {
+    "problem_id": "5eea582d2cba674b2832e1409d4923d867d9f60ec5f43313b83095b45dcb1126",
+    "path": "/home/robot/TAG_CH2_C4_1_C1_REAL_M3_CAPTURE_20261122.HkiXyB/attempt_01/c1_export/problem_5eea582d2cba674b2832e1409d4923d867d9f60ec5f43313b83095b45dcb1126",
+    "candidate_count": 3,
+    "effective_horizon": 3,
+    "legal_relation_count": 9,
+    "strict_loader": "PASS",
+    "frozen_roundtrip_verified": true,
+    "source_revision": "37db975e0ec26cba504a194b0d5dad2a22d6d012",
+    "occupancy_grid_sha256": "0fdd6c67c361d957e0f80ed1b0ce486e271575e4dc2a547a211c79c2393e2b96",
+    "raw_costmap_sha256": "82aee64c0e70dc2245f282959cdd58ba5b9119557f2e9650ec2d813c356ba542"
+  },
+  "additional_preserved_problem_ids": [
+    "2bcdd12009ae71fa8c52c5c9f96cfd18012aca0c076d387d38d12dc339f84f2a",
+    "d9070892780bd458404a2f3d6e34a17d45bab6fe092d2230fdbe1bb66c93a088"
+  ],
+  "action_boundary": {
+    "explorer_dispatch_requests": 1,
+    "explorer_goal_accepted_callbacks": 1,
+    "navigate_to_pose_unique_server_goals": 1,
+    "final_goal_status": "CANCELED",
+    "c1_exporter_action_submissions": 0,
+    "c3_formal_reference_query_submissions": 0,
+    "post_stop_new_dispatch": false
+  },
+  "controlled_stop": {
+    "status": "PASS",
+    "active_nonterminal_goals_after_stop": 0,
+    "process_cleanup_path": "attempt_01/runtime/process_cleanup.json",
+    "process_cleanup_sha256": "07c28b58c5578dc976ab315c74f3395034716d9ba5245ac063eddf115b9cc645",
+    "capture_container_removed": true
+  },
+  "environment": {
+    "docker_image": "autonomous-exploration-benchmark:jazzy-harmonic",
+    "docker_image_id": "sha256:8a4fb7bc31bc7ea81893e34e5d979acd02bf8f220ed95f17c56500242c2a1e59",
+    "ros_distribution": "jazzy",
+    "explorer_binary_sha256": "5af4d0b431b9f242b9c1ef75d665305963b7b4ed4fe38294ba68665e238ca21b",
+    "c1_exporter_binary_sha256": "908e19e2aba892efbf80cf04a48f1b21e988cc744c0e04c4b112827d5d43fbf4",
+    "capture_runner_commit": "50fbfe04a734dac6a4d7a970df5ec82eb227cb81",
+    "capture_runner_sha256": "efa7f2b82efd76c98fc4a7ed34dae6c8433d7c954bce5ddcf9389f8a7fb95c97"
+  },
+  "raw_logs": {
+    "benchmark": {
+      "path": "attempt_01/runtime/benchmark.log",
+      "sha256": "9ae705f438883a351e1bee5149074ce0a65103c5a47819c32b47e14b8d52d920",
+      "evidence_kind": "ORIGINAL_LOG"
+    },
+    "explorer": {
+      "path": "attempt_01/runtime/explorer.log",
+      "sha256": "dbcbf8c5f331b6d8994d6beed91463567699563067b9e119910e0139676b0c40",
+      "evidence_kind": "ORIGINAL_LOG"
+    },
+    "jazzy_debug_build": {
+      "path": "build_logs/jazzy_debug_build.log",
+      "sha256": "0ebb4a2c9d8c42da4f63d72d787d982355e9b60230ae739c1a6cea25315dc251",
+      "evidence_kind": "ORIGINAL_LOG"
+    }
+  },
+  "scientific_boundaries": {
+    "source_map_association": "NOT_VERIFIED",
+    "controlled_planner_map_consistency": "NOT_TESTED",
+    "reference_cost_matrix": "NOT_GENERATED",
+    "l3_qualification_granted": false
+  }
+}
