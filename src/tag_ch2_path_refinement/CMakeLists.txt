@@ -26,6 +26,11 @@ target_include_directories(tag_ch2_core
 target_compile_options(tag_ch2_core PRIVATE -Wall -Wextra -Wpedantic)
 target_compile_features(tag_ch2_core PUBLIC cxx_std_17)
 
+add_executable(tag_ch2_risk_export_worker
+  tools/tag_ch2_risk_export_worker.cpp)
+target_link_libraries(tag_ch2_risk_export_worker PRIVATE tag_ch2_core)
+target_compile_options(tag_ch2_risk_export_worker PRIVATE -Wall -Wextra -Wpedantic)
+
 include(CTest)
 if(BUILD_TESTING)
   foreach(test_name IN ITEMS
@@ -58,6 +63,7 @@ install(TARGETS tag_ch2_core EXPORT tag_ch2_core_targets
   ARCHIVE DESTINATION lib
   LIBRARY DESTINATION lib
   RUNTIME DESTINATION bin)
+install(TARGETS tag_ch2_risk_export_worker RUNTIME DESTINATION bin)
 install(DIRECTORY include/ DESTINATION include)
 install(EXPORT tag_ch2_core_targets NAMESPACE tag_ch2::
   DESTINATION lib/cmake/tag_ch2_path_refinement)

@@ -1,0 +1,36 @@
+{
+  "assertions_enabled": true,
+  "build_type": "Debug",
+  "core_ctest": {
+    "command": "ctest --test-dir /tmp/tag_ch2_c4_2_b_debug -R ^test_tag_ch2_risk_features$ --output-on-failure",
+    "result": "PASS",
+    "tests_passed": 1,
+    "tests_total": 1
+  },
+  "evidence_type": "STRUCTURED_TEST_RESULT",
+  "historical_export": {
+    "output": "/home/robot/TAG_CH2_C4_2_B_EXPORT_20261123_04",
+    "risk_A_rows": 4,
+    "risk_A_status_counts": {"EMPTY_CORRIDOR": 0, "NO_VALID_COST": 0, "TRUNCATED": 0, "VALID": 4},
+    "risk_B_rows": 4,
+    "risk_B_status_counts": {"EMPTY_CORRIDOR": 0, "NO_VALID_COST": 0, "TRUNCATED": 0, "VALID": 4},
+    "result": "PASS"
+  },
+  "ndebug_defined": false,
+  "risk_configuration_id": "87e5728cb4259e3910b564f7a5de494bae25cb83d4766b327c6064d3274e6453",
+  "risk_implementation_sha": "8e2535f1c2fc801287c520ae7b0e113a696a432f",
+  "schema": "tag_ch2_c4_2_b_test_result_v1",
+  "specialized_tests": {
+    "B-T1": "PASS",
+    "B-T2": "PASS",
+    "B-T3": "PASS",
+    "B-T4": "PASS",
+    "B-T5": "PASS",
+    "B-T6": "PASS",
+    "B-T7": "PASS",
+    "B-T8": "PASS"
+  },
+  "status": "PASS",
+  "task_id": "TAG_CH2-C4-2-B",
+  "worker_executable_sha256": "5a8fa6d60d9eb6838c4502a9294da740bad93810d15d9b1989f812e328ffa58a"
+}
