@@ -145,10 +145,11 @@ def main(argv: list[str] | None = None) -> int:
                 environment=environment, executable=args.probe,
                 deployment_image_id=args.deployment_image_id, outer_timeout=90.0)
             execution = runner.run(request_path, audit_path, context)
+            observation = execution.execution_observation
             result.update({
                 "runner_returncode": execution.returncode,
-                "execution_observation": execution.__dict__,
-                "execution_status": execution.execution_status,
+                "execution_observation": observation.__dict__,
+                "execution_status": observation.execution_status,
             })
             require(audit_path.is_file() and not audit_path.is_symlink(), "AUDIT_MISSING")
             audit = contract.strict_json(audit_path)
