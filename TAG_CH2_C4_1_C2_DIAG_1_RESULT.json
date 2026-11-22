@@ -1,0 +1,38 @@
+{
+  "classification": "STRUCTURED_TEST_RESULT",
+  "diagnostic_status": "C4_1_C2_DIAG_1_ANALYSIS_COMPLETED",
+  "evidence_inventory_sha256": "082c91131369a372ae1ddac64a3bbaf06e512bf356aacb09ff23e64af37836d3",
+  "execution_source_sha": "e4848ae29cf0d8467b04e49ea1467204b0bedb63",
+  "map_publisher_root_cause": "ROOT_CAUSE_NOT_DETERMINED",
+  "leading_hypothesis": "DDS_DISCOVERY_TRANSIENT",
+  "no_valid_path_diagnosis": "PLANNER_SPECIFIC_BEHAVIOR",
+  "no_valid_path_confidence": "PLAUSIBLE_NOT_CONFIRMED",
+  "run_result_summary_issue": "EXCEPTION_PATH_SUMMARY_DEFAULTS_NOT_RECONCILED_WITH_LEDGER",
+  "recommended_fix": {
+    "probe": "Add bounded pre-submit graph confirmation while retaining unique fixed_map_source ownership and H0 checks; use finite timeout and no Action retry.",
+    "run_summary": "Reconcile coordinator_invoked and real_action_submitted/action_submission_count from ledger-derived partial diagnostics in the exception path; preserve old fields and add a schema-compatible partial-execution field if needed.",
+    "probe_rebuild_required": true,
+    "new_real_run_required": true
+  },
+  "next_real_run_decision": "TARGETED_FIX_REQUIRED",
+  "source_evidence_unchanged": true,
+  "ros_started_this_diagnostic": false,
+  "docker_started_this_diagnostic": false,
+  "action_submissions_this_diagnostic": 0,
+  "unresolved_questions": [
+    "Why did the C++ Probe observe zero /reference/map publishers after Python qualification observed one fixed_map_source publisher?",
+    "Whether the discrepancy is a DDS discovery transient, an unrecorded publisher lifecycle event, or another graph/resource condition cannot be proven from the saved logs."
+  ],
+  "tests": {
+    "D-T1": "PASS",
+    "D-T2": "PASS",
+    "D-T3": "PASS_WITH_EVIDENCE_GAP",
+    "D-T4": "PASS_WITH_CROSS_PROCESS_TIME_BOUNDARY",
+    "D-T5": "EVIDENCE_INSUFFICIENT",
+    "D-T6": "PASS",
+    "D-T7": "PASS",
+    "D-T8": "PASS",
+    "D-T9": "PASS",
+    "D-T10": "PASS"
+  }
+}

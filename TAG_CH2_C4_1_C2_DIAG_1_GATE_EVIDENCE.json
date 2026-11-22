@@ -1,0 +1,68 @@
+{
+  "classification": "STRUCTURED_TEST_RESULT",
+  "commands": [
+    {
+      "command": "sha256 inventory verification over evidence_sha256_inventory.json",
+      "exit_code": 0,
+      "result": "PASS",
+      "evidence": "/home/robot/TAG_CH2_C4_1_C2_DIAG_1_VERIFY_20261122/inventory_validation.json"
+    },
+    {
+      "command": "read-only JSON and source audit of Batch, Context, Planner environment, Probe, fixed_map_source and full-m2 summary code",
+      "exit_code": 0,
+      "result": "PASS",
+      "evidence": "/home/robot/TAG_CH2_C4_1_C2_DIAG_1_VERIFY_20261122/relation_timeline.json"
+    },
+    {
+      "command": "offline costmap endpoint and 4-neighbor connectivity analysis",
+      "exit_code": 0,
+      "result": "PASS",
+      "evidence": "/home/robot/TAG_CH2_C4_1_C2_DIAG_1_VERIFY_20261122/no_valid_path_analysis.json"
+    }
+  ],
+  "diagnostic_source": {
+    "problem_id": "5eea582d2cba674b2832e1409d4923d867d9f60ec5f43313b83095b45dcb1126",
+    "context_id": "5f5f310cfad96332f9153a6a06e6aa0b1decb73125935e1b82a49e7ec0bb93a0",
+    "batch_id": "20c039c3-1675-4d82-8323-9870a85c4dfd",
+    "execution_source_sha": "e4848ae29cf0d8467b04e49ea1467204b0bedb63",
+    "evidence_root": "/home/robot/TAG_CH2_C4_1_C2_REAL_M3_VERIFY_20261122.BodIVW",
+    "evidence_inventory_sha256": "082c91131369a372ae1ddac64a3bbaf06e512bf356aacb09ff23e64af37836d3",
+    "inventory_file_count": 110
+  },
+  "key_evidence": [
+    {
+      "path": "formal_batch/.../work/73680f1b.../pre_query_qualification.json",
+      "sha256": "d4be02677f50f71125afb1ca630deb0948bf86963a3ba69bd19d7a3829a6136b",
+      "excerpt": "status=PASS; graph map_publishers contains one fixed_map_source"
+    },
+    {
+      "path": "formal_batch/.../work/73680f1b.../controlled_query_audit.json",
+      "sha256": "c5329fcfefa7c46e017deeccede81e9be9cd90134d62820f9d7cf8a030772c7c",
+      "excerpt": "map_publishers=0; services 1/1/1; goal_sent=false; effective_query_status=STALE; reason=controlled instance ownership is not unique"
+    },
+    {
+      "path": "formal_batch/run/environment/map.log",
+      "sha256": "d52c80ed75bb210a7cee31c06382aee5b2356e4cdca6846bb1f16f565fb32265",
+      "excerpt": "only ROS_LOCALHOST_ONLY warnings; no fixed_map_source exception or exit record"
+    },
+    {
+      "path": "formal_batch/run/environment/cleanup_audit.json",
+      "excerpt": "map process SIGTERM during final cleanup; not evidence of pre-query exit"
+    },
+    {
+      "path": "formal_batch/.../work/017cedd9.../controlled_query_audit.json",
+      "sha256": "00688d8e8423f4d8a5940017f6b0b7cf3f4f3262d746d022cdc5eb7cc899888a",
+      "excerpt": "ABORTED; planner_error_code=208; goal accepted; terminal confirmed; H0 restored twice"
+    }
+  ],
+  "source_locations": {
+    "python_graph": "scripts/c2/planner_environment.py:107-130",
+    "python_pre_query": "scripts/c2/planner_environment.py:253-271",
+    "ownership_validator": "scripts/c2/reference_context.py:145-165",
+    "probe_gate": "src/tag_ch2_ros_adapter/src/tag_ch2_controlled_query_probe.cpp:231-247",
+    "fixed_map_lifecycle": "scripts/c2/fixed_map_source.py:89-102",
+    "exception_summary": "scripts/c3/c3_c3_full_m2_action.py:99-102,155-197",
+    "no_path_mapping": "scripts/c3/reference_data.py:84-98"
+  },
+  "task_id": "TAG_CH2-C4-1-C2-DIAG-1"
+}
