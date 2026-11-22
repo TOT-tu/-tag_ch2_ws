@@ -8,6 +8,7 @@ the selected relation index and query identity cannot be guessed.
 from __future__ import annotations
 
 import argparse
+import dataclasses
 import json
 import sys
 import time
@@ -18,6 +19,18 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT / "scripts/c2"), str(ROOT / "scripts/c3")]
 
 from c3_g3_single_real_action import IMAGE_ID, git_state, proof_source_identity_preflight, require, save, sha
+
+
+def execution_observation_to_json(observation) -> dict:
+    """Convert the actual immutable Runner observation to JSON-safe values."""
+    from controlled_execution_observation import PreboundQueryExecution
+    if not isinstance(observation, PreboundQueryExecution):
+        raise TypeError("execution observation must be PreboundQueryExecution")
+    result = {}
+    for field in dataclasses.fields(observation):
+        value = getattr(observation, field.name)
+        result[field.name] = str(value) if isinstance(value, Path) else value
+    return result
 
 
 def parser() -> argparse.ArgumentParser:
@@ -148,7 +161,7 @@ def main(argv: list[str] | None = None) -> int:
             observation = execution.execution_observation
             result.update({
                 "runner_returncode": execution.returncode,
-                "execution_observation": observation.__dict__,
+                "execution_observation": execution_observation_to_json(observation),
                 "execution_status": observation.execution_status,
             })
             require(audit_path.is_file() and not audit_path.is_symlink(), "AUDIT_MISSING")

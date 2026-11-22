@@ -1,0 +1,101 @@
+{
+  "action_submission_count": 0,
+  "graph_identity_diagnosis": {
+    "classification": "GRAPH_FAIL_FAST_ON_IDENTITY_MISMATCH",
+    "comparison": {
+      "durability": {
+        "cpp": "TRANSIENT_LOCAL",
+        "python": "TRANSIENT_LOCAL",
+        "status": "MATCH"
+      },
+      "gid": {
+        "cpp": [
+          1,
+          15,
+          127,
+          1,
+          60,
+          0,
+          205,
+          240,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          19,
+          3
+        ],
+        "cpp_hex": "010f7f013c00cdf00000000000001303",
+        "different_indices": [],
+        "length_cpp": 16,
+        "length_python": 16,
+        "python": [
+          1,
+          15,
+          127,
+          1,
+          60,
+          0,
+          205,
+          240,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          19,
+          3
+        ],
+        "python_hex": "010f7f013c00cdf00000000000001303",
+        "status": "MATCH"
+      },
+      "node_name": {
+        "cpp": "_NODE_NAME_UNKNOWN_",
+        "python": "fixed_map_source",
+        "status": "MISMATCH"
+      },
+      "node_namespace": {
+        "cpp": "_NODE_NAMESPACE_UNKNOWN_",
+        "python": "/reference",
+        "status": "MISMATCH"
+      },
+      "reliability": {
+        "cpp": "RELIABLE",
+        "python": "RELIABLE",
+        "status": "MATCH"
+      },
+      "topic_type": {
+        "cpp": "nav_msgs/msg/OccupancyGrid",
+        "python": "nav_msgs/msg/OccupancyGrid",
+        "status": "MATCH"
+      }
+    },
+    "cpp_publisher_count": 1,
+    "elapsed_ms": 101,
+    "mismatch_fields": [
+      "node_name",
+      "node_namespace"
+    ],
+    "observation_count": 3,
+    "python_publisher_count": 1
+  },
+  "original_evidence_unchanged": true,
+  "original_sha256": {
+    "/home/robot/TAG_CH2_C4_1_C2_VERIFY_1_REAL_ACTION_20261123_01/run/diagnostic_request_bundle/work/291d7308e2c4c7c57ba6ffe8ee9b1e9c36a437390e3d1163f6b5ca3deb196b0f/controlled_query_audit.json": "b15a3df25d3c5175afceaff9a68f848d1d60cf2118c2fc09ebfc71b36d09ba0c",
+    "/home/robot/TAG_CH2_C4_1_C2_VERIFY_1_REAL_ACTION_20261123_01/run/diagnostic_request_bundle/work/291d7308e2c4c7c57ba6ffe8ee9b1e9c36a437390e3d1163f6b5ca3deb196b0f/controlled_request.json": "6c5c27b03999e0e75ec52799ddcd4fec2fb8472bf0f5a3180b0808fccb23e46d",
+    "/home/robot/TAG_CH2_C4_1_C2_VERIFY_1_REAL_ACTION_20261123_01/run/diagnostic_request_bundle/work/291d7308e2c4c7c57ba6ffe8ee9b1e9c36a437390e3d1163f6b5ca3deb196b0f/pre_query_qualification.json": "22f435fef456de492751b8837bfebd4d6255943d685ba3600aaa7ec289d90980"
+  },
+  "schema": "tag_ch2_c4_1_c2_verify_1_diag_2_v1",
+  "serialization_tests": {
+    "B-T1": "PASS",
+    "B-T2": "PASS",
+    "B-T3": "PASS",
+    "B-T4": "PASS",
+    "B-T5": "PASS",
+    "B-T6": "PASS"
+  },
+  "status": "PASS"
+}

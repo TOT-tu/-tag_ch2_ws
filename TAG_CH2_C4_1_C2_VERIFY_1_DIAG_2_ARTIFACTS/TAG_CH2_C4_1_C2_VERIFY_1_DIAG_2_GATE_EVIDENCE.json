@@ -1,0 +1,6 @@
+{
+  "command": "test_c4_1_c2_verify_1_diag_2.py",
+  "original_evidence_unchanged": true,
+  "status": "PASS",
+  "test": "D2-T1..D2-T9"
+}
