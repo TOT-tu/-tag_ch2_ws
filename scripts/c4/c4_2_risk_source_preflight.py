@@ -6,6 +6,7 @@ import argparse
 import hashlib
 import json
 import math
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -39,6 +40,39 @@ def inventory(directory: Path) -> dict[str, str]:
         require(not path.is_symlink(), f"UNSAFE_SOURCE_FILE:{path}")
         result[str(path.relative_to(root))] = hashlib.sha256(path.read_bytes()).hexdigest()
     return result
+
+
+def _inside(path: Path, directory: Path) -> bool:
+    try:
+        path.relative_to(directory)
+        return True
+    except ValueError:
+        return False
+
+
+def validate_output_path(output: Path, protected_sources: tuple[Path, ...]) -> Path:
+    """Reject existing outputs and paths resolving inside immutable sources."""
+    output = Path(output)
+    if os.path.lexists(output):
+        raise ValueError("OUTPUT_ALREADY_EXISTS")
+    resolved = output.resolve(strict=False)
+    for source in protected_sources:
+        protected = Path(source).resolve(strict=True)
+        if resolved == protected or _inside(resolved, protected):
+            raise ValueError("OUTPUT_INSIDE_PROTECTED_SOURCE")
+    return resolved
+
+
+def _external_evidence_access_failure(error: OSError, args: argparse.Namespace) -> bool:
+    """Allow only explicit inaccessible files inside the declared evidence root."""
+    if not isinstance(error, (PermissionError, FileNotFoundError)) or not error.filename:
+        return False
+    failed = Path(error.filename).resolve(strict=False)
+    evidence = Path(args.full_evidence_root).resolve(strict=False)
+    protected = tuple(Path(value).resolve(strict=True) for value in
+                      (args.problem, args.context, args.dataset, args.qualification))
+    return _inside(failed, evidence) and not any(
+        failed == source or _inside(failed, source) for source in protected)
 
 
 def validate_risk_configuration(values: dict) -> dict:
@@ -119,7 +153,9 @@ def relation_bindings(problem) -> list[dict]:
     return output
 
 
-def preflight(args: argparse.Namespace) -> dict:
+def preflight(args: argparse.Namespace, full_validator=validate_package) -> dict:
+    require((args.full_evidence_root is None) == (args.probe is None),
+            "FULL_EVIDENCE_PARAMETERS_INCOMPLETE")
     sources = (args.problem, args.context, args.dataset, args.qualification)
     before = {str(path.resolve()): inventory(path) for path in sources}
     problem = read_c1_problem(args.problem)
@@ -138,17 +174,25 @@ def preflight(args: argparse.Namespace) -> dict:
             "L3_QUALIFICATION_INVALID")
     l3 = {"structure": structure, "l3_recheck_level": "STRUCTURE_VERIFIED",
           "full_evidence_status": "FULL_EVIDENCE_RECHECK_NOT_PERFORMED"}
-    if args.full_evidence_root and args.probe:
+    if args.full_evidence_root is not None:
         try:
-            full = validate_package(args.qualification, args.dataset, mode="full",
-                                    problem=args.problem, context=args.context,
-                                    evidence_root=args.full_evidence_root,
-                                    batch_id=args.batch_id, algorithm_repo=args.algorithm_repo,
-                                    probe=args.probe)
+            full = full_validator(args.qualification, args.dataset, mode="full",
+                                  problem=args.problem, context=args.context,
+                                  evidence_root=args.full_evidence_root,
+                                  batch_id=args.batch_id, algorithm_repo=args.algorithm_repo,
+                                  probe=args.probe)
+            require(full.get("status") == "PASS" and
+                    full.get("verification_level") == "FULL_EVIDENCE_VERIFIED" and
+                    full.get("full_evidence_status") == "PASS",
+                    "FULL_EVIDENCE_RESULT_INVALID")
             l3.update({"full": full, "l3_recheck_level": "FULL_EVIDENCE_VERIFIED",
                        "full_evidence_status": "PASS"})
-        except Exception as error:
-            l3["full_evidence_error"] = f"{type(error).__name__}: {error}"
+        except (PermissionError, FileNotFoundError) as error:
+            if not _external_evidence_access_failure(error, args):
+                raise
+            l3["full_evidence_error"] = {
+                "type": type(error).__name__, "path": str(error.filename),
+                "reason": str(error), "classification": "EXTERNAL_EVIDENCE_INACCESSIBLE"}
 
     maps = plain(problem.loaded["maps"])
     risk_a = map_binding("ORIGINAL_FROZEN_INPUT", args.problem / "occupancy_grid.bin",
@@ -204,7 +248,7 @@ def parser() -> argparse.ArgumentParser:
 
 def main() -> int:
     args = parser().parse_args()
-    require(not args.output.exists(), "OUTPUT_ALREADY_EXISTS")
+    validate_output_path(args.output, (args.problem, args.context, args.dataset, args.qualification))
     result = preflight(args)
     args.output.mkdir(parents=True)
     save(args.output / "TAG_CH2_C4_2_A_SOURCE_PREFLIGHT.json", result)
