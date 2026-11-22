@@ -55,9 +55,13 @@ public:
       }
       const auto owned = [this](const char * node_name, const char * node_namespace,
           const char * service_name, const char * service_type) {
-          const auto all = get_service_names_and_types_by_node(node_name, node_namespace);
-          const auto it = all.find(service_name);
-          return it != all.end() && std::find(it->second.begin(), it->second.end(), service_type) != it->second.end();
+          try {
+            const auto all = get_service_names_and_types_by_node(node_name, node_namespace);
+            const auto it = all.find(service_name);
+            return it != all.end() && std::find(it->second.begin(), it->second.end(), service_type) != it->second.end();
+          } catch (const std::exception &) {
+            return false;
+          }
         };
       current.services = {count_services("/reference/global_costmap/get_costmap"),
         count_services("/reference/global_costmap/clear_entirely_global_costmap"),

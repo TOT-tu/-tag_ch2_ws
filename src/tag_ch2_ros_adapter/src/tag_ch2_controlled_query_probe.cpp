@@ -275,10 +275,14 @@ private:
     const char * node_name, const char * node_namespace, const char * service_name,
     const char * service_type)
   {
-    const auto owned = get_service_names_and_types_by_node(node_name, node_namespace);
-    const auto found = owned.find(service_name);
-    return found != owned.end() &&
-      std::find(found->second.begin(), found->second.end(), service_type) != found->second.end();
+    try {
+      const auto owned = get_service_names_and_types_by_node(node_name, node_namespace);
+      const auto found = owned.find(service_name);
+      return found != owned.end() &&
+        std::find(found->second.begin(), found->second.end(), service_type) != found->second.end();
+    } catch (const std::exception &) {
+      return false;
+    }
   }
 
   GraphObservation observe_graph()
