@@ -1,0 +1,18 @@
+{
+  "task_id": "TAG_CH2-C4-1-C2-FIX-1",
+  "status": "PASS",
+  "goal_state": "C4_1_C2_FIX_1_IMPLEMENTATION_AND_ZERO_ACTION_GATE_PASS",
+  "evidence_type": "STRUCTURED_TEST_RESULT",
+  "f_t1_to_f_t11": {"F-T1":"PASS","F-T2":"PASS","F-T3":"PASS","F-T4":"PASS","F-T5":"PASS","F-T6":"PASS","F-T7":"PASS","F-T8":"PASS","F-T9":"PASS","F-T10":"PASS","F-T11":"PASS"},
+  "action_submission_count": 0,
+  "real_action_executed": false,
+  "probe_sha256": "da8d7d08208409b4c675503af95063bd9f68240bc347c9b24512442aa2ad0918",
+  "graph_probe_sha256": "fe6679446942e78a7b39db1a2d88791b314c9b394acec04d5d02270b1c1cb950",
+  "source_commit": "29bee75f844ad3bbd2dcb5f8b9d4be41c087519d",
+  "jazzy_debug_build": "PASS",
+  "ndebug_defined": false,
+  "zero_action_graph": "PASS",
+  "prepare_only": "PASS",
+  "real_nav2_query": "NOT_VERIFIED",
+  "runtime_dependency_git_coverage": "PASS"
+}
