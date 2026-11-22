@@ -1,0 +1,40 @@
+{
+  "batch_id": "20c039c3-1675-4d82-8323-9870a85c4dfd",
+  "classification": "STRUCTURED_TEST_RESULT",
+  "container_cleanup_status": "PASS",
+  "evidence_root": "/home/robot/TAG_CH2_C4_1_C2_REAL_M3_VERIFY_20261122.BodIVW",
+  "formal_execution_exit_code": 1,
+  "formal_execution_log_sha256": "c1dba258afaf1812e8219af4a326f086ba37cf47b752c9ba3276190e5c1d0a15",
+  "gate": {
+    "action_submission_count": 5,
+    "attempted_relation_count": 5,
+    "batch_completed": false,
+    "batch_stopped": true,
+    "committed_relation_count": 5,
+    "not_queried_count": 3,
+    "recovery_required": true,
+    "status": "BLOCKED"
+  },
+  "pre_submit_block": {
+    "action_submission_count": 0,
+    "attempt_id": "73680f1b2b5360169456cb3c458fb102f1e72a32bf9a10ac92b2b011cd504f01",
+    "audit_sha256": "c5329fcfefa7c46e017deeccede81e9be9cd90134d62820f9d7cf8a030772c7c",
+    "effective_query_status": "STALE",
+    "goal_sent": false,
+    "map_publishers_observed": 0,
+    "query_id": 6,
+    "reason": "controlled instance ownership is not unique",
+    "relation": "2->1",
+    "relation_index": 5,
+    "relation_state": "RECOVERY_REQUIRED",
+    "status": "STOP_INVALID"
+  },
+  "problem_id": "5eea582d2cba674b2832e1409d4923d867d9f60ec5f43313b83095b45dcb1126",
+  "reference_context_id": "5f5f310cfad96332f9153a6a06e6aa0b1decb73125935e1b82a49e7ec0bb93a0",
+  "source_verification": {
+    "category": "BATCH_NOT_COMPLETE",
+    "result": "EXPECTED_REJECTION_PASS",
+    "sha256": "be79243d1613f13c8edd5f37ce0cd90f63495760e786766c444d7a18593a95e0"
+  },
+  "task_id": "TAG_CH2-C4-1-C2"
+}

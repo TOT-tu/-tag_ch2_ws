@@ -1,0 +1,82 @@
+{
+  "classification": "STRUCTURED_TEST_RESULT",
+  "execution_source_sha": "e4848ae29cf0d8467b04e49ea1467204b0bedb63",
+  "external_evidence_root": "/home/robot/TAG_CH2_C4_1_C2_REAL_M3_VERIFY_20261122.BodIVW",
+  "result_class": "C",
+  "stage_status": "BLOCKED",
+  "task_id": "TAG_CH2-C4-1-C2",
+  "tests": [
+    {
+      "evidence": "validation/strict_c1_reload.log and pre_sha256_inventory.json",
+      "id": "C2-T1",
+      "result": "PASS",
+      "summary": "Strict C1 reload, Problem ID, frozen map identities, 3 candidates and 9 relations matched."
+    },
+    {
+      "evidence": "preflight/deployment_identity.json and formal_batch/deployment_identity.json",
+      "id": "C2-T2",
+      "result": "PASS",
+      "summary": "Git source, Docker image, Probe and isolated deployment identities matched."
+    },
+    {
+      "evidence": "preflight/run/run_result.json",
+      "id": "C2-T3",
+      "result": "PASS",
+      "summary": "Controlled Planner, Context, H0, 9-edge plan and 9 request bindings passed."
+    },
+    {
+      "evidence": "preflight/run/run_result.json and preflight/container_cleanup_status.txt",
+      "id": "C2-T4",
+      "result": "PASS",
+      "summary": "PREPARE_ONLY submitted zero Actions and cleanup passed."
+    },
+    {
+      "evidence": "formal_batch/run/c3_full_m2_query_diagnostic.json",
+      "id": "C2-T5",
+      "result": "FAIL",
+      "summary": "9 relations planned, but safety stop occurred after 5 submissions; 5 committed, 1 pre-submit blocked, 3 not queried."
+    },
+    {
+      "evidence": "formal_batch/run/c3_full_m2_query_diagnostic.json and five committed execution proofs",
+      "id": "C2-T6",
+      "result": "PASS",
+      "summary": "All 5 submitted Actions reached confirmed terminal states; query 6 was not submitted."
+    },
+    {
+      "evidence": "formal_batch/run/batches/batch_20c039c3-1675-4d82-8323-9870a85c4dfd/work/73680f1b2b5360169456cb3c458fb102f1e72a32bf9a10ac92b2b011cd504f01/controlled_query_audit.json",
+      "id": "C2-T7",
+      "result": "FAIL",
+      "summary": "Relations 1-5 restored H0, but relation 6 observed zero map publishers during pre-submit ownership checking and entered RECOVERY_REQUIRED."
+    },
+    {
+      "evidence": "validation/source_verification.json",
+      "id": "C2-T8",
+      "result": "FAIL",
+      "summary": "Formal verifier correctly rejected the incomplete Batch with BATCH_NOT_COMPLETE; complete 9-attempt Proof coverage is absent."
+    },
+    {
+      "evidence": "validation/independent_recomputation.json",
+      "id": "C2-T9",
+      "result": "PASS",
+      "summary": "4/4 SUCCESS paths independently recomputed; the one trusted NO_VALID_PATH retained null cost."
+    },
+    {
+      "evidence": "formal_batch/run/c3_full_m2_query_diagnostic.json",
+      "id": "C2-T10",
+      "result": "NOT_ELIGIBLE",
+      "summary": "Only 4/9 valid finite reference costs; no formal matrix was generated."
+    },
+    {
+      "evidence": "formal_batch/run/c3_full_m2_query_diagnostic.json",
+      "id": "C2-T11",
+      "result": "NOT_ELIGIBLE",
+      "summary": "No candidate matrix exists, so L3 qualification was not run or granted."
+    },
+    {
+      "evidence": "pre_sha256_inventory.json, post_sha256_inventory.json and Git delivery checks",
+      "id": "C2-T12",
+      "result": "PASS",
+      "summary": "Protected C1/C3 inputs and runtime sources were unchanged; project-owned runtime dependencies are Git tracked and only small summaries are delivered."
+    }
+  ]
+}
