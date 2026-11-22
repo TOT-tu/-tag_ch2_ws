@@ -1,0 +1,37 @@
+{
+  "assertions_enabled": true,
+  "build_type": "Debug",
+  "core_ctest": {
+    "command": "ctest --test-dir /tmp/tag_ch2_c4_2_b_patch_1_debug -R ^test_tag_ch2_risk_features$ --output-on-failure",
+    "result": "PASS",
+    "tests_passed": 1,
+    "tests_total": 1
+  },
+  "evidence_type": "STRUCTURED_TEST_RESULT",
+  "historical_csv_regression": "BYTE_IDENTICAL",
+  "historical_export": {
+    "output": "/home/robot/TAG_CH2_C4_2_B_PATCH_1_EXPORT_20261123_03",
+    "risk_A_csv_sha256": "e000690494adaaf8e366e623b67da7c2d6d3458d743f00505c0014a7135d2fea",
+    "risk_A_rows": 4,
+    "risk_A_status_counts": {"EMPTY_CORRIDOR": 0, "NO_VALID_COST": 0, "TRUNCATED": 0, "VALID": 4},
+    "risk_B_csv_sha256": "9580aaf127be997069136c4e9c80c088a6b3a63dfbd9a0b92a49c7b2ac657054",
+    "risk_B_rows": 4,
+    "risk_B_status_counts": {"EMPTY_CORRIDOR": 0, "NO_VALID_COST": 0, "TRUNCATED": 0, "VALID": 4},
+    "result": "PASS"
+  },
+  "ndebug_defined": false,
+  "original_c4_2_b_regression": {
+    "B-T1": "PASS", "B-T2": "PASS", "B-T3": "PASS", "B-T4": "PASS",
+    "B-T5": "PASS", "B-T6": "PASS", "B-T7": "PASS", "B-T8": "PASS"
+  },
+  "patch_tests": {
+    "P-T1": "PASS", "P-T2": "PASS", "P-T3": "PASS", "P-T4": "PASS",
+    "P-T5": "PASS", "P-T6": "PASS", "P-T7": "PASS"
+  },
+  "risk_configuration_id": "87e5728cb4259e3910b564f7a5de494bae25cb83d4766b327c6064d3274e6453",
+  "risk_implementation_sha": "8e2535f1c2fc801287c520ae7b0e113a696a432f",
+  "schema": "tag_ch2_c4_2_b_patch_1_test_result_v1",
+  "status": "PASS",
+  "task_id": "TAG_CH2-C4-2-B-PATCH-1",
+  "worker_executable_sha256": "a1892170090e1e7aad1b3ddb13bb4439677e09311505fbff73376923057053db"
+}

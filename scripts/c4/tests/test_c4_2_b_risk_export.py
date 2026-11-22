@@ -22,6 +22,28 @@ def worker_case(worker, root, name, start, goal, width, occ, cost):
     return {"status": f[3], "cells": f[13], "occ": f[7], "unk": f[8], "coverage": f[10],
             "cost": f[11], "risk": f[12], "reason": f[14], "raw": cp.stdout}
 
+def production_case(worker, root, name, start, goal, width, occ, cost):
+    ob=root/(name+".prod.occ"); cb=root/(name+".prod.cost"); req=root/(name+".prod.request")
+    ob.write_bytes(bytes(255 if x == -1 else x for x in occ)); cb.write_bytes(bytes(cost))
+    geometry={"width":5,"height":5,"resolution":1.0,"origin_x":0.0,"origin_y":0.0,"origin_yaw":0.0}
+    binding={"policy":"ORIGINAL_FROZEN_INPUT","occupancy_source":str(ob),"costmap_source":str(cb),
+             "occupancy_geometry":geometry,"costmap_geometry":geometry,"occupancy_content_id":"o"*64,
+             "costmap_content_id":"c"*64}
+    relation={"source_node_id":1,"target_node_id":2,"relation_identity":"r"*64,
+              "requested_start":{"x":start[0],"y":start[1]},"requested_goal":{"x":goal[0],"y":goal[1]}}
+    pf={"problem_id":"p"*64,"reference_context_id":"x"*64,"reference_matrix_id":"m"*64,
+        "legal_relation_count":1}
+    config={"corridor_half_width_m":width,"occupied_threshold":65,"risk_weight_occupied":.4,
+            "risk_weight_unknown":.2,"risk_weight_navigation_cost":.4}
+    config_id=export.risk_configuration(config)[1]; implementation="1"*40
+    export.make_request(req,binding,config,[relation])
+    computed,_=export.run_worker(worker,req,binding,[relation])
+    rows=export.build_csv_rows(pf,binding,[relation],computed,config,config_id,implementation)
+    csv_path=root/(name+".prod.csv"); export.write_csv(csv_path,rows)
+    require(export.validate_export_csv(csv_path,pf,binding,[relation],config,config_id,implementation)["status"]=="PASS",
+            "production CSV validation failed")
+    return computed[0],rows[0],csv_path,pf,binding,[relation],config_id,implementation
+
 def cli(args, output, worker, extra=()):
     command = [sys.executable, str(ROOT / "scripts/c4/c4_2_export_risk_features.py"),
         "--problem", str(args.problem), "--context", str(args.context), "--dataset", str(args.dataset),
@@ -70,6 +92,62 @@ def main():
         require(novalid["status"]=="NO_VALID_COST" and novalid["risk"]=="-" and novalid["cost"]=="-", "255 rule failed")
         matrix["B-T2"]="PASS"
 
+        truncated_prod=production_case(a.worker,t,"p_truncated",(.5,2.5),(3.5,2.5),.6,occ,cost)
+        tr=truncated_prod[1]
+        require(tr["feature_status"]=="TRUNCATED" and tr["occupied_cell_count"]=="" and
+                tr["unknown_cell_count"]=="" and tr["occupied_ratio"]=="" and tr["unknown_ratio"]=="" and
+                tr["cost_exposure"]=="" and tr["risk_score"]=="" and tr["failure_reason"],"P-T1 fields")
+        matrix["P-T1"]="PASS"
+        empty_prod=production_case(a.worker,t,"p_empty",(1.1,1.1),(1.1,1.1),.01,occ,cost)
+        er=empty_prod[1]
+        require(er["feature_status"]=="EMPTY_CORRIDOR" and er["corridor_cell_count"]==0 and
+                er["occupied_cell_count"]=="" and er["unknown_cell_count"]=="" and
+                er["valid_cost_sample_count"]==0 and er["risk_score"]=="" and er["failure_reason"],"P-T2 fields")
+        matrix["P-T2"]="PASS"
+        no_prod=production_case(a.worker,t,"p_no_cost",(1.5,2.5),(3.5,2.5),.1,occ,[255]*25)
+        nr=no_prod[1]
+        require(nr["feature_status"]=="NO_VALID_COST" and nr["occupied_cell_count"]==1 and
+                nr["unknown_cell_count"]==1 and nr["occupied_ratio"]!="" and nr["unknown_ratio"]!="" and
+                nr["valid_cost_sample_count"]==0 and float(nr["cost_sample_coverage"])==0 and
+                nr["cost_exposure"]=="" and nr["risk_score"]=="","P-T3 fields")
+        matrix["P-T3"]="PASS"
+        zero_prod=production_case(a.worker,t,"p_zero",(1.5,2.5),(3.5,2.5),.1,[0]*25,[0]*25)
+        zr=zero_prod[1]
+        require(zr["feature_status"]=="VALID" and zr["occupied_cell_count"]==0 and
+                zr["unknown_cell_count"]==0 and float(zr["occupied_ratio"])==0 and
+                float(zr["unknown_ratio"])==0 and float(zr["cost_exposure"])==0 and
+                float(zr["risk_score"])==0,"P-T4 zero preservation")
+        matrix["P-T4"]="PASS"
+
+        _,valid_row,_,vpf,vbinding,vrelations,vcid,vimpl=zero_prod
+        vconfig={"corridor_half_width_m":.1,"occupied_threshold":65,"risk_weight_occupied":.4,
+                 "risk_weight_unknown":.2,"risk_weight_navigation_cost":.4}
+        invalid=[]
+        def variant(**updates):
+            row=dict(valid_row); row.update(updates); return [row]
+        invalid += [variant(risk_score=""), variant(feature_status="TRUNCATED",occupied_cell_count=0,
+                    unknown_cell_count="",occupied_ratio="",unknown_ratio="",valid_cost_sample_count=0,
+                    cost_sample_coverage="",cost_exposure="",risk_score="",failure_reason="bad"),
+                    variant(risk_score="nan"),variant(risk_score="1.1"),variant(occupied_cell_count=4,
+                    corridor_cell_count=3),variant(occupied_cell_count=2,unknown_cell_count=2,corridor_cell_count=3),
+                    variant(occupied_cell_count="-1"),variant(feature_status="NO_VALID_COST",valid_cost_sample_count=0,
+                    cost_sample_coverage="0",cost_exposure="0",risk_score="",failure_reason="bad"),
+                    [],variant(costmap_content_id="z"*64)]
+        duplicate=[dict(valid_row),dict(valid_row)]
+        for index,rows in enumerate(invalid+[duplicate]):
+            path=t/f"invalid_{index}.csv"; export.write_csv(path,rows)
+            try: export.validate_export_csv(path,vpf,vbinding,vrelations,vconfig,vcid,vimpl); raise AssertionError("invalid CSV accepted")
+            except ValueError: pass
+        fake=t/"semantic_bad_worker"
+        fake.write_text("#!/bin/sh\nprintf '%s\\n' 'TAG_CH2_RISK_RESULT_V1' "
+                        "'RESULT 0 1 VALID 1 2 0 0 0 1 1 0 0 0 -' "
+                        "'RESULT 0 2 VALID 1 2 0 0 0 1 1 0 0 0 -' "
+                        "'RESULT 1 2 VALID 1 2 0 0 0 1 1 0 0 0 -' "
+                        "'RESULT 2 1 VALID 1 2 0 0 0 1 1 0 0 0 -'\n")
+        fake.chmod(0o755); bad_target=t/"semantic_bad_publish"
+        require(cli(a,bad_target,fake).returncode!=0 and not bad_target.exists(),"invalid CSV was published")
+        matrix["P-T5"]="PASS"
+
         out1=t/"export1"; cp=cli(a,out1,a.worker); require(cp.returncode==0,cp.stderr)
         rows_a,rows_b=read_csv(out1/"risk_features_A.csv"),read_csv(out1/"risk_features_B.csv")
         require(len(rows_a)==len(rows_b)==4,"M2 row count")
@@ -77,6 +155,11 @@ def main():
         require({r["risk_configuration_id"] for r in rows_a+rows_b}=={ident},"config binding")
         require({r["costmap_content_id"] for r in rows_a}!={r["costmap_content_id"] for r in rows_b},"A/B cost binding")
         matrix["B-T3"]="PASS"
+        require(hashlib.sha256((out1/"risk_features_A.csv").read_bytes()).hexdigest()==
+                "e000690494adaaf8e366e623b67da7c2d6d3458d743f00505c0014a7135d2fea" and
+                hashlib.sha256((out1/"risk_features_B.csv").read_bytes()).hexdigest()==
+                "9580aaf127be997069136c4e9c80c088a6b3a63dfbd9a0b92a49c7b2ac657054","historical CSV changed")
+        matrix["P-T6"]="PASS"
         summary=json.loads((out1/"risk_export_validation_summary.json").read_text())
         for policy in ("risk_A","risk_B"):
             d={(x["source_node_id"],x["target_node_id"]):x for x in summary["relation_diagnostics"][policy]}
@@ -111,6 +194,7 @@ def main():
         require(len(sources)==len(export.CORE_FILES),"core identity incomplete")
         require(manifest["worker_executable_sha256"]==hashlib.sha256(a.worker.read_bytes()).hexdigest(),"worker sha")
         matrix["B-T8"]="PASS"
+        matrix["P-T7"]="PASS"
         result={"schema":"tag_ch2_c4_2_b_test_result_v1","task_id":"TAG_CH2-C4-2-B",
                 "status":"PASS","tests":matrix,"risk_configuration_id":ident,
                 "official_export_fixture":str(out1),"evidence_type":"SYNTHETIC_TEST_AND_HISTORICAL_REAL_DATA_OFFLINE_EXPORT"}

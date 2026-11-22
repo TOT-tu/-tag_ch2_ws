@@ -9,6 +9,7 @@ import json
 import math
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import sys
@@ -112,6 +113,11 @@ def optional(value: str) -> str | None:
     number = float(value); require(math.isfinite(number), "NONFINITE_WORKER_OUTPUT")
     return finite_text(number)
 
+def optional_count(value: str) -> int | None:
+    if value == "-": return None
+    require(re.fullmatch(r"0|[1-9][0-9]*", value) is not None, "INVALID_OPTIONAL_COUNT")
+    return int(value)
+
 def run_worker(worker: Path, request: Path, binding: dict, relations: list[dict]) -> tuple[list[dict], str]:
     completed = subprocess.run([str(worker), str(request), binding["occupancy_source"],
                                 binding["costmap_source"]], text=True, capture_output=True)
@@ -124,10 +130,12 @@ def run_worker(worker: Path, request: Path, binding: dict, relations: list[dict]
         source, target = int(fields[1]), int(fields[2])
         require((source, target) == (expected["source_node_id"], expected["target_node_id"]), "WORKER_EDGE_ORDER_MISMATCH")
         status = fields[3]; require(status in {"VALID", "TRUNCATED", "EMPTY_CORRIDOR", "NO_VALID_COST"}, "BAD_FEATURE_STATUS")
+        corridor_count = optional_count(fields[4]); valid_cost_count = optional_count(fields[9])
+        require(corridor_count is not None and valid_cost_count is not None, "MISSING_REQUIRED_COUNT")
         row = {"source_node_id": source, "target_node_id": target, "feature_status": status,
-               "corridor_cell_count": int(fields[4]), "occupied_cell_count": int(fields[5]),
-               "unknown_cell_count": int(fields[6]), "occupied_ratio": optional(fields[7]),
-               "unknown_ratio": optional(fields[8]), "valid_cost_sample_count": int(fields[9]),
+               "corridor_cell_count": corridor_count, "occupied_cell_count": optional_count(fields[5]),
+               "unknown_cell_count": optional_count(fields[6]), "occupied_ratio": optional(fields[7]),
+               "unknown_ratio": optional(fields[8]), "valid_cost_sample_count": valid_cost_count,
                "cost_sample_coverage": optional(fields[10]), "cost_exposure": optional(fields[11]),
                "risk_score": optional(fields[12]), "corridor_cell_indices": [] if fields[13] == "-" else [int(v) for v in fields[13].split(",")],
                "failure_reason": "" if fields[14] == "-" else fields[14]}
@@ -140,6 +148,116 @@ def write_csv(path: Path, rows: list[dict]) -> None:
     with path.open("w", newline="", encoding="utf-8") as stream:
         writer = csv.DictWriter(stream, fieldnames=CSV_FIELDS, lineterminator="\n")
         writer.writeheader(); writer.writerows(rows)
+
+def build_csv_rows(preflight_result: dict, binding: dict, relations: list[dict],
+                   computed: list[dict], config: dict, config_id: str,
+                   implementation_sha: str) -> list[dict]:
+    require(len(relations) == len(computed), "COMPUTED_RELATION_COUNT_MISMATCH")
+    rows = []
+    for relation, result in zip(relations, computed):
+        require((relation["source_node_id"], relation["target_node_id"]) ==
+                (result["source_node_id"], result["target_node_id"]), "COMPUTED_RELATION_ORDER_MISMATCH")
+        rows.append({"schema_version": 1, "problem_id": preflight_result["problem_id"],
+            "reference_context_id": preflight_result["reference_context_id"],
+            "reference_matrix_id": preflight_result["reference_matrix_id"],
+            "risk_input_policy": binding["policy"], "source_node_id": result["source_node_id"],
+            "target_node_id": result["target_node_id"], "relation_identity": relation["relation_identity"],
+            "occupancy_content_id": binding["occupancy_content_id"],
+            "costmap_content_id": binding["costmap_content_id"], "risk_configuration_id": config_id,
+            "risk_implementation_sha": implementation_sha,
+            "corridor_half_width_m": finite_text(config["corridor_half_width_m"]),
+            "occupied_threshold": config["occupied_threshold"],
+            "corridor_cell_count": result["corridor_cell_count"],
+            "occupied_cell_count": "" if result["occupied_cell_count"] is None else result["occupied_cell_count"],
+            "unknown_cell_count": "" if result["unknown_cell_count"] is None else result["unknown_cell_count"],
+            "occupied_ratio": result["occupied_ratio"] if result["occupied_ratio"] is not None else "",
+            "unknown_ratio": result["unknown_ratio"] if result["unknown_ratio"] is not None else "",
+            "valid_cost_sample_count": result["valid_cost_sample_count"],
+            "cost_sample_coverage": result["cost_sample_coverage"] if result["cost_sample_coverage"] is not None else "",
+            "cost_exposure": result["cost_exposure"] if result["cost_exposure"] is not None else "",
+            "risk_score": result["risk_score"] if result["risk_score"] is not None else "",
+            "feature_status": result["feature_status"], "failure_reason": result["failure_reason"]})
+    return rows
+
+def _required_count(value: str, field: str) -> int:
+    require(re.fullmatch(r"0|[1-9][0-9]*", value) is not None, "INVALID_COUNT:" + field)
+    return int(value)
+
+def _optional_csv_count(value: str, field: str) -> int | None:
+    return None if value == "" else _required_count(value, field)
+
+def _optional_unit(value: str, field: str) -> float | None:
+    if value == "": return None
+    try: number = float(value)
+    except ValueError as error: raise ValueError("INVALID_NUMBER:" + field) from error
+    require(math.isfinite(number) and 0.0 <= number <= 1.0, "NUMBER_OUT_OF_RANGE:" + field)
+    return number
+
+def validate_export_csv(path: Path, preflight_result: dict, binding: dict,
+                        relations: list[dict], config: dict, config_id: str,
+                        implementation_sha: str) -> dict:
+    with path.open(newline="", encoding="utf-8") as stream:
+        reader = csv.DictReader(stream)
+        require(reader.fieldnames == CSV_FIELDS and len(set(reader.fieldnames or [])) == len(CSV_FIELDS),
+                "CSV_HEADER_MISMATCH")
+        rows = list(reader)
+    require(len(rows) == len(relations) == preflight_result["legal_relation_count"],
+            "CSV_RELATION_COUNT_MISMATCH")
+    seen = set()
+    for row, relation in zip(rows, relations):
+        require(None not in row and set(row) == set(CSV_FIELDS), "CSV_FIELD_SET_MISMATCH")
+        source = _required_count(row["source_node_id"], "source_node_id")
+        target = _required_count(row["target_node_id"], "target_node_id")
+        key = (source, target)
+        require(source != target and key not in seen and key ==
+                (relation["source_node_id"], relation["target_node_id"]), "CSV_RELATION_ORDER_OR_ID_INVALID")
+        seen.add(key)
+        expected = {"schema_version": "1", "problem_id": preflight_result["problem_id"],
+            "reference_context_id": preflight_result["reference_context_id"],
+            "reference_matrix_id": preflight_result["reference_matrix_id"], "risk_input_policy": binding["policy"],
+            "relation_identity": relation["relation_identity"], "occupancy_content_id": binding["occupancy_content_id"],
+            "costmap_content_id": binding["costmap_content_id"], "risk_configuration_id": config_id,
+            "risk_implementation_sha": implementation_sha}
+        require(all(row[name] == value for name, value in expected.items()), "CSV_IDENTITY_MISMATCH")
+        try: half_width = float(row["corridor_half_width_m"])
+        except ValueError as error: raise ValueError("INVALID_CORRIDOR_HALF_WIDTH") from error
+        threshold = _required_count(row["occupied_threshold"], "occupied_threshold")
+        require(math.isfinite(half_width) and half_width > 0.0 and
+                half_width == float(config["corridor_half_width_m"]) and
+                threshold == config["occupied_threshold"] and threshold <= 100,
+                "CSV_RISK_CONFIGURATION_VALUE_MISMATCH")
+        corridor = _required_count(row["corridor_cell_count"], "corridor_cell_count")
+        occupied = _optional_csv_count(row["occupied_cell_count"], "occupied_cell_count")
+        unknown = _optional_csv_count(row["unknown_cell_count"], "unknown_cell_count")
+        valid_cost = _required_count(row["valid_cost_sample_count"], "valid_cost_sample_count")
+        occupied_ratio = _optional_unit(row["occupied_ratio"], "occupied_ratio")
+        unknown_ratio = _optional_unit(row["unknown_ratio"], "unknown_ratio")
+        coverage = _optional_unit(row["cost_sample_coverage"], "cost_sample_coverage")
+        exposure = _optional_unit(row["cost_exposure"], "cost_exposure")
+        risk = _optional_unit(row["risk_score"], "risk_score")
+        if occupied is not None and unknown is not None:
+            require(occupied <= corridor and unknown <= corridor and occupied + unknown <= corridor,
+                    "OCCUPANCY_COUNT_INCONSISTENT")
+        status = row["feature_status"]; failure = row["failure_reason"]
+        if status == "VALID":
+            require(corridor > 0 and occupied is not None and unknown is not None and
+                    occupied_ratio is not None and unknown_ratio is not None and valid_cost > 0 and
+                    coverage is not None and exposure is not None and risk is not None and failure == "",
+                    "VALID_STATE_INCONSISTENT")
+        elif status == "TRUNCATED":
+            require(occupied is None and unknown is None and occupied_ratio is None and unknown_ratio is None and
+                    valid_cost == 0 and coverage is None and exposure is None and risk is None and failure != "",
+                    "TRUNCATED_STATE_INCONSISTENT")
+        elif status == "EMPTY_CORRIDOR":
+            require(corridor == 0 and occupied is None and unknown is None and occupied_ratio is None and
+                    unknown_ratio is None and valid_cost == 0 and coverage is None and exposure is None and
+                    risk is None and failure != "", "EMPTY_CORRIDOR_STATE_INCONSISTENT")
+        elif status == "NO_VALID_COST":
+            require(corridor > 0 and occupied is not None and unknown is not None and occupied_ratio is not None and
+                    unknown_ratio is not None and valid_cost == 0 and coverage == 0.0 and exposure is None and
+                    risk is None and failure != "", "NO_VALID_COST_STATE_INCONSISTENT")
+        else: raise ValueError("INVALID_FEATURE_STATUS")
+    return {"status": "PASS", "row_count": len(rows)}
 
 def json_write(path: Path, value: object) -> None:
     path.write_text(json.dumps(value, indent=2, sort_keys=True, ensure_ascii=False, allow_nan=False) + "\n", encoding="utf-8")
@@ -176,23 +294,12 @@ def main(argv=None) -> int:
             request = stage / f"worker_request_{label[-1]}.txt"
             request_bytes = make_request(request, binding, config, relations)
             computed, stdout = run_worker(args.worker.resolve(), request, binding, relations)
-            rows = []
-            for relation, result in zip(relations, computed):
-                rows.append({"schema_version": 1, "problem_id": pf["problem_id"],
-                    "reference_context_id": pf["reference_context_id"], "reference_matrix_id": pf["reference_matrix_id"],
-                    "risk_input_policy": binding["policy"], "source_node_id": result["source_node_id"],
-                    "target_node_id": result["target_node_id"], "relation_identity": relation["relation_identity"],
-                    "occupancy_content_id": binding["occupancy_content_id"], "costmap_content_id": binding["costmap_content_id"],
-                    "risk_configuration_id": config_id, "risk_implementation_sha": args.risk_implementation_sha,
-                    "corridor_half_width_m": finite_text(config["corridor_half_width_m"]),
-                    "occupied_threshold": config["occupied_threshold"], "corridor_cell_count": result["corridor_cell_count"],
-                    "occupied_cell_count": result["occupied_cell_count"], "unknown_cell_count": result["unknown_cell_count"],
-                    "occupied_ratio": result["occupied_ratio"] or "", "unknown_ratio": result["unknown_ratio"] or "",
-                    "valid_cost_sample_count": result["valid_cost_sample_count"],
-                    "cost_sample_coverage": result["cost_sample_coverage"] or "", "cost_exposure": result["cost_exposure"] or "",
-                    "risk_score": result["risk_score"] or "", "feature_status": result["feature_status"],
-                    "failure_reason": result["failure_reason"]})
-            write_csv(stage / filename, rows); all_rows[label] = rows
+            rows = build_csv_rows(pf, binding, relations, computed, config, config_id,
+                                  args.risk_implementation_sha)
+            write_csv(stage / filename, rows)
+            validate_export_csv(stage / filename, pf, binding, relations, config, config_id,
+                                args.risk_implementation_sha)
+            all_rows[label] = rows
             diagnostics[label] = [{"source_node_id": x["source_node_id"], "target_node_id": x["target_node_id"],
                                    "corridor_cell_indices_sha256": sha_bytes(",".join(map(str, x["corridor_cell_indices"])).encode()),
                                    **{k: x[k] for k in ("valid_cost_sample_count", "occupied_ratio", "unknown_ratio", "cost_sample_coverage", "cost_exposure", "risk_score", "feature_status")}}

@@ -79,6 +79,11 @@ void optional(std::ostream & output, const std::optional<double> & value)
   if (value) {output << *value;} else {output << '-';}
 }
 
+void optional_count(std::ostream & output, const std::optional<std::size_t> & value)
+{
+  if (value) {output << *value;} else {output << '-';}
+}
+
 std::string reason(RiskFeatureStatus status)
 {
   switch (status) {
@@ -148,8 +153,15 @@ int main(int argc, char ** argv)
       const RiskFeatureResult result = compute_corridor_risk(
         occupancy_grid, cost_grid, edge.start, edge.goal, half_width, threshold, weights, workspace);
       std::cout << "RESULT " << edge.source << ' ' << edge.target << ' ' << status_name(result.status) << ' '
-                << result.corridor_cell_count << ' ' << result.occupancy_features.occupied_cell_count << ' '
-                << result.occupancy_features.unknown_cell_count << ' ';
+                << result.corridor_cell_count << ' ';
+      const bool occupancy_computed = result.status == RiskFeatureStatus::VALID ||
+        result.status == RiskFeatureStatus::NO_VALID_COST;
+      optional_count(std::cout, occupancy_computed ?
+        std::optional<std::size_t>(result.occupancy_features.occupied_cell_count) : std::nullopt);
+      std::cout << ' ';
+      optional_count(std::cout, occupancy_computed ?
+        std::optional<std::size_t>(result.occupancy_features.unknown_cell_count) : std::nullopt);
+      std::cout << ' ';
       optional(std::cout, result.occupied_ratio); std::cout << ' ';
       optional(std::cout, result.unknown_ratio); std::cout << ' ' << result.valid_cost_sample_count << ' ';
       optional(std::cout, result.cost_sample_coverage); std::cout << ' ';
