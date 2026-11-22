@@ -1,0 +1,18 @@
+{
+  "batch_id": "d77dd6dc-a5e3-4039-9ef8-f6d40c31f076",
+  "l3_recheck_level": "STRUCTURE_VERIFIED",
+  "original_sources_unchanged": true,
+  "problem_id": "2c5ed321703c1576d290413717d6f6baf66afc16bedbc63f6e9e6a51fecc7478",
+  "reference_context_id": "0920e0f836a0fe42e225b65ffbe6a8a1984b2bf114b56241d0043fb5b6f84b9c",
+  "reference_matrix_id": "cd5b9de54e422c4b65ba9c2a89636d93527cb17542e16cb3a55ebcd093ec43ae",
+  "schema": "tag_ch2_c4_2_a_test_result_v1",
+  "status": "PASS",
+  "tests": {
+    "T1": "PASS",
+    "T2": "PASS",
+    "T3": "PASS",
+    "T4": "PASS",
+    "T5": "PASS",
+    "T6": "PASS"
+  }
+}
