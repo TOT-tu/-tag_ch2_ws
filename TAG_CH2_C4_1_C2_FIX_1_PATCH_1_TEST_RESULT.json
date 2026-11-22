@@ -1,0 +1,18 @@
+{
+  "task_id": "TAG_CH2-C4-1-C2-FIX-1-PATCH-1",
+  "status": "PASS",
+  "goal_state": "C4_1_C2_FIX_1_PATCH_1_ACCEPTANCE_READY",
+  "source_commit": "bb20235ce196658018ec36a9c29ce266fdcd5d40",
+  "tests": {"P-T1":"PASS","P-T2":"PASS","P-T3":"PASS","P-T4":"PASS","P-T5":"PASS","P-T6":"PASS","P-T7":"PASS","P-T8":"PASS"},
+  "probe_sha256": "58538298dea4f745ac079fc6d666808babaf92062c54c02d757b823cb06b1ec0",
+  "graph_probe_sha256": "658dfff07f6b83b3ea2dbef99296752ed43dda032dfb02a6e3dc1f14e6a5b00b",
+  "jazzy_debug_build": "PASS",
+  "ndebug_defined": false,
+  "adapter_ctest": "5/5",
+  "decision_cycle_ctest": "1/1",
+  "zero_action_graph": "PASS",
+  "prepare_only": "PASS",
+  "action_submission_count": 0,
+  "real_planner_action": "NOT_VERIFIED",
+  "runtime_dependency_git_coverage": "PASS"
+}
