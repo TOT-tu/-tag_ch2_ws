@@ -413,7 +413,8 @@ private:
       {"clear_services", graph.services.clear_services},
       {"send_goal_services", graph.services.send_goal_services}};
     if (!graph_gate_allows_submission(graph, graph_expectation_)) {
-      return {false, PlannerQueryStatus::STALE, "final graph identity check failed: " + graph_status_text};
+      return {false, PlannerQueryStatus::STALE,
+        std::string("final graph identity check failed: ") + graph_status_text};
     }
     const auto get_costmap_count = graph.services.get_costmap_services;
     const auto clear_count = graph.services.clear_services;
