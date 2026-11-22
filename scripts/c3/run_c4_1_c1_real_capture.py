@@ -1,0 +1,632 @@
+#!/usr/bin/env python3
+"""Bounded real-bookstore capture of one strict C1 M=3 fixed problem.
+
+This entry point owns the processes it starts, performs the ROS readiness and
+identity gates before the single exploration Start, observes NavigateToPose
+dispatches, and always requests an immediate Stop before process cleanup.  It
+does not create any ComputePathToPose client or C3 reference-query process.
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import signal
+import subprocess
+import sys
+import time
+from typing import Any, Callable
+
+
+EXPECTED_M3_EDGES = {
+    (0, 1), (0, 2), (0, 3),
+    (1, 2), (1, 3),
+    (2, 1), (2, 3),
+    (3, 1), (3, 2),
+}
+TERMINAL_GOAL_STATES = {4, 5, 6}
+
+
+def sha256_file(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as stream:
+        for block in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(block)
+    return digest.hexdigest()
+
+
+def atomic_json(path: Path, value: Any) -> None:
+    temporary = path.with_name(path.name + ".tmp")
+    temporary.write_text(
+        json.dumps(value, indent=2, sort_keys=True, allow_nan=False) + "\n",
+        encoding="utf-8",
+    )
+    temporary.replace(path)
+
+
+def parse_dispatch_log(text: str) -> dict[str, int]:
+    return {
+        "dispatch_requests": len(re.findall(r"Sending (?:frontier|return-to-start) goal", text)),
+        "accepted_callbacks": text.count("Frontier goal accepted"),
+        "rejected_callbacks": text.count("Frontier goal was rejected"),
+        "cancel_requests": len(re.findall(r"[Cc]ancel(?:ing|lation| request)", text)),
+    }
+
+
+def relation_edges(csv_path: Path) -> set[tuple[int, int]]:
+    import csv
+
+    with csv_path.open(newline="", encoding="utf-8") as stream:
+        rows = list(csv.DictReader(stream))
+    return {
+        (int(row["source_node_id"]), int(row["target_node_id"]))
+        for row in rows
+    }
+
+
+def inspect_problem(problem: Path) -> dict[str, Any]:
+    manifest = json.loads((problem / "problem_manifest.json").read_text(encoding="utf-8"))
+    report = json.loads((problem / "validation_report.json").read_text(encoding="utf-8"))
+    events = []
+    events_path = problem.parent / "capture_events.jsonl"
+    if events_path.is_file():
+        events = [
+            json.loads(line) for line in events_path.read_text(encoding="utf-8").splitlines()
+            if line.strip()
+        ]
+    event = next(
+        (item for item in reversed(events) if item.get("problem_id") == manifest["problem_id"]),
+        {},
+    )
+    edges = relation_edges(problem / "directed_relations.csv")
+    candidate_count = manifest["candidate_count"]
+    effective_horizon = manifest["effective_horizon"]
+    return {
+        "directory": str(problem),
+        "problem_id": manifest["problem_id"],
+        "schema_version": manifest["schema_version"],
+        "candidate_count": candidate_count,
+        "effective_horizon": effective_horizon,
+        "legal_relation_count": len(edges),
+        "validation_status": report.get("status"),
+        "source_revision": manifest["source_identity"]["source_revision"],
+        "frozen_roundtrip_verified": event.get("frozen_roundtrip_verified"),
+        "is_strict_m3": (
+            manifest["schema_version"] == 1
+            and candidate_count == 3
+            and effective_horizon >= 3
+            and edges == EXPECTED_M3_EDGES
+            and report.get("status") == "PASS"
+            and event.get("frozen_roundtrip_verified") is True
+        ),
+    }
+
+
+def self_test() -> int:
+    sample = "\n".join([
+        "Sending frontier goal (mrtsp)",
+        "Frontier goal accepted",
+        "Sending frontier goal after blocked-goal skip",
+        "Frontier goal was rejected",
+    ])
+    counts = parse_dispatch_log(sample)
+    assert counts["dispatch_requests"] == 2
+    assert counts["accepted_callbacks"] == 1
+    assert counts["rejected_callbacks"] == 1
+    assert len(EXPECTED_M3_EDGES) == 9
+    assert not any(destination == 0 or source == destination for source, destination in EXPECTED_M3_EDGES)
+    print("C4_1_C1_RUNNER_SELF_TEST: PASS")
+    return 0
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--self-test", action="store_true")
+    parser.add_argument("--attempt-root", type=Path)
+    parser.add_argument("--run-id", type=int)
+    parser.add_argument("--expected-explorer-revision", default="37db975e0ec26cba504a194b0d5dad2a22d6d012")
+    parser.add_argument("--explorer-executable", type=Path)
+    parser.add_argument("--control-executable", type=Path)
+    parser.add_argument("--explorer-params-file", type=Path)
+    parser.add_argument("--validator", type=Path)
+    parser.add_argument("--benchmark-launch-script", type=Path, default=Path("/opt/benchmark_ws/launch.sh"))
+    parser.add_argument("--capture-duration-s", type=float, default=90.0)
+    parser.add_argument("--max-navigate-goals", type=int, default=3)
+    parser.add_argument("--max-exported-problems", type=int, default=3)
+    parser.add_argument("--readiness-timeout-s", type=float, default=110.0)
+    parser.add_argument("--stop-settle-s", type=float, default=3.0)
+    return parser
+
+
+def validate_args(args: argparse.Namespace) -> None:
+    required = [
+        "attempt_root", "run_id", "explorer_executable", "control_executable",
+        "explorer_params_file", "validator",
+    ]
+    missing = [name for name in required if getattr(args, name) is None]
+    if missing:
+        raise ValueError("missing required arguments: " + ", ".join(missing))
+    if args.run_id <= 0:
+        raise ValueError("run-id must be positive")
+    if not 0 < args.capture_duration_s <= 90.0:
+        raise ValueError("capture-duration-s must be in (0, 90]")
+    if not 0 < args.max_navigate_goals <= 3:
+        raise ValueError("max-navigate-goals must be in [1, 3]")
+    if not 0 < args.max_exported_problems <= 3:
+        raise ValueError("max-exported-problems must be in [1, 3]")
+    if args.attempt_root.exists():
+        raise FileExistsError(f"attempt root already exists: {args.attempt_root}")
+    for path_name in [
+        "explorer_executable", "control_executable", "explorer_params_file",
+        "validator", "benchmark_launch_script",
+    ]:
+        path = getattr(args, path_name)
+        if not path.is_file():
+            raise FileNotFoundError(f"{path_name}: {path}")
+
+
+def run_capture(args: argparse.Namespace) -> int:
+    validate_args(args)
+
+    # ROS imports are intentionally delayed so --self-test is host-runnable.
+    import rclpy
+    from rclpy.action.graph import get_action_client_names_and_types_by_node
+    from rclpy.node import Node
+    from rclpy.qos import DurabilityPolicy, QoSProfile, ReliabilityPolicy
+    from action_msgs.msg import GoalStatusArray
+    from lifecycle_msgs.srv import ChangeState, GetState
+    from nav2_msgs.msg import Costmap
+    from nav_msgs.msg import OccupancyGrid
+    from frontier_exploration_ros2.msg import TagCh2FrontierBatch
+
+    attempt = args.attempt_root.resolve()
+    runtime = attempt / "runtime"
+    output = attempt / "c1_export"
+    validation = attempt / "validation"
+    for directory in (attempt, runtime, output, validation):
+        directory.mkdir(mode=0o700, parents=directory != attempt, exist_ok=False)
+
+    configuration = {
+        "run_id": args.run_id,
+        "capture_duration_s": args.capture_duration_s,
+        "max_navigate_goals": args.max_navigate_goals,
+        "max_exported_problems": args.max_exported_problems,
+        "planning_horizon": 3,
+        "max_candidates": 12,
+        "required_source_revision": args.expected_explorer_revision,
+        "occupancy_topic": "/map",
+        "raw_cost_topic": "/global_costmap/costmap_raw",
+        "candidate_topic": "/explore/tag_ch2/frontier_batch",
+        "source_map_association": "NOT_VERIFIED",
+        "c1_exporter_action_submissions": 0,
+        "c3_formal_reference_query_submissions": 0,
+    }
+    atomic_json(runtime / "capture_configuration.json", configuration)
+
+    owned: list[tuple[str, subprocess.Popen[str], Any]] = []
+    transitions: list[dict[str, Any]] = []
+    action_observations: list[dict[str, Any]] = []
+    goal_states: dict[str, int] = {}
+    status_history: list[dict[str, Any]] = []
+    seen: dict[str, Any] = {"map": 0, "cost": 0, "batches": []}
+    started = False
+    exporter: subprocess.Popen[str] | None = None
+    explorer: subprocess.Popen[str] | None = None
+    stop_requested_at_ns: int | None = None
+    outcome: dict[str, Any] = {
+        "status": "INCOMPLETE",
+        "run_id": args.run_id,
+        "start_requested": False,
+        "target_m3_obtained": False,
+        "stop_status": "NOT_REQUESTED",
+    }
+
+    def save(name: str, value: Any) -> None:
+        atomic_json(runtime / name, value)
+
+    def start(name: str, command: list[str]) -> subprocess.Popen[str]:
+        stream = (runtime / f"{name}.log").open("w", encoding="utf-8")
+        process = subprocess.Popen(
+            command,
+            stdout=stream,
+            stderr=subprocess.STDOUT,
+            text=True,
+            start_new_session=True,
+        )
+        owned.append((name, process, stream))
+        return process
+
+    def command(name: str, command_line: list[str], timeout: float = 25.0, require_success: bool = True) -> str:
+        completed = subprocess.run(command_line, capture_output=True, text=True, timeout=timeout, check=False)
+        text = completed.stdout + completed.stderr
+        (runtime / name).write_text(text, encoding="utf-8")
+        if require_success and completed.returncode != 0:
+            raise RuntimeError(f"{name} failed with {completed.returncode}")
+        return text
+
+    rclpy.init()
+    node = Node("c4_1_c1_external_capture_audit")
+
+    def spin(seconds: float) -> None:
+        deadline = time.monotonic() + seconds
+        while time.monotonic() < deadline:
+            rclpy.spin_once(node, timeout_sec=min(0.1, deadline - time.monotonic()))
+
+    def wait(predicate: Callable[[], bool], seconds: float, label: str) -> None:
+        deadline = time.monotonic() + seconds
+        while time.monotonic() < deadline:
+            if predicate():
+                return
+            spin(0.2)
+        raise RuntimeError(f"bounded readiness timeout: {label}")
+
+    def map_callback(_: OccupancyGrid) -> None:
+        seen["map"] += 1
+
+    def cost_callback(_: Costmap) -> None:
+        seen["cost"] += 1
+
+    def batch_callback(message: TagCh2FrontierBatch) -> None:
+        seen["batches"].append({
+            "session_id": message.session_id,
+            "batch_id": str(message.batch_id),
+            "source_revision": message.source_revision,
+            "candidate_count": len(message.candidates),
+            "received_steady_ns": str(time.monotonic_ns()),
+        })
+
+    def status_callback(message: GoalStatusArray) -> None:
+        snapshot = []
+        for entry in message.status_list:
+            goal_id = bytes(entry.goal_info.goal_id.uuid).hex()
+            goal_states[goal_id] = int(entry.status)
+            snapshot.append({"goal_id": goal_id, "status": int(entry.status)})
+        status_history.append({"steady_ns": str(time.monotonic_ns()), "goals": snapshot})
+
+    transient = QoSProfile(
+        depth=1,
+        durability=DurabilityPolicy.TRANSIENT_LOCAL,
+        reliability=ReliabilityPolicy.RELIABLE,
+    )
+    node.create_subscription(OccupancyGrid, "/map", map_callback, transient)
+    node.create_subscription(Costmap, "/global_costmap/costmap_raw", cost_callback, 10)
+    node.create_subscription(TagCh2FrontierBatch, "/explore/tag_ch2/frontier_batch", batch_callback, 10)
+    node.create_subscription(GoalStatusArray, "/navigate_to_pose/_action/status", status_callback, 10)
+
+    def service(kind: Any, name: str, request: Any, timeout: float = 3.0) -> Any:
+        client = node.create_client(kind, name)
+        try:
+            if not client.wait_for_service(timeout_sec=timeout):
+                return None
+            future = client.call_async(request)
+            rclpy.spin_until_future_complete(node, future, timeout_sec=timeout)
+            return future.result() if future.done() else None
+        finally:
+            node.destroy_client(client)
+
+    def lifecycle_state(name: str) -> int | None:
+        response = service(GetState, name + "/get_state", GetState.Request())
+        return response.current_state.id if response else None
+
+    def ensure_slam_active() -> bool:
+        current = lifecycle_state("/slam_toolbox")
+        if current == 2:
+            request = ChangeState.Request()
+            request.transition.id = 3
+            response = service(ChangeState, "/slam_toolbox/change_state", request, 8.0)
+            transitions.append({
+                "node": "/slam_toolbox",
+                "before": current,
+                "transition": 3,
+                "service_success": response.success if response else None,
+                "steady_ns": str(time.monotonic_ns()),
+            })
+            save("lifecycle_transitions.json", transitions)
+        return lifecycle_state("/slam_toolbox") == 3 and seen["map"] > 0
+
+    def explorer_processes() -> list[dict[str, Any]]:
+        rows = []
+        for process_path in Path("/proc").iterdir():
+            if not process_path.name.isdigit():
+                continue
+            try:
+                executable = (process_path / "exe").resolve()
+                if executable.name == "frontier_explorer":
+                    rows.append({
+                        "pid": int(process_path.name),
+                        "executable": str(executable),
+                        "command": (process_path / "cmdline").read_bytes().replace(b"\0", b" ").decode(),
+                    })
+            except (OSError, UnicodeDecodeError):
+                continue
+        return rows
+
+    def subscriptions_ready() -> bool:
+        topics = ["/map", "/global_costmap/costmap_raw", "/explore/tag_ch2/frontier_batch"]
+        return all(
+            any(info.node_name == "tag_ch2_fixed_problem_exporter" for info in node.get_subscriptions_info_by_topic(topic))
+            for topic in topics
+        )
+
+    def unique_explorer() -> bool:
+        assert explorer is not None
+        processes = explorer_processes()
+        nodes = node.get_node_names_and_namespaces()
+        return (
+            ("frontier_explorer", "/") in nodes
+            and len(processes) == 1
+            and processes[0]["pid"] == explorer.pid
+            and node.count_services("/control_exploration") == 1
+        )
+
+    def action_snapshot() -> dict[str, Any]:
+        exporter_clients = []
+        explorer_clients = []
+        names = node.get_node_names_and_namespaces()
+        if ("tag_ch2_fixed_problem_exporter", "/") in names:
+            exporter_clients = get_action_client_names_and_types_by_node(
+                node, "tag_ch2_fixed_problem_exporter", "/"
+            )
+        if ("frontier_explorer", "/") in names:
+            explorer_clients = get_action_client_names_and_types_by_node(node, "frontier_explorer", "/")
+        return {
+            "steady_ns": str(time.monotonic_ns()),
+            "exporter_action_clients": exporter_clients,
+            "explorer_action_clients": explorer_clients,
+            "goal_states": dict(goal_states),
+        }
+
+    def inspect_new_problems(known: set[Path]) -> tuple[set[Path], list[dict[str, Any]]]:
+        records = []
+        current = set(sorted(output.glob("problem_*")))
+        for problem in sorted(current - known):
+            validation_log = validation / f"strict_reload_{problem.name}.log"
+            completed = subprocess.run(
+                [sys.executable, str(args.validator), str(problem)],
+                capture_output=True,
+                text=True,
+                timeout=60,
+                check=False,
+            )
+            validation_log.write_text(completed.stdout + completed.stderr, encoding="utf-8")
+            if completed.returncode != 0:
+                records.append({"directory": str(problem), "strict_reload": "FAIL"})
+                raise RuntimeError(f"strict C1 reload failed: {problem}")
+            record = inspect_problem(problem)
+            record["strict_reload"] = "PASS"
+            record["validation_log"] = str(validation_log)
+            records.append(record)
+        return current, records
+
+    cleanup: list[dict[str, Any]] = []
+    discovered_problems: list[dict[str, Any]] = []
+    known_problems: set[Path] = set()
+    try:
+        if explorer_processes():
+            raise RuntimeError("preexisting Explorer process in capture container")
+        initial_nodes = node.get_node_names_and_namespaces()
+        save("initial_ros_graph.json", {"nodes": initial_nodes, "domain_id": os.environ.get("ROS_DOMAIN_ID")})
+        unexpected = [entry for entry in initial_nodes if entry != (node.get_name(), node.get_namespace())]
+        if unexpected:
+            raise RuntimeError(f"ROS domain is not isolated: {unexpected}")
+
+        start("benchmark", ["bash", str(args.benchmark_launch_script), "bookstore"])
+        wait(ensure_slam_active, args.readiness_timeout_s, "SLAM ACTIVE and real OccupancyGrid")
+        wait(
+            lambda: seen["cost"] > 0 and lifecycle_state("/planner_server") == 3,
+            55.0,
+            "planner ACTIVE and raw Costmap",
+        )
+        save("environment_ready.json", {
+            "slam_state": lifecycle_state("/slam_toolbox"),
+            "planner_state": lifecycle_state("/planner_server"),
+            "bt_navigator_state": lifecycle_state("/bt_navigator"),
+            "received": seen,
+        })
+
+        explorer = start("explorer", [
+            str(args.explorer_executable),
+            "--ros-args", "--params-file", str(args.explorer_params_file),
+            "-p", "use_sim_time:=true",
+            "-p", "autostart:=false",
+            "-p", "control_service_enabled:=true",
+            "-p", "tag_ch2_candidate_export_enabled:=true",
+        ])
+        wait(unique_explorer, 20.0, "owned unique Explorer process, node, and control service")
+        spin(0.5)
+        if not unique_explorer():
+            raise RuntimeError("Explorer identity became unstable")
+        save("explorer_identity.json", {
+            "processes": explorer_processes(),
+            "nodes": node.get_node_names_and_namespaces(),
+            "control_service_count": node.count_services("/control_exploration"),
+            "executable_sha256": sha256_file(args.explorer_executable),
+        })
+        parameter_dump = command("explorer_parameters.yaml", [
+            "ros2", "param", "dump", "/frontier_explorer"
+        ])
+        for required in [
+            "autostart: false", "control_service_enabled: true",
+            "tag_ch2_candidate_export_enabled: true",
+        ]:
+            if required not in parameter_dump:
+                raise RuntimeError(f"effective Explorer parameter missing: {required}")
+        command("cold_idle_check.log", [str(args.control_executable), "stop"])
+
+        exporter = start("c1_exporter", [
+            "ros2", "launch", "tag_ch2_ros_adapter", "tag_ch2_fixed_problem_exporter.launch.py",
+            f"required_source_revision:={args.expected_explorer_revision}",
+            f"output_directory:={output}",
+            f"run_id:={args.run_id}",
+            f"max_exported_problems:={args.max_exported_problems}",
+            f"capture_duration_s:={args.capture_duration_s}",
+            "planning_horizon:=3", "max_candidates:=12", "use_sim_time:=true",
+            "occupancy_topic:=/map", "raw_cost_topic:=/global_costmap/costmap_raw",
+            "candidate_topic:=/explore/tag_ch2/frontier_batch",
+            "planner_action_name:=/compute_path_to_pose", "planner_id:=GridBased",
+            "planner_use_start:=true", "planner_configuration_source:=controlled_node_parameters",
+            "planner_configuration_version:=1", "endpoint_policy:=REQUEST_ENDPOINT_ADJUSTED",
+            "distance_weight:=1.0", "sensor_range_m:=0.0", "gain_exponent:=0.0",
+            "start_tolerance_m:=0.0", "goal_tolerance_m:=0.0", "cost_epsilon:=1e-9",
+            "corridor_half_width_m:=0.5", "occupied_threshold:=65",
+            "risk_weight_occupied:=0.4", "risk_weight_unknown:=0.2",
+            "risk_weight_navigation_cost:=0.4", "max_candidate_map_time_delta_s:=2.0",
+            "max_occupancy_age_s:=5.0", "max_cost_age_s:=5.0",
+            "max_map_time_delta_s:=2.0", "future_tolerance_s:=0.25",
+        ])
+        wait(subscriptions_ready, 15.0, "C1 exporter subscriptions")
+        pre_start_actions = action_snapshot()
+        if pre_start_actions["exporter_action_clients"]:
+            raise RuntimeError("C1 exporter unexpectedly owns Action clients")
+        if len(pre_start_actions["explorer_action_clients"]) != 1:
+            raise RuntimeError("Explorer NavigateToPose Action client identity is not unique")
+        save("pre_start_gate.json", {
+            "actions": pre_start_actions,
+            "subscriptions_ready": True,
+            "topics": ["/map", "/global_costmap/costmap_raw", "/explore/tag_ch2/frontier_batch"],
+            "source_revision": args.expected_explorer_revision,
+            "seen": seen,
+        })
+
+        command("control_start.log", [str(args.control_executable), "start"])
+        started = True
+        outcome["start_requested"] = True
+        capture_deadline = time.monotonic() + args.capture_duration_s
+        termination_reason = "CAPTURE_DEADLINE_REACHED"
+        while time.monotonic() < capture_deadline:
+            spin(0.15)
+            snapshot = action_snapshot()
+            action_observations.append(snapshot)
+            if snapshot["exporter_action_clients"]:
+                raise RuntimeError("C1 exporter created Action client during capture")
+
+            known_problems, records = inspect_new_problems(known_problems)
+            discovered_problems.extend(records)
+            if any(record.get("is_strict_m3") for record in discovered_problems):
+                termination_reason = "STRICT_M3_OBTAINED"
+                outcome["target_m3_obtained"] = True
+                break
+
+            explorer_log = (runtime / "explorer.log").read_text(encoding="utf-8", errors="replace")
+            dispatch = parse_dispatch_log(explorer_log)
+            observed_goals = len(goal_states)
+            if max(dispatch["dispatch_requests"], observed_goals) >= args.max_navigate_goals:
+                termination_reason = "NAVIGATE_GOAL_LIMIT_REACHED"
+                break
+            if len(known_problems) >= args.max_exported_problems:
+                termination_reason = "C1_EXPORT_LIMIT_REACHED"
+                break
+            if exporter.poll() is not None:
+                termination_reason = "C1_EXPORTER_EXITED"
+                break
+        outcome["capture_termination_reason"] = termination_reason
+    except Exception as error:  # Keep full evidence and still execute Stop/cleanup.
+        outcome["error"] = str(error)
+        outcome["status"] = "SAFETY_GATE_BLOCKED" if started else "PRE_START_GATE_BLOCKED"
+    finally:
+        if started:
+            try:
+                stop_requested_at_ns = time.monotonic_ns()
+                stop_text = command("control_stop.log", [str(args.control_executable), "stop"])
+                stop_confirmed = "state=idle" in stop_text
+                for index in range(8):
+                    if stop_confirmed:
+                        break
+                    spin(0.4)
+                    text = command(
+                        f"control_stop_confirm_{index:02d}.log",
+                        [str(args.control_executable), "stop"],
+                    )
+                    stop_confirmed = "state=idle" in text
+                spin(args.stop_settle_s)
+                post_stop_goal_count = len(goal_states)
+                spin(1.0)
+                no_post_stop_dispatch = len(goal_states) == post_stop_goal_count
+                outcome["stop_status"] = "PASS" if stop_confirmed and no_post_stop_dispatch else "FAIL"
+                outcome["immediate_stop_confirmed"] = stop_confirmed
+                outcome["no_post_stop_goal_dispatch"] = no_post_stop_dispatch
+            except Exception as error:
+                outcome["stop_status"] = "FAIL"
+                outcome["stop_error"] = str(error)
+
+        try:
+            known_problems, records = inspect_new_problems(known_problems)
+            discovered_problems.extend(records)
+        except Exception as error:
+            outcome["post_stop_validation_error"] = str(error)
+
+        exporter_log = runtime / "explorer.log"
+        dispatch_counts = parse_dispatch_log(
+            exporter_log.read_text(encoding="utf-8", errors="replace") if exporter_log.exists() else ""
+        )
+        active_nonterminal = {
+            goal_id: status for goal_id, status in goal_states.items() if status not in TERMINAL_GOAL_STATES
+        }
+        outcome.update({
+            "problems": discovered_problems,
+            "problem_directories": [record["directory"] for record in discovered_problems],
+            "navigate_to_pose_dispatch_counts": dispatch_counts,
+            "navigate_to_pose_unique_server_goals": len(goal_states),
+            "goal_states": goal_states,
+            "active_nonterminal_goals_after_stop": active_nonterminal,
+            "stop_requested_at_steady_ns": str(stop_requested_at_ns) if stop_requested_at_ns else None,
+            "c1_exporter_action_submissions": 0,
+            "c3_formal_reference_query_submissions": 0,
+        })
+        if (
+            outcome.get("target_m3_obtained")
+            and outcome.get("stop_status") == "PASS"
+            and not active_nonterminal
+            and dispatch_counts["dispatch_requests"] <= args.max_navigate_goals
+            and len(goal_states) <= args.max_navigate_goals
+            and "error" not in outcome
+        ):
+            outcome["status"] = "PASS"
+        elif outcome.get("status") not in {"SAFETY_GATE_BLOCKED", "PRE_START_GATE_BLOCKED"}:
+            outcome["status"] = "INCOMPLETE"
+
+        save("action_client_observations.json", action_observations)
+        save("navigate_goal_status_history.json", status_history)
+        save("capture_observations.json", seen)
+        save("real_execution_summary.json", outcome)
+
+        for name, process, stream in reversed(owned):
+            for process_signal, timeout in [
+                (signal.SIGINT, 12.0), (signal.SIGTERM, 5.0), (signal.SIGKILL, 2.0)
+            ]:
+                try:
+                    os.killpg(process.pid, process_signal)
+                except ProcessLookupError:
+                    pass
+                try:
+                    process.wait(timeout=timeout)
+                    break
+                except subprocess.TimeoutExpired:
+                    continue
+            cleanup.append({"name": name, "pid": process.pid, "returncode": process.poll()})
+            stream.close()
+        save("process_cleanup.json", cleanup)
+        node.destroy_node()
+        rclpy.shutdown()
+
+    return 0 if outcome["status"] == "PASS" else 2
+
+
+def main() -> int:
+    parser = build_parser()
+    args = parser.parse_args()
+    if args.self_test:
+        return self_test()
+    try:
+        return run_capture(args)
+    except Exception as error:
+        print(f"C4_1_C1_CAPTURE_FATAL: {error}", file=sys.stderr)
+        return 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
