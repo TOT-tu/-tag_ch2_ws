@@ -282,7 +282,8 @@ class ControlledPlannerEnvironment:
         request_file.write_bytes(c1.encoded(request) + b'\n')
         baseline_file = Path(target) / 'controlled_costmap.bin'
         command = [executable, '--ros-args', '-p', 'request_file:=' + str(request_file),
-                   '-p', 'audit_file:=' + str(audit_file), '-p', 'baseline_costmap_file:=' + str(baseline_file)]
+                   '-p', 'audit_file:=' + str(audit_file), '-p', 'baseline_costmap_file:=' + str(baseline_file),
+                   '-p', 'pre_query_qualification_file:=' + str(run_output / 'pre_query_qualification.json')]
         result = subprocess.run(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
                                 timeout=45, check=False)
         (Path(run_output) / 'probe.log').write_text(result.stdout)
@@ -357,6 +358,7 @@ class ControlledPlannerEnvironment:
         })
         qualification_path = audit_path.parent / 'pre_query_qualification.json'
         save(qualification_path, qualification)
+        qualification_sha_before = c1.sha(qualification_path.read_bytes())
         log_path = audit_path.parent / 'probe.log'
         command = [str(executable), '--ros-args', '-p', 'request_file:=' + str(request_path),
                    '-p', 'audit_file:=' + str(audit_path), '-p',
@@ -390,6 +392,8 @@ class ControlledPlannerEnvironment:
         log_path.write_text(output or '')
         if c1.sha(request_path.read_bytes()) != request_sha:
             raise RuntimeError('PREBOUND_REQUEST_SHA_CHANGED')
+        if c1.sha(qualification_path.read_bytes()) != qualification_sha_before:
+            raise RuntimeError('PRE_QUERY_QUALIFICATION_SHA_CHANGED')
         if execution_status == 'OUTER_TIMEOUT':
             returncode = 124
         elif execution_status == 'PROCESS_TERMINATION_UNCONFIRMED':

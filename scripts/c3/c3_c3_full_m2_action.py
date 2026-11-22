@@ -17,6 +17,28 @@ from c3_g3_single_real_action import (IMAGE_ID, git_state,
 from reference_data import expected_edges
 
 
+def apply_partial_execution_summary(result: dict, diagnostic: dict | None,
+                                    evidence_status: str = "CONFIRMED",
+                                    evidence_error: str | None = None) -> dict:
+    """Bind exception summaries to observed submission evidence, never guesses zero."""
+    result["coordinator_invoked"] = True
+    if diagnostic is not None and evidence_status == "CONFIRMED":
+        count = diagnostic.get("action_submission_count")
+        if isinstance(count, int) and count >= 0:
+            result["action_submission_count"] = count
+            result["submission_evidence_status"] = "CONFIRMED"
+            result["partial_execution_observed"] = count > 0
+            result["real_action_submitted"] = count > 0
+            return result
+    result["action_submission_count"] = None
+    result["submission_evidence_status"] = "UNKNOWN"
+    result["partial_execution_observed"] = None
+    result["real_action_submitted"] = None
+    if evidence_error:
+        result["submission_evidence_error"] = evidence_error
+    return result
+
+
 def validate_formal_m2_plan(problem, plan: dict, requests: list[dict]) -> dict:
     """Pure validation of the strict-C1 M² plan and request identities."""
     m = len(problem.loaded["candidates"]["candidates"])
@@ -99,6 +121,9 @@ def main(argv: list[str] | None = None) -> int:
     result = {"schema": "tag_ch2_c3_2_2_c3_run_v1", "mode": mode,
               "status": "INCOMPLETE", "problem_id": problem.problem_id,
               "batch_created": False, "coordinator_run_called": False,
+              "coordinator_invoked": False, "action_submission_count": 0,
+              "submission_evidence_status": "CONFIRMED",
+              "partial_execution_observed": False,
               "real_action_submitted": False, "l3_granted": False}
     try:
         environment = ControlledPlannerEnvironment(problem, args.output / "environment", args.probe)
@@ -154,7 +179,7 @@ def main(argv: list[str] | None = None) -> int:
         else:
             coordinator = C3BatchCoordinator.create_new(
                 problem.directory, context, args.output / "batches", runner)
-            result.update({"batch_created": True,
+            result.update({"batch_created": True, "coordinator_invoked": True,
                            "batch_directory": str(coordinator.batch_dir)})
             started = time.monotonic()
             batch_result = coordinator.run(max_relations=None)
@@ -169,6 +194,9 @@ def main(argv: list[str] | None = None) -> int:
                     "FULL_M2_BATCH_RESULT_INVALID")
             save(args.output / "c3_full_m2_query_diagnostic.json", diagnostic)
             result.update({"status": "PASS", "coordinator_run_called": True,
+                           "action_submission_count": diagnostic["action_submission_count"],
+                           "submission_evidence_status": "CONFIRMED",
+                           "partial_execution_observed": True,
                            "real_action_submitted": True, "real_ros_verified": True,
                            "batch_result": batch_result, "query_wall_time_s": query_wall_time_s,
                            "diagnostic": diagnostic})
@@ -181,8 +209,10 @@ def main(argv: list[str] | None = None) -> int:
                     coordinator.batch_dir, args.algorithm_sha, None, require_real=False)
                 save(args.output / "c3_full_m2_query_diagnostic.json", partial)
                 result["diagnostic"] = partial
+                apply_partial_execution_summary(result, partial)
             except Exception as summary_error:
                 result["diagnostic_error"] = f"{type(summary_error).__name__}: {summary_error}"
+                apply_partial_execution_summary(result, None, "UNKNOWN", result["diagnostic_error"])
     finally:
         if environment is not None:
             try:

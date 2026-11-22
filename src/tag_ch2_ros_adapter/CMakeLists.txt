@@ -32,6 +32,7 @@ add_library(tag_ch2_map_adapter
   src/tag_ch2_b3_action_scheduler.cpp
   src/tag_ch2_planner_action_executor.cpp
   src/tag_ch2_action_evidence.cpp
+  src/tag_ch2_graph_confirmation.cpp
   src/tag_ch2_real_decision_oracle.cpp
   src/tag_ch2_decision_ros_bridge.cpp)
 target_compile_features(tag_ch2_map_adapter PUBLIC cxx_std_17)
@@ -102,6 +103,14 @@ target_compile_options(tag_ch2_controlled_query_probe PRIVATE -Wall -Wextra -Wpe
 target_link_libraries(tag_ch2_controlled_query_probe PRIVATE tag_ch2_map_adapter nlohmann_json::nlohmann_json)
 ament_target_dependencies(tag_ch2_controlled_query_probe PUBLIC
   rclcpp rclcpp_action nav2_msgs lifecycle_msgs)
+
+# Passive graph-only qualification entrypoint. It shares the production graph
+# confirmation helper but never constructs an Action client or executor.
+add_executable(tag_ch2_graph_discovery_probe src/tag_ch2_graph_discovery_probe.cpp)
+target_compile_features(tag_ch2_graph_discovery_probe PRIVATE cxx_std_17)
+target_compile_options(tag_ch2_graph_discovery_probe PRIVATE -Wall -Wextra -Wpedantic)
+target_link_libraries(tag_ch2_graph_discovery_probe PRIVATE tag_ch2_map_adapter nlohmann_json::nlohmann_json)
+ament_target_dependencies(tag_ch2_graph_discovery_probe PUBLIC rclcpp)
 
 if(TAG_CH2_BUILD_REAL_FRONTIER_PROBE)
   find_package(frontier_exploration_ros2 REQUIRED)
@@ -194,6 +203,11 @@ if(BUILD_TESTING)
   target_link_libraries(test_tag_ch2_planner_action_executor PRIVATE tag_ch2_map_adapter)
   add_test(NAME test_tag_ch2_planner_action_executor
     COMMAND test_tag_ch2_planner_action_executor)
+  add_executable(test_tag_ch2_graph_confirmation
+    test/test_tag_ch2_graph_confirmation.cpp)
+  target_compile_options(test_tag_ch2_graph_confirmation PRIVATE -Wall -Wextra -Wpedantic)
+  target_link_libraries(test_tag_ch2_graph_confirmation PRIVATE tag_ch2_map_adapter)
+  add_test(NAME test_tag_ch2_graph_confirmation COMMAND test_tag_ch2_graph_confirmation)
   find_package(Python3 REQUIRED COMPONENTS Interpreter)
   add_executable(test_tag_ch2_action_evidence
     test/test_tag_ch2_action_evidence.cpp)
@@ -240,6 +254,9 @@ if(BUILD_TESTING)
       ${CMAKE_CURRENT_SOURCE_DIR}/test/check_refreeze_trace_json.py)
   set_tests_properties(test_tag_ch2_refreeze_trace_json PROPERTIES
     DEPENDS "test_tag_ch2_real_decision_probe_support;test_tag_ch2_real_refreeze")
+  add_test(NAME test_tag_ch2_c4_1_c2_fix_1
+    COMMAND ${Python3_EXECUTABLE}
+      ${CMAKE_CURRENT_SOURCE_DIR}/../../scripts/c3/tests/test_c4_1_c2_fix_1.py)
   add_executable(test_tag_ch2_real_decision_probe_support
     test/test_tag_ch2_real_decision_probe_support.cpp)
   target_compile_options(test_tag_ch2_real_decision_probe_support PRIVATE
@@ -267,6 +284,7 @@ install(PROGRAMS ${CMAKE_CURRENT_SOURCE_DIR}/../../scripts/verification/validate
   DESTINATION share/${PROJECT_NAME}/scripts)
 install(TARGETS tag_ch2_snapshot_probe tag_ch2_joint_snapshot_validator tag_ch2_single_edge_query
   tag_ch2_readonly_decision_probe tag_ch2_real_decision_probe tag_ch2_controlled_query_probe
+  tag_ch2_graph_discovery_probe
   DESTINATION lib/${PROJECT_NAME})
 install(DIRECTORY include/ DESTINATION include)
 install(DIRECTORY launch DESTINATION share/${PROJECT_NAME})

@@ -3,6 +3,7 @@
 // terminal.  It never subscribes to formal candidates or calls Admission/DP.
 #include "tag_ch2_ros_adapter/tag_ch2_planner_action_executor.hpp"
 #include "tag_ch2_ros_adapter/tag_ch2_action_evidence.hpp"
+#include "tag_ch2_ros_adapter/tag_ch2_graph_confirmation.hpp"
 
 #include <lifecycle_msgs/srv/get_state.hpp>
 #include <nav2_msgs/srv/clear_entire_costmap.hpp>
@@ -11,11 +12,14 @@
 #include <rclcpp/rclcpp.hpp>
 
 #include <chrono>
+#include <algorithm>
 #include <array>
 #include <fstream>
 #include <iomanip>
 #include <iostream>
 #include <memory>
+#include <filesystem>
+#include <sstream>
 #include <thread>
 
 namespace
@@ -45,6 +49,7 @@ public:
     declare_parameter<double>("query_seconds", 15.0);
     declare_parameter<double>("cleanup_seconds", 5.0);
     declare_parameter<double>("restore_wait_seconds", 0.45);
+    declare_parameter<std::string>("pre_query_qualification_file", "");
   }
 
   int run()
@@ -55,6 +60,7 @@ public:
       clear_ = create_client<nav2_msgs::srv::ClearEntireCostmap>(
         "/reference/global_costmap/clear_entirely_global_costmap");
       planner_state_ = create_client<lifecycle_msgs::srv::GetState>("/reference/planner_server/get_state");
+      confirm_graph_discovery();
       transport_ = make_rclcpp_planner_action_transport(this, request_->action_name);
       PlannerActionExecutorCallbacks callbacks;
       callbacks.before_submit_controlled = [this](const ControlledEdgeRequest & request, Clock::time_point) {
@@ -184,6 +190,7 @@ private:
       request->attempt_id = value.at("attempt_id").get<std::string>();
     }
     request_ = std::move(request);
+    load_graph_qualification();
     const auto width = baseline_geometry_.at("width").get<std::size_t>();
     const auto resolution = baseline_geometry_.at("resolution").get<double>();
     const auto origin_x = baseline_geometry_.at("origin_x").get<double>();
@@ -212,6 +219,147 @@ private:
       audit_["attempt_id"] = *request_->attempt_id;
       audit_["relation_identity"] = request_->relation_identity;
     }
+  }
+
+  static std::string qos_reliability(const rclcpp::TopicEndpointInfo & info)
+  {
+    return info.qos_profile().reliability() == rclcpp::ReliabilityPolicy::Reliable ?
+      "RELIABLE" : "BEST_EFFORT";
+  }
+
+  static std::string qos_durability(const rclcpp::TopicEndpointInfo & info)
+  {
+    return info.qos_profile().durability() == rclcpp::DurabilityPolicy::TransientLocal ?
+      "TRANSIENT_LOCAL" : "VOLATILE";
+  }
+
+  static std::vector<std::uint8_t> endpoint_gid(const rclcpp::TopicEndpointInfo & info)
+  {
+    return {info.endpoint_gid().begin(), info.endpoint_gid().end()};
+  }
+
+  void load_graph_qualification()
+  {
+    const auto path = get_parameter("pre_query_qualification_file").as_string();
+    if (path.empty() || !std::filesystem::is_regular_file(path) || std::filesystem::is_symlink(path)) {
+      throw std::runtime_error("pre_query_qualification_file is missing or not a regular file");
+    }
+    std::ifstream in(path); Json qualification; in >> qualification;
+    if (qualification.value("status", "") != "PASS") {
+      throw std::runtime_error("pre-query qualification is not PASS");
+    }
+    if (qualification.value("context_id", "") != request_->reference_context_id) {
+      throw std::runtime_error("pre-query qualification Context ID mismatch");
+    }
+    const auto & publishers = qualification.at("graph").at("map_publishers");
+    if (!publishers.is_array() || publishers.size() != 1U) {
+      throw std::runtime_error("pre-query qualification map publisher identity is not unique");
+    }
+    const auto & publisher = publishers.front();
+    auto & expected = graph_expectation_.publisher;
+    expected.node_name = publisher.at("node_name").get<std::string>();
+    expected.node_namespace = publisher.at("node_namespace").get<std::string>();
+    expected.topic_type = publisher.at("topic_type").get<std::string>();
+    expected.reliability = publisher.at("reliability").get<std::string>();
+    expected.durability = publisher.at("durability").get<std::string>();
+    expected.gid = publisher.at("gid").get<std::vector<std::uint8_t>>();
+    if (expected.node_name != "fixed_map_source" || expected.node_namespace != "/reference" ||
+      expected.topic_type != "nav_msgs/msg/OccupancyGrid" || expected.reliability != "RELIABLE" ||
+      expected.durability != "TRANSIENT_LOCAL" || expected.gid.empty())
+    {
+      throw std::runtime_error("pre-query qualification publisher identity is invalid");
+    }
+  }
+
+  bool owned_service(
+    const char * node_name, const char * node_namespace, const char * service_name,
+    const char * service_type)
+  {
+    const auto owned = get_service_names_and_types_by_node(node_name, node_namespace);
+    const auto found = owned.find(service_name);
+    return found != owned.end() &&
+      std::find(found->second.begin(), found->second.end(), service_type) != found->second.end();
+  }
+
+  GraphObservation observe_graph()
+  {
+    GraphObservation observation;
+    for (const auto & info : get_publishers_info_by_topic("/reference/map")) {
+      observation.publishers.push_back({info.node_name(), info.node_namespace(), info.topic_type(),
+        qos_reliability(info), qos_durability(info), endpoint_gid(info)});
+    }
+    observation.services = {
+      count_services("/reference/global_costmap/get_costmap"),
+      count_services("/reference/global_costmap/clear_entirely_global_costmap"),
+      count_services("/reference/compute_path_to_pose/_action/send_goal"),
+      owned_service("global_costmap", "/reference/global_costmap", "/reference/global_costmap/get_costmap",
+        "nav2_msgs/srv/GetCostmap"),
+      owned_service("global_costmap", "/reference/global_costmap", "/reference/global_costmap/clear_entirely_global_costmap",
+        "nav2_msgs/srv/ClearEntireCostmap"),
+      owned_service("planner_server", "/reference", "/reference/compute_path_to_pose/_action/send_goal",
+        "nav2_msgs/action/ComputePathToPose_SendGoal")};
+    return observation;
+  }
+
+  Json graph_observation_json(const GraphObservation & observation, std::int64_t elapsed_ms) const
+  {
+    Json publishers = Json::array();
+    for (const auto & publisher : observation.publishers) {
+      publishers.push_back({{"node_name", publisher.node_name}, {"node_namespace", publisher.node_namespace},
+        {"topic_type", publisher.topic_type}, {"reliability", publisher.reliability},
+        {"durability", publisher.durability}, {"gid", publisher.gid}});
+    }
+    return {{"relative_steady_time_ms", elapsed_ms}, {"map_publisher_count", observation.publishers.size()},
+      {"map_publishers", publishers}, {"service_counts", {
+        {"get_costmap_services", observation.services.get_costmap_services},
+        {"clear_services", observation.services.clear_services},
+        {"send_goal_services", observation.services.send_goal_services}}}};
+  }
+
+  void confirm_graph_discovery()
+  {
+    const GraphConfirmationConfig config{};
+    const auto started = std::chrono::steady_clock::now();
+    std::vector<TimedGraphObservation> observations;
+    Json records = Json::array();
+    std::string final_reason = "graph confirmation deadline expired";
+    while (std::chrono::steady_clock::now() - started <= config.timeout) {
+      rclcpp::spin_some(get_node_base_interface());
+      const auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(
+        std::chrono::steady_clock::now() - started);
+      auto observation = observe_graph();
+      const auto status = classify_graph_observation(observation, graph_expectation_);
+      records.push_back(graph_observation_json(observation, elapsed.count()));
+      observations.push_back({elapsed, observation});
+      if (status == GraphObservationStatus::GRAPH_DUPLICATE_SOURCE ||
+        status == GraphObservationStatus::GRAPH_SOURCE_IDENTITY_MISMATCH ||
+        status == GraphObservationStatus::GRAPH_SERVICE_IDENTITY_MISMATCH)
+      {
+        final_reason = status == GraphObservationStatus::GRAPH_DUPLICATE_SOURCE ? "duplicate map source" :
+          status == GraphObservationStatus::GRAPH_SOURCE_IDENTITY_MISMATCH ? "map source identity mismatch" :
+          "required service identity mismatch";
+        break;
+      }
+      const auto result = confirm_graph_observations(observations, graph_expectation_, config);
+      if (result.status == "GRAPH_CONFIRMED") {
+        audit_["graph_confirmation"] = {{"status", "GRAPH_CONFIRMED"},
+          {"observation_count", records.size()}, {"elapsed_ms", elapsed.count()},
+          {"final_reason", result.final_reason}, {"observations", records}};
+        return;
+      }
+      final_reason = result.final_reason;
+      std::this_thread::sleep_for(config.observation_interval);
+    }
+    const auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(
+      std::chrono::steady_clock::now() - started);
+    const auto status = final_reason == "duplicate map source" ? "GRAPH_DUPLICATE_SOURCE" :
+      final_reason == "map source identity mismatch" ? "GRAPH_SOURCE_IDENTITY_MISMATCH" :
+      final_reason == "required service identity mismatch" ? "GRAPH_SERVICE_IDENTITY_MISMATCH" :
+      "GRAPH_DISCOVERY_TIMEOUT";
+    audit_["graph_confirmation"] = {{"status", status},
+      {"observation_count", records.size()}, {"elapsed_ms", elapsed.count()},
+      {"final_reason", final_reason}, {"observations", records}};
+    throw std::runtime_error("GRAPH_DISCOVERY_TIMEOUT: " + final_reason);
   }
 
   CostmapRead current_costmap()
@@ -354,6 +502,7 @@ private:
   std::string baseline_file_, audit_file_, baseline_frame_id_, planner_configuration_identity_;
   Json baseline_geometry_; std::vector<unsigned char> baseline_; std::uint64_t query_id_{}; std::size_t start_index_{};
   bool start_index_valid_{};
+  GraphExpectation graph_expectation_;
   std::shared_ptr<const ControlledEdgeRequest> request_; std::shared_ptr<PlannerActionTransport> transport_;
   std::unique_ptr<PlannerActionExecutor> executor_; std::optional<PlannerActionExecutionResult> completion_;
   rclcpp::Client<nav2_msgs::srv::GetCostmap>::SharedPtr costmap_;
