@@ -39,6 +39,20 @@ def apply_partial_execution_summary(result: dict, diagnostic: dict | None,
     return result
 
 
+def record_coordinator_exception(result: dict, coordinator, diagnostic_loader) -> dict:
+    """Run the production exception-summary path with authoritative evidence."""
+    if coordinator is None:
+        return result
+    try:
+        partial = diagnostic_loader(coordinator)
+        result["diagnostic"] = partial
+        apply_partial_execution_summary(result, partial)
+    except Exception as error:
+        result["diagnostic_error"] = f"{type(error).__name__}: {error}"
+        apply_partial_execution_summary(result, None, "UNKNOWN", result["diagnostic_error"])
+    return result
+
+
 def validate_formal_m2_plan(problem, plan: dict, requests: list[dict]) -> dict:
     """Pure validation of the strict-C1 M² plan and request identities."""
     m = len(problem.loaded["candidates"]["candidates"])
@@ -182,6 +196,7 @@ def main(argv: list[str] | None = None) -> int:
             result.update({"batch_created": True, "coordinator_invoked": True,
                            "batch_directory": str(coordinator.batch_dir)})
             started = time.monotonic()
+            result["coordinator_run_called"] = True
             batch_result = coordinator.run(max_relations=None)
             query_wall_time_s = time.monotonic() - started
             diagnostic = build_full_m2_diagnostic(
@@ -204,15 +219,12 @@ def main(argv: list[str] | None = None) -> int:
         pending_error = error
         result.update({"status": "FAIL", "error": f"{type(error).__name__}: {error}"})
         if coordinator is not None:
-            try:
+            def load_partial(current):
                 partial = build_full_m2_diagnostic(
-                    coordinator.batch_dir, args.algorithm_sha, None, require_real=False)
+                    current.batch_dir, args.algorithm_sha, None, require_real=False)
                 save(args.output / "c3_full_m2_query_diagnostic.json", partial)
-                result["diagnostic"] = partial
-                apply_partial_execution_summary(result, partial)
-            except Exception as summary_error:
-                result["diagnostic_error"] = f"{type(summary_error).__name__}: {summary_error}"
-                apply_partial_execution_summary(result, None, "UNKNOWN", result["diagnostic_error"])
+                return partial
+            record_coordinator_exception(result, coordinator, load_partial)
     finally:
         if environment is not None:
             try:

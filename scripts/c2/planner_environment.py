@@ -362,7 +362,8 @@ class ControlledPlannerEnvironment:
         log_path = audit_path.parent / 'probe.log'
         command = [str(executable), '--ros-args', '-p', 'request_file:=' + str(request_path),
                    '-p', 'audit_file:=' + str(audit_path), '-p',
-                   'baseline_costmap_file:=' + str(context_dir / 'controlled_costmap.bin')]
+                   'baseline_costmap_file:=' + str(context_dir / 'controlled_costmap.bin'), '-p',
+                   'pre_query_qualification_file:=' + str(qualification_path)]
         process = subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                                    text=True, start_new_session=True)
         execution_status = 'NORMAL_EXIT'

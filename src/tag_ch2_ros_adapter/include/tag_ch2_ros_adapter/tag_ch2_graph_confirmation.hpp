@@ -21,12 +21,24 @@ struct GraphPublisherIdentity
 
 struct GraphServiceIdentity
 {
+  struct ServiceCheck
+  {
+    bool discovered{};
+    bool owned{};
+    bool identity_conflict{};
+  };
   std::size_t get_costmap_services{};
   std::size_t clear_services{};
   std::size_t send_goal_services{};
   bool get_costmap_owned{};
   bool clear_owned{};
   bool send_goal_owned{};
+  bool get_costmap_discovered{};
+  bool clear_discovered{};
+  bool send_goal_discovered{};
+  bool get_costmap_identity_conflict{};
+  bool clear_identity_conflict{};
+  bool send_goal_identity_conflict{};
 };
 
 struct GraphObservation
@@ -46,6 +58,7 @@ enum class GraphObservationStatus
   GRAPH_VALID,
   GRAPH_DUPLICATE_SOURCE,
   GRAPH_SOURCE_IDENTITY_MISMATCH,
+  GRAPH_SERVICE_NOT_YET_DISCOVERED,
   GRAPH_SERVICE_IDENTITY_MISMATCH
 };
 
@@ -72,6 +85,9 @@ struct GraphConfirmationResult
 };
 
 GraphObservationStatus classify_graph_observation(
+  const GraphObservation & observation, const GraphExpectation & expectation);
+
+bool graph_gate_allows_submission(
   const GraphObservation & observation, const GraphExpectation & expectation);
 
 GraphConfirmationResult confirm_graph_observations(

@@ -54,24 +54,43 @@ public:
           reliability, durability, {info.endpoint_gid().begin(), info.endpoint_gid().end()}});
       }
       const auto owned = [this](const char * node_name, const char * node_namespace,
-          const char * service_name, const char * service_type) {
+          const char * service_name, const char * service_type) -> GraphServiceIdentity::ServiceCheck {
+          GraphServiceIdentity::ServiceCheck result;
           try {
             const auto all = get_service_names_and_types_by_node(node_name, node_namespace);
             const auto it = all.find(service_name);
-            return it != all.end() && std::find(it->second.begin(), it->second.end(), service_type) != it->second.end();
+            result.discovered = true;
+            result.owned = it != all.end() &&
+              std::find(it->second.begin(), it->second.end(), service_type) != it->second.end();
+            result.identity_conflict = !result.owned;
+            return result;
           } catch (const std::exception &) {
-            return false;
+            return result;
           }
         };
-      current.services = {count_services("/reference/global_costmap/get_costmap"),
-        count_services("/reference/global_costmap/clear_entirely_global_costmap"),
-        count_services("/reference/compute_path_to_pose/_action/send_goal"),
-        owned("global_costmap", "/reference/global_costmap", "/reference/global_costmap/get_costmap",
-          "nav2_msgs/srv/GetCostmap"),
-        owned("global_costmap", "/reference/global_costmap",
-          "/reference/global_costmap/clear_entirely_global_costmap", "nav2_msgs/srv/ClearEntireCostmap"),
-        owned("planner_server", "/reference", "/reference/compute_path_to_pose/_action/send_goal",
-          "nav2_msgs/action/ComputePathToPose_SendGoal")};
+      current.services.get_costmap_services = count_services("/reference/global_costmap/get_costmap");
+      current.services.clear_services = count_services(
+        "/reference/global_costmap/clear_entirely_global_costmap");
+      current.services.send_goal_services = count_services(
+        "/reference/compute_path_to_pose/_action/send_goal");
+      auto get = owned("global_costmap", "/reference/global_costmap",
+        "/reference/global_costmap/get_costmap", "nav2_msgs/srv/GetCostmap");
+      auto clear = owned("global_costmap", "/reference/global_costmap",
+        "/reference/global_costmap/clear_entirely_global_costmap", "nav2_msgs/srv/ClearEntireCostmap");
+      auto goal = owned("planner_server", "/reference",
+        "/reference/compute_path_to_pose/_action/send_goal", "nav2_msgs/action/ComputePathToPose_SendGoal");
+      if (current.services.get_costmap_services == 0U) {get.identity_conflict = false;}
+      if (current.services.clear_services == 0U) {clear.identity_conflict = false;}
+      if (current.services.send_goal_services == 0U) {goal.identity_conflict = false;}
+      current.services.get_costmap_owned = get.owned;
+      current.services.clear_owned = clear.owned;
+      current.services.send_goal_owned = goal.owned;
+      current.services.get_costmap_discovered = get.discovered;
+      current.services.clear_discovered = clear.discovered;
+      current.services.send_goal_discovered = goal.discovered;
+      current.services.get_costmap_identity_conflict = get.identity_conflict;
+      current.services.clear_identity_conflict = clear.identity_conflict;
+      current.services.send_goal_identity_conflict = goal.identity_conflict;
       const auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(
         std::chrono::steady_clock::now() - started);
       observations.push_back({elapsed, current});

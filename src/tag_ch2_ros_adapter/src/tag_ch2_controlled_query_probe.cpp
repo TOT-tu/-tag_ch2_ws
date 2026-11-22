@@ -271,17 +271,21 @@ private:
     }
   }
 
-  bool owned_service(
+  GraphServiceIdentity::ServiceCheck owned_service(
     const char * node_name, const char * node_namespace, const char * service_name,
     const char * service_type)
   {
+    GraphServiceIdentity::ServiceCheck result;
     try {
       const auto owned = get_service_names_and_types_by_node(node_name, node_namespace);
       const auto found = owned.find(service_name);
-      return found != owned.end() &&
+      result.discovered = true;
+      result.owned = found != owned.end() &&
         std::find(found->second.begin(), found->second.end(), service_type) != found->second.end();
+      result.identity_conflict = !result.owned;
+      return result;
     } catch (const std::exception &) {
-      return false;
+      return result;
     }
   }
 
@@ -292,16 +296,29 @@ private:
       observation.publishers.push_back({info.node_name(), info.node_namespace(), info.topic_type(),
         qos_reliability(info), qos_durability(info), endpoint_gid(info)});
     }
-    observation.services = {
-      count_services("/reference/global_costmap/get_costmap"),
-      count_services("/reference/global_costmap/clear_entirely_global_costmap"),
-      count_services("/reference/compute_path_to_pose/_action/send_goal"),
-      owned_service("global_costmap", "/reference/global_costmap", "/reference/global_costmap/get_costmap",
-        "nav2_msgs/srv/GetCostmap"),
-      owned_service("global_costmap", "/reference/global_costmap", "/reference/global_costmap/clear_entirely_global_costmap",
-        "nav2_msgs/srv/ClearEntireCostmap"),
-      owned_service("planner_server", "/reference", "/reference/compute_path_to_pose/_action/send_goal",
-        "nav2_msgs/action/ComputePathToPose_SendGoal")};
+    observation.services.get_costmap_services = count_services("/reference/global_costmap/get_costmap");
+    observation.services.clear_services = count_services(
+      "/reference/global_costmap/clear_entirely_global_costmap");
+    observation.services.send_goal_services = count_services(
+      "/reference/compute_path_to_pose/_action/send_goal");
+    auto get = owned_service("global_costmap", "/reference/global_costmap",
+      "/reference/global_costmap/get_costmap", "nav2_msgs/srv/GetCostmap");
+    auto clear = owned_service("global_costmap", "/reference/global_costmap",
+      "/reference/global_costmap/clear_entirely_global_costmap", "nav2_msgs/srv/ClearEntireCostmap");
+    auto goal = owned_service("planner_server", "/reference",
+      "/reference/compute_path_to_pose/_action/send_goal", "nav2_msgs/action/ComputePathToPose_SendGoal");
+    if (observation.services.get_costmap_services == 0U) {get.identity_conflict = false;}
+    if (observation.services.clear_services == 0U) {clear.identity_conflict = false;}
+    if (observation.services.send_goal_services == 0U) {goal.identity_conflict = false;}
+    observation.services.get_costmap_owned = get.owned;
+    observation.services.clear_owned = clear.owned;
+    observation.services.send_goal_owned = goal.owned;
+    observation.services.get_costmap_discovered = get.discovered;
+    observation.services.clear_discovered = clear.discovered;
+    observation.services.send_goal_discovered = goal.discovered;
+    observation.services.get_costmap_identity_conflict = get.identity_conflict;
+    observation.services.clear_identity_conflict = clear.identity_conflict;
+    observation.services.send_goal_identity_conflict = goal.identity_conflict;
     return observation;
   }
 
@@ -383,10 +400,25 @@ private:
   PlannerActionSubmissionDecision consume_permit(const ControlledEdgeRequest & request)
   {
     if (permit_used_) {return {false, PlannerQueryStatus::STALE, "BaselinePermit already consumed"};}
-    const auto get_costmap_count = count_services("/reference/global_costmap/get_costmap");
-    const auto clear_count = count_services("/reference/global_costmap/clear_entirely_global_costmap");
-    const auto send_goal_count = count_services("/reference/compute_path_to_pose/_action/send_goal");
-    const auto map_publishers = get_publishers_info_by_topic("/reference/map").size();
+    const auto graph = observe_graph();
+    const auto graph_status = classify_graph_observation(graph, graph_expectation_);
+    const auto graph_status_text = graph_status == GraphObservationStatus::GRAPH_VALID ? "GRAPH_VALID" :
+      graph_status == GraphObservationStatus::GRAPH_SERVICE_NOT_YET_DISCOVERED ?
+      "GRAPH_SERVICE_NOT_YET_DISCOVERED" : graph_status == GraphObservationStatus::GRAPH_DUPLICATE_SOURCE ?
+      "GRAPH_DUPLICATE_SOURCE" : graph_status == GraphObservationStatus::GRAPH_SOURCE_IDENTITY_MISMATCH ?
+      "GRAPH_SOURCE_IDENTITY_MISMATCH" : "GRAPH_SERVICE_IDENTITY_MISMATCH";
+    audit_["final_graph_check"] = {{"status", graph_status_text},
+      {"publisher_count", graph.publishers.size()},
+      {"get_costmap_services", graph.services.get_costmap_services},
+      {"clear_services", graph.services.clear_services},
+      {"send_goal_services", graph.services.send_goal_services}};
+    if (!graph_gate_allows_submission(graph, graph_expectation_)) {
+      return {false, PlannerQueryStatus::STALE, "final graph identity check failed: " + graph_status_text};
+    }
+    const auto get_costmap_count = graph.services.get_costmap_services;
+    const auto clear_count = graph.services.clear_services;
+    const auto send_goal_count = graph.services.send_goal_services;
+    const auto map_publishers = graph.publishers.size();
     audit_["instance_ownership"] = {{"get_costmap_services", get_costmap_count},
       {"clear_services", clear_count}, {"send_goal_services", send_goal_count},
       {"map_publishers", map_publishers}};

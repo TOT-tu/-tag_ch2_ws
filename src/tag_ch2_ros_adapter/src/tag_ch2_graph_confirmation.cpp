@@ -17,7 +17,15 @@ bool services_valid(const GraphServiceIdentity & services)
 {
   return services.get_costmap_services == 1U && services.clear_services == 1U &&
     services.send_goal_services == 1U && services.get_costmap_owned && services.clear_owned &&
-    services.send_goal_owned;
+    services.send_goal_owned && services.get_costmap_discovered && services.clear_discovered &&
+    services.send_goal_discovered && !services.get_costmap_identity_conflict &&
+    !services.clear_identity_conflict && !services.send_goal_identity_conflict;
+}
+
+bool services_pending(const GraphServiceIdentity & services)
+{
+  return !services.get_costmap_discovered || !services.clear_discovered ||
+    !services.send_goal_discovered;
 }
 }  // namespace
 
@@ -33,10 +41,26 @@ GraphObservationStatus classify_graph_observation(
   if (!same_publisher(observation.publishers.front(), expectation.publisher)) {
     return GraphObservationStatus::GRAPH_SOURCE_IDENTITY_MISMATCH;
   }
+  if (observation.services.get_costmap_identity_conflict ||
+    observation.services.clear_identity_conflict || observation.services.send_goal_identity_conflict ||
+    observation.services.get_costmap_services > 1U || observation.services.clear_services > 1U ||
+    observation.services.send_goal_services > 1U)
+  {
+    return GraphObservationStatus::GRAPH_SERVICE_IDENTITY_MISMATCH;
+  }
+  if (services_pending(observation.services)) {
+    return GraphObservationStatus::GRAPH_SERVICE_NOT_YET_DISCOVERED;
+  }
   if (!services_valid(observation.services)) {
     return GraphObservationStatus::GRAPH_SERVICE_IDENTITY_MISMATCH;
   }
   return GraphObservationStatus::GRAPH_VALID;
+}
+
+bool graph_gate_allows_submission(
+  const GraphObservation & observation, const GraphExpectation & expectation)
+{
+  return classify_graph_observation(observation, expectation) == GraphObservationStatus::GRAPH_VALID;
 }
 
 GraphConfirmationResult confirm_graph_observations(
@@ -79,7 +103,8 @@ GraphConfirmationResult confirm_graph_observations(
         status == GraphObservationStatus::GRAPH_DUPLICATE_SOURCE ?
         "duplicate map source" :
         status == GraphObservationStatus::GRAPH_SOURCE_IDENTITY_MISMATCH ?
-        "map source identity mismatch" : "required service identity mismatch";
+        "map source identity mismatch" : status == GraphObservationStatus::GRAPH_SERVICE_NOT_YET_DISCOVERED ?
+        "required service not yet discovered" : "required service identity mismatch";
     }
   }
   result.status = "GRAPH_DISCOVERY_TIMEOUT";

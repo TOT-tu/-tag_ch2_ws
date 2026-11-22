@@ -23,7 +23,8 @@ GraphPublisherIdentity publisher(std::vector<std::uint8_t> gid = {1, 2, 3})
 
 GraphObservation observation(std::vector<GraphPublisherIdentity> publishers)
 {
-  return {std::move(publishers), {1U, 1U, 1U, true, true, true}};
+  return {std::move(publishers), {1U, 1U, 1U, true, true, true,
+    true, true, true, false, false, false}};
 }
 
 int run()
@@ -66,6 +67,22 @@ int run()
   auto bad_services = observation({publisher()}); bad_services.services.clear_owned = false;
   require(classify_graph_observation(bad_services, expected) ==
     GraphObservationStatus::GRAPH_SERVICE_IDENTITY_MISMATCH, "F-T4 service mismatch");
+  auto missing_services = observation({publisher()});
+  missing_services.services.send_goal_discovered = false;
+  require(classify_graph_observation(missing_services, expected) ==
+    GraphObservationStatus::GRAPH_SERVICE_NOT_YET_DISCOVERED, "F-T4 service pending");
+  auto conflict_services = observation({publisher()});
+  conflict_services.services.send_goal_identity_conflict = true;
+  require(classify_graph_observation(conflict_services, expected) ==
+    GraphObservationStatus::GRAPH_SERVICE_IDENTITY_MISMATCH, "F-T4 service conflict");
+  require(graph_gate_allows_submission(observation({publisher()}), expected),
+    "P-T3 final gate valid identity");
+  auto switched = observation({publisher({9, 9, 9})});
+  require(!graph_gate_allows_submission(switched, expected), "P-T3 final gate GID switch");
+  auto qos_changed = observation({publisher()}); qos_changed.publishers.front().reliability = "BEST_EFFORT";
+  require(!graph_gate_allows_submission(qos_changed, expected), "P-T3 final gate QoS switch");
+  auto owner_changed = observation({publisher()}); owner_changed.services.send_goal_identity_conflict = true;
+  require(!graph_gate_allows_submission(owner_changed, expected), "P-T3 final gate service owner");
 
   // F-T5/F-T6 are enforced by the production immediate gate; a later invalid
   // observation cannot be converted into a confirmed result by this helper.
