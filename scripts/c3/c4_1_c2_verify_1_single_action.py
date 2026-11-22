@@ -1,0 +1,209 @@
+#!/usr/bin/env python3
+"""Run PREPARE_ONLY or exactly one real controlled query for relation 0->2.
+
+This entry point deliberately does not create a C3 batch/coordinator and has
+no retry path.  The request is still bound to the formal C3 M^2 plan so that
+the selected relation index and query identity cannot be guessed.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+import time
+import uuid
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path[:0] = [str(ROOT / "scripts/c2"), str(ROOT / "scripts/c3")]
+
+from c3_g3_single_real_action import IMAGE_ID, git_state, proof_source_identity_preflight, require, save, sha
+
+
+def parser() -> argparse.ArgumentParser:
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--problem", type=Path, required=True)
+    p.add_argument("--output", type=Path, required=True)
+    p.add_argument("--probe", type=Path, required=True)
+    p.add_argument("--expected-probe-sha", required=True)
+    p.add_argument("--algorithm-repo", type=Path, required=True)
+    p.add_argument("--algorithm-sha", required=True)
+    p.add_argument("--frontier-repo", type=Path, required=True)
+    p.add_argument("--frontier-sha", required=True)
+    p.add_argument("--deployment-image-id", required=True)
+    p.add_argument("--execute-one-action", action="store_true")
+    return p
+
+
+def _relation(plan: dict) -> dict:
+    matches = [r for r in plan["ordered_relations"]
+               if r.get("source_node_id") == 0 and r.get("target_node_id") == 2]
+    require(len(matches) == 1, "FORMAL_0_TO_2_RELATION_NOT_UNIQUE")
+    return matches[0]
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = parser().parse_args(argv)
+    mode = "EXECUTE_ONE_ACTION" if args.execute_one_action else "PREPARE_ONLY"
+    require(args.deployment_image_id == IMAGE_ID, "DEPLOYMENT_IMAGE_ID_MISMATCH")
+    require(args.probe.is_file() and not args.probe.is_symlink(), "PROBE_MISSING_OR_UNSAFE")
+    require(sha(args.probe) == args.expected_probe_sha, "PROBE_SHA_MISMATCH")
+    source = {
+        "algorithm": git_state(args.algorithm_repo.resolve(), args.algorithm_sha,
+                                require_clean=args.execute_one_action),
+        "frontier": git_state(args.frontier_repo.resolve(), args.frontier_sha,
+                               require_clean=args.execute_one_action),
+        "proof_source_identity": proof_source_identity_preflight(args.algorithm_sha),
+    }
+    args.output.mkdir(parents=True, exist_ok=False)
+    save(args.output / "source_identity.json", source)
+
+    import rclpy
+    import batch_attempt_contract as contract
+    from c1_problem_reader import read_c1_problem
+    from c3_controlled_request_adapter import (adapt_controlled_request,
+        build_frozen_controlled_request, validate_c3_bound_request)
+    from c3_execution_proof import build_verified_execution_proof
+    from c3_real_controlled_runner import C3RealControlledQueryRunner
+    from fixed_map_source import restore_occupancy
+    from planner_environment import ControlledPlannerEnvironment
+    from reference_context import content_payload, identity, validate_context
+    from reference_data import independent_path_cost
+
+    problem = read_c1_problem(args.problem)
+    restore_occupancy(problem)
+    rclpy.init()
+    environment = None
+    pending_error = None
+    result: dict = {
+        "schema": "tag_ch2_c4_1_c2_verify_1_single_action_v1",
+        "mode": mode, "status": "INCOMPLETE", "evidence_type":
+            "REAL_ZERO_ACTION_PREFLIGHT" if mode == "PREPARE_ONLY" else "REAL_ROS_VERIFIED",
+        "problem_id": problem.problem_id, "selected_edge": "0->2",
+        "action_submission_count": 0, "real_action_submitted": False,
+        "l3_granted": False, "formal_reference_matrix": False,
+    }
+    try:
+        environment = ControlledPlannerEnvironment(problem, args.output / "environment", args.probe)
+        before, graph = environment.start()
+        context, context_report = environment.establish(before, graph, controlled=True)
+        validate_context(context, problem.directory, controlled=True)
+        runtime, qualification = environment._controlled_pre_query_qualification(context)
+        observed = environment.implementation()
+        require(observed == runtime["implementation"] and
+                identity(observed) == runtime["implementation_identity"],
+                "PLANNER_IMPLEMENTATION_MISMATCH")
+        first_meta, first_raw = environment.get_costmap()
+        environment.spin(0.4)
+        second_meta, second_raw = environment.get_costmap()
+        expected_cost = contract.strict_json(context / "controlled_costmap_identity.json")
+        first_id = identity(content_payload(first_meta, first_raw))
+        second_id = identity(content_payload(second_meta, second_raw))
+        require(first_raw == second_raw and first_id == second_id == expected_cost["content_id"],
+                "H0_PREFLIGHT_MISMATCH")
+
+        plan = contract.create_batch_plan(problem.directory, context, str(uuid.uuid4()))
+        contract.validate_batch_plan(plan, problem.directory, context)
+        relation = _relation(plan)
+        base = build_frozen_controlled_request(
+            plan, relation["relation_index"], problem.directory, context)
+        request = adapt_controlled_request(
+            plan, base, relation["relation_index"], problem.directory, context)
+        validate_c3_bound_request(plan, request, problem.directory, context)
+        require(request["source_node_id"] == 0 and request["target_node_id"] == 2,
+                "REQUEST_EDGE_MISMATCH")
+
+        bundle = args.output / "diagnostic_request_bundle"
+        work = bundle / "work" / request["attempt_id"]
+        work.mkdir(parents=True)
+        contract.write_json(bundle / "batch_manifest.json", plan)
+        request_path = work / "controlled_request.json"
+        request_path.write_bytes(contract.evidence_json_bytes(request))
+        audit_path = work / "controlled_query_audit.json"
+        require(not audit_path.exists(), "AUDIT_PATH_PREEXISTS")
+        save(args.output / "non_executed_preview.json", {
+            "classification": "NON_EXECUTED_PREFLIGHT", "selected_relation": relation,
+            "request": request, "plan": plan,
+        })
+        result.update({
+            "reference_context_id": plan["reference_context_id"],
+            "context_directory": str(context), "context_validation": context_report,
+            "pre_query_qualification": qualification,
+            "planner_implementation_identity": runtime["implementation_identity"],
+            "planner_configuration_identity": runtime["configuration_identity"],
+            "probe_sha256": sha(args.probe), "h0_preflight": "PASS",
+            "selected_relation": relation, "relation_index": relation["relation_index"],
+            "planned_sequence": relation["planned_sequence"], "query_id": request["query_id"],
+            "attempt_id": request["attempt_id"], "batch_id": plan["batch_id"],
+            "request_path": str(request_path), "audit_path": str(audit_path),
+            "runner_type": "C3RealControlledQueryRunner", "action_submission_count": 0,
+        })
+        if mode == "PREPARE_ONLY":
+            result["status"] = "PASS"
+        else:
+            runner = C3RealControlledQueryRunner(
+                environment=environment, executable=args.probe,
+                deployment_image_id=args.deployment_image_id, outer_timeout=90.0)
+            execution = runner.run(request_path, audit_path, context)
+            result.update({
+                "runner_returncode": execution.returncode,
+                "execution_observation": execution.__dict__,
+                "execution_status": execution.execution_status,
+            })
+            require(audit_path.is_file() and not audit_path.is_symlink(), "AUDIT_MISSING")
+            audit = contract.strict_json(audit_path)
+            result["audit_sha256"] = sha(audit_path)
+            action = audit.get("action", {})
+            submission_count = audit.get("submission_count")
+            require(type(submission_count) is int and submission_count == 1,
+                    "ACTION_SUBMISSION_COUNT_NOT_ONE")
+            result["action_submission_count"] = submission_count
+            result["real_action_submitted"] = True
+            result["action_terminal_confirmed"] = action.get("action_terminal_confirmed")
+            result["effective_query_status"] = action.get("effective_query_status")
+            result["query_validity"] = action.get("query_validity")
+            require(execution.returncode == 0 and execution.execution_status == "NORMAL_EXIT",
+                    "REAL_PROBE_EXECUTION_NOT_NORMAL")
+            proof = build_verified_execution_proof(
+                plan, request_path, audit_path, problem.directory, context, execution)
+            save(work / "execution_proof.json", proof)
+            result["execution_proof_path"] = str(work / "execution_proof.json")
+            result["execution_proof_status"] = proof["execution_verification_status"]
+            result["formal_qualification"] = proof["formal_qualification"]
+            if action.get("effective_query_status") == "SUCCESS":
+                config = problem.loaded["configuration"]["values"]
+                independent = independent_path_cost(request, action, config)
+                result["independent_cost"] = independent
+                result["reported_reference_cost"] = action.get("reference_cost")
+                require(abs(float(action["reference_cost"]) - independent["reference_cost"]) <=
+                        max(float(config["cost_epsilon"]), 1e-9),
+                        "INDEPENDENT_COST_MISMATCH")
+                result["independent_cost_validation"] = "PASS"
+            else:
+                result["independent_cost_validation"] = "NOT_APPLICABLE_NON_SUCCESS"
+            result["status"] = "PASS"
+    except Exception as error:
+        pending_error = error
+        result.update({"status": "FAIL", "error": f"{type(error).__name__}: {error}"})
+    finally:
+        if environment is not None:
+            try:
+                environment.close()
+                result["cleanup"] = environment.cleanup_report
+            except Exception as cleanup_error:
+                result.update({"status": "FAIL",
+                               "cleanup_error": f"{type(cleanup_error).__name__}: {cleanup_error}"})
+                if pending_error is None:
+                    pending_error = cleanup_error
+        problem.assert_source_unchanged()
+        save(args.output / "run_result.json", result)
+        if rclpy.ok():
+            rclpy.shutdown()
+    print(json.dumps(result, indent=2, sort_keys=True, default=str))
+    if pending_error is not None:
+        raise pending_error
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
