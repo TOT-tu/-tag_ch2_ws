@@ -35,6 +35,8 @@
 
 ## 边界与结论
 
+零 Action 真实验证的首次尝试暴露了一个发现时序边界：Jazzy 在服务节点尚未完成图发现时，`get_service_names_and_types_by_node` 可能抛出无错误码的运行时异常。该异常已在生产 Probe 和 graph-only Probe 中按“尚未发现”处理，并由后续有界观察继续；未绕过身份检查。第二次独立 Domain 运行取得 `GRAPH_CONFIRMED`，因此最终 F-T10 只采用第二次运行证据。
+
 本阶段没有验证新版 Probe 的真实规划 Action 成功，也没有证明 9 条 M=3 查询恢复；真实 Nav2 查询能力仍属 `NOT_VERIFIED`。本阶段仅证明实现、离线回归、Jazzy 构建、被动 ROS graph 身份确认和新版 PREPARE_ONLY 零提交门禁通过。
 
 `RUNTIME_DEPENDENCY_GIT_COVERAGE: PASS`
