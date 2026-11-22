@@ -96,7 +96,7 @@ ROOT_CAUSE_CONFIDENCE = FIELD_DIFFERENCE_CONFIRMED_ONLY
 | D2-T7 失败结果处理 | PASS |
 | D2-T8 异常保存 | PASS |
 | D2-T9 原始证据保护 | PASS |
-| D2-T10 Git 交付 | 待本次提交完成后确认 |
+| D2-T10 Git 交付 | PASS |
 
 ## 产物与边界
 
