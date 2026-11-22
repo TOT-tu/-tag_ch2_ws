@@ -1,0 +1,38 @@
+{
+  "build": {
+    "build_type": "Debug",
+    "ndebug_defined": false,
+    "reference_audit_sha256": "2657df5edefbc4bf5779583f9b9e614ae9e9fbe26ae9dbee56486088d28943ac",
+    "result": "PASS"
+  },
+  "core_ctest": {
+    "result": "PASS",
+    "tests": ["test_tag_ch2_grid_geometry", "test_tag_ch2_fast_corridor", "test_tag_ch2_cost_features"],
+    "tests_passed": 3,
+    "tests_total": 3
+  },
+  "evidence_type": "STRUCTURED_TEST_RESULT",
+  "maximum_errors": {
+    "cost_coverage": 0.0,
+    "occupied_ratio": 0.0,
+    "risk_score": 0.0,
+    "unknown_ratio": 0.0
+  },
+  "risk_A_qualification": "C4_RISK_READY_A",
+  "risk_A_relation_count": 4,
+  "risk_B_qualification": "C4_RISK_READY_B",
+  "risk_B_relation_count": 4,
+  "schema": "tag_ch2_c4_2_c_test_result_v1",
+  "status": "PASS",
+  "task_id": "TAG_CH2-C4-2-C",
+  "tests": {
+    "C-T1": "PASS", "C-T2": "PASS", "C-T3": "PASS", "C-T4": "PASS",
+    "C-T5": "PASS", "C-T6": "PASS", "C-T7": "PASS"
+  },
+  "validation_artifacts": {
+    "directory": "/home/robot/TAG_CH2_C4_2_C_VALIDATE_20261123_03",
+    "risk_qualification_sha256": "09b173219650d26f2c284d112fa15031428356a10cb81c412c8ce60d473ed656",
+    "risk_reference_audit_sha256": "8c03236da2e7ed3e03f78430a766c556c866fd14180997a6e51fc9e2469c0141",
+    "risk_validation_report_sha256": "c89c9adb9d6fe501f3b1b64f091baa90df84cae489618272ca7b89885675e678"
+  }
+}
