@@ -1,0 +1,18 @@
+{
+  "schema": "tag_ch2_c4_1_c2_verify_1_diag_2_p1_repair_1_test_result_v1",
+  "status": "PASS",
+  "task_id": "TAG_CH2-C4-1-C2-VERIFY-1-DIAG-2-P1-REPAIR-1",
+  "tests": {
+    "T1_normal_runner_and_observation_identity": "PASS",
+    "T2_nonzero_runner_returncode_rejected_before_proof": "PASS",
+    "T3_abnormal_execution_status_rejected_before_proof": "PASS",
+    "T4_invalid_observation_type_rejected_before_proof": "PASS",
+    "T5_existing_serialization_and_failure_regression": "PASS",
+    "T6_static_delivery_scope": "PASS"
+  },
+  "ros_started": false,
+  "docker_started": false,
+  "action_submission_count": 0,
+  "probe_rebuilt": false,
+  "original_evidence_modified": false
+}

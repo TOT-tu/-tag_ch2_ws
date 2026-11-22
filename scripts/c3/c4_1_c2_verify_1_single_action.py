@@ -33,6 +33,20 @@ def execution_observation_to_json(observation) -> dict:
     return result
 
 
+def build_execution_proof_from_runner(execution, proof_builder, *proof_args):
+    """Validate real RunnerResult semantics and pass its exact observation to Proof."""
+    from c3_batch_coordinator import RunnerResult
+    from controlled_execution_observation import PreboundQueryExecution
+    if type(execution) is not RunnerResult:
+        raise TypeError("execution result must be RunnerResult")
+    observation = execution.execution_observation
+    if type(observation) is not PreboundQueryExecution:
+        raise TypeError("execution observation must be PreboundQueryExecution")
+    require(execution.returncode == 0 and observation.execution_status == "NORMAL_EXIT",
+            "REAL_PROBE_EXECUTION_NOT_NORMAL")
+    return observation, proof_builder(*proof_args, observation)
+
+
 def parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--problem", type=Path, required=True)
@@ -176,10 +190,10 @@ def main(argv: list[str] | None = None) -> int:
             result["action_terminal_confirmed"] = action.get("action_terminal_confirmed")
             result["effective_query_status"] = action.get("effective_query_status")
             result["query_validity"] = action.get("query_validity")
-            require(execution.returncode == 0 and execution.execution_status == "NORMAL_EXIT",
-                    "REAL_PROBE_EXECUTION_NOT_NORMAL")
-            proof = build_verified_execution_proof(
-                plan, request_path, audit_path, problem.directory, context, execution)
+            proof_observation, proof = build_execution_proof_from_runner(
+                execution, build_verified_execution_proof,
+                plan, request_path, audit_path, problem.directory, context)
+            require(proof_observation is observation, "EXECUTION_OBSERVATION_IDENTITY_CHANGED")
             save(work / "execution_proof.json", proof)
             result["execution_proof_path"] = str(work / "execution_proof.json")
             result["execution_proof_status"] = proof["execution_verification_status"]
