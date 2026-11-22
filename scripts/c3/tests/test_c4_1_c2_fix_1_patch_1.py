@@ -11,6 +11,7 @@ from types import SimpleNamespace
 import sys
 
 ROOT = Path(__file__).resolve().parents[3]
+sys.path[:0] = [str(ROOT / "scripts/c2"), str(ROOT / "scripts/c3")]
 spec = importlib.util.spec_from_file_location("planner_environment", ROOT / "scripts/c2/planner_environment.py")
 envmod = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(envmod)
