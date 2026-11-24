@@ -36,13 +36,13 @@ def run_episode(*, slot, registration, run_root, deployment, algorithm_repo, fro
     for p in (explorer,control,exporter,validator,explorer_params): require(Path(p).is_file(),"DEPLOYMENT_FILE_MISSING:"+str(p))
     container=f"tag_ch2_c4_3_{slot.lower()}_{os.getpid()}_{int(time.time())}"
     command=["docker","create","--name",container,"--network","none",
-             "-e","ROS_DISTRO=jazzy","-e",f"ROS_DOMAIN_ID={190+int(slot[-2:])}","-e","ROS_LOCALHOST_ONLY=1",
+             "-e","ROS_DISTRO=jazzy","-e",f"ROS_DOMAIN_ID={190+int(slot[-2:])}","-e","ROS_LOCALHOST_ONLY=1","-e","DISPLAY=:0",
              "-e",f"TAG_CH2_IMAGE_ID={IMAGE_ID}","-e",f"TAG_CH2_EXPLORER_BINARY_SHA={sha(explorer)}",
              "-e",f"TAG_CH2_CONTROL_BINARY_SHA={sha(control)}","-e",f"TAG_CH2_EXPORTER_BINARY_SHA={sha(exporter)}",
              "-e",f"GIT_CONFIG_COUNT=2","-e","GIT_CONFIG_KEY_0=safe.directory","-e","GIT_CONFIG_VALUE_0=/workspace/tag_ch2_ws",
              "-e","GIT_CONFIG_KEY_1=safe.directory","-e","GIT_CONFIG_VALUE_1=/workspace/frontier_exploration_ros2",
              "-v",f"{algorithm_repo}:/workspace/tag_ch2_ws:ro","-v",f"{frontier_repo}:/workspace/frontier_exploration_ros2:ro",
-             "-v",f"{deployment}:/evidence:ro","-v",f"{slot_root}:{slot_root}",
+             "-v",f"{deployment}:/evidence:ro","-v",f"{slot_root}:{slot_root}","-v","/tmp/.X11-unix:/tmp/.X11-unix:ro",
              IMAGE,"bash","-lc",
              "set -eo pipefail; set +u; source /opt/ros/jazzy/setup.bash; source /evidence/deployment_ws/install/setup.bash; set -u; "
              "export PYTHONPATH=/workspace/tag_ch2_ws/scripts/c2:/workspace/tag_ch2_ws/scripts/c3:/workspace/tag_ch2_ws/scripts/c4:$PYTHONPATH; "
