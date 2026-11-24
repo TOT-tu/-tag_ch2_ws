@@ -227,8 +227,12 @@ def run_capture(args: argparse.Namespace) -> int:
     runtime = attempt / "runtime"
     output = attempt / "c1_export"
     validation = attempt / "validation"
+    # The pilot orchestrator bind-mounts this evidence tree back to the host;
+    # keep directories traversable after the container exits so the host-side
+    # verifier can read the immutable run evidence without a privileged copy.
     for directory in (attempt, runtime, output, validation):
-        directory.mkdir(mode=0o700, parents=directory != attempt, exist_ok=False)
+        directory.mkdir(mode=0o777, parents=directory != attempt, exist_ok=False)
+        directory.chmod(0o777)
 
     frozen_config = None
     deployment_validation = None
