@@ -32,6 +32,7 @@ def build_full_m2_diagnostic(batch_dir: Path, source_sha: str,
     relation_results = []
     action_submission_count = successful = no_path = timeout = 0
     attempt_started_count = pre_submission_blocked_count = 0
+    submission_unknown_count = 0
     for relation in sorted(plan["ordered_relations"],
                            key=lambda item: (item["source_node_id"], item["target_node_id"])):
         relation_identity = relation["relation_identity"]
@@ -56,13 +57,20 @@ def build_full_m2_diagnostic(batch_dir: Path, source_sha: str,
                              action.get("submission") == "SUBMITTED")
             status = action.get("effective_query_status", "NOT_QUERIED")
             action_submission_count += int(submitted)
-            if audit:
-                attempt_started_count += 1
-                pre_submission_blocked_count += int(not submitted)
+            relation_state = state["by_relation"][relation_identity]
+            started = relation_state != "NOT_QUERIED"
+            attempt_started_count += int(started)
+            if started and audit and not submitted:
+                pre_submission_blocked_count += 1
+            if started and not audit:
+                submission_unknown_count += 1
             relation_results.append({
                 **{field: relation[field] for field in (
                     "relation_index", "source_node_id", "target_node_id", "relation_identity")},
-                "relation_state": state["by_relation"][relation_identity],
+                "relation_state": relation_state,
+                "submission_status": ("CONFIRMED_SUBMITTED" if submitted else
+                                       "CONFIRMED_NOT_SUBMITTED" if audit else
+                                       "UNKNOWN" if started else "NOT_STARTED"),
                 "attempt_id": expected["attempt_id"] if audit else None,
                 "query_id": expected["query_id"] if audit else None,
                 "real_action_submitted": submitted,
@@ -126,6 +134,7 @@ def build_full_m2_diagnostic(batch_dir: Path, source_sha: str,
             "relation_state": state["by_relation"][relation_identity],
             "attempt_id": manifest["attempt_id"], "query_id": manifest["query_id"],
             "real_action_submitted": submitted,
+            "submission_status": "CONFIRMED_SUBMITTED" if submitted else "CONFIRMED_NOT_SUBMITTED",
             "action_terminal_confirmed": action["action_terminal_confirmed"],
             "effective_query_status": status, "query_validity": action["query_validity"],
             "path_point_count": action.get("path_point_count", 0),
@@ -146,6 +155,7 @@ def build_full_m2_diagnostic(batch_dir: Path, source_sha: str,
             "liveness_after": liveness_after,
         })
     committed = validation["committed_attempt_count"]
+    not_started_relation_count = list(state["by_relation"].values()).count("NOT_QUERIED")
     return {
         "schema": "tag_ch2_c3_2_2_c3_full_m2_diagnostic_v1",
         "diagnostic_only": True, "formal_reference_matrix": False, "l3_granted": False,
@@ -161,9 +171,10 @@ def build_full_m2_diagnostic(batch_dir: Path, source_sha: str,
         "not_queried_count": list(state["by_relation"].values()).count("NOT_QUERIED"),
         "action_submission_count": action_submission_count,
         "confirmed_action_submission_count": action_submission_count,
+        "submission_unknown_count": submission_unknown_count,
         "committed_attempt_count": committed,
         "pre_submission_blocked_count": pre_submission_blocked_count,
-        "not_started_relation_count": list(state["by_relation"].values()).count("NOT_QUERIED") - pre_submission_blocked_count,
+        "not_started_relation_count": not_started_relation_count,
         "query_wall_time_s": query_wall_time_s,
         "batch_stopped": state["stopped"], "batch_completed": validation["completed"],
         "recovery_required": validation["recovery_required"],

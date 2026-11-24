@@ -77,7 +77,16 @@ int run()
     GraphObservationStatus::GRAPH_SOURCE_IDENTITY_MISMATCH, "F-T4 GID mismatch");
   auto bad_services = observation({publisher()}); bad_services.services.clear_owned = false;
   require(classify_graph_observation(bad_services, expected) ==
-    GraphObservationStatus::GRAPH_SERVICE_IDENTITY_MISMATCH, "F-T4 service mismatch");
+    GraphObservationStatus::GRAPH_SERVICE_NOT_YET_DISCOVERED, "F-T4 service ownership pending");
+  auto zero_services = observation({publisher()});
+  zero_services.services.get_costmap_services = 0U;
+  zero_services.services.clear_services = 0U;
+  zero_services.services.send_goal_services = 0U;
+  zero_services.services.get_costmap_owned = false;
+  zero_services.services.clear_owned = false;
+  zero_services.services.send_goal_owned = false;
+  require(classify_graph_observation(zero_services, expected) ==
+    GraphObservationStatus::GRAPH_SERVICE_NOT_YET_DISCOVERED, "F-T4 zero-count service pending");
   auto missing_services = observation({publisher()});
   missing_services.services.send_goal_discovered = false;
   require(classify_graph_observation(missing_services, expected) ==

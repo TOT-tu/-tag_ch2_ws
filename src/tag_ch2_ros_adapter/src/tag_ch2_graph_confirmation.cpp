@@ -23,14 +23,26 @@ bool services_valid(const GraphServiceIdentity & services)
 
 bool services_pending(const GraphServiceIdentity & services)
 {
-  return !services.get_costmap_discovered || !services.clear_discovered ||
-    !services.send_goal_discovered;
+  return services.get_costmap_services == 0U || services.clear_services == 0U ||
+    services.send_goal_services == 0U || !services.get_costmap_discovered ||
+    !services.clear_discovered || !services.send_goal_discovered ||
+    !services.get_costmap_owned || !services.clear_owned || !services.send_goal_owned;
+}
+
+bool services_conflict(const GraphServiceIdentity & services)
+{
+  return services.get_costmap_identity_conflict || services.clear_identity_conflict ||
+    services.send_goal_identity_conflict || services.get_costmap_services > 1U ||
+    services.clear_services > 1U || services.send_goal_services > 1U;
 }
 }  // namespace
 
 GraphObservationStatus classify_graph_observation(
   const GraphObservation & observation, const GraphExpectation & expectation)
 {
+  if (services_conflict(observation.services)) {
+    return GraphObservationStatus::GRAPH_SERVICE_IDENTITY_MISMATCH;
+  }
   if (observation.publishers.empty()) {
     return GraphObservationStatus::GRAPH_NOT_YET_DISCOVERED;
   }
@@ -46,13 +58,6 @@ GraphObservationStatus classify_graph_observation(
   if ((actual.node_name != expectation.publisher.node_name && !name_pending) ||
     (actual.node_namespace != expectation.publisher.node_namespace && !namespace_pending)) {
     return GraphObservationStatus::GRAPH_SOURCE_IDENTITY_MISMATCH;
-  }
-  if (observation.services.get_costmap_identity_conflict ||
-    observation.services.clear_identity_conflict || observation.services.send_goal_identity_conflict ||
-    observation.services.get_costmap_services > 1U || observation.services.clear_services > 1U ||
-    observation.services.send_goal_services > 1U)
-  {
-    return GraphObservationStatus::GRAPH_SERVICE_IDENTITY_MISMATCH;
   }
   if (services_pending(observation.services)) {
     if (name_pending || namespace_pending) {

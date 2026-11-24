@@ -55,6 +55,18 @@ def classify_graph_observation_from_payload(observation: dict, expected: dict) -
         raise RuntimeError("GRAPH_PUBLISHERS_INVALID")
     if observation.get("map_publisher_count") != len(publishers):
         raise RuntimeError("GRAPH_PUBLISHER_COUNT_MISMATCH")
+    services = observation.get("service_identity_checks")
+    counts = observation.get("service_counts")
+    if not isinstance(services, dict) or not isinstance(counts, dict):
+        raise RuntimeError("GRAPH_SERVICE_AUDIT_MISSING")
+    keys = ("get_costmap", "clear_entirely_global_costmap", "compute_path_to_pose_send_goal")
+    checks = [services.get(key) for key in keys]
+    if any(not isinstance(check, dict) for check in checks):
+        raise RuntimeError("GRAPH_SERVICE_AUDIT_MISSING")
+    if (any(check.get("identity_conflict") is True for check in checks) or
+            any(counts.get(key, 0) > 1 for key in
+                ("get_costmap_services", "clear_services", "send_goal_services"))):
+        return "GRAPH_SERVICE_IDENTITY_MISMATCH"
     if not publishers:
         return "GRAPH_NOT_YET_DISCOVERED"
     if len(publishers) > 1:
@@ -68,19 +80,10 @@ def classify_graph_observation_from_payload(observation: dict, expected: dict) -
     if ((actual.get("node_name") != expected.get("node_name") and not name_pending) or
             (actual.get("node_namespace") != expected.get("node_namespace") and not namespace_pending)):
         return "GRAPH_SOURCE_IDENTITY_MISMATCH"
-    services = observation.get("service_identity_checks")
-    counts = observation.get("service_counts")
-    if not isinstance(services, dict) or not isinstance(counts, dict):
-        raise RuntimeError("GRAPH_SERVICE_AUDIT_MISSING")
-    keys = ("get_costmap", "clear_entirely_global_costmap", "compute_path_to_pose_send_goal")
-    checks = [services.get(key) for key in keys]
-    if any(not isinstance(check, dict) for check in checks):
-        raise RuntimeError("GRAPH_SERVICE_AUDIT_MISSING")
-    if (any(check.get("identity_conflict") is True for check in checks) or
-            any(counts.get(key, 0) > 1 for key in
-                ("get_costmap_services", "clear_services", "send_goal_services"))):
-        return "GRAPH_SERVICE_IDENTITY_MISMATCH"
-    pending = any(check.get("discovered") is not True for check in checks)
+    pending = (any(check.get("discovered") is not True for check in checks) or
+               any(counts.get(key, 0) == 0 for key in
+                   ("get_costmap_services", "clear_services", "send_goal_services")) or
+               any(check.get("owned") is not True for check in checks))
     if pending:
         return ("GRAPH_SOURCE_METADATA_PENDING" if name_pending or namespace_pending
                 else "GRAPH_SERVICE_NOT_YET_DISCOVERED")

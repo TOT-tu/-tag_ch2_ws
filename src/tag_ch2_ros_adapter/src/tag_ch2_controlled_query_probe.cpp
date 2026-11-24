@@ -286,9 +286,11 @@ private:
       const auto owned = get_service_names_and_types_by_node(node_name, node_namespace);
       const auto found = owned.find(service_name);
       result.discovered = true;
-      result.owned = found != owned.end() &&
-        std::find(found->second.begin(), found->second.end(), service_type) != found->second.end();
-      result.identity_conflict = !result.owned;
+      if (found != owned.end()) {
+        result.owned = std::find(found->second.begin(), found->second.end(), service_type) !=
+          found->second.end();
+        result.identity_conflict = !result.owned && !found->second.empty();
+      }
       return result;
     } catch (const std::exception &) {
       return result;
@@ -384,6 +386,7 @@ private:
       if (result.status == "GRAPH_CONFIRMED") {
         audit_["graph_confirmation"] = {{"status", "GRAPH_CONFIRMED"},
           {"graph_timeout_ms", config.timeout.count()},
+          {"graph_classification_version", "SERVICE_DISCOVERY_V2"},
           {"observation_interval_ms", config.observation_interval.count()},
           {"minimum_stable_observations", config.minimum_stable_observations},
           {"minimum_stable_separation_ms", config.minimum_stable_separation.count()},
@@ -400,12 +403,13 @@ private:
     }
     const auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(
       std::chrono::steady_clock::now() - started);
-    const auto status = final_reason == "duplicate map source" ? "GRAPH_DUPLICATE_SOURCE" :
+    const std::string status = final_reason == "duplicate map source" ? "GRAPH_DUPLICATE_SOURCE" :
       final_reason == "map source identity mismatch" ? "GRAPH_SOURCE_IDENTITY_MISMATCH" :
       final_reason == "required service identity mismatch" ? "GRAPH_SERVICE_IDENTITY_MISMATCH" :
       "GRAPH_DISCOVERY_TIMEOUT";
     audit_["graph_confirmation"] = {{"status", status},
       {"graph_timeout_ms", config.timeout.count()},
+      {"graph_classification_version", "SERVICE_DISCOVERY_V2"},
       {"observation_interval_ms", config.observation_interval.count()},
       {"minimum_stable_observations", config.minimum_stable_observations},
       {"minimum_stable_separation_ms", config.minimum_stable_separation.count()},
@@ -418,7 +422,11 @@ private:
             GraphObservationStatus::GRAPH_SOURCE_METADATA_PENDING;
         })},
       {"observations", records}};
-    throw std::runtime_error("GRAPH_DISCOVERY_TIMEOUT: " + final_reason);
+    const std::string error_prefix = status == "GRAPH_DUPLICATE_SOURCE" ? "GRAPH_DUPLICATE_SOURCE" :
+      status == "GRAPH_SOURCE_IDENTITY_MISMATCH" ? "GRAPH_SOURCE_IDENTITY_MISMATCH" :
+      status == "GRAPH_SERVICE_IDENTITY_MISMATCH" ? "GRAPH_SERVICE_IDENTITY_MISMATCH" :
+      "GRAPH_DISCOVERY_TIMEOUT";
+    throw std::runtime_error(error_prefix + ": " + final_reason);
   }
 
   CostmapRead current_costmap()

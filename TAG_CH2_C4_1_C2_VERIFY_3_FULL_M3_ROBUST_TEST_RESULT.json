@@ -10,7 +10,15 @@
   "planned_relations": 9,
   "attempt_started": 4,
   "confirmed_action_submissions": 3,
-  "not_started_relations": 4,
+  "not_started_relations": 5,
+  "historical_count_correction": {
+    "original_not_started_relations": 4,
+    "corrected_not_started_relations": 5,
+    "basis": "planned_relation_count - attempt_started_count = 9 - 4",
+    "coordinator_run_count": 1,
+    "runner_invocation_count": 4,
+    "h0_restore_for_pre_submission_blocked_relation": "NOT_RUN"
+  },
   "batch_completed": false,
   "batch_validation_status": "RECOVERY_REQUIRED",
   "l3_granted": false,

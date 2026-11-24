@@ -100,9 +100,11 @@ public:
             const auto all = get_service_names_and_types_by_node(node_name, node_namespace);
             const auto it = all.find(service_name);
             result.discovered = true;
-            result.owned = it != all.end() &&
-              std::find(it->second.begin(), it->second.end(), service_type) != it->second.end();
-            result.identity_conflict = !result.owned;
+            if (it != all.end()) {
+              result.owned = std::find(it->second.begin(), it->second.end(), service_type) !=
+                it->second.end();
+              result.identity_conflict = !result.owned && !it->second.empty();
+            }
             return result;
           } catch (const std::exception &) {
             return result;
@@ -142,6 +144,7 @@ public:
       if (graph_observation_is_fatal(status)) {
         Json out = {{"status", "FAIL"}, {"action_submission_count", 0},
           {"graph_timeout_ms", config.timeout.count()},
+          {"graph_classification_version", "SERVICE_DISCOVERY_V2"},
           {"observation_interval_ms", config.observation_interval.count()},
           {"minimum_stable_observations", config.minimum_stable_observations},
           {"minimum_stable_separation_ms", config.minimum_stable_separation.count()},
@@ -163,6 +166,7 @@ public:
       if (result.status == "GRAPH_CONFIRMED") {
         Json out = { {"status", "PASS"}, {"action_submission_count", 0},
           {"graph_timeout_ms", config.timeout.count()},
+          {"graph_classification_version", "SERVICE_DISCOVERY_V2"},
           {"observation_interval_ms", config.observation_interval.count()},
           {"minimum_stable_observations", config.minimum_stable_observations},
           {"minimum_stable_separation_ms", config.minimum_stable_separation.count()},
@@ -186,6 +190,7 @@ public:
     const auto result = confirm_graph_observations(observations, expected, config);
     Json out = {{"status", "FAIL"}, {"action_submission_count", 0},
       {"graph_timeout_ms", config.timeout.count()},
+      {"graph_classification_version", "SERVICE_DISCOVERY_V2"},
       {"observation_interval_ms", config.observation_interval.count()},
       {"minimum_stable_observations", config.minimum_stable_observations},
       {"minimum_stable_separation_ms", config.minimum_stable_separation.count()},
