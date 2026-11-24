@@ -10,6 +10,7 @@ from __future__ import annotations
 import argparse
 import dataclasses
 import json
+import subprocess
 import sys
 import time
 import uuid
@@ -58,6 +59,8 @@ def parser() -> argparse.ArgumentParser:
     p.add_argument("--frontier-repo", type=Path, required=True)
     p.add_argument("--frontier-sha", required=True)
     p.add_argument("--deployment-image-id", required=True)
+    p.add_argument("--passive-probe", type=Path)
+    p.add_argument("--expected-passive-probe-sha")
     p.add_argument("--execute-one-action", action="store_true")
     return p
 
@@ -75,6 +78,14 @@ def main(argv: list[str] | None = None) -> int:
     require(args.deployment_image_id == IMAGE_ID, "DEPLOYMENT_IMAGE_ID_MISMATCH")
     require(args.probe.is_file() and not args.probe.is_symlink(), "PROBE_MISSING_OR_UNSAFE")
     require(sha(args.probe) == args.expected_probe_sha, "PROBE_SHA_MISMATCH")
+    if args.passive_probe is not None or args.expected_passive_probe_sha is not None:
+        require(mode == "PREPARE_ONLY", "PASSIVE_GRAPH_REQUIRES_PREPARE_ONLY")
+        require(args.passive_probe is not None and args.expected_passive_probe_sha,
+                "PASSIVE_GRAPH_ARGUMENTS_INCOMPLETE")
+        require(args.passive_probe.is_file() and not args.passive_probe.is_symlink(),
+                "PASSIVE_PROBE_MISSING_OR_UNSAFE")
+        require(sha(args.passive_probe) == args.expected_passive_probe_sha,
+                "PASSIVE_PROBE_SHA_MISMATCH")
     source = {
         "algorithm": git_state(args.algorithm_repo.resolve(), args.algorithm_sha,
                                 require_clean=args.execute_one_action),
@@ -146,6 +157,9 @@ def main(argv: list[str] | None = None) -> int:
         contract.write_json(bundle / "batch_manifest.json", plan)
         request_path = work / "controlled_request.json"
         request_path.write_bytes(contract.evidence_json_bytes(request))
+        qualification_path = args.output / "pre_query_qualification.json"
+        save(qualification_path, qualification)
+        qualification_sha = sha(qualification_path)
         audit_path = work / "controlled_query_audit.json"
         require(not audit_path.exists(), "AUDIT_PATH_PREEXISTS")
         save(args.output / "non_executed_preview.json", {
@@ -166,6 +180,31 @@ def main(argv: list[str] | None = None) -> int:
             "runner_type": "C3RealControlledQueryRunner", "action_submission_count": 0,
         })
         if mode == "PREPARE_ONLY":
+            if args.passive_probe is not None:
+                graph_output = args.output / "zero_action_graph_result.json"
+                command = [str(args.passive_probe), "--ros-args",
+                           "-p", "qualification_file:=" + str(qualification_path),
+                           "-p", "output_file:=" + str(graph_output)]
+                completed = subprocess.run(
+                    command, stdout=subprocess.PIPE,
+                    stderr=subprocess.STDOUT, text=True,
+                    timeout=15.0, check=False)
+                (args.output / "passive_graph_probe.log").write_text(completed.stdout)
+                require(graph_output.is_file() and not graph_output.is_symlink(),
+                        "PASSIVE_GRAPH_AUDIT_MISSING")
+                graph_result = contract.strict_json(graph_output)
+                require(completed.returncode == 0 and graph_result.get("status") == "PASS" and
+                        graph_result.get("graph_confirmation") == "GRAPH_CONFIRMED" and
+                        graph_result.get("action_submission_count") == 0,
+                        "PASSIVE_GRAPH_CONFIRMATION_FAILED")
+                require(sha(qualification_path) == qualification_sha,
+                        "QUALIFICATION_CHANGED_DURING_PASSIVE_GRAPH")
+                result.update({"passive_probe_sha256": sha(args.passive_probe),
+                               "passive_graph_command": command,
+                               "passive_graph_returncode": completed.returncode,
+                               "passive_graph_result": graph_result,
+                               "passive_graph_audit_path": str(graph_output),
+                               "qualification_sha256": qualification_sha})
             result["status"] = "PASS"
         else:
             runner = C3RealControlledQueryRunner(
