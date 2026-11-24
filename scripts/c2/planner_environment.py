@@ -367,7 +367,7 @@ class ControlledPlannerEnvironment:
         def liveness_snapshot(label):
             """Capture owned process and Python graph state without changing the query."""
             processes = {}
-            for role, owned_process, _ in self.owned:
+            for role, owned_process, _ in getattr(self, 'owned', []):
                 processes[role] = {
                     'pid': owned_process.pid,
                     'pgid': owned_process.pid,
@@ -376,7 +376,7 @@ class ControlledPlannerEnvironment:
                     'processes': process_group(owned_process.pid),
                 }
             try:
-                graph = self.graph()
+                graph = self.graph() if hasattr(self, 'graph') else None
                 graph_error = None
             except Exception as error:
                 graph = None
