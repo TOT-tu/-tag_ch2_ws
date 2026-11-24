@@ -88,27 +88,54 @@ def validate_passive_graph_evidence(qualification: dict, graph_result: dict) -> 
             service_ok = service_ok and isinstance(check, dict) and check.get("discovered") is True and \
                 check.get("owned") is True and check.get("identity_conflict") is False
         status = row.get("observation_status")
-        if status == "GRAPH_SOURCE_METADATA_PENDING":
+        # Classify the observation from its payload rather than trusting the
+        # producer's status label.  A metadata-pending row must not contribute
+        # to the stability interval, and a bad endpoint/identity is fatal even
+        # if it was mislabeled as pending.
+        publisher_present = bool(publishers)
+        publisher_endpoint_ok = (publisher_present and
+            all(publishers[0].get(k) == expected.get(k)
+                for k in ("topic_type", "reliability", "durability", "gid")))
+        publisher_names_known = (publisher_present and
+            publishers[0].get("node_name") != "_NODE_NAME_UNKNOWN_" and
+            publishers[0].get("node_namespace") != "_NODE_NAMESPACE_UNKNOWN_")
+        publisher_identity_ok = publisher_endpoint_ok and publisher_names_known
+        if publisher_present and not publisher_endpoint_ok:
+            identity_match = False
+            fatal_seen = True
+        service_counts_present = any(counts.get(k, 0) for k in
+                                     ("get_costmap_services", "clear_services", "send_goal_services"))
+        service_identity_conflict = any(
+            isinstance(services.get(key), dict) and services[key].get("identity_conflict") is True
+            for key in ("get_costmap", "clear_entirely_global_costmap",
+                        "compute_path_to_pose_send_goal"))
+        if service_identity_conflict:
+            service_match = False
+            fatal_seen = True
+        if not publisher_present:
+            actual_status = "GRAPH_NOT_YET_DISCOVERED"
+        elif not publisher_names_known:
+            actual_status = "GRAPH_SOURCE_METADATA_PENDING"
+        elif not service_ok:
+            actual_status = ("GRAPH_SERVICE_NOT_YET_DISCOVERED"
+                             if not service_counts_present else
+                             "GRAPH_SOURCE_METADATA_PENDING")
+        else:
+            actual_status = ("GRAPH_VALID" if publishers[0].get("node_name") != "_NODE_NAME_UNKNOWN_"
+                             and publishers[0].get("node_namespace") != "_NODE_NAMESPACE_UNKNOWN_"
+                             else "GRAPH_SOURCE_METADATA_PENDING")
+        require(status == actual_status, "GRAPH_STATUS_PAYLOAD_MISMATCH")
+        if actual_status == "GRAPH_SOURCE_METADATA_PENDING":
             pending_count += 1
-        if not pub_ok and publishers:
-            if status not in ("GRAPH_SOURCE_METADATA_PENDING", "GRAPH_NOT_YET_DISCOVERED"):
-                identity_match = False
-            if status not in ("GRAPH_NOT_YET_DISCOVERED", "GRAPH_SOURCE_METADATA_PENDING"):
-                fatal_seen = True
-        if not service_ok and any(counts.get(k, 0) for k in ("get_costmap_services", "clear_services", "send_goal_services")):
-            if status not in ("GRAPH_SOURCE_METADATA_PENDING", "GRAPH_SERVICE_NOT_YET_DISCOVERED"):
-                service_match = False
-            if status not in ("GRAPH_NOT_YET_DISCOVERED", "GRAPH_SERVICE_NOT_YET_DISCOVERED",
-                              "GRAPH_SOURCE_METADATA_PENDING"):
-                fatal_seen = True
-        if pub_ok and service_ok and len(publishers[0].get("gid", [])) > 0 and \
-            publishers[0].get("node_name") != "_NODE_NAME_UNKNOWN_" and \
-            publishers[0].get("node_namespace") != "_NODE_NAMESPACE_UNKNOWN_":
+        if actual_status == "GRAPH_VALID":
             valid_times.append(elapsed)
             if first_stable is None:
                 first_stable = elapsed
             if len(valid_times) >= 2 and valid_times[-1] - valid_times[0] >= 100:
                 confirmation_elapsed = valid_times[-1]
+        else:
+            # Stability must be measured on one uninterrupted valid streak.
+            valid_times = []
     require(not fatal_seen, "GRAPH_FATAL_OBSERVATION_PRESENT")
     require(identity_match and service_match, "GRAPH_IDENTITY_OR_SERVICE_MISMATCH")
     require(detail.get("metadata_pending_observation_count") == pending_count,

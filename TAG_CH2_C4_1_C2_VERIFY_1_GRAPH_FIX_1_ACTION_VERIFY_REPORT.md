@@ -22,7 +22,7 @@ Jazzy 构建目录：`/home/robot/TAG_CH2_C4_1_C2_GRAPH_FIX_1_ACTION_BUILD_20261
 - Context：`ce09728b84d8e5f586ade289b269b29416ecf7d91d2eb8f1cc7c69ea112629ab`
 - 关系：`0→2`；`relation_index=1`；`planned_sequence=1`；`query_id=2`
 - 完整 PREPARE：PASS；Passive Graph：`GRAPH_CONFIRMED`
-- Passive Graph：22 次观察、1060 ms、metadata pending 1 次、`CONFIRMED_AFTER_METADATA_PENDING`
+- Passive Graph：27 次观察、1315 ms、metadata pending 1 次、`CONFIRMED_AFTER_METADATA_PENDING`
 - Graph 独立复核：PASS；H0-before：PASS；H0-after：PASS；Planner ACTIVE：PASS；Graph 身份复核：PASS
 - Controlled Graph：`GRAPH_CONFIRMED`，52 次观察，2587 ms，metadata pending 1 次；最终 permit 前 `GRAPH_VALID`
 - Runner 调用次数：1；Action 提交次数：1；未重试
@@ -62,5 +62,9 @@ Jazzy 构建目录：`/home/robot/TAG_CH2_C4_1_C2_GRAPH_FIX_1_ACTION_BUILD_20261
 - `zero_action_graph_result.json`：`0fbbe10a6475f1bd6f2929b53c85baed7d6ebeeb7ee5674d8df54f18cb11da2c`
 
 本次没有发送 `NavigateToPose`，没有执行其他关系、M² 批次、参考矩阵或 L3 授予。严格地图同源及后续 C4 阶段问题仍按台账保留。
+
+## G. 历史被动 Graph 证据勘误
+
+`TAG_CH2-C4-1-C2-VERIFY-1-GRAPH-FIX-1-ACTION-VERIFY` 的原始被动 Graph 证据以本报告所列的 27 次观察、1315 ms 为准。此前报告中的“22 次观察、1060 ms”属于同一阶段的 PREPARE-VERIFY 运行，误引用到 ACTION-VERIFY 摘要；本勘误只修正元数据引用，不修改原始证据文件、不重新执行真实 Action。离线 AV-T2/AV-T4 测试已覆盖被动 Graph 独立复核及篡改反例。
 
 `RUNTIME_DEPENDENCY_GIT_COVERAGE: PASS`：正式运行入口、测试和验证代码均已纳入算法仓库；Docker/ROS/Nav2 为已记录的外部依赖。

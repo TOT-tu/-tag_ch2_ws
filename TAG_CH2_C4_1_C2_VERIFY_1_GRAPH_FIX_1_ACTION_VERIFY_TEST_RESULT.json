@@ -17,7 +17,7 @@
   "query_id": 2,
   "complete_preflight_status": "PASS",
   "passive_graph_confirmation": "GRAPH_CONFIRMED",
-  "passive_graph_elapsed_ms": 1060,
+  "passive_graph_elapsed_ms": 1315,
   "passive_metadata_pending_count": 1,
   "graph_independent_check": "PASS",
   "h0_before_graph": "PASS",
