@@ -1,0 +1,11 @@
+{
+  "actual_effective_horizon_validation": "derived from strict C1 manifest in validate_capture_record; no real pilot executed",
+  "capture_configuration_id": "c5b2d1764f4bfc18a8d906d24dd2a8228144d757bdf4133d7d31f1c42a7b6a7b",
+  "configuration_sha256": "531156c24792519436a5fb247feeb41b166cad989940084852ee0bcd74e7d8d8",
+  "configured_planning_horizon": 4,
+  "evidence_type": "STATIC_REVIEW+SYNTHETIC_TEST",
+  "max_candidates": 12,
+  "schema": "tag_ch2_c4_capture_configuration_validation_v1",
+  "selection_protocol_id": "aee7705019f76e21ce16aefc3c187412ef829f8dac6bae7a04c1b6fe5a798716",
+  "status": "PASS"
+}

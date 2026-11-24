@@ -1,0 +1,55 @@
+{
+  "c1_export": {
+    "candidate_topic": "/explore/tag_ch2/frontier_batch",
+    "occupancy_topic": "/map",
+    "raw_costmap_topic": "/global_costmap/costmap_raw",
+    "source_association": "NOT_VERIFIED until actual effective capture is recorded"
+  },
+  "capture_configuration_id": "c5b2d1764f4bfc18a8d906d24dd2a8228144d757bdf4133d7d31f1c42a7b6a7b",
+  "capture_limits": {
+    "capture_duration_limit_s": 90,
+    "max_exported_problems": 3,
+    "max_navigate_goals": 3,
+    "max_selected_cases": 1
+  },
+  "docker_image": {
+    "id": "sha256:8a4fb7bc31bc7ea81893e34e5d979acd02bf8f220ed95f17c56500242c2a1e59",
+    "name": "autonomous-exploration-benchmark:jazzy-harmonic"
+  },
+  "environment_id": "bookstore",
+  "explorer": {
+    "branch": "tag-ch2-dev",
+    "launch_entry": "existing bookstore benchmark launch; inherited from C4-1-C1 deployment",
+    "repository": "TOT-tu/frontier_exploration_ros2_tagch2",
+    "source_revision": "37db975e0ec26cba504a194b0d5dad2a22d6d012"
+  },
+  "nav2": {
+    "compute_path_action": "/compute_path_to_pose",
+    "navigate_action": "/navigate_to_pose",
+    "parameters": "inherited; no planner parameter changes authorized",
+    "planner_id": "GridBased"
+  },
+  "planning": {
+    "configured_planning_horizon": 4,
+    "effective_horizon_rule": "min(configured_planning_horizon, actual_candidate_count)",
+    "max_candidates": 12
+  },
+  "provenance": {
+    "generated_by": "TAG_CH2-C4-3-C1-PILOT-CAPTURE-PREPARATION",
+    "paths_and_timestamps_excluded_from_identity": true
+  },
+  "risk": {
+    "configuration": "inherit TAG_CH2 C4-2 frozen risk configuration; bind actual SHA before execution",
+    "policies": [
+      "ORIGINAL_FROZEN_INPUT",
+      "CONTROLLED_INPUT_VARIANT"
+    ]
+  },
+  "scene": "bookstore",
+  "schema": "tag_ch2_c4_pilot_capture_configuration_v1",
+  "selection_protocol_id": "aee7705019f76e21ce16aefc3c187412ef829f8dac6bae7a04c1b6fe5a798716",
+  "slam": {
+    "parameters": "inherited; must be recorded from actual effective launch",
+    "source": "existing bookstore benchmark deployment"
+  }
+}

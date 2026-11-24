@@ -1,0 +1,19 @@
+{
+  "command": "python3 scripts/c3/tests/test_c4_1_c2_verify_4_service_discovery_fix.py",
+  "evidence_type": "HISTORICAL_REAL_DATA_OFFLINE_VALIDATION",
+  "historical_observations": [
+    "22/1060",
+    "27/1315",
+    "38/1871"
+  ],
+  "schema": "tag_ch2_graph_regression_evidence_v1",
+  "status": "PASS",
+  "tests": {
+    "SF-T1": "PASS",
+    "SF-T2": "PASS",
+    "SF-T3": "PASS",
+    "SF-T4": "PASS",
+    "SF-T5": "PASS",
+    "SF-T6": "PASS"
+  }
+}

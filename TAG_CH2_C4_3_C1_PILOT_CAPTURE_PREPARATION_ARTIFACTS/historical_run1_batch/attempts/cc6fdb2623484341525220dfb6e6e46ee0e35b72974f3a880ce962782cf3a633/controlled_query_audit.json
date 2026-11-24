@@ -1,0 +1,1036 @@
+{
+  "action": {
+    "action_terminal_confirmed": true,
+    "cancel_requested": false,
+    "cancel_response_accepted": false,
+    "cancel_response_received": false,
+    "cleanup": 0,
+    "cleanup_status": 0,
+    "effective_query_status": "SUCCESS",
+    "goal_accepted": true,
+    "goal_endpoint_deviation_m": 0.0,
+    "goal_sent": true,
+    "heuristic_cost": 1.566045999672486,
+    "observed_action_terminal": "SUCCEEDED",
+    "observed_planner_error_code": 0,
+    "path_frame_id": "map",
+    "path_goal": {
+      "x": 2.519044286938448,
+      "y": -0.1788784031455286
+    },
+    "path_point_count": 77,
+    "path_polyline_length_m": 1.9566389458994282,
+    "path_start": {
+      "x": 2.0940442806054547,
+      "y": 1.3461216195787422
+    },
+    "path_validity": "VALID",
+    "planner_error_code": 0,
+    "planner_message": "Nav2 action terminal",
+    "query_validity": "L2_QUERY_VALID",
+    "raw_action_terminal": "SUCCEEDED",
+    "raw_path": [
+      {
+        "x": 2.0940442806054547,
+        "y": 1.3461216195787422
+      },
+      {
+        "x": 2.098974776894745,
+        "y": 1.321028731326411
+      },
+      {
+        "x": 2.0848180536613325,
+        "y": 1.3004232622693657
+      },
+      {
+        "x": 2.0743028404919484,
+        "y": 1.277742025664299
+      },
+      {
+        "x": 2.077564788172391,
+        "y": 1.2529556483418283
+      },
+      {
+        "x": 2.083321166431996,
+        "y": 1.228627416167786
+      },
+      {
+        "x": 2.087083983870879,
+        "y": 1.2039123736852453
+      },
+      {
+        "x": 2.09109780839358,
+        "y": 1.179236622585126
+      },
+      {
+        "x": 2.097199035291136,
+        "y": 1.1549925044870442
+      },
+      {
+        "x": 2.1011140591531854,
+        "y": 1.1303009223930367
+      },
+      {
+        "x": 2.0947995906753034,
+        "y": 1.1061117359363983
+      },
+      {
+        "x": 2.0839868311147667,
+        "y": 1.0835708801927986
+      },
+      {
+        "x": 2.074571013713718,
+        "y": 1.0604118527480928
+      },
+      {
+        "x": 2.068165373969829,
+        "y": 1.0362465081497199
+      },
+      {
+        "x": 2.0626199484721566,
+        "y": 1.0118690663802177
+      },
+      {
+        "x": 2.0571634054220977,
+        "y": 0.9874719789195048
+      },
+      {
+        "x": 2.055963301644449,
+        "y": 0.9625007795117604
+      },
+      {
+        "x": 2.0577180624127847,
+        "y": 0.9375623865009892
+      },
+      {
+        "x": 2.060713362750387,
+        "y": 0.9127424398420807
+      },
+      {
+        "x": 2.063824629886592,
+        "y": 0.8879367982981314
+      },
+      {
+        "x": 2.0620668173603987,
+        "y": 0.8629987867570925
+      },
+      {
+        "x": 2.0582326650815856,
+        "y": 0.8382944254270548
+      },
+      {
+        "x": 2.0645334006491067,
+        "y": 0.8141016150079601
+      },
+      {
+        "x": 2.0781755212137183,
+        "y": 0.7931516787826958
+      },
+      {
+        "x": 2.0817609552271064,
+        "y": 0.768410124153764
+      },
+      {
+        "x": 2.074691558149108,
+        "y": 0.7444305553149952
+      },
+      {
+        "x": 2.06434381019218,
+        "y": 0.721672643293747
+      },
+      {
+        "x": 2.0468942402300128,
+        "y": 0.7037695058199382
+      },
+      {
+        "x": 2.0254224534110348,
+        "y": 0.6909647113176085
+      },
+      {
+        "x": 2.026370024225936,
+        "y": 0.6659826400224951
+      },
+      {
+        "x": 2.043590712348755,
+        "y": 0.647859585248046
+      },
+      {
+        "x": 2.055572295168896,
+        "y": 0.6259178277189399
+      },
+      {
+        "x": 2.0626043082131345,
+        "y": 0.601927196257936
+      },
+      {
+        "x": 2.073274398093811,
+        "y": 0.5793186296368624
+      },
+      {
+        "x": 2.0817949060332763,
+        "y": 0.5558153257588039
+      },
+      {
+        "x": 2.0856923822876423,
+        "y": 0.5311210733766707
+      },
+      {
+        "x": 2.080367827764941,
+        "y": 0.5066946127465748
+      },
+      {
+        "x": 2.063075041862727,
+        "y": 0.48864022252393013
+      },
+      {
+        "x": 2.0425637958295466,
+        "y": 0.47434731459610546
+      },
+      {
+        "x": 2.025971388355738,
+        "y": 0.455647286851633
+      },
+      {
+        "x": 2.0165788406083562,
+        "y": 0.4324787226636211
+      },
+      {
+        "x": 2.011605619709054,
+        "y": 0.4079784476403354
+      },
+      {
+        "x": 2.0084504835536405,
+        "y": 0.38317833740750373
+      },
+      {
+        "x": 2.006393980227098,
+        "y": 0.3582630233155335
+      },
+      {
+        "x": 2.009404920823722,
+        "y": 0.3334449840052862
+      },
+      {
+        "x": 2.017358946210801,
+        "y": 0.3097440788059238
+      },
+      {
+        "x": 2.025410627849335,
+        "y": 0.28607617073840075
+      },
+      {
+        "x": 2.0332792040163907,
+        "y": 0.26234684604398595
+      },
+      {
+        "x": 2.041862654461677,
+        "y": 0.2388664303498622
+      },
+      {
+        "x": 2.066610884810923,
+        "y": 0.24240561115821535
+      },
+      {
+        "x": 2.087761474115349,
+        "y": 0.22907715408094376
+      },
+      {
+        "x": 2.0940953975495757,
+        "y": 0.20489283136339154
+      },
+      {
+        "x": 2.100781036076934,
+        "y": 0.18080339924173572
+      },
+      {
+        "x": 2.112565017575771,
+        "y": 0.15875492555503357
+      },
+      {
+        "x": 2.1241208801747247,
+        "y": 0.13658600280037447
+      },
+      {
+        "x": 2.134093643384854,
+        "y": 0.11366119777126826
+      },
+      {
+        "x": 2.1439450992201285,
+        "y": 0.09068413138884424
+      },
+      {
+        "x": 2.1688939826485365,
+        "y": 0.09228506448765117
+      },
+      {
+        "x": 2.1938939830210655,
+        "y": 0.09235659006244745
+      },
+      {
+        "x": 2.218330934068798,
+        "y": 0.08708162660493812
+      },
+      {
+        "x": 2.2419915942114086,
+        "y": 0.07900877339626433
+      },
+      {
+        "x": 2.265831926597907,
+        "y": 0.07148313851849863
+      },
+      {
+        "x": 2.289507464060075,
+        "y": 0.06345367749186792
+      },
+      {
+        "x": 2.3126935758557705,
+        "y": 0.054104331191663135
+      },
+      {
+        "x": 2.336855105756821,
+        "y": 0.04768486316998022
+      },
+      {
+        "x": 2.361780719531562,
+        "y": 0.045757201245503865
+      },
+      {
+        "x": 2.3866319467085146,
+        "y": 0.04303341198982835
+      },
+      {
+        "x": 2.411369495905258,
+        "y": 0.039420702890584636
+      },
+      {
+        "x": 2.435060673626448,
+        "y": 0.031437113599256605
+      },
+      {
+        "x": 2.4525865375350646,
+        "y": 0.013608839560401265
+      },
+      {
+        "x": 2.462377339682912,
+        "y": -0.009394071396382486
+      },
+      {
+        "x": 2.4721677603610273,
+        "y": -0.03239726845546542
+      },
+      {
+        "x": 2.4818086449041017,
+        "y": -0.05546369412266827
+      },
+      {
+        "x": 2.4891431634460117,
+        "y": -0.07936353578739741
+      },
+      {
+        "x": 2.494044286565919,
+        "y": -0.10387840202794152
+      },
+      {
+        "x": 2.544044287310977,
+        "y": -0.15387840277299958
+      },
+      {
+        "x": 2.519044286938448,
+        "y": -0.1788784031455286
+      }
+    ],
+    "reason": "action terminal received",
+    "reference_cost": 1.9919942854855912,
+    "refined_length_m": 1.9919942854855912,
+    "source": "CONTROLLED_REFERENCE",
+    "start_endpoint_deviation_m": 0.035355339586162986,
+    "state": "TERMINAL",
+    "status": "SUCCESS",
+    "submission": "SUBMITTED",
+    "target_information_gain": 5.0,
+    "timeout_locked": false,
+    "unified_cost": {
+      "lower_bound_verified": true,
+      "lower_cost": 1.566045999672486,
+      "lower_length": 1.566045999672486,
+      "refined_cost": 1.9919942854855912,
+      "refined_length": 1.9919942854855912,
+      "valid_path": true
+    }
+  },
+  "attempt_id": "cc6fdb2623484341525220dfb6e6e46ee0e35b72974f3a880ce962782cf3a633",
+  "attempt_sequence": 3,
+  "baseline_before_submit": {
+    "baseline_bytes": 28014,
+    "baseline_geometry": {
+      "height": 138,
+      "origin_x": -1.2059557685683775,
+      "origin_y": -1.253878419164277,
+      "origin_yaw": 0.0,
+      "origin_z": 0.0,
+      "resolution": 0.05000000074505806,
+      "width": 203
+    },
+    "equal": true,
+    "frame_id": "map",
+    "geometry_equal": true,
+    "observed_bytes": 28014,
+    "observed_geometry": {
+      "height": 138,
+      "origin_x": -1.2059557685683775,
+      "origin_y": -1.253878419164277,
+      "origin_yaw": 0.0,
+      "origin_z": 0.0,
+      "resolution": 0.05000000074505806,
+      "width": 203
+    },
+    "planner_configuration_identity": "71fa7289f58fb08f48f66eeba2d52aab228a134458941b7a009070a93a84776e",
+    "reference_context_id": "5b353533b2a28bd2a4bb8bc0663a2dd48129046f55cd5d4553d711544ce075f0"
+  },
+  "batch_id": "897e08b0-f2a5-44cf-831f-1714da323e9f",
+  "c3_attempt_binding_schema": "tag_ch2_c3_attempt_binding_v1",
+  "final_graph_check": {
+    "clear_services": 1,
+    "get_costmap_services": 1,
+    "publisher_count": 1,
+    "send_goal_services": 1,
+    "status": "GRAPH_VALID"
+  },
+  "final_graph_check_before_permit": {
+    "clear_services": 1,
+    "get_costmap_services": 1,
+    "publisher_count": 1,
+    "send_goal_services": 1,
+    "status": "GRAPH_VALID"
+  },
+  "graph_confirmation": {
+    "elapsed_ms": 813,
+    "final_reason": "stable unique publisher and service identities confirmed",
+    "graph_classification_version": "SERVICE_DISCOVERY_V2",
+    "graph_timeout_ms": 10000,
+    "last_observation_status": "GRAPH_VALID",
+    "metadata_pending_observation_count": 1,
+    "minimum_stable_observations": 2,
+    "minimum_stable_separation_ms": 100,
+    "observation_count": 17,
+    "observation_interval_ms": 50,
+    "observations": [
+      {
+        "map_publisher_count": 0,
+        "map_publishers": [],
+        "observation_status": "GRAPH_NOT_YET_DISCOVERED",
+        "relative_steady_time_ms": 0,
+        "service_counts": {
+          "clear_services": 0,
+          "get_costmap_services": 0,
+          "send_goal_services": 0
+        },
+        "service_identity_checks": {
+          "clear_entirely_global_costmap": {
+            "discovered": false,
+            "identity_conflict": false,
+            "owned": false
+          },
+          "compute_path_to_pose_send_goal": {
+            "discovered": false,
+            "identity_conflict": false,
+            "owned": false
+          },
+          "get_costmap": {
+            "discovered": false,
+            "identity_conflict": false,
+            "owned": false
+          }
+        }
+      },
+      {
+        "map_publisher_count": 0,
+        "map_publishers": [],
+        "observation_status": "GRAPH_NOT_YET_DISCOVERED",
+        "relative_steady_time_ms": 50,
+        "service_counts": {
+          "clear_services": 0,
+          "get_costmap_services": 0,
+          "send_goal_services": 0
+        },
+        "service_identity_checks": {
+          "clear_entirely_global_costmap": {
+            "discovered": false,
+            "identity_conflict": false,
+            "owned": false
+          },
+          "compute_path_to_pose_send_goal": {
+            "discovered": false,
+            "identity_conflict": false,
+            "owned": false
+          },
+          "get_costmap": {
+            "discovered": false,
+            "identity_conflict": false,
+            "owned": false
+          }
+        }
+      },
+      {
+        "map_publisher_count": 0,
+        "map_publishers": [],
+        "observation_status": "GRAPH_NOT_YET_DISCOVERED",
+        "relative_steady_time_ms": 101,
+        "service_counts": {
+          "clear_services": 1,
+          "get_costmap_services": 1,
+          "send_goal_services": 1
+        },
+        "service_identity_checks": {
+          "clear_entirely_global_costmap": {
+            "discovered": false,
+            "identity_conflict": false,
+            "owned": false
+          },
+          "compute_path_to_pose_send_goal": {
+            "discovered": false,
+            "identity_conflict": false,
+            "owned": false
+          },
+          "get_costmap": {
+            "discovered": false,
+            "identity_conflict": false,
+            "owned": false
+          }
+        }
+      },
+      {
+        "map_publisher_count": 0,
+        "map_publishers": [],
+        "observation_status": "GRAPH_NOT_YET_DISCOVERED",
+        "relative_steady_time_ms": 152,
+        "service_counts": {
+          "clear_services": 1,
+          "get_costmap_services": 1,
+          "send_goal_services": 1
+        },
+        "service_identity_checks": {
+          "clear_entirely_global_costmap": {
+            "discovered": false,
+            "identity_conflict": false,
+            "owned": false
+          },
+          "compute_path_to_pose_send_goal": {
+            "discovered": false,
+            "identity_conflict": false,
+            "owned": false
+          },
+          "get_costmap": {
+            "discovered": false,
+            "identity_conflict": false,
+            "owned": false
+          }
+        }
+      },
+      {
+        "map_publisher_count": 0,
+        "map_publishers": [],
+        "observation_status": "GRAPH_NOT_YET_DISCOVERED",
+        "relative_steady_time_ms": 203,
+        "service_counts": {
+          "clear_services": 1,
+          "get_costmap_services": 1,
+          "send_goal_services": 1
+        },
+        "service_identity_checks": {
+          "clear_entirely_global_costmap": {
+            "discovered": false,
+            "identity_conflict": false,
+            "owned": false
+          },
+          "compute_path_to_pose_send_goal": {
+            "discovered": false,
+            "identity_conflict": false,
+            "owned": false
+          },
+          "get_costmap": {
+            "discovered": false,
+            "identity_conflict": false,
+            "owned": false
+          }
+        }
+      },
+      {
+        "map_publisher_count": 0,
+        "map_publishers": [],
+        "observation_status": "GRAPH_NOT_YET_DISCOVERED",
+        "relative_steady_time_ms": 253,
+        "service_counts": {
+          "clear_services": 1,
+          "get_costmap_services": 1,
+          "send_goal_services": 1
+        },
+        "service_identity_checks": {
+          "clear_entirely_global_costmap": {
+            "discovered": false,
+            "identity_conflict": false,
+            "owned": false
+          },
+          "compute_path_to_pose_send_goal": {
+            "discovered": false,
+            "identity_conflict": false,
+            "owned": false
+          },
+          "get_costmap": {
+            "discovered": false,
+            "identity_conflict": false,
+            "owned": false
+          }
+        }
+      },
+      {
+        "map_publisher_count": 0,
+        "map_publishers": [],
+        "observation_status": "GRAPH_NOT_YET_DISCOVERED",
+        "relative_steady_time_ms": 304,
+        "service_counts": {
+          "clear_services": 1,
+          "get_costmap_services": 1,
+          "send_goal_services": 1
+        },
+        "service_identity_checks": {
+          "clear_entirely_global_costmap": {
+            "discovered": false,
+            "identity_conflict": false,
+            "owned": false
+          },
+          "compute_path_to_pose_send_goal": {
+            "discovered": false,
+            "identity_conflict": false,
+            "owned": false
+          },
+          "get_costmap": {
+            "discovered": false,
+            "identity_conflict": false,
+            "owned": false
+          }
+        }
+      },
+      {
+        "map_publisher_count": 0,
+        "map_publishers": [],
+        "observation_status": "GRAPH_NOT_YET_DISCOVERED",
+        "relative_steady_time_ms": 355,
+        "service_counts": {
+          "clear_services": 1,
+          "get_costmap_services": 1,
+          "send_goal_services": 1
+        },
+        "service_identity_checks": {
+          "clear_entirely_global_costmap": {
+            "discovered": false,
+            "identity_conflict": false,
+            "owned": false
+          },
+          "compute_path_to_pose_send_goal": {
+            "discovered": false,
+            "identity_conflict": false,
+            "owned": false
+          },
+          "get_costmap": {
+            "discovered": false,
+            "identity_conflict": false,
+            "owned": false
+          }
+        }
+      },
+      {
+        "map_publisher_count": 0,
+        "map_publishers": [],
+        "observation_status": "GRAPH_NOT_YET_DISCOVERED",
+        "relative_steady_time_ms": 405,
+        "service_counts": {
+          "clear_services": 1,
+          "get_costmap_services": 1,
+          "send_goal_services": 1
+        },
+        "service_identity_checks": {
+          "clear_entirely_global_costmap": {
+            "discovered": false,
+            "identity_conflict": false,
+            "owned": false
+          },
+          "compute_path_to_pose_send_goal": {
+            "discovered": false,
+            "identity_conflict": false,
+            "owned": false
+          },
+          "get_costmap": {
+            "discovered": false,
+            "identity_conflict": false,
+            "owned": false
+          }
+        }
+      },
+      {
+        "map_publisher_count": 0,
+        "map_publishers": [],
+        "observation_status": "GRAPH_NOT_YET_DISCOVERED",
+        "relative_steady_time_ms": 456,
+        "service_counts": {
+          "clear_services": 1,
+          "get_costmap_services": 1,
+          "send_goal_services": 1
+        },
+        "service_identity_checks": {
+          "clear_entirely_global_costmap": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          },
+          "compute_path_to_pose_send_goal": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          },
+          "get_costmap": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          }
+        }
+      },
+      {
+        "map_publisher_count": 0,
+        "map_publishers": [],
+        "observation_status": "GRAPH_NOT_YET_DISCOVERED",
+        "relative_steady_time_ms": 507,
+        "service_counts": {
+          "clear_services": 1,
+          "get_costmap_services": 1,
+          "send_goal_services": 1
+        },
+        "service_identity_checks": {
+          "clear_entirely_global_costmap": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          },
+          "compute_path_to_pose_send_goal": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          },
+          "get_costmap": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          }
+        }
+      },
+      {
+        "map_publisher_count": 0,
+        "map_publishers": [],
+        "observation_status": "GRAPH_NOT_YET_DISCOVERED",
+        "relative_steady_time_ms": 558,
+        "service_counts": {
+          "clear_services": 1,
+          "get_costmap_services": 1,
+          "send_goal_services": 1
+        },
+        "service_identity_checks": {
+          "clear_entirely_global_costmap": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          },
+          "compute_path_to_pose_send_goal": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          },
+          "get_costmap": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          }
+        }
+      },
+      {
+        "map_publisher_count": 0,
+        "map_publishers": [],
+        "observation_status": "GRAPH_NOT_YET_DISCOVERED",
+        "relative_steady_time_ms": 609,
+        "service_counts": {
+          "clear_services": 1,
+          "get_costmap_services": 1,
+          "send_goal_services": 1
+        },
+        "service_identity_checks": {
+          "clear_entirely_global_costmap": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          },
+          "compute_path_to_pose_send_goal": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          },
+          "get_costmap": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          }
+        }
+      },
+      {
+        "map_publisher_count": 1,
+        "map_publishers": [
+          {
+            "durability": "TRANSIENT_LOCAL",
+            "gid": [
+              1,
+              15,
+              127,
+              1,
+              60,
+              0,
+              139,
+              80,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              19,
+              3
+            ],
+            "node_name": "_NODE_NAME_UNKNOWN_",
+            "node_namespace": "_NODE_NAMESPACE_UNKNOWN_",
+            "reliability": "RELIABLE",
+            "topic_type": "nav_msgs/msg/OccupancyGrid"
+          }
+        ],
+        "observation_status": "GRAPH_SOURCE_METADATA_PENDING",
+        "relative_steady_time_ms": 660,
+        "service_counts": {
+          "clear_services": 1,
+          "get_costmap_services": 1,
+          "send_goal_services": 1
+        },
+        "service_identity_checks": {
+          "clear_entirely_global_costmap": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          },
+          "compute_path_to_pose_send_goal": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          },
+          "get_costmap": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          }
+        }
+      },
+      {
+        "map_publisher_count": 1,
+        "map_publishers": [
+          {
+            "durability": "TRANSIENT_LOCAL",
+            "gid": [
+              1,
+              15,
+              127,
+              1,
+              60,
+              0,
+              139,
+              80,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              19,
+              3
+            ],
+            "node_name": "fixed_map_source",
+            "node_namespace": "/reference",
+            "reliability": "RELIABLE",
+            "topic_type": "nav_msgs/msg/OccupancyGrid"
+          }
+        ],
+        "observation_status": "GRAPH_VALID",
+        "relative_steady_time_ms": 711,
+        "service_counts": {
+          "clear_services": 1,
+          "get_costmap_services": 1,
+          "send_goal_services": 1
+        },
+        "service_identity_checks": {
+          "clear_entirely_global_costmap": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          },
+          "compute_path_to_pose_send_goal": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          },
+          "get_costmap": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          }
+        }
+      },
+      {
+        "map_publisher_count": 1,
+        "map_publishers": [
+          {
+            "durability": "TRANSIENT_LOCAL",
+            "gid": [
+              1,
+              15,
+              127,
+              1,
+              60,
+              0,
+              139,
+              80,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              19,
+              3
+            ],
+            "node_name": "fixed_map_source",
+            "node_namespace": "/reference",
+            "reliability": "RELIABLE",
+            "topic_type": "nav_msgs/msg/OccupancyGrid"
+          }
+        ],
+        "observation_status": "GRAPH_VALID",
+        "relative_steady_time_ms": 762,
+        "service_counts": {
+          "clear_services": 1,
+          "get_costmap_services": 1,
+          "send_goal_services": 1
+        },
+        "service_identity_checks": {
+          "clear_entirely_global_costmap": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          },
+          "compute_path_to_pose_send_goal": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          },
+          "get_costmap": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          }
+        }
+      },
+      {
+        "map_publisher_count": 1,
+        "map_publishers": [
+          {
+            "durability": "TRANSIENT_LOCAL",
+            "gid": [
+              1,
+              15,
+              127,
+              1,
+              60,
+              0,
+              139,
+              80,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              19,
+              3
+            ],
+            "node_name": "fixed_map_source",
+            "node_namespace": "/reference",
+            "reliability": "RELIABLE",
+            "topic_type": "nav_msgs/msg/OccupancyGrid"
+          }
+        ],
+        "observation_status": "GRAPH_VALID",
+        "relative_steady_time_ms": 813,
+        "service_counts": {
+          "clear_services": 1,
+          "get_costmap_services": 1,
+          "send_goal_services": 1
+        },
+        "service_identity_checks": {
+          "clear_entirely_global_costmap": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          },
+          "compute_path_to_pose_send_goal": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          },
+          "get_costmap": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          }
+        }
+      }
+    ],
+    "status": "GRAPH_CONFIRMED"
+  },
+  "instance_ownership": {
+    "clear_services": 1,
+    "get_costmap_services": 1,
+    "map_publishers": 1,
+    "send_goal_services": 1
+  },
+  "post_query_costmap": {
+    "baseline_start_cell_cost": 255,
+    "changed_cell_count": 1,
+    "changed_indices": [
+      10622
+    ],
+    "equal_h0": false,
+    "geometry_equal": true,
+    "mutation_classification": "EXPECTED_NAVFN_START_CLEAR",
+    "navfn_start_linear_index": 10622,
+    "post_start_cell_cost": 0
+  },
+  "problem_id": "5eea582d2cba674b2832e1409d4923d867d9f60ec5f43313b83095b45dcb1126",
+  "query_id": 4,
+  "reference_context_id": "5b353533b2a28bd2a4bb8bc0663a2dd48129046f55cd5d4553d711544ce075f0",
+  "relation_identity": "89b6444336a8e75d8b52e7a9d34261ee7fdae98db008904ef4ac2e60c46ae08d",
+  "relation_index": 3,
+  "restore": {
+    "first_changed_cell_count": 0,
+    "first_equal_h0": true,
+    "second_changed_cell_count": 0,
+    "second_equal_h0": true,
+    "service_called": true
+  },
+  "schema": "c2_2_controlled_query_audit_v1",
+  "source_node_id": 1,
+  "status": "PASS",
+  "submission_count": 1,
+  "target_node_id": 2
+}

@@ -1,0 +1,2624 @@
+{
+  "action": {
+    "action_terminal_confirmed": true,
+    "cancel_requested": false,
+    "cancel_response_accepted": false,
+    "cancel_response_received": false,
+    "cleanup": 0,
+    "cleanup_status": 0,
+    "effective_query_status": "SUCCESS",
+    "goal_accepted": true,
+    "goal_endpoint_deviation_m": 0.0,
+    "goal_sent": true,
+    "heuristic_cost": 2.7831924392088436,
+    "observed_action_terminal": "SUCCEEDED",
+    "observed_planner_error_code": 0,
+    "path_frame_id": "map",
+    "path_goal": {
+      "x": 2.7690442906637385,
+      "y": 0.27112160355999393
+    },
+    "path_point_count": 125,
+    "path_polyline_length_m": 3.166654097135811,
+    "path_start": {
+      "x": -0.005955750686984063,
+      "y": -0.0038784005378253994
+    },
+    "path_validity": "VALID",
+    "planner_error_code": 0,
+    "planner_message": "Nav2 action terminal",
+    "query_validity": "L2_QUERY_VALID",
+    "raw_action_terminal": "SUCCEEDED",
+    "raw_path": [
+      {
+        "x": -0.005955750686984063,
+        "y": -0.0038784005378253994
+      },
+      {
+        "x": 0.02963175136918994,
+        "y": -0.0038965203501071244
+      },
+      {
+        "x": 0.05463175174171897,
+        "y": -0.00390519878651574
+      },
+      {
+        "x": 0.079631752114248,
+        "y": -0.00391692898078233
+      },
+      {
+        "x": 0.10463175248677703,
+        "y": -0.003931520198040772
+      },
+      {
+        "x": 0.12963175285930606,
+        "y": -0.003950021480054744
+      },
+      {
+        "x": 0.1546317532318351,
+        "y": -0.0039722420919581225
+      },
+      {
+        "x": 0.17963175360436412,
+        "y": -0.0039992310755145866
+      },
+      {
+        "x": 0.20463175397689315,
+        "y": -0.004030702328424951
+      },
+      {
+        "x": 0.22963165898198912,
+        "y": -0.004067895627319018
+      },
+      {
+        "x": 0.25463165935451815,
+        "y": -0.004110429502464541
+      },
+      {
+        "x": 0.2796316597270472,
+        "y": -0.00415944836305826
+      },
+      {
+        "x": 0.30463156473214315,
+        "y": -0.004214380004501805
+      },
+      {
+        "x": 0.3296314697372391,
+        "y": -0.004276654938291102
+      },
+      {
+        "x": 0.3546313747423351,
+        "y": -0.004345510224961657
+      },
+      {
+        "x": 0.37963127974743105,
+        "y": -0.004422281008576334
+      },
+      {
+        "x": 0.404631184752527,
+        "y": -0.004506299717103701
+      },
+      {
+        "x": 0.4294074531270933,
+        "y": -0.0011689163971091432
+      },
+      {
+        "x": 0.4542445659239529,
+        "y": 0.0016799949307433337
+      },
+      {
+        "x": 0.47911124262506166,
+        "y": 0.004257109074369936
+      },
+      {
+        "x": 0.5040135867461355,
+        "y": 0.006465151252047718
+      },
+      {
+        "x": 0.5289334784748927,
+        "y": 0.008464720221052602
+      },
+      {
+        "x": 0.553875113978388,
+        "y": 0.010172846314620898
+      },
+      {
+        "x": 0.5788278121041184,
+        "y": 0.011711027642473226
+      },
+      {
+        "x": 0.6037940524053436,
+        "y": 0.01300697569034881
+      },
+      {
+        "x": 0.6287677313663476,
+        "y": 0.01415386444034894
+      },
+      {
+        "x": 0.6537503748660594,
+        "y": 0.015086939405424715
+      },
+      {
+        "x": 0.6787379774722904,
+        "y": 0.015877440058073233
+      },
+      {
+        "x": 0.7037309206547728,
+        "y": 0.016465571017764802
+      },
+      {
+        "x": 0.7287271063299794,
+        "y": 0.01690435657728173
+      },
+      {
+        "x": 0.7537192865729974,
+        "y": 0.01627474078420832
+      },
+      {
+        "x": 0.7787160444528023,
+        "y": 0.01588106402052958
+      },
+      {
+        "x": 0.8037158540904652,
+        "y": 0.015990641201117484
+      },
+      {
+        "x": 0.8287137563794669,
+        "y": 0.016315653412991793
+      },
+      {
+        "x": 0.8536881982799354,
+        "y": 0.01744404088097795
+      },
+      {
+        "x": 0.8786653104685296,
+        "y": 0.018513109805599726
+      },
+      {
+        "x": 0.9036460466195801,
+        "y": 0.01949682487763127
+      },
+      {
+        "x": 0.9286284993844258,
+        "y": 0.020433428437730328
+      },
+      {
+        "x": 0.9536134317025311,
+        "y": 0.021300127669395152
+      },
+      {
+        "x": 0.9785996991646992,
+        "y": 0.022129442867299787
+      },
+      {
+        "x": 1.0035878739755286,
+        "y": 0.02290182370766658
+      },
+      {
+        "x": 1.0285768117258225,
+        "y": 0.02364502211351649
+      },
+      {
+        "x": 1.0535670846201792,
+        "y": 0.024342158049197593
+      },
+      {
+        "x": 1.0785579297191343,
+        "y": 0.025017454842707565
+      },
+      {
+        "x": 1.10354972849242,
+        "y": 0.02565613054192184
+      },
+      {
+        "x": 1.128541908735438,
+        "y": 0.026279642819279303
+      },
+      {
+        "x": 1.1535348519179205,
+        "y": 0.026875307806182747
+      },
+      {
+        "x": 1.178527985835269,
+        "y": 0.027462198989244513
+      },
+      {
+        "x": 1.20352150122235,
+        "y": 0.028029730583394752
+      },
+      {
+        "x": 1.2285152073442969,
+        "y": 0.028595164094017633
+      },
+      {
+        "x": 1.2535089134662438,
+        "y": 0.029149630349838418
+      },
+      {
+        "x": 1.2785026195881908,
+        "y": 0.029709246447044535
+      },
+      {
+        "x": 1.3034965164450039,
+        "y": 0.03026705056302248
+      },
+      {
+        "x": 1.3284900318320847,
+        "y": 0.030838110752196002
+      },
+      {
+        "x": 1.3534831657494333,
+        "y": 0.031417658642912016
+      },
+      {
+        "x": 1.3784759181970496,
+        "y": 0.0320201900849959
+      },
+      {
+        "x": 1.4034682891749337,
+        "y": 0.03264293942288887
+      },
+      {
+        "x": 1.428459515743621,
+        "y": 0.03330078397614855
+      },
+      {
+        "x": 1.453449979372844,
+        "y": 0.03399334227504269
+      },
+      {
+        "x": 1.4784389171231378,
+        "y": 0.03473596847629423
+      },
+      {
+        "x": 1.5034263289945027,
+        "y": 0.03553095139829665
+      },
+      {
+        "x": 1.528411261312608,
+        "y": 0.03639526644413493
+      },
+      {
+        "x": 1.5533937140774536,
+        "y": 0.03733473102722584
+      },
+      {
+        "x": 1.5783723521449768,
+        "y": 0.0383682278993156
+      },
+      {
+        "x": 1.603346412575713,
+        "y": 0.03950577064087568
+      },
+      {
+        "x": 1.6271232302517926,
+        "y": 0.04723015124914198
+      },
+      {
+        "x": 1.6508886038359047,
+        "y": 0.054989150235609685
+      },
+      {
+        "x": 1.6746455850859074,
+        "y": 0.06277418453130323
+      },
+      {
+        "x": 1.6958120053842218,
+        "y": 0.07607765534111266
+      },
+      {
+        "x": 1.7185195634008135,
+        "y": 0.08653574341809289
+      },
+      {
+        "x": 1.7421956730675798,
+        "y": 0.09456339246349543
+      },
+      {
+        "x": 1.7670486168583277,
+        "y": 0.09727020631608596
+      },
+      {
+        "x": 1.791777010781497,
+        "y": 0.10094471351195367
+      },
+      {
+        "x": 1.8147126876979722,
+        "y": 0.11089249045462068
+      },
+      {
+        "x": 1.838826724617358,
+        "y": 0.1174890557994992
+      },
+      {
+        "x": 1.8557618826455904,
+        "y": 0.13587923475395414
+      },
+      {
+        "x": 1.8715038033513547,
+        "y": 0.11645775237836986
+      },
+      {
+        "x": 1.8938840603376785,
+        "y": 0.127598766643505
+      },
+      {
+        "x": 1.9156203964159697,
+        "y": 0.11524820722484819
+      },
+      {
+        "x": 1.9364907962020605,
+        "y": 0.129011253694582
+      },
+      {
+        "x": 1.9520347341167887,
+        "y": 0.10943098454294997
+      },
+      {
+        "x": 1.9692050682349513,
+        "y": 0.12760181840136298
+      },
+      {
+        "x": 1.984618543501251,
+        "y": 0.10791864778945737
+      },
+      {
+        "x": 1.9913421382669678,
+        "y": 0.0838398014528714
+      },
+      {
+        "x": 1.9870687235914726,
+        "y": 0.10847187426864835
+      },
+      {
+        "x": 2.0103555433964813,
+        "y": 0.11756754319690899
+      },
+      {
+        "x": 2.031973814592642,
+        "y": 0.13012314259664848
+      },
+      {
+        "x": 2.052628111775415,
+        "y": 0.14420891245986311
+      },
+      {
+        "x": 2.0313653703697083,
+        "y": 0.15735788802811257
+      },
+      {
+        "x": 2.014013075189264,
+        "y": 0.17535524852578632
+      },
+      {
+        "x": 2.0274560685536427,
+        "y": 0.19643345394851863
+      },
+      {
+        "x": 2.04974610794829,
+        "y": 0.2077542358249751
+      },
+      {
+        "x": 2.0717302086176757,
+        "y": 0.21965780808487168
+      },
+      {
+        "x": 2.094020248012323,
+        "y": 0.23097858996132814
+      },
+      {
+        "x": 2.118616653408135,
+        "y": 0.23545189477652073
+      },
+      {
+        "x": 2.1434568179628526,
+        "y": 0.2382754383671788
+      },
+      {
+        "x": 2.1684331672119823,
+        "y": 0.23936157806231861
+      },
+      {
+        "x": 2.19342782700826,
+        "y": 0.23987789734491471
+      },
+      {
+        "x": 2.212935807645631,
+        "y": 0.25551233895361847
+      },
+      {
+        "x": 2.2351823594908025,
+        "y": 0.2669183793152321
+      },
+      {
+        "x": 2.2559263020606535,
+        "y": 0.2808712069767587
+      },
+      {
+        "x": 2.2792295250641486,
+        "y": 0.2899241512950077
+      },
+      {
+        "x": 2.304113940107807,
+        "y": 0.29232683840356444
+      },
+      {
+        "x": 2.329017047168345,
+        "y": 0.29452629751226667
+      },
+      {
+        "x": 2.354016666071142,
+        "y": 0.2946385449809803
+      },
+      {
+        "x": 2.3790162849739387,
+        "y": 0.2944935864827265
+      },
+      {
+        "x": 2.40399797479932,
+        "y": 0.29353676502681836
+      },
+      {
+        "x": 2.428936177075225,
+        "y": 0.29178009690982165
+      },
+      {
+        "x": 2.45301187628652,
+        "y": 0.2985156126046711
+      },
+      {
+        "x": 2.4754720511817494,
+        "y": 0.3094947883359005
+      },
+      {
+        "x": 2.498847371964639,
+        "y": 0.30062981322821614
+      },
+      {
+        "x": 2.520649893041475,
+        "y": 0.28839693722195747
+      },
+      {
+        "x": 2.541517431804574,
+        "y": 0.27462921774800364
+      },
+      {
+        "x": 2.562162192244041,
+        "y": 0.26053009644416036
+      },
+      {
+        "x": 2.584073050724835,
+        "y": 0.24849157926648147
+      },
+      {
+        "x": 2.607414420701555,
+        "y": 0.2574453414543463
+      },
+      {
+        "x": 2.6313741531142467,
+        "y": 0.2645820679400863
+      },
+      {
+        "x": 2.651283821379674,
+        "y": 0.279701811512556
+      },
+      {
+        "x": 2.6708661886148333,
+        "y": 0.29524317450659154
+      },
+      {
+        "x": 2.673757347715532,
+        "y": 0.320075423564365
+      },
+      {
+        "x": 2.697540841111926,
+        "y": 0.3277790140722239
+      },
+      {
+        "x": 2.720975289703314,
+        "y": 0.3364873958548209
+      },
+      {
+        "x": 2.7440442902912094,
+        "y": 0.346121604677581
+      },
+      {
+        "x": 2.7940442910362675,
+        "y": 0.29612160393252296
+      },
+      {
+        "x": 2.7690442906637385,
+        "y": 0.27112160355999393
+      }
+    ],
+    "reason": "action terminal received",
+    "reference_cost": 3.1730172590506,
+    "refined_length_m": 3.1730172590506,
+    "source": "CONTROLLED_REFERENCE",
+    "start_endpoint_deviation_m": 0.006363161914789135,
+    "state": "TERMINAL",
+    "status": "SUCCESS",
+    "submission": "SUBMITTED",
+    "target_information_gain": 49.0,
+    "timeout_locked": false,
+    "unified_cost": {
+      "lower_bound_verified": true,
+      "lower_cost": 2.7831924392088436,
+      "lower_length": 2.7831924392088436,
+      "refined_cost": 3.1730172590506,
+      "refined_length": 3.1730172590506,
+      "valid_path": true
+    }
+  },
+  "attempt_id": "5cc587e15c9cec9ffd5f7f941e4bf28ed8ef4543da3d66d95074edda2f1bb278",
+  "attempt_sequence": 2,
+  "baseline_before_submit": {
+    "baseline_bytes": 28014,
+    "baseline_geometry": {
+      "height": 138,
+      "origin_x": -1.2059557685683775,
+      "origin_y": -1.253878419164277,
+      "origin_yaw": 0.0,
+      "origin_z": 0.0,
+      "resolution": 0.05000000074505806,
+      "width": 203
+    },
+    "equal": true,
+    "frame_id": "map",
+    "geometry_equal": true,
+    "observed_bytes": 28014,
+    "observed_geometry": {
+      "height": 138,
+      "origin_x": -1.2059557685683775,
+      "origin_y": -1.253878419164277,
+      "origin_yaw": 0.0,
+      "origin_z": 0.0,
+      "resolution": 0.05000000074505806,
+      "width": 203
+    },
+    "planner_configuration_identity": "71fa7289f58fb08f48f66eeba2d52aab228a134458941b7a009070a93a84776e",
+    "reference_context_id": "5b353533b2a28bd2a4bb8bc0663a2dd48129046f55cd5d4553d711544ce075f0"
+  },
+  "batch_id": "897e08b0-f2a5-44cf-831f-1714da323e9f",
+  "c3_attempt_binding_schema": "tag_ch2_c3_attempt_binding_v1",
+  "final_graph_check": {
+    "clear_services": 1,
+    "get_costmap_services": 1,
+    "publisher_count": 1,
+    "send_goal_services": 1,
+    "status": "GRAPH_VALID"
+  },
+  "final_graph_check_before_permit": {
+    "clear_services": 1,
+    "get_costmap_services": 1,
+    "publisher_count": 1,
+    "send_goal_services": 1,
+    "status": "GRAPH_VALID"
+  },
+  "graph_confirmation": {
+    "elapsed_ms": 3315,
+    "final_reason": "stable unique publisher and service identities confirmed",
+    "graph_classification_version": "SERVICE_DISCOVERY_V2",
+    "graph_timeout_ms": 10000,
+    "last_observation_status": "GRAPH_VALID",
+    "metadata_pending_observation_count": 2,
+    "minimum_stable_observations": 2,
+    "minimum_stable_separation_ms": 100,
+    "observation_count": 66,
+    "observation_interval_ms": 50,
+    "observations": [
+      {
+        "map_publisher_count": 0,
+        "map_publishers": [],
+        "observation_status": "GRAPH_NOT_YET_DISCOVERED",
+        "relative_steady_time_ms": 0,
+        "service_counts": {
+          "clear_services": 0,
+          "get_costmap_services": 0,
+          "send_goal_services": 0
+        },
+        "service_identity_checks": {
+          "clear_entirely_global_costmap": {
+            "discovered": false,
+            "identity_conflict": false,
+            "owned": false
+          },
+          "compute_path_to_pose_send_goal": {
+            "discovered": false,
+            "identity_conflict": false,
+            "owned": false
+          },
+          "get_costmap": {
+            "discovered": false,
+            "identity_conflict": false,
+            "owned": false
+          }
+        }
+      },
+      {
+        "map_publisher_count": 0,
+        "map_publishers": [],
+        "observation_status": "GRAPH_NOT_YET_DISCOVERED",
+        "relative_steady_time_ms": 50,
+        "service_counts": {
+          "clear_services": 0,
+          "get_costmap_services": 0,
+          "send_goal_services": 0
+        },
+        "service_identity_checks": {
+          "clear_entirely_global_costmap": {
+            "discovered": false,
+            "identity_conflict": false,
+            "owned": false
+          },
+          "compute_path_to_pose_send_goal": {
+            "discovered": false,
+            "identity_conflict": false,
+            "owned": false
+          },
+          "get_costmap": {
+            "discovered": false,
+            "identity_conflict": false,
+            "owned": false
+          }
+        }
+      },
+      {
+        "map_publisher_count": 0,
+        "map_publishers": [],
+        "observation_status": "GRAPH_NOT_YET_DISCOVERED",
+        "relative_steady_time_ms": 101,
+        "service_counts": {
+          "clear_services": 0,
+          "get_costmap_services": 0,
+          "send_goal_services": 0
+        },
+        "service_identity_checks": {
+          "clear_entirely_global_costmap": {
+            "discovered": false,
+            "identity_conflict": false,
+            "owned": false
+          },
+          "compute_path_to_pose_send_goal": {
+            "discovered": false,
+            "identity_conflict": false,
+            "owned": false
+          },
+          "get_costmap": {
+            "discovered": false,
+            "identity_conflict": false,
+            "owned": false
+          }
+        }
+      },
+      {
+        "map_publisher_count": 0,
+        "map_publishers": [],
+        "observation_status": "GRAPH_NOT_YET_DISCOVERED",
+        "relative_steady_time_ms": 152,
+        "service_counts": {
+          "clear_services": 0,
+          "get_costmap_services": 0,
+          "send_goal_services": 0
+        },
+        "service_identity_checks": {
+          "clear_entirely_global_costmap": {
+            "discovered": false,
+            "identity_conflict": false,
+            "owned": false
+          },
+          "compute_path_to_pose_send_goal": {
+            "discovered": false,
+            "identity_conflict": false,
+            "owned": false
+          },
+          "get_costmap": {
+            "discovered": false,
+            "identity_conflict": false,
+            "owned": false
+          }
+        }
+      },
+      {
+        "map_publisher_count": 0,
+        "map_publishers": [],
+        "observation_status": "GRAPH_NOT_YET_DISCOVERED",
+        "relative_steady_time_ms": 202,
+        "service_counts": {
+          "clear_services": 0,
+          "get_costmap_services": 0,
+          "send_goal_services": 0
+        },
+        "service_identity_checks": {
+          "clear_entirely_global_costmap": {
+            "discovered": false,
+            "identity_conflict": false,
+            "owned": false
+          },
+          "compute_path_to_pose_send_goal": {
+            "discovered": false,
+            "identity_conflict": false,
+            "owned": false
+          },
+          "get_costmap": {
+            "discovered": false,
+            "identity_conflict": false,
+            "owned": false
+          }
+        }
+      },
+      {
+        "map_publisher_count": 0,
+        "map_publishers": [],
+        "observation_status": "GRAPH_NOT_YET_DISCOVERED",
+        "relative_steady_time_ms": 253,
+        "service_counts": {
+          "clear_services": 0,
+          "get_costmap_services": 0,
+          "send_goal_services": 0
+        },
+        "service_identity_checks": {
+          "clear_entirely_global_costmap": {
+            "discovered": false,
+            "identity_conflict": false,
+            "owned": false
+          },
+          "compute_path_to_pose_send_goal": {
+            "discovered": false,
+            "identity_conflict": false,
+            "owned": false
+          },
+          "get_costmap": {
+            "discovered": false,
+            "identity_conflict": false,
+            "owned": false
+          }
+        }
+      },
+      {
+        "map_publisher_count": 0,
+        "map_publishers": [],
+        "observation_status": "GRAPH_NOT_YET_DISCOVERED",
+        "relative_steady_time_ms": 303,
+        "service_counts": {
+          "clear_services": 0,
+          "get_costmap_services": 0,
+          "send_goal_services": 0
+        },
+        "service_identity_checks": {
+          "clear_entirely_global_costmap": {
+            "discovered": false,
+            "identity_conflict": false,
+            "owned": false
+          },
+          "compute_path_to_pose_send_goal": {
+            "discovered": false,
+            "identity_conflict": false,
+            "owned": false
+          },
+          "get_costmap": {
+            "discovered": false,
+            "identity_conflict": false,
+            "owned": false
+          }
+        }
+      },
+      {
+        "map_publisher_count": 0,
+        "map_publishers": [],
+        "observation_status": "GRAPH_NOT_YET_DISCOVERED",
+        "relative_steady_time_ms": 354,
+        "service_counts": {
+          "clear_services": 1,
+          "get_costmap_services": 1,
+          "send_goal_services": 1
+        },
+        "service_identity_checks": {
+          "clear_entirely_global_costmap": {
+            "discovered": false,
+            "identity_conflict": false,
+            "owned": false
+          },
+          "compute_path_to_pose_send_goal": {
+            "discovered": false,
+            "identity_conflict": false,
+            "owned": false
+          },
+          "get_costmap": {
+            "discovered": false,
+            "identity_conflict": false,
+            "owned": false
+          }
+        }
+      },
+      {
+        "map_publisher_count": 0,
+        "map_publishers": [],
+        "observation_status": "GRAPH_NOT_YET_DISCOVERED",
+        "relative_steady_time_ms": 404,
+        "service_counts": {
+          "clear_services": 1,
+          "get_costmap_services": 1,
+          "send_goal_services": 1
+        },
+        "service_identity_checks": {
+          "clear_entirely_global_costmap": {
+            "discovered": false,
+            "identity_conflict": false,
+            "owned": false
+          },
+          "compute_path_to_pose_send_goal": {
+            "discovered": false,
+            "identity_conflict": false,
+            "owned": false
+          },
+          "get_costmap": {
+            "discovered": false,
+            "identity_conflict": false,
+            "owned": false
+          }
+        }
+      },
+      {
+        "map_publisher_count": 0,
+        "map_publishers": [],
+        "observation_status": "GRAPH_NOT_YET_DISCOVERED",
+        "relative_steady_time_ms": 455,
+        "service_counts": {
+          "clear_services": 1,
+          "get_costmap_services": 1,
+          "send_goal_services": 1
+        },
+        "service_identity_checks": {
+          "clear_entirely_global_costmap": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          },
+          "compute_path_to_pose_send_goal": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          },
+          "get_costmap": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          }
+        }
+      },
+      {
+        "map_publisher_count": 0,
+        "map_publishers": [],
+        "observation_status": "GRAPH_NOT_YET_DISCOVERED",
+        "relative_steady_time_ms": 506,
+        "service_counts": {
+          "clear_services": 1,
+          "get_costmap_services": 1,
+          "send_goal_services": 1
+        },
+        "service_identity_checks": {
+          "clear_entirely_global_costmap": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          },
+          "compute_path_to_pose_send_goal": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          },
+          "get_costmap": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          }
+        }
+      },
+      {
+        "map_publisher_count": 0,
+        "map_publishers": [],
+        "observation_status": "GRAPH_NOT_YET_DISCOVERED",
+        "relative_steady_time_ms": 557,
+        "service_counts": {
+          "clear_services": 1,
+          "get_costmap_services": 1,
+          "send_goal_services": 1
+        },
+        "service_identity_checks": {
+          "clear_entirely_global_costmap": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          },
+          "compute_path_to_pose_send_goal": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          },
+          "get_costmap": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          }
+        }
+      },
+      {
+        "map_publisher_count": 0,
+        "map_publishers": [],
+        "observation_status": "GRAPH_NOT_YET_DISCOVERED",
+        "relative_steady_time_ms": 608,
+        "service_counts": {
+          "clear_services": 1,
+          "get_costmap_services": 1,
+          "send_goal_services": 1
+        },
+        "service_identity_checks": {
+          "clear_entirely_global_costmap": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          },
+          "compute_path_to_pose_send_goal": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          },
+          "get_costmap": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          }
+        }
+      },
+      {
+        "map_publisher_count": 0,
+        "map_publishers": [],
+        "observation_status": "GRAPH_NOT_YET_DISCOVERED",
+        "relative_steady_time_ms": 659,
+        "service_counts": {
+          "clear_services": 1,
+          "get_costmap_services": 1,
+          "send_goal_services": 1
+        },
+        "service_identity_checks": {
+          "clear_entirely_global_costmap": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          },
+          "compute_path_to_pose_send_goal": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          },
+          "get_costmap": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          }
+        }
+      },
+      {
+        "map_publisher_count": 0,
+        "map_publishers": [],
+        "observation_status": "GRAPH_NOT_YET_DISCOVERED",
+        "relative_steady_time_ms": 710,
+        "service_counts": {
+          "clear_services": 1,
+          "get_costmap_services": 1,
+          "send_goal_services": 1
+        },
+        "service_identity_checks": {
+          "clear_entirely_global_costmap": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          },
+          "compute_path_to_pose_send_goal": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          },
+          "get_costmap": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          }
+        }
+      },
+      {
+        "map_publisher_count": 0,
+        "map_publishers": [],
+        "observation_status": "GRAPH_NOT_YET_DISCOVERED",
+        "relative_steady_time_ms": 761,
+        "service_counts": {
+          "clear_services": 1,
+          "get_costmap_services": 1,
+          "send_goal_services": 1
+        },
+        "service_identity_checks": {
+          "clear_entirely_global_costmap": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          },
+          "compute_path_to_pose_send_goal": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          },
+          "get_costmap": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          }
+        }
+      },
+      {
+        "map_publisher_count": 0,
+        "map_publishers": [],
+        "observation_status": "GRAPH_NOT_YET_DISCOVERED",
+        "relative_steady_time_ms": 812,
+        "service_counts": {
+          "clear_services": 1,
+          "get_costmap_services": 1,
+          "send_goal_services": 1
+        },
+        "service_identity_checks": {
+          "clear_entirely_global_costmap": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          },
+          "compute_path_to_pose_send_goal": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          },
+          "get_costmap": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          }
+        }
+      },
+      {
+        "map_publisher_count": 0,
+        "map_publishers": [],
+        "observation_status": "GRAPH_NOT_YET_DISCOVERED",
+        "relative_steady_time_ms": 863,
+        "service_counts": {
+          "clear_services": 1,
+          "get_costmap_services": 1,
+          "send_goal_services": 1
+        },
+        "service_identity_checks": {
+          "clear_entirely_global_costmap": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          },
+          "compute_path_to_pose_send_goal": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          },
+          "get_costmap": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          }
+        }
+      },
+      {
+        "map_publisher_count": 0,
+        "map_publishers": [],
+        "observation_status": "GRAPH_NOT_YET_DISCOVERED",
+        "relative_steady_time_ms": 914,
+        "service_counts": {
+          "clear_services": 1,
+          "get_costmap_services": 1,
+          "send_goal_services": 1
+        },
+        "service_identity_checks": {
+          "clear_entirely_global_costmap": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          },
+          "compute_path_to_pose_send_goal": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          },
+          "get_costmap": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          }
+        }
+      },
+      {
+        "map_publisher_count": 0,
+        "map_publishers": [],
+        "observation_status": "GRAPH_NOT_YET_DISCOVERED",
+        "relative_steady_time_ms": 965,
+        "service_counts": {
+          "clear_services": 1,
+          "get_costmap_services": 1,
+          "send_goal_services": 1
+        },
+        "service_identity_checks": {
+          "clear_entirely_global_costmap": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          },
+          "compute_path_to_pose_send_goal": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          },
+          "get_costmap": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          }
+        }
+      },
+      {
+        "map_publisher_count": 0,
+        "map_publishers": [],
+        "observation_status": "GRAPH_NOT_YET_DISCOVERED",
+        "relative_steady_time_ms": 1017,
+        "service_counts": {
+          "clear_services": 1,
+          "get_costmap_services": 1,
+          "send_goal_services": 1
+        },
+        "service_identity_checks": {
+          "clear_entirely_global_costmap": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          },
+          "compute_path_to_pose_send_goal": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          },
+          "get_costmap": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          }
+        }
+      },
+      {
+        "map_publisher_count": 0,
+        "map_publishers": [],
+        "observation_status": "GRAPH_NOT_YET_DISCOVERED",
+        "relative_steady_time_ms": 1068,
+        "service_counts": {
+          "clear_services": 1,
+          "get_costmap_services": 1,
+          "send_goal_services": 1
+        },
+        "service_identity_checks": {
+          "clear_entirely_global_costmap": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          },
+          "compute_path_to_pose_send_goal": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          },
+          "get_costmap": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          }
+        }
+      },
+      {
+        "map_publisher_count": 0,
+        "map_publishers": [],
+        "observation_status": "GRAPH_NOT_YET_DISCOVERED",
+        "relative_steady_time_ms": 1119,
+        "service_counts": {
+          "clear_services": 1,
+          "get_costmap_services": 1,
+          "send_goal_services": 1
+        },
+        "service_identity_checks": {
+          "clear_entirely_global_costmap": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          },
+          "compute_path_to_pose_send_goal": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          },
+          "get_costmap": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          }
+        }
+      },
+      {
+        "map_publisher_count": 0,
+        "map_publishers": [],
+        "observation_status": "GRAPH_NOT_YET_DISCOVERED",
+        "relative_steady_time_ms": 1170,
+        "service_counts": {
+          "clear_services": 1,
+          "get_costmap_services": 1,
+          "send_goal_services": 1
+        },
+        "service_identity_checks": {
+          "clear_entirely_global_costmap": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          },
+          "compute_path_to_pose_send_goal": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          },
+          "get_costmap": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          }
+        }
+      },
+      {
+        "map_publisher_count": 0,
+        "map_publishers": [],
+        "observation_status": "GRAPH_NOT_YET_DISCOVERED",
+        "relative_steady_time_ms": 1221,
+        "service_counts": {
+          "clear_services": 1,
+          "get_costmap_services": 1,
+          "send_goal_services": 1
+        },
+        "service_identity_checks": {
+          "clear_entirely_global_costmap": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          },
+          "compute_path_to_pose_send_goal": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          },
+          "get_costmap": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          }
+        }
+      },
+      {
+        "map_publisher_count": 0,
+        "map_publishers": [],
+        "observation_status": "GRAPH_NOT_YET_DISCOVERED",
+        "relative_steady_time_ms": 1272,
+        "service_counts": {
+          "clear_services": 1,
+          "get_costmap_services": 1,
+          "send_goal_services": 1
+        },
+        "service_identity_checks": {
+          "clear_entirely_global_costmap": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          },
+          "compute_path_to_pose_send_goal": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          },
+          "get_costmap": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          }
+        }
+      },
+      {
+        "map_publisher_count": 0,
+        "map_publishers": [],
+        "observation_status": "GRAPH_NOT_YET_DISCOVERED",
+        "relative_steady_time_ms": 1324,
+        "service_counts": {
+          "clear_services": 1,
+          "get_costmap_services": 1,
+          "send_goal_services": 1
+        },
+        "service_identity_checks": {
+          "clear_entirely_global_costmap": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          },
+          "compute_path_to_pose_send_goal": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          },
+          "get_costmap": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          }
+        }
+      },
+      {
+        "map_publisher_count": 0,
+        "map_publishers": [],
+        "observation_status": "GRAPH_NOT_YET_DISCOVERED",
+        "relative_steady_time_ms": 1375,
+        "service_counts": {
+          "clear_services": 1,
+          "get_costmap_services": 1,
+          "send_goal_services": 1
+        },
+        "service_identity_checks": {
+          "clear_entirely_global_costmap": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          },
+          "compute_path_to_pose_send_goal": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          },
+          "get_costmap": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          }
+        }
+      },
+      {
+        "map_publisher_count": 0,
+        "map_publishers": [],
+        "observation_status": "GRAPH_NOT_YET_DISCOVERED",
+        "relative_steady_time_ms": 1425,
+        "service_counts": {
+          "clear_services": 1,
+          "get_costmap_services": 1,
+          "send_goal_services": 1
+        },
+        "service_identity_checks": {
+          "clear_entirely_global_costmap": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          },
+          "compute_path_to_pose_send_goal": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          },
+          "get_costmap": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          }
+        }
+      },
+      {
+        "map_publisher_count": 0,
+        "map_publishers": [],
+        "observation_status": "GRAPH_NOT_YET_DISCOVERED",
+        "relative_steady_time_ms": 1476,
+        "service_counts": {
+          "clear_services": 1,
+          "get_costmap_services": 1,
+          "send_goal_services": 1
+        },
+        "service_identity_checks": {
+          "clear_entirely_global_costmap": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          },
+          "compute_path_to_pose_send_goal": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          },
+          "get_costmap": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          }
+        }
+      },
+      {
+        "map_publisher_count": 0,
+        "map_publishers": [],
+        "observation_status": "GRAPH_NOT_YET_DISCOVERED",
+        "relative_steady_time_ms": 1527,
+        "service_counts": {
+          "clear_services": 1,
+          "get_costmap_services": 1,
+          "send_goal_services": 1
+        },
+        "service_identity_checks": {
+          "clear_entirely_global_costmap": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          },
+          "compute_path_to_pose_send_goal": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          },
+          "get_costmap": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          }
+        }
+      },
+      {
+        "map_publisher_count": 0,
+        "map_publishers": [],
+        "observation_status": "GRAPH_NOT_YET_DISCOVERED",
+        "relative_steady_time_ms": 1578,
+        "service_counts": {
+          "clear_services": 1,
+          "get_costmap_services": 1,
+          "send_goal_services": 1
+        },
+        "service_identity_checks": {
+          "clear_entirely_global_costmap": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          },
+          "compute_path_to_pose_send_goal": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          },
+          "get_costmap": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          }
+        }
+      },
+      {
+        "map_publisher_count": 0,
+        "map_publishers": [],
+        "observation_status": "GRAPH_NOT_YET_DISCOVERED",
+        "relative_steady_time_ms": 1630,
+        "service_counts": {
+          "clear_services": 1,
+          "get_costmap_services": 1,
+          "send_goal_services": 1
+        },
+        "service_identity_checks": {
+          "clear_entirely_global_costmap": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          },
+          "compute_path_to_pose_send_goal": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          },
+          "get_costmap": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          }
+        }
+      },
+      {
+        "map_publisher_count": 0,
+        "map_publishers": [],
+        "observation_status": "GRAPH_NOT_YET_DISCOVERED",
+        "relative_steady_time_ms": 1681,
+        "service_counts": {
+          "clear_services": 1,
+          "get_costmap_services": 1,
+          "send_goal_services": 1
+        },
+        "service_identity_checks": {
+          "clear_entirely_global_costmap": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          },
+          "compute_path_to_pose_send_goal": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          },
+          "get_costmap": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          }
+        }
+      },
+      {
+        "map_publisher_count": 0,
+        "map_publishers": [],
+        "observation_status": "GRAPH_NOT_YET_DISCOVERED",
+        "relative_steady_time_ms": 1732,
+        "service_counts": {
+          "clear_services": 1,
+          "get_costmap_services": 1,
+          "send_goal_services": 1
+        },
+        "service_identity_checks": {
+          "clear_entirely_global_costmap": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          },
+          "compute_path_to_pose_send_goal": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          },
+          "get_costmap": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          }
+        }
+      },
+      {
+        "map_publisher_count": 0,
+        "map_publishers": [],
+        "observation_status": "GRAPH_NOT_YET_DISCOVERED",
+        "relative_steady_time_ms": 1783,
+        "service_counts": {
+          "clear_services": 1,
+          "get_costmap_services": 1,
+          "send_goal_services": 1
+        },
+        "service_identity_checks": {
+          "clear_entirely_global_costmap": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          },
+          "compute_path_to_pose_send_goal": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          },
+          "get_costmap": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          }
+        }
+      },
+      {
+        "map_publisher_count": 0,
+        "map_publishers": [],
+        "observation_status": "GRAPH_NOT_YET_DISCOVERED",
+        "relative_steady_time_ms": 1835,
+        "service_counts": {
+          "clear_services": 1,
+          "get_costmap_services": 1,
+          "send_goal_services": 1
+        },
+        "service_identity_checks": {
+          "clear_entirely_global_costmap": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          },
+          "compute_path_to_pose_send_goal": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          },
+          "get_costmap": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          }
+        }
+      },
+      {
+        "map_publisher_count": 0,
+        "map_publishers": [],
+        "observation_status": "GRAPH_NOT_YET_DISCOVERED",
+        "relative_steady_time_ms": 1885,
+        "service_counts": {
+          "clear_services": 1,
+          "get_costmap_services": 1,
+          "send_goal_services": 1
+        },
+        "service_identity_checks": {
+          "clear_entirely_global_costmap": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          },
+          "compute_path_to_pose_send_goal": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          },
+          "get_costmap": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          }
+        }
+      },
+      {
+        "map_publisher_count": 0,
+        "map_publishers": [],
+        "observation_status": "GRAPH_NOT_YET_DISCOVERED",
+        "relative_steady_time_ms": 1936,
+        "service_counts": {
+          "clear_services": 1,
+          "get_costmap_services": 1,
+          "send_goal_services": 1
+        },
+        "service_identity_checks": {
+          "clear_entirely_global_costmap": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          },
+          "compute_path_to_pose_send_goal": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          },
+          "get_costmap": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          }
+        }
+      },
+      {
+        "map_publisher_count": 0,
+        "map_publishers": [],
+        "observation_status": "GRAPH_NOT_YET_DISCOVERED",
+        "relative_steady_time_ms": 1987,
+        "service_counts": {
+          "clear_services": 1,
+          "get_costmap_services": 1,
+          "send_goal_services": 1
+        },
+        "service_identity_checks": {
+          "clear_entirely_global_costmap": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          },
+          "compute_path_to_pose_send_goal": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          },
+          "get_costmap": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          }
+        }
+      },
+      {
+        "map_publisher_count": 0,
+        "map_publishers": [],
+        "observation_status": "GRAPH_NOT_YET_DISCOVERED",
+        "relative_steady_time_ms": 2038,
+        "service_counts": {
+          "clear_services": 1,
+          "get_costmap_services": 1,
+          "send_goal_services": 1
+        },
+        "service_identity_checks": {
+          "clear_entirely_global_costmap": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          },
+          "compute_path_to_pose_send_goal": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          },
+          "get_costmap": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          }
+        }
+      },
+      {
+        "map_publisher_count": 0,
+        "map_publishers": [],
+        "observation_status": "GRAPH_NOT_YET_DISCOVERED",
+        "relative_steady_time_ms": 2089,
+        "service_counts": {
+          "clear_services": 1,
+          "get_costmap_services": 1,
+          "send_goal_services": 1
+        },
+        "service_identity_checks": {
+          "clear_entirely_global_costmap": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          },
+          "compute_path_to_pose_send_goal": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          },
+          "get_costmap": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          }
+        }
+      },
+      {
+        "map_publisher_count": 0,
+        "map_publishers": [],
+        "observation_status": "GRAPH_NOT_YET_DISCOVERED",
+        "relative_steady_time_ms": 2140,
+        "service_counts": {
+          "clear_services": 1,
+          "get_costmap_services": 1,
+          "send_goal_services": 1
+        },
+        "service_identity_checks": {
+          "clear_entirely_global_costmap": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          },
+          "compute_path_to_pose_send_goal": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          },
+          "get_costmap": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          }
+        }
+      },
+      {
+        "map_publisher_count": 0,
+        "map_publishers": [],
+        "observation_status": "GRAPH_NOT_YET_DISCOVERED",
+        "relative_steady_time_ms": 2191,
+        "service_counts": {
+          "clear_services": 1,
+          "get_costmap_services": 1,
+          "send_goal_services": 1
+        },
+        "service_identity_checks": {
+          "clear_entirely_global_costmap": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          },
+          "compute_path_to_pose_send_goal": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          },
+          "get_costmap": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          }
+        }
+      },
+      {
+        "map_publisher_count": 0,
+        "map_publishers": [],
+        "observation_status": "GRAPH_NOT_YET_DISCOVERED",
+        "relative_steady_time_ms": 2242,
+        "service_counts": {
+          "clear_services": 1,
+          "get_costmap_services": 1,
+          "send_goal_services": 1
+        },
+        "service_identity_checks": {
+          "clear_entirely_global_costmap": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          },
+          "compute_path_to_pose_send_goal": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          },
+          "get_costmap": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          }
+        }
+      },
+      {
+        "map_publisher_count": 0,
+        "map_publishers": [],
+        "observation_status": "GRAPH_NOT_YET_DISCOVERED",
+        "relative_steady_time_ms": 2293,
+        "service_counts": {
+          "clear_services": 1,
+          "get_costmap_services": 1,
+          "send_goal_services": 1
+        },
+        "service_identity_checks": {
+          "clear_entirely_global_costmap": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          },
+          "compute_path_to_pose_send_goal": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          },
+          "get_costmap": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          }
+        }
+      },
+      {
+        "map_publisher_count": 0,
+        "map_publishers": [],
+        "observation_status": "GRAPH_NOT_YET_DISCOVERED",
+        "relative_steady_time_ms": 2344,
+        "service_counts": {
+          "clear_services": 1,
+          "get_costmap_services": 1,
+          "send_goal_services": 1
+        },
+        "service_identity_checks": {
+          "clear_entirely_global_costmap": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          },
+          "compute_path_to_pose_send_goal": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          },
+          "get_costmap": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          }
+        }
+      },
+      {
+        "map_publisher_count": 0,
+        "map_publishers": [],
+        "observation_status": "GRAPH_NOT_YET_DISCOVERED",
+        "relative_steady_time_ms": 2395,
+        "service_counts": {
+          "clear_services": 1,
+          "get_costmap_services": 1,
+          "send_goal_services": 1
+        },
+        "service_identity_checks": {
+          "clear_entirely_global_costmap": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          },
+          "compute_path_to_pose_send_goal": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          },
+          "get_costmap": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          }
+        }
+      },
+      {
+        "map_publisher_count": 0,
+        "map_publishers": [],
+        "observation_status": "GRAPH_NOT_YET_DISCOVERED",
+        "relative_steady_time_ms": 2446,
+        "service_counts": {
+          "clear_services": 1,
+          "get_costmap_services": 1,
+          "send_goal_services": 1
+        },
+        "service_identity_checks": {
+          "clear_entirely_global_costmap": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          },
+          "compute_path_to_pose_send_goal": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          },
+          "get_costmap": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          }
+        }
+      },
+      {
+        "map_publisher_count": 0,
+        "map_publishers": [],
+        "observation_status": "GRAPH_NOT_YET_DISCOVERED",
+        "relative_steady_time_ms": 2497,
+        "service_counts": {
+          "clear_services": 1,
+          "get_costmap_services": 1,
+          "send_goal_services": 1
+        },
+        "service_identity_checks": {
+          "clear_entirely_global_costmap": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          },
+          "compute_path_to_pose_send_goal": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          },
+          "get_costmap": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          }
+        }
+      },
+      {
+        "map_publisher_count": 0,
+        "map_publishers": [],
+        "observation_status": "GRAPH_NOT_YET_DISCOVERED",
+        "relative_steady_time_ms": 2549,
+        "service_counts": {
+          "clear_services": 1,
+          "get_costmap_services": 1,
+          "send_goal_services": 1
+        },
+        "service_identity_checks": {
+          "clear_entirely_global_costmap": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          },
+          "compute_path_to_pose_send_goal": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          },
+          "get_costmap": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          }
+        }
+      },
+      {
+        "map_publisher_count": 0,
+        "map_publishers": [],
+        "observation_status": "GRAPH_NOT_YET_DISCOVERED",
+        "relative_steady_time_ms": 2599,
+        "service_counts": {
+          "clear_services": 1,
+          "get_costmap_services": 1,
+          "send_goal_services": 1
+        },
+        "service_identity_checks": {
+          "clear_entirely_global_costmap": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          },
+          "compute_path_to_pose_send_goal": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          },
+          "get_costmap": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          }
+        }
+      },
+      {
+        "map_publisher_count": 0,
+        "map_publishers": [],
+        "observation_status": "GRAPH_NOT_YET_DISCOVERED",
+        "relative_steady_time_ms": 2650,
+        "service_counts": {
+          "clear_services": 1,
+          "get_costmap_services": 1,
+          "send_goal_services": 1
+        },
+        "service_identity_checks": {
+          "clear_entirely_global_costmap": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          },
+          "compute_path_to_pose_send_goal": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          },
+          "get_costmap": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          }
+        }
+      },
+      {
+        "map_publisher_count": 0,
+        "map_publishers": [],
+        "observation_status": "GRAPH_NOT_YET_DISCOVERED",
+        "relative_steady_time_ms": 2701,
+        "service_counts": {
+          "clear_services": 1,
+          "get_costmap_services": 1,
+          "send_goal_services": 1
+        },
+        "service_identity_checks": {
+          "clear_entirely_global_costmap": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          },
+          "compute_path_to_pose_send_goal": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          },
+          "get_costmap": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          }
+        }
+      },
+      {
+        "map_publisher_count": 0,
+        "map_publishers": [],
+        "observation_status": "GRAPH_NOT_YET_DISCOVERED",
+        "relative_steady_time_ms": 2753,
+        "service_counts": {
+          "clear_services": 1,
+          "get_costmap_services": 1,
+          "send_goal_services": 1
+        },
+        "service_identity_checks": {
+          "clear_entirely_global_costmap": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          },
+          "compute_path_to_pose_send_goal": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          },
+          "get_costmap": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          }
+        }
+      },
+      {
+        "map_publisher_count": 0,
+        "map_publishers": [],
+        "observation_status": "GRAPH_NOT_YET_DISCOVERED",
+        "relative_steady_time_ms": 2804,
+        "service_counts": {
+          "clear_services": 1,
+          "get_costmap_services": 1,
+          "send_goal_services": 1
+        },
+        "service_identity_checks": {
+          "clear_entirely_global_costmap": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          },
+          "compute_path_to_pose_send_goal": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          },
+          "get_costmap": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          }
+        }
+      },
+      {
+        "map_publisher_count": 0,
+        "map_publishers": [],
+        "observation_status": "GRAPH_NOT_YET_DISCOVERED",
+        "relative_steady_time_ms": 2855,
+        "service_counts": {
+          "clear_services": 1,
+          "get_costmap_services": 1,
+          "send_goal_services": 1
+        },
+        "service_identity_checks": {
+          "clear_entirely_global_costmap": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          },
+          "compute_path_to_pose_send_goal": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          },
+          "get_costmap": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          }
+        }
+      },
+      {
+        "map_publisher_count": 0,
+        "map_publishers": [],
+        "observation_status": "GRAPH_NOT_YET_DISCOVERED",
+        "relative_steady_time_ms": 2906,
+        "service_counts": {
+          "clear_services": 1,
+          "get_costmap_services": 1,
+          "send_goal_services": 1
+        },
+        "service_identity_checks": {
+          "clear_entirely_global_costmap": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          },
+          "compute_path_to_pose_send_goal": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          },
+          "get_costmap": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          }
+        }
+      },
+      {
+        "map_publisher_count": 0,
+        "map_publishers": [],
+        "observation_status": "GRAPH_NOT_YET_DISCOVERED",
+        "relative_steady_time_ms": 2957,
+        "service_counts": {
+          "clear_services": 1,
+          "get_costmap_services": 1,
+          "send_goal_services": 1
+        },
+        "service_identity_checks": {
+          "clear_entirely_global_costmap": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          },
+          "compute_path_to_pose_send_goal": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          },
+          "get_costmap": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          }
+        }
+      },
+      {
+        "map_publisher_count": 0,
+        "map_publishers": [],
+        "observation_status": "GRAPH_NOT_YET_DISCOVERED",
+        "relative_steady_time_ms": 3008,
+        "service_counts": {
+          "clear_services": 1,
+          "get_costmap_services": 1,
+          "send_goal_services": 1
+        },
+        "service_identity_checks": {
+          "clear_entirely_global_costmap": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          },
+          "compute_path_to_pose_send_goal": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          },
+          "get_costmap": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          }
+        }
+      },
+      {
+        "map_publisher_count": 0,
+        "map_publishers": [],
+        "observation_status": "GRAPH_NOT_YET_DISCOVERED",
+        "relative_steady_time_ms": 3059,
+        "service_counts": {
+          "clear_services": 1,
+          "get_costmap_services": 1,
+          "send_goal_services": 1
+        },
+        "service_identity_checks": {
+          "clear_entirely_global_costmap": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          },
+          "compute_path_to_pose_send_goal": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          },
+          "get_costmap": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          }
+        }
+      },
+      {
+        "map_publisher_count": 1,
+        "map_publishers": [
+          {
+            "durability": "TRANSIENT_LOCAL",
+            "gid": [
+              1,
+              15,
+              127,
+              1,
+              60,
+              0,
+              139,
+              80,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              19,
+              3
+            ],
+            "node_name": "_NODE_NAME_UNKNOWN_",
+            "node_namespace": "_NODE_NAMESPACE_UNKNOWN_",
+            "reliability": "RELIABLE",
+            "topic_type": "nav_msgs/msg/OccupancyGrid"
+          }
+        ],
+        "observation_status": "GRAPH_SOURCE_METADATA_PENDING",
+        "relative_steady_time_ms": 3110,
+        "service_counts": {
+          "clear_services": 1,
+          "get_costmap_services": 1,
+          "send_goal_services": 1
+        },
+        "service_identity_checks": {
+          "clear_entirely_global_costmap": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          },
+          "compute_path_to_pose_send_goal": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          },
+          "get_costmap": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          }
+        }
+      },
+      {
+        "map_publisher_count": 1,
+        "map_publishers": [
+          {
+            "durability": "TRANSIENT_LOCAL",
+            "gid": [
+              1,
+              15,
+              127,
+              1,
+              60,
+              0,
+              139,
+              80,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              19,
+              3
+            ],
+            "node_name": "_NODE_NAME_UNKNOWN_",
+            "node_namespace": "_NODE_NAMESPACE_UNKNOWN_",
+            "reliability": "RELIABLE",
+            "topic_type": "nav_msgs/msg/OccupancyGrid"
+          }
+        ],
+        "observation_status": "GRAPH_SOURCE_METADATA_PENDING",
+        "relative_steady_time_ms": 3162,
+        "service_counts": {
+          "clear_services": 1,
+          "get_costmap_services": 1,
+          "send_goal_services": 1
+        },
+        "service_identity_checks": {
+          "clear_entirely_global_costmap": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          },
+          "compute_path_to_pose_send_goal": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          },
+          "get_costmap": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          }
+        }
+      },
+      {
+        "map_publisher_count": 1,
+        "map_publishers": [
+          {
+            "durability": "TRANSIENT_LOCAL",
+            "gid": [
+              1,
+              15,
+              127,
+              1,
+              60,
+              0,
+              139,
+              80,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              19,
+              3
+            ],
+            "node_name": "fixed_map_source",
+            "node_namespace": "/reference",
+            "reliability": "RELIABLE",
+            "topic_type": "nav_msgs/msg/OccupancyGrid"
+          }
+        ],
+        "observation_status": "GRAPH_VALID",
+        "relative_steady_time_ms": 3213,
+        "service_counts": {
+          "clear_services": 1,
+          "get_costmap_services": 1,
+          "send_goal_services": 1
+        },
+        "service_identity_checks": {
+          "clear_entirely_global_costmap": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          },
+          "compute_path_to_pose_send_goal": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          },
+          "get_costmap": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          }
+        }
+      },
+      {
+        "map_publisher_count": 1,
+        "map_publishers": [
+          {
+            "durability": "TRANSIENT_LOCAL",
+            "gid": [
+              1,
+              15,
+              127,
+              1,
+              60,
+              0,
+              139,
+              80,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              19,
+              3
+            ],
+            "node_name": "fixed_map_source",
+            "node_namespace": "/reference",
+            "reliability": "RELIABLE",
+            "topic_type": "nav_msgs/msg/OccupancyGrid"
+          }
+        ],
+        "observation_status": "GRAPH_VALID",
+        "relative_steady_time_ms": 3264,
+        "service_counts": {
+          "clear_services": 1,
+          "get_costmap_services": 1,
+          "send_goal_services": 1
+        },
+        "service_identity_checks": {
+          "clear_entirely_global_costmap": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          },
+          "compute_path_to_pose_send_goal": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          },
+          "get_costmap": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          }
+        }
+      },
+      {
+        "map_publisher_count": 1,
+        "map_publishers": [
+          {
+            "durability": "TRANSIENT_LOCAL",
+            "gid": [
+              1,
+              15,
+              127,
+              1,
+              60,
+              0,
+              139,
+              80,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              19,
+              3
+            ],
+            "node_name": "fixed_map_source",
+            "node_namespace": "/reference",
+            "reliability": "RELIABLE",
+            "topic_type": "nav_msgs/msg/OccupancyGrid"
+          }
+        ],
+        "observation_status": "GRAPH_VALID",
+        "relative_steady_time_ms": 3315,
+        "service_counts": {
+          "clear_services": 1,
+          "get_costmap_services": 1,
+          "send_goal_services": 1
+        },
+        "service_identity_checks": {
+          "clear_entirely_global_costmap": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          },
+          "compute_path_to_pose_send_goal": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          },
+          "get_costmap": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          }
+        }
+      }
+    ],
+    "status": "GRAPH_CONFIRMED"
+  },
+  "instance_ownership": {
+    "clear_services": 1,
+    "get_costmap_services": 1,
+    "map_publishers": 1,
+    "send_goal_services": 1
+  },
+  "post_query_costmap": {
+    "baseline_start_cell_cost": 0,
+    "changed_cell_count": 0,
+    "changed_indices": [],
+    "equal_h0": true,
+    "geometry_equal": true,
+    "mutation_classification": "NO_CHANGE",
+    "navfn_start_linear_index": 5099,
+    "post_start_cell_cost": 0
+  },
+  "problem_id": "5eea582d2cba674b2832e1409d4923d867d9f60ec5f43313b83095b45dcb1126",
+  "query_id": 3,
+  "reference_context_id": "5b353533b2a28bd2a4bb8bc0663a2dd48129046f55cd5d4553d711544ce075f0",
+  "relation_identity": "2ce504c694e837c7ce8fa00315ef3d0128f87efc6f789f8fe21cf60f778ccbcc",
+  "relation_index": 2,
+  "restore": {
+    "first_changed_cell_count": 0,
+    "first_equal_h0": true,
+    "second_changed_cell_count": 0,
+    "second_equal_h0": true,
+    "service_called": true
+  },
+  "schema": "c2_2_controlled_query_audit_v1",
+  "source_node_id": 0,
+  "status": "PASS",
+  "submission_count": 1,
+  "target_node_id": 3
+}

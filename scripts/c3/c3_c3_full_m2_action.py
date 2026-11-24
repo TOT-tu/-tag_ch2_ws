@@ -320,7 +320,9 @@ def main(argv: list[str] | None = None) -> int:
                            "batch_directory": str(coordinator.batch_dir)})
             started = time.monotonic()
             result["coordinator_run_called"] = True
-            result["runner_invocation_count"] = 1
+            # One coordinator call drives one runner invocation per started
+            # relation; keep these counters distinct in the final evidence.
+            result["coordinator_run_count"] = 1
             batch_result = coordinator.run(max_relations=None)
             query_wall_time_s = time.monotonic() - started
             diagnostic = build_full_m2_diagnostic(
@@ -332,6 +334,7 @@ def main(argv: list[str] | None = None) -> int:
                     diagnostic["not_queried_count"] == 0,
                     "FULL_M2_BATCH_RESULT_INVALID")
             save(args.output / "c3_full_m2_query_diagnostic.json", diagnostic)
+            result["runner_invocation_count"] = diagnostic["attempt_started_count"]
             write_relation_summary(args.output / "relation_summary.csv", diagnostic)
             result.update({"status": "PASS", "coordinator_run_called": True,
                            "action_submission_count": diagnostic["action_submission_count"],

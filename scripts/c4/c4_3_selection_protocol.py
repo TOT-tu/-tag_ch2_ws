@@ -5,7 +5,7 @@ import argparse,json,math,sys
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[2]
 sys.path[:0]=[str(ROOT/"scripts/c2"),str(ROOT/"scripts/c4")]
-from c1_problem_reader import c1,plain
+from c1_problem_reader import c1,plain,read_c1_problem
 PROTOCOL_SCHEMA="tag_ch2_c4_selection_protocol_v1"
 METADATA_SCHEMA="tag_ch2_c4_capture_metadata_v1"
 def require(v,m):
@@ -29,13 +29,53 @@ def select_problems(protocol,records):
     slots={x["pilot_slot_id"]:x["target_candidate_count"] for x in protocol["identity_payload"]["episode_plan"]};selected=set();out=[]
     for r in sorted(records,key=lambda x:x["capture_sequence"]):
         target=slots.get(r["pilot_slot_id"]);require(target is not None,"PILOT_SLOT_UNKNOWN")
-        if r.get("capture_metadata_status")!="VERIFIED":status="CAPTURE_METADATA_UNRESOLVED"
+        if r.get("capture_metadata_status")=="CAPTURE_METADATA_IDENTITY_MISMATCH":status="CAPTURE_METADATA_IDENTITY_MISMATCH"
+        elif r.get("capture_metadata_status")!="VERIFIED":status="CAPTURE_METADATA_UNRESOLVED"
         elif r.get("c1_valid") is not True:status="C1_VALIDATION_FAILED"
         elif r.get("candidate_count")!=target:status="NOT_SELECTED_TARGET_M_MISMATCH"
         elif r["episode_id"] in selected:status="NOT_SELECTED_AFTER_FIRST_ELIGIBLE"
         else:selected.add(r["episode_id"]);status="SELECTED_PRE_QUERY"
         out.append(dict(r,selection_status=status))
     return out
+
+def validate_capture_record(protocol, record):
+    """Bind a selectable record to the actual strict C1 problem on disk.
+
+    Callers may provide a provisional record, but eligibility is derived from
+    the manifest, validation report, relation set and capture metadata bytes.
+    """
+    require(isinstance(record, dict), "CAPTURE_RECORD_INVALID")
+    slots={x["pilot_slot_id"]:x["target_candidate_count"] for x in protocol["identity_payload"]["episode_plan"]}
+    slot=record.get("pilot_slot_id"); require(slot in slots, "PILOT_SLOT_UNKNOWN")
+    require(record.get("environment_id")==protocol["identity_payload"]["environment_plan"]["environment_id"], "ENVIRONMENT_ID_MISMATCH")
+    require(isinstance(record.get("episode_id"),str) and record["episode_id"], "EPISODE_ID_INVALID")
+    require(type(record.get("capture_sequence")) is int and record["capture_sequence"] >= 0, "CAPTURE_SEQUENCE_INVALID")
+    problem=read_c1_problem(record["problem_source"])
+    require(problem.problem_id==record.get("problem_id"), "PROBLEM_ID_BINDING_INVALID")
+    manifest=plain(problem.manifest)
+    report=json.loads((Path(record["problem_source"])/"validation_report.json").read_text())
+    m=len(problem.loaded["candidates"]["candidates"])
+    edges={(int(x["source_node_id"]),int(x["target_node_id"])) for x in problem.loaded["relations"]}
+    expected={(0,j) for j in range(1,m+1)} | {(i,j) for i in range(1,m+1) for j in range(1,m+1) if i!=j}
+    strict=(report.get("status")=="PASS" and m >= 1 and len(problem.loaded["relations"]) == m*m and edges == expected and
+            int(manifest.get("effective_horizon", -1)) == min(4,m))
+    metadata_path=record.get("capture_metadata_path")
+    metadata=None
+    if metadata_path and Path(metadata_path).is_file():
+        metadata=json.loads(Path(metadata_path).read_text())
+    metadata_ok=(isinstance(metadata,dict) and metadata.get("schema")==METADATA_SCHEMA and
+                 all(metadata.get(k)==record.get(k) for k in ("environment_id","episode_id","capture_sequence","problem_id")))
+    result=dict(record)
+    result.update({"candidate_count":m,"actual_effective_horizon":manifest.get("effective_horizon"),
+                   "legal_relation_count":len(edges),"c1_valid":strict,"capture_metadata_status":"VERIFIED" if metadata_ok else "UNRESOLVED",
+                   "problem_manifest_sha256":c1.sha((Path(record["problem_source"])/"problem_manifest.json").read_bytes())})
+    if metadata_path and not metadata_ok and metadata is not None:
+        result["capture_metadata_status"]="CAPTURE_METADATA_IDENTITY_MISMATCH"
+    return result
+
+def select_verified_problems(protocol, records):
+    verified=[validate_capture_record(protocol, r) for r in records]
+    return select_problems(protocol, verified)
 def main():
     p=argparse.ArgumentParser();p.add_argument("--validate-protocol",type=Path);p.add_argument("--write-protocol",type=Path);a=p.parse_args()
     if a.write_protocol:d=make_protocol();a.write_protocol.write_text(json.dumps(d,indent=2,sort_keys=True)+"\n");print(json.dumps(d,sort_keys=True));return 0

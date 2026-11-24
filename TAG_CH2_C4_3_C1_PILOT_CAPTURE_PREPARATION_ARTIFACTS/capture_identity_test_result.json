@@ -1,0 +1,23 @@
+{
+  "evidence_type": [
+    "SYNTHETIC_TEST",
+    "HISTORICAL_REAL_DATA_OFFLINE_VALIDATION"
+  ],
+  "schema": "tag_ch2_c4_3_c1_pilot_preparation_test_v1",
+  "status": "PASS",
+  "task_id": "TAG_CH2-C4-3-C1-PILOT-CAPTURE-PREPARATION",
+  "tests": {
+    "CP-T1": "PASS",
+    "CP-T10": "PASS",
+    "CP-T11": "PASS",
+    "CP-T12": "PASS",
+    "CP-T2": "PASS",
+    "CP-T3": "PASS",
+    "CP-T4": "PASS",
+    "CP-T5": "PASS",
+    "CP-T6": "PASS",
+    "CP-T7": "PASS",
+    "CP-T8": "PASS",
+    "CP-T9": "PASS"
+  }
+}

@@ -1,0 +1,1178 @@
+{
+  "action": {
+    "action_terminal_confirmed": true,
+    "cancel_requested": false,
+    "cancel_response_accepted": false,
+    "cancel_response_received": false,
+    "cleanup": 0,
+    "cleanup_status": 0,
+    "effective_query_status": "SUCCESS",
+    "goal_accepted": true,
+    "goal_endpoint_deviation_m": 0.0,
+    "goal_sent": true,
+    "heuristic_cost": 1.566045999672486,
+    "observed_action_terminal": "SUCCEEDED",
+    "observed_planner_error_code": 0,
+    "path_frame_id": "map",
+    "path_goal": {
+      "x": 2.0690442802329256,
+      "y": 1.3211216192062132
+    },
+    "path_point_count": 108,
+    "path_polyline_length_m": 2.799631135241821,
+    "path_start": {
+      "x": 2.544044287310977,
+      "y": -0.15387840277299958
+    },
+    "path_validity": "VALID",
+    "planner_error_code": 0,
+    "planner_message": "Nav2 action terminal",
+    "query_validity": "L2_QUERY_VALID",
+    "raw_action_terminal": "SUCCEEDED",
+    "raw_path": [
+      {
+        "x": 2.544044287310977,
+        "y": -0.15387840277299958
+      },
+      {
+        "x": 2.5136991330502054,
+        "y": -0.11687622021478816
+      },
+      {
+        "x": 2.4986066645635914,
+        "y": -0.09694566648152048
+      },
+      {
+        "x": 2.479423314668362,
+        "y": -0.08091478245357919
+      },
+      {
+        "x": 2.4571748554745296,
+        "y": -0.06951284289158721
+      },
+      {
+        "x": 2.433408528216087,
+        "y": -0.06175594198864687
+      },
+      {
+        "x": 2.408799915788843,
+        "y": -0.057350538785794214
+      },
+      {
+        "x": 2.383864765270796,
+        "y": -0.055546949891731145
+      },
+      {
+        "x": 2.3588842198546116,
+        "y": -0.05456085063387306
+      },
+      {
+        "x": 2.3338857453610116,
+        "y": -0.05428218699446674
+      },
+      {
+        "x": 2.308886126458215,
+        "y": -0.054194925793215276
+      },
+      {
+        "x": 2.283886507555418,
+        "y": -0.05431852198646325
+      },
+      {
+        "x": 2.2748300346421457,
+        "y": -0.031016538759597978
+      },
+      {
+        "x": 2.2659177572876628,
+        "y": -0.007658956319257726
+      },
+      {
+        "x": 2.2500524311235166,
+        "y": 0.011661722679580322
+      },
+      {
+        "x": 2.230867173879626,
+        "y": 0.02769069935886037
+      },
+      {
+        "x": 2.206856324522813,
+        "y": 0.03465233123749911
+      },
+      {
+        "x": 2.18203218169685,
+        "y": 0.03761511128042727
+      },
+      {
+        "x": 2.1575120702474875,
+        "y": 0.042490008356242726
+      },
+      {
+        "x": 2.13931710842851,
+        "y": 0.059634593267478664
+      },
+      {
+        "x": 2.119343353248065,
+        "y": 0.07466945982452344
+      },
+      {
+        "x": 2.1001931912195415,
+        "y": 0.09074020743948452
+      },
+      {
+        "x": 2.076260161688107,
+        "y": 0.0979660071077042
+      },
+      {
+        "x": 2.063839888675882,
+        "y": 0.1196626703338417
+      },
+      {
+        "x": 2.0388810870344356,
+        "y": 0.11823025148925481
+      },
+      {
+        "x": 2.013895582511732,
+        "y": 0.11907873554120485
+      },
+      {
+        "x": 1.9888984431621946,
+        "y": 0.1186960260323282
+      },
+      {
+        "x": 1.9639108405559635,
+        "y": 0.11947994633209547
+      },
+      {
+        "x": 1.9389545184677768,
+        "y": 0.11800079744530834
+      },
+      {
+        "x": 1.9160779693597998,
+        "y": 0.10791826631972512
+      },
+      {
+        "x": 1.8956842160041514,
+        "y": 0.09345789317944408
+      },
+      {
+        "x": 1.8719938012224258,
+        "y": 0.08547306411148625
+      },
+      {
+        "x": 1.8494523732742276,
+        "y": 0.096284297793094
+      },
+      {
+        "x": 1.8259912218015824,
+        "y": 0.10492020032656413
+      },
+      {
+        "x": 1.801986094490753,
+        "y": 0.11190224083587808
+      },
+      {
+        "x": 1.7784566599360356,
+        "y": 0.12035007879135051
+      },
+      {
+        "x": 1.7567344382378376,
+        "y": 0.1327253383751703
+      },
+      {
+        "x": 1.7519340231272433,
+        "y": 0.15726013640922432
+      },
+      {
+        "x": 1.7362315845387666,
+        "y": 0.17671356687488426
+      },
+      {
+        "x": 1.7612300590323666,
+        "y": 0.17699957380663633
+      },
+      {
+        "x": 1.7832132060274215,
+        "y": 0.18890505341519415
+      },
+      {
+        "x": 1.7866737087034987,
+        "y": 0.21366434638667542
+      },
+      {
+        "x": 1.7920283993350477,
+        "y": 0.23808422666389006
+      },
+      {
+        "x": 1.7972943982538492,
+        "y": 0.2625232757951501
+      },
+      {
+        "x": 1.8037177763402876,
+        "y": 0.2866840427567361
+      },
+      {
+        "x": 1.8173968994689271,
+        "y": 0.3076097556540027
+      },
+      {
+        "x": 1.8297572817331893,
+        "y": 0.3293403696863102
+      },
+      {
+        "x": 1.8279882158498946,
+        "y": 0.3542776182878846
+      },
+      {
+        "x": 1.8102781020606027,
+        "y": 0.37192288222269454
+      },
+      {
+        "x": 1.8063766203740481,
+        "y": 0.39661656240022936
+      },
+      {
+        "x": 1.7998800000990183,
+        "y": 0.4207576836706046
+      },
+      {
+        "x": 1.7902768810594363,
+        "y": 0.44383965422939653
+      },
+      {
+        "x": 1.7760764795416815,
+        "y": 0.46441517791246056
+      },
+      {
+        "x": 1.764228601862693,
+        "y": 0.48642941469069356
+      },
+      {
+        "x": 1.757164736095812,
+        "y": 0.5104107001432574
+      },
+      {
+        "x": 1.7425727558979058,
+        "y": 0.530710421209907
+      },
+      {
+        "x": 1.7675674156941834,
+        "y": 0.5301941019273109
+      },
+      {
+        "x": 1.7788240152881893,
+        "y": 0.5525165662491993
+      },
+      {
+        "x": 1.7911182125539067,
+        "y": 0.5742847550501331
+      },
+      {
+        "x": 1.801163645748029,
+        "y": 0.5971777073565967
+      },
+      {
+        "x": 1.825344630605424,
+        "y": 0.6035238378222552
+      },
+      {
+        "x": 1.8439330784532142,
+        "y": 0.5868063082762696
+      },
+      {
+        "x": 1.8299104418306864,
+        "y": 0.6075033300690542
+      },
+      {
+        "x": 1.8091254912646189,
+        "y": 0.6213953133082875
+      },
+      {
+        "x": 1.7850196559444764,
+        "y": 0.6280218240271473
+      },
+      {
+        "x": 1.7600665763490138,
+        "y": 0.6295518991231894
+      },
+      {
+        "x": 1.7769036966560587,
+        "y": 0.6480318188321554
+      },
+      {
+        "x": 1.7922706326150244,
+        "y": 0.6677513244360576
+      },
+      {
+        "x": 1.81633202671136,
+        "y": 0.6745374802378628
+      },
+      {
+        "x": 1.8200961792943058,
+        "y": 0.6992525227204034
+      },
+      {
+        "x": 1.8278131212427933,
+        "y": 0.7230318199497425
+      },
+      {
+        "x": 1.8379001346377304,
+        "y": 0.7459064617090583
+      },
+      {
+        "x": 1.8548442572046706,
+        "y": 0.7642883436968368
+      },
+      {
+        "x": 1.8631656379439032,
+        "y": 0.7878627916799594
+      },
+      {
+        "x": 1.8492540090134593,
+        "y": 0.8086345815402645
+      },
+      {
+        "x": 1.8355409350786498,
+        "y": 0.8295379784581947
+      },
+      {
+        "x": 1.8265929903042017,
+        "y": 0.8528816372533079
+      },
+      {
+        "x": 1.8502917974200368,
+        "y": 0.8449216990853792
+      },
+      {
+        "x": 1.8747796746770244,
+        "y": 0.8398868708243192
+      },
+      {
+        "x": 1.8701810570547888,
+        "y": 0.8644603880361963
+      },
+      {
+        "x": 1.8715837212602604,
+        "y": 0.8894210970263039
+      },
+      {
+        "x": 1.8944726681345354,
+        "y": 0.8793663178237416
+      },
+      {
+        "x": 1.9180837372119537,
+        "y": 0.8711492690562785
+      },
+      {
+        "x": 1.9428424579788366,
+        "y": 0.8676845702131466
+      },
+      {
+        "x": 1.9660970435914702,
+        "y": 0.8768621597664072
+      },
+      {
+        "x": 1.9519101842492101,
+        "y": 0.8974470294579113
+      },
+      {
+        "x": 1.935680173021036,
+        "y": 0.9164625326709519
+      },
+      {
+        "x": 1.9194942215469364,
+        "y": 0.9355154199177527
+      },
+      {
+        "x": 1.9356839877183585,
+        "y": 0.9545650646718293
+      },
+      {
+        "x": 1.9590471014698163,
+        "y": 0.9634624647067547
+      },
+      {
+        "x": 1.980164693642403,
+        "y": 0.9768434692396433
+      },
+      {
+        "x": 1.9699269997032285,
+        "y": 0.9996511630609497
+      },
+      {
+        "x": 1.9588073477430992,
+        "y": 1.0220421011997765
+      },
+      {
+        "x": 1.9526294454293616,
+        "y": 1.0462667643415138
+      },
+      {
+        "x": 1.9492587788752285,
+        "y": 1.071038455079293
+      },
+      {
+        "x": 1.9491580708659153,
+        "y": 1.096038264716956
+      },
+      {
+        "x": 1.9532983526048564,
+        "y": 1.1206930349818016
+      },
+      {
+        "x": 1.9590533957203984,
+        "y": 1.1450216486255762
+      },
+      {
+        "x": 1.9769519555574202,
+        "y": 1.1624756054896643
+      },
+      {
+        "x": 2.0017926923167364,
+        "y": 1.1652935224017718
+      },
+      {
+        "x": 2.0250097031607437,
+        "y": 1.1745657164486296
+      },
+      {
+        "x": 2.042501234793458,
+        "y": 1.1924276551913557
+      },
+      {
+        "x": 2.062228179057139,
+        "y": 1.207784863672149
+      },
+      {
+        "x": 2.0797693017550456,
+        "y": 1.2255977835542815
+      },
+      {
+        "x": 2.0940442806054547,
+        "y": 1.246121618088626
+      },
+      {
+        "x": 2.1440442813505127,
+        "y": 1.2961216188336842
+      },
+      {
+        "x": 2.0940442806054547,
+        "y": 1.3461216195787422
+      },
+      {
+        "x": 2.0690442802329256,
+        "y": 1.3211216192062132
+      }
+    ],
+    "reason": "action terminal received",
+    "reference_cost": 2.834986474827984,
+    "refined_length_m": 2.834986474827984,
+    "source": "CONTROLLED_REFERENCE",
+    "start_endpoint_deviation_m": 0.035355339586162986,
+    "state": "TERMINAL",
+    "status": "SUCCESS",
+    "submission": "SUBMITTED",
+    "target_information_gain": 142.0,
+    "timeout_locked": false,
+    "unified_cost": {
+      "lower_bound_verified": true,
+      "lower_cost": 1.566045999672486,
+      "lower_length": 1.566045999672486,
+      "refined_cost": 2.834986474827984,
+      "refined_length": 2.834986474827984,
+      "valid_path": true
+    }
+  },
+  "attempt_id": "28e8e358f0f7e7cd91ce74125e0e608a953f2c2f0d6d3bd5617d82efe23ca5e3",
+  "attempt_sequence": 5,
+  "baseline_before_submit": {
+    "baseline_bytes": 28014,
+    "baseline_geometry": {
+      "height": 138,
+      "origin_x": -1.2059557685683775,
+      "origin_y": -1.253878419164277,
+      "origin_yaw": 0.0,
+      "origin_z": 0.0,
+      "resolution": 0.05000000074505806,
+      "width": 203
+    },
+    "equal": true,
+    "frame_id": "map",
+    "geometry_equal": true,
+    "observed_bytes": 28014,
+    "observed_geometry": {
+      "height": 138,
+      "origin_x": -1.2059557685683775,
+      "origin_y": -1.253878419164277,
+      "origin_yaw": 0.0,
+      "origin_z": 0.0,
+      "resolution": 0.05000000074505806,
+      "width": 203
+    },
+    "planner_configuration_identity": "71fa7289f58fb08f48f66eeba2d52aab228a134458941b7a009070a93a84776e",
+    "reference_context_id": "5b353533b2a28bd2a4bb8bc0663a2dd48129046f55cd5d4553d711544ce075f0"
+  },
+  "batch_id": "897e08b0-f2a5-44cf-831f-1714da323e9f",
+  "c3_attempt_binding_schema": "tag_ch2_c3_attempt_binding_v1",
+  "final_graph_check": {
+    "clear_services": 1,
+    "get_costmap_services": 1,
+    "publisher_count": 1,
+    "send_goal_services": 1,
+    "status": "GRAPH_VALID"
+  },
+  "final_graph_check_before_permit": {
+    "clear_services": 1,
+    "get_costmap_services": 1,
+    "publisher_count": 1,
+    "send_goal_services": 1,
+    "status": "GRAPH_VALID"
+  },
+  "graph_confirmation": {
+    "elapsed_ms": 609,
+    "final_reason": "stable unique publisher and service identities confirmed",
+    "graph_classification_version": "SERVICE_DISCOVERY_V2",
+    "graph_timeout_ms": 10000,
+    "last_observation_status": "GRAPH_VALID",
+    "metadata_pending_observation_count": 2,
+    "minimum_stable_observations": 2,
+    "minimum_stable_separation_ms": 100,
+    "observation_count": 13,
+    "observation_interval_ms": 50,
+    "observations": [
+      {
+        "map_publisher_count": 0,
+        "map_publishers": [],
+        "observation_status": "GRAPH_NOT_YET_DISCOVERED",
+        "relative_steady_time_ms": 0,
+        "service_counts": {
+          "clear_services": 0,
+          "get_costmap_services": 0,
+          "send_goal_services": 0
+        },
+        "service_identity_checks": {
+          "clear_entirely_global_costmap": {
+            "discovered": false,
+            "identity_conflict": false,
+            "owned": false
+          },
+          "compute_path_to_pose_send_goal": {
+            "discovered": false,
+            "identity_conflict": false,
+            "owned": false
+          },
+          "get_costmap": {
+            "discovered": false,
+            "identity_conflict": false,
+            "owned": false
+          }
+        }
+      },
+      {
+        "map_publisher_count": 0,
+        "map_publishers": [],
+        "observation_status": "GRAPH_NOT_YET_DISCOVERED",
+        "relative_steady_time_ms": 50,
+        "service_counts": {
+          "clear_services": 0,
+          "get_costmap_services": 0,
+          "send_goal_services": 0
+        },
+        "service_identity_checks": {
+          "clear_entirely_global_costmap": {
+            "discovered": false,
+            "identity_conflict": false,
+            "owned": false
+          },
+          "compute_path_to_pose_send_goal": {
+            "discovered": false,
+            "identity_conflict": false,
+            "owned": false
+          },
+          "get_costmap": {
+            "discovered": false,
+            "identity_conflict": false,
+            "owned": false
+          }
+        }
+      },
+      {
+        "map_publisher_count": 0,
+        "map_publishers": [],
+        "observation_status": "GRAPH_NOT_YET_DISCOVERED",
+        "relative_steady_time_ms": 101,
+        "service_counts": {
+          "clear_services": 0,
+          "get_costmap_services": 0,
+          "send_goal_services": 0
+        },
+        "service_identity_checks": {
+          "clear_entirely_global_costmap": {
+            "discovered": false,
+            "identity_conflict": false,
+            "owned": false
+          },
+          "compute_path_to_pose_send_goal": {
+            "discovered": false,
+            "identity_conflict": false,
+            "owned": false
+          },
+          "get_costmap": {
+            "discovered": false,
+            "identity_conflict": false,
+            "owned": false
+          }
+        }
+      },
+      {
+        "map_publisher_count": 0,
+        "map_publishers": [],
+        "observation_status": "GRAPH_NOT_YET_DISCOVERED",
+        "relative_steady_time_ms": 152,
+        "service_counts": {
+          "clear_services": 0,
+          "get_costmap_services": 0,
+          "send_goal_services": 0
+        },
+        "service_identity_checks": {
+          "clear_entirely_global_costmap": {
+            "discovered": false,
+            "identity_conflict": false,
+            "owned": false
+          },
+          "compute_path_to_pose_send_goal": {
+            "discovered": false,
+            "identity_conflict": false,
+            "owned": false
+          },
+          "get_costmap": {
+            "discovered": false,
+            "identity_conflict": false,
+            "owned": false
+          }
+        }
+      },
+      {
+        "map_publisher_count": 1,
+        "map_publishers": [
+          {
+            "durability": "TRANSIENT_LOCAL",
+            "gid": [
+              1,
+              15,
+              127,
+              1,
+              60,
+              0,
+              139,
+              80,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              19,
+              3
+            ],
+            "node_name": "_NODE_NAME_UNKNOWN_",
+            "node_namespace": "_NODE_NAMESPACE_UNKNOWN_",
+            "reliability": "RELIABLE",
+            "topic_type": "nav_msgs/msg/OccupancyGrid"
+          }
+        ],
+        "observation_status": "GRAPH_SOURCE_METADATA_PENDING",
+        "relative_steady_time_ms": 202,
+        "service_counts": {
+          "clear_services": 0,
+          "get_costmap_services": 0,
+          "send_goal_services": 0
+        },
+        "service_identity_checks": {
+          "clear_entirely_global_costmap": {
+            "discovered": false,
+            "identity_conflict": false,
+            "owned": false
+          },
+          "compute_path_to_pose_send_goal": {
+            "discovered": false,
+            "identity_conflict": false,
+            "owned": false
+          },
+          "get_costmap": {
+            "discovered": false,
+            "identity_conflict": false,
+            "owned": false
+          }
+        }
+      },
+      {
+        "map_publisher_count": 1,
+        "map_publishers": [
+          {
+            "durability": "TRANSIENT_LOCAL",
+            "gid": [
+              1,
+              15,
+              127,
+              1,
+              60,
+              0,
+              139,
+              80,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              19,
+              3
+            ],
+            "node_name": "_NODE_NAME_UNKNOWN_",
+            "node_namespace": "_NODE_NAMESPACE_UNKNOWN_",
+            "reliability": "RELIABLE",
+            "topic_type": "nav_msgs/msg/OccupancyGrid"
+          }
+        ],
+        "observation_status": "GRAPH_SOURCE_METADATA_PENDING",
+        "relative_steady_time_ms": 253,
+        "service_counts": {
+          "clear_services": 0,
+          "get_costmap_services": 0,
+          "send_goal_services": 0
+        },
+        "service_identity_checks": {
+          "clear_entirely_global_costmap": {
+            "discovered": false,
+            "identity_conflict": false,
+            "owned": false
+          },
+          "compute_path_to_pose_send_goal": {
+            "discovered": false,
+            "identity_conflict": false,
+            "owned": false
+          },
+          "get_costmap": {
+            "discovered": false,
+            "identity_conflict": false,
+            "owned": false
+          }
+        }
+      },
+      {
+        "map_publisher_count": 1,
+        "map_publishers": [
+          {
+            "durability": "TRANSIENT_LOCAL",
+            "gid": [
+              1,
+              15,
+              127,
+              1,
+              60,
+              0,
+              139,
+              80,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              19,
+              3
+            ],
+            "node_name": "fixed_map_source",
+            "node_namespace": "/reference",
+            "reliability": "RELIABLE",
+            "topic_type": "nav_msgs/msg/OccupancyGrid"
+          }
+        ],
+        "observation_status": "GRAPH_SERVICE_NOT_YET_DISCOVERED",
+        "relative_steady_time_ms": 304,
+        "service_counts": {
+          "clear_services": 0,
+          "get_costmap_services": 0,
+          "send_goal_services": 0
+        },
+        "service_identity_checks": {
+          "clear_entirely_global_costmap": {
+            "discovered": false,
+            "identity_conflict": false,
+            "owned": false
+          },
+          "compute_path_to_pose_send_goal": {
+            "discovered": false,
+            "identity_conflict": false,
+            "owned": false
+          },
+          "get_costmap": {
+            "discovered": false,
+            "identity_conflict": false,
+            "owned": false
+          }
+        }
+      },
+      {
+        "map_publisher_count": 1,
+        "map_publishers": [
+          {
+            "durability": "TRANSIENT_LOCAL",
+            "gid": [
+              1,
+              15,
+              127,
+              1,
+              60,
+              0,
+              139,
+              80,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              19,
+              3
+            ],
+            "node_name": "fixed_map_source",
+            "node_namespace": "/reference",
+            "reliability": "RELIABLE",
+            "topic_type": "nav_msgs/msg/OccupancyGrid"
+          }
+        ],
+        "observation_status": "GRAPH_SERVICE_NOT_YET_DISCOVERED",
+        "relative_steady_time_ms": 355,
+        "service_counts": {
+          "clear_services": 0,
+          "get_costmap_services": 0,
+          "send_goal_services": 0
+        },
+        "service_identity_checks": {
+          "clear_entirely_global_costmap": {
+            "discovered": false,
+            "identity_conflict": false,
+            "owned": false
+          },
+          "compute_path_to_pose_send_goal": {
+            "discovered": false,
+            "identity_conflict": false,
+            "owned": false
+          },
+          "get_costmap": {
+            "discovered": false,
+            "identity_conflict": false,
+            "owned": false
+          }
+        }
+      },
+      {
+        "map_publisher_count": 1,
+        "map_publishers": [
+          {
+            "durability": "TRANSIENT_LOCAL",
+            "gid": [
+              1,
+              15,
+              127,
+              1,
+              60,
+              0,
+              139,
+              80,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              19,
+              3
+            ],
+            "node_name": "fixed_map_source",
+            "node_namespace": "/reference",
+            "reliability": "RELIABLE",
+            "topic_type": "nav_msgs/msg/OccupancyGrid"
+          }
+        ],
+        "observation_status": "GRAPH_SERVICE_NOT_YET_DISCOVERED",
+        "relative_steady_time_ms": 405,
+        "service_counts": {
+          "clear_services": 1,
+          "get_costmap_services": 1,
+          "send_goal_services": 1
+        },
+        "service_identity_checks": {
+          "clear_entirely_global_costmap": {
+            "discovered": false,
+            "identity_conflict": false,
+            "owned": false
+          },
+          "compute_path_to_pose_send_goal": {
+            "discovered": false,
+            "identity_conflict": false,
+            "owned": false
+          },
+          "get_costmap": {
+            "discovered": false,
+            "identity_conflict": false,
+            "owned": false
+          }
+        }
+      },
+      {
+        "map_publisher_count": 1,
+        "map_publishers": [
+          {
+            "durability": "TRANSIENT_LOCAL",
+            "gid": [
+              1,
+              15,
+              127,
+              1,
+              60,
+              0,
+              139,
+              80,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              19,
+              3
+            ],
+            "node_name": "fixed_map_source",
+            "node_namespace": "/reference",
+            "reliability": "RELIABLE",
+            "topic_type": "nav_msgs/msg/OccupancyGrid"
+          }
+        ],
+        "observation_status": "GRAPH_SERVICE_NOT_YET_DISCOVERED",
+        "relative_steady_time_ms": 456,
+        "service_counts": {
+          "clear_services": 1,
+          "get_costmap_services": 1,
+          "send_goal_services": 1
+        },
+        "service_identity_checks": {
+          "clear_entirely_global_costmap": {
+            "discovered": false,
+            "identity_conflict": false,
+            "owned": false
+          },
+          "compute_path_to_pose_send_goal": {
+            "discovered": false,
+            "identity_conflict": false,
+            "owned": false
+          },
+          "get_costmap": {
+            "discovered": false,
+            "identity_conflict": false,
+            "owned": false
+          }
+        }
+      },
+      {
+        "map_publisher_count": 1,
+        "map_publishers": [
+          {
+            "durability": "TRANSIENT_LOCAL",
+            "gid": [
+              1,
+              15,
+              127,
+              1,
+              60,
+              0,
+              139,
+              80,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              19,
+              3
+            ],
+            "node_name": "fixed_map_source",
+            "node_namespace": "/reference",
+            "reliability": "RELIABLE",
+            "topic_type": "nav_msgs/msg/OccupancyGrid"
+          }
+        ],
+        "observation_status": "GRAPH_VALID",
+        "relative_steady_time_ms": 507,
+        "service_counts": {
+          "clear_services": 1,
+          "get_costmap_services": 1,
+          "send_goal_services": 1
+        },
+        "service_identity_checks": {
+          "clear_entirely_global_costmap": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          },
+          "compute_path_to_pose_send_goal": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          },
+          "get_costmap": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          }
+        }
+      },
+      {
+        "map_publisher_count": 1,
+        "map_publishers": [
+          {
+            "durability": "TRANSIENT_LOCAL",
+            "gid": [
+              1,
+              15,
+              127,
+              1,
+              60,
+              0,
+              139,
+              80,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              19,
+              3
+            ],
+            "node_name": "fixed_map_source",
+            "node_namespace": "/reference",
+            "reliability": "RELIABLE",
+            "topic_type": "nav_msgs/msg/OccupancyGrid"
+          }
+        ],
+        "observation_status": "GRAPH_VALID",
+        "relative_steady_time_ms": 558,
+        "service_counts": {
+          "clear_services": 1,
+          "get_costmap_services": 1,
+          "send_goal_services": 1
+        },
+        "service_identity_checks": {
+          "clear_entirely_global_costmap": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          },
+          "compute_path_to_pose_send_goal": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          },
+          "get_costmap": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          }
+        }
+      },
+      {
+        "map_publisher_count": 1,
+        "map_publishers": [
+          {
+            "durability": "TRANSIENT_LOCAL",
+            "gid": [
+              1,
+              15,
+              127,
+              1,
+              60,
+              0,
+              139,
+              80,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              19,
+              3
+            ],
+            "node_name": "fixed_map_source",
+            "node_namespace": "/reference",
+            "reliability": "RELIABLE",
+            "topic_type": "nav_msgs/msg/OccupancyGrid"
+          }
+        ],
+        "observation_status": "GRAPH_VALID",
+        "relative_steady_time_ms": 609,
+        "service_counts": {
+          "clear_services": 1,
+          "get_costmap_services": 1,
+          "send_goal_services": 1
+        },
+        "service_identity_checks": {
+          "clear_entirely_global_costmap": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          },
+          "compute_path_to_pose_send_goal": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          },
+          "get_costmap": {
+            "discovered": true,
+            "identity_conflict": false,
+            "owned": true
+          }
+        }
+      }
+    ],
+    "status": "GRAPH_CONFIRMED"
+  },
+  "instance_ownership": {
+    "clear_services": 1,
+    "get_costmap_services": 1,
+    "map_publishers": 1,
+    "send_goal_services": 1
+  },
+  "post_query_costmap": {
+    "baseline_start_cell_cost": 255,
+    "changed_cell_count": 1,
+    "changed_indices": [
+      4541
+    ],
+    "equal_h0": false,
+    "geometry_equal": true,
+    "mutation_classification": "EXPECTED_NAVFN_START_CLEAR",
+    "navfn_start_linear_index": 4541,
+    "post_start_cell_cost": 0
+  },
+  "problem_id": "5eea582d2cba674b2832e1409d4923d867d9f60ec5f43313b83095b45dcb1126",
+  "query_id": 6,
+  "reference_context_id": "5b353533b2a28bd2a4bb8bc0663a2dd48129046f55cd5d4553d711544ce075f0",
+  "relation_identity": "c6998cd4852688176fd6ca6b50074749f58a4009b5bb7ca950f84bf67cb74077",
+  "relation_index": 5,
+  "restore": {
+    "first_changed_cell_count": 0,
+    "first_equal_h0": true,
+    "second_changed_cell_count": 0,
+    "second_equal_h0": true,
+    "service_called": true
+  },
+  "schema": "c2_2_controlled_query_audit_v1",
+  "source_node_id": 2,
+  "status": "PASS",
+  "submission_count": 1,
+  "target_node_id": 1
+}

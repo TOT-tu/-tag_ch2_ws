@@ -76,4 +76,10 @@ docker inspect "$container" > "$output/container_state.json"
 printf '%s\n' "$exit_code" > "$output/container_exit_code.txt"
 if [[ "$exit_code" -eq 0 ]]; then printf 'PASS\n' > "$output/container_cleanup_status.txt"; else printf 'FAIL\n' > "$output/container_cleanup_status.txt"; fi
 cleanup; created=false
+if docker inspect "$container" >/dev/null 2>&1; then
+  printf 'FAIL\n' > "$output/container_removal_status.txt"
+  exit 4
+else
+  printf 'PASS\n' > "$output/container_removal_status.txt"
+fi
 exit "$exit_code"

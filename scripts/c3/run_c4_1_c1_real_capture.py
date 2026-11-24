@@ -68,7 +68,8 @@ def relation_edges(csv_path: Path) -> set[tuple[int, int]]:
     }
 
 
-def inspect_problem(problem: Path) -> dict[str, Any]:
+def inspect_problem(problem: Path, target_candidate_count: int = 3,
+                    configured_planning_horizon: int = 3) -> dict[str, Any]:
     manifest = json.loads((problem / "problem_manifest.json").read_text(encoding="utf-8"))
     report = json.loads((problem / "validation_report.json").read_text(encoding="utf-8"))
     events = []
@@ -95,11 +96,11 @@ def inspect_problem(problem: Path) -> dict[str, Any]:
         "validation_status": report.get("status"),
         "source_revision": manifest["source_identity"]["source_revision"],
         "frozen_roundtrip_verified": event.get("frozen_roundtrip_verified"),
-        "is_strict_m3": (
+        "is_strict_target": (
             manifest["schema_version"] == 1
-            and candidate_count == 3
-            and effective_horizon >= 3
-            and edges == EXPECTED_M3_EDGES
+            and candidate_count == target_candidate_count
+            and effective_horizon == min(configured_planning_horizon, target_candidate_count)
+            and len(edges) == target_candidate_count * target_candidate_count
             and report.get("status") == "PASS"
             and event.get("frozen_roundtrip_verified") is True
         ),
@@ -137,8 +138,15 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--capture-duration-s", type=float, default=90.0)
     parser.add_argument("--max-navigate-goals", type=int, default=3)
     parser.add_argument("--max-exported-problems", type=int, default=3)
+    parser.add_argument("--max-candidates", type=int, default=12)
     parser.add_argument("--readiness-timeout-s", type=float, default=110.0)
     parser.add_argument("--stop-settle-s", type=float, default=3.0)
+    parser.add_argument("--target-candidate-count", type=int, default=3)
+    parser.add_argument("--configured-planning-horizon", type=int, default=3)
+    parser.add_argument("--pilot-slot-id")
+    parser.add_argument("--episode-id")
+    parser.add_argument("--selection-protocol-id")
+    parser.add_argument("--capture-configuration-id")
     return parser
 
 
@@ -160,6 +168,10 @@ def validate_args(args: argparse.Namespace) -> None:
         raise ValueError("max-exported-problems must be in [1, 3]")
     if args.attempt_root.exists():
         raise FileExistsError(f"attempt root already exists: {args.attempt_root}")
+    if not 1 <= args.target_candidate_count <= args.max_candidates:
+        raise ValueError("target-candidate-count must be in [1, max_candidates]")
+    if not 1 <= args.configured_planning_horizon <= 4:
+        raise ValueError("configured-planning-horizon must be in [1, 4]")
     for path_name in [
         "explorer_executable", "control_executable", "explorer_params_file",
         "validator", "benchmark_launch_script",
@@ -195,7 +207,12 @@ def run_capture(args: argparse.Namespace) -> int:
         "capture_duration_s": args.capture_duration_s,
         "max_navigate_goals": args.max_navigate_goals,
         "max_exported_problems": args.max_exported_problems,
-        "planning_horizon": 3,
+        "planning_horizon": args.configured_planning_horizon,
+        "target_candidate_count": args.target_candidate_count,
+        "pilot_slot_id": args.pilot_slot_id,
+        "episode_id": args.episode_id,
+        "selection_protocol_id": args.selection_protocol_id,
+        "capture_configuration_id": args.capture_configuration_id,
         "max_candidates": 12,
         "required_source_revision": args.expected_explorer_revision,
         "occupancy_topic": "/map",
@@ -396,7 +413,8 @@ def run_capture(args: argparse.Namespace) -> int:
             if completed.returncode != 0:
                 records.append({"directory": str(problem), "strict_reload": "FAIL"})
                 raise RuntimeError(f"strict C1 reload failed: {problem}")
-            record = inspect_problem(problem)
+            record = inspect_problem(problem, args.target_candidate_count,
+                                     args.configured_planning_horizon)
             record["strict_reload"] = "PASS"
             record["validation_log"] = str(validation_log)
             records.append(record)
@@ -464,7 +482,7 @@ def run_capture(args: argparse.Namespace) -> int:
             f"run_id:={args.run_id}",
             f"max_exported_problems:={args.max_exported_problems}",
             f"capture_duration_s:={args.capture_duration_s}",
-            "planning_horizon:=3", "max_candidates:=12", "use_sim_time:=true",
+            f"planning_horizon:={args.configured_planning_horizon}", f"max_candidates:={args.max_candidates}", "use_sim_time:=true",
             "occupancy_topic:=/map", "raw_cost_topic:=/global_costmap/costmap_raw",
             "candidate_topic:=/explore/tag_ch2/frontier_batch",
             "planner_action_name:=/compute_path_to_pose", "planner_id:=GridBased",
@@ -506,9 +524,9 @@ def run_capture(args: argparse.Namespace) -> int:
 
             known_problems, records = inspect_new_problems(known_problems)
             discovered_problems.extend(records)
-            if any(record.get("is_strict_m3") for record in discovered_problems):
-                termination_reason = "STRICT_M3_OBTAINED"
-                outcome["target_m3_obtained"] = True
+            if any(record.get("is_strict_target") for record in discovered_problems):
+                termination_reason = "STRICT_TARGET_M_OBTAINED"
+                outcome["target_candidate_count_obtained"] = args.target_candidate_count
                 break
 
             explorer_log = (runtime / "explorer.log").read_text(encoding="utf-8", errors="replace")

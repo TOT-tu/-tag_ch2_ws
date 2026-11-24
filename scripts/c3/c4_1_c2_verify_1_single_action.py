@@ -99,7 +99,8 @@ def classify_graph_observation_from_payload(observation: dict, expected: dict) -
 
 def validate_passive_graph_evidence(qualification: dict, graph_result: dict,
                                     expected_timeout_ms: int | None = None,
-                                    expected_classification_version: str | None = None) -> dict:
+                                    expected_classification_version: str | None = None,
+                                    expected_graph_config: dict | None = None) -> dict:
     """Independently validate the complete Passive Probe observation sequence."""
     require(graph_result.get("status") == "PASS", "GRAPH_AUDIT_NOT_PASS")
     require(graph_result.get("graph_confirmation") == "GRAPH_CONFIRMED", "GRAPH_NOT_CONFIRMED")
@@ -162,11 +163,17 @@ def validate_passive_graph_evidence(qualification: dict, graph_result: dict,
         require(graph_result.get("graph_classification_version") == expected_classification_version or
                 detail.get("graph_classification_version") == expected_classification_version,
                 "GRAPH_CLASSIFICATION_VERSION_MISMATCH")
+    if expected_graph_config is not None:
+        for key, value in expected_graph_config.items():
+            require(graph_result.get(key, detail.get(key)) == value,
+                    "GRAPH_CONFIGURATION_MISMATCH:" + str(key))
     require(type(detail.get("elapsed_ms")) is int and 0 <= detail["elapsed_ms"] <= timeout_ms,
             "GRAPH_CONFIRMATION_DEADLINE_INVALID")
     require(confirmation_elapsed is not None and confirmation_elapsed == detail["elapsed_ms"],
             "GRAPH_STABILITY_INTERVAL_INVALID")
     require(detail.get("last_observation_status") == "GRAPH_VALID", "GRAPH_LAST_STATUS_INVALID")
+    require(observations[-1].get("relative_steady_time_ms") == detail.get("elapsed_ms"),
+            "GRAPH_OBSERVATION_AFTER_CONFIRMATION")
     return {
         "qualification_sha256": None,
         "graph_audit_sha256": None,

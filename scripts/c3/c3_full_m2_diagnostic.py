@@ -60,6 +60,9 @@ def build_full_m2_diagnostic(batch_dir: Path, source_sha: str,
             relation_state = state["by_relation"][relation_identity]
             started = relation_state != "NOT_QUERIED"
             attempt_started_count += int(started)
+            ledger_submitted = expected["attempt_id"] in state["submission_observed"]
+            if started and ledger_submitted and not submitted:
+                submission_unknown_count += 1
             if started and audit and not submitted:
                 pre_submission_blocked_count += 1
             if started and not audit:
@@ -69,6 +72,7 @@ def build_full_m2_diagnostic(batch_dir: Path, source_sha: str,
                     "relation_index", "source_node_id", "target_node_id", "relation_identity")},
                 "relation_state": relation_state,
                 "submission_status": ("CONFIRMED_SUBMITTED" if submitted else
+                                       "UNKNOWN" if ledger_submitted else
                                        "CONFIRMED_NOT_SUBMITTED" if audit else
                                        "UNKNOWN" if started else "NOT_STARTED"),
                 "attempt_id": expected["attempt_id"] if audit else None,
@@ -163,6 +167,8 @@ def build_full_m2_diagnostic(batch_dir: Path, source_sha: str,
         "batch_id": plan["batch_id"], "source_sha_at_execution": source_sha,
         "node_count": plan["node_count"], "legal_relation_count": plan["legal_relation_count"],
         "planned_relation_count": plan["legal_relation_count"],
+        "coordinator_run_count": 1,
+        "runner_invocation_count": attempt_started_count,
         "attempted_relation_count": attempt_started_count,
         "attempt_started_count": attempt_started_count,
         "committed_relation_count": committed,
