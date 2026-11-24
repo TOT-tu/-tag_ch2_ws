@@ -1,0 +1,15 @@
+{
+  "assembly_ready_case_count": 0,
+  "assembly_status": "C4_CASE_METADATA_PENDING",
+  "dataset_admission_status": "NOT_GRANTED_PENDING_C4_4",
+  "m3_note": "M3 reference qualification not granted; no experiment input generated",
+  "metadata_note": "M2 capture metadata unresolved; no formal case_id generated",
+  "pending_registration_count": 2,
+  "registry_case_count": 0,
+  "schema": "tag_ch2_c4_3_a_assembly_report_v1",
+  "source_evidence_type": [
+    "STATIC_REVIEW",
+    "HISTORICAL_REAL_DATA_OFFLINE_VALIDATION"
+  ],
+  "status": "PASS"
+}

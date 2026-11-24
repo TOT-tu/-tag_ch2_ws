@@ -1,0 +1,89 @@
+{
+  "assembly_status": "C4_CASE_METADATA_PENDING",
+  "candidate_count": 2,
+  "candidate_information_gains": [
+    {
+      "candidate_id": 1,
+      "information_gain": 187
+    },
+    {
+      "candidate_id": 2,
+      "information_gain": 7
+    }
+  ],
+  "case_id": null,
+  "dataset_admission_status": "NOT_GRANTED_PENDING_C4_4",
+  "heuristic_matrix_binding": {
+    "access_role": "STRATEGY_INPUT",
+    "edges": [
+      {
+        "heuristic_cost": "2.5601797374343667",
+        "relation_identity": "31fdc0273f01d7c4296a15bbb7d808dde6c00a7dcfd98758f9376e510d1ee162",
+        "source_node_id": 0,
+        "target_node_id": 1
+      },
+      {
+        "heuristic_cost": "2.7017805509074986",
+        "relation_identity": "fff70dfdde4e1fe8e2c172b81f9118673956ce052ea7db70c10df9aacbc2bf3b",
+        "source_node_id": 0,
+        "target_node_id": 2
+      },
+      {
+        "heuristic_cost": "0.89442720432791967",
+        "relation_identity": "b7e5e094c74947e2126005a3607f0cbca23504b4a2c0c19b78aff3bbc2ffccb5",
+        "source_node_id": 1,
+        "target_node_id": 2
+      },
+      {
+        "heuristic_cost": "0.89442720432791967",
+        "relation_identity": "f9dbb281a23869b4dd1045aa88624661b336be7a9468c0762af9bc7c6e906a45",
+        "source_node_id": 2,
+        "target_node_id": 1
+      }
+    ],
+    "file_sha256": "8e2286318bc9f0a035bb5a8c5affc8b7bf61504a0d21f72d63019b7eba833aba",
+    "row_count": 4,
+    "source_file": "C1/directed_relations.csv"
+  },
+  "planning_horizon": 2,
+  "problem_id": "2c5ed321703c1576d290413717d6f6baf66afc16bedbc63f6e9e6a51fecc7478",
+  "reference_context_id": "0920e0f836a0fe42e225b65ffbe6a8a1984b2bf114b56241d0043fb5b6f84b9c",
+  "reference_matrix_binding": {
+    "access_role": "EVALUATOR_ONLY",
+    "edge_reference_costs": {
+      "path": "/home/robot/TAG_CH2_C3_3_B_VERIFY_20261121_FINAL/candidates/reference_dataset_cd5b9de54e422c4b65ba9c2a89636d93527cb17542e16cb3a55ebcd093ec43ae/edge_reference_costs.csv",
+      "sha256": "c0bb4035adba9e775b5dabd1a2c431af2f06592892fc099c8d150c9d2eb24025"
+    },
+    "reference_manifest": {
+      "path": "/home/robot/TAG_CH2_C3_3_B_VERIFY_20261121_FINAL/candidates/reference_dataset_cd5b9de54e422c4b65ba9c2a89636d93527cb17542e16cb3a55ebcd093ec43ae/reference_manifest.json",
+      "sha256": "e49318adf664b8ed36f2a8b0973a4a321817717b83df36c0377b04222e859df6"
+    },
+    "reference_matrix": {
+      "path": "/home/robot/TAG_CH2_C3_3_B_VERIFY_20261121_FINAL/candidates/reference_dataset_cd5b9de54e422c4b65ba9c2a89636d93527cb17542e16cb3a55ebcd093ec43ae/reference_matrix.csv",
+      "sha256": "574adb66d259cba15489202a559d617c82375e3f393fdd798d4035da44a43e1b"
+    },
+    "reference_matrix_id": "cd5b9de54e422c4b65ba9c2a89636d93527cb17542e16cb3a55ebcd093ec43ae",
+    "reference_status_matrix": {
+      "path": "/home/robot/TAG_CH2_C3_3_B_VERIFY_20261121_FINAL/candidates/reference_dataset_cd5b9de54e422c4b65ba9c2a89636d93527cb17542e16cb3a55ebcd093ec43ae/reference_status_matrix.csv",
+      "sha256": "d93d8cd404eed9f3fb68541d5fb163213c0cc0e32f2e3773e3c39414a4c9fe48"
+    }
+  },
+  "reference_matrix_id": "cd5b9de54e422c4b65ba9c2a89636d93527cb17542e16cb3a55ebcd093ec43ae",
+  "reference_qualification": "C4_REFERENCE_COMPLETE",
+  "risk_configuration_id": "87e5728cb4259e3910b564f7a5de494bae25cb83d4766b327c6064d3274e6453",
+  "risk_features_binding": {
+    "access_role": "EVALUATOR_ONLY",
+    "file": {
+      "path": "/home/robot/TAG_CH2_C4_2_B_PATCH_1_EXPORT_20261123_03/risk_features_B.csv",
+      "sha256": "9580aaf127be997069136c4e9c80c088a6b3a63dfbd9a0b92a49c7b2ac657054"
+    },
+    "risk_configuration_id": "87e5728cb4259e3910b564f7a5de494bae25cb83d4766b327c6064d3274e6453",
+    "risk_implementation_sha": "8e2535f1c2fc801287c520ae7b0e113a696a432f",
+    "risk_input_policy": "CONTROLLED_INPUT_VARIANT",
+    "risk_qualification_sha256": "ea29e8022c8af19b25837f3ca0ea2c39eed171fa155b4ae02544586f17a738b7",
+    "row_count": 4
+  },
+  "risk_input_policy": "CONTROLLED_INPUT_VARIANT",
+  "risk_input_qualification": "C4_RISK_READY_B",
+  "schema_version": 1
+}

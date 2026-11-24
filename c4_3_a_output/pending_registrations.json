@@ -1,0 +1,25 @@
+[
+  {
+    "candidate_count": 2,
+    "capture_metadata_status": "UNRESOLVED",
+    "dataset_eligibility": "C4_CASE_METADATA_PENDING",
+    "legal_relation_count": 4,
+    "planning_horizon": 2,
+    "problem_id": "2c5ed321703c1576d290413717d6f6baf66afc16bedbc63f6e9e6a51fecc7478",
+    "reason": "CAPTURE_METADATA_UNRESOLVED",
+    "schema": "tag_ch2_c4_3_a_pending_v1",
+    "source": "/home/robot/TAG_CH2_C1_FIXED_PROBLEM_VERIFY_20261115/real_bookstore_resume_02/problem_2c5ed321703c1576d290413717d6f6baf66afc16bedbc63f6e9e6a51fecc7478/../capture_summary.json"
+  },
+  {
+    "candidate_count": 3,
+    "capture_metadata_status": "UNRESOLVED",
+    "dataset_eligibility": "C4_DIAGNOSTIC_ONLY",
+    "legal_relation_count": 9,
+    "planning_horizon": 3,
+    "problem_id": "5eea582d2cba674b2832e1409d4923d867d9f60ec5f43313b83095b45dcb1126",
+    "reason": "BLOCKED_GRAPH_SOURCE_IDENTITY",
+    "reference_qualification": "NOT_GRANTED",
+    "schema": "tag_ch2_c4_3_a_pending_v1",
+    "source": "/home/robot/TAG_CH2_C4_1_C1_REAL_M3_CAPTURE_20261122.HkiXyB/attempt_01/c1_export/problem_5eea582d2cba674b2832e1409d4923d867d9f60ec5f43313b83095b45dcb1126"
+  }
+]

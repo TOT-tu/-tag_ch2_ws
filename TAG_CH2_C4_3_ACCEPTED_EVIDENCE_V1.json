@@ -1,0 +1,47 @@
+{
+  "schema": "tag_ch2_c4_3_accepted_evidence_v1",
+  "accepted_git_sha": "76e95f4c31e7ac52060efcf1621e23aaafd6974a",
+  "problem": {
+    "path": "/home/robot/TAG_CH2_C1_FIXED_PROBLEM_VERIFY_20261115/real_bookstore_resume_02/problem_2c5ed321703c1576d290413717d6f6baf66afc16bedbc63f6e9e6a51fecc7478",
+    "problem_id": "2c5ed321703c1576d290413717d6f6baf66afc16bedbc63f6e9e6a51fecc7478"
+  },
+  "context": {
+    "path": "/home/robot/TAG_CH2_C3_2_2_C3_VERIFY_20261121_REAL_01/run/environment/contexts/reference_context_0920e0f836a0fe42e225b65ffbe6a8a1984b2bf114b56241d0043fb5b6f84b9c",
+    "reference_context_id": "0920e0f836a0fe42e225b65ffbe6a8a1984b2bf114b56241d0043fb5b6f84b9c"
+  },
+  "dataset": {
+    "path": "/home/robot/TAG_CH2_C3_3_B_VERIFY_20261121_FINAL/candidates/reference_dataset_cd5b9de54e422c4b65ba9c2a89636d93527cb17542e16cb3a55ebcd093ec43ae",
+    "reference_matrix_id": "cd5b9de54e422c4b65ba9c2a89636d93527cb17542e16cb3a55ebcd093ec43ae"
+  },
+  "qualification": {
+    "path": "/home/robot/TAG_CH2_C3_3_C_CLOSEOUT_1_VERIFY_20261121_R3_FINAL/l3_qualification_cd5b9de54e422c4b65ba9c2a89636d93527cb17542e16cb3a55ebcd093ec43ae",
+    "qualification_sha256": "ab86b9e378ed4f9fae05346fed4286aed7e8d735757259049c58ef9d9dfce2be",
+    "files": {
+      "l3_qualification.json": "ab86b9e378ed4f9fae05346fed4286aed7e8d735757259049c58ef9d9dfce2be",
+      "evidence_index.json": "7e4b73173bca3eb6cf5f546983b34276f366f50ab72ea8827d9804e688dda4e7",
+      "verification_report.json": "efd8e82d98dc3ff45b8f662d8c43ceb3c0d1fd991d9e01214a73bff83019d60e"
+    }
+  },
+  "risk_export": {
+    "path": "/home/robot/TAG_CH2_C4_2_B_PATCH_1_EXPORT_20261123_03",
+    "files": {
+      "risk_export_manifest.json": "9b37ec7bbac4c5e9d82005b52ce4ed0b7336d10d6f916a475585d0544e649dd6",
+      "risk_export_validation_summary.json": "36a7859c3f046e9b0c0b598e52491b80f4bae9abdc0acd5b3424affbb169f63d",
+      "risk_features_A.csv": "e000690494adaaf8e366e623b67da7c2d6d3458d743f00505c0014a7135d2fea",
+      "risk_features_B.csv": "9580aaf127be997069136c4e9c80c088a6b3a63dfbd9a0b92a49c7b2ac657054"
+    }
+  },
+  "risk_validation": {
+    "path": "/home/robot/TAG_CH2_C4_2_C_PATCH_1_VALIDATE_20261124_02",
+    "files": {
+      "risk_validation_report.json": "4cefe89f3b850fb19122f4d36332a2855069fd1ebc0ce62e1be18521953a2993",
+      "risk_reference_audit.json": "7a8d8e15ac34ef589fc9324285534cf79ab7d661ebdc4a5f1f334ed4ee9284de",
+      "risk_qualification.json": "ea29e8022c8af19b25837f3ca0ea2c39eed171fa155b4ae02544586f17a738b7"
+    }
+  },
+  "risk_csv": {
+    "risk_features_A.csv": "e000690494adaaf8e366e623b67da7c2d6d3458d743f00505c0014a7135d2fea",
+    "risk_features_B.csv": "9580aaf127be997069136c4e9c80c088a6b3a63dfbd9a0b92a49c7b2ac657054"
+  },
+  "m3_problem": "/home/robot/TAG_CH2_C4_1_C1_REAL_M3_CAPTURE_20261122.HkiXyB/attempt_01/c1_export/problem_5eea582d2cba674b2832e1409d4923d867d9f60ec5f43313b83095b45dcb1126"
+}
