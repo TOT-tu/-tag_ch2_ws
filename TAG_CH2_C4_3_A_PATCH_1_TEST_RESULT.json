@@ -1,0 +1,34 @@
+{
+  "evidence_type": [
+    "STATIC_REVIEW",
+    "SYNTHETIC_TEST",
+    "HISTORICAL_REAL_DATA_OFFLINE_VALIDATION"
+  ],
+  "historical_m2": {
+    "candidate_count": 2,
+    "capture_metadata_status": "UNRESOLVED",
+    "legal_relation_count": 4,
+    "reference_qualification": "C4_REFERENCE_COMPLETE",
+    "relation_identity_match": "4/4",
+    "risk_A": "C4_RISK_READY_A",
+    "risk_B": "C4_RISK_READY_B"
+  },
+  "historical_m3": {
+    "candidate_count": 3,
+    "exclusion_reason": "BLOCKED_GRAPH_SOURCE_IDENTITY",
+    "legal_relation_count": 9,
+    "reference_qualification": "NOT_GRANTED"
+  },
+  "schema": "tag_ch2_c4_3_a_patch_1_test_result_v1",
+  "status": "PASS",
+  "task_id": "TAG_CH2-C4-3-A-PATCH-1",
+  "tests": {
+    "P-T1": "PASS",
+    "P-T2": "PASS",
+    "P-T3": "PASS",
+    "P-T4": "PASS",
+    "P-T5": "PASS",
+    "P-T6": "PASS",
+    "P-T7": "PASS"
+  }
+}
