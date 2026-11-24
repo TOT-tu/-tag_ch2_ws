@@ -67,6 +67,7 @@ def run_episode(*, slot, registration, run_root, deployment, algorithm_repo, fro
         save(slot_root/"container_state.json",json.loads(subprocess.check_output(["docker","inspect",container])))
     finally:
         subprocess.run(["docker","rm","-f",container],stdout=subprocess.PIPE,stderr=subprocess.STDOUT,check=False)
+    subprocess.run(["chmod", "-R", "a+rwX", str(slot_root)], check=False)
     removed=subprocess.run(["docker","inspect",container],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL).returncode!=0
     summary=slot_root/"attempt/runtime/real_execution_summary.json"
     if summary.is_file():
