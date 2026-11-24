@@ -63,7 +63,7 @@ def run_episode(*, slot, registration, run_root, deployment, algorithm_repo, fro
         with (slot_root/"container_id.txt").open("w") as out: out.write(container+"\n")
         completed=subprocess.run(["docker","start","-a",container],stdout=(slot_root/"container_output.log").open("w"),stderr=subprocess.STDOUT,check=False)
         exit_code=completed.returncode
-        save(slot_root/"container_state.json",json.loads(subprocess.check_output(["docker","inspect",container])[0]))
+        save(slot_root/"container_state.json",json.loads(subprocess.check_output(["docker","inspect",container])))
     finally:
         subprocess.run(["docker","rm","-f",container],stdout=subprocess.PIPE,stderr=subprocess.STDOUT,check=False)
     removed=subprocess.run(["docker","inspect",container],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL).returncode!=0
@@ -89,6 +89,7 @@ def orchestrate_slots(protocol, config, run_root, executor, *, continue_after_sa
                              "status": "NOT_RUN", "reason": "PRIOR_SAFETY_BLOCK"})
             continue
         registration = capture.register_episode(protocol, config, slot, episode_id(slot))
+        (Path(run_root) / slot / "attempt").mkdir(parents=True, exist_ok=True)
         result = executor(slot, registration, run_root / slot)
         status = result.get("actual_status", result.get("status"))
         if status not in {"CAPTURE_COMPLETED_WITH_ELIGIBLE_PROBLEM", "NO_ELIGIBLE_CAPTURE",
