@@ -1,0 +1,39 @@
+{
+  "results": [
+    {
+      "actual_status": "PRE_START_GATE_BLOCKED",
+      "container_exit_code": 2,
+      "container_removed": true,
+      "episode_id": "c4-3-c2-a-pilot-01-855cc9cf622342c3922dcf6214a1dc4c",
+      "formal_start_count": 0,
+      "pilot_slot_id": "PILOT-01",
+      "records": [],
+      "run_id": 3001,
+      "summary": {
+        "active_nonterminal_goals_after_stop": {},
+        "c1_exporter_action_submissions": 0,
+        "c3_formal_reference_query_submissions": 0,
+        "error": "bounded readiness timeout: planner ACTIVE and raw Costmap",
+        "goal_states": {},
+        "navigate_to_pose_dispatch_counts": {
+          "accepted_callbacks": 0,
+          "cancel_requests": 0,
+          "dispatch_requests": 0,
+          "rejected_callbacks": 0
+        },
+        "navigate_to_pose_unique_server_goals": 0,
+        "problem_directories": [],
+        "problems": [],
+        "run_id": 3001,
+        "start_requested": false,
+        "status": "PRE_START_GATE_BLOCKED",
+        "stop_requested_at_steady_ns": null,
+        "stop_status": "NOT_REQUESTED",
+        "target_problem_obtained": false
+      }
+    }
+  ],
+  "selected_count": 0,
+  "slot_count": 9,
+  "status": "PASS"
+}

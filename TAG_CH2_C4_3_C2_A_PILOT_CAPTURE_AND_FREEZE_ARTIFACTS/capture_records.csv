@@ -1,0 +1,1 @@
+pilot_slot_id,environment_id,episode_id,capture_sequence,problem_id,record_status,failure_reason,candidate_count,actual_effective_horizon,legal_relation_count,c1_valid,capture_metadata_status,selection_status,problem_manifest_sha256

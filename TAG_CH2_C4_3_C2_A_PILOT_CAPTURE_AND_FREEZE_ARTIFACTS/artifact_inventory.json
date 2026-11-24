@@ -1,0 +1,66 @@
+{
+  "schema": "tag_ch2_c4_3_c2_a_artifact_inventory_v1",
+  "source_run": "/home/robot/TAG_CH2_C4_3_C2_A_PILOT_RUN_20261124_R11",
+  "items": [
+    {
+      "path": "capture_attempts.json",
+      "sha256": "334a78a59d4d9763522664b2c16c401dbe79a58bb31f13b8942b400ec3114d15",
+      "bytes": 1505,
+      "kind": "DERIVED_OR_EXTRACTED_FROM_REAL_ROS_EVIDENCE"
+    },
+    {
+      "path": "capture_records.csv",
+      "sha256": "982933052af772f6778b5e08f347b4190c96ff60741cac9beb561c9548ccf4cd",
+      "bytes": 233,
+      "kind": "DERIVED_OR_EXTRACTED_FROM_REAL_ROS_EVIDENCE"
+    },
+    {
+      "path": "capture_records_manifest.json",
+      "sha256": "3d757a7dff04ea283e3d756b593cc59b623b589590e8b124aa6f6ce4c013b9c5",
+      "bytes": 598,
+      "kind": "DERIVED_OR_EXTRACTED_FROM_REAL_ROS_EVIDENCE"
+    },
+    {
+      "path": "pilot-01_capture_configuration.json",
+      "sha256": "c7ffb5a3435805ab7d4a116e19b0dd18979fc2371e3b4fe4401c190d282bac4b",
+      "bytes": 2228,
+      "kind": "DERIVED_OR_EXTRACTED_FROM_REAL_ROS_EVIDENCE"
+    },
+    {
+      "path": "pilot-01_process_cleanup.json",
+      "sha256": "be3ca6ddbc69cab04348e187ea2ab6f258ffc02b3dec3c818df95b0052afa5b3",
+      "bytes": 74,
+      "kind": "DERIVED_OR_EXTRACTED_FROM_REAL_ROS_EVIDENCE"
+    },
+    {
+      "path": "pilot-01_real_execution_summary.json",
+      "sha256": "67e50d8059b22dca279ea4c5b7a513af970291ba36a9190dfb62bd23a0fdd5e3",
+      "bytes": 667,
+      "kind": "DERIVED_OR_EXTRACTED_FROM_REAL_ROS_EVIDENCE"
+    },
+    {
+      "path": "pilot_run_manifest.json",
+      "sha256": "ddb6d79458ac78edf587b5bc93d6eb1b185f2e8d40743457f180f27ee36d3696",
+      "bytes": 653,
+      "kind": "DERIVED_OR_EXTRACTED_FROM_REAL_ROS_EVIDENCE"
+    },
+    {
+      "path": "pilot_slot_summary.json",
+      "sha256": "480a4d5ea4dd4bf5ac1076e0035a79494cee2f6b2e48555842e3eb98818b0fcc",
+      "bytes": 1205,
+      "kind": "DERIVED_OR_EXTRACTED_FROM_REAL_ROS_EVIDENCE"
+    },
+    {
+      "path": "selection_independent_validation.json",
+      "sha256": "a0e620fdc652eb157471c0a3033b8ba78124b1cca877aa3234cfaea553c07a89",
+      "bytes": 219,
+      "kind": "DERIVED_OR_EXTRACTED_FROM_REAL_ROS_EVIDENCE"
+    },
+    {
+      "path": "selection_result.json",
+      "sha256": "fc62ccbc6cdb48030811abed474917d308d0f000eeb7e8133d6cee068605b744",
+      "bytes": 301,
+      "kind": "DERIVED_OR_EXTRACTED_FROM_REAL_ROS_EVIDENCE"
+    }
+  ]
+}

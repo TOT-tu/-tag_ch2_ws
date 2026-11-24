@@ -39,6 +39,10 @@
 | CP-OPEN-2 | NEEDS_ONLINE_VALIDATION | episode 登记、事件解析、强元数据、选择和冻结已接通。 | C4-3-C2 真实九 slot 运行。 |
 | CP-OPEN-3 | NEEDS_ONLINE_VALIDATION | 正式入口连接既有 C3 runner，并有参考/L3/风险条件编排。 | C4-3-C2 真实授权执行。 |
 
+### C4-3-C2-A pilot execution update (2026-11-24)
+
+PA-T1—PA-T5 passed offline. The first authorized real pilot container reached the pre-start readiness gate but timed out waiting for an ACTIVE planner with raw Costmap; Explorer was not started and later slots were safety-stopped. Selection remains unfrozen (`selected_count=0`), and source-map association remains `NOT_VERIFIED`. Evidence: `TAG_CH2_C4_3_C2_A_PILOT_CAPTURE_AND_FREEZE_REPORT.md` and the external run directory recorded there.
+
 ## 已关闭（简要）
 
 | 编号 | 问题 | 状态 | 依据/提交SHA |

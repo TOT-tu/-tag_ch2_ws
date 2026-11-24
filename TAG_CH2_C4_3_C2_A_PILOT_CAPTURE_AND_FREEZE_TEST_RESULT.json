@@ -1,0 +1,14 @@
+{
+  "schema": "tag_ch2_c4_3_c2_a_test_result_v1",
+  "status": "INCOMPLETE",
+  "evidence_type": ["SYNTHETIC_TEST_ONLY", "REAL_ROS_EVIDENCE"],
+  "tests": {"PA-T1":"PASS","PA-T2":"PASS","PA-T3":"PASS","PA-T4":"PASS","PA-T5":"PASS","PA-T6":"BLOCKED","PA-T7":"BLOCKED","PA-T8":"NOT_RUN","PA-T9":"INCOMPLETE"},
+  "real_run": "/home/robot/TAG_CH2_C4_3_C2_A_PILOT_RUN_20261124_R11",
+  "formal_slots_planned": 9,
+  "formal_slots_started": 1,
+  "formal_exploration_starts": 0,
+  "c1_exporter_action_submissions": 0,
+  "c3_reference_query_submissions": 0,
+  "selected_count": 0,
+  "blocking_reason": "planner ACTIVE and raw Costmap readiness timeout before Explorer Start"
+}

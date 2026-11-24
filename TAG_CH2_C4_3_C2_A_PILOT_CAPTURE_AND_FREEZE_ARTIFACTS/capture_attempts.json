@@ -1,0 +1,61 @@
+{
+  "attempts": [
+    {
+      "episode_id": "c4-3-c2-a-pilot-01-855cc9cf622342c3922dcf6214a1dc4c",
+      "pilot_slot_id": "PILOT-01",
+      "records": [],
+      "status": "PRE_START_GATE_BLOCKED",
+      "target_candidate_count": 2
+    },
+    {
+      "pilot_slot_id": "PILOT-02",
+      "reason": "PRIOR_SAFETY_BLOCK",
+      "status": "NOT_RUN",
+      "target_candidate_count": 3
+    },
+    {
+      "pilot_slot_id": "PILOT-03",
+      "reason": "PRIOR_SAFETY_BLOCK",
+      "status": "NOT_RUN",
+      "target_candidate_count": 4
+    },
+    {
+      "pilot_slot_id": "PILOT-04",
+      "reason": "PRIOR_SAFETY_BLOCK",
+      "status": "NOT_RUN",
+      "target_candidate_count": 2
+    },
+    {
+      "pilot_slot_id": "PILOT-05",
+      "reason": "PRIOR_SAFETY_BLOCK",
+      "status": "NOT_RUN",
+      "target_candidate_count": 3
+    },
+    {
+      "pilot_slot_id": "PILOT-06",
+      "reason": "PRIOR_SAFETY_BLOCK",
+      "status": "NOT_RUN",
+      "target_candidate_count": 4
+    },
+    {
+      "pilot_slot_id": "PILOT-07",
+      "reason": "PRIOR_SAFETY_BLOCK",
+      "status": "NOT_RUN",
+      "target_candidate_count": 2
+    },
+    {
+      "pilot_slot_id": "PILOT-08",
+      "reason": "PRIOR_SAFETY_BLOCK",
+      "status": "NOT_RUN",
+      "target_candidate_count": 3
+    },
+    {
+      "pilot_slot_id": "PILOT-09",
+      "reason": "PRIOR_SAFETY_BLOCK",
+      "status": "NOT_RUN",
+      "target_candidate_count": 4
+    }
+  ],
+  "evidence_type": "REAL_ROS_EVIDENCE",
+  "schema": "tag_ch2_c4_capture_attempts_v1"
+}
