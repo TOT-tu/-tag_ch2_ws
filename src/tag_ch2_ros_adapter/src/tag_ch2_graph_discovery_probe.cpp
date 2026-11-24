@@ -14,6 +14,48 @@ namespace
 using Json = nlohmann::json;
 using namespace tag_ch2::ros_adapter;
 
+std::string reliability_text(rclcpp::ReliabilityPolicy value)
+{
+  switch (value) {
+    case rclcpp::ReliabilityPolicy::Reliable: return "RELIABLE";
+    case rclcpp::ReliabilityPolicy::BestEffort: return "BEST_EFFORT";
+    default: return "UNKNOWN";
+  }
+}
+
+std::string durability_text(rclcpp::DurabilityPolicy value)
+{
+  switch (value) {
+    case rclcpp::DurabilityPolicy::TransientLocal: return "TRANSIENT_LOCAL";
+    case rclcpp::DurabilityPolicy::Volatile: return "VOLATILE";
+    default: return "UNKNOWN";
+  }
+}
+
+Json observation_json(const GraphObservation & observation, std::int64_t elapsed_ms,
+  GraphObservationStatus status)
+{
+  Json publishers = Json::array();
+  for (const auto & publisher : observation.publishers) {
+    publishers.push_back({{"node_name", publisher.node_name}, {"node_namespace", publisher.node_namespace},
+      {"topic_type", publisher.topic_type}, {"reliability", publisher.reliability},
+      {"durability", publisher.durability}, {"gid", publisher.gid}});
+  }
+  const auto & services = observation.services;
+  return {{"relative_steady_time_ms", elapsed_ms},
+    {"observation_status", graph_observation_status_text(status)},
+    {"map_publisher_count", observation.publishers.size()}, {"map_publishers", publishers},
+    {"service_counts", {{"get_costmap_services", services.get_costmap_services},
+      {"clear_services", services.clear_services}, {"send_goal_services", services.send_goal_services}}},
+    {"service_identity_checks", {
+      {"get_costmap", {{"discovered", services.get_costmap_discovered},
+        {"owned", services.get_costmap_owned}, {"identity_conflict", services.get_costmap_identity_conflict}}},
+      {"clear_entirely_global_costmap", {{"discovered", services.clear_discovered},
+        {"owned", services.clear_owned}, {"identity_conflict", services.clear_identity_conflict}}},
+      {"compute_path_to_pose_send_goal", {{"discovered", services.send_goal_discovered},
+        {"owned", services.send_goal_owned}, {"identity_conflict", services.send_goal_identity_conflict}}}}}};
+}
+
 class GraphProbe final : public rclcpp::Node
 {
 public:
@@ -46,10 +88,8 @@ public:
       rclcpp::spin_some(get_node_base_interface());
       GraphObservation current;
       for (const auto & info : get_publishers_info_by_topic("/reference/map")) {
-        const auto reliability = info.qos_profile().reliability() ==
-          rclcpp::ReliabilityPolicy::Reliable ? "RELIABLE" : "BEST_EFFORT";
-        const auto durability = info.qos_profile().durability() ==
-          rclcpp::DurabilityPolicy::TransientLocal ? "TRANSIENT_LOCAL" : "VOLATILE";
+        const auto reliability = reliability_text(info.qos_profile().reliability());
+        const auto durability = durability_text(info.qos_profile().durability());
         current.publishers.push_back({info.node_name(), info.node_namespace(), info.topic_type(),
           reliability, durability, {info.endpoint_gid().begin(), info.endpoint_gid().end()}});
       }
@@ -94,16 +134,56 @@ public:
       const auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(
         std::chrono::steady_clock::now() - started);
       observations.push_back({elapsed, current});
-      if (confirm_graph_observations(observations, expected, config).status == "GRAPH_CONFIRMED") {
+      const auto result = confirm_graph_observations(observations, expected, config);
+      const auto status = classify_graph_observation(current, expected);
+      if (graph_observation_is_fatal(status)) {
+        Json out = {{"status", "FAIL"}, {"action_submission_count", 0},
+          {"graph_confirmation", result.status},
+          {"graph_confirmation_detail", {{"status", result.status},
+            {"observation_count", result.observation_count},
+            {"elapsed_ms", result.elapsed.count()}, {"final_reason", result.final_reason},
+            {"last_observation_status", result.last_observation_status},
+            {"metadata_pending_observation_count", result.metadata_pending_observation_count},
+            {"observations", Json::array()}}}};
+        for (const auto & item : observations) {
+          out["graph_confirmation_detail"]["observations"].push_back(
+            observation_json(item.observation, item.elapsed.count(),
+              classify_graph_observation(item.observation, expected)));
+        }
+        std::ofstream(output_file) << out.dump(2) << '\n';
+        return 1;
+      }
+      if (result.status == "GRAPH_CONFIRMED") {
         Json out = { {"status", "PASS"}, {"action_submission_count", 0},
-          {"graph_confirmation", "GRAPH_CONFIRMED"}, {"observation_count", observations.size()} };
+          {"graph_confirmation", "GRAPH_CONFIRMED"}, {"observation_count", observations.size()},
+          {"graph_confirmation_detail", {{"status", result.status},
+            {"observation_count", result.observation_count}, {"elapsed_ms", result.elapsed.count()},
+            {"final_reason", result.final_reason}, {"last_observation_status", result.last_observation_status},
+            {"metadata_pending_observation_count", result.metadata_pending_observation_count},
+            {"observations", Json::array()}}}};
+        for (const auto & item : observations) {
+          out["graph_confirmation_detail"]["observations"].push_back(
+            observation_json(item.observation, item.elapsed.count(),
+              classify_graph_observation(item.observation, expected)));
+        }
         std::ofstream(output_file) << out.dump(2) << '\n';
         return 0;
       }
       std::this_thread::sleep_for(config.observation_interval);
     }
+    const auto result = confirm_graph_observations(observations, expected, config);
     Json out = {{"status", "FAIL"}, {"action_submission_count", 0},
-      {"graph_confirmation", "GRAPH_DISCOVERY_TIMEOUT"}, {"observation_count", observations.size()}};
+      {"graph_confirmation", result.status}, {"observation_count", observations.size()},
+      {"graph_confirmation_detail", {{"status", result.status},
+        {"observation_count", result.observation_count}, {"elapsed_ms", result.elapsed.count()},
+        {"final_reason", result.final_reason}, {"last_observation_status", result.last_observation_status},
+        {"metadata_pending_observation_count", result.metadata_pending_observation_count},
+        {"observations", Json::array()}}}};
+    for (const auto & item : observations) {
+      out["graph_confirmation_detail"]["observations"].push_back(
+        observation_json(item.observation, item.elapsed.count(),
+          classify_graph_observation(item.observation, expected)));
+    }
     std::ofstream(output_file) << out.dump(2) << '\n';
     return 1;
   }

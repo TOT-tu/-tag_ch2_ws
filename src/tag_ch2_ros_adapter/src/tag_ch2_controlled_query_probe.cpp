@@ -223,14 +223,20 @@ private:
 
   static std::string qos_reliability(const rclcpp::TopicEndpointInfo & info)
   {
-    return info.qos_profile().reliability() == rclcpp::ReliabilityPolicy::Reliable ?
-      "RELIABLE" : "BEST_EFFORT";
+    switch (info.qos_profile().reliability()) {
+      case rclcpp::ReliabilityPolicy::Reliable: return "RELIABLE";
+      case rclcpp::ReliabilityPolicy::BestEffort: return "BEST_EFFORT";
+      default: return "UNKNOWN";
+    }
   }
 
   static std::string qos_durability(const rclcpp::TopicEndpointInfo & info)
   {
-    return info.qos_profile().durability() == rclcpp::DurabilityPolicy::TransientLocal ?
-      "TRANSIENT_LOCAL" : "VOLATILE";
+    switch (info.qos_profile().durability()) {
+      case rclcpp::DurabilityPolicy::TransientLocal: return "TRANSIENT_LOCAL";
+      case rclcpp::DurabilityPolicy::Volatile: return "VOLATILE";
+      default: return "UNKNOWN";
+    }
   }
 
   static std::vector<std::uint8_t> endpoint_gid(const rclcpp::TopicEndpointInfo & info)
@@ -322,7 +328,8 @@ private:
     return observation;
   }
 
-  Json graph_observation_json(const GraphObservation & observation, std::int64_t elapsed_ms) const
+  Json graph_observation_json(const GraphObservation & observation, std::int64_t elapsed_ms,
+    GraphObservationStatus status) const
   {
     Json publishers = Json::array();
     for (const auto & publisher : observation.publishers) {
@@ -330,11 +337,22 @@ private:
         {"topic_type", publisher.topic_type}, {"reliability", publisher.reliability},
         {"durability", publisher.durability}, {"gid", publisher.gid}});
     }
-    return {{"relative_steady_time_ms", elapsed_ms}, {"map_publisher_count", observation.publishers.size()},
-      {"map_publishers", publishers}, {"service_counts", {
+    return {{"relative_steady_time_ms", elapsed_ms},
+      {"observation_status", graph_observation_status_text(status)},
+      {"map_publisher_count", observation.publishers.size()}, {"map_publishers", publishers}, {"service_counts", {
         {"get_costmap_services", observation.services.get_costmap_services},
         {"clear_services", observation.services.clear_services},
-        {"send_goal_services", observation.services.send_goal_services}}}};
+        {"send_goal_services", observation.services.send_goal_services}}},
+      {"service_identity_checks", {
+        {"get_costmap", {{"discovered", observation.services.get_costmap_discovered},
+          {"owned", observation.services.get_costmap_owned},
+          {"identity_conflict", observation.services.get_costmap_identity_conflict}}},
+        {"clear_entirely_global_costmap", {{"discovered", observation.services.clear_discovered},
+          {"owned", observation.services.clear_owned},
+          {"identity_conflict", observation.services.clear_identity_conflict}}},
+        {"compute_path_to_pose_send_goal", {{"discovered", observation.services.send_goal_discovered},
+          {"owned", observation.services.send_goal_owned},
+          {"identity_conflict", observation.services.send_goal_identity_conflict}}}}}};
   }
 
   void confirm_graph_discovery()
@@ -350,7 +368,7 @@ private:
         std::chrono::steady_clock::now() - started);
       auto observation = observe_graph();
       const auto status = classify_graph_observation(observation, graph_expectation_);
-      records.push_back(graph_observation_json(observation, elapsed.count()));
+      records.push_back(graph_observation_json(observation, elapsed.count(), status));
       observations.push_back({elapsed, observation});
       if (graph_observation_is_fatal(status))
       {
@@ -363,7 +381,9 @@ private:
       if (result.status == "GRAPH_CONFIRMED") {
         audit_["graph_confirmation"] = {{"status", "GRAPH_CONFIRMED"},
           {"observation_count", records.size()}, {"elapsed_ms", elapsed.count()},
-          {"final_reason", result.final_reason}, {"observations", records}};
+          {"final_reason", result.final_reason},
+          {"metadata_pending_observation_count", result.metadata_pending_observation_count},
+          {"observations", records}};
         return;
       }
       final_reason = result.final_reason;
@@ -379,6 +399,11 @@ private:
       {"observation_count", records.size()}, {"elapsed_ms", elapsed.count()},
       {"final_reason", final_reason}, {"last_observation_status", observations.empty() ? "" :
           graph_observation_status_text(classify_graph_observation(observations.back().observation, graph_expectation_))},
+      {"metadata_pending_observation_count", std::count_if(observations.begin(), observations.end(),
+        [this](const TimedGraphObservation & value) {
+          return classify_graph_observation(value.observation, graph_expectation_) ==
+            GraphObservationStatus::GRAPH_SOURCE_METADATA_PENDING;
+        })},
       {"observations", records}};
     throw std::runtime_error("GRAPH_DISCOVERY_TIMEOUT: " + final_reason);
   }

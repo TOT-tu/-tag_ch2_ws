@@ -118,7 +118,9 @@ int run()
       {std::chrono::milliseconds(0), metadata_pending_observation()},
       {std::chrono::milliseconds(3050), observation({publisher()})}}, expected, config);
   require(pending_timeout.status == "GRAPH_DISCOVERY_TIMEOUT" &&
-    pending_timeout.last_observation_status == "GRAPH_SOURCE_METADATA_PENDING",
+    pending_timeout.last_observation_status == "GRAPH_SOURCE_METADATA_PENDING" &&
+    pending_timeout.observation_count == 1U && pending_timeout.elapsed == std::chrono::milliseconds(0) &&
+    pending_timeout.metadata_pending_observation_count == 1U,
     "GF-T2 pending timeout");
   // GF-T3: known mismatches remain fatal even when a later observation would be valid.
   auto wrong_name = metadata_pending_observation(); wrong_name.publishers.front().node_name = "other";
@@ -141,6 +143,8 @@ int run()
       {std::chrono::milliseconds(100), observation({publisher()})},
       {std::chrono::milliseconds(200), observation({publisher()})}}, expected, config);
   require(reset.status == "GRAPH_CONFIRMED", "GF-T4 stability reset");
+  require(reset.observation_count == 4U && reset.elapsed == std::chrono::milliseconds(200),
+    "GF-T4 reset elapsed and count");
   auto name_only_pending = publisher(); name_only_pending.node_namespace = "_NODE_NAMESPACE_UNKNOWN_";
   auto namespace_only_pending = publisher(); namespace_only_pending.node_name = "_NODE_NAME_UNKNOWN_";
   require(classify_graph_observation(observation({name_only_pending}), expected) ==
@@ -151,6 +155,9 @@ int run()
   require(!graph_gate_allows_submission(metadata_pending_observation(), expected),
     "GF-T5 pending gate");
   require(!graph_gate_allows_submission(wrong_gid, expected), "GF-T5 GID gate");
+  auto empty_gid = publisher({});
+  require(classify_graph_observation(observation({empty_gid}), expected) ==
+    GraphObservationStatus::GRAPH_SOURCE_IDENTITY_MISMATCH, "GF-T5 empty GID gate");
   // GF-T6: existing confirmation and service ownership regressions remain.
   require(graph_gate_allows_submission(observation({publisher()}), expected),
     "GF-T6 valid gate regression");
