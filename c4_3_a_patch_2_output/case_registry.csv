@@ -1,0 +1,1 @@
+case_id,environment_id,episode_id,capture_sequence,problem_id,reference_context_id,reference_matrix_id,candidate_count,legal_relation_count,planning_horizon,reference_qualification,risk_A_status,risk_B_status,dataset_eligibility,exclusion_reason

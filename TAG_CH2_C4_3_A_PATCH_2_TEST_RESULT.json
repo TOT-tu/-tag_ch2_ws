@@ -1,0 +1,84 @@
+{
+  "gates": {
+    "G1": {
+      "actual_assertions": [
+        "registry=4",
+        "pending=1",
+        "ready=3",
+        "experiment_inputs=4",
+        "M3=9",
+        "M4=16"
+      ],
+      "actual_result": "PASS",
+      "evidence_type": "SYNTHETIC_TEST",
+      "production_function": "assemble_multiple",
+      "test_function": "main"
+    },
+    "G2": {
+      "actual_assertions": [
+        "five combinations",
+        "reference NOT_GRANTED => A/B absent"
+      ],
+      "actual_result": "PASS",
+      "evidence_type": "SYNTHETIC_TEST",
+      "production_function": "assemble_case_tree",
+      "test_function": "main"
+    },
+    "G3": {
+      "actual_assertions": [
+        "schema",
+        "four identity fields",
+        "missing/unresolved",
+        "mismatch rejection"
+      ],
+      "actual_result": "PASS",
+      "evidence_type": "SYNTHETIC_TEST",
+      "production_function": "validate_registration",
+      "test_function": "main"
+    },
+    "G4": {
+      "actual_assertions": [
+        "fixed catalog",
+        "input_file_sha256",
+        "40-char implementation SHA"
+      ],
+      "actual_result": "PASS",
+      "evidence_type": "STATIC_REVIEW+SYNTHETIC_TEST",
+      "production_function": "load_trusted_catalog/verify_evidence/experiment",
+      "test_function": "main"
+    },
+    "G5": {
+      "actual_assertions": [
+        "M2 A/B files",
+        "null case identity",
+        "M3 no inputs"
+      ],
+      "actual_result": "PASS",
+      "evidence_type": "HISTORICAL_REAL_DATA_OFFLINE_VALIDATION",
+      "production_function": "historical_output/publish",
+      "test_function": "main"
+    },
+    "G6": {
+      "actual_assertions": [
+        "no-overwrite",
+        "protected destination",
+        "file fsync path"
+      ],
+      "actual_result": "PASS",
+      "evidence_type": "SYNTHETIC_TEST",
+      "production_function": "publish",
+      "test_function": "main"
+    }
+  },
+  "schema": "tag_ch2_c4_3_a_patch_2_test_result_v1",
+  "status": "PASS",
+  "task_id": "TAG_CH2-C4-3-A-PATCH-2",
+  "tests": {
+    "T1": "PASS",
+    "T2": "PASS",
+    "T3": "PASS",
+    "T4": "PASS",
+    "T5": "PASS",
+    "T6": "PASS"
+  }
+}

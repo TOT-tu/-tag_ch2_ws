@@ -14,6 +14,11 @@
 的 `capture_metadata_provenance`。登记入口只从受检证据绑定资格，不接受资格
 覆盖开关；`--historical-pilot` 是独立的 M2/M3 离线兼容模式。
 
+登记批次统一经过 `assemble_multiple()`；每条记录独立读取 C1、绑定可信证据、
+推导参考/A/B资格并汇总 registry/pending。缺少可信参考资格的完整元数据案例
+进入诊断 registry，缺少或旧格式元数据的案例进入 pending，不因历史 Problem
+路径而切换到另一套生产流程。
+
 `case_registry.csv` 使用 C4 V1 的固定列和 `environment_id, episode_id, capture_sequence, case_id` 排序。每个已尝试问题应登记；当前 M=2 因采集元数据缺失保留在 `pending_registrations.json`，不伪造正式 registry 行。案例级状态为：
 
 - `C4_CASE_ASSEMBLY_READY`：参考完整、至少一个风险口径 READY、采集元数据已验证；
@@ -27,6 +32,10 @@
 组装入口不接受调用方填写的资格状态。它从固定受检清单绑定 C1 Problem、C2 Context、C3 六个正式文件及已验收 L3 三文件，再绑定 C4-2-C 风险验证三文件和 A/B CSV SHA。历史 M=2 继承 `C4_REFERENCE_COMPLETE`，同时保留 `STRUCTURE_VERIFIED` 与 `FULL_EVIDENCE_RECHECK_NOT_PERFORMED` 的当前边界；A/B 风险资格独立绑定。
 
 可信清单必须逐字节匹配经审查的仓库文件及固定 Git 对象；兼容参数只能指向同一内容。风险特征访问角色为 `STRATEGY_INPUT`，完整参考矩阵为 `EVALUATOR_ONLY`，并记录实际 occupancy/costmap 内容身份、风险实现摘要和资格文件摘要。
+
+采集元数据必须解析 `tag_ch2_c4_capture_metadata_v1` 并逐项匹配环境、episode、
+序号和 Problem ID；仅 SHA 一致不足以标记 `VERIFIED`。明确矛盾拒绝登记，缺失
+或历史 run-only 文件保持 `UNRESOLVED`。
 
 ## experiment_input.json
 
