@@ -315,9 +315,6 @@ private:
       "/reference/global_costmap/clear_entirely_global_costmap", "nav2_msgs/srv/ClearEntireCostmap");
     auto goal = owned_service("planner_server", "/reference",
       "/reference/compute_path_to_pose/_action/send_goal", "nav2_msgs/action/ComputePathToPose_SendGoal");
-    if (observation.services.get_costmap_services == 0U) {get.identity_conflict = false;}
-    if (observation.services.clear_services == 0U) {clear.identity_conflict = false;}
-    if (observation.services.send_goal_services == 0U) {goal.identity_conflict = false;}
     observation.services.get_costmap_owned = get.owned;
     observation.services.clear_owned = clear.owned;
     observation.services.send_goal_owned = goal.owned;

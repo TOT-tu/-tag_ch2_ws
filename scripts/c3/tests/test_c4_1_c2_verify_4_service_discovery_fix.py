@@ -75,14 +75,22 @@ def main() -> None:
     print("SF-T2 PASS: pending/valid/conflict service states and strict gate")
     print("SF-T4 PASS: non-valid observation resets stability before synthetic recovery")
 
-    # SF-T3: three historical real graph audits from the frozen evidence package.
-    counts = []
-    for name, expected_count, expected_elapsed in (("21829*", 45, 2233), ("22fdd*", 15, 711), ("43e43*", 63, 3151)):
-        path = next((ART / "exported_attempts").glob(name + "/controlled_query_audit.json"))
-        graph = json.loads(path.read_text())["graph_confirmation"]
-        counts.append((len(graph["observations"]), graph["elapsed_ms"]))
-        check(counts[-1] == (expected_count, expected_elapsed), f"historical graph {name}: {counts[-1]}")
-    print("SF-T3 PASS: 45/2233 ms, 15/711 ms, 63/3151 ms historical evidence")
+    # SF-T3: call the production independent validator on all three PREPARE records.
+    historical = [
+        (ROOT / "TAG_CH2_C4_1_C2_VERIFY_1_GRAPH_FIX_1_PREPARE_VERIFY_ARTIFACTS", 3000, 22, 1060),
+        (ROOT / "TAG_CH2_C4_1_C2_VERIFY_1_GRAPH_FIX_1_ACTION_VERIFY_ARTIFACTS", 3000, 27, 1315),
+        (ROOT / "TAG_CH2_C4_1_C2_VERIFY_3_FULL_M3_ROBUST_ARTIFACTS", 10000, 38, 1871),
+    ]
+    for directory, timeout, expected_count, expected_elapsed in historical:
+        qualification_name = "preflight_qualification.json" if "VERIFY_3" in directory.name else "pre_query_qualification.json"
+        q = json.loads((directory / qualification_name).read_text())
+        g = json.loads((directory / "zero_action_graph_result.json").read_text())
+        if "VERIFY_3" in directory.name:
+            g = json.loads((Path("/home/robot/TAG_CH2_C4_1_C2_VERIFY_3_FULL_M3_ROBUST_20261124_R2/run/zero_action_graph_result.json")).read_text())
+        result = validate_passive_graph_evidence(q, g, timeout)
+        check((result["observation_count"], result["confirmation_elapsed_ms"]) ==
+              (expected_count, expected_elapsed), f"historical graph {directory}: {result}")
+    print("SF-T3 PASS: production validator accepted 22/1060, 27/1315, 38/1871 evidence")
 
     # SF-T5: actual VERIFY-3 diagnostic accounting, not a hand-written sample.
     diagnostic = json.loads((ART / "c3_full_m2_query_diagnostic.json").read_text())

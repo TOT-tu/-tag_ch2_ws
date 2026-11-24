@@ -236,7 +236,9 @@ def main(argv: list[str] | None = None) -> int:
         graph_result = contract.strict_json(graph_output)
         require(sha(qualification_path) == qualification_sha,
                 "QUALIFICATION_CHANGED_DURING_PASSIVE_GRAPH")
-        graph_check = validate_passive_graph_evidence(qualification, graph_result)
+        graph_check = validate_passive_graph_evidence(
+            qualification, graph_result, expected_timeout_ms=10000,
+            expected_classification_version="SERVICE_DISCOVERY_V2")
         graph_check["qualification_sha256"] = qualification_sha
         graph_check["graph_audit_sha256"] = sha(graph_output)
         save(args.output / "graph_independent_check.json", graph_check)

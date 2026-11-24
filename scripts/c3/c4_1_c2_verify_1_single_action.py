@@ -98,7 +98,8 @@ def classify_graph_observation_from_payload(observation: dict, expected: dict) -
 
 
 def validate_passive_graph_evidence(qualification: dict, graph_result: dict,
-                                    expected_timeout_ms: int | None = None) -> dict:
+                                    expected_timeout_ms: int | None = None,
+                                    expected_classification_version: str | None = None) -> dict:
     """Independently validate the complete Passive Probe observation sequence."""
     require(graph_result.get("status") == "PASS", "GRAPH_AUDIT_NOT_PASS")
     require(graph_result.get("graph_confirmation") == "GRAPH_CONFIRMED", "GRAPH_NOT_CONFIRMED")
@@ -145,6 +146,8 @@ def validate_passive_graph_evidence(qualification: dict, graph_result: dict,
         else:
             # Stability must be measured on one uninterrupted valid streak.
             valid_times = []
+            first_stable = None
+            confirmation_elapsed = None
     require(not fatal_seen, "GRAPH_FATAL_OBSERVATION_PRESENT")
     require(identity_match and service_match, "GRAPH_IDENTITY_OR_SERVICE_MISMATCH")
     require(detail.get("metadata_pending_observation_count") == pending_count,
@@ -155,6 +158,10 @@ def validate_passive_graph_evidence(qualification: dict, graph_result: dict,
     if timeout_ms is None:
         timeout_ms = graph_result.get("graph_timeout_ms", 3000)
     require(type(timeout_ms) is int and timeout_ms > 0, "GRAPH_TIMEOUT_CONFIG_INVALID")
+    if expected_classification_version is not None:
+        require(graph_result.get("graph_classification_version") == expected_classification_version or
+                detail.get("graph_classification_version") == expected_classification_version,
+                "GRAPH_CLASSIFICATION_VERSION_MISMATCH")
     require(type(detail.get("elapsed_ms")) is int and 0 <= detail["elapsed_ms"] <= timeout_ms,
             "GRAPH_CONFIRMATION_DEADLINE_INVALID")
     require(confirmation_elapsed is not None and confirmation_elapsed == detail["elapsed_ms"],

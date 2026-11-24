@@ -121,9 +121,6 @@ public:
         "/reference/global_costmap/clear_entirely_global_costmap", "nav2_msgs/srv/ClearEntireCostmap");
       auto goal = owned("planner_server", "/reference",
         "/reference/compute_path_to_pose/_action/send_goal", "nav2_msgs/action/ComputePathToPose_SendGoal");
-      if (current.services.get_costmap_services == 0U) {get.identity_conflict = false;}
-      if (current.services.clear_services == 0U) {clear.identity_conflict = false;}
-      if (current.services.send_goal_services == 0U) {goal.identity_conflict = false;}
       current.services.get_costmap_owned = get.owned;
       current.services.clear_owned = clear.owned;
       current.services.send_goal_owned = goal.owned;
