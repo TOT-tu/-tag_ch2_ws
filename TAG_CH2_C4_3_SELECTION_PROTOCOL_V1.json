@@ -1,0 +1,93 @@
+{
+  "identity_payload": {
+    "capture_limits": {
+      "capture_duration_limit_s": 90,
+      "max_exported_problems": 3,
+      "max_navigate_goals": 3,
+      "max_selected_cases": 1
+    },
+    "data_contract_version": "C4_V1",
+    "environment_plan": {
+      "environment_id": "bookstore",
+      "scene": "bookstore",
+      "source_basis": "C4-1-C1 deployment reports; new episode required"
+    },
+    "episode_plan": [
+      {
+        "pilot_slot_id": "PILOT-01",
+        "target_candidate_count": 2
+      },
+      {
+        "pilot_slot_id": "PILOT-02",
+        "target_candidate_count": 3
+      },
+      {
+        "pilot_slot_id": "PILOT-03",
+        "target_candidate_count": 4
+      },
+      {
+        "pilot_slot_id": "PILOT-04",
+        "target_candidate_count": 2
+      },
+      {
+        "pilot_slot_id": "PILOT-05",
+        "target_candidate_count": 3
+      },
+      {
+        "pilot_slot_id": "PILOT-06",
+        "target_candidate_count": 4
+      },
+      {
+        "pilot_slot_id": "PILOT-07",
+        "target_candidate_count": 2
+      },
+      {
+        "pilot_slot_id": "PILOT-08",
+        "target_candidate_count": 3
+      },
+      {
+        "pilot_slot_id": "PILOT-09",
+        "target_candidate_count": 4
+      }
+    ],
+    "frozen_configuration": {
+      "configured_planning_horizon": 4,
+      "effective_horizon_rule": "min(configured_planning_horizon,M)",
+      "max_candidates": 12
+    },
+    "metadata_schema": "tag_ch2_c4_capture_metadata_v1",
+    "pre_query_feature_definitions": {
+      "candidate_count": "C1 candidates length",
+      "candidate_pair_max_distance_m": "max pairwise candidate distance; null for M<2",
+      "candidate_robot_mean_distance_m": "mean Euclidean distance from relation source endpoint",
+      "gain_max": "max frontier_size",
+      "gain_min": "min frontier_size",
+      "gain_sum": "sum frontier_size",
+      "known_cell_count": "occupancy values != -1",
+      "known_cell_ratio": "known/N",
+      "known_map_area_m2": "known_cell_count*resolution^2",
+      "legal_relation_count": "candidate_count squared",
+      "planning_horizon": "min(configured_planning_horizon,candidate_count)",
+      "unknown_cell_count": "occupancy values == -1",
+      "unknown_cell_ratio": "unknown/N"
+    },
+    "purpose": "PILOT_OFFLINE_EXPERIMENT_PREPARATION",
+    "requested_policies": [
+      "A",
+      "B"
+    ],
+    "schema": "tag_ch2_c4_selection_protocol_v1",
+    "selection_rules": {
+      "name": "FIRST_STRICT_C1_VALID_MATCHING_TARGET_M",
+      "one_case_per_episode": true,
+      "order": "capture_sequence_ascending",
+      "reference_query_results_allowed": false,
+      "risk_and_reference_outputs_allowed": false
+    }
+  },
+  "provenance": {
+    "generated_by": "scripts/c4/c4_3_selection_protocol.py",
+    "source_contract": "TAG_CH2_C4_DATA_CONTRACT_V1.md"
+  },
+  "selection_protocol_id": "aee7705019f76e21ce16aefc3c187412ef829f8dac6bae7a04c1b6fe5a798716"
+}

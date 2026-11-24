@@ -1,0 +1,18 @@
+{
+  "evidence_type": [
+    "STATIC_REVIEW",
+    "SYNTHETIC_TEST",
+    "HISTORICAL_REAL_DATA_OFFLINE_VALIDATION"
+  ],
+  "schema": "tag_ch2_c4_3_b_test_result_v1",
+  "status": "PASS",
+  "task_id": "TAG_CH2-C4-3-B",
+  "tests": {
+    "B-T1": "PASS",
+    "B-T2": "PASS",
+    "B-T3": "PASS",
+    "B-T4": "PASS",
+    "B-T5": "PASS",
+    "B-T6": "PASS"
+  }
+}

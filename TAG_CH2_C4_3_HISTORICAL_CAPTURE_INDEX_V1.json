@@ -1,0 +1,51 @@
+{
+  "schema": "tag_ch2_c4_historical_capture_index_v1",
+  "evidence_type": "HISTORICAL_REAL_DATA_OFFLINE_VALIDATION",
+  "new_pilot_episode_count": 0,
+  "records": [
+    {
+      "problem_id": "2c5ed321703c1576d290413717d6f6baf66afc16bedbc63f6e9e6a51fecc7478",
+      "candidate_count": 2,
+      "source_directory": "/home/robot/TAG_CH2_C1_FIXED_PROBLEM_VERIFY_20261115/real_bookstore_resume_02/problem_2c5ed321703c1576d290413717d6f6baf66afc16bedbc63f6e9e6a51fecc7478",
+      "source_basis": "C4-3-A accepted evidence catalog and strict C1 source",
+      "episode_id": null,
+      "capture_sequence": null,
+      "capture_metadata_status": "UNRESOLVED",
+      "reference_qualification": "C4_REFERENCE_COMPLETE",
+      "risk_A": "C4_RISK_READY_A",
+      "risk_B": "C4_RISK_READY_B",
+      "included_in_new_pilot": false
+    },
+    {
+      "problem_id": "5eea582d2cba674b2832e1409d4923d867d9f60ec5f43313b83095b45dcb1126",
+      "candidate_count": 3,
+      "source_directory": "/home/robot/TAG_CH2_C4_1_C1_REAL_M3_CAPTURE_20261122.HkiXyB/attempt_01/c1_export/problem_5eea582d2cba674b2832e1409d4923d867d9f60ec5f43313b83095b45dcb1126",
+      "historical_capture_root": "/home/robot/TAG_CH2_C4_1_C1_REAL_M3_CAPTURE_20261122.HkiXyB",
+      "episode_relation": "same historical Explorer session as the other two M=3 records; semantic episode ID not recoverable",
+      "capture_metadata_status": "UNRESOLVED",
+      "reference_qualification": "NOT_GRANTED",
+      "reference_status": "BLOCKED_GRAPH_SOURCE_IDENTITY",
+      "included_in_new_pilot": false
+    },
+    {
+      "problem_id": "2bcdd12009ae71fa8c52c5c9f96cfd18012aca0c076d387d38d12dc339f84f2a",
+      "candidate_count": 3,
+      "source_directory": "/home/robot/TAG_CH2_C4_1_C1_REAL_M3_CAPTURE_20261122.HkiXyB/attempt_01/c1_export/problem_2bcdd12009ae71fa8c52c5c9f96cfd18012aca0c076d387d38d12dc339f84f2a",
+      "historical_capture_root": "/home/robot/TAG_CH2_C4_1_C1_REAL_M3_CAPTURE_20261122.HkiXyB",
+      "episode_relation": "same historical Explorer session as the other two M=3 records; semantic episode ID not recoverable",
+      "capture_metadata_status": "UNRESOLVED",
+      "reference_status": "NOT_RECHECKED",
+      "included_in_new_pilot": false
+    },
+    {
+      "problem_id": "d9070892780bd458404a2f3d6e34a17d45bab6fe092d2230fdbe1bb66c93a088",
+      "candidate_count": 3,
+      "source_directory": "/home/robot/TAG_CH2_C4_1_C1_REAL_M3_CAPTURE_20261122.HkiXyB/attempt_01/c1_export/problem_d9070892780bd458404a2f3d6e34a17d45bab6fe092d2230fdbe1bb66c93a088",
+      "historical_capture_root": "/home/robot/TAG_CH2_C4_1_C1_REAL_M3_CAPTURE_20261122.HkiXyB",
+      "episode_relation": "same historical Explorer session as the other two M=3 records; semantic episode ID not recoverable",
+      "capture_metadata_status": "UNRESOLVED",
+      "reference_status": "NOT_RECHECKED",
+      "included_in_new_pilot": false
+    }
+  ]
+}

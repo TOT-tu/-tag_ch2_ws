@@ -14,6 +14,18 @@
 | OI-08 | B3.2、B3.3、B3-CLOSEOUT-1/2已取得少量真实规划代价、`CURRENT`与`STALE`隔离样本；风险—路径代价偏差关系、权重有效性、足量样本和论文对照实验仍未完成。 | OPEN | 论文实验阶段 | A1-A4、B3.2、B3-CLOSEOUT-1、B3-CLOSEOUT-2 |
 | OI-09 | 历史动态样本中同一冻结两条`CURRENT`未出现；D-Fix-3.3-C-1现已在同一合法冻结下取得3条不同真实 `B3_CURRENT` 查询、3次接纳和3次矩阵更新，且无硬失效。严格地图同源仍由 OI-01/OI-02 跟踪。 | RESOLVED | 已完成 | B3-CLOSEOUT-2、D-Fix-1、D-Fix-3.3-C-1 |
 
+## C4-3-A 遗留问题
+
+以下问题依据 `19d24199f0b6acd5ad1f8d8c3cdbe0ecb265ab43`、`TAG_CH2-C4-3-A-PATCH-2`（`PARTIALLY_ACCEPTED`）登记，均保持 `OPEN`，不代表 C4-3-A 已完全关闭。
+
+| 编号 | 问题 | 状态 | 计划阶段 | 依据/提交SHA |
+|---|---|---|---|---|
+| A-OPEN-1 | 可信参考缺失但元数据完整的严格 C1 案例仍需进入正式诊断 registry；元数据缺失只能进入 pending。 | OPEN | C4-3-C 正式采集登记接入前 | `19d24199f0b6acd5ad1f8d8c3cdbe0ecb265ab43` |
+| A-OPEN-2 | 当前可信目录主要覆盖历史 M=2；需要多案例可信证据、A/B独立资格和固定信任根下的完整绑定。 | OPEN | 新案例参考及风险资格接入前 | `19d24199f0b6acd5ad1f8d8c3cdbe0ecb265ab43` |
+| A-OPEN-3 | M=3/M=4 合成规模测试尚未证明真实合法 M² 关系、参考代价和风险 CSV 语义完整一致。 | OPEN | C4-3-D | `19d24199f0b6acd5ad1f8d8c3cdbe0ecb265ab43` |
+| A-OPEN-4 | 采集位置冲突、requested_policies 筛选及多案例身份冲突仍需完整生产处理。 | OPEN | C4-3-D | `19d24199f0b6acd5ad1f8d8c3cdbe0ecb265ab43` |
+| A-OPEN-5 | 发布前全部来源前后摘要、自检、故障注入及完整持久化边界仍需在真实多案例流程中复验。 | OPEN | C4-3-D；C4-4独立复验 | `19d24199f0b6acd5ad1f8d8c3cdbe0ecb265ab43` |
+
 ## 已关闭（简要）
 
 | 编号 | 问题 | 状态 | 依据/提交SHA |

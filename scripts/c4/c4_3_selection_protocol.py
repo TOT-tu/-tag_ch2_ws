@@ -1,0 +1,46 @@
+#!/usr/bin/env python3
+"""Offline C4-3-B pilot selection protocol and deterministic selector."""
+from __future__ import annotations
+import argparse,json,math,sys
+from pathlib import Path
+ROOT=Path(__file__).resolve().parents[2]
+sys.path[:0]=[str(ROOT/"scripts/c2"),str(ROOT/"scripts/c4")]
+from c1_problem_reader import c1,plain
+PROTOCOL_SCHEMA="tag_ch2_c4_selection_protocol_v1"
+METADATA_SCHEMA="tag_ch2_c4_capture_metadata_v1"
+def require(v,m):
+    if not v: raise ValueError(m)
+def protocol_payload():
+    return {"schema":PROTOCOL_SCHEMA,"data_contract_version":"C4_V1","purpose":"PILOT_OFFLINE_EXPERIMENT_PREPARATION","environment_plan":{"environment_id":"bookstore","scene":"bookstore","source_basis":"C4-1-C1 deployment reports; new episode required"},"episode_plan":[{"pilot_slot_id":f"PILOT-{i:02d}","target_candidate_count":m} for i,m in enumerate((2,3,4,2,3,4,2,3,4),1)],"capture_limits":{"capture_duration_limit_s":90,"max_exported_problems":3,"max_navigate_goals":3,"max_selected_cases":1},"frozen_configuration":{"max_candidates":12,"configured_planning_horizon":4,"effective_horizon_rule":"min(configured_planning_horizon,M)"},"selection_rules":{"name":"FIRST_STRICT_C1_VALID_MATCHING_TARGET_M","order":"capture_sequence_ascending","one_case_per_episode":True,"reference_query_results_allowed":False,"risk_and_reference_outputs_allowed":False},"pre_query_feature_definitions":{"candidate_count":"C1 candidates length","planning_horizon":"min(configured_planning_horizon,candidate_count)","legal_relation_count":"candidate_count squared","candidate_robot_mean_distance_m":"mean Euclidean distance from relation source endpoint","candidate_pair_max_distance_m":"max pairwise candidate distance; null for M<2","gain_min":"min frontier_size","gain_max":"max frontier_size","gain_sum":"sum frontier_size","known_cell_count":"occupancy values != -1","unknown_cell_count":"occupancy values == -1","known_cell_ratio":"known/N","unknown_cell_ratio":"unknown/N","known_map_area_m2":"known_cell_count*resolution^2"},"metadata_schema":METADATA_SCHEMA,"requested_policies":["A","B"]}
+def protocol_id(payload):
+    p=dict(payload);p.pop("selection_protocol_id",None);return c1.sha(c1.encoded(c1.canonical(p)))
+def make_protocol():
+    p=protocol_payload();return {"selection_protocol_id":protocol_id(p),"identity_payload":p,"provenance":{"generated_by":"scripts/c4/c4_3_selection_protocol.py","source_contract":"TAG_CH2_C4_DATA_CONTRACT_V1.md"}}
+def validate_protocol(path):
+    d=json.loads(Path(path).read_text());require(d.get("selection_protocol_id")==protocol_id(d["identity_payload"]),"SELECTION_PROTOCOL_ID_INVALID");require(d["identity_payload"].get("schema")==PROTOCOL_SCHEMA,"SELECTION_PROTOCOL_SCHEMA_INVALID");require("dataset_id" not in d and "dataset_id" not in d["identity_payload"],"DATASET_ID_FORBIDDEN");return d
+def metadata_status(meta,registration,problem_id):
+    if meta is None:return "UNRESOLVED"
+    require(meta.get("schema")==METADATA_SCHEMA,"CAPTURE_METADATA_SCHEMA_INVALID")
+    if any(meta.get(k)!=registration.get(k) for k in ("environment_id","episode_id","capture_sequence","problem_id")):raise ValueError("CAPTURE_METADATA_IDENTITY_MISMATCH")
+    require(meta.get("problem_id")==problem_id,"CAPTURE_METADATA_PROBLEM_MISMATCH");return "VERIFIED"
+def pre_query_features(problem):
+    loaded=plain(problem.loaded);cands=loaded["candidates"]["candidates"];rels=loaded["relations"];m=len(cands);require(m>=1 and len(rels)==m*m,"C1_RELATION_COVERAGE_INVALID");first=rels[0];rx=float(first["source_x"]);ry=float(first["source_y"]);pts=[(float(c.get("representative_position_x",c.get("goal_x"))),float(c.get("representative_position_y",c.get("goal_y")))) for c in cands];d0=[math.hypot(x-rx,y-ry) for x,y in pts];pairs=[math.hypot(pts[i][0]-pts[j][0],pts[i][1]-pts[j][1]) for i in range(m) for j in range(i+1,m)];mid=json.loads((problem.directory/"map_identity.json").read_text());g=mid["occupancy"]["geometry"];raw=problem.occupancy;unknown=sum(v in (-1,255) for v in raw);n=len(raw);known=n-unknown;res=float(g["resolution"]);gains=[float(c["frontier_size"]) for c in cands];return {"candidate_count":m,"planning_horizon":min(4,m),"legal_relation_count":m*m,"candidate_robot_mean_distance_m":sum(d0)/m,"candidate_pair_max_distance_m":max(pairs) if pairs else None,"gain_min":min(gains),"gain_max":max(gains),"gain_sum":sum(gains),"known_cell_count":known,"unknown_cell_count":unknown,"known_cell_ratio":known/n,"unknown_cell_ratio":unknown/n,"known_map_area_m2":known*res*res}
+def select_problems(protocol,records):
+    slots={x["pilot_slot_id"]:x["target_candidate_count"] for x in protocol["identity_payload"]["episode_plan"]};selected=set();out=[]
+    for r in sorted(records,key=lambda x:x["capture_sequence"]):
+        target=slots.get(r["pilot_slot_id"]);require(target is not None,"PILOT_SLOT_UNKNOWN")
+        if r.get("capture_metadata_status")!="VERIFIED":status="CAPTURE_METADATA_UNRESOLVED"
+        elif r.get("c1_valid") is not True:status="C1_VALIDATION_FAILED"
+        elif r.get("candidate_count")!=target:status="NOT_SELECTED_TARGET_M_MISMATCH"
+        elif r["episode_id"] in selected:status="NOT_SELECTED_AFTER_FIRST_ELIGIBLE"
+        else:selected.add(r["episode_id"]);status="SELECTED_PRE_QUERY"
+        out.append(dict(r,selection_status=status))
+    return out
+def main():
+    p=argparse.ArgumentParser();p.add_argument("--validate-protocol",type=Path);p.add_argument("--write-protocol",type=Path);a=p.parse_args()
+    if a.write_protocol:d=make_protocol();a.write_protocol.write_text(json.dumps(d,indent=2,sort_keys=True)+"\n");print(json.dumps(d,sort_keys=True));return 0
+    if a.validate_protocol:print(json.dumps(validate_protocol(a.validate_protocol),sort_keys=True));return 0
+    p.error("one of --validate-protocol or --write-protocol is required")
+if __name__=="__main__":
+    try:raise SystemExit(main())
+    except Exception as e:print(json.dumps({"status":"FAIL","error":str(e)},sort_keys=True),file=sys.stderr);raise SystemExit(1)
