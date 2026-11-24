@@ -9,7 +9,7 @@
 ## 1. 源码与部署身份
 
 - 算法源码冻结 SHA：`d021c8e4391529225430d00c627f681b7d08efcd`
-- 最终算法 Git SHA（本报告提交后更新）见 Git 交付记录。
+- 证据提交基线 SHA：`1c0f984`；最终 SHA 以本报告勘误提交后的 Git HEAD 为准。
 - 探索器 SHA：`37db975e0ec26cba504a194b0d5dad2a22d6d012`
 - Docker：`autonomous-exploration-benchmark:jazzy-harmonic`，`sha256:8a4fb7bc31bc7ea81893e34e5d979acd02bf8f220ed95f17c56500242c2a1e59`
 - Controlled Probe SHA-256：`6dba757b7b720fba514a692405d520edc5cfa4c7454005f19542d047a7d5cb4a`
@@ -82,4 +82,3 @@ Graph 失败异常前缀不再把身份冲突包装成 `GRAPH_DISCOVERY_TIMEOUT`
 | SF-T13 原始证据/清理 | PASS（清理 PASS；无 Batch 原始证据可导出） |
 
 `NAVIGATE_TO_POSE_SUBMISSIONS=0`，`NEW_PILOT_EPISODE_COUNT=0`，未进入 C4-3-C。
-
