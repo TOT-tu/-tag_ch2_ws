@@ -65,7 +65,9 @@ enum class GraphObservationStatus
 
 struct GraphConfirmationConfig
 {
-  std::chrono::milliseconds timeout{3000};
+  // Offline controlled-reference discovery may need longer DDS convergence;
+  // online query/action budgets remain owned by their existing contracts.
+  std::chrono::milliseconds timeout{10000};
   std::chrono::milliseconds observation_interval{50};
   std::size_t minimum_stable_observations{2};
   std::chrono::milliseconds minimum_stable_separation{100};

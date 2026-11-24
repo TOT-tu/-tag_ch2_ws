@@ -3,7 +3,10 @@
 from __future__ import annotations
 
 import argparse
+import csv
 import json
+import hashlib
+import shutil
 import subprocess
 import sys
 import time
@@ -17,6 +20,55 @@ from c3_g3_single_real_action import (IMAGE_ID, git_state,
     proof_source_identity_preflight, require, save, sha)
 from reference_data import expected_edges
 from c4_1_c2_verify_1_single_action import validate_passive_graph_evidence
+
+
+def write_relation_summary(path: Path, diagnostic: dict) -> None:
+    """Write relation rows from structured diagnostics using the standard CSV writer."""
+    fields = ["relation_index", "query_id", "source_node_id", "target_node_id",
+              "attempt_id", "relation_state", "real_action_submitted",
+              "action_terminal_confirmed", "effective_query_status", "query_validity",
+              "path_point_count", "reference_cost", "h0_restore_status",
+              "audit_sha256", "pre_query_qualification_sha256", "probe_log_sha256"]
+    with Path(path).open("w", newline="") as stream:
+        writer = csv.DictWriter(stream, fieldnames=fields, extrasaction="ignore")
+        writer.writeheader()
+        for relation in diagnostic.get("relation_results", []):
+            writer.writerow({field: relation.get(field, "") for field in fields})
+
+
+def export_batch_evidence(batch_dir: Path, output: Path) -> None:
+    """Copy small original batch evidence before environment cleanup, preserving bytes."""
+    destination = Path(output) / "exported_attempts"
+    destination.mkdir(parents=True, exist_ok=True)
+    files = [Path(batch_dir) / "batch_manifest.json", Path(batch_dir) / "batch_ledger.jsonl"]
+    for source in files:
+        if source.is_file() and not source.is_symlink():
+            shutil.copyfile(source, destination / source.name)
+    for attempt in sorted((Path(batch_dir) / "attempts").glob("*")):
+        if not attempt.is_dir():
+            continue
+        work = Path(batch_dir) / "work" / attempt.name
+        target = destination / attempt.name
+        target.mkdir(parents=True, exist_ok=True)
+        for relative in ("attempt_manifest.json", "controlled_request.json",
+                         "execution_proof.json", "controlled_query_audit.json"):
+            source = attempt / relative
+            if source.is_file() and not source.is_symlink():
+                files.append(source)
+                shutil.copyfile(source, target / relative)
+        for relative in ("pre_query_qualification.json", "probe.log",
+                         "probe_liveness_before.json", "probe_liveness_after.json"):
+            source = work / relative
+            if source.is_file() and not source.is_symlink():
+                files.append(source)
+                shutil.copyfile(source, target / relative)
+    manifest = []
+    for source in files:
+        if source.is_file() and not source.is_symlink():
+            manifest.append({"original_path": str(source),
+                             "sha256": hashlib.sha256(source.read_bytes()).hexdigest()})
+    save(Path(output) / "evidence_export_manifest.json", {
+        "type": "ORIGINAL_EVIDENCE_EXPORT", "files": manifest})
 
 
 def apply_partial_execution_summary(result: dict, diagnostic: dict | None,
@@ -278,6 +330,7 @@ def main(argv: list[str] | None = None) -> int:
                     diagnostic["not_queried_count"] == 0,
                     "FULL_M2_BATCH_RESULT_INVALID")
             save(args.output / "c3_full_m2_query_diagnostic.json", diagnostic)
+            write_relation_summary(args.output / "relation_summary.csv", diagnostic)
             result.update({"status": "PASS", "coordinator_run_called": True,
                            "action_submission_count": diagnostic["action_submission_count"],
                            "submission_evidence_status": "CONFIRMED",
@@ -293,9 +346,15 @@ def main(argv: list[str] | None = None) -> int:
                 partial = build_full_m2_diagnostic(
                     current.batch_dir, args.algorithm_sha, None, require_real=False)
                 save(args.output / "c3_full_m2_query_diagnostic.json", partial)
+                write_relation_summary(args.output / "relation_summary.csv", partial)
                 return partial
             record_coordinator_exception(result, coordinator, load_partial)
     finally:
+        if coordinator is not None:
+            try:
+                export_batch_evidence(coordinator.batch_dir, args.output)
+            except Exception as export_error:
+                result["evidence_export_error"] = f"{type(export_error).__name__}: {export_error}"
         if environment is not None:
             try:
                 environment.close()

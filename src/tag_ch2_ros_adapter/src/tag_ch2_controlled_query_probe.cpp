@@ -367,6 +367,9 @@ private:
       auto observation = observe_graph();
       const auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(
         std::chrono::steady_clock::now() - started);
+      if (elapsed > config.timeout) {
+        break;
+      }
       const auto status = classify_graph_observation(observation, graph_expectation_);
       records.push_back(graph_observation_json(observation, elapsed.count(), status));
       observations.push_back({elapsed, observation});
@@ -380,6 +383,10 @@ private:
       const auto result = confirm_graph_observations(observations, graph_expectation_, config);
       if (result.status == "GRAPH_CONFIRMED") {
         audit_["graph_confirmation"] = {{"status", "GRAPH_CONFIRMED"},
+          {"graph_timeout_ms", config.timeout.count()},
+          {"observation_interval_ms", config.observation_interval.count()},
+          {"minimum_stable_observations", config.minimum_stable_observations},
+          {"minimum_stable_separation_ms", config.minimum_stable_separation.count()},
           {"observation_count", records.size()}, {"elapsed_ms", elapsed.count()},
           {"final_reason", result.final_reason},
           {"last_observation_status", result.last_observation_status},
@@ -388,7 +395,8 @@ private:
         return;
       }
       final_reason = result.final_reason;
-      std::this_thread::sleep_for(config.observation_interval);
+      const auto remaining = config.timeout - elapsed;
+      std::this_thread::sleep_for(std::min(config.observation_interval, remaining));
     }
     const auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(
       std::chrono::steady_clock::now() - started);
@@ -397,6 +405,10 @@ private:
       final_reason == "required service identity mismatch" ? "GRAPH_SERVICE_IDENTITY_MISMATCH" :
       "GRAPH_DISCOVERY_TIMEOUT";
     audit_["graph_confirmation"] = {{"status", status},
+      {"graph_timeout_ms", config.timeout.count()},
+      {"observation_interval_ms", config.observation_interval.count()},
+      {"minimum_stable_observations", config.minimum_stable_observations},
+      {"minimum_stable_separation_ms", config.minimum_stable_separation.count()},
       {"observation_count", records.size()}, {"elapsed_ms", elapsed.count()},
       {"final_reason", final_reason}, {"last_observation_status", observations.empty() ? "" :
           graph_observation_status_text(classify_graph_observation(observations.back().observation, graph_expectation_))},

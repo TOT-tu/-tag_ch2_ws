@@ -364,6 +364,33 @@ class ControlledPlannerEnvironment:
                    '-p', 'audit_file:=' + str(audit_path), '-p',
                    'baseline_costmap_file:=' + str(context_dir / 'controlled_costmap.bin'), '-p',
                    'pre_query_qualification_file:=' + str(qualification_path)]
+        def liveness_snapshot(label):
+            """Capture owned process and Python graph state without changing the query."""
+            processes = {}
+            for role, owned_process, _ in self.owned:
+                processes[role] = {
+                    'pid': owned_process.pid,
+                    'pgid': owned_process.pid,
+                    'alive': owned_process.poll() is None,
+                    'returncode': owned_process.returncode,
+                    'processes': process_group(owned_process.pid),
+                }
+            try:
+                graph = self.graph()
+                graph_error = None
+            except Exception as error:
+                graph = None
+                graph_error = f'{type(error).__name__}: {error}'
+            snapshot = {
+                'label': label,
+                'steady_time_ns': time.monotonic_ns(),
+                'processes': processes,
+                'graph': graph,
+                'graph_error': graph_error,
+            }
+            save(audit_path.parent / f'probe_liveness_{label}.json', snapshot)
+            return snapshot
+        liveness_snapshot('before')
         process = subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                                    text=True, start_new_session=True)
         execution_status = 'NORMAL_EXIT'
@@ -391,6 +418,7 @@ class ControlledPlannerEnvironment:
         if execution_status == 'NORMAL_EXIT' and process.returncode != 0:
             execution_status = 'NONZERO_EXIT'
         log_path.write_text(output or '')
+        liveness_snapshot('after')
         if c1.sha(request_path.read_bytes()) != request_sha:
             raise RuntimeError('PREBOUND_REQUEST_SHA_CHANGED')
         if c1.sha(qualification_path.read_bytes()) != qualification_sha_before:

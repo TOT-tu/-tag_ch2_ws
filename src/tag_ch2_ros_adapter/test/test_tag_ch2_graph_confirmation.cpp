@@ -39,6 +39,9 @@ int run()
 {
   const GraphExpectation expected{publisher()};
   const GraphConfirmationConfig config{};
+  require(config.timeout == std::chrono::milliseconds(10000), "RB-T1 robust default timeout");
+  GraphConfirmationConfig historical = config;
+  historical.timeout = std::chrono::milliseconds(3000);
   // F-T1: two valid observations separated by the required stability interval.
   auto confirmed = confirm_graph_observations({
       {std::chrono::milliseconds(0), observation({publisher()})},
@@ -59,7 +62,7 @@ int run()
       {std::chrono::milliseconds(0), observation({})},
       {std::chrono::milliseconds(50), observation({})},
       {std::chrono::milliseconds(100), observation({})},
-      {std::chrono::milliseconds(3050), observation({})}}, expected, config);
+      {std::chrono::milliseconds(3050), observation({})}}, expected, historical);
   require(timeout.status == "GRAPH_DISCOVERY_TIMEOUT" && timeout.observation_count == 3U,
     "F-T3 publisher timeout");
 
@@ -116,7 +119,7 @@ int run()
   // observation after the bounded deadline.
   auto pending_timeout = confirm_graph_observations({
       {std::chrono::milliseconds(0), metadata_pending_observation()},
-      {std::chrono::milliseconds(3050), observation({publisher()})}}, expected, config);
+      {std::chrono::milliseconds(3050), observation({publisher()})}}, expected, historical);
   require(pending_timeout.status == "GRAPH_DISCOVERY_TIMEOUT" &&
     pending_timeout.last_observation_status == "GRAPH_SOURCE_METADATA_PENDING" &&
     pending_timeout.observation_count == 1U && pending_timeout.elapsed == std::chrono::milliseconds(0) &&

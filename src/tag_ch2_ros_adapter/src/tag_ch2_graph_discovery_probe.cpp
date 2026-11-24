@@ -133,11 +133,18 @@ public:
       current.services.send_goal_identity_conflict = goal.identity_conflict;
       const auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(
         std::chrono::steady_clock::now() - started);
+      if (elapsed > config.timeout) {
+        break;
+      }
       observations.push_back({elapsed, current});
       const auto result = confirm_graph_observations(observations, expected, config);
       const auto status = classify_graph_observation(current, expected);
       if (graph_observation_is_fatal(status)) {
         Json out = {{"status", "FAIL"}, {"action_submission_count", 0},
+          {"graph_timeout_ms", config.timeout.count()},
+          {"observation_interval_ms", config.observation_interval.count()},
+          {"minimum_stable_observations", config.minimum_stable_observations},
+          {"minimum_stable_separation_ms", config.minimum_stable_separation.count()},
           {"graph_confirmation", result.status},
           {"graph_confirmation_detail", {{"status", result.status},
             {"observation_count", result.observation_count},
@@ -155,6 +162,10 @@ public:
       }
       if (result.status == "GRAPH_CONFIRMED") {
         Json out = { {"status", "PASS"}, {"action_submission_count", 0},
+          {"graph_timeout_ms", config.timeout.count()},
+          {"observation_interval_ms", config.observation_interval.count()},
+          {"minimum_stable_observations", config.minimum_stable_observations},
+          {"minimum_stable_separation_ms", config.minimum_stable_separation.count()},
           {"graph_confirmation", "GRAPH_CONFIRMED"}, {"observation_count", observations.size()},
           {"graph_confirmation_detail", {{"status", result.status},
             {"observation_count", result.observation_count}, {"elapsed_ms", result.elapsed.count()},
@@ -169,10 +180,15 @@ public:
         std::ofstream(output_file) << out.dump(2) << '\n';
         return 0;
       }
-      std::this_thread::sleep_for(config.observation_interval);
+      const auto remaining = config.timeout - elapsed;
+      std::this_thread::sleep_for(std::min(config.observation_interval, remaining));
     }
     const auto result = confirm_graph_observations(observations, expected, config);
     Json out = {{"status", "FAIL"}, {"action_submission_count", 0},
+      {"graph_timeout_ms", config.timeout.count()},
+      {"observation_interval_ms", config.observation_interval.count()},
+      {"minimum_stable_observations", config.minimum_stable_observations},
+      {"minimum_stable_separation_ms", config.minimum_stable_separation.count()},
       {"graph_confirmation", result.status}, {"observation_count", observations.size()},
       {"graph_confirmation_detail", {{"status", result.status},
         {"observation_count", result.observation_count}, {"elapsed_ms", result.elapsed.count()},

@@ -48,7 +48,54 @@ def build_execution_proof_from_runner(execution, proof_builder, *proof_args):
     return observation, proof_builder(*proof_args, observation)
 
 
-def validate_passive_graph_evidence(qualification: dict, graph_result: dict) -> dict:
+def classify_graph_observation_from_payload(observation: dict, expected: dict) -> str:
+    """Mirror tag_ch2_graph_confirmation.cpp without trusting self-reported status."""
+    publishers = observation.get("map_publishers")
+    if not isinstance(publishers, list):
+        raise RuntimeError("GRAPH_PUBLISHERS_INVALID")
+    if observation.get("map_publisher_count") != len(publishers):
+        raise RuntimeError("GRAPH_PUBLISHER_COUNT_MISMATCH")
+    if not publishers:
+        return "GRAPH_NOT_YET_DISCOVERED"
+    if len(publishers) > 1:
+        return "GRAPH_DUPLICATE_SOURCE"
+    actual = publishers[0]
+    for key in ("topic_type", "reliability", "durability", "gid"):
+        if actual.get(key) != expected.get(key):
+            return "GRAPH_SOURCE_IDENTITY_MISMATCH"
+    name_pending = actual.get("node_name") == "_NODE_NAME_UNKNOWN_"
+    namespace_pending = actual.get("node_namespace") == "_NODE_NAMESPACE_UNKNOWN_"
+    if ((actual.get("node_name") != expected.get("node_name") and not name_pending) or
+            (actual.get("node_namespace") != expected.get("node_namespace") and not namespace_pending)):
+        return "GRAPH_SOURCE_IDENTITY_MISMATCH"
+    services = observation.get("service_identity_checks")
+    counts = observation.get("service_counts")
+    if not isinstance(services, dict) or not isinstance(counts, dict):
+        raise RuntimeError("GRAPH_SERVICE_AUDIT_MISSING")
+    keys = ("get_costmap", "clear_entirely_global_costmap", "compute_path_to_pose_send_goal")
+    checks = [services.get(key) for key in keys]
+    if any(not isinstance(check, dict) for check in checks):
+        raise RuntimeError("GRAPH_SERVICE_AUDIT_MISSING")
+    if (any(check.get("identity_conflict") is True for check in checks) or
+            any(counts.get(key, 0) > 1 for key in
+                ("get_costmap_services", "clear_services", "send_goal_services"))):
+        return "GRAPH_SERVICE_IDENTITY_MISMATCH"
+    pending = any(check.get("discovered") is not True for check in checks)
+    if pending:
+        return ("GRAPH_SOURCE_METADATA_PENDING" if name_pending or namespace_pending
+                else "GRAPH_SERVICE_NOT_YET_DISCOVERED")
+    valid = (counts.get("get_costmap_services") == 1 and
+             counts.get("clear_services") == 1 and
+             counts.get("send_goal_services") == 1 and
+             all(check.get("owned") is True and check.get("identity_conflict") is False
+                 for check in checks))
+    if not valid:
+        return "GRAPH_SERVICE_IDENTITY_MISMATCH"
+    return "GRAPH_SOURCE_METADATA_PENDING" if name_pending or namespace_pending else "GRAPH_VALID"
+
+
+def validate_passive_graph_evidence(qualification: dict, graph_result: dict,
+                                    expected_timeout_ms: int | None = None) -> dict:
     """Independently validate the complete Passive Probe observation sequence."""
     require(graph_result.get("status") == "PASS", "GRAPH_AUDIT_NOT_PASS")
     require(graph_result.get("graph_confirmation") == "GRAPH_CONFIRMED", "GRAPH_NOT_CONFIRMED")
@@ -76,55 +123,14 @@ def validate_passive_graph_evidence(qualification: dict, graph_result: dict) -> 
         previous_time = elapsed
         publishers = row.get("map_publishers")
         require(isinstance(publishers, list), "GRAPH_PUBLISHERS_INVALID")
-        services = row.get("service_identity_checks")
-        counts = row.get("service_counts")
-        require(isinstance(services, dict) and isinstance(counts, dict), "GRAPH_SERVICE_AUDIT_MISSING")
-        pub_ok = len(publishers) == 1 and all(publishers[0].get(k) == expected.get(k)
-            for k in ("node_name", "node_namespace", "topic_type", "reliability", "durability", "gid"))
-        service_ok = (counts.get("get_costmap_services") == 1 and
-            counts.get("clear_services") == 1 and counts.get("send_goal_services") == 1)
-        for key in ("get_costmap", "clear_entirely_global_costmap", "compute_path_to_pose_send_goal"):
-            check = services.get(key)
-            service_ok = service_ok and isinstance(check, dict) and check.get("discovered") is True and \
-                check.get("owned") is True and check.get("identity_conflict") is False
+        actual_status = classify_graph_observation_from_payload(row, expected)
         status = row.get("observation_status")
-        # Classify the observation from its payload rather than trusting the
-        # producer's status label.  A metadata-pending row must not contribute
-        # to the stability interval, and a bad endpoint/identity is fatal even
-        # if it was mislabeled as pending.
-        publisher_present = bool(publishers)
-        publisher_endpoint_ok = (publisher_present and
-            all(publishers[0].get(k) == expected.get(k)
-                for k in ("topic_type", "reliability", "durability", "gid")))
-        publisher_names_known = (publisher_present and
-            publishers[0].get("node_name") != "_NODE_NAME_UNKNOWN_" and
-            publishers[0].get("node_namespace") != "_NODE_NAMESPACE_UNKNOWN_")
-        publisher_identity_ok = publisher_endpoint_ok and publisher_names_known
-        if publisher_present and not publisher_endpoint_ok:
-            identity_match = False
-            fatal_seen = True
-        service_counts_present = any(counts.get(k, 0) for k in
-                                     ("get_costmap_services", "clear_services", "send_goal_services"))
-        service_identity_conflict = any(
-            isinstance(services.get(key), dict) and services[key].get("identity_conflict") is True
-            for key in ("get_costmap", "clear_entirely_global_costmap",
-                        "compute_path_to_pose_send_goal"))
-        if service_identity_conflict:
-            service_match = False
-            fatal_seen = True
-        if not publisher_present:
-            actual_status = "GRAPH_NOT_YET_DISCOVERED"
-        elif not publisher_names_known:
-            actual_status = "GRAPH_SOURCE_METADATA_PENDING"
-        elif not service_ok:
-            actual_status = ("GRAPH_SERVICE_NOT_YET_DISCOVERED"
-                             if not service_counts_present else
-                             "GRAPH_SOURCE_METADATA_PENDING")
-        else:
-            actual_status = ("GRAPH_VALID" if publishers[0].get("node_name") != "_NODE_NAME_UNKNOWN_"
-                             and publishers[0].get("node_namespace") != "_NODE_NAMESPACE_UNKNOWN_"
-                             else "GRAPH_SOURCE_METADATA_PENDING")
         require(status == actual_status, "GRAPH_STATUS_PAYLOAD_MISMATCH")
+        if actual_status in ("GRAPH_SOURCE_IDENTITY_MISMATCH", "GRAPH_DUPLICATE_SOURCE",
+                             "GRAPH_SERVICE_IDENTITY_MISMATCH"):
+            fatal_seen = True
+            identity_match &= actual_status != "GRAPH_SOURCE_IDENTITY_MISMATCH"
+            service_match &= actual_status != "GRAPH_SERVICE_IDENTITY_MISMATCH"
         if actual_status == "GRAPH_SOURCE_METADATA_PENDING":
             pending_count += 1
         if actual_status == "GRAPH_VALID":
@@ -142,7 +148,11 @@ def validate_passive_graph_evidence(qualification: dict, graph_result: dict) -> 
             "GRAPH_PENDING_COUNT_MISMATCH")
     require(detail.get("observation_count") == len(observations), "GRAPH_OBSERVATION_COUNT_MISMATCH")
     require(detail.get("status") == "GRAPH_CONFIRMED", "GRAPH_DETAIL_STATUS_MISMATCH")
-    require(type(detail.get("elapsed_ms")) is int and 0 <= detail["elapsed_ms"] <= 3000,
+    timeout_ms = expected_timeout_ms
+    if timeout_ms is None:
+        timeout_ms = graph_result.get("graph_timeout_ms", 3000)
+    require(type(timeout_ms) is int and timeout_ms > 0, "GRAPH_TIMEOUT_CONFIG_INVALID")
+    require(type(detail.get("elapsed_ms")) is int and 0 <= detail["elapsed_ms"] <= timeout_ms,
             "GRAPH_CONFIRMATION_DEADLINE_INVALID")
     require(confirmation_elapsed is not None and confirmation_elapsed == detail["elapsed_ms"],
             "GRAPH_STABILITY_INTERVAL_INVALID")
@@ -154,6 +164,7 @@ def validate_passive_graph_evidence(qualification: dict, graph_result: dict) -> 
         "metadata_pending_observation_count": pending_count,
         "first_stable_valid_elapsed_ms": first_stable,
         "confirmation_elapsed_ms": confirmation_elapsed,
+        "graph_timeout_ms": timeout_ms,
         "identity_match": identity_match,
         "service_identity_match": service_match,
         "status": "PASS",

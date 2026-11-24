@@ -31,6 +31,7 @@ def build_full_m2_diagnostic(batch_dir: Path, source_sha: str,
 
     relation_results = []
     action_submission_count = successful = no_path = timeout = 0
+    attempt_started_count = pre_submission_blocked_count = 0
     for relation in sorted(plan["ordered_relations"],
                            key=lambda item: (item["source_node_id"], item["target_node_id"])):
         relation_identity = relation["relation_identity"]
@@ -45,12 +46,19 @@ def build_full_m2_diagnostic(batch_dir: Path, source_sha: str,
             qualification_path = work / "pre_query_qualification.json"
             probe_log_path = work / "probe.log"
             audit = contract.strict_json(audit_path) if audit_path.is_file() else None
+            liveness_before = (contract.strict_json(work / "probe_liveness_before.json")
+                               if (work / "probe_liveness_before.json").is_file() else None)
+            liveness_after = (contract.strict_json(work / "probe_liveness_after.json")
+                              if (work / "probe_liveness_after.json").is_file() else None)
             action = audit.get("action", {}) if audit else {}
             submitted = bool(audit and expected["attempt_id"] in state["submission_observed"] and
                              audit.get("submission_count") == 1 and
                              action.get("submission") == "SUBMITTED")
             status = action.get("effective_query_status", "NOT_QUERIED")
             action_submission_count += int(submitted)
+            if audit:
+                attempt_started_count += 1
+                pre_submission_blocked_count += int(not submitted)
             relation_results.append({
                 **{field: relation[field] for field in (
                     "relation_index", "source_node_id", "target_node_id", "relation_identity")},
@@ -74,6 +82,8 @@ def build_full_m2_diagnostic(batch_dir: Path, source_sha: str,
                     audit.get("restore", {}).get("first_equal_h0") is True and
                     audit.get("restore", {}).get("second_equal_h0") is True else
                     ("FAIL" if audit else "NOT_QUERIED")),
+                "liveness_before": liveness_before,
+                "liveness_after": liveness_after,
             })
             continue
         attempt_dir, manifest = attempt_record
@@ -94,12 +104,17 @@ def build_full_m2_diagnostic(batch_dir: Path, source_sha: str,
         work = batch_dir / "work" / manifest["attempt_id"]
         qualification_path = work / "pre_query_qualification.json"
         probe_log_path = work / "probe.log"
+        liveness_before = (contract.strict_json(work / "probe_liveness_before.json")
+                           if (work / "probe_liveness_before.json").is_file() else None)
+        liveness_after = (contract.strict_json(work / "probe_liveness_after.json")
+                          if (work / "probe_liveness_after.json").is_file() else None)
         if require_real and (not qualification_path.is_file() or not probe_log_path.is_file()):
             raise RuntimeError("FULL_M2_WORK_EVIDENCE_MISSING")
         action = audit["action"]
         submitted = (audit.get("submission_count") == 1 and
                      action.get("submission") == "SUBMITTED")
         action_submission_count += int(submitted)
+        attempt_started_count += 1
         status = action["effective_query_status"]
         successful += int(status == "SUCCESS")
         no_path += int(status == "NO_VALID_PATH")
@@ -127,6 +142,8 @@ def build_full_m2_diagnostic(batch_dir: Path, source_sha: str,
             "h0_restore_status": ("PASS" if audit.get("restore", {}).get("first_equal_h0") is True
                                    and audit.get("restore", {}).get("second_equal_h0") is True
                                    else "FAIL"),
+            "liveness_before": liveness_before,
+            "liveness_after": liveness_after,
         })
     committed = validation["committed_attempt_count"]
     return {
@@ -136,13 +153,17 @@ def build_full_m2_diagnostic(batch_dir: Path, source_sha: str,
         "batch_id": plan["batch_id"], "source_sha_at_execution": source_sha,
         "node_count": plan["node_count"], "legal_relation_count": plan["legal_relation_count"],
         "planned_relation_count": plan["legal_relation_count"],
-        "attempted_relation_count": sum(1 for item in relation_results
-                                        if item["real_action_submitted"]),
+        "attempted_relation_count": attempt_started_count,
+        "attempt_started_count": attempt_started_count,
         "committed_relation_count": committed,
         "successful_cost_count": successful, "valid_finite_reference_cost_count": successful,
         "no_valid_path_count": no_path, "timeout_count": timeout,
         "not_queried_count": list(state["by_relation"].values()).count("NOT_QUERIED"),
         "action_submission_count": action_submission_count,
+        "confirmed_action_submission_count": action_submission_count,
+        "committed_attempt_count": committed,
+        "pre_submission_blocked_count": pre_submission_blocked_count,
+        "not_started_relation_count": list(state["by_relation"].values()).count("NOT_QUERIED") - pre_submission_blocked_count,
         "query_wall_time_s": query_wall_time_s,
         "batch_stopped": state["stopped"], "batch_completed": validation["completed"],
         "recovery_required": validation["recovery_required"],
