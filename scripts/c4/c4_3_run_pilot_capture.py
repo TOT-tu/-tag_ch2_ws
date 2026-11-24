@@ -35,7 +35,7 @@ def run_episode(*, slot, registration, run_root, deployment, algorithm_repo, fro
     exporter=str(Path(deployment)/"deployment_ws/install/tag_ch2_ros_adapter/lib/tag_ch2_ros_adapter/tag_ch2_fixed_problem_exporter")
     for p in (explorer,control,exporter,validator,explorer_params): require(Path(p).is_file(),"DEPLOYMENT_FILE_MISSING:"+str(p))
     container=f"tag_ch2_c4_3_{slot.lower()}_{os.getpid()}_{int(time.time())}"
-    command=["docker","create","--name",container,"--network","none",
+    command=["docker","create","--name",container,"--network","none","--user",f"{os.getuid()}:{os.getgid()}",
              "-e","ROS_DISTRO=jazzy","-e",f"ROS_DOMAIN_ID={190+int(slot[-2:])}","-e","ROS_LOCALHOST_ONLY=1",
              "-e",f"TAG_CH2_IMAGE_ID={IMAGE_ID}","-e",f"TAG_CH2_EXPLORER_BINARY_SHA={sha(explorer)}",
              "-e",f"TAG_CH2_CONTROL_BINARY_SHA={sha(control)}","-e",f"TAG_CH2_EXPORTER_BINARY_SHA={sha(exporter)}",
