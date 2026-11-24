@@ -11,6 +11,7 @@ find_package(tag_ch2_path_refinement CONFIG REQUIRED)
 find_package(Threads REQUIRED)
 find_package(nlohmann_json REQUIRED)
 find_package(ament_index_cpp REQUIRED)
+find_package(std_srvs REQUIRED)
 
 option(TAG_CH2_BUILD_REAL_FRONTIER_PROBE
   "Build the passive B2.2.2 probe against an audited frontier_exploration_ros2 source tree" OFF)
@@ -49,7 +50,7 @@ target_compile_options(tag_ch2_fixed_problem_io PRIVATE -Wall -Wextra -Wpedantic
 target_link_libraries(tag_ch2_fixed_problem_io PUBLIC tag_ch2_map_adapter PRIVATE nlohmann_json::nlohmann_json)
 add_executable(tag_ch2_fixed_problem_exporter src/tag_ch2_fixed_problem_exporter.cpp)
 target_link_libraries(tag_ch2_fixed_problem_exporter PRIVATE tag_ch2_fixed_problem_io nlohmann_json::nlohmann_json)
-ament_target_dependencies(tag_ch2_fixed_problem_exporter PUBLIC rclcpp ament_index_cpp)
+ament_target_dependencies(tag_ch2_fixed_problem_exporter PUBLIC rclcpp ament_index_cpp std_srvs)
 
 add_executable(tag_ch2_snapshot_probe src/tag_ch2_snapshot_probe.cpp)
 target_compile_features(tag_ch2_snapshot_probe PRIVATE cxx_std_17)

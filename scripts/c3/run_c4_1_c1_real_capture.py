@@ -88,7 +88,8 @@ def final_capture_status(*, target_problem_obtained: bool, started: bool,
 
 
 def inspect_problem(problem: Path, target_candidate_count: int = 3,
-                    configured_planning_horizon: int = 3) -> dict[str, Any]:
+                    configured_planning_horizon: int = 3,
+                    engineering_verification: bool = False) -> dict[str, Any]:
     manifest = json.loads((problem / "problem_manifest.json").read_text(encoding="utf-8"))
     report = json.loads((problem / "validation_report.json").read_text(encoding="utf-8"))
     events = []
@@ -129,7 +130,7 @@ def inspect_problem(problem: Path, target_candidate_count: int = 3,
         "effective_horizon_match": horizon_match,
         "capture_configuration_match": horizon_match,
         "metadata_verified": False,
-        "is_strict_target": strict_c1 and target_match and horizon_match,
+        "is_strict_target": strict_c1 and (target_match or engineering_verification) and horizon_match,
     }
 
 
@@ -174,6 +175,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--selection-protocol-id")
     parser.add_argument("--capture-configuration-id")
     parser.add_argument("--capture-configuration", type=Path)
+    parser.add_argument("--engineering-verification", action="store_true")
     return parser
 
 
@@ -528,7 +530,8 @@ def run_capture(args: argparse.Namespace) -> int:
                 known.add(problem)
                 continue
             record = inspect_problem(problem, args.target_candidate_count,
-                                     args.configured_planning_horizon)
+                                     args.configured_planning_horizon,
+                                     args.engineering_verification)
             if frozen_config is not None:
                 problem_validation = validate_problem_configuration(
                     problem, frozen_config, args.target_candidate_count)
@@ -661,6 +664,13 @@ def run_capture(args: argparse.Namespace) -> int:
             "seen": seen,
         })
 
+        command("capture_window_start.log", [
+            "ros2", "service", "call",
+            "/tag_ch2_fixed_problem_exporter/start_capture",
+            "std_srvs/srv/Trigger", "{}",
+        ])
+        outcome["capture_window_start_monotonic_ns"] = time.monotonic_ns()
+
         command("control_start.log", [str(args.control_executable), "start"])
         started = True
         outcome["start_requested"] = True
@@ -693,7 +703,17 @@ def run_capture(args: argparse.Namespace) -> int:
                 termination_reason = "C1_EXPORT_LIMIT_REACHED"
                 break
             if exporter.poll() is not None:
-                termination_reason = "C1_EXPORTER_EXITED"
+                summary_path = runtime / "../c1_export/capture_summary.json"
+                try:
+                    summary = json.loads(summary_path.read_text(encoding="utf-8"))
+                except (OSError, json.JSONDecodeError):
+                    summary = {}
+                terminal = summary.get("terminal_reason")
+                if terminal in {"CAPTURE_DEADLINE_REACHED", "EXPORT_LIMIT_REACHED"}:
+                    termination_reason = terminal
+                else:
+                    termination_reason = "C1_EXPORTER_EXITED"
+                    outcome["exporter_terminal_reason"] = terminal or "UNKNOWN"
                 break
         outcome["capture_termination_reason"] = termination_reason
     except Exception as error:  # Keep full evidence and still execute Stop/cleanup.

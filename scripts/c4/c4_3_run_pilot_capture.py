@@ -21,6 +21,15 @@ def save(path,value):
 def require(v,m):
     if not v: raise RuntimeError(m)
 
+def classify_exporter_exit(summary_path):
+    """Classify an exited exporter from its production summary, never by exit code alone."""
+    try:
+        summary=json.loads(Path(summary_path).read_text())
+    except (OSError, json.JSONDecodeError):
+        return "UNEXPECTED_EXPORTER_EXIT"
+    reason=summary.get("terminal_reason")
+    return reason if reason in {"CAPTURE_DEADLINE_REACHED","EXPORT_LIMIT_REACHED","REQUESTED_STOP","EXPORTER_INTERNAL_ERROR"} else "UNEXPECTED_EXPORTER_EXIT"
+
 def episode_id(slot): return f"c4-3-c2-a-{slot.lower()}-{uuid.uuid4().hex}"
 
 def run_episode(*, slot, registration, run_root, deployment, algorithm_repo, frontier_repo,

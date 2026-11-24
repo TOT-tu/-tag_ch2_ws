@@ -1,6 +1,7 @@
 #include "tag_ch2_ros_adapter/tag_ch2_fixed_problem_io.hpp"
 #include <ament_index_cpp/get_package_share_directory.hpp>
 #include <rclcpp/rclcpp.hpp>
+#include <std_srvs/srv/trigger.hpp>
 #include <nlohmann/json.hpp>
 #include <fstream>
 #include <future>
@@ -81,7 +82,16 @@ public:
       });
     rcl_jump_threshold_t threshold{};threshold.on_clock_change = false;threshold.min_backward.nanoseconds = -1;
     jump_ = get_clock()->create_jump_callback(nullptr,[this](const rcl_time_jump_t &) {maps_->notify_time_reset();},threshold);
-    started_ = std::chrono::steady_clock::now();
+    start_capture_service_ = create_service<std_srvs::srv::Trigger>(
+      "~/start_capture", [this](const std::shared_ptr<std_srvs::srv::Trigger::Request>,
+      std::shared_ptr<std_srvs::srv::Trigger::Response> response) {
+        if (capture_started_) {
+          response->success = false; response->message = "capture already started"; return;
+        }
+        capture_started_ = true;
+        capture_window_started_ = std::chrono::steady_clock::now();
+        response->success = true; response->message = "capture window started";
+      });
     timer_ = create_wall_timer(std::chrono::milliseconds(200),[this]() {tick();});
   }
   ~FixedProblemExporter() override
@@ -110,7 +120,9 @@ private:
       {"received_candidate_messages",received_batches_},{"rejected",rejected_},{"last_error",last_error_},
       {"compute_path_to_pose_submitted",0},{"navigate_to_pose_submitted",0},
       {"source_map_association","NOT_VERIFIED"},{"controlled_planner_map_consistency","NOT_TESTED"},
-      {"reference_cost_matrix","NOT_GENERATED"}}).dump(2) << '\n';
+      {"reference_cost_matrix","NOT_GENERATED"},
+      {"capture_started",capture_started_},
+      {"terminal_reason",terminal_reason_}}).dump(2) << '\n';
   }
   void tick()
   {
@@ -119,8 +131,12 @@ private:
         if (worker_.wait_for(std::chrono::seconds(0)) == std::future_status::ready) {complete_worker();}
         else {return;}
       }
-      if (problems_.size() >= maximum_ || std::chrono::steady_clock::now()-started_ >= capture_duration_) {
-        write_summary();rclcpp::shutdown();return;
+      if (!capture_started_) {return;}
+      if (problems_.size() >= maximum_) {
+        terminal_reason_ = "EXPORT_LIMIT_REACHED"; write_summary();rclcpp::shutdown();return;
+      }
+      if (std::chrono::steady_clock::now()-capture_window_started_ >= capture_duration_) {
+        terminal_reason_ = "CAPTURE_DEADLINE_REACHED"; write_summary();rclcpp::shutdown();return;
       }
       const auto batch = candidates_->latest();if (!batch) {return;}
       const auto capture = maps_->capture(get_clock()->now().nanoseconds());
@@ -152,16 +168,18 @@ private:
       worker_ = std::async(std::launch::async,[bundle=*frozen.bundle,configuration=config_,currency,root=root_,script=validator_]() {
         return export_fixed_problem(bundle,configuration,currency,root,script);
       });
-    } catch (const std::exception & e) {last_error_ = e.what();++rejected_;write_summary();rclcpp::shutdown();}
+    } catch (const std::exception & e) {last_error_ = e.what(); terminal_reason_ = "EXPORTER_INTERNAL_ERROR"; ++rejected_;write_summary();rclcpp::shutdown();}
   }
   FrozenQueryConfiguration config_;PlannerConfigurationIdentity planner_;
   std::unique_ptr<MapSnapshotStore> maps_;std::unique_ptr<FrontierBatchStore> candidates_;
   FastCorridorWorkspace workspace_;std::filesystem::path root_,validator_;std::ofstream records_;
   std::future<FixedProblemExportResult> worker_;nlohmann::json pending_identity_;
-  std::set<std::string> problems_;std::string revision_,last_key_,last_error_;
+  std::set<std::string> problems_;std::string revision_,last_key_,last_error_,terminal_reason_="UNEXPECTED_EXPORTER_EXIT";
   std::uint64_t run_id_{},sequence_{},received_maps_{},received_batches_{},rejected_{};
   std::size_t horizon_{},maximum_{};std::chrono::nanoseconds capture_duration_{};
-  std::chrono::steady_clock::time_point started_;
+  bool capture_started_{false};
+  std::chrono::steady_clock::time_point capture_window_started_;
+  rclcpp::Service<std_srvs::srv::Trigger>::SharedPtr start_capture_service_;
   rclcpp::Subscription<nav_msgs::msg::OccupancyGrid>::SharedPtr occupancy_;
   rclcpp::Subscription<nav2_msgs::msg::Costmap>::SharedPtr cost_;
   rclcpp::Subscription<frontier_exploration_ros2::msg::TagCh2FrontierBatch>::SharedPtr batch_;

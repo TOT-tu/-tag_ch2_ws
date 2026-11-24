@@ -16,6 +16,7 @@
   <depend>tag_ch2_path_refinement</depend>
   <depend>frontier_exploration_ros2</depend>
   <depend>geometry_msgs</depend>
+  <depend>std_srvs</depend>
   <depend>tf2</depend>
   <depend>tf2_ros</depend>
   <exec_depend>ament_index_python</exec_depend>
