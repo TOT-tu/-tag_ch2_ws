@@ -48,6 +48,91 @@ def build_execution_proof_from_runner(execution, proof_builder, *proof_args):
     return observation, proof_builder(*proof_args, observation)
 
 
+def validate_passive_graph_evidence(qualification: dict, graph_result: dict) -> dict:
+    """Independently validate the complete Passive Probe observation sequence."""
+    require(graph_result.get("status") == "PASS", "GRAPH_AUDIT_NOT_PASS")
+    require(graph_result.get("graph_confirmation") == "GRAPH_CONFIRMED", "GRAPH_NOT_CONFIRMED")
+    require(graph_result.get("action_submission_count") == 0, "GRAPH_ACTION_COUNT_NOT_ZERO")
+    detail = graph_result.get("graph_confirmation_detail")
+    require(isinstance(detail, dict), "GRAPH_CONFIRMATION_DETAIL_MISSING")
+    observations = detail.get("observations")
+    require(isinstance(observations, list) and observations, "GRAPH_OBSERVATIONS_MISSING")
+    expected = qualification["graph"]["map_publishers"]
+    require(isinstance(expected, list) and len(expected) == 1, "QUALIFICATION_PUBLISHER_NOT_UNIQUE")
+    expected = expected[0]
+    previous_time = -1
+    pending_count = 0
+    valid_times = []
+    first_stable = None
+    confirmation_elapsed = None
+    identity_match = True
+    service_match = True
+    fatal_seen = False
+    for row in observations:
+        require(isinstance(row, dict), "GRAPH_OBSERVATION_NOT_OBJECT")
+        elapsed = row.get("relative_steady_time_ms")
+        require(type(elapsed) is int and elapsed >= 0 and elapsed >= previous_time,
+                "GRAPH_OBSERVATION_TIME_INVALID")
+        previous_time = elapsed
+        publishers = row.get("map_publishers")
+        require(isinstance(publishers, list), "GRAPH_PUBLISHERS_INVALID")
+        services = row.get("service_identity_checks")
+        counts = row.get("service_counts")
+        require(isinstance(services, dict) and isinstance(counts, dict), "GRAPH_SERVICE_AUDIT_MISSING")
+        pub_ok = len(publishers) == 1 and all(publishers[0].get(k) == expected.get(k)
+            for k in ("node_name", "node_namespace", "topic_type", "reliability", "durability", "gid"))
+        service_ok = (counts.get("get_costmap_services") == 1 and
+            counts.get("clear_services") == 1 and counts.get("send_goal_services") == 1)
+        for key in ("get_costmap", "clear_entirely_global_costmap", "compute_path_to_pose_send_goal"):
+            check = services.get(key)
+            service_ok = service_ok and isinstance(check, dict) and check.get("discovered") is True and \
+                check.get("owned") is True and check.get("identity_conflict") is False
+        status = row.get("observation_status")
+        if status == "GRAPH_SOURCE_METADATA_PENDING":
+            pending_count += 1
+        if not pub_ok and publishers:
+            if status not in ("GRAPH_SOURCE_METADATA_PENDING", "GRAPH_NOT_YET_DISCOVERED"):
+                identity_match = False
+            if status not in ("GRAPH_NOT_YET_DISCOVERED", "GRAPH_SOURCE_METADATA_PENDING"):
+                fatal_seen = True
+        if not service_ok and any(counts.get(k, 0) for k in ("get_costmap_services", "clear_services", "send_goal_services")):
+            if status not in ("GRAPH_SOURCE_METADATA_PENDING", "GRAPH_SERVICE_NOT_YET_DISCOVERED"):
+                service_match = False
+            if status not in ("GRAPH_NOT_YET_DISCOVERED", "GRAPH_SERVICE_NOT_YET_DISCOVERED",
+                              "GRAPH_SOURCE_METADATA_PENDING"):
+                fatal_seen = True
+        if pub_ok and service_ok and len(publishers[0].get("gid", [])) > 0 and \
+            publishers[0].get("node_name") != "_NODE_NAME_UNKNOWN_" and \
+            publishers[0].get("node_namespace") != "_NODE_NAMESPACE_UNKNOWN_":
+            valid_times.append(elapsed)
+            if first_stable is None:
+                first_stable = elapsed
+            if len(valid_times) >= 2 and valid_times[-1] - valid_times[0] >= 100:
+                confirmation_elapsed = valid_times[-1]
+    require(not fatal_seen, "GRAPH_FATAL_OBSERVATION_PRESENT")
+    require(identity_match and service_match, "GRAPH_IDENTITY_OR_SERVICE_MISMATCH")
+    require(detail.get("metadata_pending_observation_count") == pending_count,
+            "GRAPH_PENDING_COUNT_MISMATCH")
+    require(detail.get("observation_count") == len(observations), "GRAPH_OBSERVATION_COUNT_MISMATCH")
+    require(detail.get("status") == "GRAPH_CONFIRMED", "GRAPH_DETAIL_STATUS_MISMATCH")
+    require(type(detail.get("elapsed_ms")) is int and 0 <= detail["elapsed_ms"] <= 3000,
+            "GRAPH_CONFIRMATION_DEADLINE_INVALID")
+    require(confirmation_elapsed is not None and confirmation_elapsed == detail["elapsed_ms"],
+            "GRAPH_STABILITY_INTERVAL_INVALID")
+    require(detail.get("last_observation_status") == "GRAPH_VALID", "GRAPH_LAST_STATUS_INVALID")
+    return {
+        "qualification_sha256": None,
+        "graph_audit_sha256": None,
+        "observation_count": len(observations),
+        "metadata_pending_observation_count": pending_count,
+        "first_stable_valid_elapsed_ms": first_stable,
+        "confirmation_elapsed_ms": confirmation_elapsed,
+        "identity_match": identity_match,
+        "service_identity_match": service_match,
+        "status": "PASS",
+    }
+
+
 def parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--problem", type=Path, required=True)
@@ -61,6 +146,7 @@ def parser() -> argparse.ArgumentParser:
     p.add_argument("--deployment-image-id", required=True)
     p.add_argument("--passive-probe", type=Path)
     p.add_argument("--expected-passive-probe-sha")
+    p.add_argument("--require-complete-preflight", action="store_true")
     p.add_argument("--execute-one-action", action="store_true")
     return p
 
@@ -75,11 +161,13 @@ def _relation(plan: dict) -> dict:
 def main(argv: list[str] | None = None) -> int:
     args = parser().parse_args(argv)
     mode = "EXECUTE_ONE_ACTION" if args.execute_one_action else "PREPARE_ONLY"
+    if mode == "EXECUTE_ONE_ACTION":
+        require(args.require_complete_preflight and args.passive_probe is not None,
+                "ACTION_REQUIRES_COMPLETE_PREFLIGHT")
     require(args.deployment_image_id == IMAGE_ID, "DEPLOYMENT_IMAGE_ID_MISMATCH")
     require(args.probe.is_file() and not args.probe.is_symlink(), "PROBE_MISSING_OR_UNSAFE")
     require(sha(args.probe) == args.expected_probe_sha, "PROBE_SHA_MISMATCH")
     if args.passive_probe is not None or args.expected_passive_probe_sha is not None:
-        require(mode == "PREPARE_ONLY", "PASSIVE_GRAPH_REQUIRES_PREPARE_ONLY")
         require(args.passive_probe is not None and args.expected_passive_probe_sha,
                 "PASSIVE_GRAPH_ARGUMENTS_INCOMPLETE")
         require(args.passive_probe.is_file() and not args.passive_probe.is_symlink(),
@@ -118,7 +206,7 @@ def main(argv: list[str] | None = None) -> int:
         "mode": mode, "status": "INCOMPLETE", "evidence_type":
             "REAL_ZERO_ACTION_PREFLIGHT" if mode == "PREPARE_ONLY" else "REAL_ROS_VERIFIED",
         "problem_id": problem.problem_id, "selected_edge": "0->2",
-        "action_submission_count": 0, "real_action_submitted": False,
+        "action_submission_count": 0, "runner_invocation_count": 0, "real_action_submitted": False,
         "l3_granted": False, "formal_reference_matrix": False,
     }
     try:
@@ -179,8 +267,7 @@ def main(argv: list[str] | None = None) -> int:
             "request_path": str(request_path), "audit_path": str(audit_path),
             "runner_type": "C3RealControlledQueryRunner", "action_submission_count": 0,
         })
-        if mode == "PREPARE_ONLY":
-            if args.passive_probe is not None:
+        if args.passive_probe is not None:
                 graph_output = args.output / "zero_action_graph_result.json"
                 command = [str(args.passive_probe), "--ros-args",
                            "-p", "qualification_file:=" + str(qualification_path),
@@ -199,17 +286,61 @@ def main(argv: list[str] | None = None) -> int:
                         "PASSIVE_GRAPH_CONFIRMATION_FAILED")
                 require(sha(qualification_path) == qualification_sha,
                         "QUALIFICATION_CHANGED_DURING_PASSIVE_GRAPH")
+                graph_check = validate_passive_graph_evidence(qualification, graph_result)
+                graph_check["qualification_sha256"] = qualification_sha
+                graph_check["graph_audit_sha256"] = sha(graph_output)
+                save(args.output / "graph_independent_check.json", graph_check)
+                after_meta, after_raw = environment.get_costmap()
+                expected_cost = contract.strict_json(context / "controlled_costmap_identity.json")
+                after_id = identity(content_payload(after_meta, after_raw))
+                h0_after = (after_raw == first_raw and after_id == expected_cost["content_id"] and
+                            after_meta["frame_id"] == first_meta["frame_id"] and
+                            after_meta["geometry"] == first_meta["geometry"])
+                h0_summary = {"h0_before_graph": "PASS", "h0_after_graph": "PASS" if h0_after else "FAIL",
+                              "first_before_id": first_id, "second_before_id": second_id,
+                              "after_graph_id": after_id, "expected_id": expected_cost["content_id"],
+                              "raw_bytes_equal": after_raw == first_raw,
+                              "geometry_equal": after_meta["geometry"] == first_meta["geometry"]}
+                save(args.output / "h0_check_summary.json", h0_summary)
+                require(h0_after, "H0_AFTER_GRAPH_MISMATCH")
+                planner_active = environment.state("/reference/planner_server") == 3
+                graph_after = environment.graph()
+                from reference_context import validate_ownership as validate_graph_ownership
+                validate_graph_ownership(graph_after)
+                expected_pub = qualification["graph"]["map_publishers"][0]
+                actual_pubs = graph_after.get("map_publishers", [])
+                graph_identity_after = len(actual_pubs) == 1 and all(
+                    actual_pubs[0].get(k) == expected_pub.get(k)
+                    for k in ("node_name", "node_namespace", "topic_type", "reliability", "durability", "gid"))
+                post_graph = {"planner_active_after_graph": planner_active,
+                              "graph_identity_after_probe": graph_identity_after,
+                              "graph": graph_after,
+                              "qualification_sha256_before": qualification_sha,
+                              "qualification_sha256_after": sha(qualification_path)}
+                save(args.output / "post_graph_environment_check.json", post_graph)
+                require(planner_active and graph_identity_after and
+                        post_graph["qualification_sha256_before"] == post_graph["qualification_sha256_after"],
+                        "POST_GRAPH_ENVIRONMENT_CHECK_FAILED")
                 result.update({"passive_probe_sha256": sha(args.passive_probe),
                                "passive_graph_command": command,
                                "passive_graph_returncode": completed.returncode,
                                "passive_graph_result": graph_result,
                                "passive_graph_audit_path": str(graph_output),
-                               "qualification_sha256": qualification_sha})
+                               "qualification_sha256": qualification_sha,
+                               "complete_preflight_status": "PASS",
+                               "graph_independent_check": graph_check,
+                               "h0_after_graph": "PASS",
+                               "planner_active_after_graph": True,
+                               "graph_identity_after_probe": True})
+        if mode == "PREPARE_ONLY":
             result["status"] = "PASS"
         else:
+            require(result.get("complete_preflight_status") == "PASS",
+                    "COMPLETE_PREFLIGHT_NOT_PASSED")
             runner = C3RealControlledQueryRunner(
                 environment=environment, executable=args.probe,
                 deployment_image_id=args.deployment_image_id, outer_timeout=90.0)
+            result["runner_invocation_count"] = 1
             execution = runner.run(request_path, audit_path, context)
             observation = execution.execution_observation
             result.update({
