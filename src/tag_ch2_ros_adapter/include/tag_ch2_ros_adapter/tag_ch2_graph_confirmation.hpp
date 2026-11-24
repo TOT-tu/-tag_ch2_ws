@@ -55,6 +55,7 @@ struct GraphExpectation
 enum class GraphObservationStatus
 {
   GRAPH_NOT_YET_DISCOVERED,
+  GRAPH_SOURCE_METADATA_PENDING,
   GRAPH_VALID,
   GRAPH_DUPLICATE_SOURCE,
   GRAPH_SOURCE_IDENTITY_MISMATCH,
@@ -82,10 +83,16 @@ struct GraphConfirmationResult
   std::size_t observation_count{};
   std::chrono::milliseconds elapsed{};
   std::string final_reason;
+  std::string last_observation_status;
+  std::size_t metadata_pending_observation_count{};
 };
 
 GraphObservationStatus classify_graph_observation(
   const GraphObservation & observation, const GraphExpectation & expectation);
+
+bool graph_observation_is_fatal(GraphObservationStatus status);
+
+const char * graph_observation_status_text(GraphObservationStatus status);
 
 bool graph_gate_allows_submission(
   const GraphObservation & observation, const GraphExpectation & expectation);

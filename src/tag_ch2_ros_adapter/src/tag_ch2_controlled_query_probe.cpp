@@ -352,9 +352,7 @@ private:
       const auto status = classify_graph_observation(observation, graph_expectation_);
       records.push_back(graph_observation_json(observation, elapsed.count()));
       observations.push_back({elapsed, observation});
-      if (status == GraphObservationStatus::GRAPH_DUPLICATE_SOURCE ||
-        status == GraphObservationStatus::GRAPH_SOURCE_IDENTITY_MISMATCH ||
-        status == GraphObservationStatus::GRAPH_SERVICE_IDENTITY_MISMATCH)
+      if (graph_observation_is_fatal(status))
       {
         final_reason = status == GraphObservationStatus::GRAPH_DUPLICATE_SOURCE ? "duplicate map source" :
           status == GraphObservationStatus::GRAPH_SOURCE_IDENTITY_MISMATCH ? "map source identity mismatch" :
@@ -379,7 +377,9 @@ private:
       "GRAPH_DISCOVERY_TIMEOUT";
     audit_["graph_confirmation"] = {{"status", status},
       {"observation_count", records.size()}, {"elapsed_ms", elapsed.count()},
-      {"final_reason", final_reason}, {"observations", records}};
+      {"final_reason", final_reason}, {"last_observation_status", observations.empty() ? "" :
+          graph_observation_status_text(classify_graph_observation(observations.back().observation, graph_expectation_))},
+      {"observations", records}};
     throw std::runtime_error("GRAPH_DISCOVERY_TIMEOUT: " + final_reason);
   }
 
@@ -402,11 +402,7 @@ private:
     if (permit_used_) {return {false, PlannerQueryStatus::STALE, "BaselinePermit already consumed"};}
     const auto graph = observe_graph();
     const auto graph_status = classify_graph_observation(graph, graph_expectation_);
-    const auto graph_status_text = graph_status == GraphObservationStatus::GRAPH_VALID ? "GRAPH_VALID" :
-      graph_status == GraphObservationStatus::GRAPH_SERVICE_NOT_YET_DISCOVERED ?
-      "GRAPH_SERVICE_NOT_YET_DISCOVERED" : graph_status == GraphObservationStatus::GRAPH_DUPLICATE_SOURCE ?
-      "GRAPH_DUPLICATE_SOURCE" : graph_status == GraphObservationStatus::GRAPH_SOURCE_IDENTITY_MISMATCH ?
-      "GRAPH_SOURCE_IDENTITY_MISMATCH" : "GRAPH_SERVICE_IDENTITY_MISMATCH";
+    const auto graph_status_text = graph_observation_status_text(graph_status);
     audit_["final_graph_check"] = {{"status", graph_status_text},
       {"publisher_count", graph.publishers.size()},
       {"get_costmap_services", graph.services.get_costmap_services},
@@ -439,6 +435,17 @@ private:
       {"baseline_bytes", baseline_.size()}, {"reference_context_id", request.reference_context_id},
       {"planner_configuration_identity", planner_configuration_identity_}};
     if (!equal) {return {false, PlannerQueryStatus::STALE, "H0 Costmap mismatch before submit"};}
+    const auto final_graph = observe_graph();
+    const auto final_graph_status = classify_graph_observation(final_graph, graph_expectation_);
+    audit_["final_graph_check_before_permit"] = {
+      {"status", graph_observation_status_text(final_graph_status)},
+      {"publisher_count", final_graph.publishers.size()},
+      {"get_costmap_services", final_graph.services.get_costmap_services},
+      {"clear_services", final_graph.services.clear_services},
+      {"send_goal_services", final_graph.services.send_goal_services}};
+    if (!graph_gate_allows_submission(final_graph, graph_expectation_)) {
+      return {false, PlannerQueryStatus::STALE, "final graph identity check before permit failed"};
+    }
     permit_used_ = true;
     return {};
   }

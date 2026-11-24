@@ -27,6 +27,14 @@ GraphObservation observation(std::vector<GraphPublisherIdentity> publishers)
     true, true, true, false, false, false}};
 }
 
+GraphObservation metadata_pending_observation()
+{
+  auto p = publisher();
+  p.node_name = "_NODE_NAME_UNKNOWN_";
+  p.node_namespace = "_NODE_NAMESPACE_UNKNOWN_";
+  return observation({p});
+}
+
 int run()
 {
   const GraphExpectation expected{publisher()};
@@ -90,7 +98,64 @@ int run()
       {std::chrono::milliseconds(0), observation({publisher()})},
       {std::chrono::milliseconds(100), observation({})}}, expected, config);
   require(unstable.status == "GRAPH_DISCOVERY_TIMEOUT", "F-T5 disappearance resets stability");
+  // GF-T1: historical unknown metadata is a non-fatal transient and later
+  // complete observations can confirm it.
+  require(classify_graph_observation(metadata_pending_observation(), expected) ==
+    GraphObservationStatus::GRAPH_SOURCE_METADATA_PENDING, "GF-T1 metadata pending");
+  require(!graph_observation_is_fatal(GraphObservationStatus::GRAPH_SOURCE_METADATA_PENDING),
+    "GF-T1 pending is non-fatal");
+  auto recovered = confirm_graph_observations({
+      {std::chrono::milliseconds(0), observation({})},
+      {std::chrono::milliseconds(50), observation({})},
+      {std::chrono::milliseconds(101), metadata_pending_observation()},
+      {std::chrono::milliseconds(150), observation({publisher()})},
+      {std::chrono::milliseconds(250), observation({publisher()})}}, expected, config);
+  require(recovered.status == "GRAPH_CONFIRMED" && recovered.metadata_pending_observation_count == 1U,
+    "GF-T1 later complete discovery");
+  // GF-T2: a pending endpoint at the deadline cannot be rescued by an
+  // observation after the bounded deadline.
+  auto pending_timeout = confirm_graph_observations({
+      {std::chrono::milliseconds(0), metadata_pending_observation()},
+      {std::chrono::milliseconds(3050), observation({publisher()})}}, expected, config);
+  require(pending_timeout.status == "GRAPH_DISCOVERY_TIMEOUT" &&
+    pending_timeout.last_observation_status == "GRAPH_SOURCE_METADATA_PENDING",
+    "GF-T2 pending timeout");
+  // GF-T3: known mismatches remain fatal even when a later observation would be valid.
+  auto wrong_name = metadata_pending_observation(); wrong_name.publishers.front().node_name = "other";
+  require(graph_observation_is_fatal(classify_graph_observation(wrong_name, expected)),
+    "GF-T3 known name conflict fatal");
+  auto wrong_namespace = metadata_pending_observation(); wrong_namespace.publishers.front().node_namespace = "/other";
+  require(graph_observation_is_fatal(classify_graph_observation(wrong_namespace, expected)),
+    "GF-T3 known namespace conflict fatal");
+  auto wrong_gid = metadata_pending_observation(); wrong_gid.publishers.front().gid = {9, 9, 9};
+  require(classify_graph_observation(wrong_gid, expected) ==
+    GraphObservationStatus::GRAPH_SOURCE_IDENTITY_MISMATCH, "GF-T3 pending GID conflict");
+  auto fatal_then_valid = confirm_graph_observations({
+      {std::chrono::milliseconds(0), wrong_name},
+      {std::chrono::milliseconds(100), observation({publisher()})}}, expected, config);
+  require(fatal_then_valid.status == "GRAPH_SOURCE_IDENTITY_MISMATCH", "GF-T3 fatal not recovered");
+  // GF-T4: any pending observation resets prior stability.
+  auto reset = confirm_graph_observations({
+      {std::chrono::milliseconds(0), observation({publisher()})},
+      {std::chrono::milliseconds(50), metadata_pending_observation()},
+      {std::chrono::milliseconds(100), observation({publisher()})},
+      {std::chrono::milliseconds(200), observation({publisher()})}}, expected, config);
+  require(reset.status == "GRAPH_CONFIRMED", "GF-T4 stability reset");
+  auto name_only_pending = publisher(); name_only_pending.node_namespace = "_NODE_NAMESPACE_UNKNOWN_";
+  auto namespace_only_pending = publisher(); namespace_only_pending.node_name = "_NODE_NAME_UNKNOWN_";
+  require(classify_graph_observation(observation({name_only_pending}), expected) ==
+    GraphObservationStatus::GRAPH_SOURCE_METADATA_PENDING, "GF-T4 namespace pending");
+  require(classify_graph_observation(observation({namespace_only_pending}), expected) ==
+    GraphObservationStatus::GRAPH_SOURCE_METADATA_PENDING, "GF-T4 name pending");
+  // GF-T5: the final submission gate is exact and never admits pending states.
+  require(!graph_gate_allows_submission(metadata_pending_observation(), expected),
+    "GF-T5 pending gate");
+  require(!graph_gate_allows_submission(wrong_gid, expected), "GF-T5 GID gate");
+  // GF-T6: existing confirmation and service ownership regressions remain.
+  require(graph_gate_allows_submission(observation({publisher()}), expected),
+    "GF-T6 valid gate regression");
   std::cout << "F-T1 PASS\nF-T2 PASS\nF-T3 PASS\nF-T4 PASS\nF-T5 PASS\nF-T6 PASS\n";
+  std::cout << "GF-T1 PASS\nGF-T2 PASS\nGF-T3 PASS\nGF-T4 PASS\nGF-T5 PASS\nGF-T6 PASS\n";
   return 0;
 }
 }  // namespace

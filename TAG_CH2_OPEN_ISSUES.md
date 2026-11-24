@@ -26,6 +26,16 @@
 | A-OPEN-4 | 采集位置冲突、requested_policies 筛选及多案例身份冲突仍需完整生产处理。 | OPEN | C4-3-D | `19d24199f0b6acd5ad1f8d8c3cdbe0ecb265ab43` |
 | A-OPEN-5 | 发布前全部来源前后摘要、自检、故障注入及完整持久化边界仍需在真实多案例流程中复验。 | OPEN | C4-3-D；C4-4独立复验 | `19d24199f0b6acd5ad1f8d8c3cdbe0ecb265ab43` |
 
+## C4-3-B 遗留问题
+
+以下问题依据 `62d1647040f8f3311799412ce4f1ce40a588070e`、`TAG_CH2-C4-3-B`（`DESIGN_ACCEPTED / IMPLEMENTATION_OPEN_ISSUES_RETAINED`）登记，均保持 `OPEN`。
+
+| 编号 | 问题 | 状态 | 计划阶段 | 依据/提交SHA |
+|---|---|---|---|---|
+| B-OPEN-1 | 选择工具尚未核验真实 C1 冻结配置、effective_horizon 与实际环境/算法配置绑定；当前协议使用计划配置 `min(4,M)`。 | OPEN | C4-3-C准备阶段 | `62d1647040f8f3311799412ce4f1ce40a588070e` |
+| B-OPEN-2 | 选择工具尚未完整约束 pilot slot、episode、采集序号冲突及环境一致性。 | OPEN | C4-3-C准备阶段 | `62d1647040f8f3311799412ce4f1ce40a588070e` |
+| B-OPEN-3 | CLI尚未接入真实采集记录及选择事实不可覆盖发布，尚未生成 capture_attempts、capture_records 和 selection_result。 | OPEN | C4-3-C首次正式采集前 | `62d1647040f8f3311799412ce4f1ce40a588070e` |
+
 ## 已关闭（简要）
 
 | 编号 | 问题 | 状态 | 依据/提交SHA |

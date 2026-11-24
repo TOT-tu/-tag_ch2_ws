@@ -1,0 +1,34 @@
+{
+  "schema": "tag_ch2_c4_1_c2_graph_fix_1_test_result_v1",
+  "task_id": "TAG_CH2-C4-1-C2-VERIFY-1-GRAPH-FIX-1",
+  "status": "PASS",
+  "evidence_type": ["STATIC_REVIEW", "SYNTHETIC_TEST", "HISTORICAL_EVIDENCE_RECHECK", "REAL_ROS_NOT_VERIFIED"],
+  "tests": {
+    "GF-T1": "PASS",
+    "GF-T2": "PASS",
+    "GF-T3": "PASS",
+    "GF-T4": "PASS",
+    "GF-T5": "PASS",
+    "GF-T6": "PASS",
+    "F-T1_to_F-T6": "PASS"
+  },
+  "configuration": {
+    "timeout_ms": 3000,
+    "observation_interval_ms": 50,
+    "minimum_stable_observations": 2,
+    "minimum_stable_separation_ms": 100
+  },
+  "historical_evidence_sha256": {
+    "controlled_query_audit.json": "b15a3df25d3c5175afceaff9a68f848d1d60cf2118c2fc09ebfc71b36d09ba0c",
+    "pre_query_qualification.json": "22f435fef456de492751b8837bfebd4d6255943d685ba3600aaa7ec289d90980",
+    "controlled_request.json": "6c5c27b03999e0e75ec52799ddcd4fec2fb8472bf0f5a3180b0808fccb23e46d"
+  },
+  "build": {
+    "graph_confirmation_module": "PASS_HOST_CXX",
+    "controlled_query_probe": "NOT_RUN_ROS_HUMBLE_HOST_NO_JAZZY",
+    "passive_graph_discovery_probe": "NOT_RUN_ROS_HUMBLE_HOST_NO_JAZZY",
+    "NDEBUG": "NOT_DEFINED"
+  },
+  "real_ros_verification": "NOT_PERFORMED",
+  "action_submission_count": 0
+}
