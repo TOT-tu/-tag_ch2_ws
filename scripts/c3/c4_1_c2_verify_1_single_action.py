@@ -117,10 +117,11 @@ def validate_passive_graph_evidence(qualification: dict, graph_result: dict,
     valid_times = []
     first_stable = None
     confirmation_elapsed = None
+    confirmation_index = None
     identity_match = True
     service_match = True
     fatal_seen = False
-    for row in observations:
+    for observation_index, row in enumerate(observations):
         require(isinstance(row, dict), "GRAPH_OBSERVATION_NOT_OBJECT")
         elapsed = row.get("relative_steady_time_ms")
         require(type(elapsed) is int and elapsed >= 0 and elapsed >= previous_time,
@@ -142,13 +143,14 @@ def validate_passive_graph_evidence(qualification: dict, graph_result: dict,
             valid_times.append(elapsed)
             if first_stable is None:
                 first_stable = elapsed
-            if len(valid_times) >= 2 and valid_times[-1] - valid_times[0] >= 100:
+            if (confirmation_elapsed is None and len(valid_times) >= 2 and
+                    valid_times[-1] - valid_times[0] >= 100):
                 confirmation_elapsed = valid_times[-1]
+                confirmation_index = observation_index
         else:
             # Stability must be measured on one uninterrupted valid streak.
             valid_times = []
             first_stable = None
-            confirmation_elapsed = None
     require(not fatal_seen, "GRAPH_FATAL_OBSERVATION_PRESENT")
     require(identity_match and service_match, "GRAPH_IDENTITY_OR_SERVICE_MISMATCH")
     require(detail.get("metadata_pending_observation_count") == pending_count,
@@ -169,6 +171,8 @@ def validate_passive_graph_evidence(qualification: dict, graph_result: dict,
                     "GRAPH_CONFIGURATION_MISMATCH:" + str(key))
     require(type(detail.get("elapsed_ms")) is int and 0 <= detail["elapsed_ms"] <= timeout_ms,
             "GRAPH_CONFIRMATION_DEADLINE_INVALID")
+    require(confirmation_index == len(observations)-1,
+            "GRAPH_OBSERVATION_AFTER_FIRST_CONFIRMATION")
     require(confirmation_elapsed is not None and confirmation_elapsed == detail["elapsed_ms"],
             "GRAPH_STABILITY_INTERVAL_INVALID")
     require(detail.get("last_observation_status") == "GRAPH_VALID", "GRAPH_LAST_STATUS_INVALID")

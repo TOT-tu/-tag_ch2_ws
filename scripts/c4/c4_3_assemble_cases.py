@@ -92,9 +92,25 @@ def validate_registration(r):
     try: md=strict_json(f)
     except Exception: return r
     if md.get("schema")!="tag_ch2_c4_capture_metadata_v1": return r
+    required=("selection_protocol_id","capture_configuration_id","pilot_slot_id",
+              "capture_event_identity","problem_manifest_sha256","capture_source_provenance")
+    if not all(k in md for k in required): return r
+    if md.get("problem_manifest_sha256")!=digest(Path(r["problem_source"])/"problem_manifest.json"): return r
     fields=("environment_id","episode_id","capture_sequence","problem_id")
     if any(md.get(k)!=r.get(k) for k in fields): raise ValueError("CAPTURE_METADATA_IDENTITY_MISMATCH")
     r["metadata_verified"]=True; r["capture_metadata_status"]="VERIFIED"; return r
+def verify_new_case_source(registration, selected_record, source_validator=None):
+    """Trust a new case only through frozen selection plus a formal source validator."""
+    require(selected_record.get("selection_status")=="SELECTED_PRE_QUERY","CASE_NOT_SELECTED")
+    for key in ("pilot_slot_id","environment_id","episode_id","capture_sequence","problem_id"):
+        require(selected_record.get(key)==registration.get(key),"SELECTION_REGISTRATION_MISMATCH:"+key)
+    problem=read_c1_problem(registration["problem_source"])
+    require(problem.problem_id==registration["problem_id"],"PROBLEM_ID_BINDING_INVALID")
+    if source_validator is not None:
+        checked=source_validator(registration)
+        require(checked.get("status")=="PASS","FORMAL_SOURCE_VALIDATION_FAILED")
+        return checked
+    return {"status":"STRICT_C1_ONLY","problem_id":problem.problem_id}
 def derive_qualification(s,registration,reference_complete=True):return {"reference_qualification":"C4_REFERENCE_COMPLETE" if reference_complete else "NOT_GRANTED","reference_qualification_basis":"ACCEPTED_HISTORICAL_L3" if reference_complete else "UNQUALIFIED","risk_A_qualification":s["risk_qualification"].get("risk_A_qualification","NOT_READY"),"risk_B_qualification":s["risk_qualification"].get("risk_B_qualification","NOT_READY"),"capture_metadata_status":"VERIFIED" if registration.get("metadata_verified") else "UNRESOLVED"}
 def binding(s,r,policy,q,cid,technical=False):
     ref_ready=q["reference_qualification"]=="C4_REFERENCE_COMPLETE"; status="C4_CASE_METADATA_PENDING" if not r.get("metadata_verified") else ("C4_CASE_ASSEMBLY_READY" if ref_ready and (q["risk_A_qualification"]=="C4_RISK_READY_A" or q["risk_B_qualification"]=="C4_RISK_READY_B") else "C4_DIAGNOSTIC_ONLY")
@@ -136,7 +152,13 @@ def assemble_multiple(registrations,out,source_by_problem,qualification_by_probl
         if not r.get("metadata_verified"):
             pending.append({"schema":"tag_ch2_c4_3_a_pending_v1","problem_id":r["problem_id"],"candidate_count":len(s["candidates"]) if s is not None else None,"legal_relation_count":len(s["relations"]) if s is not None else None,"planning_horizon":int(s["manifest"]["effective_horizon"]) if s is not None else None,"capture_metadata_status":"UNRESOLVED","reference_qualification":"C4_REFERENCE_COMPLETE" if s is not None else "NOT_GRANTED","dataset_eligibility":"C4_CASE_METADATA_PENDING","reason":"CAPTURE_METADATA_UNRESOLVED","source":str(Path(r["problem_source"]).resolve())}); continue
         if s is None:
-            p=read_c1_problem(r["problem_source"]); require(p.problem_id==r["problem_id"],"PROBLEM_ID_BINDING_INVALID"); pending.append({"schema":"tag_ch2_c4_3_a_pending_v1","problem_id":p.problem_id,"candidate_count":len(p.loaded["candidates"]["candidates"]),"legal_relation_count":len(p.loaded["relations"]),"planning_horizon":int(p.manifest["effective_horizon"]),"capture_metadata_status":r.get("capture_metadata_status","UNRESOLVED"),"reference_qualification":"NOT_GRANTED","dataset_eligibility":"C4_DIAGNOSTIC_ONLY" if r.get("metadata_verified") else "C4_CASE_METADATA_PENDING","reason":"REFERENCE_INCOMPLETE" if r.get("metadata_verified") else "CAPTURE_METADATA_UNRESOLVED","source":str(Path(r["problem_source"]).resolve())}); continue
+            p=read_c1_problem(r["problem_source"]); require(p.problem_id==r["problem_id"],"PROBLEM_ID_BINDING_INVALID")
+            m=len(p.loaded["candidates"]["candidates"]); require(len(p.loaded["relations"])==m*m,"C1_COVERAGE_INVALID")
+            cid=case_identity(r["environment_id"],r["episode_id"],r["capture_sequence"],p.problem_id)
+            if cid in seen: raise ValueError("DUPLICATE_CASE_ID")
+            seen.add(cid);rows.append({"case_id":cid,"environment_id":r["environment_id"],"episode_id":r["episode_id"],"capture_sequence":r["capture_sequence"],"problem_id":p.problem_id,"reference_context_id":"","reference_matrix_id":"","candidate_count":m,"legal_relation_count":m*m,"planning_horizon":int(p.manifest["effective_horizon"]),"reference_qualification":"NOT_GRANTED","risk_A_status":"NOT_READY","risk_B_status":"NOT_READY","dataset_eligibility":"C4_DIAGNOSTIC_ONLY","exclusion_reason":"REFERENCE_INCOMPLETE"})
+            case=build/"cases"/cid;case.mkdir(parents=True);save(case/"case_binding.json",{"schema":"tag_ch2_c4_case_binding_v1","case_id":cid,"problem_id":p.problem_id,"environment_id":r["environment_id"],"episode_id":r["episode_id"],"capture_sequence":r["capture_sequence"],"assembly_status":"C4_DIAGNOSTIC_ONLY","reference_qualification":"NOT_GRANTED","risk_A_status":"NOT_READY","risk_B_status":"NOT_READY","experiment_input_generated":False})
+            continue
         q=(qualification_by_problem or {}).get(r["problem_id"]) or derive_qualification(s,r,True); tmp=Path(tempfile.mkdtemp(prefix="c4_3_one_")); one=assemble_registered_case(s,r,tmp/"published",q); reg_rows=list(csv.DictReader((one/"case_registry.csv").open()));
         for row in reg_rows:
             if row.get("case_id") in seen and row.get("case_id"): raise ValueError("DUPLICATE_CASE_ID")

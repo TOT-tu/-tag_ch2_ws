@@ -49,6 +49,7 @@ class C3BatchCoordinator:
         self.context_dir = Path(context_dir).resolve()
         self.batch_dir = Path(batch_dir).resolve()
         self.runner = runner
+        self.runner_invocation_count = 0
         self.plan = contract.strict_json(self.batch_dir / "batch_manifest.json")
         contract.validate_batch_plan(self.plan, self.problem_dir, self.context_dir)
         self._lock_fd: int | None = None
@@ -196,6 +197,7 @@ class C3BatchCoordinator:
         request, request_bytes = self._pre_runner_gate(
             request_path, request_sha, relation, identity["attempt_id"])
         audit_path = work / "controlled_query_audit.json"
+        self.runner_invocation_count += 1
         result = self.runner.run(request_path, audit_path, self.context_dir)
         if not isinstance(result, RunnerResult):
             raise CoordinatorError("RUNNER_RESULT_INVALID", repr(result))

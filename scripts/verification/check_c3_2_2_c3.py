@@ -99,7 +99,8 @@ def main() -> int:
     batch = batch_dirs[0]
     validation = contract.validate_batch(batch)
     rebuilt = build_full_m2_diagnostic(
-        batch, args.algorithm_sha, diagnostic["query_wall_time_s"], require_real=True)
+        batch, args.algorithm_sha, diagnostic["query_wall_time_s"], require_real=True,
+        runner_invocation_count=diagnostic["runner_invocation_count"])
     ignored = {"deployment_identity_sha256"}
     require({key: value for key, value in diagnostic.items() if key not in ignored} == rebuilt,
             "DIAGNOSTIC_REBUILD_MISMATCH")

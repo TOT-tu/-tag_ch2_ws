@@ -21,6 +21,14 @@ from c3_g3_single_real_action import (IMAGE_ID, git_state,
 from reference_data import expected_edges
 from c4_1_c2_verify_1_single_action import validate_passive_graph_evidence
 
+def run_coordinator_after_prepare(coordinator, *, graph_passed, h0_after_passed,
+                                  planner_active, final_identity_passed):
+    gates={"graph":graph_passed,"h0_after":h0_after_passed,
+           "planner_active":planner_active,"final_identity":final_identity_passed}
+    failed=[name for name,value in gates.items() if value is not True]
+    if failed: raise RuntimeError("PREPARE_GATE_BLOCKED:"+",".join(failed))
+    return coordinator.run(max_relations=None)
+
 
 def write_relation_summary(path: Path, diagnostic: dict) -> None:
     """Write relation rows from structured diagnostics using the standard CSV writer."""
@@ -323,10 +331,13 @@ def main(argv: list[str] | None = None) -> int:
             # One coordinator call drives one runner invocation per started
             # relation; keep these counters distinct in the final evidence.
             result["coordinator_run_count"] = 1
-            batch_result = coordinator.run(max_relations=None)
+            batch_result = run_coordinator_after_prepare(
+                coordinator, graph_passed=True, h0_after_passed=h0_after,
+                planner_active=planner_active, final_identity_passed=graph_identity_after)
             query_wall_time_s = time.monotonic() - started
             diagnostic = build_full_m2_diagnostic(
-                coordinator.batch_dir, args.algorithm_sha, query_wall_time_s, require_real=True)
+                coordinator.batch_dir, args.algorithm_sha, query_wall_time_s, require_real=True,
+                runner_invocation_count=coordinator.runner_invocation_count)
             expected_count = plan["legal_relation_count"]
             require(batch_result["committed_attempt_count"] == expected_count and
                     batch_result["completed"] and not batch_result["recovery_required"] and
@@ -334,7 +345,8 @@ def main(argv: list[str] | None = None) -> int:
                     diagnostic["not_queried_count"] == 0,
                     "FULL_M2_BATCH_RESULT_INVALID")
             save(args.output / "c3_full_m2_query_diagnostic.json", diagnostic)
-            result["runner_invocation_count"] = diagnostic["attempt_started_count"]
+            result["runner_invocation_count"] = coordinator.runner_invocation_count
+            diagnostic["runner_invocation_count"] = coordinator.runner_invocation_count
             write_relation_summary(args.output / "relation_summary.csv", diagnostic)
             result.update({"status": "PASS", "coordinator_run_called": True,
                            "action_submission_count": diagnostic["action_submission_count"],
@@ -349,7 +361,8 @@ def main(argv: list[str] | None = None) -> int:
         if coordinator is not None:
             def load_partial(current):
                 partial = build_full_m2_diagnostic(
-                    current.batch_dir, args.algorithm_sha, None, require_real=False)
+                    current.batch_dir, args.algorithm_sha, None, require_real=False,
+                    runner_invocation_count=current.runner_invocation_count)
                 save(args.output / "c3_full_m2_query_diagnostic.json", partial)
                 write_relation_summary(args.output / "relation_summary.csv", partial)
                 return partial

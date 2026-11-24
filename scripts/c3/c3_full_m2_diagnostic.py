@@ -12,10 +12,18 @@ import batch_attempt_contract as contract
 def sha256(path: Path) -> str:
     return hashlib.sha256(Path(path).read_bytes()).hexdigest()
 
+def submission_classification(*, started: bool, ledger_submitted: bool,
+                              audit_present: bool, audit_submitted: bool) -> str:
+    if not started: return "NOT_STARTED"
+    if ledger_submitted and audit_submitted: return "CONFIRMED_SUBMITTED"
+    if ledger_submitted or not audit_present: return "UNKNOWN"
+    return "CONFIRMED_NOT_SUBMITTED"
+
 
 def build_full_m2_diagnostic(batch_dir: Path, source_sha: str,
                              query_wall_time_s: float | None,
-                             require_real: bool) -> dict[str, Any]:
+                             require_real: bool,
+                             runner_invocation_count: int | None = None) -> dict[str, Any]:
     batch_dir = Path(batch_dir).resolve()
     plan = contract.strict_json(batch_dir / "batch_manifest.json")
     validation = contract.validate_batch(batch_dir)
@@ -71,10 +79,9 @@ def build_full_m2_diagnostic(batch_dir: Path, source_sha: str,
                 **{field: relation[field] for field in (
                     "relation_index", "source_node_id", "target_node_id", "relation_identity")},
                 "relation_state": relation_state,
-                "submission_status": ("CONFIRMED_SUBMITTED" if submitted else
-                                       "UNKNOWN" if ledger_submitted else
-                                       "CONFIRMED_NOT_SUBMITTED" if audit else
-                                       "UNKNOWN" if started else "NOT_STARTED"),
+                "submission_status": submission_classification(
+                    started=started, ledger_submitted=ledger_submitted,
+                    audit_present=audit is not None, audit_submitted=submitted),
                 "attempt_id": expected["attempt_id"] if audit else None,
                 "query_id": expected["query_id"] if audit else None,
                 "real_action_submitted": submitted,
@@ -159,7 +166,14 @@ def build_full_m2_diagnostic(batch_dir: Path, source_sha: str,
             "liveness_after": liveness_after,
         })
     committed = validation["committed_attempt_count"]
-    not_started_relation_count = list(state["by_relation"].values()).count("NOT_QUERIED")
+    classes=[row["submission_status"] for row in relation_results]
+    allowed={"NOT_STARTED","CONFIRMED_NOT_SUBMITTED","CONFIRMED_SUBMITTED","UNKNOWN"}
+    if not set(classes)<=allowed: raise RuntimeError("SUBMISSION_CLASSIFICATION_INVALID")
+    not_started_relation_count=classes.count("NOT_STARTED")
+    attempt_started_count=len(classes)-not_started_relation_count
+    action_submission_count=classes.count("CONFIRMED_SUBMITTED")
+    submission_unknown_count=classes.count("UNKNOWN")
+    pre_submission_blocked_count=classes.count("CONFIRMED_NOT_SUBMITTED")
     return {
         "schema": "tag_ch2_c3_2_2_c3_full_m2_diagnostic_v1",
         "diagnostic_only": True, "formal_reference_matrix": False, "l3_granted": False,
@@ -168,7 +182,7 @@ def build_full_m2_diagnostic(batch_dir: Path, source_sha: str,
         "node_count": plan["node_count"], "legal_relation_count": plan["legal_relation_count"],
         "planned_relation_count": plan["legal_relation_count"],
         "coordinator_run_count": 1,
-        "runner_invocation_count": attempt_started_count,
+        "runner_invocation_count": runner_invocation_count,
         "attempted_relation_count": attempt_started_count,
         "attempt_started_count": attempt_started_count,
         "committed_relation_count": committed,

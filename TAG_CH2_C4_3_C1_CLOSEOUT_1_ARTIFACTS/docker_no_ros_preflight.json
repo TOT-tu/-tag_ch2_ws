@@ -1,0 +1,9 @@
+{
+  "container_command_exit_code": 0,
+  "container_removal_status": "REMOVED_AND_INSPECT_REJECTED",
+  "image_id": "sha256:8a4fb7bc31bc7ea81893e34e5d979acd02bf8f220ed95f17c56500242c2a1e59",
+  "network": "none",
+  "owned_ros_process_cleanup_status": "NOT_APPLICABLE_NO_ROS_INITIALIZED",
+  "ros_initialized": false,
+  "status": "PASS"
+}

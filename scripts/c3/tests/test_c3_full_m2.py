@@ -126,12 +126,13 @@ def main() -> int:
                 len({item["relation_identity"] for item in plan["ordered_relations"]}) == 4,
                 "T5 directed identities/query IDs invalid")
         source = (ROOT / "c3" / "c3_c3_full_m2_action.py").read_text()
-        require(source.count("coordinator.run(max_relations=None)") == 1 and
+        require(source.count("run_coordinator_after_prepare(") == 2 and
                 '"attempt_id": request["attempt_id"]' not in source and
                 parser().parse_args(["--problem", "/p", "--output", "/o", "--probe", "/x",
                     "--expected-probe-sha", "0", "--algorithm-repo", "/a",
                     "--algorithm-sha", "1", "--frontier-repo", "/f",
-                    "--frontier-sha", "2", "--deployment-image-id", "3"]).execute_full_m2 is False,
+                    "--frontier-sha", "2", "--deployment-image-id", "3",
+                    "--passive-probe", "/y", "--expected-passive-probe-sha", "4"]).execute_full_m2 is False,
                 "T5 full execution entry is not safely bounded")
         results["T5"] = "PASS"; print("PASS T5_direction_query_identity_and_safe_default")
 

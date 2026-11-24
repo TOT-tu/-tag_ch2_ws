@@ -68,6 +68,25 @@ def relation_edges(csv_path: Path) -> set[tuple[int, int]]:
     }
 
 
+def expected_edges(candidate_count: int) -> set[tuple[int, int]]:
+    return ({(0, j) for j in range(1, candidate_count + 1)} |
+            {(i, j) for i in range(1, candidate_count + 1)
+             for j in range(1, candidate_count + 1) if i != j})
+
+
+def final_capture_status(*, target_problem_obtained: bool, started: bool,
+                         stop_passed: bool, active_nonterminal: bool,
+                         limits_passed: bool, error: str | None = None) -> str:
+    """Single production status decision used by the real runner and tests."""
+    if error:
+        return "SAFETY_GATE_BLOCKED" if started else "PRE_START_GATE_BLOCKED"
+    if started and (not stop_passed or active_nonterminal or not limits_passed):
+        return "SAFETY_GATE_BLOCKED"
+    if target_problem_obtained:
+        return "CAPTURE_COMPLETED_WITH_ELIGIBLE_PROBLEM"
+    return "NO_ELIGIBLE_CAPTURE"
+
+
 def inspect_problem(problem: Path, target_candidate_count: int = 3,
                     configured_planning_horizon: int = 3) -> dict[str, Any]:
     manifest = json.loads((problem / "problem_manifest.json").read_text(encoding="utf-8"))
@@ -86,6 +105,15 @@ def inspect_problem(problem: Path, target_candidate_count: int = 3,
     edges = relation_edges(problem / "directed_relations.csv")
     candidate_count = manifest["candidate_count"]
     effective_horizon = manifest["effective_horizon"]
+    strict_c1 = (
+        manifest["schema_version"] == 1
+        and len(edges) == candidate_count * candidate_count
+        and edges == expected_edges(candidate_count)
+        and report.get("status") == "PASS"
+        and event.get("frozen_roundtrip_verified") is True
+    )
+    target_match = candidate_count == target_candidate_count
+    horizon_match = effective_horizon == min(configured_planning_horizon, candidate_count)
     return {
         "directory": str(problem),
         "problem_id": manifest["problem_id"],
@@ -96,14 +124,12 @@ def inspect_problem(problem: Path, target_candidate_count: int = 3,
         "validation_status": report.get("status"),
         "source_revision": manifest["source_identity"]["source_revision"],
         "frozen_roundtrip_verified": event.get("frozen_roundtrip_verified"),
-        "is_strict_target": (
-            manifest["schema_version"] == 1
-            and candidate_count == target_candidate_count
-            and effective_horizon == min(configured_planning_horizon, target_candidate_count)
-            and len(edges) == target_candidate_count * target_candidate_count
-            and report.get("status") == "PASS"
-            and event.get("frozen_roundtrip_verified") is True
-        ),
+        "strict_c1_valid": strict_c1,
+        "target_m_match": target_match,
+        "effective_horizon_match": horizon_match,
+        "capture_configuration_match": horizon_match,
+        "metadata_verified": False,
+        "is_strict_target": strict_c1 and target_match and horizon_match,
     }
 
 
@@ -238,7 +264,7 @@ def run_capture(args: argparse.Namespace) -> int:
         "status": "INCOMPLETE",
         "run_id": args.run_id,
         "start_requested": False,
-        "target_m3_obtained": False,
+        "target_problem_obtained": False,
         "stop_status": "NOT_REQUESTED",
     }
 
@@ -397,10 +423,33 @@ def run_capture(args: argparse.Namespace) -> int:
             "goal_states": dict(goal_states),
         }
 
+    seen_event_lines: set[int] = set()
+
     def inspect_new_problems(known: set[Path]) -> tuple[set[Path], list[dict[str, Any]]]:
         records = []
-        current = set(sorted(output.glob("problem_*")))
-        for problem in sorted(current - known):
+        current = set(output.glob("problem_*"))
+        events_path = output / "capture_events.jsonl"
+        ordered: list[tuple[int, dict[str, Any]]] = []
+        if events_path.is_file():
+            for line_number, line in enumerate(events_path.read_text(encoding="utf-8").splitlines(), 1):
+                if line_number in seen_event_lines or not line.strip():
+                    continue
+                try:
+                    event = json.loads(line)
+                except json.JSONDecodeError:
+                    records.append({"capture_event_line": line_number,
+                                    "capture_event_status": "MALFORMED_EVENT"})
+                    seen_event_lines.add(line_number)
+                    continue
+                if event.get("export_status") == "C1_FIXED_PROBLEM_CAPTURED":
+                    ordered.append((line_number, event))
+        for line_number, event in ordered:
+            problem = Path(event.get("directory", ""))
+            if not problem.is_absolute():
+                problem = output / problem
+            if problem not in current or problem in known:
+                continue
+            seen_event_lines.add(line_number)
             validation_log = validation / f"strict_reload_{problem.name}.log"
             completed = subprocess.run(
                 [sys.executable, str(args.validator), str(problem)],
@@ -411,14 +460,24 @@ def run_capture(args: argparse.Namespace) -> int:
             )
             validation_log.write_text(completed.stdout + completed.stderr, encoding="utf-8")
             if completed.returncode != 0:
-                records.append({"directory": str(problem), "strict_reload": "FAIL"})
-                raise RuntimeError(f"strict C1 reload failed: {problem}")
+                records.append({"directory": str(problem), "strict_reload": "FAIL",
+                                "capture_event_line": line_number,
+                                "capture_event_sha256": hashlib.sha256(
+                                    json.dumps(event, sort_keys=True, separators=(",", ":")).encode()
+                                ).hexdigest(), "failure_reason": "STRICT_C1_RELOAD_FAILED"})
+                known.add(problem)
+                continue
             record = inspect_problem(problem, args.target_candidate_count,
                                      args.configured_planning_horizon)
             record["strict_reload"] = "PASS"
             record["validation_log"] = str(validation_log)
+            record["capture_event_line"] = line_number
+            record["capture_event_sha256"] = hashlib.sha256(
+                json.dumps(event, sort_keys=True, separators=(",", ":")).encode()
+            ).hexdigest()
             records.append(record)
-        return current, records
+            known.add(problem)
+        return known, records
 
     cleanup: list[dict[str, Any]] = []
     discovered_problems: list[dict[str, Any]] = []
@@ -527,6 +586,9 @@ def run_capture(args: argparse.Namespace) -> int:
             if any(record.get("is_strict_target") for record in discovered_problems):
                 termination_reason = "STRICT_TARGET_M_OBTAINED"
                 outcome["target_candidate_count_obtained"] = args.target_candidate_count
+                matched = next(r for r in discovered_problems if r.get("is_strict_target"))
+                outcome["target_problem_obtained"] = True
+                outcome["matched_problem_id"] = matched["problem_id"]
                 break
 
             explorer_log = (runtime / "explorer.log").read_text(encoding="utf-8", errors="replace")
@@ -595,17 +657,20 @@ def run_capture(args: argparse.Namespace) -> int:
             "c1_exporter_action_submissions": 0,
             "c3_formal_reference_query_submissions": 0,
         })
-        if (
-            outcome.get("target_m3_obtained")
-            and outcome.get("stop_status") == "PASS"
-            and not active_nonterminal
-            and dispatch_counts["dispatch_requests"] <= args.max_navigate_goals
-            and len(goal_states) <= args.max_navigate_goals
-            and "error" not in outcome
-        ):
-            outcome["status"] = "PASS"
-        elif outcome.get("status") not in {"SAFETY_GATE_BLOCKED", "PRE_START_GATE_BLOCKED"}:
-            outcome["status"] = "INCOMPLETE"
+        final_match = next((r for r in discovered_problems if r.get("is_strict_target")), None)
+        if final_match is not None:
+            outcome["target_problem_obtained"] = True
+            outcome["target_candidate_count_obtained"] = args.target_candidate_count
+            outcome["matched_problem_id"] = final_match["problem_id"]
+        outcome["status"] = final_capture_status(
+            target_problem_obtained=bool(outcome.get("target_problem_obtained")),
+            started=started,
+            stop_passed=(not started or outcome.get("stop_status") == "PASS"),
+            active_nonterminal=bool(active_nonterminal),
+            limits_passed=(dispatch_counts["dispatch_requests"] <= args.max_navigate_goals
+                           and len(goal_states) <= args.max_navigate_goals),
+            error=outcome.get("error"),
+        )
 
         save("action_client_observations.json", action_observations)
         save("navigate_goal_status_history.json", status_history)
@@ -631,7 +696,9 @@ def run_capture(args: argparse.Namespace) -> int:
         node.destroy_node()
         rclpy.shutdown()
 
-    return 0 if outcome["status"] == "PASS" else 2
+    return 0 if outcome["status"] in {
+        "CAPTURE_COMPLETED_WITH_ELIGIBLE_PROBLEM", "NO_ELIGIBLE_CAPTURE"
+    } else 2
 
 
 def main() -> int:

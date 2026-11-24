@@ -1,0 +1,10 @@
+{
+  "files": [
+    {"path": "/home/robot/TAG_CH2_C4_1_C1_REAL_M3_CAPTURE_20261122.HkiXyB/attempt_01/c1_export/capture_events.jsonl", "role": "HISTORICAL_REAL_EXPORTER_EVENT_FORMAT", "sha256": "4c5d929982d02dcaf5393ed121337110c4e3281055ebbb660a4c13fed54a0c2d"},
+    {"path": "/home/robot/TAG_CH2_C4_1_C2_VERIFY_4_SERVICE_DISCOVERY_FIX_RUN1_REAL_20261124/run/zero_action_graph_result.json", "role": "HISTORICAL_REAL_GRAPH_AUDIT", "sha256": "b967dcc349e0e73ca82dda3cd8b616916cd7bff57dc1686cea00dd8a23af5cbf"},
+    {"path": "/home/robot/TAG_CH2_C4_1_C2_VERIFY_4_SERVICE_DISCOVERY_FIX_RUN1_REAL_20261124/run/preflight_qualification.json", "role": "HISTORICAL_REAL_GRAPH_QUALIFICATION", "sha256": "7affbdf30802b4d47dd16a529b81a0f64384ddc4a364d64552bceac22c254cd8"},
+    {"path": "TAG_CH2_C4_3_ACCEPTED_EVIDENCE_V1.json", "role": "GIT_TRACKED_ACCEPTED_EVIDENCE_CATALOG", "sha256": "191476ae0d02d942a2d5012c2095d5ec7d2a0cb18bdf42ee5d544b61c1535df0"}
+  ],
+  "historical_inputs_modified": false,
+  "status": "PASS"
+}
