@@ -85,3 +85,7 @@ FM-B 使用固定 Jazzy Debug 环境构建，以下 5 项 CTest 通过：
 ## 7. 历史摘要勘误
 
 本次同步修正 `TAG_CH2_C4_1_C2_VERIFY_1_GRAPH_FIX_1_ACTION_VERIFY_REPORT.md` 及其结构化结果中被动 Graph 的摘要引用：Action-VERIFY 实际为 27 次观察、1315 ms；22 次、1060 ms 属于此前 PREPARE-VERIFY。原始证据未修改，未重新执行历史 Action。
+
+## 8. Git 交付状态
+
+本地已生成提交 `13b8979fcffdb4ea9c3123d65ddaf17ced65c851`（包含前一提交 `67ccb8eb1da89a3d753154174aabde8c7d9c01b1`）。两次 `git push origin main` 均因当前网络到 GitHub 的 TLS 握手错误失败；远程 `origin/main` 仍为 `6ca9ca7d112a862741803936f93a118600f948dc`。工作区无未提交修改。该网络问题不影响本地证据和测试结果，但正式远程交付状态为 `INCOMPLETE`，恢复网络后只需推送现有两个提交，不应重新运行真实 M=3。
