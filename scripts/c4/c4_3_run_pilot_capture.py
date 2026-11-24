@@ -28,6 +28,7 @@ def run_episode(*, slot, registration, run_root, deployment, algorithm_repo, fro
     slot_root=Path(run_root)/slot
     attempt=slot_root/"attempt"; output=slot_root/"slot_result.json"
     slot_root.mkdir(parents=True,exist_ok=False)
+    attempt.mkdir(parents=True, exist_ok=True)
     save(slot_root/"episode_registration.json",registration)
     explorer=str(Path(deployment)/"deployment_ws/install/frontier_exploration_ros2/lib/frontier_exploration_ros2/frontier_explorer")
     control=str(Path(deployment)/"deployment_ws/install/frontier_exploration_ros2/lib/frontier_exploration_ros2/frontier_exploration_ctl")
@@ -89,7 +90,6 @@ def orchestrate_slots(protocol, config, run_root, executor, *, continue_after_sa
                              "status": "NOT_RUN", "reason": "PRIOR_SAFETY_BLOCK"})
             continue
         registration = capture.register_episode(protocol, config, slot, episode_id(slot))
-        (Path(run_root) / slot / "attempt").mkdir(parents=True, exist_ok=True)
         result = executor(slot, registration, run_root / slot)
         status = result.get("actual_status", result.get("status"))
         if status not in {"CAPTURE_COMPLETED_WITH_ELIGIBLE_PROBLEM", "NO_ELIGIBLE_CAPTURE",
