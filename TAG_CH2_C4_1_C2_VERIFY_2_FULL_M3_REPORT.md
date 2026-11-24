@@ -5,6 +5,7 @@
 ## 1. 执行范围与身份
 
 - 算法源码冻结：`6ca9ca7d112a862741803936f93a118600f948dc`（本次真实运行实际使用）
+- 交付源码 HEAD：`67ccb8e`（仅包含离线 Graph 验证器修正、摘要勘误和本阶段报告；真实运行证据不声称由该后续 HEAD 产生）
 - Explorer：`37db975e0ec26cba504a194b0d5dad2a22d6d012`
 - 镜像：`autonomous-exploration-benchmark:jazzy-harmonic`
 - 镜像 SHA：`sha256:8a4fb7bc31bc7ea81893e34e5d979acd02bf8f220ed95f17c56500242c2a1e59`

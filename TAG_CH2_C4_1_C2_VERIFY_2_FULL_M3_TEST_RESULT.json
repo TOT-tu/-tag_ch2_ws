@@ -3,7 +3,7 @@
   "status": "COMPLETE",
   "classification": "FULL_M3_EXECUTION_BLOCKED",
   "source_freeze_sha": "6ca9ca7d112a862741803936f93a118600f948dc",
-  "final_source_sha": "POST_RUN_VALIDATOR_PATCH_PENDING_COMMIT",
+  "final_source_sha": "67ccb8eb1da89a3d753154174aabde8c7d9c01b1",
   "frontier_sha": "37db975e0ec26cba504a194b0d5dad2a22d6d012",
   "deployment_image_id": "sha256:8a4fb7bc31bc7ea81893e34e5d979acd02bf8f220ed95f17c56500242c2a1e59",
   "ros_distro": "jazzy",
