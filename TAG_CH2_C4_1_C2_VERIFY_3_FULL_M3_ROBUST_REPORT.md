@@ -68,4 +68,3 @@ Graph 统计来自导出的完整 `controlled_query_audit.json`，不是手工�
 `RUNTIME_DEPENDENCY_GIT_COVERAGE: PASS`。本次报告和小型结构化原始证据均位于算法仓库；正式运行依赖的脚本与源码已在冻结提交 `25e5fb7...` 中。Docker、ROS Jazzy、固定问题输入和原始大型运行目录属于外部/仓库外证据，身份与路径已记录。
 
 本报告及 `TAG_CH2_C4_1_C2_VERIFY_3_FULL_M3_ROBUST_ARTIFACTS/` 是本任务授权提交范围。真实运行原始日志仍保留在仓库外运行目录。
-
