@@ -35,4 +35,8 @@ Exporter recovery is **REAL_ROS_VERIFIED**. The complete single-episode closed l
 
 Dataset admission: `NOT_GRANTED`. Source-map association: `NOT_VERIFIED`.
 
+`RUNTIME_DEPENDENCY_GIT_COVERAGE: PASS` — the production exporter, runner, validator, tests, deployment build metadata, and evidence summaries used by this task are in Git; Docker, ROS, maps and full logs remain external dependencies/evidence. PA-OPEN-1 is resolved for readiness recovery; PA-OPEN-2 and PA-OPEN-3 remain open for a valid Problem/selection; PA-OPEN-4 is resolved as an R12 diagnosis and corrected classification. B-OPEN-1/B-OPEN-2/B-OPEN-3, CP-OPEN-2 and SR-OPEN-3 remain open pending a real candidate and Problem.
+
+Recommended next stage: `D0-EVAL-OFFLINE-STRATEGY-EVALUATOR`. This task does not authorize new formal pilot slots, reference queries, risk export, or C4-3-C2-B.
+
 Artifacts classify original logs as `ORIGINAL_LOG`, structured evidence as `STRUCTURED_TEST_RESULT`, and summaries as `REPORT_SUMMARY`. Full logs and any future Problem directories remain outside Git.
