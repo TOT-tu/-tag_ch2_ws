@@ -283,7 +283,8 @@ def run_capture(args: argparse.Namespace) -> int:
     action_observations: list[dict[str, Any]] = []
     goal_states: dict[str, int] = {}
     status_history: list[dict[str, Any]] = []
-    seen: dict[str, Any] = {"map": 0, "cost": 0, "batches": []}
+    seen: dict[str, Any] = {"map": 0, "cost": 0, "batches": [], "readiness_observations": []}
+    readiness_probe_last = 0.0
     started = False
     exporter: subprocess.Popen[str] | None = None
     explorer: subprocess.Popen[str] | None = None
@@ -340,6 +341,37 @@ def run_capture(args: argparse.Namespace) -> int:
 
     def cost_callback(_: Costmap) -> None:
         seen["cost"] += 1
+
+    def readiness_probe() -> None:
+        """Capture bounded readiness facts without invoking ROS CLI in the wait loop."""
+        nonlocal readiness_probe_last
+        now = time.monotonic()
+        if now - readiness_probe_last < 1.0:
+            return
+        readiness_probe_last = now
+        def state(name: str) -> Any:
+            try:
+                return lifecycle_state(name)
+            except Exception:
+                return "UNKNOWN"
+        def pubs(topic: str) -> Any:
+            try:
+                return len(node.get_publishers_info_by_topic(topic))
+            except Exception:
+                return "UNKNOWN"
+        seen["readiness_observations"].append({
+            "relative_steady_time_ms": int((now - run_start_monotonic) * 1000),
+            "planner_lifecycle_state": state("/planner_server"),
+            "global_costmap_lifecycle_state": state("/planner_server"),
+            "slam_lifecycle_state": state("/slam_toolbox"),
+            "occupancy_message_count": seen["map"],
+            "raw_costmap_message_count": seen["cost"],
+            "raw_costmap_publisher_count": pubs("/global_costmap/costmap_raw"),
+            "map_to_odom_transform_status": "UNKNOWN",
+            "odom_to_base_link_transform_status": "UNKNOWN",
+            "map_to_base_link_transform_status": "UNKNOWN",
+            "owned_process_liveness": {name: proc.poll() is None for name, proc, _ in owned},
+        })
 
     def batch_callback(message: TagCh2FrontierBatch) -> None:
         seen["batches"].append({
@@ -530,9 +562,11 @@ def run_capture(args: argparse.Namespace) -> int:
             raise RuntimeError(f"ROS domain is not isolated: {unexpected}")
 
         start("benchmark", ["bash", str(args.benchmark_launch_script), "bookstore"])
-        wait(ensure_slam_active, args.readiness_timeout_s, "SLAM ACTIVE and real OccupancyGrid")
+        run_start_monotonic = time.monotonic()
+        wait(lambda: (readiness_probe() or ensure_slam_active()), args.readiness_timeout_s,
+             "SLAM ACTIVE and real OccupancyGrid")
         wait(
-            lambda: seen["cost"] > 0 and lifecycle_state("/planner_server") == 3,
+            lambda: (readiness_probe() or (seen["cost"] > 0 and lifecycle_state("/planner_server") == 3)),
             55.0,
             "planner ACTIVE and raw Costmap",
         )
@@ -665,6 +699,12 @@ def run_capture(args: argparse.Namespace) -> int:
     except Exception as error:  # Keep full evidence and still execute Stop/cleanup.
         outcome["error"] = str(error)
         outcome["status"] = "SAFETY_GATE_BLOCKED" if started else "PRE_START_GATE_BLOCKED"
+        outcome["readiness_observations"] = seen.get("readiness_observations", [])
+        save("readiness_failure_diagnosis.json", {
+            "schema": "tag_ch2_readiness_failure_diagnosis_v1",
+            "status": outcome["status"], "error": str(error),
+            "observations": seen.get("readiness_observations", []),
+            "evidence_boundary": "UNKNOWN_FIELDS_NOT_INFERRED"})
     finally:
         if started:
             try:

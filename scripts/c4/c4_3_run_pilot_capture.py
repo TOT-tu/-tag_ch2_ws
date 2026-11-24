@@ -35,14 +35,14 @@ def run_episode(*, slot, registration, run_root, deployment, algorithm_repo, fro
     exporter=str(Path(deployment)/"deployment_ws/install/tag_ch2_ros_adapter/lib/tag_ch2_ros_adapter/tag_ch2_fixed_problem_exporter")
     for p in (explorer,control,exporter,validator,explorer_params): require(Path(p).is_file(),"DEPLOYMENT_FILE_MISSING:"+str(p))
     container=f"tag_ch2_c4_3_{slot.lower()}_{os.getpid()}_{int(time.time())}"
-    command=["docker","create","--name",container,"--network","none",
-             "-e","ROS_DISTRO=jazzy","-e",f"ROS_DOMAIN_ID={190+int(slot[-2:])}","-e","ROS_LOCALHOST_ONLY=1","-e","DISPLAY=:0","-e","QT_QPA_PLATFORM=offscreen",
+    command=["docker","create","--name",container,"--network","bridge","--shm-size","1g",
+             "-e","ROS_DISTRO=jazzy","-e",f"ROS_DOMAIN_ID={190+int(slot[-2:])}","-e","ROS_LOCALHOST_ONLY=1","-e","DISPLAY=:0","-e","QT_QPA_PLATFORM=offscreen","-e","QT_X11_NO_MITSHM=1","-e","XAUTHORITY=/tmp/c1_xauth",
              "-e",f"TAG_CH2_IMAGE_ID={IMAGE_ID}","-e",f"TAG_CH2_EXPLORER_BINARY_SHA={sha(explorer)}",
              "-e",f"TAG_CH2_CONTROL_BINARY_SHA={sha(control)}","-e",f"TAG_CH2_EXPORTER_BINARY_SHA={sha(exporter)}",
              "-e",f"GIT_CONFIG_COUNT=2","-e","GIT_CONFIG_KEY_0=safe.directory","-e","GIT_CONFIG_VALUE_0=/workspace/tag_ch2_ws",
              "-e","GIT_CONFIG_KEY_1=safe.directory","-e","GIT_CONFIG_VALUE_1=/workspace/frontier_exploration_ros2",
              "-v",f"{algorithm_repo}:/workspace/tag_ch2_ws:ro","-v",f"{frontier_repo}:/workspace/frontier_exploration_ros2:ro",
-             "-v",f"{deployment}:/evidence:ro","-v",f"{slot_root}:{slot_root}","-v","/tmp/.X11-unix:/tmp/.X11-unix:ro",
+             "-v",f"{deployment}:/evidence:ro","-v",f"{slot_root}:{slot_root}","-v","/tmp/.X11-unix:/tmp/.X11-unix:rw","-v","/run/user/1000/gdm/Xauthority:/tmp/c1_xauth:ro",
              IMAGE,"bash","-lc",
              "set -eo pipefail; set +u; source /opt/ros/jazzy/setup.bash; source /evidence/deployment_ws/install/setup.bash; set -u; "
              "export PYTHONPATH=/workspace/tag_ch2_ws/scripts/c2:/workspace/tag_ch2_ws/scripts/c3:/workspace/tag_ch2_ws/scripts/c4:$PYTHONPATH; "
@@ -56,7 +56,7 @@ def run_episode(*, slot, registration, run_root, deployment, algorithm_repo, fro
              "--explorer-executable","/evidence/deployment_ws/install/frontier_exploration_ros2/lib/frontier_exploration_ros2/frontier_explorer",
              "--control-executable","/evidence/deployment_ws/install/frontier_exploration_ros2/lib/frontier_exploration_ros2/frontier_exploration_ctl",
              "--explorer-params-file","/workspace/frontier_exploration_ros2/config/params.yaml",
-             "--validator","/workspace/tag_ch2_ws/scripts/c3/check_c4_1_c1_capture.py",
+             "--validator","/workspace/tag_ch2_ws/scripts/verification/validate_c1_problem.py",
              "--benchmark-launch-script","/opt/benchmark_ws/launch.sh","--max-candidates","12",
              "--capture-configuration","/workspace/tag_ch2_ws/TAG_CH2_C4_3_PILOT_CAPTURE_CONFIGURATION_V2.json"]
     subprocess.run(command,check=True,stdout=(slot_root/"container_create.txt").open("w"))
@@ -115,7 +115,7 @@ def orchestrate_slots(protocol, config, run_root, executor, *, continue_after_sa
             "freeze_dir": freeze_dir, "blocked": blocked}
 
 def main():
-    ap=argparse.ArgumentParser();ap.add_argument("--output",type=Path,required=True);ap.add_argument("--deployment",type=Path,required=True);ap.add_argument("--algorithm-repo",type=Path,default=ROOT);ap.add_argument("--frontier-repo",type=Path,default=Path("/home/robot/frontier_exploration_ros2"));ap.add_argument("--algorithm-sha",required=True);ap.add_argument("--validator",type=Path,default=ROOT/"scripts/c3/check_c4_1_c1_capture.py");ap.add_argument("--explorer-params",type=Path,default=Path("/home/robot/frontier_exploration_ros2/config/params.yaml"));ap.add_argument("--continue-after-safety-failure",action="store_true");a=ap.parse_args()
+    ap=argparse.ArgumentParser();ap.add_argument("--output",type=Path,required=True);ap.add_argument("--deployment",type=Path,required=True);ap.add_argument("--algorithm-repo",type=Path,default=ROOT);ap.add_argument("--frontier-repo",type=Path,default=Path("/home/robot/frontier_exploration_ros2"));ap.add_argument("--algorithm-sha",required=True);ap.add_argument("--validator",type=Path,default=ROOT/"scripts/verification/validate_c1_problem.py");ap.add_argument("--explorer-params",type=Path,default=Path("/home/robot/frontier_exploration_ros2/config/params.yaml"));ap.add_argument("--continue-after-safety-failure",action="store_true");a=ap.parse_args()
     protocol=selection.validate_protocol(ROOT/"TAG_CH2_C4_3_SELECTION_PROTOCOL_V1.json");config=capture.load_config(ROOT/"TAG_CH2_C4_3_PILOT_CAPTURE_CONFIGURATION_V2.json")
     actual_algorithm_sha=subprocess.check_output(["git","-C",str(a.algorithm_repo),"rev-parse","HEAD"],text=True).strip()
     require(a.algorithm_sha==actual_algorithm_sha,"SOURCE_SHA_MISMATCH:"+actual_algorithm_sha)

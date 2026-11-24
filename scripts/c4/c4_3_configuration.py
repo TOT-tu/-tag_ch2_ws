@@ -62,8 +62,8 @@ def validate_problem_configuration(problem: Path, config: dict[str, Any],
     c1 = config["c1_export"]
     values = query.get("values", {})
     checks = {
-        "candidate_count_match": manifest.get("candidate_count") == target_m,
-        "effective_horizon_match": manifest.get("effective_horizon") == min(4, target_m),
+        "target_m_match": manifest.get("candidate_count") == target_m,
+        "effective_horizon_match": manifest.get("effective_horizon") == min(4, manifest.get("candidate_count", 0)),
         "planning_configuration_match": all(_eq(values.get(k), v) for k, v in {
             "max_candidates": config["planning"]["max_candidates"],
             "distance_weight": config["unified_cost"]["distance_weight"],
@@ -92,7 +92,13 @@ def validate_problem_configuration(problem: Path, config: dict[str, Any],
             "risk_weight_unknown": config["risk"]["risk_weight_unknown"],
             "risk_weight_navigation_cost": config["risk"]["risk_weight_navigation_cost"],
         }.items()),
-        "c1_export_configuration_match": True,
+        "c1_export_configuration_match": bool(values) and all(
+            _eq(values.get(k), v) for k, v in {
+                "max_candidates": config["planning"]["max_candidates"],
+                "endpoint_policy": c1["endpoint_policy"],
+                "start_tolerance_m": c1["start_tolerance_m"],
+                "goal_tolerance_m": c1["goal_tolerance_m"],
+            }.items()),
     }
     return {"schema": "tag_ch2_effective_problem_configuration_v1", "checks": checks,
             "overall_configuration_match": all(checks.values())}
