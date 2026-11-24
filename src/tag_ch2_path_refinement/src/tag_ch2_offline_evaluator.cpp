@@ -1,0 +1,441 @@
+#include "tag_ch2_path_refinement/tag_ch2_offline_evaluator.hpp"
+
+#include <algorithm>
+#include <chrono>
+#include <cmath>
+#include <limits>
+#include <random>
+#include <set>
+#include <stdexcept>
+#include <tuple>
+
+namespace tag_ch2
+{
+namespace
+{
+bool finite_nonnegative(double value) {return std::isfinite(value) && value >= 0.0;}
+
+std::vector<Edge> sequence_edges(const std::vector<std::size_t> & sequence)
+{
+  std::vector<Edge> result;
+  std::size_t source = 0U;
+  for (const auto target : sequence) {
+    result.push_back({source, target});
+    source = target;
+  }
+  return result;
+}
+
+double sequence_cost(const CostMatrix & costs, const std::vector<std::size_t> & sequence)
+{
+  double result = 0.0;
+  std::size_t source = 0U;
+  for (const auto target : sequence) {
+    const double value = costs(source, target);
+    if (!finite_nonnegative(value)) {return kInfinity;}
+    result += value;
+    source = target;
+  }
+  return result;
+}
+
+void validate_problem(const OfflineProblem & problem)
+{
+  const auto m = problem.candidate_pool.candidates().size();
+  if (m == 0U || problem.horizon == 0U || problem.horizon > m ||
+    problem.heuristic_costs.candidate_count() != m ||
+    problem.reference_costs.candidate_count() != m) {
+    throw std::invalid_argument("invalid offline problem dimensions");
+  }
+  std::set<Edge> expected;
+  for (std::size_t target = 1U; target <= m; ++target) {expected.insert({0U, target});}
+  for (std::size_t source = 1U; source <= m; ++source) {
+    for (std::size_t target = 1U; target <= m; ++target) {
+      if (source != target) {expected.insert({source, target});}
+    }
+  }
+  for (const auto & edge : expected) {
+    if (!finite_nonnegative(problem.heuristic_costs(edge.source, edge.target)) ||
+      !finite_nonnegative(problem.reference_costs(edge.source, edge.target))) {
+      throw std::invalid_argument("offline problem has an invalid legal relation cost");
+    }
+  }
+  CostMatrix derived(m);
+  for (const auto & relation : problem.candidate_pool.relations()) {
+    if (relation.target_node_id == 0U || relation.source_node_id == relation.target_node_id) {continue;}
+    const auto target = std::find_if(problem.candidate_pool.candidates().begin(),
+      problem.candidate_pool.candidates().end(), [&](const CandidatePoolEntry & entry) {
+        return entry.candidate_id == relation.target_candidate.candidate_id;
+      });
+    if (target == problem.candidate_pool.candidates().end()) {continue;}
+    derived(relation.source_node_id, relation.target_node_id) = transform_path_length(
+      euclidean_distance(relation.source_position, relation.target_position),
+      static_cast<double>(target->candidate.source.frontier_size),
+      problem.candidate_pool.unified_cost());
+  }
+  for (const auto & edge : expected) {
+    if (!approximately_equal(derived(edge.source, edge.target),
+      problem.heuristic_costs(edge.source, edge.target), problem.tie_epsilon)) {
+      throw std::invalid_argument(
+              "strategy heuristic matrix does not match production freeze semantics");
+    }
+  }
+}
+
+void score_result(
+  const OfflineProblem & problem, const OfflineReferenceAnswer & reference,
+  OfflineRunResult & result)
+{
+  if (!result.selected_first || *result.selected_first == 0U ||
+    *result.selected_first >= reference.fixed_first_costs.size()) {
+    result.selection_status = "NO_VALID_DECISION";
+    return;
+  }
+  const double chosen = reference.fixed_first_costs[*result.selected_first];
+  if (!std::isfinite(chosen) || !std::isfinite(reference.optimal_cost)) {
+    result.selection_status = "NO_VALID_DECISION";
+    return;
+  }
+  result.selected_first_reference_cost = chosen;
+  double loss = chosen - reference.optimal_cost;
+  if (loss < 0.0 && std::abs(loss) <= problem.tie_epsilon) {loss = 0.0;}
+  if (loss < 0.0) {throw std::runtime_error("negative decision loss exceeds tolerance");}
+  result.decision_loss = loss;
+  if (reference.optimal_cost > problem.tie_epsilon) {
+    result.relative_decision_loss = loss / reference.optimal_cost;
+  }
+  result.first_target_consistent = std::find(
+    reference.competition.tied_first_targets.begin(),
+    reference.competition.tied_first_targets.end(), *result.selected_first) !=
+    reference.competition.tied_first_targets.end();
+  result.sequence_reference_cost = sequence_cost(problem.reference_costs, result.selected_sequence);
+}
+
+std::vector<Edge> available_sequence_edges(
+  const FirstTargetCompetition & competition, const std::set<Edge> & queried)
+{
+  auto edges = sequence_edges(competition.selected_sequence);
+  edges.erase(std::remove_if(edges.begin(), edges.end(), [&](const Edge & edge) {
+      return queried.count(edge) != 0U;
+    }), edges.end());
+  std::sort(edges.begin(), edges.end());
+  return edges;
+}
+
+bool sensitivity_less(const std::pair<Edge, EdgeSensitivity> & lhs,
+  const std::pair<Edge, EdgeSensitivity> & rhs)
+{
+  const int lt = sensitivity_priority_tier(lhs.second.state);
+  const int rt = sensitivity_priority_tier(rhs.second.state);
+  if (lt != rt) {return lt < rt;}
+  if (lhs.second.score != rhs.second.score) {return lhs.second.score > rhs.second.score;}
+  return lhs.first < rhs.first;
+}
+
+OfflineRunResult run_manual(const OfflineProblem & problem, const OfflineRunConfig & config)
+{
+  OfflineRunResult result;
+  result.strategy = config.strategy;
+  auto context = make_decision_context(
+    9001U, 1U, config.query_budget, config.dp_budget, 0.0, problem.horizon, 0U,
+    std::chrono::seconds(1), std::chrono::hours(1), SteadyTimePoint{});
+  auto identity = problem.source_identity;
+  identity.run_id = context.run_id;
+  identity.decision_id = context.decision_id;
+  context.current_freeze_id = identity.freeze_id;
+  context.last_frozen_source_identity = identity;
+  context.used_freeze_ids.insert(identity.freeze_id);
+  context.cycle_deadline = SteadyTimePoint{} + std::chrono::hours(1);
+  FrozenDecisionContext frozen(identity, problem.horizon,
+    problem.candidate_pool.unified_cost(), problem.heuristic_costs);
+  DpBudgetExecutor executor(context);
+  std::set<Edge> queried;
+  std::mt19937_64 generator(config.random_seed);
+  const auto baseline = executor.solve_first_target(frozen, false, SteadyTimePoint{});
+  if (!baseline.competition || !baseline.competition->has_exact_k_sequence) {
+    result.stop_reason = "NO_EXACT_K_SEQUENCE";
+    result.baseline_dp_count = context.baseline_dp_count;
+    return result;
+  }
+  if (config.strategy == OfflineStrategy::HEURISTIC_DP || config.query_budget == 0U) {
+    result.selected_first = baseline.competition->selected_first;
+    result.selected_sequence = baseline.competition->selected_sequence;
+    result.selection_status = "SELECTED";
+    result.stop_reason = config.query_budget == 0U ? "QUERY_BUDGET_EXHAUSTED" : "COMPLETED";
+    result.baseline_dp_count = context.baseline_dp_count;
+    score_result(problem, compute_offline_reference_answer(problem), result);
+    return result;
+  }
+
+  while (context.submitted_q < context.B_q) {
+    const bool working = frozen.matrix_revision != 0U;
+    const auto current = executor.solve_first_target(frozen, working, SteadyTimePoint{});
+    if (current.status == DpExecutionStatus::CACHE_HIT) {++result.dp_cache_hit_count;}
+    if (current.status == DpExecutionStatus::DP_BUDGET_EXHAUSTED) {
+      result.stop_reason = "DP_BUDGET_EXHAUSTED";
+      break;
+    }
+    if (!current.competition || !current.competition->has_exact_k_sequence) {
+      result.stop_reason = "NO_EXACT_K_SEQUENCE";
+      break;
+    }
+    auto candidates = available_sequence_edges(*current.competition, queried);
+    if (candidates.empty()) {result.stop_reason = "NO_QUERY_CANDIDATE"; break;}
+    Edge chosen{};
+    if (config.strategy == OfflineStrategy::RANDOM) {
+      std::uniform_int_distribution<std::size_t> distribution(0U, candidates.size() - 1U);
+      chosen = candidates[distribution(generator)];
+    } else if (config.strategy == OfflineStrategy::RISK_ONLY) {
+      for (const auto & edge : candidates) {
+        const auto risk = problem.risks.find(edge);
+        if (risk == problem.risks.end() || !finite_nonnegative(risk->second) ||
+          risk->second > 1.0) {
+          throw std::invalid_argument("risk-only requires every dynamic candidate risk");
+        }
+      }
+      chosen = *std::max_element(candidates.begin(), candidates.end(), [&](const Edge & lhs, const Edge & rhs) {
+          const double l = problem.risks.at(lhs), r = problem.risks.at(rhs);
+          if (l != r) {return l < r;}
+          return rhs < lhs;
+        });
+    } else {
+      std::vector<std::pair<Edge, EdgeSensitivity>> evaluated;
+      const auto remaining = context.B_dp > context.dp_solver_count ?
+        context.B_dp - context.dp_solver_count : 0U;
+      const std::size_t evaluation_limit = remaining > 1U ? remaining - 1U : 0U;
+      for (const auto & edge : candidates) {
+        if (evaluated.size() >= evaluation_limit) {break;}
+        const auto sensitivity = executor.evaluate_edge_sensitivity(frozen, edge, SteadyTimePoint{});
+        if (sensitivity.status == DpExecutionStatus::CACHE_HIT) {++result.dp_cache_hit_count;}
+        if (sensitivity.sensitivity) {
+          evaluated.emplace_back(edge, *sensitivity.sensitivity);
+          ++result.sensitivity_evaluation_count;
+        }
+      }
+      if (evaluated.empty()) {result.stop_reason = "DP_BUDGET_EXHAUSTED"; break;}
+      std::sort(evaluated.begin(), evaluated.end(), sensitivity_less);
+      chosen = evaluated.front().first;
+    }
+    if (queried.count(chosen) != 0U ||
+      record_query_submitted(context, frozen, chosen, false, SteadyTimePoint{}) !=
+      DecisionOperationStatus::ACCEPTED) {
+      result.stop_reason = "QUERY_REJECTED";
+      break;
+    }
+    queried.insert(chosen);
+    const double before = frozen.C_work(chosen.source, chosen.target);
+    const double returned = problem.reference_costs(chosen.source, chosen.target);
+    const auto admission = apply_admitted_cost(
+      frozen, chosen, AdmissionKind::ONLINE_ESTIMATE, returned, SteadyTimePoint{},
+      SteadyTimePoint{}, identity, std::chrono::hours(1));
+    if (admission != DecisionOperationStatus::ACCEPTED) {
+      ++result.rejected_admissions;
+      result.stop_reason = "ADMISSION_REJECTED";
+      break;
+    }
+    ++result.successful_admissions;
+    result.query_trace.push_back({result.query_trace.size(), chosen,
+      QuerySelectionPhase::PHASE2, before, returned,
+      frozen.C_work(chosen.source, chosen.target), AdmissionKind::ONLINE_ESTIMATE,
+      frozen.matrix_revision, context.submitted_q});
+  }
+  if (result.stop_reason.empty()) {
+    result.stop_reason = context.submitted_q >= context.B_q ?
+      "QUERY_BUDGET_EXHAUSTED" : "COMPLETED";
+  }
+  const auto final_dp = executor.solve_first_target(frozen, frozen.matrix_revision != 0U, SteadyTimePoint{});
+  if (final_dp.status == DpExecutionStatus::CACHE_HIT) {++result.dp_cache_hit_count;}
+  auto final = final_dp.competition ? final_dp.competition : baseline.competition;
+  if (final && final->has_exact_k_sequence) {
+    result.selected_first = final->selected_first;
+    result.selected_sequence = final->selected_sequence;
+    result.selection_status = "SELECTED";
+  } else {
+    result.selection_status = "NO_VALID_DECISION";
+  }
+  result.queries_used = context.submitted_q;
+  result.unique_queried_relations = queried.size();
+  result.phase2_queries = context.submitted_q;
+  result.baseline_dp_count = context.baseline_dp_count;
+  result.additional_dp_budget_units = context.dp_solver_count;
+  score_result(problem, compute_offline_reference_answer(problem), result);
+  return result;
+}
+
+OfflineRunResult run_production(const OfflineProblem & problem, const OfflineRunConfig & config)
+{
+  const auto start = SteadyTimePoint{};
+  FixedReferenceDecisionOracle oracle(
+    {problem.source_identity, problem.candidate_pool}, problem.reference_costs,
+    problem.risks, start);
+  DecisionCycleConfig cycle;
+  cycle.query_budget = config.query_budget;
+  cycle.dp_budget = config.dp_budget;
+  cycle.phase1_alpha = config.strategy == OfflineStrategy::ONE_STAGE_ADAPTIVE ?
+    0.0 : config.phase1_alpha;
+  cycle.horizon = problem.horizon;
+  cycle.max_refreezes = 0U;
+  cycle.prepare_duration = std::chrono::seconds(1);
+  cycle.cycle_duration = std::chrono::hours(1);
+  cycle.cost_max_age = std::chrono::hours(1);
+  const auto production = run_decision_cycle(oracle, cycle, problem.source_identity.decision_id);
+  OfflineRunResult result;
+  result.strategy = config.strategy;
+  result.selected_first = production.selected_first;
+  result.selected_sequence = production.selected_sequence;
+  result.queries_used = production.submitted_q;
+  result.phase1_queries = production.phase1_used;
+  result.phase2_queries = production.submitted_q - production.phase1_used;
+  result.baseline_dp_count = production.baseline_dp_count;
+  result.additional_dp_budget_units = production.dp_solver_count;
+  result.selection_status = to_string(production.selection_status);
+  result.stop_reason = to_string(production.stop_reason);
+  std::set<Edge> unique;
+  for (const auto & trace : production.query_trace) {
+    if (!trace.submitted || !trace.cost_after) {++result.rejected_admissions; continue;}
+    unique.insert(trace.edge);
+    ++result.successful_admissions;
+    result.query_trace.push_back({result.query_trace.size(), trace.edge, trace.phase,
+      trace.cost_before, *trace.cost_after, *trace.cost_after, trace.admission_kind,
+      trace.matrix_revision, result.query_trace.size() + 1U});
+  }
+  result.unique_queried_relations = unique.size();
+  for (const auto & trace : production.selection_trace) {
+    if (trace.sensitivity_state) {++result.sensitivity_evaluation_count;}
+    for (const auto & candidate : trace.phase2_candidates) {
+      if (candidate.sensitivity_evaluated) {++result.sensitivity_evaluation_count;}
+    }
+  }
+  score_result(problem, compute_offline_reference_answer(problem), result);
+  return result;
+}
+}  // namespace
+
+FixedReferenceDecisionOracle::FixedReferenceDecisionOracle(
+  DecisionFreezeInput freeze, CostMatrix reference_costs,
+  std::map<Edge, double> risks, SteadyTimePoint start)
+: now_(start), freeze_(std::move(freeze)), reference_costs_(std::move(reference_costs)),
+  risks_(std::move(risks))
+{
+  identity_ = freeze_->source_identity;
+}
+
+std::optional<DecisionFreezeInput> FixedReferenceDecisionOracle::acquire_initial_freeze()
+{
+  auto value = freeze_;
+  freeze_.reset();
+  return value;
+}
+
+RefreezeAcquireResult FixedReferenceDecisionOracle::acquire_refreeze(
+  const FrozenSourceIdentity &, SteadyTimePoint)
+{
+  return {RefreezeAcquireStatus::MAX_REFREEZES_REACHED, std::nullopt,
+    "offline fixed problem does not refreeze"};
+}
+
+RefreezeActivationResult FixedReferenceDecisionOracle::activate_refreeze(
+  const FrozenSourceIdentity &, SteadyTimePoint)
+{
+  return {RefreezeActivationStatus::NO_PENDING_FREEZE, "offline fixed problem"};
+}
+
+OracleCurrencyObservation FixedReferenceDecisionOracle::observe_currency(
+  const FrozenSourceIdentity &, SteadyTimePoint) {return {};}
+
+std::map<Edge, RiskEligibility> FixedReferenceDecisionOracle::observe_risks(
+  const FrozenSourceIdentity & identity, SteadyTimePoint at)
+{
+  std::map<Edge, RiskEligibility> result;
+  for (const auto & item : risks_) {
+    result.emplace(item.first, RiskEligibility{RiskEligibilityStatus::VALID, item.second,
+      identity, at, std::chrono::hours(2)});
+  }
+  return result;
+}
+
+OracleQueryResponse FixedReferenceDecisionOracle::submit_query(
+  const Edge & edge, const FrozenSourceIdentity & identity, SteadyTimePoint at)
+{
+  OracleQueryResponse response;
+  if (!same_frozen_source_identity(identity, identity_) ||
+    std::find(requested_edges_.begin(), requested_edges_.end(), edge) != requested_edges_.end() ||
+    edge.source > reference_costs_.candidate_count() ||
+    edge.target > reference_costs_.candidate_count() || edge.target == 0U ||
+    edge.source == edge.target || !finite_nonnegative(reference_costs_(edge.source, edge.target))) {
+    response.reason = "offline reference edge rejected";
+    return response;
+  }
+  requested_edges_.push_back(edge);
+  response.state = OracleQueryState::COMPLETED;
+  response.query_submitted = true;
+  response.query_finished = true;
+  response.original_b3_status = OracleB3Status::SUCCESS;
+  // Internal compatibility with the production admission contract.  The CLI and
+  // artifacts label this source OFFLINE_REFERENCE_REPLAY, never real B3 evidence.
+  response.admission_kind = AdmissionKind::B3_CURRENT;
+  response.admitted_cost = reference_costs_(edge.source, edge.target);
+  response.source_identity = identity;
+  response.submitted_at = at;
+  response.completed_at = at + std::chrono::microseconds(1);
+  response.reason = "OFFLINE_REFERENCE_REPLAY";
+  now_ = response.completed_at;
+  return response;
+}
+
+OfflineReferenceAnswer compute_offline_reference_answer(const OfflineProblem & problem)
+{
+  validate_problem(problem);
+  OfflineReferenceAnswer answer;
+  answer.competition = compute_first_target_competition(
+    problem.reference_costs, problem.horizon, problem.tie_epsilon);
+  answer.fixed_first_costs.assign(problem.reference_costs.node_count(), kInfinity);
+  for (std::size_t first = 1U; first < problem.reference_costs.node_count(); ++first) {
+    answer.fixed_first_costs[first] = compute_fixed_first_cost_forward(
+      problem.reference_costs, problem.horizon, first);
+  }
+  if (answer.competition.has_exact_k_sequence) {
+    answer.optimal_cost = answer.fixed_first_costs.at(answer.competition.selected_first);
+  }
+  return answer;
+}
+
+OfflineRunResult run_offline_strategy(
+  const OfflineProblem & problem, const OfflineRunConfig & config)
+{
+  validate_problem(problem);
+  if (config.strategy == OfflineStrategy::FULL_QUERY_REFERENCE) {
+    const auto answer = compute_offline_reference_answer(problem);
+    OfflineRunResult result;
+    result.strategy = config.strategy;
+    if (answer.competition.has_exact_k_sequence) {
+      result.selected_first = answer.competition.selected_first;
+      result.selected_sequence = answer.competition.selected_sequence;
+      result.selection_status = "REFERENCE_SELECTED";
+      result.stop_reason = "COMPLETED";
+    }
+    score_result(problem, answer, result);
+    return result;
+  }
+  if (config.strategy == OfflineStrategy::ONE_STAGE_ADAPTIVE ||
+    config.strategy == OfflineStrategy::TWO_STAGE_OURS) {
+    return run_production(problem, config);
+  }
+  return run_manual(problem, config);
+}
+
+const char * to_string(OfflineStrategy strategy) noexcept
+{
+  switch (strategy) {
+    case OfflineStrategy::HEURISTIC_DP: return "HEURISTIC_DP";
+    case OfflineStrategy::RANDOM: return "RANDOM";
+    case OfflineStrategy::RISK_ONLY: return "RISK_ONLY";
+    case OfflineStrategy::SENSITIVITY_ONLY: return "SENSITIVITY_ONLY";
+    case OfflineStrategy::ONE_STAGE_ADAPTIVE: return "ONE_STAGE_ADAPTIVE";
+    case OfflineStrategy::TWO_STAGE_OURS: return "TWO_STAGE_OURS";
+    case OfflineStrategy::FULL_QUERY_REFERENCE: return "FULL_QUERY_REFERENCE";
+  }
+  return "UNKNOWN";
+}
+
+}  // namespace tag_ch2

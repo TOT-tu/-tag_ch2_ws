@@ -1,0 +1,38 @@
+{
+  "ctest_junit": "/home/robot/TAG_CH2_D0_EVAL_OFFLINE_20261125_R3_TEST/affected_ctest.xml",
+  "ctest_junit_sha256": "a50c60a168a2b070be3ee63b0c2235182fd7ed3fcc173ce51a62daa9c14148ac",
+  "evidence_type": "STRUCTURED_TEST_RESULT",
+  "failed": [],
+  "ndebug_not_defined": true,
+  "one_stage_phase1_queries": 0,
+  "production_functions": [
+    "run_decision_cycle",
+    "select_next_query",
+    "DpBudgetExecutor::solve_first_target",
+    "DpBudgetExecutor::evaluate_edge_sensitivity",
+    "apply_admitted_cost",
+    "compute_first_target_competition",
+    "compute_fixed_first_cost_forward"
+  ],
+  "production_two_stage_parity": "PASS",
+  "schema": "tag_ch2_d0_eval_production_strategy_parity_v1",
+  "status": "PASS",
+  "strategies": [
+    "HEURISTIC_DP",
+    "RANDOM",
+    "RISK_ONLY",
+    "SENSITIVITY_ONLY",
+    "ONE_STAGE_ADAPTIVE",
+    "TWO_STAGE_OURS",
+    "FULL_QUERY_REFERENCE"
+  ],
+  "test_id": "DE-T3",
+  "tests": [
+    "test_tag_ch2_competition",
+    "test_tag_ch2_online_decision",
+    "test_tag_ch2_query_selection",
+    "test_tag_ch2_decision_cycle",
+    "test_tag_ch2_offline_evaluator"
+  ],
+  "two_stage_both_phases_exercised": true
+}

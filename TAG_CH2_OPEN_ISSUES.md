@@ -1,6 +1,6 @@
 # TAG_CH2 Open Issues
 
-本台账仅记录尚未完成、需跨阶段追踪的事项。状态含义：`OPEN` 为尚未解决，`NEEDS_ONLINE_VALIDATION` 为代码或离线测试完成但尚未真实运行验证，`RESOLVED` 为本仓库已完成的代码问题。
+本台账仅记录尚未完成、需跨阶段追踪的事项。状态含义：`OPEN` 为尚未解决，`PARTIAL` 为仅完成部分合同或证据，`NEEDS_ONLINE_VALIDATION` 为代码或离线测试完成但尚未真实运行验证，`RESOLVED` 为本仓库已完成的代码问题。
 
 | 编号 | 问题 | 状态 | 计划阶段 | 依据/提交SHA |
 |---|---|---|---|---|
@@ -11,7 +11,7 @@
 | OI-05 | R4已完成真实单边闭环；D-Fix-3.3-C-1已完成同一合法冻结下3条不同真实 Action–Admission–`C_work`–DP 连续闭环。D-Fix-3.3-C-2三次自然窗口均未发生硬失效/实际重冻结（第三次无合法候选冻结）；真实跨冻结闭环仍待后续授权验证。 | OPEN | 后续跨冻结验证阶段 | D-Fix-3.2-C-REAL-VERIFY-R4、D-Fix-3.3-A、D-Fix-3.3-B、D-Fix-3.3-C-1、D-Fix-3.3-C-2 |
 | OI-06 | B3.1/B3.3规划查询使用规范化代表位置和冻结关系端点，真实e0j/eij请求已记录；探索器最终`NavigateToPose`派发端点与该查询端点的一致性仍待集成证明。 | OPEN | 决策集成验证 | B1.6、B2.2.3-B、B3.1、`536e0aa2d49eb0965f279dac9d86ee2f37bfd5c4` |
 | OI-07 | 正常立即 Stop 的在线验证已完成；取消拒绝、Nav2服务异常和进程退出的最终收敛边界仍缺真实在线证据。 | NEEDS_ONLINE_VALIDATION | 部署/安全验证 | explorer `43c2d60`、B2-CLOSEOUT-2 |
-| OI-08 | B3.2、B3.3、B3-CLOSEOUT-1/2已取得少量真实规划代价、`CURRENT`与`STALE`隔离样本；风险—路径代价偏差关系、权重有效性、足量样本和论文对照实验仍未完成。 | OPEN | 论文实验阶段 | A1-A4、B3.2、B3-CLOSEOUT-1、B3-CLOSEOUT-2 |
+| OI-08 | 统一离线策略评价器及历史M=2技术性评价已建立；该单一小案例不构成风险有效性、策略优势、足量样本或论文统计证据。正式多案例风险分析及策略/消融实验仍未完成。 | OPEN | D1/D2及论文实验阶段 | A1-A4、B3.2、D0-EVAL |
 | OI-09 | 历史动态样本中同一冻结两条`CURRENT`未出现；D-Fix-3.3-C-1现已在同一合法冻结下取得3条不同真实 `B3_CURRENT` 查询、3次接纳和3次矩阵更新，且无硬失效。严格地图同源仍由 OI-01/OI-02 跟踪。 | RESOLVED | 已完成 | B3-CLOSEOUT-2、D-Fix-1、D-Fix-3.3-C-1 |
 
 ## C4-3 当前遗留问题（唯一状态表）
@@ -28,16 +28,21 @@
 | SR-OPEN-6 | RESOLVED | 生产 PREPARE 控制流及失败门禁已离线执行。 | 实际 Pilot 运行。 |
 | SR-OPEN-7 | RESOLVED | Runner 计数在实际调用点增加，QUERY_INTENT 后调用前失败保持 0。 | 真实 M² 运行复核。 |
 | A-OPEN-1 | RESOLVED | 完整元数据且无参考的严格 C1 进入 diagnostic registry；不进入 pending。 | 实际新案例接入复核。 |
-| A-OPEN-2 | NEEDS_ONLINE_VALIDATION | 新案例选择信任接口、正式来源链和逐口径资格接口已接通。 | C4-3-C2 实际参考/风险接入。 |
+| A-OPEN-2 | PARTIAL | 新案例选择信任接口、正式来源链和逐口径资格接口已接通。 | C4-3-C2 实际参考/风险接入。 |
 | A-OPEN-3 | OPEN | 未改变。 | C4-3-D 真实 M=3/M=4 语义验证。 |
 | A-OPEN-4 | NEEDS_ONLINE_VALIDATION | slot/episode/sequence 身份冲突已离线拒绝。 | C4-3-D 多案例真实组装及 requested policies。 |
 | A-OPEN-5 | NEEDS_ONLINE_VALIDATION | 冻结摘要、自检、fsync 及原子无覆盖发布已实现。 | C4-3-D/C4-4 真实复验。 |
-| B-OPEN-1 | NEEDS_ONLINE_VALIDATION | V2 冻结实际参数；生产读取 Manifest effective_horizon 并核验配置。 | 新 Pilot 实际有效参数核验。 |
+| B-OPEN-1 | PARTIAL | V2 冻结实际参数；生产读取 Manifest effective_horizon 并核验配置。 | 新 Pilot 实际有效参数核验。 |
 | B-OPEN-2 | NEEDS_ONLINE_VALIDATION | 使用 Exporter JSONL 追加行序并双向约束 slot/episode。 | 新 Pilot 真实事件复核。 |
-| B-OPEN-3 | NEEDS_ONLINE_VALIDATION | 正式尝试、记录、选择及 manifest 的生产发布路径已实现。 | 尚未生成正式 Pilot 文件。 |
+| B-OPEN-3 | PARTIAL | 正式尝试、记录、选择及 manifest 的生产发布路径已实现。 | 尚未生成正式 Pilot 文件。 |
 | CP-OPEN-1 | RESOLVED | 通用 `target_problem_obtained` 和四类最终状态替代历史 M=3 字段。 | 无。 |
-| CP-OPEN-2 | NEEDS_ONLINE_VALIDATION | episode 登记、事件解析、强元数据、选择和冻结已接通。 | C4-3-C2 真实九 slot 运行。 |
-| CP-OPEN-3 | NEEDS_ONLINE_VALIDATION | 正式入口连接既有 C3 runner，并有参考/L3/风险条件编排。 | C4-3-C2 真实授权执行。 |
+| CP-OPEN-2 | PARTIAL | episode 登记、事件解析、强元数据、选择和冻结已接通。 | C4-3-C2 真实采集闭环。 |
+| CP-OPEN-3 | PARTIAL | 正式入口连接既有 C3 runner，并有参考/L3/风险条件编排。 | 参考工具链后续授权执行。 |
+| PA-OPEN-1 | PARTIAL | Planner/raw Costmap就绪恢复已验证。 | Explorer恢复任务继续核查完整导航就绪。 |
+| PA-OPEN-2 | PARTIAL | 已记录实际配置，但episode安全资格尚未完全绑定。 | 后续采集恢复。 |
+| PA-OPEN-3 | PARTIAL | 严格C1读取存在，正式真实冻结及源文件独立复验尚未接通。 | 新正式pilot前。 |
+| PA-OPEN-4 | PARTIAL | Exporter显式窗口已真实验证；R12机制仅有支持性证据。 | 修复异常最终分类，并重新取得不混入新工程摘要的原始证据。 |
+| PA-OPEN-5 | OPEN | Start后候选批次与导航目标仍为0。 | `EXPLORER-READINESS-RECOVERY`核查BT Navigator及候选生成。 |
 
 ### C4-3-C2-A pilot execution update (2026-11-24)
 
@@ -45,7 +50,11 @@ PA-T1—PA-T5 passed offline. The first authorized real pilot container reached 
 
 RUN-1 subsequently corrected the historical deployment mismatch and completed all nine bounded episodes. Each episode had one Start and a confirmed Stop, but none exported a formal C1 Problem; selection remains empty and C4-3-C2-B remains unauthorized.
 
-EXPORTER-RECOVERY-AND-SINGLE-VERIFY: the R12 exporter mechanism is resolved in production (`capture_window_start` and terminal-reason classification verified in one real ROS episode). The single engineering episode still received zero candidate batches and produced no Problem or navigation goal; formal pilot capability and dataset admission remain open.
+EXPORTER-RECOVERY-AND-SINGLE-VERIFY: `capture_window_start` and normal deadline classification were verified in one real ROS engineering episode, but the R12 root-cause claim is downgraded to `SUPPORTED_FAILURE_MECHANISM`. The committed `exporter_failure_diagnosis.json` mixed a new engineering-run summary into its `r12_original` object, so it cannot independently prove the complete historical R12 mechanism. The original evidence is not rewritten. The engineering episode still received zero candidate batches and produced no Problem or navigation goal; formal pilot capability and dataset admission remain open.
+
+### D0-EVAL update (2026-11-25)
+
+The offline evaluator now provides an edge-addressed fixed-reference replay Oracle, shared query/DP budgets, seven strategies, fixed-first reference decision loss, and deterministic historical M=2 technical evaluation for both risk policies. This is `HISTORICAL_REAL_INPUT_TECHNICAL_EVAL` only: capture metadata remains unresolved, dataset admission remains `NOT_GRANTED`, and no formal thesis statistics are authorized. OI-08 therefore remains open.
 
 ## 已关闭（简要）
 

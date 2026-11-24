@@ -1,0 +1,28 @@
+{
+  "checks": [
+    "EDGE_ADDRESSED_LOOKUP",
+    "ORDER_INDEPENDENT",
+    "NO_UNQUERIED_MATRIX_UPDATE",
+    "DUPLICATE_REJECTED",
+    "ILLEGAL_EDGE_REJECTED",
+    "QUERY_BUDGET_ENFORCED",
+    "DP_BUDGET_ENFORCED",
+    "ZERO_BUDGET_NO_REFERENCE_READ",
+    "HIDDEN_REFERENCE_COUNTEREXAMPLE"
+  ],
+  "ctest_junit": "/home/robot/TAG_CH2_D0_EVAL_OFFLINE_20261125_R3_TEST/affected_ctest.xml",
+  "ctest_junit_sha256": "a50c60a168a2b070be3ee63b0c2235182fd7ed3fcc173ce51a62daa9c14148ac",
+  "evidence_type": "STRUCTURED_TEST_RESULT",
+  "failed": [],
+  "ndebug_not_defined": true,
+  "schema": "tag_ch2_d0_eval_oracle_budget_validation_v1",
+  "status": "PASS",
+  "test_id": "DE-T2",
+  "tests": [
+    "test_tag_ch2_competition",
+    "test_tag_ch2_online_decision",
+    "test_tag_ch2_query_selection",
+    "test_tag_ch2_decision_cycle",
+    "test_tag_ch2_offline_evaluator"
+  ]
+}

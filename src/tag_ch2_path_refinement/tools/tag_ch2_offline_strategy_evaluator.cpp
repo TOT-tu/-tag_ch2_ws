@@ -1,0 +1,252 @@
+#include "tag_ch2_path_refinement/tag_ch2_offline_evaluator.hpp"
+
+#include <algorithm>
+#include <fstream>
+#include <iomanip>
+#include <iostream>
+#include <map>
+#include <sstream>
+#include <stdexcept>
+#include <string>
+
+using namespace tag_ch2;
+
+namespace
+{
+struct Input
+{
+  std::string problem_id;
+  std::size_t candidate_count{};
+  std::size_t horizon{};
+  UnifiedCostConfig cost;
+  struct Node {std::size_t id{}; double x{}; double y{}; std::int64_t gain{};};
+  std::vector<Node> nodes;
+  std::map<Edge, double> heuristic;
+  std::map<Edge, double> reference;
+  std::map<Edge, double> risks;
+};
+
+std::vector<std::string> split(const std::string & line)
+{
+  std::vector<std::string> result;
+  std::istringstream stream(line);
+  std::string field;
+  while (std::getline(stream, field, '\t')) {result.push_back(field);}
+  return result;
+}
+
+Input load(const std::string & path)
+{
+  std::ifstream input(path);
+  if (!input) {throw std::runtime_error("cannot open evaluator input");}
+  Input result;
+  std::string line;
+  while (std::getline(input, line)) {
+    if (line.empty() || line.front() == '#') {continue;}
+    const auto f = split(line);
+    if (f.empty()) {continue;}
+    if (f[0] == "problem_id" && f.size() == 2U) {result.problem_id = f[1];}
+    else if (f[0] == "candidate_count" && f.size() == 2U) {result.candidate_count = std::stoull(f[1]);}
+    else if (f[0] == "horizon" && f.size() == 2U) {result.horizon = std::stoull(f[1]);}
+    else if (f[0] == "cost" && f.size() == 7U) {
+      result.cost = {std::stod(f[1]), std::stod(f[2]), std::stod(f[3]),
+        EndpointPolicy::REQUEST_ENDPOINT_ADJUSTED, std::stod(f[4]), std::stod(f[5]),
+        std::stod(f[6])};
+    } else if (f[0] == "node" && f.size() == 5U) {
+      result.nodes.push_back({std::stoull(f[1]), std::stod(f[2]), std::stod(f[3]),
+        static_cast<std::int64_t>(std::stoll(f[4]))});
+    } else if ((f[0] == "heuristic" || f[0] == "reference" || f[0] == "risk") && f.size() == 4U) {
+      auto & target = f[0] == "heuristic" ? result.heuristic :
+        (f[0] == "reference" ? result.reference : result.risks);
+      target[{std::stoull(f[1]), std::stoull(f[2])}] = std::stod(f[3]);
+    } else {throw std::runtime_error("invalid evaluator input line: " + line);}
+  }
+  return result;
+}
+
+CandidatePoolSnapshot make_pool(const Input & input)
+{
+  CandidatePoolBuildRequest request;
+  request.candidate_pool_snapshot_id = 1U;
+  request.map_geometry = {1000U, 1000U, 1.0, {-500.0, -500.0}, 0.0};
+  request.map_frame_id = "map";
+  const auto robot = std::find_if(input.nodes.begin(), input.nodes.end(),
+    [](const Input::Node & node) {return node.id == 0U;});
+  if (robot == input.nodes.end()) {throw std::runtime_error("input has no robot node 0");}
+  request.robot_pose.position = {robot->x, robot->y};
+  request.robot_pose.yaw = 0.0;
+  request.robot_pose.frame_id = "map";
+  request.robot_pose.timestamp_ns = 1;
+  request.robot_pose.pose_source = "offline";
+  request.robot_pose.pose_version = 1U;
+  request.batch_metadata.source_kind = CandidateSourceKind::SYNTHETIC;
+  request.batch_metadata.source_label = "OFFLINE_REFERENCE_REPLAY";
+  request.batch_metadata.schema_version = 1U;
+  request.batch_metadata.source_revision = "offline-evaluator";
+  request.batch_metadata.session_id = "offline-fixed-problem";
+  request.batch_metadata.batch_id = 1U;
+  request.batch_metadata.parameter_fingerprint = 1U;
+  request.batch_metadata.processing_mode = CandidateProcessingMode::NORMAL;
+  request.batch_metadata.suppression_status = SuppressionFilterStatus::CONFIRMED_FILTERED;
+  request.max_candidates = input.candidate_count;
+  request.unified_cost = input.cost;
+  request.parameter_version = 1U;
+  request.map_association.status = SourceAssociationStatus::NOT_VERIFIED;
+  for (const auto & node : input.nodes) {
+    if (node.id == 0U) {continue;}
+    CandidateInput candidate;
+    candidate.source_index = node.id - 1U;
+    candidate.centroid = {node.x, node.y};
+    candidate.center_point = candidate.centroid;
+    candidate.goal_point = candidate.centroid;
+    candidate.frontier_size = node.gain;
+    candidate.source_frame_id = "map";
+    candidate.source_kind = CandidateSourceKind::SYNTHETIC;
+    candidate.processing_mode = CandidateProcessingMode::NORMAL;
+    candidate.suppression_status = SuppressionFilterStatus::CONFIRMED_FILTERED;
+    request.candidates.push_back(candidate);
+  }
+  const auto built = build_candidate_pool_snapshot(request);
+  if (built.status != CandidatePoolBuildStatus::VALID || !built.snapshot) {
+    throw std::runtime_error("failed to build evaluator candidate pool: " + built.reason);
+  }
+  return *built.snapshot;
+}
+
+FrozenSourceIdentity identity()
+{
+  FrozenSourceIdentity value;
+  value.run_id = 9001U; value.decision_id = 1U; value.freeze_id = 1U;
+  value.joint_snapshot_id = 1U; value.candidate_pool_snapshot_id = 1U;
+  value.map_snapshot_id = 1U; value.occupancy_content_version = 1U;
+  value.cost_content_version = 1U; value.candidate_session_id = "offline-fixed-problem";
+  value.candidate_batch_id = 1U; value.source_revision = "offline-evaluator";
+  value.explorer_parameter_fingerprint = 1U; value.local_parameter_version = 1U;
+  value.planner = {"OFFLINE_REFERENCE_REPLAY", "NONE", true,
+    "offline-fixed-context", "offline-evaluator", 1U};
+  return value;
+}
+
+CostMatrix matrix(std::size_t m, const std::map<Edge, double> & values)
+{
+  CostMatrix result(m);
+  for (const auto & item : values) {result(item.first.source, item.first.target) = item.second;}
+  return result;
+}
+
+OfflineStrategy strategy(const std::string & value)
+{
+  const std::map<std::string, OfflineStrategy> values{
+    {"HEURISTIC_DP", OfflineStrategy::HEURISTIC_DP}, {"RANDOM", OfflineStrategy::RANDOM},
+    {"RISK_ONLY", OfflineStrategy::RISK_ONLY}, {"SENSITIVITY_ONLY", OfflineStrategy::SENSITIVITY_ONLY},
+    {"ONE_STAGE_ADAPTIVE", OfflineStrategy::ONE_STAGE_ADAPTIVE},
+    {"TWO_STAGE_OURS", OfflineStrategy::TWO_STAGE_OURS},
+    {"FULL_QUERY_REFERENCE", OfflineStrategy::FULL_QUERY_REFERENCE}};
+  const auto found = values.find(value);
+  if (found == values.end()) {throw std::invalid_argument("unknown strategy");}
+  return found->second;
+}
+
+void json_string(std::ostream & out, const std::string & value)
+{
+  out << '"';
+  for (const char c : value) {
+    if (c == '"' || c == '\\') {out << '\\' << c;}
+    else if (c == '\n') {out << "\\n";}
+    else {out << c;}
+  }
+  out << '"';
+}
+
+void optional_number(std::ostream & out, const std::optional<double> & value)
+{
+  if (value) {out << std::setprecision(17) << *value;} else {out << "null";}
+}
+
+void emit(const OfflineProblem & problem, const OfflineRunConfig & config,
+  const OfflineRunResult & result)
+{
+  const auto reference = compute_offline_reference_answer(problem);
+  std::cout << '{';
+  std::cout << "\"schema\":\"tag_ch2_d0_eval_run_v1\",\"query_source\":\"OFFLINE_REFERENCE_REPLAY\",";
+  std::cout << "\"problem_id\":"; json_string(std::cout, problem.problem_id);
+  std::cout << ",\"strategy_id\":"; json_string(std::cout, to_string(config.strategy));
+  std::cout << ",\"query_budget\":" << config.query_budget << ",\"dp_budget\":" << config.dp_budget;
+  std::cout << ",\"phase1_alpha\":" << config.phase1_alpha << ",\"random_seed\":" << config.random_seed;
+  std::cout << ",\"selected_first_target\":";
+  if (result.selected_first) {std::cout << *result.selected_first;} else {std::cout << "null";}
+  std::cout << ",\"selected_sequence\":[";
+  for (std::size_t i = 0; i < result.selected_sequence.size(); ++i) {
+    if (i) {std::cout << ',';} std::cout << result.selected_sequence[i];
+  }
+  std::cout << "],\"reference_optimal_first_targets\":[";
+  for (std::size_t i = 0; i < reference.competition.tied_first_targets.size(); ++i) {
+    if (i) {std::cout << ',';} std::cout << reference.competition.tied_first_targets[i];
+  }
+  std::cout << "],\"reference_fixed_first_costs\":[";
+  for (std::size_t i = 1; i < reference.fixed_first_costs.size(); ++i) {
+    if (i > 1) {std::cout << ',';} std::cout << std::setprecision(17) << reference.fixed_first_costs[i];
+  }
+  std::cout << "],\"reference_optimal_cost\":" << std::setprecision(17) << reference.optimal_cost;
+  std::cout << ",\"reference_relation_count\":" <<
+    problem.reference_costs.candidate_count() * problem.reference_costs.candidate_count();
+  std::cout << ",\"first_target_consistent\":" << (result.first_target_consistent ? "true" : "false");
+  std::cout << ",\"selected_first_reference_cost\":"; optional_number(std::cout, result.selected_first_reference_cost);
+  std::cout << ",\"decision_loss\":"; optional_number(std::cout, result.decision_loss);
+  std::cout << ",\"relative_decision_loss\":"; optional_number(std::cout, result.relative_decision_loss);
+  std::cout << ",\"sequence_reference_cost\":"; optional_number(std::cout, result.sequence_reference_cost);
+  std::cout << ",\"queries_used\":" << result.queries_used;
+  std::cout << ",\"unique_queried_relations\":" << result.unique_queried_relations;
+  std::cout << ",\"successful_admissions\":" << result.successful_admissions;
+  std::cout << ",\"rejected_admissions\":" << result.rejected_admissions;
+  std::cout << ",\"phase1_queries\":" << result.phase1_queries << ",\"phase2_queries\":" << result.phase2_queries;
+  std::cout << ",\"baseline_dp_count\":" << result.baseline_dp_count;
+  std::cout << ",\"additional_dp_budget_units\":" << result.additional_dp_budget_units;
+  std::cout << ",\"sensitivity_evaluation_count\":" << result.sensitivity_evaluation_count;
+  std::cout << ",\"dp_cache_hit_count\":" << result.dp_cache_hit_count;
+  std::cout << ",\"selection_status\":"; json_string(std::cout, result.selection_status);
+  std::cout << ",\"stop_reason\":"; json_string(std::cout, result.stop_reason);
+  std::cout << ",\"query_trace\":[";
+  for (std::size_t i = 0; i < result.query_trace.size(); ++i) {
+    if (i) {std::cout << ',';}
+    const auto & q = result.query_trace[i];
+    std::cout << "{\"query_index\":" << q.query_index << ",\"source_node_id\":" << q.edge.source
+              << ",\"target_node_id\":" << q.edge.target << ",\"phase\":\""
+              << to_string(q.phase) << "\",\"cost_before\":" << std::setprecision(17) << q.cost_before
+              << ",\"returned_reference_cost\":" << q.returned_reference_cost
+              << ",\"cost_after\":" << q.cost_after
+              << ",\"admission_status\":\"OFFLINE_REFERENCE_REPLAY_ACCEPTED\""
+              << ",\"matrix_revision\":" << q.matrix_revision
+              << ",\"query_budget_used\":" << q.query_budget_used << '}';
+  }
+  std::cout << "]}\n";
+}
+}  // namespace
+
+int main(int argc, char ** argv)
+{
+  try {
+    std::map<std::string, std::string> args;
+    for (int i = 1; i + 1 < argc; i += 2) {args[argv[i]] = argv[i + 1];}
+    for (const auto & required : {"--input", "--strategy", "--query-budget", "--dp-budget"}) {
+      if (args.count(required) == 0U) {throw std::invalid_argument(std::string("missing ") + required);}
+    }
+    const auto parsed = load(args.at("--input"));
+    const auto pool = make_pool(parsed);
+    OfflineProblem problem{parsed.problem_id, pool, identity(),
+      matrix(parsed.candidate_count, parsed.heuristic),
+      matrix(parsed.candidate_count, parsed.reference), parsed.risks,
+      parsed.horizon, kDefaultEpsilon};
+    OfflineRunConfig config;
+    config.strategy = strategy(args.at("--strategy"));
+    config.query_budget = std::stoull(args.at("--query-budget"));
+    config.dp_budget = std::stoull(args.at("--dp-budget"));
+    config.phase1_alpha = args.count("--phase1-alpha") ? std::stod(args.at("--phase1-alpha")) : 0.4;
+    config.random_seed = args.count("--seed") ? std::stoull(args.at("--seed")) : 0U;
+    emit(problem, config, run_offline_strategy(problem, config));
+    return 0;
+  } catch (const std::exception & error) {
+    std::cerr << "offline evaluator failed: " << error.what() << '\n';
+    return 2;
+  }
+}

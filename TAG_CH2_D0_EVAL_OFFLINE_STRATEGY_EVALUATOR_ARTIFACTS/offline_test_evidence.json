@@ -1,0 +1,23 @@
+{
+  "affected_ctest": "5/5 PASS",
+  "build_log": "/home/robot/TAG_CH2_D0_EVAL_OFFLINE_20261125_R3_TEST/jazzy_debug_build_and_ctest.log",
+  "build_log_sha256": "ca10c377f7eee810715f9a88f210dec33886cacef5dadfb8b02ec9044abe6c5f",
+  "build_type": "Debug",
+  "docker_image": "autonomous-exploration-benchmark:jazzy-harmonic",
+  "docker_image_id": "sha256:8a4fb7bc31bc7ea81893e34e5d979acd02bf8f220ed95f17c56500242c2a1e59",
+  "evaluation_validation_sha256": "4ee09b564fb28ae40e178da748af047edd11dd6ec35ed66cc35e25207ad5d79a",
+  "ndebug_not_defined": true,
+  "real_compute_path_submissions": 0,
+  "real_navigate_to_pose_submissions": 0,
+  "real_ros_environment_starts": 0,
+  "schema": "tag_ch2_d0_eval_offline_test_evidence_v1",
+  "status": "PASS",
+  "technical_evaluation_run_count": 142,
+  "tests": {
+    "DE-T1": "PASS",
+    "DE-T2": "PASS",
+    "DE-T3": "PASS",
+    "DE-T4": "PASS",
+    "DE-T5": "PASS"
+  }
+}

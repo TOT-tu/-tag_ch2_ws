@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="Linux-c++"
+	tests="5"
+	failures="0"
+	disabled="0"
+	skipped="0"
+	hostname="fb6733e58316"
+	time="6"
+	timestamp="2026-11-24T17:29:45"
+	>
+	<testcase name="test_tag_ch2_competition" classname="test_tag_ch2_competition" time="6.36482" status="run">
+		<properties/>
+		<system-out>test_tag_ch2_competition: PASS
+</system-out>
+	</testcase>
+	<testcase name="test_tag_ch2_online_decision" classname="test_tag_ch2_online_decision" time="0.00482412" status="run">
+		<properties/>
+		<system-out>D-Fix-2.1 online decision tests passed
+</system-out>
+	</testcase>
+	<testcase name="test_tag_ch2_query_selection" classname="test_tag_ch2_query_selection" time="0.00913043" status="run">
+		<properties/>
+		<system-out>D-Fix-2.2 query selection tests passed
+</system-out>
+	</testcase>
+	<testcase name="test_tag_ch2_decision_cycle" classname="test_tag_ch2_decision_cycle" time="0.0086307" status="run">
+		<properties/>
+		<system-out>flip: initial_first=1 initial_sequence=[1] first_edge=(0,1) cost=2.12132-&gt;100 updated_first=2 updated_sequence=[2] second_edge=(0,2) submitted_q=2 dp_solver_count=2
+expiry: completed_at=20ms used_at=20ms revoked_at=210ms max_age=50ms cost=100-&gt;2.12132 matrix_revision=1-&gt;2
+D-Fix-2.3 decision cycle tests passed
+</system-out>
+	</testcase>
+	<testcase name="test_tag_ch2_offline_evaluator" classname="test_tag_ch2_offline_evaluator" time="0.0122966" status="run">
+		<properties/>
+		<system-out>DE-T1 PASS
+DE-T2 PASS
+DE-T3 PASS
+production_two_stage_parity PASS
+low_dp_budget PASS
+</system-out>
+	</testcase>
+</testsuite>

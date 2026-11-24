@@ -18,7 +18,8 @@ add_library(tag_ch2_core
   src/tag_ch2_risk_features.cpp
   src/tag_ch2_online_decision.cpp
   src/tag_ch2_query_selection.cpp
-  src/tag_ch2_decision_cycle.cpp)
+  src/tag_ch2_decision_cycle.cpp
+  src/tag_ch2_offline_evaluator.cpp)
 target_include_directories(tag_ch2_core
   PUBLIC
     $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
@@ -36,6 +37,11 @@ add_executable(tag_ch2_risk_reference_audit
 target_link_libraries(tag_ch2_risk_reference_audit PRIVATE tag_ch2_core)
 target_compile_options(tag_ch2_risk_reference_audit PRIVATE -Wall -Wextra -Wpedantic)
 
+add_executable(tag_ch2_offline_strategy_evaluator
+  tools/tag_ch2_offline_strategy_evaluator.cpp)
+target_link_libraries(tag_ch2_offline_strategy_evaluator PRIVATE tag_ch2_core)
+target_compile_options(tag_ch2_offline_strategy_evaluator PRIVATE -Wall -Wextra -Wpedantic)
+
 include(CTest)
 if(BUILD_TESTING)
   foreach(test_name IN ITEMS
@@ -47,6 +53,11 @@ if(BUILD_TESTING)
     target_compile_options(test_tag_ch2_${test_name} PRIVATE -Wall -Wextra -Wpedantic)
     add_test(NAME test_tag_ch2_${test_name} COMMAND test_tag_ch2_${test_name})
   endforeach()
+  add_executable(test_tag_ch2_offline_evaluator
+    test/test_tag_ch2_offline_evaluator.cpp)
+  target_link_libraries(test_tag_ch2_offline_evaluator PRIVATE tag_ch2_core)
+  target_compile_options(test_tag_ch2_offline_evaluator PRIVATE -Wall -Wextra -Wpedantic)
+  add_test(NAME test_tag_ch2_offline_evaluator COMMAND test_tag_ch2_offline_evaluator)
   add_executable(test_tag_ch2_cost_model_golden
     test/test_tag_ch2_cost_model_golden.cpp)
   target_link_libraries(test_tag_ch2_cost_model_golden PRIVATE tag_ch2_core)
@@ -70,6 +81,7 @@ install(TARGETS tag_ch2_core EXPORT tag_ch2_core_targets
   RUNTIME DESTINATION bin)
 install(TARGETS tag_ch2_risk_export_worker RUNTIME DESTINATION bin)
 install(TARGETS tag_ch2_risk_reference_audit RUNTIME DESTINATION bin)
+install(TARGETS tag_ch2_offline_strategy_evaluator RUNTIME DESTINATION bin)
 install(DIRECTORY include/ DESTINATION include)
 install(EXPORT tag_ch2_core_targets NAMESPACE tag_ch2::
   DESTINATION lib/cmake/tag_ch2_path_refinement)

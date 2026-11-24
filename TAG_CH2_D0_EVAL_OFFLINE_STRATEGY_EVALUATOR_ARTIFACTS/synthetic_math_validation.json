@@ -1,0 +1,25 @@
+{
+  "checks": [
+    "UNIQUE_REFERENCE_OPTIMUM",
+    "TIED_REFERENCE_OPTIMUM",
+    "HEURISTIC_REFERENCE_DISAGREEMENT",
+    "FIXED_FIRST_REOPTIMIZATION",
+    "FINITE_HORIZON_M_GREATER_THAN_K",
+    "INDEPENDENT_PERMUTATION_ENUMERATION"
+  ],
+  "ctest_junit": "/home/robot/TAG_CH2_D0_EVAL_OFFLINE_20261125_R3_TEST/affected_ctest.xml",
+  "ctest_junit_sha256": "a50c60a168a2b070be3ee63b0c2235182fd7ed3fcc173ce51a62daa9c14148ac",
+  "evidence_type": "STRUCTURED_TEST_RESULT",
+  "failed": [],
+  "ndebug_not_defined": true,
+  "schema": "tag_ch2_d0_eval_synthetic_math_validation_v1",
+  "status": "PASS",
+  "test_id": "DE-T1",
+  "tests": [
+    "test_tag_ch2_competition",
+    "test_tag_ch2_online_decision",
+    "test_tag_ch2_query_selection",
+    "test_tag_ch2_decision_cycle",
+    "test_tag_ch2_offline_evaluator"
+  ]
+}

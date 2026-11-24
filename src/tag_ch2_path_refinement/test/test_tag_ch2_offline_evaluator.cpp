@@ -1,0 +1,197 @@
+#include "tag_ch2_path_refinement/tag_ch2_offline_evaluator.hpp"
+
+#include <algorithm>
+#include <cassert>
+#include <cmath>
+#include <functional>
+#include <iostream>
+#include <set>
+
+using namespace tag_ch2;
+
+namespace
+{
+CandidatePoolSnapshot pool()
+{
+  CandidatePoolBuildRequest r;
+  r.candidate_pool_snapshot_id = 1U;
+  r.map_geometry = {100U, 100U, 1.0, {-20.0, -20.0}, 0.0};
+  r.map_frame_id = "map";
+  r.robot_pose = {{0.0, 0.0}, 0.0, "map", 1, "offline-test", 1U};
+  r.batch_metadata.source_kind = CandidateSourceKind::SYNTHETIC;
+  r.batch_metadata.source_label = "offline-test";
+  r.batch_metadata.schema_version = 1U;
+  r.batch_metadata.source_revision = "offline-evaluator";
+  r.batch_metadata.session_id = "offline-fixed-problem";
+  r.batch_metadata.batch_id = 1U;
+  r.batch_metadata.parameter_fingerprint = 1U;
+  r.batch_metadata.suppression_status = SuppressionFilterStatus::CONFIRMED_FILTERED;
+  r.max_candidates = 3U;
+  r.unified_cost = {1.0, 0.0, 0.0, EndpointPolicy::REQUEST_ENDPOINT_ADJUSTED,
+    0.0, 0.0, 1.0e-9};
+  r.parameter_version = 1U;
+  const std::vector<Point2d> points{{1.0, 0.0}, {2.0, 0.0}, {3.0, 1.0}};
+  for (std::size_t i = 0U; i < points.size(); ++i) {
+    CandidateInput c;
+    c.source_index = i; c.centroid = points[i]; c.center_point = points[i];
+    c.goal_point = points[i]; c.frontier_size = 10 + static_cast<int>(i);
+    c.source_frame_id = "map"; c.source_kind = CandidateSourceKind::SYNTHETIC;
+    c.suppression_status = SuppressionFilterStatus::CONFIRMED_FILTERED;
+    r.candidates.push_back(c);
+  }
+  const auto b = build_candidate_pool_snapshot(r);
+  assert(b.status == CandidatePoolBuildStatus::VALID && b.snapshot);
+  return *b.snapshot;
+}
+
+FrozenSourceIdentity identity()
+{
+  FrozenSourceIdentity i;
+  i.run_id = 9001U; i.decision_id = 1U; i.freeze_id = 1U;
+  i.joint_snapshot_id = 1U; i.candidate_pool_snapshot_id = 1U;
+  i.map_snapshot_id = 1U; i.occupancy_content_version = 1U; i.cost_content_version = 1U;
+  i.candidate_session_id = "offline-fixed-problem"; i.candidate_batch_id = 1U;
+  i.source_revision = "offline-evaluator"; i.explorer_parameter_fingerprint = 1U;
+  i.local_parameter_version = 1U;
+  i.planner = {"OFFLINE_REFERENCE_REPLAY", "NONE", true, "offline-fixed-context", "test", 1U};
+  return i;
+}
+
+CostMatrix heuristic()
+{
+  CostMatrix c(3U);
+  const std::vector<Point2d> p{{0, 0}, {1, 0}, {2, 0}, {3, 1}};
+  for (std::size_t s = 0; s <= 3; ++s) for (std::size_t t = 1; t <= 3; ++t) {
+    if (s != t) {c(s, t) = euclidean_distance(p[s], p[t]);}
+  }
+  return c;
+}
+
+CostMatrix reference()
+{
+  auto c = heuristic();
+  c(0, 1) = 8.0;
+  c(1, 2) = 6.0;
+  c(0, 2) = 2.2;
+  c(2, 1) = 1.0;
+  c(2, 3) = 1.0;
+  return c;
+}
+
+OfflineProblem problem(CostMatrix ref = reference())
+{
+  return {"synthetic-nontrivial", pool(), identity(), heuristic(), std::move(ref),
+    {{{0, 1}, 0.2}, {{0, 2}, 0.9}, {{0, 3}, 0.1}, {{1, 2}, 0.8},
+      {{1, 3}, 0.3}, {{2, 1}, 0.7}, {{2, 3}, 0.4}, {{3, 1}, 0.6}, {{3, 2}, 0.5}},
+    2U, 1.0e-9};
+}
+
+double brute_fixed(const CostMatrix & costs, std::size_t k, std::size_t first)
+{
+  double best = kInfinity;
+  std::vector<std::size_t> seq{first};
+  std::set<std::size_t> used{first};
+  std::function<void()> visit = [&]() {
+      if (seq.size() == k) {
+        double value = 0.0; std::size_t source = 0U;
+        for (const auto target : seq) {value += costs(source, target); source = target;}
+        best = std::min(best, value); return;
+      }
+      for (std::size_t target = 1U; target < costs.node_count(); ++target) {
+        if (used.count(target)) {continue;}
+        used.insert(target); seq.push_back(target); visit(); seq.pop_back(); used.erase(target);
+      }
+    };
+  visit(); return best;
+}
+}
+
+int main()
+{
+  // DE-T1: production DP metrics are independently checked by permutation enumeration.
+  const auto p = problem();
+  const auto answer = compute_offline_reference_answer(p);
+  assert(answer.competition.has_exact_k_sequence);
+  for (std::size_t first = 1U; first <= 3U; ++first) {
+    assert(std::abs(answer.fixed_first_costs[first] - brute_fixed(p.reference_costs, 2U, first)) < 1e-9);
+  }
+  assert(answer.competition.selected_first == 2U);
+  assert(answer.competition.tied_first_targets == std::vector<std::size_t>{2U});
+  const auto heuristic_run = run_offline_strategy(p, {OfflineStrategy::HEURISTIC_DP, 0U, 32U, 0.4, 0U});
+  assert(heuristic_run.selected_first && *heuristic_run.selected_first == 1U);
+  assert(heuristic_run.decision_loss && *heuristic_run.decision_loss > 0.0);
+  assert(heuristic_run.sequence_reference_cost && *heuristic_run.sequence_reference_cost >= *heuristic_run.selected_first_reference_cost);
+
+  // Tie and M>K coverage.
+  auto tied_ref = reference(); tied_ref(0, 1) = 2.2; tied_ref(1, 2) = 1.0;
+  const auto tied = compute_offline_reference_answer(problem(tied_ref));
+  assert(tied.competition.tied_first_targets.size() >= 2U);
+
+  // DE-T2: edge-addressed Oracle, duplicate/illegal rejection, budget and hidden-reference isolation.
+  FixedReferenceDecisionOracle oracle({identity(), pool()}, reference(), p.risks, SteadyTimePoint{});
+  const auto q02 = oracle.submit_query({0U, 2U}, identity(), SteadyTimePoint{});
+  assert(q02.query_submitted && q02.admitted_cost && *q02.admitted_cost == reference()(0, 2));
+  assert(!oracle.submit_query({0U, 2U}, identity(), SteadyTimePoint{}).query_submitted);
+  assert(!oracle.submit_query({1U, 0U}, identity(), SteadyTimePoint{}).query_submitted);
+  auto hidden = reference(); hidden(3, 2) = 1000.0;
+  const auto hidden_problem = problem(hidden);
+  for (const auto s : {OfflineStrategy::HEURISTIC_DP, OfflineStrategy::RANDOM,
+      OfflineStrategy::RISK_ONLY, OfflineStrategy::SENSITIVITY_ONLY,
+      OfflineStrategy::ONE_STAGE_ADAPTIVE, OfflineStrategy::TWO_STAGE_OURS}) {
+    const auto a = run_offline_strategy(p, {s, 0U, 32U, 0.4, 7U});
+    const auto b = run_offline_strategy(hidden_problem, {s, 0U, 32U, 0.4, 7U});
+    assert(a.selected_first == b.selected_first && a.selected_sequence == b.selected_sequence);
+    assert(a.queries_used == 0U && b.queries_used == 0U);
+  }
+  auto invalid_reference = reference(); invalid_reference(0, 1) = kInfinity;
+  bool invalid_rejected = false;
+  try {static_cast<void>(run_offline_strategy(problem(invalid_reference),
+      {OfflineStrategy::RANDOM, 1U, 32U, 0.4, 0U}));}
+  catch (const std::invalid_argument &) {invalid_rejected = true;}
+  assert(invalid_rejected);
+
+  // DE-T3: all seven strategies execute; production modes retain their phase semantics.
+  for (const auto s : {OfflineStrategy::HEURISTIC_DP, OfflineStrategy::RANDOM,
+      OfflineStrategy::RISK_ONLY, OfflineStrategy::SENSITIVITY_ONLY,
+      OfflineStrategy::ONE_STAGE_ADAPTIVE, OfflineStrategy::TWO_STAGE_OURS,
+      OfflineStrategy::FULL_QUERY_REFERENCE}) {
+    const auto r = run_offline_strategy(p, {s, 3U, 32U, 0.5, 11U});
+    assert(r.selected_first && !r.selected_sequence.empty());
+    assert(r.queries_used <= 3U && r.additional_dp_budget_units <= 32U);
+    assert(r.unique_queried_relations == r.queries_used);
+    if (s == OfflineStrategy::ONE_STAGE_ADAPTIVE) {assert(r.phase1_queries == 0U);}
+    if (s == OfflineStrategy::TWO_STAGE_OURS) {
+      assert(r.phase1_queries > 0U && r.phase2_queries > 0U);
+      FixedReferenceDecisionOracle direct_oracle(
+        {identity(), pool()}, reference(), p.risks, SteadyTimePoint{});
+      DecisionCycleConfig direct_config;
+      direct_config.query_budget = 3U; direct_config.dp_budget = 32U;
+      direct_config.phase1_alpha = 0.5; direct_config.horizon = 2U;
+      direct_config.max_refreezes = 0U;
+      direct_config.prepare_duration = std::chrono::seconds(1);
+      direct_config.cycle_duration = std::chrono::hours(1);
+      direct_config.cost_max_age = std::chrono::hours(1);
+      const auto parity = run_decision_cycle(direct_oracle, direct_config, 1U);
+      assert(r.selected_first == parity.selected_first && r.selected_sequence == parity.selected_sequence);
+      assert(r.queries_used == parity.submitted_q && r.phase1_queries == parity.phase1_used);
+      assert(r.additional_dp_budget_units == parity.dp_solver_count);
+      assert(r.stop_reason == to_string(parity.stop_reason));
+      assert(r.query_trace.size() == parity.query_trace.size());
+      for (std::size_t i = 0; i < r.query_trace.size(); ++i) {
+        assert(r.query_trace[i].edge == parity.query_trace[i].edge &&
+          r.query_trace[i].phase == parity.query_trace[i].phase &&
+          r.query_trace[i].cost_after == *parity.query_trace[i].cost_after);
+      }
+    }
+  }
+
+  // Low DP budgets stop safely without exceeding the production accounting unit.
+  for (std::size_t budget = 0U; budget <= 2U; ++budget) {
+    const auto r = run_offline_strategy(p,
+      {OfflineStrategy::SENSITIVITY_ONLY, 3U, budget, 0.4, 0U});
+    assert(r.additional_dp_budget_units <= budget);
+  }
+  std::cout << "DE-T1 PASS\nDE-T2 PASS\nDE-T3 PASS\n"
+            << "production_two_stage_parity PASS\nlow_dp_budget PASS\n";
+  return 0;
+}
