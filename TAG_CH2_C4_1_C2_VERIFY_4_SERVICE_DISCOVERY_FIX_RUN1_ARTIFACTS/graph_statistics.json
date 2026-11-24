@@ -1,0 +1,29 @@
+{
+  "actual_source": "production zero_action_graph_result.json",
+  "classification_version": "SERVICE_DISCOVERY_V2",
+  "complete_publisher_seen": true,
+  "elapsed_ms": 1819,
+  "evidence_type": "DERIVED_STATISTICS",
+  "first_relative_steady_time_ms": 0,
+  "graph_confirmation": "GRAPH_CONFIRMED",
+  "graph_status_counts": {
+    "GRAPH_NOT_YET_DISCOVERED": 28,
+    "GRAPH_SERVICE_NOT_YET_DISCOVERED": 4,
+    "GRAPH_SOURCE_METADATA_PENDING": 2,
+    "GRAPH_VALID": 3
+  },
+  "last_relative_steady_time_ms": 1819,
+  "observation_count": 37,
+  "publisher_count_distribution": {
+    "0": 28,
+    "1": 9
+  },
+  "publisher_gid_changed": false,
+  "publisher_gid_unique_count": 1,
+  "service_count_changes": 1,
+  "service_count_tuple_distribution": {
+    "(0, 0, 0)": 32,
+    "(1, 1, 1)": 5
+  },
+  "source_file": "run/zero_action_graph_result.json"
+}

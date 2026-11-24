@@ -1,0 +1,12 @@
+{
+  "confirmation_elapsed_ms": 1819,
+  "first_stable_valid_elapsed_ms": 1717,
+  "graph_audit_sha256": "b967dcc349e0e73ca82dda3cd8b616916cd7bff57dc1686cea00dd8a23af5cbf",
+  "graph_timeout_ms": 10000,
+  "identity_match": true,
+  "metadata_pending_observation_count": 2,
+  "observation_count": 37,
+  "qualification_sha256": "7affbdf30802b4d47dd16a529b81a0f64384ddc4a364d64552bceac22c254cd8",
+  "service_identity_match": true,
+  "status": "PASS"
+}

@@ -1,0 +1,64 @@
+{
+  "action_submission_count": 0,
+  "batch_created": false,
+  "cleanup": {
+    "lifecycle_errors": [],
+    "map_publishers": 0,
+    "nodes": [
+      [
+        "c2_environment",
+        "/reference"
+      ]
+    ],
+    "processes": [
+      {
+        "pgid": 76,
+        "pid": 76,
+        "remaining": [],
+        "returncode": 0,
+        "role": "planner",
+        "signals": [
+          "SIGTERM"
+        ]
+      },
+      {
+        "pgid": 62,
+        "pid": 62,
+        "remaining": [],
+        "returncode": 0,
+        "role": "map",
+        "signals": [
+          "SIGTERM"
+        ]
+      }
+    ],
+    "service_server_counts": {
+      "/reference/global_costmap/global_costmap/describe_parameters": 0,
+      "/reference/global_costmap/global_costmap/get_parameter_types": 0,
+      "/reference/global_costmap/global_costmap/get_parameters": 0,
+      "/reference/global_costmap/global_costmap/list_parameters": 0,
+      "/reference/global_costmap/global_costmap/set_parameters": 0,
+      "/reference/global_costmap/global_costmap/set_parameters_atomically": 0,
+      "/reference/planner_server/describe_parameters": 0,
+      "/reference/planner_server/get_parameter_types": 0,
+      "/reference/planner_server/get_parameters": 0,
+      "/reference/planner_server/list_parameters": 0,
+      "/reference/planner_server/set_parameters": 0,
+      "/reference/planner_server/set_parameters_atomically": 0
+    },
+    "status": "PASS",
+    "tf_publishers": 0
+  },
+  "coordinator_invoked": false,
+  "coordinator_run_called": false,
+  "error": "KeyError: 'TAG_CH2_IMAGE_ID'",
+  "l3_granted": false,
+  "mode": "EXECUTE_FULL_M2",
+  "partial_execution_observed": false,
+  "problem_id": "5eea582d2cba674b2832e1409d4923d867d9f60ec5f43313b83095b45dcb1126",
+  "real_action_submitted": false,
+  "runner_invocation_count": 0,
+  "schema": "tag_ch2_c3_2_2_c3_run_v1",
+  "status": "FAIL",
+  "submission_evidence_status": "CONFIRMED"
+}
