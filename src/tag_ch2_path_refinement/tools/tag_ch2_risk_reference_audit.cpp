@@ -42,6 +42,9 @@ std::vector<unsigned char> bytes(const std::string & path, std::size_t expected)
 
 void optional(std::ostream & out, const std::optional<double> & value)
 {if (value) {out << *value;} else {out << '-';}}
+
+void optional_count(std::ostream & out, const std::optional<std::size_t> & value)
+{if (value) {out << *value;} else {out << '-';}}
 }  // namespace
 
 int main(int argc, char ** argv)
@@ -83,39 +86,66 @@ int main(int argc, char ** argv)
     }
     const ValidatedCostGrid cost_grid(cost_geometry, cost_raw);
     FastCorridorWorkspace workspace;
-    std::cout << std::setprecision(17) << "TAG_CH2_RISK_REFERENCE_RESULT_V1\n";
+    std::cout << std::setprecision(17) << "TAG_CH2_RISK_REFERENCE_RESULT_V2\n";
     for (const AuditEdge & edge : edges) {
       const CorridorReferenceResult reference = generate_corridor_bruteforce(
         occ_geometry, edge.start, edge.goal, half_width);
       const FastCorridorResult accelerated = generate_corridor_fast(
         occ_geometry, edge.start, edge.goal, half_width, workspace);
-      require(reference.status == CorridorStatus::VALID, "reference corridor truncated");
-      std::size_t occupied{}, unknown{};
-      for (std::size_t index : reference.cell_indices) {
-        const std::int8_t value = occupancy.at(index);
-        if (value == -1) {++unknown;} else if (value >= threshold) {++occupied;}
-      }
-      FastCorridorResult reference_adapter;
-      reference_adapter.status = reference.status;
-      reference_adapter.cell_indices = reference.cell_indices;
-      reference_adapter.grid_cell_count = reference.grid_cell_count;
-      reference_adapter.geometry = reference.geometry;
-      const CostFeatureResult cost = compute_navigation_cost_exposure(
-        occ_geometry, reference_adapter, cost_grid);
-      const std::size_t corridor = reference.cell_indices.size(); require(corridor > 0U, "empty reference corridor");
-      const double rho_occ = static_cast<double>(occupied) / static_cast<double>(corridor);
-      const double rho_unknown = static_cast<double>(unknown) / static_cast<double>(corridor);
-      const double coverage = static_cast<double>(cost.valid_cost_sample_count) /
-        static_cast<double>(corridor);
+      const bool corridor_match = reference.status == accelerated.status &&
+        reference.cell_indices == accelerated.cell_indices;
+      const std::size_t corridor = reference.cell_indices.size();
+      std::string feature_status;
+      std::optional<std::size_t> occupied;
+      std::optional<std::size_t> unknown;
+      std::size_t valid_cost{};
+      std::optional<double> rho_occ;
+      std::optional<double> rho_unknown;
+      std::optional<double> coverage;
+      std::optional<double> exposure;
       std::optional<double> risk;
-      if (cost.cost_exposure) {risk = alpha_occ * rho_occ + alpha_unknown * rho_unknown + alpha_cost * *cost.cost_exposure;}
-      std::cout << "RESULT " << edge.source << ' ' << edge.target << ' '
-                << (reference.cell_indices == accelerated.cell_indices ? "MATCH" : "MISMATCH") << ' '
-                << corridor << ' ' << occupied << ' ' << unknown << ' ' << cost.valid_cost_sample_count << ' '
-                << rho_occ << ' ' << rho_unknown << ' ' << coverage << ' ';
-      optional(std::cout, cost.cost_exposure); std::cout << ' '; optional(std::cout, risk); std::cout << ' ';
-      for (std::size_t i = 0; i < reference.cell_indices.size(); ++i) {
-        if (i) {std::cout << ',';} std::cout << reference.cell_indices[i];
+      if (reference.status == CorridorStatus::TRUNCATED) {
+        feature_status = "TRUNCATED";
+      } else if (corridor == 0U) {
+        feature_status = "EMPTY_CORRIDOR";
+      } else {
+        occupied = 0U; unknown = 0U;
+        for (std::size_t index : reference.cell_indices) {
+          const std::int8_t value = occupancy.at(index);
+          if (value == -1) {++*unknown;} else if (value >= threshold) {++*occupied;}
+        }
+        rho_occ = static_cast<double>(*occupied) / static_cast<double>(corridor);
+        rho_unknown = static_cast<double>(*unknown) / static_cast<double>(corridor);
+        FastCorridorResult reference_adapter;
+        reference_adapter.status = reference.status;
+        reference_adapter.cell_indices = reference.cell_indices;
+        reference_adapter.grid_cell_count = reference.grid_cell_count;
+        reference_adapter.geometry = reference.geometry;
+        const CostFeatureResult cost = compute_navigation_cost_exposure(
+          occ_geometry, reference_adapter, cost_grid);
+        valid_cost = cost.valid_cost_sample_count;
+        coverage = static_cast<double>(valid_cost) / static_cast<double>(corridor);
+        if (valid_cost == 0U) {
+          feature_status = "NO_VALID_COST";
+        } else {
+          require(cost.cost_exposure.has_value(), "valid cost result has no exposure");
+          feature_status = "VALID";
+          exposure = cost.cost_exposure;
+          risk = alpha_occ * *rho_occ + alpha_unknown * *rho_unknown + alpha_cost * *exposure;
+        }
+      }
+      std::cout << "RESULT " << edge.source << ' ' << edge.target << ' ' << feature_status << ' '
+                << (corridor_match ? "MATCH" : "MISMATCH") << ' ' << corridor << ' ';
+      optional_count(std::cout, occupied); std::cout << ' '; optional_count(std::cout, unknown);
+      std::cout << ' ' << valid_cost << ' '; optional(std::cout, rho_occ); std::cout << ' ';
+      optional(std::cout, rho_unknown); std::cout << ' '; optional(std::cout, coverage); std::cout << ' ';
+      optional(std::cout, exposure); std::cout << ' '; optional(std::cout, risk); std::cout << ' ';
+      if (reference.cell_indices.empty()) {
+        std::cout << '-';
+      } else {
+        for (std::size_t i = 0; i < reference.cell_indices.size(); ++i) {
+          if (i) {std::cout << ',';} std::cout << reference.cell_indices[i];
+        }
       }
       std::cout << '\n';
     }

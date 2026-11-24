@@ -1,0 +1,40 @@
+{
+  "evidence_record_type": "STRUCTURED_TEST_RESULT",
+  "evidence_type": "SYNTHETIC_TEST_AND_HISTORICAL_REAL_DATA_OFFLINE_VALIDATION",
+  "exit_code": 0,
+  "historical_export_sha256": {
+    "risk_export_manifest.json": "9b37ec7bbac4c5e9d82005b52ce4ed0b7336d10d6f916a475585d0544e649dd6",
+    "risk_export_validation_summary.json": "36a7859c3f046e9b0c0b598e52491b80f4bae9abdc0acd5b3424affbb169f63d",
+    "risk_features_A.csv": "e000690494adaaf8e366e623b67da7c2d6d3458d743f00505c0014a7135d2fea",
+    "risk_features_B.csv": "9580aaf127be997069136c4e9c80c088a6b3a63dfbd9a0b92a49c7b2ac657054"
+  },
+  "maximum_errors": {
+    "coverage": 0.0,
+    "exposure": 0.0,
+    "occupied": 0.0,
+    "risk": 0.0,
+    "unknown": 0.0
+  },
+  "reference_audit_protocol": "TAG_CH2_RISK_REFERENCE_RESULT_V2",
+  "reference_audit_sha256": "6958d41b94921966ed4e963e0483623ff7221649b41ef8790815317b8faa5409",
+  "risk_A_qualification": "C4_RISK_READY_A",
+  "risk_B_qualification": "C4_RISK_READY_B",
+  "schema": "tag_ch2_c4_2_c_patch_1_test_result_v1",
+  "status": "PASS",
+  "task_id": "TAG_CH2-C4-2-C-PATCH-1",
+  "tests": {
+    "C-T1": "PASS",
+    "C-T2": "PASS",
+    "C-T3": "PASS",
+    "C-T4": "PASS",
+    "C-T5": "PASS",
+    "C-T6": "PASS",
+    "C-T7": "PASS",
+    "P-T1": "PASS",
+    "P-T2": "PASS",
+    "P-T3": "PASS",
+    "P-T4": "PASS",
+    "P-T5": "PASS",
+    "P-T6": "PASS"
+  }
+}

@@ -124,36 +124,84 @@ def audit_request(path,binding,config,relations):
 def run_audit(binary,request,binding,relations):
     cp=subprocess.run([str(binary),str(request),binding["occupancy_source"],binding["costmap_source"]],text=True,capture_output=True)
     require(cp.returncode==0,"REFERENCE_AUDIT_FAILED:"+cp.stderr.strip()); lines=cp.stdout.splitlines()
-    require(lines and lines[0]=="TAG_CH2_RISK_REFERENCE_RESULT_V1" and len(lines)==len(relations)+1,"REFERENCE_AUDIT_OUTPUT_INVALID")
+    require(lines and lines[0]=="TAG_CH2_RISK_REFERENCE_RESULT_V2" and len(lines)==len(relations)+1,"REFERENCE_AUDIT_OUTPUT_INVALID")
     out=[]
     for rel,line in zip(relations,lines[1:]):
-        f=line.split(); require(len(f)==14 and f[0]=="RESULT","REFERENCE_RESULT_INVALID")
+        f=line.split(); require(len(f)==15 and f[0]=="RESULT","REFERENCE_RESULT_INVALID")
         edge=(int(f[1]),int(f[2])); require(edge==(rel["source_node_id"],rel["target_node_id"]),"REFERENCE_EDGE_INVALID")
-        cells=[int(x) for x in f[13].split(",")]
-        out.append({"source_node_id":edge[0],"target_node_id":edge[1],"fast_reference_set_match":f[3]=="MATCH",
-          "corridor_cell_count":int(f[4]),"occupied_cell_count":int(f[5]),"unknown_cell_count":int(f[6]),
-          "valid_cost_sample_count":int(f[7]),"occupied_ratio":float(f[8]),"unknown_ratio":float(f[9]),
-          "cost_sample_coverage":float(f[10]),"cost_exposure":None if f[11]=="-" else float(f[11]),
-          "risk_score":None if f[12]=="-" else float(f[12]),"corridor_cell_indices_sha256":hashlib.sha256(",".join(map(str,cells)).encode()).hexdigest(),
+        status=f[3]; require(status in {"VALID","TRUNCATED","EMPTY_CORRIDOR","NO_VALID_COST"},"REFERENCE_STATUS_INVALID")
+        require(f[4] in {"MATCH","MISMATCH"},"REFERENCE_MATCH_FLAG_INVALID")
+        corridor=uint(f[5],"reference_corridor"); occupied=optional_uint("" if f[6]=="-" else f[6],"reference_occupied")
+        unknown=optional_uint("" if f[7]=="-" else f[7],"reference_unknown"); valid=uint(f[8],"reference_valid_cost")
+        def number(value,name):
+            if value=="-": return None
+            try: result=float(value)
+            except ValueError as error: raise ValueError("REFERENCE_NUMBER_INVALID:"+name) from error
+            require(math.isfinite(result) and 0<=result<=1,"REFERENCE_NUMBER_OUT_OF_RANGE:"+name); return result
+        ro,ru,cov,exposure,risk=(number(f[i],name) for i,name in zip(range(9,14),("occupied","unknown","coverage","exposure","risk")))
+        cells=[] if f[14]=="-" else [uint(x,"reference_cell_index") for x in f[14].split(",")]
+        require(len(cells)==corridor and cells==sorted(set(cells)),"REFERENCE_CELL_SET_INVALID")
+        if status=="VALID":
+            require(corridor>0 and occupied is not None and unknown is not None and valid>0 and
+                    all(x is not None for x in (ro,ru,cov,exposure,risk)),"REFERENCE_VALID_FIELDS_INVALID")
+        elif status=="NO_VALID_COST":
+            require(corridor>0 and occupied is not None and unknown is not None and valid==0 and cov==0 and
+                    ro is not None and ru is not None and exposure is None and risk is None,"REFERENCE_NO_COST_FIELDS_INVALID")
+        elif status=="TRUNCATED":
+            require(occupied is None and unknown is None and valid==0 and all(x is None for x in (ro,ru,cov,exposure,risk)),
+                    "REFERENCE_TRUNCATED_FIELDS_INVALID")
+        else:
+            require(corridor==0 and occupied is None and unknown is None and valid==0 and
+                    all(x is None for x in (ro,ru,cov,exposure,risk)),"REFERENCE_EMPTY_FIELDS_INVALID")
+        out.append({"source_node_id":edge[0],"target_node_id":edge[1],"feature_status":status,
+          "fast_reference_set_match":f[4]=="MATCH","corridor_cell_count":corridor,
+          "occupied_cell_count":occupied,"unknown_cell_count":unknown,"valid_cost_sample_count":valid,
+          "occupied_ratio":ro,"unknown_ratio":ru,"cost_sample_coverage":cov,"cost_exposure":exposure,
+          "risk_score":risk,"corridor_cell_indices_sha256":hashlib.sha256(",".join(map(str,cells)).encode()).hexdigest(),
           "corridor_cell_indices":cells})
     return out
 
 def compare_audit(rows,audits):
-    errors={"occupied":0.0,"unknown":0.0,"coverage":0.0,"risk":0.0,"exposure":0.0}; details=[]
+    errors={"occupied":0.0,"unknown":0.0,"coverage":0.0,"risk":0.0,"exposure":0.0}
+    comparisons={key:0 for key in errors}; details=[]
     for row,audit in zip(rows,audits):
-        t=row["_typed"]; require(audit["fast_reference_set_match"],"FAST_REFERENCE_CORRIDOR_MISMATCH")
-        require((t["corridor"],t["occupied"],t["unknown"],t["valid_cost"])==
-                (audit["corridor_cell_count"],audit["occupied_cell_count"],audit["unknown_cell_count"],audit["valid_cost_sample_count"]),"REFERENCE_INTEGER_MISMATCH")
-        for key,csv_key,typed_key in (("occupied","occupied_ratio","occupied_ratio"),
-                                      ("unknown","unknown_ratio","unknown_ratio"),
-                                      ("coverage","cost_sample_coverage","coverage"),
-                                      ("exposure","cost_exposure","exposure"),
-                                      ("risk","risk_score","risk")):
+        t=row["_typed"]; status=row["feature_status"]
+        require(status==audit["feature_status"],"REFERENCE_FEATURE_STATUS_MISMATCH")
+        require(audit["fast_reference_set_match"],"FAST_REFERENCE_CORRIDOR_MISMATCH")
+        require((t["corridor"],t["valid_cost"])==(audit["corridor_cell_count"],audit["valid_cost_sample_count"]),
+                "REFERENCE_BASE_COUNT_MISMATCH")
+        def same_missing(csv_key,typed_key):
+            require(t[typed_key] is None and audit[csv_key] is None,"REFERENCE_EXPECTED_MISSING_VALUE")
+        def compare_value(key,csv_key,typed_key):
             actual=audit[csv_key]; claimed=t[typed_key]
             require(actual is not None and claimed is not None,"REFERENCE_VALUE_MISSING")
-            errors[key]=max(errors[key],abs(actual-claimed)); require(close(actual,claimed),"REFERENCE_FLOAT_MISMATCH:"+key)
+            errors[key]=max(errors[key],abs(actual-claimed)); comparisons[key]+=1
+            require(close(actual,claimed),"REFERENCE_FLOAT_MISMATCH:"+key)
+        if status in ("VALID","NO_VALID_COST"):
+            require((t["occupied"],t["unknown"])==(audit["occupied_cell_count"],audit["unknown_cell_count"]),
+                    "REFERENCE_OCCUPANCY_COUNT_MISMATCH")
+            compare_value("occupied","occupied_ratio","occupied_ratio")
+            compare_value("unknown","unknown_ratio","unknown_ratio")
+        else:
+            require(t["occupied"] is None and t["unknown"] is None and
+                    audit["occupied_cell_count"] is None and audit["unknown_cell_count"] is None,
+                    "REFERENCE_INVALID_OCCUPANCY_PRESENCE")
+            same_missing("occupied_ratio","occupied_ratio"); same_missing("unknown_ratio","unknown_ratio")
+        if status=="VALID":
+            compare_value("coverage","cost_sample_coverage","coverage")
+            compare_value("exposure","cost_exposure","exposure")
+            compare_value("risk","risk_score","risk")
+        elif status=="NO_VALID_COST":
+            require(t["valid_cost"]==0 and t["coverage"]==0 and audit["cost_sample_coverage"]==0,
+                    "REFERENCE_NO_COST_COVERAGE_INVALID")
+            comparisons["coverage"]+=1
+            same_missing("cost_exposure","exposure"); same_missing("risk_score","risk")
+        else:
+            require(t["valid_cost"]==0,"REFERENCE_INVALID_COST_COUNT")
+            same_missing("cost_sample_coverage","coverage"); same_missing("cost_exposure","exposure"); same_missing("risk_score","risk")
+            if status=="EMPTY_CORRIDOR": require(t["corridor"]==0,"REFERENCE_EMPTY_CORRIDOR_COUNT")
         details.append({k:v for k,v in audit.items() if k!="corridor_cell_indices"})
-    return errors,details
+    return errors,comparisons,details
 
 def qualify_policy(source_ok,file_ok,relations_ok,numeric_ok,reference_ok,statuses,policy):
     if not source_ok or not file_ok: return "SOURCE_VALIDATION_FAILED"
@@ -161,11 +209,59 @@ def qualify_policy(source_ok,file_ok,relations_ok,numeric_ok,reference_ok,status
     if any(s!="VALID" for s in statuses): return "C4_DIAGNOSTIC_ONLY"
     return "C4_RISK_READY_A" if policy=="A" else "C4_RISK_READY_B"
 
+def process_policy(rows,audits,policy):
+    errors,comparisons,details=compare_audit(rows,audits)
+    statuses=[row["feature_status"] for row in rows]
+    qualification=qualify_policy(True,True,True,True,True,statuses,policy)
+    invalid=[{"source_node_id":row["source_node_id"],"target_node_id":row["target_node_id"],
+              "feature_status":row["feature_status"],"failure_reason":row["failure_reason"]}
+             for row in rows if row["feature_status"]!="VALID"]
+    return {"qualification":qualification,"reference_max_errors":errors,
+            "reference_comparison_counts":comparisons,"reference_details":details,
+            "invalid_relations":invalid}
+
+def validate_summary(summary,export_dir,rows_by_label,audits_by_label,relations):
+    require(summary.get("status")=="PASS","SUMMARY_STATUS_INVALID")
+    require(summary.get("row_counts")=={label:len(rows_by_label[label]) for label in ("risk_A","risk_B")},
+            "SUMMARY_ROW_COUNTS_INVALID")
+    expected_sha={name:digest(export_dir/name) for name in ("risk_features_A.csv","risk_features_B.csv")}
+    require(summary.get("csv_sha256")==expected_sha,"SUMMARY_CSV_SHA_INVALID")
+    requests=summary.get("request_contract"); require(isinstance(requests,dict) and set(requests)=={"risk_A","risk_B"},"SUMMARY_REQUEST_SET_INVALID")
+    for contract in requests.values():
+        require(contract.get("protocol")=="TAG_CH2_RISK_WORKER_V1" and
+                contract.get("uses_requested_endpoints") is True and contract.get("uses_reference_cost") is False and
+                contract.get("uses_planned_path") is False and HEX64.fullmatch(contract.get("sha256", "")) and
+                HEX64.fullmatch(contract.get("worker_stdout_sha256", "")),"SUMMARY_REQUEST_CONTRACT_INVALID")
+    diagnostics=summary.get("relation_diagnostics")
+    require(isinstance(diagnostics,dict) and set(diagnostics)=={"risk_A","risk_B"},"SUMMARY_DIAGNOSTIC_SET_INVALID")
+    for label in ("risk_A","risk_B"):
+        values=diagnostics[label]; require(isinstance(values,list) and len(values)==len(relations),"SUMMARY_DIAGNOSTIC_COUNT_INVALID")
+        for item,row,audit,relation in zip(values,rows_by_label[label],audits_by_label[label],relations):
+            require(type(item.get("source_node_id")) is int and type(item.get("target_node_id")) is int and
+                    type(item.get("valid_cost_sample_count")) is int and isinstance(item.get("feature_status"),str) and
+                    isinstance(item.get("corridor_cell_indices_sha256"),str) and
+                    (item.get("source_node_id"),item.get("target_node_id"))==
+                    (relation["source_node_id"],relation["target_node_id"]) and
+                    item.get("feature_status")==row["feature_status"] and
+                    item.get("valid_cost_sample_count")==row["_typed"]["valid_cost"] and
+                    item.get("corridor_cell_indices_sha256")==audit["corridor_cell_indices_sha256"],
+                    "SUMMARY_RELATION_DIAGNOSTIC_INVALID")
+            for field,typed in (("occupied_ratio","occupied_ratio"),("unknown_ratio","unknown_ratio"),
+                                ("cost_sample_coverage","coverage"),("cost_exposure","exposure"),("risk_score","risk")):
+                claimed=item.get(field); actual=row["_typed"][typed]
+                if actual is None: require(claimed is None,"SUMMARY_EXPECTED_MISSING_VALUE:"+field)
+                else:
+                    require(not isinstance(claimed,bool) and isinstance(claimed,(int,float,str)) and
+                            math.isfinite(float(claimed)) and
+                            close(float(claimed),actual),"SUMMARY_NUMERIC_VALUE_INVALID:"+field)
+    return {"status":"PASS","self_report_only_fields":["uses_requested_endpoints","uses_reference_cost","uses_planned_path"]}
+
 def validate(args):
     export_dir=args.export.resolve(); require(export_dir.is_dir() and not export_dir.is_symlink(),"EXPORT_DIRECTORY_INVALID")
     require({p.name for p in export_dir.iterdir() if p.is_file()}==FILES,"EXPORT_FILE_SET_INVALID")
     before={str(p.resolve()):inventory(p) for p in (args.problem,args.context,args.dataset,args.qualification,export_dir)}
-    manifest=strict_json(export_dir/"risk_export_manifest.json"); strict_json(export_dir/"risk_export_validation_summary.json")
+    manifest=strict_json(export_dir/"risk_export_manifest.json")
+    summary=strict_json(export_dir/"risk_export_validation_summary.json")
     pf=preflight(args); problem=read_c1_problem(args.problem)
     config,config_id=risk_config(problem); require(config_id==manifest.get("risk_configuration_id") and config==manifest.get("risk_configuration_payload"),"RISK_CONFIG_IDENTITY_INVALID")
     implementation=verify_core(manifest,args.algorithm_repo)
@@ -184,7 +280,8 @@ def validate(args):
             [(r["source_node_id"],r["target_node_id"],r["relation_identity"]) for r in relations] and
             all(r["final_status"]=="SUCCESS" and r["l2_query_validity"]=="L2_QUERY_VALID" and
                 math.isfinite(float(r["reference_cost"])) for r in c3rows),"C3_REFERENCE_RELATIONS_INVALID")
-    results={}; all_max={"occupied":0.0,"unknown":0.0,"coverage":0.0,"risk":0.0}; audit_details={}
+    results={}; all_max={"occupied":0.0,"unknown":0.0,"coverage":0.0,"exposure":0.0,"risk":0.0}
+    all_counts={key:0 for key in all_max}; audit_details={}; rows_by_label={}; audits_by_label={}
     stage=Path(tempfile.mkdtemp(prefix=".c4_2_c_runtime_",dir=args.output.parent.resolve()))
     try:
       for label,filename in (("risk_A","risk_features_A.csv"),("risk_B","risk_features_B.csv")):
@@ -197,23 +294,30 @@ def validate(args):
         rows,maxima=read_csv(export_dir/filename,pf,binding,relations,config,config_id,implementation)
         require(entry["row_count"]==len(rows) and entry["status_counts"]=={s:sum(r["feature_status"]==s for r in rows) for s in ("VALID","TRUNCATED","EMPTY_CORRIDOR","NO_VALID_COST")},"MANIFEST_STATUS_COUNT_INVALID")
         request=stage/(label+".request"); audit_request(request,binding,config,relations)
-        audits=run_audit(args.reference_audit,request,binding,relations); reference_errors,details=compare_audit(rows,audits)
-        qualification=qualify_policy(True,True,True,True,True,[r["feature_status"] for r in rows],label[-1])
-        results[label]={"status":"PASS","qualification":qualification,"row_count":len(rows),"csv_sha256":digest(export_dir/filename),
+        audits=run_audit(args.reference_audit,request,binding,relations)
+        processed=process_policy(rows,audits,label[-1])
+        results[label]={"status":"PASS","qualification":processed["qualification"],"row_count":len(rows),"csv_sha256":digest(export_dir/filename),
           "source_binding":{k:binding[k] for k in ("policy","occupancy_content_id","costmap_content_id","occupancy_raw_sha256","costmap_raw_sha256")},
-          "numeric_max_errors":maxima,"reference_max_errors":reference_errors,"status_counts":entry["status_counts"]}
-        audit_details[label]=details
-        for k in all_max: all_max[k]=max(all_max[k],maxima[k],reference_errors[k])
+          "numeric_max_errors":maxima,"reference_max_errors":processed["reference_max_errors"],
+          "reference_comparison_counts":processed["reference_comparison_counts"],
+          "invalid_relations":processed["invalid_relations"],"status_counts":entry["status_counts"]}
+        audit_details[label]=processed["reference_details"]
+        rows_by_label[label]=rows; audits_by_label[label]=audits
+        for k in all_max:
+            all_max[k]=max(all_max[k],maxima.get(k,0.0),processed["reference_max_errors"][k])
+            all_counts[k]+=processed["reference_comparison_counts"][k]
+      summary_validation=validate_summary(summary,export_dir,rows_by_label,audits_by_label,relations)
       after={str(p.resolve()):inventory(p) for p in (args.problem,args.context,args.dataset,args.qualification,export_dir)}
       require(before==after,"SOURCE_CHANGED_DURING_VALIDATION")
       validation={"schema":"tag_ch2_c4_2_c_validation_v1","task_id":TASK_ID,"status":"PASS","input_export":str(export_dir),
         "input_file_sha256":{name:digest(export_dir/name) for name in sorted(FILES)},"problem_id":pf["problem_id"],
         "reference_context_id":pf["reference_context_id"],"reference_matrix_id":pf["reference_matrix_id"],
         "risk_configuration_id":config_id,"risk_implementation_sha":implementation,"results":results,
-        "maximum_errors":all_max,"l3_recheck_level":pf["l3_qualification"]["l3_recheck_level"],
+        "maximum_errors":all_max,"comparison_counts":all_counts,"export_summary_validation":summary_validation,
+        "l3_recheck_level":pf["l3_qualification"]["l3_recheck_level"],
         "full_evidence_status":pf["l3_qualification"]["full_evidence_status"],"source_unchanged":True,
         "reference_qualification_changed":False,"validator_source_sha256":digest(Path(__file__))}
-      audit={"schema":"tag_ch2_c4_2_c_reference_audit_v1","status":"PASS","reference_algorithm":"generate_corridor_bruteforce",
+      audit={"schema":"tag_ch2_c4_2_c_reference_audit_v2","status":"PASS","reference_protocol":"TAG_CH2_RISK_REFERENCE_RESULT_V2","reference_algorithm":"generate_corridor_bruteforce",
         "accelerated_cross_check":"generate_corridor_fast exact cell-set comparison","cost_mapping":"compute_navigation_cost_exposure reused",
         "reference_audit_executable_sha256":digest(args.reference_audit),"results":audit_details}
       qualification={"schema":"tag_ch2_c4_2_c_qualification_v1","task_id":TASK_ID,"status":"PASS",
