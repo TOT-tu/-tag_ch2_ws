@@ -1,0 +1,1697 @@
+{
+  "action_submission_count": 1,
+  "action_terminal_confirmed": true,
+  "attempt_id": "e95903ea5efb70541c25d3ac7780a6ed6983e2f55f3f702fb4aa5484b53b2d50",
+  "audit_path": "/verify/run/diagnostic_request_bundle/work/e95903ea5efb70541c25d3ac7780a6ed6983e2f55f3f702fb4aa5484b53b2d50/controlled_query_audit.json",
+  "audit_sha256": "a09d3caa072fa98f5db201896ad76ae74e1e2785d77b76d096f37c6613eb3523",
+  "batch_id": "a3443828-c496-412b-b1c0-0d814e513633",
+  "cleanup": {
+    "lifecycle_errors": [],
+    "map_publishers": 0,
+    "nodes": [
+      [
+        "c2_environment",
+        "/reference"
+      ]
+    ],
+    "processes": [
+      {
+        "pgid": 74,
+        "pid": 74,
+        "remaining": [],
+        "returncode": 0,
+        "role": "planner",
+        "signals": [
+          "SIGTERM"
+        ]
+      },
+      {
+        "pgid": 60,
+        "pid": 60,
+        "remaining": [],
+        "returncode": 0,
+        "role": "map",
+        "signals": [
+          "SIGTERM"
+        ]
+      }
+    ],
+    "service_server_counts": {
+      "/reference/global_costmap/global_costmap/describe_parameters": 0,
+      "/reference/global_costmap/global_costmap/get_parameter_types": 0,
+      "/reference/global_costmap/global_costmap/get_parameters": 0,
+      "/reference/global_costmap/global_costmap/list_parameters": 0,
+      "/reference/global_costmap/global_costmap/set_parameters": 0,
+      "/reference/global_costmap/global_costmap/set_parameters_atomically": 0,
+      "/reference/planner_server/describe_parameters": 0,
+      "/reference/planner_server/get_parameter_types": 0,
+      "/reference/planner_server/get_parameters": 0,
+      "/reference/planner_server/list_parameters": 0,
+      "/reference/planner_server/set_parameters": 0,
+      "/reference/planner_server/set_parameters_atomically": 0
+    },
+    "status": "PASS",
+    "tf_publishers": 0
+  },
+  "complete_preflight_status": "PASS",
+  "context_directory": "/verify/run/environment/contexts/reference_context_ce09728b84d8e5f586ade289b269b29416ecf7d91d2eb8f1cc7c69ea112629ab",
+  "context_validation": {
+    "evidence_type": "RECORDED_RUNTIME_AUDIT",
+    "problem_id": "5eea582d2cba674b2832e1409d4923d867d9f60ec5f43313b83095b45dcb1126",
+    "reference_context_id": "ce09728b84d8e5f586ade289b269b29416ecf7d91d2eb8f1cc7c69ea112629ab",
+    "source_map_association": "NOT_VERIFIED",
+    "status": "PASS",
+    "validity_level": "CONTROLLED_PLANNER_INITIALIZED"
+  },
+  "effective_query_status": "SUCCESS",
+  "evidence_type": "REAL_ROS_VERIFIED",
+  "execution_observation": {
+    "audit_path": "/verify/run/diagnostic_request_bundle/work/e95903ea5efb70541c25d3ac7780a6ed6983e2f55f3f702fb4aa5484b53b2d50/controlled_query_audit.json",
+    "context_implementation_matched": true,
+    "deployment_image_id": "sha256:8a4fb7bc31bc7ea81893e34e5d979acd02bf8f220ed95f17c56500242c2a1e59",
+    "docker_image_id": "sha256:8a4fb7bc31bc7ea81893e34e5d979acd02bf8f220ed95f17c56500242c2a1e59",
+    "execution_status": "NORMAL_EXIT",
+    "instance_ownership_checked": true,
+    "log_path": "/verify/run/diagnostic_request_bundle/work/e95903ea5efb70541c25d3ac7780a6ed6983e2f55f3f702fb4aa5484b53b2d50/probe.log",
+    "planner_configuration_identity": "71fa7289f58fb08f48f66eeba2d52aab228a134458941b7a009070a93a84776e",
+    "planner_implementation_identity": "418796e7e9ae53e331fc42e2322659240f1f3c027e98a8341e9d68f0337aa62c",
+    "probe_path": "/evidence/deployment_ws/install/tag_ch2_ros_adapter/lib/tag_ch2_ros_adapter/tag_ch2_controlled_query_probe",
+    "probe_sha256": "3e3d8b1ebaccc4af01d5a2592bcfac66f2b9b25b855c086dfe550fdb10a50c4d",
+    "qualification_path": "/verify/run/diagnostic_request_bundle/work/e95903ea5efb70541c25d3ac7780a6ed6983e2f55f3f702fb4aa5484b53b2d50/pre_query_qualification.json",
+    "reference_context_id": "ce09728b84d8e5f586ade289b269b29416ecf7d91d2eb8f1cc7c69ea112629ab",
+    "request_path": "/verify/run/diagnostic_request_bundle/work/e95903ea5efb70541c25d3ac7780a6ed6983e2f55f3f702fb4aa5484b53b2d50/controlled_request.json",
+    "request_sha256": "cded09a3d8dd1070543ada15331581379e6fc66963404c27868b9b69afeb194f",
+    "returncode": 0,
+    "runtime_configuration_checked": true
+  },
+  "execution_proof_path": "/verify/run/diagnostic_request_bundle/work/e95903ea5efb70541c25d3ac7780a6ed6983e2f55f3f702fb4aa5484b53b2d50/execution_proof.json",
+  "execution_proof_status": "CONTROLLED_EXECUTION_VERIFIED",
+  "execution_status": "NORMAL_EXIT",
+  "formal_qualification": "SOURCE_BOUND",
+  "formal_reference_matrix": false,
+  "graph_identity_after_probe": true,
+  "graph_independent_check": {
+    "confirmation_elapsed_ms": 1315,
+    "first_stable_valid_elapsed_ms": 1213,
+    "graph_audit_sha256": "0fbbe10a6475f1bd6f2929b53c85baed7d6ebeeb7ee5674d8df54f18cb11da2c",
+    "identity_match": true,
+    "metadata_pending_observation_count": 1,
+    "observation_count": 27,
+    "qualification_sha256": "7d22d15061df27a4a2fceba4602d5a7d85681a05b461b8788b02bc9f099c9143",
+    "service_identity_match": true,
+    "status": "PASS"
+  },
+  "h0_after_graph": "PASS",
+  "h0_preflight": "PASS",
+  "independent_cost": {
+    "goal_endpoint_deviation_m": 0.0,
+    "lower_cost": 2.52629629417887,
+    "lower_length_m": 2.52629629417887,
+    "path_point_count": 111,
+    "path_polyline_length_m": 2.8306727630354787,
+    "reference_cost": 2.8370359249502677,
+    "refined_length_m": 2.8370359249502677,
+    "start_endpoint_deviation_m": 0.006363161914789135
+  },
+  "independent_cost_validation": "PASS",
+  "l3_granted": false,
+  "mode": "EXECUTE_ONE_ACTION",
+  "passive_graph_audit_path": "/verify/run/zero_action_graph_result.json",
+  "passive_graph_command": [
+    "/evidence/deployment_ws/install/tag_ch2_ros_adapter/lib/tag_ch2_ros_adapter/tag_ch2_graph_discovery_probe",
+    "--ros-args",
+    "-p",
+    "qualification_file:=/verify/run/pre_query_qualification.json",
+    "-p",
+    "output_file:=/verify/run/zero_action_graph_result.json"
+  ],
+  "passive_graph_result": {
+    "action_submission_count": 0,
+    "graph_confirmation": "GRAPH_CONFIRMED",
+    "graph_confirmation_detail": {
+      "elapsed_ms": 1315,
+      "final_reason": "stable unique publisher and service identities confirmed",
+      "last_observation_status": "GRAPH_VALID",
+      "metadata_pending_observation_count": 1,
+      "observation_count": 27,
+      "observations": [
+        {
+          "map_publisher_count": 0,
+          "map_publishers": [],
+          "observation_status": "GRAPH_NOT_YET_DISCOVERED",
+          "relative_steady_time_ms": 0,
+          "service_counts": {
+            "clear_services": 0,
+            "get_costmap_services": 0,
+            "send_goal_services": 0
+          },
+          "service_identity_checks": {
+            "clear_entirely_global_costmap": {
+              "discovered": false,
+              "identity_conflict": false,
+              "owned": false
+            },
+            "compute_path_to_pose_send_goal": {
+              "discovered": false,
+              "identity_conflict": false,
+              "owned": false
+            },
+            "get_costmap": {
+              "discovered": false,
+              "identity_conflict": false,
+              "owned": false
+            }
+          }
+        },
+        {
+          "map_publisher_count": 0,
+          "map_publishers": [],
+          "observation_status": "GRAPH_NOT_YET_DISCOVERED",
+          "relative_steady_time_ms": 50,
+          "service_counts": {
+            "clear_services": 0,
+            "get_costmap_services": 0,
+            "send_goal_services": 0
+          },
+          "service_identity_checks": {
+            "clear_entirely_global_costmap": {
+              "discovered": false,
+              "identity_conflict": false,
+              "owned": false
+            },
+            "compute_path_to_pose_send_goal": {
+              "discovered": false,
+              "identity_conflict": false,
+              "owned": false
+            },
+            "get_costmap": {
+              "discovered": false,
+              "identity_conflict": false,
+              "owned": false
+            }
+          }
+        },
+        {
+          "map_publisher_count": 0,
+          "map_publishers": [],
+          "observation_status": "GRAPH_NOT_YET_DISCOVERED",
+          "relative_steady_time_ms": 101,
+          "service_counts": {
+            "clear_services": 0,
+            "get_costmap_services": 0,
+            "send_goal_services": 0
+          },
+          "service_identity_checks": {
+            "clear_entirely_global_costmap": {
+              "discovered": false,
+              "identity_conflict": false,
+              "owned": false
+            },
+            "compute_path_to_pose_send_goal": {
+              "discovered": false,
+              "identity_conflict": false,
+              "owned": false
+            },
+            "get_costmap": {
+              "discovered": false,
+              "identity_conflict": false,
+              "owned": false
+            }
+          }
+        },
+        {
+          "map_publisher_count": 1,
+          "map_publishers": [
+            {
+              "durability": "TRANSIENT_LOCAL",
+              "gid": [
+                1,
+                15,
+                127,
+                1,
+                60,
+                0,
+                53,
+                234,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                19,
+                3
+              ],
+              "node_name": "_NODE_NAME_UNKNOWN_",
+              "node_namespace": "_NODE_NAMESPACE_UNKNOWN_",
+              "reliability": "RELIABLE",
+              "topic_type": "nav_msgs/msg/OccupancyGrid"
+            }
+          ],
+          "observation_status": "GRAPH_SOURCE_METADATA_PENDING",
+          "relative_steady_time_ms": 151,
+          "service_counts": {
+            "clear_services": 0,
+            "get_costmap_services": 0,
+            "send_goal_services": 0
+          },
+          "service_identity_checks": {
+            "clear_entirely_global_costmap": {
+              "discovered": false,
+              "identity_conflict": false,
+              "owned": false
+            },
+            "compute_path_to_pose_send_goal": {
+              "discovered": false,
+              "identity_conflict": false,
+              "owned": false
+            },
+            "get_costmap": {
+              "discovered": false,
+              "identity_conflict": false,
+              "owned": false
+            }
+          }
+        },
+        {
+          "map_publisher_count": 1,
+          "map_publishers": [
+            {
+              "durability": "TRANSIENT_LOCAL",
+              "gid": [
+                1,
+                15,
+                127,
+                1,
+                60,
+                0,
+                53,
+                234,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                19,
+                3
+              ],
+              "node_name": "fixed_map_source",
+              "node_namespace": "/reference",
+              "reliability": "RELIABLE",
+              "topic_type": "nav_msgs/msg/OccupancyGrid"
+            }
+          ],
+          "observation_status": "GRAPH_SERVICE_NOT_YET_DISCOVERED",
+          "relative_steady_time_ms": 201,
+          "service_counts": {
+            "clear_services": 0,
+            "get_costmap_services": 0,
+            "send_goal_services": 0
+          },
+          "service_identity_checks": {
+            "clear_entirely_global_costmap": {
+              "discovered": false,
+              "identity_conflict": false,
+              "owned": false
+            },
+            "compute_path_to_pose_send_goal": {
+              "discovered": false,
+              "identity_conflict": false,
+              "owned": false
+            },
+            "get_costmap": {
+              "discovered": false,
+              "identity_conflict": false,
+              "owned": false
+            }
+          }
+        },
+        {
+          "map_publisher_count": 1,
+          "map_publishers": [
+            {
+              "durability": "TRANSIENT_LOCAL",
+              "gid": [
+                1,
+                15,
+                127,
+                1,
+                60,
+                0,
+                53,
+                234,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                19,
+                3
+              ],
+              "node_name": "fixed_map_source",
+              "node_namespace": "/reference",
+              "reliability": "RELIABLE",
+              "topic_type": "nav_msgs/msg/OccupancyGrid"
+            }
+          ],
+          "observation_status": "GRAPH_SERVICE_NOT_YET_DISCOVERED",
+          "relative_steady_time_ms": 252,
+          "service_counts": {
+            "clear_services": 0,
+            "get_costmap_services": 0,
+            "send_goal_services": 0
+          },
+          "service_identity_checks": {
+            "clear_entirely_global_costmap": {
+              "discovered": false,
+              "identity_conflict": false,
+              "owned": false
+            },
+            "compute_path_to_pose_send_goal": {
+              "discovered": false,
+              "identity_conflict": false,
+              "owned": false
+            },
+            "get_costmap": {
+              "discovered": false,
+              "identity_conflict": false,
+              "owned": false
+            }
+          }
+        },
+        {
+          "map_publisher_count": 1,
+          "map_publishers": [
+            {
+              "durability": "TRANSIENT_LOCAL",
+              "gid": [
+                1,
+                15,
+                127,
+                1,
+                60,
+                0,
+                53,
+                234,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                19,
+                3
+              ],
+              "node_name": "fixed_map_source",
+              "node_namespace": "/reference",
+              "reliability": "RELIABLE",
+              "topic_type": "nav_msgs/msg/OccupancyGrid"
+            }
+          ],
+          "observation_status": "GRAPH_SERVICE_NOT_YET_DISCOVERED",
+          "relative_steady_time_ms": 302,
+          "service_counts": {
+            "clear_services": 0,
+            "get_costmap_services": 0,
+            "send_goal_services": 0
+          },
+          "service_identity_checks": {
+            "clear_entirely_global_costmap": {
+              "discovered": false,
+              "identity_conflict": false,
+              "owned": false
+            },
+            "compute_path_to_pose_send_goal": {
+              "discovered": false,
+              "identity_conflict": false,
+              "owned": false
+            },
+            "get_costmap": {
+              "discovered": false,
+              "identity_conflict": false,
+              "owned": false
+            }
+          }
+        },
+        {
+          "map_publisher_count": 1,
+          "map_publishers": [
+            {
+              "durability": "TRANSIENT_LOCAL",
+              "gid": [
+                1,
+                15,
+                127,
+                1,
+                60,
+                0,
+                53,
+                234,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                19,
+                3
+              ],
+              "node_name": "fixed_map_source",
+              "node_namespace": "/reference",
+              "reliability": "RELIABLE",
+              "topic_type": "nav_msgs/msg/OccupancyGrid"
+            }
+          ],
+          "observation_status": "GRAPH_SERVICE_NOT_YET_DISCOVERED",
+          "relative_steady_time_ms": 353,
+          "service_counts": {
+            "clear_services": 0,
+            "get_costmap_services": 0,
+            "send_goal_services": 0
+          },
+          "service_identity_checks": {
+            "clear_entirely_global_costmap": {
+              "discovered": false,
+              "identity_conflict": false,
+              "owned": false
+            },
+            "compute_path_to_pose_send_goal": {
+              "discovered": false,
+              "identity_conflict": false,
+              "owned": false
+            },
+            "get_costmap": {
+              "discovered": false,
+              "identity_conflict": false,
+              "owned": false
+            }
+          }
+        },
+        {
+          "map_publisher_count": 1,
+          "map_publishers": [
+            {
+              "durability": "TRANSIENT_LOCAL",
+              "gid": [
+                1,
+                15,
+                127,
+                1,
+                60,
+                0,
+                53,
+                234,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                19,
+                3
+              ],
+              "node_name": "fixed_map_source",
+              "node_namespace": "/reference",
+              "reliability": "RELIABLE",
+              "topic_type": "nav_msgs/msg/OccupancyGrid"
+            }
+          ],
+          "observation_status": "GRAPH_SERVICE_NOT_YET_DISCOVERED",
+          "relative_steady_time_ms": 403,
+          "service_counts": {
+            "clear_services": 0,
+            "get_costmap_services": 0,
+            "send_goal_services": 0
+          },
+          "service_identity_checks": {
+            "clear_entirely_global_costmap": {
+              "discovered": false,
+              "identity_conflict": false,
+              "owned": false
+            },
+            "compute_path_to_pose_send_goal": {
+              "discovered": false,
+              "identity_conflict": false,
+              "owned": false
+            },
+            "get_costmap": {
+              "discovered": false,
+              "identity_conflict": false,
+              "owned": false
+            }
+          }
+        },
+        {
+          "map_publisher_count": 1,
+          "map_publishers": [
+            {
+              "durability": "TRANSIENT_LOCAL",
+              "gid": [
+                1,
+                15,
+                127,
+                1,
+                60,
+                0,
+                53,
+                234,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                19,
+                3
+              ],
+              "node_name": "fixed_map_source",
+              "node_namespace": "/reference",
+              "reliability": "RELIABLE",
+              "topic_type": "nav_msgs/msg/OccupancyGrid"
+            }
+          ],
+          "observation_status": "GRAPH_SERVICE_NOT_YET_DISCOVERED",
+          "relative_steady_time_ms": 454,
+          "service_counts": {
+            "clear_services": 0,
+            "get_costmap_services": 0,
+            "send_goal_services": 0
+          },
+          "service_identity_checks": {
+            "clear_entirely_global_costmap": {
+              "discovered": false,
+              "identity_conflict": false,
+              "owned": false
+            },
+            "compute_path_to_pose_send_goal": {
+              "discovered": false,
+              "identity_conflict": false,
+              "owned": false
+            },
+            "get_costmap": {
+              "discovered": false,
+              "identity_conflict": false,
+              "owned": false
+            }
+          }
+        },
+        {
+          "map_publisher_count": 1,
+          "map_publishers": [
+            {
+              "durability": "TRANSIENT_LOCAL",
+              "gid": [
+                1,
+                15,
+                127,
+                1,
+                60,
+                0,
+                53,
+                234,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                19,
+                3
+              ],
+              "node_name": "fixed_map_source",
+              "node_namespace": "/reference",
+              "reliability": "RELIABLE",
+              "topic_type": "nav_msgs/msg/OccupancyGrid"
+            }
+          ],
+          "observation_status": "GRAPH_SERVICE_NOT_YET_DISCOVERED",
+          "relative_steady_time_ms": 504,
+          "service_counts": {
+            "clear_services": 0,
+            "get_costmap_services": 0,
+            "send_goal_services": 0
+          },
+          "service_identity_checks": {
+            "clear_entirely_global_costmap": {
+              "discovered": false,
+              "identity_conflict": false,
+              "owned": false
+            },
+            "compute_path_to_pose_send_goal": {
+              "discovered": false,
+              "identity_conflict": false,
+              "owned": false
+            },
+            "get_costmap": {
+              "discovered": false,
+              "identity_conflict": false,
+              "owned": false
+            }
+          }
+        },
+        {
+          "map_publisher_count": 1,
+          "map_publishers": [
+            {
+              "durability": "TRANSIENT_LOCAL",
+              "gid": [
+                1,
+                15,
+                127,
+                1,
+                60,
+                0,
+                53,
+                234,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                19,
+                3
+              ],
+              "node_name": "fixed_map_source",
+              "node_namespace": "/reference",
+              "reliability": "RELIABLE",
+              "topic_type": "nav_msgs/msg/OccupancyGrid"
+            }
+          ],
+          "observation_status": "GRAPH_SERVICE_NOT_YET_DISCOVERED",
+          "relative_steady_time_ms": 555,
+          "service_counts": {
+            "clear_services": 0,
+            "get_costmap_services": 0,
+            "send_goal_services": 0
+          },
+          "service_identity_checks": {
+            "clear_entirely_global_costmap": {
+              "discovered": false,
+              "identity_conflict": false,
+              "owned": false
+            },
+            "compute_path_to_pose_send_goal": {
+              "discovered": false,
+              "identity_conflict": false,
+              "owned": false
+            },
+            "get_costmap": {
+              "discovered": false,
+              "identity_conflict": false,
+              "owned": false
+            }
+          }
+        },
+        {
+          "map_publisher_count": 1,
+          "map_publishers": [
+            {
+              "durability": "TRANSIENT_LOCAL",
+              "gid": [
+                1,
+                15,
+                127,
+                1,
+                60,
+                0,
+                53,
+                234,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                19,
+                3
+              ],
+              "node_name": "fixed_map_source",
+              "node_namespace": "/reference",
+              "reliability": "RELIABLE",
+              "topic_type": "nav_msgs/msg/OccupancyGrid"
+            }
+          ],
+          "observation_status": "GRAPH_SERVICE_NOT_YET_DISCOVERED",
+          "relative_steady_time_ms": 605,
+          "service_counts": {
+            "clear_services": 0,
+            "get_costmap_services": 0,
+            "send_goal_services": 0
+          },
+          "service_identity_checks": {
+            "clear_entirely_global_costmap": {
+              "discovered": false,
+              "identity_conflict": false,
+              "owned": false
+            },
+            "compute_path_to_pose_send_goal": {
+              "discovered": false,
+              "identity_conflict": false,
+              "owned": false
+            },
+            "get_costmap": {
+              "discovered": false,
+              "identity_conflict": false,
+              "owned": false
+            }
+          }
+        },
+        {
+          "map_publisher_count": 1,
+          "map_publishers": [
+            {
+              "durability": "TRANSIENT_LOCAL",
+              "gid": [
+                1,
+                15,
+                127,
+                1,
+                60,
+                0,
+                53,
+                234,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                19,
+                3
+              ],
+              "node_name": "fixed_map_source",
+              "node_namespace": "/reference",
+              "reliability": "RELIABLE",
+              "topic_type": "nav_msgs/msg/OccupancyGrid"
+            }
+          ],
+          "observation_status": "GRAPH_SERVICE_NOT_YET_DISCOVERED",
+          "relative_steady_time_ms": 656,
+          "service_counts": {
+            "clear_services": 0,
+            "get_costmap_services": 0,
+            "send_goal_services": 0
+          },
+          "service_identity_checks": {
+            "clear_entirely_global_costmap": {
+              "discovered": false,
+              "identity_conflict": false,
+              "owned": false
+            },
+            "compute_path_to_pose_send_goal": {
+              "discovered": false,
+              "identity_conflict": false,
+              "owned": false
+            },
+            "get_costmap": {
+              "discovered": false,
+              "identity_conflict": false,
+              "owned": false
+            }
+          }
+        },
+        {
+          "map_publisher_count": 1,
+          "map_publishers": [
+            {
+              "durability": "TRANSIENT_LOCAL",
+              "gid": [
+                1,
+                15,
+                127,
+                1,
+                60,
+                0,
+                53,
+                234,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                19,
+                3
+              ],
+              "node_name": "fixed_map_source",
+              "node_namespace": "/reference",
+              "reliability": "RELIABLE",
+              "topic_type": "nav_msgs/msg/OccupancyGrid"
+            }
+          ],
+          "observation_status": "GRAPH_SERVICE_NOT_YET_DISCOVERED",
+          "relative_steady_time_ms": 707,
+          "service_counts": {
+            "clear_services": 0,
+            "get_costmap_services": 0,
+            "send_goal_services": 0
+          },
+          "service_identity_checks": {
+            "clear_entirely_global_costmap": {
+              "discovered": false,
+              "identity_conflict": false,
+              "owned": false
+            },
+            "compute_path_to_pose_send_goal": {
+              "discovered": false,
+              "identity_conflict": false,
+              "owned": false
+            },
+            "get_costmap": {
+              "discovered": false,
+              "identity_conflict": false,
+              "owned": false
+            }
+          }
+        },
+        {
+          "map_publisher_count": 1,
+          "map_publishers": [
+            {
+              "durability": "TRANSIENT_LOCAL",
+              "gid": [
+                1,
+                15,
+                127,
+                1,
+                60,
+                0,
+                53,
+                234,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                19,
+                3
+              ],
+              "node_name": "fixed_map_source",
+              "node_namespace": "/reference",
+              "reliability": "RELIABLE",
+              "topic_type": "nav_msgs/msg/OccupancyGrid"
+            }
+          ],
+          "observation_status": "GRAPH_SERVICE_NOT_YET_DISCOVERED",
+          "relative_steady_time_ms": 757,
+          "service_counts": {
+            "clear_services": 0,
+            "get_costmap_services": 0,
+            "send_goal_services": 0
+          },
+          "service_identity_checks": {
+            "clear_entirely_global_costmap": {
+              "discovered": false,
+              "identity_conflict": false,
+              "owned": false
+            },
+            "compute_path_to_pose_send_goal": {
+              "discovered": false,
+              "identity_conflict": false,
+              "owned": false
+            },
+            "get_costmap": {
+              "discovered": false,
+              "identity_conflict": false,
+              "owned": false
+            }
+          }
+        },
+        {
+          "map_publisher_count": 1,
+          "map_publishers": [
+            {
+              "durability": "TRANSIENT_LOCAL",
+              "gid": [
+                1,
+                15,
+                127,
+                1,
+                60,
+                0,
+                53,
+                234,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                19,
+                3
+              ],
+              "node_name": "fixed_map_source",
+              "node_namespace": "/reference",
+              "reliability": "RELIABLE",
+              "topic_type": "nav_msgs/msg/OccupancyGrid"
+            }
+          ],
+          "observation_status": "GRAPH_SERVICE_NOT_YET_DISCOVERED",
+          "relative_steady_time_ms": 808,
+          "service_counts": {
+            "clear_services": 0,
+            "get_costmap_services": 0,
+            "send_goal_services": 0
+          },
+          "service_identity_checks": {
+            "clear_entirely_global_costmap": {
+              "discovered": false,
+              "identity_conflict": false,
+              "owned": false
+            },
+            "compute_path_to_pose_send_goal": {
+              "discovered": false,
+              "identity_conflict": false,
+              "owned": false
+            },
+            "get_costmap": {
+              "discovered": false,
+              "identity_conflict": false,
+              "owned": false
+            }
+          }
+        },
+        {
+          "map_publisher_count": 1,
+          "map_publishers": [
+            {
+              "durability": "TRANSIENT_LOCAL",
+              "gid": [
+                1,
+                15,
+                127,
+                1,
+                60,
+                0,
+                53,
+                234,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                19,
+                3
+              ],
+              "node_name": "fixed_map_source",
+              "node_namespace": "/reference",
+              "reliability": "RELIABLE",
+              "topic_type": "nav_msgs/msg/OccupancyGrid"
+            }
+          ],
+          "observation_status": "GRAPH_SERVICE_NOT_YET_DISCOVERED",
+          "relative_steady_time_ms": 859,
+          "service_counts": {
+            "clear_services": 0,
+            "get_costmap_services": 0,
+            "send_goal_services": 0
+          },
+          "service_identity_checks": {
+            "clear_entirely_global_costmap": {
+              "discovered": false,
+              "identity_conflict": false,
+              "owned": false
+            },
+            "compute_path_to_pose_send_goal": {
+              "discovered": false,
+              "identity_conflict": false,
+              "owned": false
+            },
+            "get_costmap": {
+              "discovered": false,
+              "identity_conflict": false,
+              "owned": false
+            }
+          }
+        },
+        {
+          "map_publisher_count": 1,
+          "map_publishers": [
+            {
+              "durability": "TRANSIENT_LOCAL",
+              "gid": [
+                1,
+                15,
+                127,
+                1,
+                60,
+                0,
+                53,
+                234,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                19,
+                3
+              ],
+              "node_name": "fixed_map_source",
+              "node_namespace": "/reference",
+              "reliability": "RELIABLE",
+              "topic_type": "nav_msgs/msg/OccupancyGrid"
+            }
+          ],
+          "observation_status": "GRAPH_SERVICE_NOT_YET_DISCOVERED",
+          "relative_steady_time_ms": 909,
+          "service_counts": {
+            "clear_services": 0,
+            "get_costmap_services": 0,
+            "send_goal_services": 0
+          },
+          "service_identity_checks": {
+            "clear_entirely_global_costmap": {
+              "discovered": false,
+              "identity_conflict": false,
+              "owned": false
+            },
+            "compute_path_to_pose_send_goal": {
+              "discovered": false,
+              "identity_conflict": false,
+              "owned": false
+            },
+            "get_costmap": {
+              "discovered": false,
+              "identity_conflict": false,
+              "owned": false
+            }
+          }
+        },
+        {
+          "map_publisher_count": 1,
+          "map_publishers": [
+            {
+              "durability": "TRANSIENT_LOCAL",
+              "gid": [
+                1,
+                15,
+                127,
+                1,
+                60,
+                0,
+                53,
+                234,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                19,
+                3
+              ],
+              "node_name": "fixed_map_source",
+              "node_namespace": "/reference",
+              "reliability": "RELIABLE",
+              "topic_type": "nav_msgs/msg/OccupancyGrid"
+            }
+          ],
+          "observation_status": "GRAPH_SERVICE_NOT_YET_DISCOVERED",
+          "relative_steady_time_ms": 960,
+          "service_counts": {
+            "clear_services": 0,
+            "get_costmap_services": 0,
+            "send_goal_services": 0
+          },
+          "service_identity_checks": {
+            "clear_entirely_global_costmap": {
+              "discovered": false,
+              "identity_conflict": false,
+              "owned": false
+            },
+            "compute_path_to_pose_send_goal": {
+              "discovered": false,
+              "identity_conflict": false,
+              "owned": false
+            },
+            "get_costmap": {
+              "discovered": false,
+              "identity_conflict": false,
+              "owned": false
+            }
+          }
+        },
+        {
+          "map_publisher_count": 1,
+          "map_publishers": [
+            {
+              "durability": "TRANSIENT_LOCAL",
+              "gid": [
+                1,
+                15,
+                127,
+                1,
+                60,
+                0,
+                53,
+                234,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                19,
+                3
+              ],
+              "node_name": "fixed_map_source",
+              "node_namespace": "/reference",
+              "reliability": "RELIABLE",
+              "topic_type": "nav_msgs/msg/OccupancyGrid"
+            }
+          ],
+          "observation_status": "GRAPH_SERVICE_NOT_YET_DISCOVERED",
+          "relative_steady_time_ms": 1011,
+          "service_counts": {
+            "clear_services": 0,
+            "get_costmap_services": 0,
+            "send_goal_services": 0
+          },
+          "service_identity_checks": {
+            "clear_entirely_global_costmap": {
+              "discovered": false,
+              "identity_conflict": false,
+              "owned": false
+            },
+            "compute_path_to_pose_send_goal": {
+              "discovered": false,
+              "identity_conflict": false,
+              "owned": false
+            },
+            "get_costmap": {
+              "discovered": false,
+              "identity_conflict": false,
+              "owned": false
+            }
+          }
+        },
+        {
+          "map_publisher_count": 1,
+          "map_publishers": [
+            {
+              "durability": "TRANSIENT_LOCAL",
+              "gid": [
+                1,
+                15,
+                127,
+                1,
+                60,
+                0,
+                53,
+                234,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                19,
+                3
+              ],
+              "node_name": "fixed_map_source",
+              "node_namespace": "/reference",
+              "reliability": "RELIABLE",
+              "topic_type": "nav_msgs/msg/OccupancyGrid"
+            }
+          ],
+          "observation_status": "GRAPH_SERVICE_NOT_YET_DISCOVERED",
+          "relative_steady_time_ms": 1061,
+          "service_counts": {
+            "clear_services": 0,
+            "get_costmap_services": 0,
+            "send_goal_services": 0
+          },
+          "service_identity_checks": {
+            "clear_entirely_global_costmap": {
+              "discovered": false,
+              "identity_conflict": false,
+              "owned": false
+            },
+            "compute_path_to_pose_send_goal": {
+              "discovered": false,
+              "identity_conflict": false,
+              "owned": false
+            },
+            "get_costmap": {
+              "discovered": false,
+              "identity_conflict": false,
+              "owned": false
+            }
+          }
+        },
+        {
+          "map_publisher_count": 1,
+          "map_publishers": [
+            {
+              "durability": "TRANSIENT_LOCAL",
+              "gid": [
+                1,
+                15,
+                127,
+                1,
+                60,
+                0,
+                53,
+                234,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                19,
+                3
+              ],
+              "node_name": "fixed_map_source",
+              "node_namespace": "/reference",
+              "reliability": "RELIABLE",
+              "topic_type": "nav_msgs/msg/OccupancyGrid"
+            }
+          ],
+          "observation_status": "GRAPH_SERVICE_NOT_YET_DISCOVERED",
+          "relative_steady_time_ms": 1112,
+          "service_counts": {
+            "clear_services": 1,
+            "get_costmap_services": 1,
+            "send_goal_services": 1
+          },
+          "service_identity_checks": {
+            "clear_entirely_global_costmap": {
+              "discovered": false,
+              "identity_conflict": false,
+              "owned": false
+            },
+            "compute_path_to_pose_send_goal": {
+              "discovered": false,
+              "identity_conflict": false,
+              "owned": false
+            },
+            "get_costmap": {
+              "discovered": false,
+              "identity_conflict": false,
+              "owned": false
+            }
+          }
+        },
+        {
+          "map_publisher_count": 1,
+          "map_publishers": [
+            {
+              "durability": "TRANSIENT_LOCAL",
+              "gid": [
+                1,
+                15,
+                127,
+                1,
+                60,
+                0,
+                53,
+                234,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                19,
+                3
+              ],
+              "node_name": "fixed_map_source",
+              "node_namespace": "/reference",
+              "reliability": "RELIABLE",
+              "topic_type": "nav_msgs/msg/OccupancyGrid"
+            }
+          ],
+          "observation_status": "GRAPH_SERVICE_NOT_YET_DISCOVERED",
+          "relative_steady_time_ms": 1162,
+          "service_counts": {
+            "clear_services": 1,
+            "get_costmap_services": 1,
+            "send_goal_services": 1
+          },
+          "service_identity_checks": {
+            "clear_entirely_global_costmap": {
+              "discovered": false,
+              "identity_conflict": false,
+              "owned": false
+            },
+            "compute_path_to_pose_send_goal": {
+              "discovered": false,
+              "identity_conflict": false,
+              "owned": false
+            },
+            "get_costmap": {
+              "discovered": false,
+              "identity_conflict": false,
+              "owned": false
+            }
+          }
+        },
+        {
+          "map_publisher_count": 1,
+          "map_publishers": [
+            {
+              "durability": "TRANSIENT_LOCAL",
+              "gid": [
+                1,
+                15,
+                127,
+                1,
+                60,
+                0,
+                53,
+                234,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                19,
+                3
+              ],
+              "node_name": "fixed_map_source",
+              "node_namespace": "/reference",
+              "reliability": "RELIABLE",
+              "topic_type": "nav_msgs/msg/OccupancyGrid"
+            }
+          ],
+          "observation_status": "GRAPH_VALID",
+          "relative_steady_time_ms": 1213,
+          "service_counts": {
+            "clear_services": 1,
+            "get_costmap_services": 1,
+            "send_goal_services": 1
+          },
+          "service_identity_checks": {
+            "clear_entirely_global_costmap": {
+              "discovered": true,
+              "identity_conflict": false,
+              "owned": true
+            },
+            "compute_path_to_pose_send_goal": {
+              "discovered": true,
+              "identity_conflict": false,
+              "owned": true
+            },
+            "get_costmap": {
+              "discovered": true,
+              "identity_conflict": false,
+              "owned": true
+            }
+          }
+        },
+        {
+          "map_publisher_count": 1,
+          "map_publishers": [
+            {
+              "durability": "TRANSIENT_LOCAL",
+              "gid": [
+                1,
+                15,
+                127,
+                1,
+                60,
+                0,
+                53,
+                234,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                19,
+                3
+              ],
+              "node_name": "fixed_map_source",
+              "node_namespace": "/reference",
+              "reliability": "RELIABLE",
+              "topic_type": "nav_msgs/msg/OccupancyGrid"
+            }
+          ],
+          "observation_status": "GRAPH_VALID",
+          "relative_steady_time_ms": 1264,
+          "service_counts": {
+            "clear_services": 1,
+            "get_costmap_services": 1,
+            "send_goal_services": 1
+          },
+          "service_identity_checks": {
+            "clear_entirely_global_costmap": {
+              "discovered": true,
+              "identity_conflict": false,
+              "owned": true
+            },
+            "compute_path_to_pose_send_goal": {
+              "discovered": true,
+              "identity_conflict": false,
+              "owned": true
+            },
+            "get_costmap": {
+              "discovered": true,
+              "identity_conflict": false,
+              "owned": true
+            }
+          }
+        },
+        {
+          "map_publisher_count": 1,
+          "map_publishers": [
+            {
+              "durability": "TRANSIENT_LOCAL",
+              "gid": [
+                1,
+                15,
+                127,
+                1,
+                60,
+                0,
+                53,
+                234,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                19,
+                3
+              ],
+              "node_name": "fixed_map_source",
+              "node_namespace": "/reference",
+              "reliability": "RELIABLE",
+              "topic_type": "nav_msgs/msg/OccupancyGrid"
+            }
+          ],
+          "observation_status": "GRAPH_VALID",
+          "relative_steady_time_ms": 1315,
+          "service_counts": {
+            "clear_services": 1,
+            "get_costmap_services": 1,
+            "send_goal_services": 1
+          },
+          "service_identity_checks": {
+            "clear_entirely_global_costmap": {
+              "discovered": true,
+              "identity_conflict": false,
+              "owned": true
+            },
+            "compute_path_to_pose_send_goal": {
+              "discovered": true,
+              "identity_conflict": false,
+              "owned": true
+            },
+            "get_costmap": {
+              "discovered": true,
+              "identity_conflict": false,
+              "owned": true
+            }
+          }
+        }
+      ],
+      "status": "GRAPH_CONFIRMED"
+    },
+    "observation_count": 27,
+    "status": "PASS"
+  },
+  "passive_graph_returncode": 0,
+  "passive_probe_sha256": "6f9c7f1943dbaf4edc8320c27192086d0086d005f6cb43211eb19a6834983645",
+  "planned_sequence": 1,
+  "planner_active_after_graph": true,
+  "planner_configuration_identity": "71fa7289f58fb08f48f66eeba2d52aab228a134458941b7a009070a93a84776e",
+  "planner_implementation_identity": "418796e7e9ae53e331fc42e2322659240f1f3c027e98a8341e9d68f0337aa62c",
+  "pre_query_qualification": {
+    "configuration_identity_expected": "71fa7289f58fb08f48f66eeba2d52aab228a134458941b7a009070a93a84776e",
+    "configuration_identity_observed": "71fa7289f58fb08f48f66eeba2d52aab228a134458941b7a009070a93a84776e",
+    "context_id": "ce09728b84d8e5f586ade289b269b29416ecf7d91d2eb8f1cc7c69ea112629ab",
+    "graph": {
+      "domain": "198",
+      "isolated_domain": true,
+      "map_publishers": [
+        {
+          "durability": "TRANSIENT_LOCAL",
+          "gid": [
+            1,
+            15,
+            127,
+            1,
+            60,
+            0,
+            53,
+            234,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            19,
+            3
+          ],
+          "node_name": "fixed_map_source",
+          "node_namespace": "/reference",
+          "reliability": "RELIABLE",
+          "topic_type": "nav_msgs/msg/OccupancyGrid"
+        }
+      ],
+      "nodes": [
+        [
+          "c2_environment",
+          "/reference"
+        ],
+        [
+          "fixed_map_source",
+          "/reference"
+        ],
+        [
+          "global_costmap",
+          "/reference/global_costmap"
+        ],
+        [
+          "planner_server",
+          "/reference"
+        ],
+        [
+          "transform_listener_impl_647c90038b20",
+          "/reference"
+        ]
+      ],
+      "owned_processes_alive": true,
+      "process_bindings": [
+        {
+          "pgid": 60,
+          "pid": 60,
+          "processes": [
+            {
+              "cmdline": "/usr/bin/python3 /workspace/tag_ch2_ws/scripts/c2/fixed_map_source.py --problem /input/c1_problem ",
+              "pgid": 60,
+              "pid": 60,
+              "start_ticks": "1125398",
+              "state": "S"
+            }
+          ],
+          "role": "map"
+        },
+        {
+          "pgid": 74,
+          "pid": 74,
+          "processes": [
+            {
+              "cmdline": "/opt/ros/jazzy/lib/nav2_planner/planner_server --ros-args -r __ns:=/reference --params-file /verify/run/environment/actual_launch_parameters.yaml ",
+              "pgid": 74,
+              "pid": 74,
+              "start_ticks": "1125461",
+              "state": "S"
+            }
+          ],
+          "role": "planner"
+        }
+      ],
+      "services": {
+        "costmap_get_state": {
+          "name": "/reference/global_costmap/global_costmap/get_state",
+          "owned_by_expected_node": true,
+          "server_count": 1,
+          "type": "lifecycle_msgs/srv/GetState"
+        },
+        "get_costmap": {
+          "name": "/reference/global_costmap/get_costmap",
+          "owned_by_expected_node": true,
+          "server_count": 1,
+          "type": "nav2_msgs/srv/GetCostmap"
+        },
+        "planner_get_state": {
+          "name": "/reference/planner_server/get_state",
+          "owned_by_expected_node": true,
+          "server_count": 1,
+          "type": "lifecycle_msgs/srv/GetState"
+        },
+        "send_goal": {
+          "name": "/reference/compute_path_to_pose/_action/send_goal",
+          "owned_by_expected_node": true,
+          "server_count": 1,
+          "type": "nav2_msgs/action/ComputePathToPose_SendGoal"
+        }
+      },
+      "tf_publishers": [
+        {
+          "durability": "TRANSIENT_LOCAL",
+          "gid": [
+            1,
+            15,
+            127,
+            1,
+            60,
+            0,
+            53,
+            234,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            20,
+            3
+          ],
+          "node_name": "fixed_map_source",
+          "node_namespace": "/reference",
+          "reliability": "RELIABLE",
+          "topic_type": "tf2_msgs/msg/TFMessage"
+        }
+      ]
+    },
+    "planner_parameters_match": true,
+    "status": "PASS"
+  },
+  "probe_sha256": "3e3d8b1ebaccc4af01d5a2592bcfac66f2b9b25b855c086dfe550fdb10a50c4d",
+  "problem_id": "5eea582d2cba674b2832e1409d4923d867d9f60ec5f43313b83095b45dcb1126",
+  "qualification_sha256": "7d22d15061df27a4a2fceba4602d5a7d85681a05b461b8788b02bc9f099c9143",
+  "query_id": 2,
+  "query_validity": "L2_QUERY_VALID",
+  "real_action_submitted": true,
+  "reference_context_id": "ce09728b84d8e5f586ade289b269b29416ecf7d91d2eb8f1cc7c69ea112629ab",
+  "relation_index": 1,
+  "reported_reference_cost": 2.8370359249502677,
+  "request_path": "/verify/run/diagnostic_request_bundle/work/e95903ea5efb70541c25d3ac7780a6ed6983e2f55f3f702fb4aa5484b53b2d50/controlled_request.json",
+  "runner_invocation_count": 1,
+  "runner_returncode": 0,
+  "runner_type": "C3RealControlledQueryRunner",
+  "schema": "tag_ch2_c4_1_c2_verify_1_single_action_v1",
+  "selected_edge": "0->2",
+  "selected_relation": {
+    "planned_sequence": 1,
+    "relation_identity": "dce6cbc6b50d7de7861751d511605c9c9f768cfdb67e6bc3acc6ac0361106fa2",
+    "relation_index": 1,
+    "source_node_id": 0,
+    "target_node_id": 2
+  },
+  "status": "PASS"
+}
