@@ -87,6 +87,8 @@ def validate_capture_record(protocol, record):
                  metadata.get("pilot_slot_id")==slot and
                  all(metadata.get(k)==record.get(k) for k in ("environment_id","episode_id","capture_sequence","problem_id")) and
                  event_binding_valid(metadata) and
+                 isinstance(metadata.get("effective_configuration_validation"),dict) and
+                 metadata["effective_configuration_validation"].get("overall_configuration_match") is True and
                  metadata.get("problem_manifest_sha256")==c1.sha((Path(record["problem_source"])/"problem_manifest.json").read_bytes()))
     result=dict(record)
     result.update({"candidate_count":m,"actual_effective_horizon":manifest.get("effective_horizon"),

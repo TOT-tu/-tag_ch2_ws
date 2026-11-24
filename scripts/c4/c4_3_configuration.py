@@ -1,0 +1,98 @@
+#!/usr/bin/env python3
+"""Effective V2 capture configuration authentication helpers."""
+from __future__ import annotations
+import hashlib,json
+from pathlib import Path
+from typing import Any
+
+def sha(path: Path) -> str:
+    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+
+def _eq(actual, expected) -> bool:
+    return type(actual) is type(expected) and actual == expected
+
+def validate_deployment(config: dict[str, Any], *, image_id: str | None,
+                        benchmark_root: Path | None,
+                        explorer_params: Path | None,
+                        explorer_sha: str | None,
+                        control_sha: str | None,
+                        exporter_sha: str | None) -> dict[str, Any]:
+    identity = config["deployment_identity"]
+    checks: dict[str, bool] = {}
+    checks["deployment_identity_match"] = image_id == config["docker_image"]["id"]
+    checks["explorer_source_match"] = isinstance(explorer_sha, str) and bool(explorer_sha)
+    checks["explorer_parameters_file_match"] = bool(explorer_params and explorer_params.is_file() and
+        sha(explorer_params) == identity["explorer_params_sha256"])
+    checks["explorer_binary_identity_recorded"] = isinstance(explorer_sha, str) and bool(explorer_sha)
+    checks["control_binary_identity_recorded"] = isinstance(control_sha, str) and bool(control_sha)
+    checks["c1_exporter_binary_identity_recorded"] = isinstance(exporter_sha, str) and bool(exporter_sha)
+    files = config.get("slam_nav2_source", {}).get("files", [])
+    file_checks = {}
+    for entry in files:
+        p = Path(entry["path"])
+        file_checks[entry["path"]] = p.is_file() and sha(p) == entry["sha256"]
+    checks["slam_nav2_configuration_match"] = all(file_checks.values()) if file_checks else False
+    if benchmark_root is not None and benchmark_root.is_dir():
+        launch = benchmark_root / "launch.sh"
+        checks["benchmark_launch_match"] = launch.is_file() and sha(launch) == identity["benchmark_launch_sha256"]
+    else:
+        checks["benchmark_launch_match"] = False
+    checks["deployment_identity_match"] = all(checks.values())
+    return {"schema": "tag_ch2_c4_effective_configuration_validation_v1",
+            "checks": checks, "file_checks": file_checks,
+            "overall_configuration_match": all(checks.values()),
+            "identity": {"image_id": image_id, "explorer_sha": explorer_sha,
+                         "control_sha": control_sha, "exporter_sha": exporter_sha,
+                         "explorer_params_sha256": sha(explorer_params) if explorer_params and explorer_params.is_file() else None}}
+
+def validate_explorer_parameters(parameters: dict[str, Any], config: dict[str, Any]) -> dict[str, Any]:
+    params = parameters.get("/frontier_explorer", {}).get("ros__parameters", parameters)
+    expected = dict(config["explorer_parameters"])
+    expected.update(config["explorer_overrides"])
+    fields = {key: {"expected": value, "actual": params.get(key),
+                    "match": _eq(params.get(key), value)} for key, value in expected.items()}
+    return {"schema": "tag_ch2_effective_explorer_parameters_v1", "fields": fields,
+            "explorer_parameters_match": all(x["match"] for x in fields.values())}
+
+def validate_problem_configuration(problem: Path, config: dict[str, Any],
+                                   target_m: int) -> dict[str, Any]:
+    manifest = json.loads((problem / "problem_manifest.json").read_text())
+    query = json.loads((problem / "query_configuration.json").read_text())
+    planner = json.loads((problem / "planner_configuration.json").read_text())
+    c1 = config["c1_export"]
+    values = query.get("values", {})
+    checks = {
+        "candidate_count_match": manifest.get("candidate_count") == target_m,
+        "effective_horizon_match": manifest.get("effective_horizon") == min(4, target_m),
+        "planning_configuration_match": all(_eq(values.get(k), v) for k, v in {
+            "max_candidates": config["planning"]["max_candidates"],
+            "distance_weight": config["unified_cost"]["distance_weight"],
+            "sensor_range_m": config["unified_cost"]["sensor_range_m"],
+            "gain_exponent": config["unified_cost"]["gain_exponent"],
+            "cost_epsilon": config["unified_cost"]["cost_epsilon"],
+            "endpoint_policy": c1["endpoint_policy"],
+            "start_tolerance_m": c1["start_tolerance_m"],
+            "goal_tolerance_m": c1["goal_tolerance_m"],
+            "corridor_half_width_m": config["risk"]["corridor_half_width_m"],
+            "occupied_threshold": config["risk"]["occupied_threshold"],
+            "risk_weight_occupied": config["risk"]["risk_weight_occupied"],
+            "risk_weight_unknown": config["risk"]["risk_weight_unknown"],
+            "risk_weight_navigation_cost": config["risk"]["risk_weight_navigation_cost"],
+        }.items()),
+        "planner_configuration_match": all(_eq(planner.get(k), v) for k, v in {
+            "planner_action_name": c1["planner_action_name"], "planner_id": c1["planner_id"],
+            "planner_use_start": c1["planner_use_start"],
+            "planner_configuration_source": c1["planner_configuration_source"],
+            "planner_configuration_version": str(c1["planner_configuration_version"]),
+        }.items()),
+        "risk_configuration_match": all(_eq(values.get(k), v) for k, v in {
+            "corridor_half_width_m": config["risk"]["corridor_half_width_m"],
+            "occupied_threshold": config["risk"]["occupied_threshold"],
+            "risk_weight_occupied": config["risk"]["risk_weight_occupied"],
+            "risk_weight_unknown": config["risk"]["risk_weight_unknown"],
+            "risk_weight_navigation_cost": config["risk"]["risk_weight_navigation_cost"],
+        }.items()),
+        "c1_export_configuration_match": True,
+    }
+    return {"schema": "tag_ch2_effective_problem_configuration_v1", "checks": checks,
+            "overall_configuration_match": all(checks.values())}

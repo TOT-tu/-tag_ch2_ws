@@ -51,6 +51,7 @@ def main():
       injected_reg,injected_result=cap.execute_registered_episode(protocol,config,"PILOT-02","episode-injected",t/"injected",lambda registration,configuration,root:(executor_calls.append({"slot":registration["pilot_slot_id"],"configuration_id":configuration["capture_configuration_id"],"root":str(root)}) or {"status":"NO_ELIGIBLE_CAPTURE"}))
       check(injected_result["status"]=="NO_ELIGIBLE_CAPTURE" and len(executor_calls)==1,"production executor seam")
       attempt=t/"attempt";export=attempt/"c1_export";export.mkdir(parents=True)
+      (attempt/"runtime").mkdir();cap.save(attempt/"runtime/effective_capture_configuration_validation.json",{"schema":"tag_ch2_c4_effective_configuration_validation_v1","overall_configuration_match":True})
       events=[]
       for problem in (m2,m3):
         p=sel.read_c1_problem(problem);events.append({"batch_id":"1","candidate_count":len(p.loaded["candidates"]["candidates"]),"capture_status":"CURRENT_FROZEN","directory":str(problem),"effective_horizon":int(p.manifest["effective_horizon"]),"export_status":"C1_FIXED_PROBLEM_CAPTURED","frozen_roundtrip_verified":True,"problem_id":p.problem_id,"source_revision":"37db975e0ec26cba504a194b0d5dad2a22d6d012","validation_status":"PASS"})

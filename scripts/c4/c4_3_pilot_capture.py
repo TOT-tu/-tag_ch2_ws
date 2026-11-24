@@ -63,22 +63,31 @@ def metadata_from_event(registration,event_record,sequence):
     if loaded.problem_id!=event.get("problem_id"): raise ValueError("CAPTURE_EVENT_PROBLEM_MISMATCH")
     if event.get("frozen_roundtrip_verified") is not True: raise ValueError("FROZEN_ROUNDTRIP_NOT_VERIFIED")
     event_bytes=json.dumps(event,sort_keys=True,separators=(",",":"),ensure_ascii=False).encode()
+    config_path=Path(event_record["attempt_root"])/"runtime/effective_capture_configuration_validation.json"
+    if not config_path.is_file():
+        raise ValueError("EFFECTIVE_CONFIGURATION_VALIDATION_MISSING")
+    config_validation=json.loads(config_path.read_text(encoding="utf-8"))
+    if config_validation.get("overall_configuration_match") is not True:
+        raise ValueError("EFFECTIVE_CONFIGURATION_MISMATCH")
     return {"schema":selection.METADATA_SCHEMA,
       **{k:registration[k] for k in ("selection_protocol_id","capture_configuration_id","pilot_slot_id","environment_id","episode_id")},
       "capture_sequence":sequence,"problem_id":loaded.problem_id,
       "capture_event_identity":{"line_number":event_record["event_line"],"canonical_sha256":hashlib.sha256(event_bytes).hexdigest()},
       "problem_manifest_sha256":sha(problem/"problem_manifest.json"),
+      "effective_configuration_validation":{"path":str(config_path.resolve()),"sha256":sha(config_path),"overall_configuration_match":True},
       "capture_source_provenance":{"events_file":str(Path(event_record["events_file"]).resolve()),
         "events_file_sha256":sha(event_record["events_file"]),"problem_source":str(problem.resolve()),
         "source_revision":event.get("source_revision")}}
 
 def records_from_capture(registration,attempt_root,metadata_root):
     events=Path(attempt_root)/"c1_export/capture_events.jsonl";metadata_root=Path(metadata_root);metadata_root.mkdir(parents=True,exist_ok=True)
+    if not events.is_file():
+        return []
     rows=[];sequence=0
     for item in parse_export_events(events):
         if item["event_status"]!="PUBLISHED":
             rows.append({"pilot_slot_id":registration["pilot_slot_id"],"environment_id":registration["environment_id"],"episode_id":registration["episode_id"],"capture_sequence":sequence,"record_status":item["event_status"],"failure_reason":item.get("error",item.get("raw_event",{}).get("reason"))});sequence+=1;continue
-        item.update({"events_file":str(events),"events_root":str(events.parent)})
+        item.update({"events_file":str(events),"events_root":str(events.parent),"attempt_root":str(Path(attempt_root))})
         try:
             md=metadata_from_event(registration,item,sequence);mp=metadata_root/f"capture_metadata_{sequence:03d}.json";save(mp,md)
             rows.append({"pilot_slot_id":registration["pilot_slot_id"],"environment_id":registration["environment_id"],"episode_id":registration["episode_id"],"capture_sequence":sequence,"problem_id":md["problem_id"],"problem_source":md["capture_source_provenance"]["problem_source"],"capture_metadata_path":str(mp),"expected_capture_configuration_id":registration["capture_configuration_id"],"record_status":"EXPORTED"})
@@ -145,12 +154,12 @@ def main():
     if a.real:
         if not a.real_execution_authorized: raise ValueError("REAL_CAPTURE_AUTHORIZATION_REQUIRED")
         if not all((a.slot,a.episode_id,a.attempt_root,a.runner_command)): raise ValueError("REAL_CAPTURE_ARGUMENTS_MISSING")
-        registration=register_episode(protocol,config,a.slot,a.episode_id);a.output.parent.mkdir(parents=True,exist_ok=True);save(a.output.with_suffix(".episode_registration.json"),registration)
+        registration=register_episode(protocol,config,a.slot,a.episode_id);a.output.parent.mkdir(parents=True,exist_ok=True);save(a.attempt_root/"episode_registration.json",registration)
         planned=validate_slot(protocol,a.slot);limits=config["capture_limits"]
         command=list(a.runner_command)+["--attempt-root",str(a.attempt_root),"--target-candidate-count",str(planned["target_candidate_count"]),"--configured-planning-horizon",str(config["planning"]["configured_planning_horizon"]),"--capture-duration-s",str(limits["capture_duration_limit_s"]),"--max-exported-problems",str(limits["max_exported_problems"]),"--max-navigate-goals",str(limits["max_navigate_goals"]),"--pilot-slot-id",a.slot,"--episode-id",a.episode_id,"--selection-protocol-id",protocol["selection_protocol_id"],"--capture-configuration-id",config["capture_configuration_id"]]
         completed=subprocess.run(command,check=False);summary=a.attempt_root/"runtime/real_execution_summary.json"
         if not summary.is_file(): raise ValueError("REAL_CAPTURE_SUMMARY_MISSING")
-        outcome=json.loads(summary.read_text());records=records_from_capture(registration,a.attempt_root,a.output.parent/"capture_metadata")
+        outcome=json.loads(summary.read_text());records=records_from_capture(registration,a.attempt_root,a.attempt_root/"capture_metadata")
         print(json.dumps({"status":outcome.get("status"),"runner_returncode":completed.returncode,"registration":registration,"records":records},sort_keys=True));return 0 if outcome.get("status") in ("CAPTURE_COMPLETED_WITH_ELIGIBLE_PROBLEM","NO_ELIGIBLE_CAPTURE") else 2
     records=json.loads(a.records.read_text()) if a.records else []
     result=build_records(protocol,records); print(json.dumps({"status":"PASS","output":str(freeze_records(result,protocol,config,a.output))},sort_keys=True)); return 0

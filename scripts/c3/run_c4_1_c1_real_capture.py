@@ -173,6 +173,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--episode-id")
     parser.add_argument("--selection-protocol-id")
     parser.add_argument("--capture-configuration-id")
+    parser.add_argument("--capture-configuration", type=Path)
     return parser
 
 
@@ -212,6 +213,7 @@ def run_capture(args: argparse.Namespace) -> int:
 
     # ROS imports are intentionally delayed so --self-test is host-runnable.
     import rclpy
+    from c4_3_configuration import validate_deployment, validate_explorer_parameters, validate_problem_configuration
     from rclpy.action.graph import get_action_client_names_and_types_by_node
     from rclpy.node import Node
     from rclpy.qos import DurabilityPolicy, QoSProfile, ReliabilityPolicy
@@ -227,6 +229,27 @@ def run_capture(args: argparse.Namespace) -> int:
     validation = attempt / "validation"
     for directory in (attempt, runtime, output, validation):
         directory.mkdir(mode=0o700, parents=directory != attempt, exist_ok=False)
+
+    frozen_config = None
+    deployment_validation = None
+    if args.capture_configuration:
+        from c4_3_pilot_capture import config_id
+        frozen_config = json.loads(args.capture_configuration.read_text(encoding="utf-8"))
+        if config_id(frozen_config) != frozen_config.get("capture_configuration_id"):
+            raise RuntimeError("CAPTURE_CONFIGURATION_ID_INVALID")
+        if frozen_config.get("capture_configuration_id") != args.capture_configuration_id:
+            raise RuntimeError("CAPTURE_CONFIGURATION_ARGUMENT_MISMATCH")
+        deployment_validation = validate_deployment(
+            frozen_config,
+            image_id=os.environ.get("TAG_CH2_IMAGE_ID"),
+            benchmark_root=Path("/opt/benchmark_ws"),
+            explorer_params=args.explorer_params_file,
+            explorer_sha=os.environ.get("TAG_CH2_EXPLORER_BINARY_SHA"),
+            control_sha=os.environ.get("TAG_CH2_CONTROL_BINARY_SHA"),
+            exporter_sha=os.environ.get("TAG_CH2_EXPORTER_BINARY_SHA"),
+        )
+        if not deployment_validation["overall_configuration_match"]:
+            raise RuntimeError("DEPLOYMENT_CONFIGURATION_MISMATCH")
 
     configuration = {
         "run_id": args.run_id,
@@ -247,6 +270,7 @@ def run_capture(args: argparse.Namespace) -> int:
         "source_map_association": "NOT_VERIFIED",
         "c1_exporter_action_submissions": 0,
         "c3_formal_reference_query_submissions": 0,
+        "deployment_configuration_validation": deployment_validation,
     }
     atomic_json(runtime / "capture_configuration.json", configuration)
 
@@ -469,6 +493,16 @@ def run_capture(args: argparse.Namespace) -> int:
                 continue
             record = inspect_problem(problem, args.target_candidate_count,
                                      args.configured_planning_horizon)
+            if frozen_config is not None:
+                problem_validation = validate_problem_configuration(
+                    problem, frozen_config, args.target_candidate_count)
+                record["effective_configuration_validation"] = problem_validation
+                record["capture_configuration_match"] = problem_validation["overall_configuration_match"]
+                record["configuration_status"] = (
+                    "PASS" if problem_validation["overall_configuration_match"]
+                    else "CONFIGURATION_MISMATCH")
+                if not problem_validation["overall_configuration_match"]:
+                    record["is_strict_target"] = False
             record["strict_reload"] = "PASS"
             record["validation_log"] = str(validation_log)
             record["capture_event_line"] = line_number
@@ -526,6 +560,26 @@ def run_capture(args: argparse.Namespace) -> int:
         parameter_dump = command("explorer_parameters.yaml", [
             "ros2", "param", "dump", "/frontier_explorer"
         ])
+        if frozen_config is not None:
+            import yaml
+            clean_dump = parameter_dump.split("\n[WARN]", 1)[0]
+            effective = yaml.safe_load(clean_dump) or {}
+            explorer_validation = validate_explorer_parameters(effective, frozen_config)
+            configuration["explorer_parameters_validation"] = explorer_validation
+            if not explorer_validation["explorer_parameters_match"]:
+                raise RuntimeError("EFFECTIVE_EXPLORER_CONFIGURATION_MISMATCH")
+            save("effective_capture_configuration_validation.json", {
+                "schema": "tag_ch2_c4_effective_configuration_validation_v1",
+                "deployment": deployment_validation,
+                "explorer": explorer_validation,
+                "slam_nav2": {"status": "SOURCE_BOUND_TO_FIXED_IMAGE_FILES",
+                              "files": frozen_config["slam_nav2_source"]["files"]},
+                "c1_export": {"status": "PARAMETERS_BOUND_FROM_V2",
+                              "expected": frozen_config["c1_export"]},
+                "overall_configuration_match": bool(
+                    deployment_validation and deployment_validation["overall_configuration_match"] and
+                    explorer_validation["explorer_parameters_match"]),
+            })
         for required in [
             "autostart: false", "control_service_enabled: true",
             "tag_ch2_candidate_export_enabled: true",
