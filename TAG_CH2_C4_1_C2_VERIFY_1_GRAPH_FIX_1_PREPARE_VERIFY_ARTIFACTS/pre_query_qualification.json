@@ -1,0 +1,144 @@
+{
+  "configuration_identity_expected": "71fa7289f58fb08f48f66eeba2d52aab228a134458941b7a009070a93a84776e",
+  "configuration_identity_observed": "71fa7289f58fb08f48f66eeba2d52aab228a134458941b7a009070a93a84776e",
+  "context_id": "ce09728b84d8e5f586ade289b269b29416ecf7d91d2eb8f1cc7c69ea112629ab",
+  "graph": {
+    "domain": "198",
+    "isolated_domain": true,
+    "map_publishers": [
+      {
+        "durability": "TRANSIENT_LOCAL",
+        "gid": [
+          1,
+          15,
+          127,
+          1,
+          60,
+          0,
+          17,
+          4,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          19,
+          3
+        ],
+        "node_name": "fixed_map_source",
+        "node_namespace": "/reference",
+        "reliability": "RELIABLE",
+        "topic_type": "nav_msgs/msg/OccupancyGrid"
+      }
+    ],
+    "nodes": [
+      [
+        "c2_environment",
+        "/reference"
+      ],
+      [
+        "fixed_map_source",
+        "/reference"
+      ],
+      [
+        "global_costmap",
+        "/reference/global_costmap"
+      ],
+      [
+        "planner_server",
+        "/reference"
+      ],
+      [
+        "transform_listener_impl_5e34b0474a50",
+        "/reference"
+      ]
+    ],
+    "owned_processes_alive": true,
+    "process_bindings": [
+      {
+        "pgid": 60,
+        "pid": 60,
+        "processes": [
+          {
+            "cmdline": "/usr/bin/python3 /workspace/tag_ch2_ws/scripts/c2/fixed_map_source.py --problem /input/c1_problem ",
+            "pgid": 60,
+            "pid": 60,
+            "start_ticks": "978014",
+            "state": "S"
+          }
+        ],
+        "role": "map"
+      },
+      {
+        "pgid": 74,
+        "pid": 74,
+        "processes": [
+          {
+            "cmdline": "/opt/ros/jazzy/lib/nav2_planner/planner_server --ros-args -r __ns:=/reference --params-file /verify/run/environment/actual_launch_parameters.yaml ",
+            "pgid": 74,
+            "pid": 74,
+            "start_ticks": "978338",
+            "state": "S"
+          }
+        ],
+        "role": "planner"
+      }
+    ],
+    "services": {
+      "costmap_get_state": {
+        "name": "/reference/global_costmap/global_costmap/get_state",
+        "owned_by_expected_node": true,
+        "server_count": 1,
+        "type": "lifecycle_msgs/srv/GetState"
+      },
+      "get_costmap": {
+        "name": "/reference/global_costmap/get_costmap",
+        "owned_by_expected_node": true,
+        "server_count": 1,
+        "type": "nav2_msgs/srv/GetCostmap"
+      },
+      "planner_get_state": {
+        "name": "/reference/planner_server/get_state",
+        "owned_by_expected_node": true,
+        "server_count": 1,
+        "type": "lifecycle_msgs/srv/GetState"
+      },
+      "send_goal": {
+        "name": "/reference/compute_path_to_pose/_action/send_goal",
+        "owned_by_expected_node": true,
+        "server_count": 1,
+        "type": "nav2_msgs/action/ComputePathToPose_SendGoal"
+      }
+    },
+    "tf_publishers": [
+      {
+        "durability": "TRANSIENT_LOCAL",
+        "gid": [
+          1,
+          15,
+          127,
+          1,
+          60,
+          0,
+          17,
+          4,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          20,
+          3
+        ],
+        "node_name": "fixed_map_source",
+        "node_namespace": "/reference",
+        "reliability": "RELIABLE",
+        "topic_type": "tf2_msgs/msg/TFMessage"
+      }
+    ]
+  },
+  "planner_parameters_match": true,
+  "status": "PASS"
+}

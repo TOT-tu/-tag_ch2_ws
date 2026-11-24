@@ -1,0 +1,58 @@
+{
+  "task_id": "TAG_CH2-C4-1-C2-VERIFY-1-GRAPH-FIX-1-PREPARE-VERIFY",
+  "status": "INCOMPLETE",
+  "source_freeze_sha": "6cca5553a5d93648cdf18c8b685c3df200463214",
+  "frontier_sha": "37db975e0ec26cba504a194b0d5dad2a22d6d012",
+  "image_id": "sha256:8a4fb7bc31bc7ea81893e34e5d979acd02bf8f220ed95f17c56500242c2a1e59",
+  "ros_distro": "jazzy",
+  "build_type": "Debug",
+  "ndebug": "NOT_DEFINED",
+  "controlled_probe_sha256": "3e3d8b1ebaccc4af01d5a2592bcfac66f2b9b25b855c086dfe550fdb10a50c4d",
+  "passive_probe_sha256": "6f9c7f1943dbaf4edc8320c27192086d0086d005f6cb43211eb19a6834983645",
+  "problem_id": "5eea582d2cba674b2832e1409d4923d867d9f60ec5f43313b83095b45dcb1126",
+  "reference_context_id": "ce09728b84d8e5f586ade289b269b29416ecf7d91d2eb8f1cc7c69ea112629ab",
+  "pre_query_qualification_sha256": "2ffd07992a130d7ec80a34941988c46d3b08d2ee70ed8700cdad8d4596868468",
+  "selected_edge": "0->2",
+  "relation_index": 1,
+  "planned_sequence": 1,
+  "query_id": 2,
+  "python_pre_query_gate": "PASS",
+  "cpp_graph_confirmation": "GRAPH_CONFIRMED",
+  "graph_confirmation_outcome": "CONFIRMED_AFTER_METADATA_PENDING",
+  "graph_observation_count": 22,
+  "graph_elapsed_ms": 1060,
+  "metadata_pending_observation_count": 1,
+  "graph_last_observation_status": "GRAPH_VALID",
+  "six_field_identity_match": "PASS",
+  "service_identity_match": "PASS",
+  "graph_independent_check": "PASS",
+  "h0_before_graph": "PASS",
+  "h0_after_graph": "NOT_VERIFIED",
+  "planner_active_after_graph": "NOT_VERIFIED",
+  "real_prepare_attempt_count": 1,
+  "controlled_query_executed": "NO",
+  "action_submission_count": 0,
+  "cleanup": "PASS",
+  "historical_evidence_unchanged": "YES",
+  "c1_source_unchanged": "YES",
+  "graph_root_cause": "ROOT_CAUSE_NOT_DETERMINED",
+  "real_action_verified": "NO",
+  "reference_matrix_generated": "NO",
+  "l3_granted": "NO",
+  "runtime_dependency_git_coverage": "PASS",
+  "evidence": {
+    "zero_action_graph_result": {
+      "path": "TAG_CH2_C4_1_C2_VERIFY_1_GRAPH_FIX_1_PREPARE_VERIFY_ARTIFACTS/zero_action_graph_result.json",
+      "sha256": "167e6a3635b845b82afbb82f212a2bf99ed49a1e6e8a9e4e76d227ee401b2ea0"
+    },
+    "pre_query_qualification": {
+      "path": "TAG_CH2_C4_1_C2_VERIFY_1_GRAPH_FIX_1_PREPARE_VERIFY_ARTIFACTS/pre_query_qualification.json",
+      "sha256": "2ffd07992a130d7ec80a34941988c46d3b08d2ee70ed8700cdad8d4596868468"
+    },
+    "cleanup_audit": {
+      "path": "TAG_CH2_C4_1_C2_VERIFY_1_GRAPH_FIX_1_PREPARE_VERIFY_ARTIFACTS/cleanup_audit.json",
+      "sha256": "721795a949a70bef095f7057d798b88d9f23515467cf7a9e26dfb466fbdca4ba"
+    }
+  },
+  "remaining_blocker": "The current one-shot PREPARE_ONLY run did not perform a second GetCostmap and planner-state read after Passive Probe exit."
+}
