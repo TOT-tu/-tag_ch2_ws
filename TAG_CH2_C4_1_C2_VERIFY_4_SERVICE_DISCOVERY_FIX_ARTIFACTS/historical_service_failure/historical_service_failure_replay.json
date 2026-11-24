@@ -1,0 +1,17 @@
+{
+  "evidence_type": "OFFLINE_COUNTERFACTUAL_REPLAY",
+  "original_audit_status": "GRAPH_SERVICE_IDENTITY_MISMATCH",
+  "original_audit_sha256": "c76105eedc85d585c2a629b58bc1b6074f1e7235ebc4e8837643a7cb5da3cf33",
+  "relation": "1->2",
+  "relation_index": 3,
+  "query_id": 4,
+  "replayed_statuses": [
+    "GRAPH_NOT_YET_DISCOVERED",
+    "GRAPH_NOT_YET_DISCOVERED",
+    "GRAPH_SOURCE_METADATA_PENDING",
+    "GRAPH_SERVICE_NOT_YET_DISCOVERED",
+    "GRAPH_SERVICE_NOT_YET_DISCOVERED"
+  ],
+  "synthetic_recovery": ["GRAPH_VALID", "GRAPH_VALID"],
+  "note": "Original bytes are unchanged; the final two observations are synthetic only and are not real ROS evidence."
+}

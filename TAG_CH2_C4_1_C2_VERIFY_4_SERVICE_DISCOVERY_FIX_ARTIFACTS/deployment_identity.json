@@ -1,0 +1,11 @@
+{
+  "image_id": "sha256:8a4fb7bc31bc7ea81893e34e5d979acd02bf8f220ed95f17c56500242c2a1e59",
+  "deployment_install": "/home/robot/TAG_CH2_C4_1_C2_VERIFY_4_SERVICE_DISCOVERY_FIX_DEPLOY_20261124_R1/deployment_ws/install",
+  "controlled_probe_sha256": "6dba757b7b720fba514a692405d520edc5cfa4c7454005f19542d047a7d5cb4a",
+  "controlled_probe_sha256_actual": "6dba757b7b7205d520edc5cfa4c7454005f19542d047a7d5cb4a",
+  "passive_probe_sha256": "89d54eda99bc7f4678b7b2018b2750ca75fb33bc12869fb603538b9057e3e4d1",
+  "algorithm_sha": "d021c8e4391529225430d00c627f681b7d08efcd",
+  "explorer_sha": "37db975e0ec26cba504a194b0d5dad2a22d6d012",
+  "classification_version": "SERVICE_DISCOVERY_V2",
+  "graph_timeout_ms": 10000
+}

@@ -1,0 +1,10 @@
+{
+  "schema": "tag_ch2_c4_1_c2_verify_4_evidence_sha256_inventory_v1",
+  "entries": [
+    {"path":"current_real_attempt/run_result.json","sha256":"cbb5fe487714ccaa9efbc4d57bd2d6ad824250edfcf0f4920ec1579bb820a44e","origin":"CURRENT_REAL_OBSERVATION"},
+    {"path":"current_real_attempt/source_identity.json","sha256":"09efb5a9424dd098bf14598bad4020be16f1c286170e6a802c3a572ad1356050","origin":"CURRENT_REAL_OBSERVATION"},
+    {"path":"current_real_attempt/environment/cleanup_audit.json","sha256":"214cd43f1defa56b11cc42e21872351d4136e4500df8f414c68cd82fa699043c","origin":"CURRENT_REAL_OBSERVATION"},
+    {"path":"historical_service_failure/controlled_query_audit.json","sha256":"c76105eedc85d585c2a629b58bc1b6074f1e7235ebc4e8837643a7cb5da3cf33","origin":"HISTORICAL_REAL_OBSERVATION"},
+    {"path":"historical_service_failure/pre_query_qualification.json","sha256":"62c4d7ffc5a7933c5e4ee138d54df44c8013e3dd02bff08e78f5907e6b9e0e8f","origin":"HISTORICAL_REAL_OBSERVATION"}
+  ]
+}

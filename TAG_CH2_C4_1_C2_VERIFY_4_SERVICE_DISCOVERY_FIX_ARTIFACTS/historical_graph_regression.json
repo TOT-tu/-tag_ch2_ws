@@ -1,0 +1,10 @@
+{
+  "evidence_type": "STRUCTURED_TEST_RESULT",
+  "command": "python3 scripts/c3/tests/test_c4_1_c2_verify_4_service_discovery_fix.py",
+  "status": "PASS",
+  "historical_graphs": [
+    {"source":"VERIFY-1 ACTION", "observation_count":45, "elapsed_ms":2233},
+    {"source":"VERIFY-1 PREPARE", "observation_count":15, "elapsed_ms":711},
+    {"source":"VERIFY-3 PREPARE", "observation_count":63, "elapsed_ms":3151}
+  ]
+}
