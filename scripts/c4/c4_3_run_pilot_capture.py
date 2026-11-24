@@ -28,7 +28,6 @@ def run_episode(*, slot, registration, run_root, deployment, algorithm_repo, fro
     slot_root=Path(run_root)/slot
     attempt=slot_root/"attempt"; output=slot_root/"slot_result.json"
     slot_root.mkdir(parents=True,exist_ok=False)
-    attempt.mkdir(parents=True, exist_ok=True)
     save(slot_root/"episode_registration.json",registration)
     explorer=str(Path(deployment)/"deployment_ws/install/frontier_exploration_ros2/lib/frontier_exploration_ros2/frontier_explorer")
     control=str(Path(deployment)/"deployment_ws/install/frontier_exploration_ros2/lib/frontier_exploration_ros2/frontier_exploration_ctl")

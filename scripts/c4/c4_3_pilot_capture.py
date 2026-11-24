@@ -154,7 +154,7 @@ def main():
     if a.real:
         if not a.real_execution_authorized: raise ValueError("REAL_CAPTURE_AUTHORIZATION_REQUIRED")
         if not all((a.slot,a.episode_id,a.attempt_root,a.runner_command)): raise ValueError("REAL_CAPTURE_ARGUMENTS_MISSING")
-        registration=register_episode(protocol,config,a.slot,a.episode_id);a.output.parent.mkdir(parents=True,exist_ok=True);a.attempt_root.mkdir(parents=True,exist_ok=True);save(a.attempt_root/"episode_registration.json",registration)
+        registration=register_episode(protocol,config,a.slot,a.episode_id);a.output.parent.mkdir(parents=True,exist_ok=True);save(a.output.parent/"episode_registration.json",registration)
         planned=validate_slot(protocol,a.slot);limits=config["capture_limits"]
         command=list(a.runner_command)+["--attempt-root",str(a.attempt_root),"--target-candidate-count",str(planned["target_candidate_count"]),"--configured-planning-horizon",str(config["planning"]["configured_planning_horizon"]),"--capture-duration-s",str(limits["capture_duration_limit_s"]),"--max-exported-problems",str(limits["max_exported_problems"]),"--max-navigate-goals",str(limits["max_navigate_goals"]),"--pilot-slot-id",a.slot,"--episode-id",a.episode_id,"--selection-protocol-id",protocol["selection_protocol_id"],"--capture-configuration-id",config["capture_configuration_id"]]
         completed=subprocess.run(command,check=False);summary=a.attempt_root/"runtime/real_execution_summary.json"
