@@ -1,0 +1,15 @@
+{
+  "schema": "tag_ch2_c4_3_c2_a_readiness_diagnosis_v1",
+  "r11": {
+    "status": "PRE_START_GATE_BLOCKED",
+    "error": "bounded readiness timeout: planner ACTIVE and raw Costmap",
+    "evidence": "R11 benchmark.log showed Gazebo GUI xcb failure and repeated base_link/map transform waits"
+  },
+  "run1": {
+    "status": "READY_FOR_CAPTURE",
+    "evidence": "all nine run1 summaries have start_requested=true and stop_status=PASS; no readiness failure file"
+  },
+  "root_cause_status": "SUPPORTED_FAILURE_MECHANISM",
+  "mechanism": "historical deployment used bridge networking, 1GiB shared memory and X11/Qt runtime settings; applying those settings removed the pre-start readiness block. Remaining run1 outcome was no eligible formal candidate, not a readiness failure.",
+  "algorithm_or_selection_rules_changed": false
+}

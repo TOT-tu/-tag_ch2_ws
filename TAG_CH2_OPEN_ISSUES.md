@@ -43,6 +43,8 @@
 
 PA-T1—PA-T5 passed offline. The first authorized real pilot container reached the pre-start readiness gate but timed out waiting for an ACTIVE planner with raw Costmap; Explorer was not started and later slots were safety-stopped. Selection remains unfrozen (`selected_count=0`), and source-map association remains `NOT_VERIFIED`. Evidence: `TAG_CH2_C4_3_C2_A_PILOT_CAPTURE_AND_FREEZE_REPORT.md` and the external run directory recorded there.
 
+RUN-1 subsequently corrected the historical deployment mismatch and completed all nine bounded episodes. Each episode had one Start and a confirmed Stop, but none exported a formal C1 Problem; selection remains empty and C4-3-C2-B remains unauthorized.
+
 ## 已关闭（简要）
 
 | 编号 | 问题 | 状态 | 依据/提交SHA |

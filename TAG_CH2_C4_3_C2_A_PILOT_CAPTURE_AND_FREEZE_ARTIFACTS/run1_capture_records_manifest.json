@@ -1,0 +1,11 @@
+{
+  "capture_configuration_id": "83106101bf27b87191dee86a2f753ed888a3e841874131780193b5aeca00b5c3",
+  "evidence_type": "SYNTHETIC_TEST_ONLY",
+  "files": {
+    "capture_attempts.json": "675dbc3b39e31656ace0b832c669bb1ea3fd00a42529fbe13a3267cdfc0843f5",
+    "capture_records.csv": "982933052af772f6778b5e08f347b4190c96ff60741cac9beb561c9548ccf4cd",
+    "selection_result.json": "fc62ccbc6cdb48030811abed474917d308d0f000eeb7e8133d6cee068605b744"
+  },
+  "schema": "tag_ch2_c4_capture_records_manifest_v1",
+  "selection_protocol_id": "aee7705019f76e21ce16aefc3c187412ef829f8dac6bae7a04c1b6fe5a798716"
+}

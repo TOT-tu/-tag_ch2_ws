@@ -1,6 +1,6 @@
 # TAG_CH2-C4-3-C2-A Pilot Capture and Freeze Report
 
-Status: **INCOMPLETE（真实采集在首槽预启动安全门禁阻断，未授予选择资格）**
+Status: **INCOMPLETE（RUN-1九槽已执行，但没有获得可选Problem）**
 
 ## Identity and gates
 
@@ -27,6 +27,12 @@ The produced freeze directory is an empty, `REAL_ROS_EVIDENCE`-labelled selectio
 Small extracted artifacts are under [`TAG_CH2_C4_3_C2_A_PILOT_CAPTURE_AND_FREEZE_ARTIFACTS`](TAG_CH2_C4_3_C2_A_PILOT_CAPTURE_AND_FREEZE_ARTIFACTS). `artifact_inventory.json` records SHA-256 and distinguishes extracted/derived files from the external raw run directory. Full logs remain outside Git. No reference batch, ComputePathToPose, risk export or L3 evidence was created.
 
 Evidence labels: offline gates `SYNTHETIC_TEST_ONLY`; the one real deployment attempt and its lifecycle summary `REAL_ROS_EVIDENCE`; strict source-map association `NOT_VERIFIED`.
+
+## RUN-1 result (2026-11-24)
+
+After comparing R11 with the historical successful deployment, the orchestrator was corrected to use bridge networking, 1 GiB shared memory, X11/Qt runtime settings, and the production strict validator CLI. The fixed source was `6ffb07e125431f37a48178d1f822ba9ea1232bff` locally. All nine authorized slots were then executed in order. Each slot had exactly one Explorer Start and a confirmed Stop; all nine ended `NO_ELIGIBLE_CAPTURE`, with zero exported Problems and zero NavigateToPose dispatches. No slot was retried. `PILOT-01` through `PILOT-09` are preserved in `/home/robot/TAG_CH2_C4_3_C2_A_PILOT_RUN_20261124_R12`.
+
+The R11 readiness blockage is therefore classified as `SUPPORTED_FAILURE_MECHANISM` for the prior deployment mismatch, not as an algorithm defect. RUN-1 itself reached the readiness gate and completed bounded episodes, but the environment produced no formal candidate event. The selection freeze is valid as an empty `REAL_ROS_EVIDENCE` result only; no selected case, reference batch, L3 qualification or risk export exists.
 
 ## Remaining work
 

@@ -1,0 +1,69 @@
+{
+  "attempts": [
+    {
+      "episode_id": "c4-3-c2-a-pilot-01-71e1aa3179e645018a59a4c33acf943f",
+      "pilot_slot_id": "PILOT-01",
+      "records": [],
+      "status": "NO_ELIGIBLE_CAPTURE",
+      "target_candidate_count": 2
+    },
+    {
+      "episode_id": "c4-3-c2-a-pilot-02-e588162836254d8cbff96839bc0036fb",
+      "pilot_slot_id": "PILOT-02",
+      "records": [],
+      "status": "NO_ELIGIBLE_CAPTURE",
+      "target_candidate_count": 3
+    },
+    {
+      "episode_id": "c4-3-c2-a-pilot-03-233737f9c9c646b487513f170b5a2bf5",
+      "pilot_slot_id": "PILOT-03",
+      "records": [],
+      "status": "NO_ELIGIBLE_CAPTURE",
+      "target_candidate_count": 4
+    },
+    {
+      "episode_id": "c4-3-c2-a-pilot-04-f302cd2ec3024e39ae96ece313af718e",
+      "pilot_slot_id": "PILOT-04",
+      "records": [],
+      "status": "NO_ELIGIBLE_CAPTURE",
+      "target_candidate_count": 2
+    },
+    {
+      "episode_id": "c4-3-c2-a-pilot-05-8c236db246aa44608a7e3d26b066ab48",
+      "pilot_slot_id": "PILOT-05",
+      "records": [],
+      "status": "NO_ELIGIBLE_CAPTURE",
+      "target_candidate_count": 3
+    },
+    {
+      "episode_id": "c4-3-c2-a-pilot-06-995b4e671b29474b98ff269dc0aec6fc",
+      "pilot_slot_id": "PILOT-06",
+      "records": [],
+      "status": "NO_ELIGIBLE_CAPTURE",
+      "target_candidate_count": 4
+    },
+    {
+      "episode_id": "c4-3-c2-a-pilot-07-80c75128593f41adbf74f0cac5c079f7",
+      "pilot_slot_id": "PILOT-07",
+      "records": [],
+      "status": "NO_ELIGIBLE_CAPTURE",
+      "target_candidate_count": 2
+    },
+    {
+      "episode_id": "c4-3-c2-a-pilot-08-7ed2015269ae4fd094aefcab788fbdd1",
+      "pilot_slot_id": "PILOT-08",
+      "records": [],
+      "status": "NO_ELIGIBLE_CAPTURE",
+      "target_candidate_count": 3
+    },
+    {
+      "episode_id": "c4-3-c2-a-pilot-09-0d7e5128feae4824b24d3287f150fd68",
+      "pilot_slot_id": "PILOT-09",
+      "records": [],
+      "status": "NO_ELIGIBLE_CAPTURE",
+      "target_candidate_count": 4
+    }
+  ],
+  "evidence_type": "REAL_ROS_EVIDENCE",
+  "schema": "tag_ch2_c4_capture_attempts_v1"
+}

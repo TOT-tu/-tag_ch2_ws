@@ -1,0 +1,24 @@
+{
+  "active_nonterminal_goals_after_stop": {},
+  "c1_exporter_action_submissions": 0,
+  "c3_formal_reference_query_submissions": 0,
+  "capture_termination_reason": "C1_EXPORTER_EXITED",
+  "goal_states": {},
+  "immediate_stop_confirmed": true,
+  "navigate_to_pose_dispatch_counts": {
+    "accepted_callbacks": 0,
+    "cancel_requests": 0,
+    "dispatch_requests": 0,
+    "rejected_callbacks": 0
+  },
+  "navigate_to_pose_unique_server_goals": 0,
+  "no_post_stop_goal_dispatch": true,
+  "problem_directories": [],
+  "problems": [],
+  "run_id": 3004,
+  "start_requested": true,
+  "status": "NO_ELIGIBLE_CAPTURE",
+  "stop_requested_at_steady_ns": "34288085396838",
+  "stop_status": "PASS",
+  "target_problem_obtained": false
+}

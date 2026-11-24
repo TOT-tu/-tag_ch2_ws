@@ -1,0 +1,7 @@
+{
+  "schema": "tag_ch2_c4_3_c2_a_deployment_comparison_v1",
+  "historical": {"network": "bridge", "ipc": "private", "shm_size": 1073741824, "display": ":0", "xauthority": "/tmp/c1_xauth", "qt_x11_no_mitshm": true},
+  "r11": {"network": "none", "shm_size": "default", "display": ":0", "xauthority": false, "qt_x11_no_mitshm": false},
+  "run1": {"network": "bridge", "shm_size": 1073741824, "display": ":0", "xauthority": true, "qt_x11_no_mitshm": true, "qt_platform": "offscreen"},
+  "comparison_basis": "historical container inspect and R11/RUN-1 orchestrator manifests"
+}

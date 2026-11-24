@@ -1,10 +1,10 @@
 pilot_slot_id,target_candidate_count,status,episode_id,formal_start_count,exported_problem_count,selection_status,reason
-PILOT-01,2,PRE_START_GATE_BLOCKED,855cc9cf622342c3922dcf6214a1dc4c,0,0,,planner ACTIVE and raw Costmap readiness timeout
-PILOT-02,3,NOT_RUN,,,0,,,PRIOR_SAFETY_BLOCK
-PILOT-03,4,NOT_RUN,,,0,,,PRIOR_SAFETY_BLOCK
-PILOT-04,2,NOT_RUN,,,0,,,PRIOR_SAFETY_BLOCK
-PILOT-05,3,NOT_RUN,,,0,,,PRIOR_SAFETY_BLOCK
-PILOT-06,4,NOT_RUN,,,0,,,PRIOR_SAFETY_BLOCK
-PILOT-07,2,NOT_RUN,,,0,,,PRIOR_SAFETY_BLOCK
-PILOT-08,3,NOT_RUN,,,0,,,PRIOR_SAFETY_BLOCK
-PILOT-09,4,NOT_RUN,,,0,,,PRIOR_SAFETY_BLOCK
+PILOT-01,2,NO_ELIGIBLE_CAPTURE,71e1aa3179e645018a59a4c33acf943f,1,0,,no formal candidate event
+PILOT-02,3,NO_ELIGIBLE_CAPTURE,,1,0,,no formal candidate event
+PILOT-03,4,NO_ELIGIBLE_CAPTURE,,1,0,,no formal candidate event
+PILOT-04,2,NO_ELIGIBLE_CAPTURE,,1,0,,no formal candidate event
+PILOT-05,3,NO_ELIGIBLE_CAPTURE,,1,0,,no formal candidate event
+PILOT-06,4,NO_ELIGIBLE_CAPTURE,,1,0,,no formal candidate event
+PILOT-07,2,NO_ELIGIBLE_CAPTURE,,1,0,,no formal candidate event
+PILOT-08,3,NO_ELIGIBLE_CAPTURE,,1,0,,no formal candidate event
+PILOT-09,4,NO_ELIGIBLE_CAPTURE,,1,0,,no formal candidate event

@@ -1,0 +1,46 @@
+{
+  "c1_exporter_action_submissions": 0,
+  "c3_formal_reference_query_submissions": 0,
+  "candidate_topic": "/explore/tag_ch2/frontier_batch",
+  "capture_configuration_id": "83106101bf27b87191dee86a2f753ed888a3e841874131780193b5aeca00b5c3",
+  "capture_duration_s": 90.0,
+  "deployment_configuration_validation": {
+    "checks": {
+      "benchmark_launch_match": true,
+      "c1_exporter_binary_identity_recorded": true,
+      "control_binary_identity_recorded": true,
+      "deployment_identity_match": true,
+      "explorer_binary_identity_recorded": true,
+      "explorer_parameters_file_match": true,
+      "explorer_source_match": true,
+      "slam_nav2_configuration_match": true
+    },
+    "file_checks": {
+      "/opt/benchmark_ws/simulation/Week-7-8-ROS2-Navigation/bme_ros2_navigation/config/navigation.yaml": true,
+      "/opt/benchmark_ws/simulation/Week-7-8-ROS2-Navigation/bme_ros2_navigation/config/slam_toolbox_mapping.yaml": true,
+      "/opt/benchmark_ws/simulation/Week-7-8-ROS2-Navigation/bme_ros2_navigation/launch/navigation_with_slam.launch.py": true
+    },
+    "identity": {
+      "control_sha": "43c02cdddc1e4e548cf77aa15958c435cb0dc781bb0a3e99b441862595713f18",
+      "explorer_params_sha256": "d79fbd5538737ae46e1a640389b03a4ed8b2d8396bb5e6fdf9a43b66c3651b30",
+      "explorer_sha": "1490fa66d19eed9a7fa6a2a167e6d755e25536083c03a9c69624c8e5ae30ba56",
+      "exporter_sha": "908e19e2aba892efbf80cf04a48f1b21e988cc744c0e04c4b112827d5d43fbf4",
+      "image_id": "sha256:8a4fb7bc31bc7ea81893e34e5d979acd02bf8f220ed95f17c56500242c2a1e59"
+    },
+    "overall_configuration_match": true,
+    "schema": "tag_ch2_c4_effective_configuration_validation_v1"
+  },
+  "episode_id": "c4-3-c2-a-pilot-04-f302cd2ec3024e39ae96ece313af718e",
+  "max_candidates": 12,
+  "max_exported_problems": 3,
+  "max_navigate_goals": 3,
+  "occupancy_topic": "/map",
+  "pilot_slot_id": "PILOT-04",
+  "planning_horizon": 4,
+  "raw_cost_topic": "/global_costmap/costmap_raw",
+  "required_source_revision": "37db975e0ec26cba504a194b0d5dad2a22d6d012",
+  "run_id": 3004,
+  "selection_protocol_id": "aee7705019f76e21ce16aefc3c187412ef829f8dac6bae7a04c1b6fe5a798716",
+  "source_map_association": "NOT_VERIFIED",
+  "target_candidate_count": 2
+}
