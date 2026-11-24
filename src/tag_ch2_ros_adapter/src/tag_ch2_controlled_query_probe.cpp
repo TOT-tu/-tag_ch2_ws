@@ -364,9 +364,9 @@ private:
     std::string final_reason = "graph confirmation deadline expired";
     while (std::chrono::steady_clock::now() - started <= config.timeout) {
       rclcpp::spin_some(get_node_base_interface());
+      auto observation = observe_graph();
       const auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(
         std::chrono::steady_clock::now() - started);
-      auto observation = observe_graph();
       const auto status = classify_graph_observation(observation, graph_expectation_);
       records.push_back(graph_observation_json(observation, elapsed.count(), status));
       observations.push_back({elapsed, observation});
@@ -382,6 +382,7 @@ private:
         audit_["graph_confirmation"] = {{"status", "GRAPH_CONFIRMED"},
           {"observation_count", records.size()}, {"elapsed_ms", elapsed.count()},
           {"final_reason", result.final_reason},
+          {"last_observation_status", result.last_observation_status},
           {"metadata_pending_observation_count", result.metadata_pending_observation_count},
           {"observations", records}};
         return;

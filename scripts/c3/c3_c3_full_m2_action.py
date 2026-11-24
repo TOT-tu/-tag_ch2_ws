@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import subprocess
 import sys
 import time
 import uuid
@@ -15,6 +16,7 @@ sys.path[:0] = [str(ROOT / "scripts/c2"), str(ROOT / "scripts/c3")]
 from c3_g3_single_real_action import (IMAGE_ID, git_state,
     proof_source_identity_preflight, require, save, sha)
 from reference_data import expected_edges
+from c4_1_c2_verify_1_single_action import validate_passive_graph_evidence
 
 
 def apply_partial_execution_summary(result: dict, diagnostic: dict | None,
@@ -95,6 +97,9 @@ def parser() -> argparse.ArgumentParser:
     result.add_argument("--frontier-repo", type=Path, required=True)
     result.add_argument("--frontier-sha", required=True)
     result.add_argument("--deployment-image-id", required=True)
+    result.add_argument("--passive-probe", type=Path, required=True)
+    result.add_argument("--expected-passive-probe-sha", required=True)
+    result.add_argument("--complete-preflight-required", action="store_true")
     result.add_argument("--execute-full-m2", action="store_true")
     return result
 
@@ -105,6 +110,11 @@ def main(argv: list[str] | None = None) -> int:
     require(args.deployment_image_id == IMAGE_ID, "DEPLOYMENT_IMAGE_ID_MISMATCH")
     require(args.probe.is_file() and not args.probe.is_symlink(), "PROBE_MISSING_OR_UNSAFE")
     require(sha(args.probe) == args.expected_probe_sha, "PROBE_SHA_MISMATCH")
+    require(args.passive_probe.is_file() and not args.passive_probe.is_symlink(),
+            "PASSIVE_PROBE_MISSING_OR_UNSAFE")
+    require(sha(args.passive_probe) == args.expected_passive_probe_sha,
+            "PASSIVE_PROBE_SHA_MISMATCH")
+    require(args.complete_preflight_required, "COMPLETE_PREFLIGHT_REQUIRED")
     source = {
         "algorithm": git_state(args.algorithm_repo.resolve(), args.algorithm_sha,
                                require_clean=args.execute_full_m2),
@@ -137,7 +147,7 @@ def main(argv: list[str] | None = None) -> int:
               "batch_created": False, "coordinator_run_called": False,
               "coordinator_invoked": False, "action_submission_count": 0,
               "submission_evidence_status": "CONFIRMED",
-              "partial_execution_observed": False,
+              "partial_execution_observed": False, "runner_invocation_count": 0,
               "real_action_submitted": False, "l3_granted": False}
     try:
         environment = ControlledPlannerEnvironment(problem, args.output / "environment", args.probe)
@@ -157,6 +167,65 @@ def main(argv: list[str] | None = None) -> int:
                 identity(content_payload(first_meta, first_raw)) ==
                 identity(content_payload(second_meta, second_raw)) == expected_cost["content_id"],
                 "H0_PREFLIGHT_MISMATCH")
+
+        qualification_path = args.output / "preflight_qualification.json"
+        save(qualification_path, qualification)
+        qualification_sha = sha(qualification_path)
+        graph_output = args.output / "zero_action_graph_result.json"
+        passive_command = [str(args.passive_probe), "--ros-args",
+                           "-p", "qualification_file:=" + str(qualification_path),
+                           "-p", "output_file:=" + str(graph_output)]
+        passive = subprocess.run(passive_command, stdout=subprocess.PIPE,
+                                 stderr=subprocess.STDOUT, text=True,
+                                 timeout=15.0, check=False)
+        (args.output / "passive_graph_probe.log").write_text(passive.stdout)
+        require(passive.returncode == 0 and graph_output.is_file(),
+                "PASSIVE_GRAPH_CONFIRMATION_FAILED")
+        graph_result = contract.strict_json(graph_output)
+        require(sha(qualification_path) == qualification_sha,
+                "QUALIFICATION_CHANGED_DURING_PASSIVE_GRAPH")
+        graph_check = validate_passive_graph_evidence(qualification, graph_result)
+        graph_check["qualification_sha256"] = qualification_sha
+        graph_check["graph_audit_sha256"] = sha(graph_output)
+        save(args.output / "graph_independent_check.json", graph_check)
+        after_meta, after_raw = environment.get_costmap()
+        after_id = identity(content_payload(after_meta, after_raw))
+        h0_after = (after_raw == first_raw and after_id == expected_cost["content_id"] and
+                    after_meta["frame_id"] == first_meta["frame_id"] and
+                    after_meta["geometry"] == first_meta["geometry"])
+        save(args.output / "h0_check_summary.json", {
+            "h0_before_graph": "PASS", "h0_after_graph": "PASS" if h0_after else "FAIL",
+            "first_before_id": identity(content_payload(first_meta, first_raw)),
+            "second_before_id": identity(content_payload(second_meta, second_raw)),
+            "after_graph_id": after_id, "expected_id": expected_cost["content_id"],
+            "raw_bytes_equal": after_raw == first_raw,
+            "geometry_equal": after_meta["geometry"] == first_meta["geometry"]})
+        require(h0_after, "H0_AFTER_GRAPH_MISMATCH")
+        planner_active = environment.state("/reference/planner_server") == 3
+        graph_after = environment.graph()
+        from reference_context import validate_ownership as validate_graph_ownership
+        validate_graph_ownership(graph_after)
+        expected_pub = qualification["graph"]["map_publishers"][0]
+        actual_pubs = graph_after.get("map_publishers", [])
+        graph_identity_after = len(actual_pubs) == 1 and all(
+            actual_pubs[0].get(k) == expected_pub.get(k)
+            for k in ("node_name", "node_namespace", "topic_type", "reliability", "durability", "gid"))
+        post_graph = {"planner_active_after_graph": planner_active,
+                      "graph_identity_after_probe": graph_identity_after,
+                      "graph": graph_after,
+                      "qualification_sha256_before": qualification_sha,
+                      "qualification_sha256_after": sha(qualification_path)}
+        save(args.output / "post_graph_environment_check.json", post_graph)
+        require(planner_active and graph_identity_after and
+                post_graph["qualification_sha256_before"] == post_graph["qualification_sha256_after"],
+                "POST_GRAPH_ENVIRONMENT_CHECK_FAILED")
+        result.update({"complete_preflight_status": "PASS",
+                       "passive_probe_sha256": sha(args.passive_probe),
+                       "passive_graph_result": graph_result,
+                       "graph_independent_check": graph_check,
+                       "h0_after_graph": "PASS",
+                       "planner_active_after_graph": True,
+                       "graph_identity_after_probe": True})
 
         plan = contract.create_batch_plan(problem.directory, context, str(uuid.uuid4()))
         contract.validate_batch_plan(plan, problem.directory, context)
@@ -197,6 +266,7 @@ def main(argv: list[str] | None = None) -> int:
                            "batch_directory": str(coordinator.batch_dir)})
             started = time.monotonic()
             result["coordinator_run_called"] = True
+            result["runner_invocation_count"] = 1
             batch_result = coordinator.run(max_relations=None)
             query_wall_time_s = time.monotonic() - started
             diagnostic = build_full_m2_diagnostic(
