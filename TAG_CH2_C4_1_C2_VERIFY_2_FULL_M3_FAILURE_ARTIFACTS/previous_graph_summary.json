@@ -1,0 +1,24 @@
+{
+  "artifact_type": "DERIVED_STATISTICS",
+  "source_audits": [
+    {
+      "relation": "0->1",
+      "attempt_id": "e0658db20de84294ae398802e5f606689c90d32a69031f4f00bfec906cd1caa3",
+      "sha256": "1185769c9d7c23a066564b5dfb47e2538d2ebc99339f3eda15905cc34aff2abb",
+      "graph_elapsed_ms": 2384,
+      "observation_count": 48,
+      "last_observation_status": "GRAPH_VALID",
+      "publisher_gid": [1,15,127,1,60,0,207,216,0,0,0,0,0,0,19,3]
+    },
+    {
+      "relation": "0->2",
+      "attempt_id": "ce439dac7ae7d97208903fc2e167c66632f095b4e59a346aae4e933205a2d7b8",
+      "sha256": "4da977d18d38d23a85942df672cee36c79f2454f989dadeebc03ffba7db4e4b5",
+      "graph_elapsed_ms": 660,
+      "observation_count": 14,
+      "last_observation_status": "GRAPH_VALID",
+      "publisher_gid": [1,15,127,1,60,0,207,216,0,0,0,0,0,0,19,3]
+    }
+  ],
+  "gid_comparison": {"same_gid_across_first_two_attempts": true, "gid_changed_within_each_audit": false}
+}

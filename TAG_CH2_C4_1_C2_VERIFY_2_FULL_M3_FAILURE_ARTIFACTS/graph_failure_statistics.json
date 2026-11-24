@@ -1,0 +1,41 @@
+{
+  "artifact_type": "DERIVED_STATISTICS",
+  "task_id": "TAG_CH2-C4-1-C2-VERIFY-2-FULL-M3",
+  "batch_id": "37b61a4b-780f-4923-b9d5-d5d3afe4e52f",
+  "attempt_id": "05bd835300da23ac13203700a52466396ff3968f80617b7e2211fc4f4995b244",
+  "relation": "0->3",
+  "relation_index": 2,
+  "query_id": 3,
+  "source_audit": {
+    "original_path": "/home/robot/TAG_CH2_C4_1_C2_VERIFY_2_FULL_M3_20261124/run/batches/batch_37b61a4b-780f-4923-b9d5-d5d3afe4e52f/attempts/05bd835300da23ac13203700a52466396ff3968f80617b7e2211fc4f4995b244/controlled_query_audit.json",
+    "sha256": "bcb3d02a65ba90f446deadb796c9021f9a4a5247d7d30c3f6db764e1a3f9cd38"
+  },
+  "graph_confirmation": {
+    "observation_count": 59,
+    "first_relative_steady_time_ms": 0,
+    "last_relative_steady_time_ms": 2955,
+    "reported_elapsed_ms": 3005,
+    "publisher_count_distribution": {"0": 59},
+    "observation_status_counts": {"GRAPH_NOT_YET_DISCOVERED": 59},
+    "service_count_distribution": {"get_costmap=0,clear=0,send_goal=0": 8, "get_costmap=1,clear=1,send_goal=1": 51},
+    "service_identity_distribution": {"all_discovered_owned_no_conflict": 49, "all_not_discovered": 10},
+    "complete_publisher_ever_seen": false,
+    "publisher_gid_values": [],
+    "gid_changed": false,
+    "last_observation_status": "GRAPH_NOT_YET_DISCOVERED",
+    "final_reason": "publisher not yet discovered"
+  },
+  "failure": {
+    "audit_status": "STOP_INVALID",
+    "submission_count": 0,
+    "failure_reason": "GRAPH_DISCOVERY_TIMEOUT: publisher not yet discovered",
+    "effective_query_status": "NOT_QUERIED",
+    "query_validity": "NOT_QUERIED",
+    "h0_restore_status": "FAIL"
+  },
+  "process_liveness_at_failure": {
+    "fixed_map_source": "UNKNOWN",
+    "planner": "UNKNOWN",
+    "basis": "The attempt audit contains no process-liveness snapshot. The pre-query environment snapshot recorded both processes alive before the attempt; cleanup_audit records termination after the run, not liveness at the failure instant."
+  }
+}

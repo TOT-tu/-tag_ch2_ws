@@ -1,0 +1,22 @@
+{
+  "artifact_type": "EXTRACTION_STATUS",
+  "status": "NOT_EXTRACTED_READ_ONLY_PERMISSION_BLOCK",
+  "requested_files": [
+    {
+      "relation": "0->3",
+      "original_path": "/home/robot/TAG_CH2_C4_1_C2_VERIFY_2_FULL_M3_20261124/run/batches/batch_37b61a4b-780f-4923-b9d5-d5d3afe4e52f/attempts/05bd835300da23ac13203700a52466396ff3968f80617b7e2211fc4f4995b244/pre_query_qualification.json",
+      "expected_sha256": "e71ec3596361f58977d8393b71e342631292dcd08477298f2085865c1d02f7fc"
+    },
+    {
+      "relation": "0->1",
+      "original_path": "/home/robot/TAG_CH2_C4_1_C2_VERIFY_2_FULL_M3_20261124/run/batches/batch_37b61a4b-780f-4923-b9d5-d5d3afe4e52f/attempts/e0658db20de84294ae398802e5f606689c90d32a69031f4f00bfec906cd1caa3/pre_query_qualification.json",
+      "expected_sha256": "587566dc0c44461530b49582c9f75268138d9365b6d4b554b5f78f82c90b9300"
+    },
+    {
+      "relation": "0->2",
+      "original_path": "/home/robot/TAG_CH2_C4_1_C2_VERIFY_2_FULL_M3_20261124/run/batches/batch_37b61a4b-780f-4923-b9d5-d5d3afe4e52f/attempts/ce439dac7ae7d97208903fc2e167c66632f095b4e59a346aae4e933205a2d7b8/pre_query_qualification.json",
+      "expected_sha256": "a0b5057c236d7c61ad233f76071f7ae5fdfe53780b4434ccc45d87b1fea02b9c"
+    }
+  ],
+  "reason": "The batch attempt directories are root-owned mode 0700. This read-only session cannot read those qualification files without changing permissions or using a privileged/container access path, both outside the requested scope. No qualification content was fabricated."
+}
