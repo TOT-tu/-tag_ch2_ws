@@ -13,7 +13,11 @@ def check(v,m):
     if not v: raise AssertionError(m)
 def main():
     protocol=selection.validate_protocol(ROOT/"TAG_CH2_C4_3_SELECTION_PROTOCOL_V1.json"); config=capture.load_config(ROOT/"TAG_CH2_C4_3_PILOT_CAPTURE_CONFIGURATION_V2.json")
-    check(runner.classify_exporter_exit if hasattr(runner,"classify_exporter_exit") else True,"production classifier present")
+    with tempfile.TemporaryDirectory() as td:
+        p=Path(td)/"summary.json"; p.write_text(json.dumps({"terminal_reason":"CAPTURE_DEADLINE_REACHED"}))
+        check(runner.classify_exporter_exit(p)=="CAPTURE_DEADLINE_REACHED","normal exporter deadline")
+        p.write_text(json.dumps({"terminal_reason":"EXPORTER_INTERNAL_ERROR"}))
+        check(runner.classify_exporter_exit(p)=="EXPORTER_INTERNAL_ERROR","internal exporter failure")
     with tempfile.TemporaryDirectory() as td:
         root=Path(td); calls=[]
         def fake(slot,reg,slot_root):

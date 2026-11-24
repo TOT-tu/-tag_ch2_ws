@@ -1,0 +1,52 @@
+{
+  "schema": "tag_ch2_exporter_failure_diagnosis_v1",
+  "r12_original": {
+    "termination_reason": "C1_EXPORTER_EXITED",
+    "exporter_exit_code": 2,
+    "exporter_summary": {
+      "capture_started": true,
+      "compute_path_to_pose_submitted": 0,
+      "controlled_planner_map_consistency": "NOT_TESTED",
+      "last_error": "",
+      "navigate_to_pose_submitted": 0,
+      "problem_ids": [],
+      "received_candidate_messages": 0,
+      "received_map_messages": 305,
+      "reference_cost_matrix": "NOT_GENERATED",
+      "rejected": 0,
+      "run_id": "9102",
+      "source_map_association": "NOT_VERIFIED",
+      "status": "NO_LEGAL_EXPORT",
+      "terminal_reason": "CAPTURE_DEADLINE_REACHED"
+    },
+    "external_summary": {
+      "active_nonterminal_goals_after_stop": {},
+      "c1_exporter_action_submissions": 0,
+      "c3_formal_reference_query_submissions": 0,
+      "capture_termination_reason": "CAPTURE_DEADLINE_REACHED",
+      "capture_window_start_monotonic_ns": 38692327319740,
+      "goal_states": {},
+      "immediate_stop_confirmed": true,
+      "navigate_to_pose_dispatch_counts": {
+        "accepted_callbacks": 0,
+        "cancel_requests": 0,
+        "dispatch_requests": 0,
+        "rejected_callbacks": 0
+      },
+      "navigate_to_pose_unique_server_goals": 0,
+      "no_post_stop_goal_dispatch": true,
+      "problem_directories": [],
+      "problems": [],
+      "run_id": 9102,
+      "start_requested": true,
+      "status": "NO_ELIGIBLE_CAPTURE",
+      "stop_requested_at_steady_ns": "38782555243143",
+      "stop_status": "PASS",
+      "target_problem_obtained": false
+    }
+  },
+  "mechanism": "Exporter deadline was started in its constructor before Explorer Start; R12 therefore treated its normal deadline exit as C1_EXPORTER_EXITED/NO_ELIGIBLE_CAPTURE.",
+  "root_cause_status": "ROOT_CAUSE_CONFIRMED",
+  "fix": "explicit start_capture service starts the 90-second window after subscriptions are ready and immediately before Explorer Start",
+  "run1_observation": "Exporter reached CAPTURE_DEADLINE_REACHED after the explicit start; no early exit. Candidate input remained zero."
+}

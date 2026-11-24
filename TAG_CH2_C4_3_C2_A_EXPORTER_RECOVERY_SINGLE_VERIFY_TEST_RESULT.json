@@ -1,0 +1,17 @@
+{
+  "schema": "tag_ch2_exporter_recovery_single_verify_test_v1",
+  "status": "INCOMPLETE",
+  "classification": "SINGLE_CAPTURE_VERIFICATION_BLOCKED",
+  "tests": {"ER-T1":"PASS","ER-T2":"PASS","ER-T3":"PASS","ER-T4":"PASS"},
+  "real_exporter_recovery": "REAL_ROS_VERIFIED",
+  "engineering_episode_count": 1,
+  "formal_pilot_episode_count": 0,
+  "explorer_start_count": 1,
+  "candidate_batch_count": 0,
+  "exported_problem_count": 0,
+  "strict_c1_valid_problem_count": 0,
+  "exporter_terminal_reason": "CAPTURE_DEADLINE_REACHED",
+  "dataset_admission": "NOT_GRANTED",
+  "source_map_association": "NOT_VERIFIED",
+  "run_directory": "/home/robot/TAG_CH2_C4_3_C2_A_EXPORTER_RECOVERY_SINGLE_VERIFY_20261125_R2"
+}

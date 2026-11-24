@@ -1,0 +1,199 @@
+{
+  "c1_export": {
+    "expected": {
+      "candidate_topic": "/explore/tag_ch2/frontier_batch",
+      "endpoint_policy": "REQUEST_ENDPOINT_ADJUSTED",
+      "future_tolerance_s": 0.25,
+      "goal_tolerance_m": 0.0,
+      "max_candidate_map_time_delta_s": 2.0,
+      "max_cost_age_s": 5.0,
+      "max_map_time_delta_s": 2.0,
+      "max_occupancy_age_s": 5.0,
+      "occupancy_topic": "/map",
+      "planner_action_name": "/compute_path_to_pose",
+      "planner_configuration_source": "controlled_node_parameters",
+      "planner_configuration_version": 1,
+      "planner_id": "GridBased",
+      "planner_use_start": true,
+      "raw_cost_topic": "/global_costmap/costmap_raw",
+      "start_tolerance_m": 0.0
+    },
+    "status": "PARAMETERS_BOUND_FROM_V2"
+  },
+  "deployment": {
+    "checks": {
+      "benchmark_launch_match": true,
+      "c1_exporter_binary_identity_recorded": true,
+      "control_binary_identity_recorded": true,
+      "deployment_identity_match": true,
+      "explorer_binary_identity_recorded": true,
+      "explorer_parameters_file_match": true,
+      "explorer_source_match": true,
+      "slam_nav2_configuration_match": true
+    },
+    "file_checks": {
+      "/opt/benchmark_ws/simulation/Week-7-8-ROS2-Navigation/bme_ros2_navigation/config/navigation.yaml": true,
+      "/opt/benchmark_ws/simulation/Week-7-8-ROS2-Navigation/bme_ros2_navigation/config/slam_toolbox_mapping.yaml": true,
+      "/opt/benchmark_ws/simulation/Week-7-8-ROS2-Navigation/bme_ros2_navigation/launch/navigation_with_slam.launch.py": true
+    },
+    "identity": {
+      "control_sha": "43c02cdddc1e4e548cf77aa15958c435cb0dc781bb0a3e99b441862595713f18",
+      "explorer_params_sha256": "d79fbd5538737ae46e1a640389b03a4ed8b2d8396bb5e6fdf9a43b66c3651b30",
+      "explorer_sha": "1490fa66d19eed9a7fa6a2a167e6d755e25536083c03a9c69624c8e5ae30ba56",
+      "exporter_sha": "a25f0770d29e9a909ed17dfd05e062fd484735cde7760a9be2bb9d52881783b8",
+      "image_id": "sha256:8a4fb7bc31bc7ea81893e34e5d979acd02bf8f220ed95f17c56500242c2a1e59"
+    },
+    "overall_configuration_match": true,
+    "schema": "tag_ch2_c4_effective_configuration_validation_v1"
+  },
+  "explorer": {
+    "explorer_parameters_match": true,
+    "fields": {
+      "autostart": {
+        "actual": false,
+        "expected": false,
+        "match": true
+      },
+      "control_service_enabled": {
+        "actual": true,
+        "expected": true,
+        "match": true
+      },
+      "dilation_kernel_radius_cells": {
+        "actual": 1,
+        "expected": 1,
+        "match": true
+      },
+      "dp_planning_horizon": {
+        "actual": 8,
+        "expected": 8,
+        "match": true
+      },
+      "dp_solver_candidate_limit": {
+        "actual": 12,
+        "expected": 12,
+        "match": true
+      },
+      "frontier_candidate_min_goal_distance_m": {
+        "actual": 0.8,
+        "expected": 0.8,
+        "match": true
+      },
+      "frontier_map_optimization_enabled": {
+        "actual": true,
+        "expected": true,
+        "match": true
+      },
+      "frontier_selection_min_distance": {
+        "actual": 0.8,
+        "expected": 0.8,
+        "match": true
+      },
+      "frontier_visit_tolerance": {
+        "actual": 0.4,
+        "expected": 0.4,
+        "match": true
+      },
+      "goal_preemption_enabled": {
+        "actual": true,
+        "expected": true,
+        "match": true
+      },
+      "goal_preemption_min_interval_s": {
+        "actual": 2.0,
+        "expected": 2.0,
+        "match": true
+      },
+      "goal_skip_on_blocked_goal": {
+        "actual": true,
+        "expected": true,
+        "match": true
+      },
+      "map_processing_rate_hz": {
+        "actual": 1.0,
+        "expected": 1.0,
+        "match": true
+      },
+      "max_angular_speed_wmax": {
+        "actual": 1.0,
+        "expected": 1.0,
+        "match": true
+      },
+      "max_linear_speed_vmax": {
+        "actual": 0.5,
+        "expected": 0.5,
+        "match": true
+      },
+      "min_frontier_size_cells": {
+        "actual": 5,
+        "expected": 5,
+        "match": true
+      },
+      "mrtsp_solver": {
+        "actual": "dp",
+        "expected": "dp",
+        "match": true
+      },
+      "occ_threshold": {
+        "actual": 65,
+        "expected": 65,
+        "match": true
+      },
+      "sensor_effective_range_m": {
+        "actual": 1.5,
+        "expected": 1.5,
+        "match": true
+      },
+      "sigma_r": {
+        "actual": 30.0,
+        "expected": 30.0,
+        "match": true
+      },
+      "sigma_s": {
+        "actual": 2.0,
+        "expected": 2.0,
+        "match": true
+      },
+      "tag_ch2_candidate_export_enabled": {
+        "actual": true,
+        "expected": true,
+        "match": true
+      },
+      "use_sim_time": {
+        "actual": true,
+        "expected": true,
+        "match": true
+      },
+      "weight_distance_wd": {
+        "actual": 1.0,
+        "expected": 1.0,
+        "match": true
+      },
+      "weight_gain_ws": {
+        "actual": 1.0,
+        "expected": 1.0,
+        "match": true
+      }
+    },
+    "schema": "tag_ch2_effective_explorer_parameters_v1"
+  },
+  "overall_configuration_match": true,
+  "schema": "tag_ch2_c4_effective_configuration_validation_v1",
+  "slam_nav2": {
+    "files": [
+      {
+        "path": "/opt/benchmark_ws/simulation/Week-7-8-ROS2-Navigation/bme_ros2_navigation/launch/navigation_with_slam.launch.py",
+        "sha256": "37126d0c53f139725f14e259cd34c75e362a544bec8c16cf0c356c68eeee61c5"
+      },
+      {
+        "path": "/opt/benchmark_ws/simulation/Week-7-8-ROS2-Navigation/bme_ros2_navigation/config/navigation.yaml",
+        "sha256": "f1d5edf638534b9705b72746e1e8c9ef06092c614d3852a1fa5ee719a3c12237"
+      },
+      {
+        "path": "/opt/benchmark_ws/simulation/Week-7-8-ROS2-Navigation/bme_ros2_navigation/config/slam_toolbox_mapping.yaml",
+        "sha256": "b320222ecf1dcb3dd8f934121363571d86a823850e103b2c1741b777ad5b0370"
+      }
+    ],
+    "status": "SOURCE_BOUND_TO_FIXED_IMAGE_FILES"
+  }
+}

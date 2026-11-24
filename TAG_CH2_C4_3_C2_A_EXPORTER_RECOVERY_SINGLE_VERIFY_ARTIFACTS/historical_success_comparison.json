@@ -1,0 +1,7 @@
+{
+  "schema": "tag_ch2_exporter_historical_success_comparison_v1",
+  "historical_capture": "/home/robot/TAG_CH2_C4_1_C1_REAL_M3_CAPTURE_20261122.HkiXyB",
+  "r12_exporter_launch": "ros2 launch tag_ch2_ros_adapter tag_ch2_fixed_problem_exporter.launch.py",
+  "r12_difference": "window began at node construction",
+  "run1_difference": "window began via start_capture after subscriptions and before control start"
+}

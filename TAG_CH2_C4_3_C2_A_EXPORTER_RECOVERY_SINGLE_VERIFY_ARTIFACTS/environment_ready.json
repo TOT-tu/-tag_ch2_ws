@@ -1,0 +1,87 @@
+{
+  "bt_navigator_state": 2,
+  "planner_state": 3,
+  "received": {
+    "batches": [],
+    "cost": 1,
+    "map": 4,
+    "readiness_observations": [
+      {
+        "global_costmap_lifecycle_state": null,
+        "map_to_base_link_transform_status": "UNKNOWN",
+        "map_to_odom_transform_status": "UNKNOWN",
+        "occupancy_message_count": 0,
+        "odom_to_base_link_transform_status": "UNKNOWN",
+        "owned_process_liveness": {
+          "benchmark": true
+        },
+        "planner_lifecycle_state": null,
+        "raw_costmap_message_count": 0,
+        "raw_costmap_publisher_count": 1,
+        "relative_steady_time_ms": 0,
+        "slam_lifecycle_state": null
+      },
+      {
+        "global_costmap_lifecycle_state": 2,
+        "map_to_base_link_transform_status": "UNKNOWN",
+        "map_to_odom_transform_status": "UNKNOWN",
+        "occupancy_message_count": 0,
+        "odom_to_base_link_transform_status": "UNKNOWN",
+        "owned_process_liveness": {
+          "benchmark": true
+        },
+        "planner_lifecycle_state": 2,
+        "raw_costmap_message_count": 0,
+        "raw_costmap_publisher_count": 1,
+        "relative_steady_time_ms": 9744,
+        "slam_lifecycle_state": 3
+      },
+      {
+        "global_costmap_lifecycle_state": 2,
+        "map_to_base_link_transform_status": "UNKNOWN",
+        "map_to_odom_transform_status": "UNKNOWN",
+        "occupancy_message_count": 0,
+        "odom_to_base_link_transform_status": "UNKNOWN",
+        "owned_process_liveness": {
+          "benchmark": true
+        },
+        "planner_lifecycle_state": 2,
+        "raw_costmap_message_count": 0,
+        "raw_costmap_publisher_count": 1,
+        "relative_steady_time_ms": 10811,
+        "slam_lifecycle_state": 3
+      },
+      {
+        "global_costmap_lifecycle_state": 3,
+        "map_to_base_link_transform_status": "UNKNOWN",
+        "map_to_odom_transform_status": "UNKNOWN",
+        "occupancy_message_count": 4,
+        "odom_to_base_link_transform_status": "UNKNOWN",
+        "owned_process_liveness": {
+          "benchmark": true
+        },
+        "planner_lifecycle_state": 3,
+        "raw_costmap_message_count": 1,
+        "raw_costmap_publisher_count": 1,
+        "relative_steady_time_ms": 11878,
+        "slam_lifecycle_state": 3
+      },
+      {
+        "global_costmap_lifecycle_state": 3,
+        "map_to_base_link_transform_status": "UNKNOWN",
+        "map_to_odom_transform_status": "UNKNOWN",
+        "occupancy_message_count": 4,
+        "odom_to_base_link_transform_status": "UNKNOWN",
+        "owned_process_liveness": {
+          "benchmark": true
+        },
+        "planner_lifecycle_state": 3,
+        "raw_costmap_message_count": 1,
+        "raw_costmap_publisher_count": 1,
+        "relative_steady_time_ms": 13434,
+        "slam_lifecycle_state": 3
+      }
+    ]
+  },
+  "slam_state": 3
+}

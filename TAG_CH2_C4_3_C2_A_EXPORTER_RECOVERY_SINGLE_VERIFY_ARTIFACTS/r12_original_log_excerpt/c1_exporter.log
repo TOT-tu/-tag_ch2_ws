@@ -1,0 +1,6 @@
+[INFO] [launch]: All log files can be found below /root/.ros/log/2026-11-24-16-51-04-937319-ad42ed566586-735
+[INFO] [launch]: Default logging verbosity is set to INFO
+[INFO] [tag_ch2_fixed_problem_exporter-1]: process started with pid [738]
+[tag_ch2_fixed_problem_exporter-1] [WARN] [1795539065.018337050] [rcl]: ROS_LOCALHOST_ONLY is deprecated but still honored if it is enabled. Use ROS_AUTOMATIC_DISCOVERY_RANGE and ROS_STATIC_PEERS instead.
+[tag_ch2_fixed_problem_exporter-1] [WARN] [1795539065.018356627] [rcl]: 'localhost_only' is enabled, 'automatic_discovery_range' and 'static_peers' will be ignored.
+[ERROR] [tag_ch2_fixed_problem_exporter-1]: process has died [pid 738, exit code 2, cmd '/evidence/deployment_ws/install/tag_ch2_ros_adapter/lib/tag_ch2_ros_adapter/tag_ch2_fixed_problem_exporter --ros-args --params-file /tmp/launch_params_514psn82'].

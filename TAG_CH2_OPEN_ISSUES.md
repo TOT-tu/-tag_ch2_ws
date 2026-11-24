@@ -45,6 +45,8 @@ PA-T1—PA-T5 passed offline. The first authorized real pilot container reached 
 
 RUN-1 subsequently corrected the historical deployment mismatch and completed all nine bounded episodes. Each episode had one Start and a confirmed Stop, but none exported a formal C1 Problem; selection remains empty and C4-3-C2-B remains unauthorized.
 
+EXPORTER-RECOVERY-AND-SINGLE-VERIFY: the R12 exporter mechanism is resolved in production (`capture_window_start` and terminal-reason classification verified in one real ROS episode). The single engineering episode still received zero candidate batches and produced no Problem or navigation goal; formal pilot capability and dataset admission remain open.
+
 ## 已关闭（简要）
 
 | 编号 | 问题 | 状态 | 依据/提交SHA |

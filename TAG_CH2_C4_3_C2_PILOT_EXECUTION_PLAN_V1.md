@@ -26,6 +26,8 @@ The PA-1/PA-2 offline gates passed and the frozen source was deployed. `PILOT-01
 
 RUN-1 used the historically verified bridge/SHM/X11 deployment settings and completed all nine slots. Each slot recorded one Start and a confirmed Stop, but all nine ended `NO_ELIGIBLE_CAPTURE` with zero formal Problem exports. No selected problem was published; C4-3-C2-B remains unauthorized.
 
+The subsequent exporter-recovery engineering episode verified the explicit capture-window start and normal deadline classification, but produced zero candidate batches and zero Problems. It is engineering evidence only, not a formal pilot slot. Recommended next stage is `D0-EVAL-OFFLINE-STRATEGY-EVALUATOR`; new pilot capture remains gated on resolving candidate publication/Explorer navigation availability.
+
 每个 slot 在明确的真实授权下调用 `scripts/c4/c4_3_pilot_capture.py --real --real-execution-authorized`，并传入协议、V2 配置、slot、预登记 episode ID、全新 attempt root，以及以 `scripts/c3/run_c4_1_c1_real_capture.py` 开头的完整 runner command（含实际 Explorer/Control 二进制、参数文件、validator、run ID）。入口在进程启动前写入 episode registration，并从 V2 自动追加目标 M、K、90 秒/3 Problem/3 Navigate 限制和身份参数。
 
 按 `PILOT-01` 至 `PILOT-09` 顺序完成或发生安全阻断后，汇总所有实际 attempt 和 Exporter 事件；调用同一模块的 `build_records()` 与 `freeze_records(..., evidence_type="REAL_ROS_EVIDENCE")` 一次性发布整个选择目录。安全阻断停止后续执行；普通 `NO_ELIGIBLE_CAPTURE` 记录后按计划进入下一 slot。不得在参考结果可见后补采或改变选择。

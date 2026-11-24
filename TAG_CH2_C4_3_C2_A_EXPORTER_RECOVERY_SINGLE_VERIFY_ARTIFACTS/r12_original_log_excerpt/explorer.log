@@ -1,0 +1,13 @@
+[WARN] [1795539060.728109685] [rcl]: ROS_LOCALHOST_ONLY is deprecated but still honored if it is enabled. Use ROS_AUTOMATIC_DISCOVERY_RANGE and ROS_STATIC_PEERS instead.
+[WARN] [1795539060.728146564] [rcl]: 'localhost_only' is enabled, 'automatic_discovery_range' and 'static_peers' will be ignored.
+[INFO] [1795539060.801097252] [frontier_explorer]: Control service ready: '/control_exploration'
+[INFO] [1795539060.801630259] [frontier_explorer]: Frontier explorer initialized with autostart=false, control_service_enabled=true, map '/map', global costmap '/global_costmap/costmap', local costmap '/local_costmap/costmap', frontier action 'navigate_to_pose'
+[INFO] [1795539060.801648593] [frontier_explorer]: Decision-map config: optimization=true, sigma_s=2.00, sigma_r=30.00, dilation_radius=1, occ_threshold=65, min_frontier_size_cells=5, frontier_candidate_min_goal_distance_m=0.80, debug_outputs=disabled
+[INFO] [1795539060.801660756] [frontier_explorer]: MRTSP config: solver='dp', dp_candidate_limit=12, dp_planning_horizon=8, sensor_effective_range_m=1.50, weight_distance_wd=1.00, weight_gain_ws=1.00, max_linear_speed_vmax=0.50, max_angular_speed_wmax=1.00
+[INFO] [1795539060.801670264] [frontier_explorer]: Using post-goal settle config: enabled=false, post_goal_min_settle=1.50s, map_processing_rate_hz=1.00, all_frontiers_suppressed_behavior=return_to_start
+[INFO] [1795539060.801679361] [frontier_explorer]: QoS config: map=[durability=transient_local,reliability=reliable,depth=1], costmap=[durability=volatile,reliability=reliable,depth=10], local_costmap=[durability=volatile,reliability=reliable,depth=10 (inherit reliability) (inherit depth)]
+[INFO] [1795539060.801687646] [frontier_explorer]: Completion event enabled: topic='exploration_complete'
+[INFO] [1795539060.801693407] [frontier_explorer]: Explorer is in cold idle. Send a start request via the '/control_exploration' service or use 'frontier_exploration_ctl start' or 'ros2 run frontier_exploration_ros2 frontier_exploration_ctl start'.
+[INFO] [1795539060.801707464] [frontier_explorer]: TAG_CH2 candidate export enabled: topic='/explore/tag_ch2/frontier_batch', QoS=reliable/volatile/depth=10, session='frontier-explorer-1795539060767771876-1', source_revision='37db975e0ec26cba504a194b0d5dad2a22d6d012'
+[WARN] [1795539068.563359296] [frontier_explorer]: Startup /map timing samples were unstable; using configured map_processing_rate_hz=1.00 Hz
+[INFO] [1795539164.061358993] [rclcpp]: signal_handler(SIGINT/SIGTERM)
