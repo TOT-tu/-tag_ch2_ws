@@ -95,3 +95,5 @@ The offline evaluator now provides an edge-addressed fixed-reference replay Orac
 RUN-1：Shell 初始化已修复并通过真实容器预检；正式 runner 在 benchmark 启动前拒绝 `DEPLOYMENT_CONFIGURATION_MISMATCH`。容器内冻结 checkout revision 为空且 Explorer 安装二进制未嵌入期望 revision，故未启动 benchmark/Explorer/Exporter，未产生候选。状态：`PRE_START_GATE_BLOCKED`；不得在本任务内更换部署或重试。
 
 RUNTIME-PREFLIGHT：修正冻结 checkout 挂载路径、项目级 safe.directory 及 node-library revision fallback 后，生产 runner `--deployment-preflight-only` 在 Jazzy 容器内通过；未启动任何 ROS 节点。EP01 仍等待单独授权。
+
+RUN-2：唯一正式容器启动后，benchmark 启动但 Explorer Start 未发生；导航就绪稳定门禁因 `CLOCK_NOT_ADVANCING` 阻断，TF/NavigateToPose server 亦未就绪。容器已清理，未产生候选或 Problem；不自动重试。

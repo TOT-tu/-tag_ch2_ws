@@ -1,0 +1,15 @@
+{
+  "task_id": "TAG_CH2-C4-3-SINGLE-EPISODE-CAPTURE-RUN-2",
+  "status": "INCOMPLETE",
+  "tests": {
+    "R2-T1": {"status": "PASS", "scope": "production deployment preflight", "exit_code": 0},
+    "R2-T2": {"status": "PASS", "scope": "offline production stop/window/selection path"},
+    "R2-T3": {"status": "PASS", "scope": "authorization negative gate, py_compile, bash -n and focused tests"},
+    "REAL_EP01": {"status": "BLOCKED", "reason": "NAVIGATION_READINESS_NOT_STABLE:CLOCK_NOT_ADVANCING"}
+  },
+  "formal_container_start_attempts": 1,
+  "benchmark_start_count": 1,
+  "explorer_start_request_count": 0,
+  "reference_query_submission_count": 0,
+  "dataset_admission": "NOT_GRANTED"
+}

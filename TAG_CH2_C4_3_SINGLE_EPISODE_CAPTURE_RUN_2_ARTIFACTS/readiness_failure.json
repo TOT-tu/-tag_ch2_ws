@@ -1,0 +1,18 @@
+{
+  "status": "PRE_START_GATE_BLOCKED",
+  "failure": "NAVIGATION_READINESS_NOT_STABLE:[\"CLOCK_NOT_ADVANCING\"]",
+  "observed_clock_messages": 408,
+  "observed_clock_first_ns": 20000000,
+  "observed_clock_last_ns": 4090000000,
+  "last_observed_clock_progression": "NOT_STABLE",
+  "slam_state_observed": 3,
+  "map_messages": 13,
+  "raw_costmap_messages": 5,
+  "global_costmap_messages": 5,
+  "local_costmap_messages": 13,
+  "navigate_to_pose_server_ready": false,
+  "tf_map_to_odom": "UNAVAILABLE",
+  "tf_odom_to_base_footprint": "UNAVAILABLE",
+  "evidence_boundary": "ACTUAL_READINESS_OBSERVATIONS; UNKNOWN_FIELDS_NOT_INFERRED",
+  "raw_evidence": "/home/robot/TAG_CH2_C4_3_SINGLE_EPISODE_CAPTURE_20261126_EP01_RUN2_194708/attempt/runtime/readiness_failure_diagnosis.json"
+}
