@@ -15,6 +15,12 @@ done
 [[ -n "$out" ]] || out="/tmp/tag_ch2_c4_3_single_episode_$(date +%Y%m%d_%H%M%S)"
 [[ "$out" = /* && ! -e "$out" ]] || { echo "output must be new absolute path" >&2; exit 2; }
 [[ "$mode" != formal || ( -n "$episode_id" && "$run_id" =~ ^[1-9][0-9]*$ ) ]] || { echo "formal mode requires episode-id and run-id" >&2; exit 2; }
+identity_registry="${TAG_CH2_RUN_ID_REGISTRY:-/home/robot/TAG_CH2_RUN_ID_REGISTRY.json}"
+if [[ "$mode" == formal ]]; then
+  python3 scripts/c4/check_and_reserve_run_identity.py \
+    --run-id "$run_id" --episode-id "$episode_id" --output "$out" \
+    --registry "$identity_registry" > "$out.identity_reservation.json"
+fi
 mkdir -p "$out"
 IMAGE_NAME=autonomous-exploration-benchmark:jazzy-harmonic
 IMAGE_ID=sha256:8a4fb7bc31bc7ea81893e34e5d979acd02bf8f220ed95f17c56500242c2a1e59

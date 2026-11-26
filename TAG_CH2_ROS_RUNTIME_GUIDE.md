@@ -155,6 +155,7 @@ RUN-3 Attempt 02 实际验证了完整 readiness、一个 Explorer Start、3 个
 | Nav2 lifecycle readiness timeout | RUN-3 Attempt 01 | `ROS_LOCALHOST_ONLY=1` 时 lifecycle change_state 超时；因果未被单独证明 | 恢复成功基准 `ROS_LOCALHOST_ONLY=0` 后 Attempt 02 完整就绪 | 当前 Bookstore 基准；不得宣称 1 必然失败 | Attempt 01/02 原始 readiness 与 benchmark log |
 | 实时严格 C1 验证阻塞采集 | SIMPLIFIED AMENDMENT 1 | 文件复验位于实时窗口会干扰采集 | 实时只保存原始证据，Stop 与安全清理后严格复验 | 单 episode 采集 | RUN-3 3 个 strict C1 Problem |
 | 容器路径 `/episode/attempt/...` 在宿主机不可直接读取 | RUN-3 | 原始事件保存容器绝对路径 | verifier 仅映射已知 `/episode/attempt` 到本次 host attempt root，并拒绝越界 | 离线验证 | post-cleanup verifier 与 RUN-3 结果 |
+| formal run_id 重复 | EP02 初次 remaining-episode 运行 | `43002` 已由 EP01 使用，却再次用于 EP02；重复身份在 Start 后才被人工发现 | canonical launcher 在 Docker 创建前调用 `scripts/c4/check_and_reserve_run_identity.py`，读取历史目录和持久登记；历史/已登记 ID 拒绝，新 ID 原子保留，失败尝试也不释放 | 所有正式单 episode 入口 | EP02 初次/重试证据、恢复任务专项测试 |
 
 没有充分证据的情况应写为“相关恢复后成功”或 `ROOT_CAUSE_NOT_DETERMINED`，不得将时间相关性升级为必然因果。
 

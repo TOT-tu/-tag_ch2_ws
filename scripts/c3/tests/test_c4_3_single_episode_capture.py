@@ -40,6 +40,7 @@ def main() -> int:
     ):
         check(required in launcher_text, f"canonical launcher missing {required}")
     check("--network host" not in launcher_text, "host networking is not allowed")
+    check("check_and_reserve_run_identity.py" in launcher_text, "run identity gate is not wired")
     print("SE-T2: PASS (canonical launcher preflight/formal contract checks)")
     with tempfile.TemporaryDirectory(prefix="tagch2-single-episode-") as td:
         root = Path(td) / "capture"
@@ -86,6 +87,22 @@ def main() -> int:
         check(clock_is_fresh(clock["clock_last_advance_steady_ns"], 4051000000) is False, "repeated clock refreshed progress")
         update_clock_state(clock, 5, 2052000000)
         check(clock["clock_last_advance_steady_ns"] is None, "clock rollback retained progress")
+
+        # The production reservation helper rejects historical and repeated IDs
+        # before Docker creation, while a fresh ID is persisted atomically.
+        helper = ROOT / "scripts" / "c4" / "check_and_reserve_run_identity.py"
+        with tempfile.TemporaryDirectory(prefix="tagch2-run-id-") as rid_td:
+            registry = Path(rid_td) / "registry.json"
+            def reserve(run_id: str, episode: str):
+                return subprocess.run([
+                    sys.executable, str(helper), "--run-id", run_id,
+                    "--episode-id", episode, "--output", str(Path(rid_td) / episode),
+                    "--registry", str(registry)], capture_output=True, text=True, check=False)
+            check(reserve("43001", "duplicate-history").returncode == 1, "historical run id was accepted")
+            check(reserve("43103", "ep03").returncode == 0, "fresh run id was rejected")
+            check(reserve("43103", "ep03-retry").returncode == 1, "reserved run id was reused")
+            registered = json.loads(registry.read_text())
+            check(any(item.get("run_id") == 43103 and item.get("status") == "RESERVED" for item in registered["reservations"]), "fresh id was not persisted")
 
         # The post-cleanup verifier accepts only the canonical container path
         # mapping and rejects paths outside the attempt's C1 export tree.
