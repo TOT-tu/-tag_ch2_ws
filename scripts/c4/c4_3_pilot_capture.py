@@ -20,10 +20,11 @@ def save(path,value):
 def config_id(config):
     payload={k:v for k,v in config.items() if k not in ("capture_configuration_id","provenance")}
     return c1.sha(c1.encoded(c1.canonical(payload)))
-def load_config(path):
+def load_config(path, protocol_path=None):
     d=json.loads(Path(path).read_text()); expected=config_id(d)
     if d.get("capture_configuration_id") != expected: raise ValueError("CAPTURE_CONFIGURATION_ID_INVALID")
-    if d.get("selection_protocol_id") != selection.validate_protocol(ROOT/"TAG_CH2_C4_3_SELECTION_PROTOCOL_V1.json")["selection_protocol_id"]: raise ValueError("SELECTION_PROTOCOL_BINDING_INVALID")
+    protocol_path=protocol_path or ROOT/"TAG_CH2_C4_3_SELECTION_PROTOCOL_V1.json"
+    if d.get("selection_protocol_id") != selection.validate_protocol(protocol_path)["selection_protocol_id"]: raise ValueError("SELECTION_PROTOCOL_BINDING_INVALID")
     return d
 def validate_slot(protocol,slot):
     entries={x["pilot_slot_id"]:x for x in protocol["identity_payload"]["episode_plan"]}
@@ -37,6 +38,7 @@ def register_episode(protocol,config,slot,episode_id):
       "capture_configuration_id":config["capture_configuration_id"],
       "pilot_slot_id":slot,"environment_id":protocol["identity_payload"]["environment_plan"]["environment_id"],
       "episode_id":episode_id,"target_candidate_count":planned["target_candidate_count"],
+      "metadata_schema":protocol["identity_payload"].get("metadata_schema",selection.METADATA_SCHEMA),
       "capture_limits":config["capture_limits"],
       "expected_source_identity":config["deployment_identity"]}
 
@@ -69,7 +71,7 @@ def metadata_from_event(registration,event_record,sequence):
     config_validation=json.loads(config_path.read_text(encoding="utf-8"))
     if config_validation.get("overall_configuration_match") is not True:
         raise ValueError("EFFECTIVE_CONFIGURATION_MISMATCH")
-    return {"schema":selection.METADATA_SCHEMA,
+    return {"schema":registration.get("metadata_schema",selection.METADATA_SCHEMA),
       **{k:registration[k] for k in ("selection_protocol_id","capture_configuration_id","pilot_slot_id","environment_id","episode_id")},
       "capture_sequence":sequence,"problem_id":loaded.problem_id,
       "capture_event_identity":{"line_number":event_record["event_line"],"canonical_sha256":hashlib.sha256(event_bytes).hexdigest()},

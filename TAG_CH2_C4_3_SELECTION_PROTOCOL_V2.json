@@ -1,0 +1,17 @@
+{
+  "selection_protocol_id": "306bbeedb5fe9e8f29207dd7b39be357996bec02c8785a6578531ceb3c4e261e",
+  "identity_payload": {
+    "schema": "tag_ch2_c4_selection_protocol_v2",
+    "data_contract_version": "C4_V1",
+    "purpose": "PILOT_OFFLINE_EXPERIMENT_PREPARATION",
+    "environment_plan": {"environment_id":"bookstore","scene":"bookstore","source_basis":"C4-1-C1 deployment reports; new episode required"},
+    "episode_plan": [{"pilot_slot_id":"PILOT-01","target_candidate_count":2},{"pilot_slot_id":"PILOT-02","target_candidate_count":3},{"pilot_slot_id":"PILOT-03","target_candidate_count":4},{"pilot_slot_id":"PILOT-04","target_candidate_count":2},{"pilot_slot_id":"PILOT-05","target_candidate_count":3},{"pilot_slot_id":"PILOT-06","target_candidate_count":4},{"pilot_slot_id":"PILOT-07","target_candidate_count":2},{"pilot_slot_id":"PILOT-08","target_candidate_count":3},{"pilot_slot_id":"PILOT-09","target_candidate_count":4}],
+    "capture_limits": {"capture_duration_limit_s":90,"max_exported_problems":3,"max_navigate_goals":3,"max_selected_cases":1},
+    "frozen_configuration": {"max_candidates":12,"configured_planning_horizon":4,"effective_horizon_rule":"min(configured_planning_horizon,M)"},
+    "selection_rules": {"name":"DISTINCT_CANDIDATE_BATCH_FIRST_SUCCESS","candidate_batch_sampling_mode":"DISTINCT_CANDIDATE_BATCH_FIRST_SUCCESS","order":"capture_sequence_ascending","one_case_per_episode":true,"reference_query_results_allowed":false,"risk_and_reference_outputs_allowed":false},
+    "pre_query_feature_definitions": {"candidate_count":"C1 candidates length","planning_horizon":"min(configured_planning_horizon,candidate_count)","legal_relation_count":"candidate_count squared","candidate_robot_mean_distance_m":"mean Euclidean distance from relation source endpoint","candidate_pair_max_distance_m":"max pairwise candidate distance; null for M<2","gain_min":"min frontier_size","gain_max":"max frontier_size","gain_sum":"sum frontier_size","known_cell_count":"occupancy values != -1","unknown_cell_count":"occupancy values == -1","known_cell_ratio":"known/N","unknown_cell_ratio":"unknown/N","known_map_area_m2":"known_cell_count*resolution^2"},
+    "metadata_schema":"tag_ch2_c4_capture_metadata_v2",
+    "requested_policies":["A","B"]
+  },
+  "provenance":{"generated_by":"TAG_CH2-C4-3-C2-A-NEW-PILOT-CAPTURE","source_contract":"TAG_CH2_C4_DATA_CONTRACT_V1.md"}
+}

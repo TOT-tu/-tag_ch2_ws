@@ -859,11 +859,13 @@ def run_capture(args: argparse.Namespace) -> int:
             "seen": seen,
         })
 
-        command("capture_window_start.log", [
+        capture_start_text = command("capture_window_start.log", [
             "ros2", "service", "call",
             "/tag_ch2_fixed_problem_exporter/start_capture",
             "std_srvs/srv/Trigger", "{}",
         ])
+        if not ("success=True" in capture_start_text or "success: true" in capture_start_text.lower()):
+            raise RuntimeError("EXPORTER_CAPTURE_START_NOT_CONFIRMED")
         outcome["capture_window_start_monotonic_ns"] = time.monotonic_ns()
 
         control_start_text = command("control_start.log", [str(args.control_executable), "start"])
@@ -904,7 +906,9 @@ def run_capture(args: argparse.Namespace) -> int:
             "local_costmap": seen["local_costmap"],
         }
         save("explorer_input_observations.json", explorer_input_observation)
-        capture_deadline = time.monotonic() + args.capture_duration_s
+        # The exporter Trigger is the sole authoritative capture-window anchor.
+        # Explorer start and readiness observations must not extend this deadline.
+        capture_deadline = (outcome["capture_window_start_monotonic_ns"] / 1_000_000_000.0) + args.capture_duration_s
         termination_reason = "CAPTURE_DEADLINE_REACHED"
         while time.monotonic() < capture_deadline:
             spin(0.15)

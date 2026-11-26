@@ -103,14 +103,31 @@ private:
   void complete_worker()
   {
     const auto result = worker_.get();
+    if (result.success) {
+      pending_identity_["export_completed_elapsed_since_capture_start"] = elapsed_capture_s();
+    }
     nlohmann::json event = pending_identity_;
     event["export_status"] = result.success ? "C1_FIXED_PROBLEM_CAPTURED" : "EXPORT_FAILED";
     event["validation_status"] = result.success ? "PASS" : "FAIL";
     event["problem_id"] = result.problem_id;event["directory"] = result.directory.string();event["reason"] = result.reason;
     event["frozen_roundtrip_verified"] = result.frozen_roundtrip_verified;
     records_ << event.dump() << '\n';records_.flush();
-    if (result.success) {problems_.insert(result.problem_id);}
-    else {last_error_ = result.reason;++rejected_;}
+    if (result.success) {
+      problems_.insert(result.problem_id);
+      successful_candidate_batches_.insert(batch_identity(pending_identity_));
+      ++successful_export_count_;
+    }
+    else {last_error_ = result.reason;++rejected_;++failed_export_attempt_count_;}
+    if (result.success) { records_.flush(); }
+  }
+  std::string batch_identity(const nlohmann::json & identity) const
+  {
+    return identity.value("session_id","") + std::string("\x1f") + identity.value("batch_id","");
+  }
+  double elapsed_capture_s() const
+  {
+    if (!capture_started_) return 0.0;
+    return std::chrono::duration<double>(std::chrono::steady_clock::now()-capture_window_started_).count();
   }
   void write_summary()
   {
@@ -122,6 +139,13 @@ private:
       {"source_map_association","NOT_VERIFIED"},{"controlled_planner_map_consistency","NOT_TESTED"},
       {"reference_cost_matrix","NOT_GENERATED"},
       {"capture_started",capture_started_},
+      {"capture_sampling_mode", "DISTINCT_CANDIDATE_BATCH_FIRST_SUCCESS"},
+      {"received_candidate_batch_count", received_batches_},
+      {"unique_candidate_batch_count", unique_candidate_batches_.size()},
+      {"successful_candidate_batch_count", successful_candidate_batches_.size()},
+      {"successful_export_count", successful_export_count_},
+      {"duplicate_batch_skip_count", duplicate_batch_skip_count_},
+      {"failed_export_attempt_count", failed_export_attempt_count_},
       {"terminal_reason",terminal_reason_}}).dump(2) << '\n';
   }
   void tick()
@@ -139,6 +163,9 @@ private:
         terminal_reason_ = "CAPTURE_DEADLINE_REACHED"; write_summary();rclcpp::shutdown();return;
       }
       const auto batch = candidates_->latest();if (!batch) {return;}
+      const std::string batch_key = batch->metadata.session_id + std::string("\x1f") + std::to_string(batch->metadata.batch_id);
+      unique_candidate_batches_.insert(batch_key);
+      if (successful_candidate_batches_.count(batch_key) != 0) { ++duplicate_batch_skip_count_; return; }
       const auto capture = maps_->capture(get_clock()->now().nanoseconds());
       if (!capture.snapshot) {last_error_ = capture.reason;return;}
       const auto & m = *capture.snapshot;
@@ -164,6 +191,7 @@ private:
         {"joint_snapshot_id",std::to_string(id.joint_snapshot_id)},{"candidate_pool_snapshot_id",std::to_string(id.candidate_pool_snapshot_id)},
         {"candidate_count",frozen.bundle->candidate_count},{"effective_horizon",frozen.bundle->effective_horizon},
         {"source_revision",id.source_revision},{"capture_status","CURRENT_FROZEN"}};
+      pending_identity_["freeze_elapsed_since_capture_start"] = elapsed_capture_s();
       // Exactly one retained immutable bundle and one bounded writer task.
       worker_ = std::async(std::launch::async,[bundle=*frozen.bundle,configuration=config_,currency,root=root_,script=validator_]() {
         return export_fixed_problem(bundle,configuration,currency,root,script);
@@ -174,8 +202,9 @@ private:
   std::unique_ptr<MapSnapshotStore> maps_;std::unique_ptr<FrontierBatchStore> candidates_;
   FastCorridorWorkspace workspace_;std::filesystem::path root_,validator_;std::ofstream records_;
   std::future<FixedProblemExportResult> worker_;nlohmann::json pending_identity_;
-  std::set<std::string> problems_;std::string revision_,last_key_,last_error_,terminal_reason_="UNEXPECTED_EXPORTER_EXIT";
-  std::uint64_t run_id_{},sequence_{},received_maps_{},received_batches_{},rejected_{};
+  std::set<std::string> problems_,successful_candidate_batches_,unique_candidate_batches_;
+  std::string revision_,last_key_,last_error_,terminal_reason_="UNEXPECTED_EXPORTER_EXIT";
+  std::uint64_t run_id_{},sequence_{},received_maps_{},received_batches_{},rejected_{},successful_export_count_{},duplicate_batch_skip_count_{},failed_export_attempt_count_{};
   std::size_t horizon_{},maximum_{};std::chrono::nanoseconds capture_duration_{};
   bool capture_started_{false};
   std::chrono::steady_clock::time_point capture_window_started_;

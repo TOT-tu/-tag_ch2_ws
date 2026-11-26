@@ -8,6 +8,7 @@ sys.path[:0]=[str(ROOT/"scripts/c2"),str(ROOT/"scripts/c4")]
 from c1_problem_reader import c1,plain,read_c1_problem
 PROTOCOL_SCHEMA="tag_ch2_c4_selection_protocol_v1"
 METADATA_SCHEMA="tag_ch2_c4_capture_metadata_v1"
+SUPPORTED_PROTOCOL_SCHEMAS={"tag_ch2_c4_selection_protocol_v1","tag_ch2_c4_selection_protocol_v2"}
 def require(v,m):
     if not v: raise ValueError(m)
 def event_binding_valid(metadata):
@@ -29,10 +30,13 @@ def protocol_id(payload):
 def make_protocol():
     p=protocol_payload();return {"selection_protocol_id":protocol_id(p),"identity_payload":p,"provenance":{"generated_by":"scripts/c4/c4_3_selection_protocol.py","source_contract":"TAG_CH2_C4_DATA_CONTRACT_V1.md"}}
 def validate_protocol(path):
-    d=json.loads(Path(path).read_text());require(d.get("selection_protocol_id")==protocol_id(d["identity_payload"]),"SELECTION_PROTOCOL_ID_INVALID");require(d["identity_payload"].get("schema")==PROTOCOL_SCHEMA,"SELECTION_PROTOCOL_SCHEMA_INVALID");require("dataset_id" not in d and "dataset_id" not in d["identity_payload"],"DATASET_ID_FORBIDDEN");return d
+    d=json.loads(Path(path).read_text());payload=d["identity_payload"]
+    require(d.get("selection_protocol_id")==protocol_id(payload),"SELECTION_PROTOCOL_ID_INVALID")
+    require(payload.get("schema") in SUPPORTED_PROTOCOL_SCHEMAS,"SELECTION_PROTOCOL_SCHEMA_INVALID")
+    require("dataset_id" not in d and "dataset_id" not in payload,"DATASET_ID_FORBIDDEN");return d
 def metadata_status(meta,registration,problem_id):
     if meta is None:return "UNRESOLVED"
-    require(meta.get("schema")==METADATA_SCHEMA,"CAPTURE_METADATA_SCHEMA_INVALID")
+    require(meta.get("schema") in {METADATA_SCHEMA,"tag_ch2_c4_capture_metadata_v2"},"CAPTURE_METADATA_SCHEMA_INVALID")
     if any(meta.get(k)!=registration.get(k) for k in ("environment_id","episode_id","capture_sequence","problem_id")):raise ValueError("CAPTURE_METADATA_IDENTITY_MISMATCH")
     require(meta.get("problem_id")==problem_id,"CAPTURE_METADATA_PROBLEM_MISMATCH");return "VERIFIED"
 def pre_query_features(problem):
@@ -80,7 +84,8 @@ def validate_capture_record(protocol, record):
     required_metadata=("selection_protocol_id","capture_configuration_id","pilot_slot_id",
                        "environment_id","episode_id","capture_sequence","problem_id",
                        "capture_event_identity","problem_manifest_sha256","capture_source_provenance")
-    metadata_ok=(isinstance(metadata,dict) and metadata.get("schema")==METADATA_SCHEMA and
+    metadata_schema=protocol["identity_payload"].get("metadata_schema",METADATA_SCHEMA)
+    metadata_ok=(isinstance(metadata,dict) and metadata.get("schema")==metadata_schema and
                  all(k in metadata for k in required_metadata) and
                  metadata.get("selection_protocol_id")==protocol["selection_protocol_id"] and
                  metadata.get("capture_configuration_id")==record.get("expected_capture_configuration_id") and
