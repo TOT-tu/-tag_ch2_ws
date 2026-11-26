@@ -1,0 +1,61 @@
+{
+  "schema": "tag_ch2_c4_3_single_episode_capture_run_3_test_result_v1",
+  "task_id": "TAG_CH2-C4-3-SINGLE-EPISODE-CAPTURE-RUN-3",
+  "status": "INCOMPLETE",
+  "evidence_types": ["SYNTHETIC_TEST", "REAL_ROS_VERIFIED", "NOT_VERIFIED"],
+  "source_sha": "79e7192fd2814a503a013712c88b20d9431eafdc",
+  "explorer_frozen_revision": "37db975e0ec26cba504a194b0d5dad2a22d6d012",
+  "preflight": {
+    "attempts": 2,
+    "passed": 2,
+    "evidence": [
+      "/home/robot/TAG_CH2_C4_3_SINGLE_EPISODE_CAPTURE_RUN3_PREFLIGHT_200358",
+      "/home/robot/TAG_CH2_C4_3_SINGLE_EPISODE_CAPTURE_RUN3_PREFLIGHT_200639_R2"
+    ]
+  },
+  "formal_attempts": [
+    {
+      "attempt": 1,
+      "path": "/home/robot/TAG_CH2_C4_3_SINGLE_EPISODE_CAPTURE_20261126_EP01_RUN3_ATTEMPT_01_200420",
+      "status": "PRE_START_GATE_BLOCKED",
+      "explorer_start_requested": false,
+      "successful_exports": 0,
+      "strict_c1_valid": 0,
+      "range_eligible": 0,
+      "selected": 0,
+      "cleanup": "PASS",
+      "reason": "Nav2 lifecycle/raw costmap/NavigateToPose readiness timeout after ROS_LOCALHOST_ONLY=1 recovery environment"
+    },
+    {
+      "attempt": 2,
+      "path": "/home/robot/TAG_CH2_C4_3_SINGLE_EPISODE_CAPTURE_20261126_EP01_RUN3_ATTEMPT_02_200650",
+      "status": "NO_ELIGIBLE_CAPTURE",
+      "explorer_start_requested": true,
+      "successful_exports": 3,
+      "strict_c1_valid": 3,
+      "range_eligible": 0,
+      "selected": 0,
+      "cleanup": "PASS",
+      "reason": "Actual exported candidate batches had M=1, M=5 and M=7; simplified pilot range is 2<=M<=4"
+    }
+  ],
+  "limits": {
+    "formal_container_starts": 2,
+    "real_environment_starts": 2,
+    "explorer_start_requests": 1,
+    "formal_episodes": 1,
+    "reference_queries": 0,
+    "new_l3_qualifications": 0,
+    "new_risk_exports": 0,
+    "max_successful_exports": 3,
+    "max_navigate_goals": 3
+  },
+  "r3_tests": {
+    "R3-T1": "PASS",
+    "R3-T2": "PASS",
+    "R3-T3": "PASS"
+  },
+  "source_map_association": "NOT_VERIFIED",
+  "reference_qualification": "NOT_RUN",
+  "dataset_admission": "NOT_GRANTED"
+}

@@ -1,0 +1,32 @@
+{
+  "schema": "tag_ch2_c4_3_run_3_attempt_summary_v1",
+  "evidence_type": "STRUCTURED_TEST_RESULT",
+  "attempts": [
+    {
+      "attempt": 1,
+      "path": "/home/robot/TAG_CH2_C4_3_SINGLE_EPISODE_CAPTURE_20261126_EP01_RUN3_ATTEMPT_01_200420",
+      "real_execution_summary": "attempt/runtime/real_execution_summary.json",
+      "status": "PRE_START_GATE_BLOCKED",
+      "start_requested": false,
+      "cleanup_status": "PASS"
+    },
+    {
+      "attempt": 2,
+      "path": "/home/robot/TAG_CH2_C4_3_SINGLE_EPISODE_CAPTURE_20261126_EP01_RUN3_ATTEMPT_02_200650",
+      "real_execution_summary": "attempt/runtime/real_execution_summary.json",
+      "post_cleanup_verification": "post_cleanup_verification.json",
+      "status": "NO_ELIGIBLE_CAPTURE",
+      "start_requested": true,
+      "successful_export_count": 3,
+      "strict_c1_valid_count": 3,
+      "range_eligible_count": 0,
+      "selected_count": 0,
+      "cleanup_status": "PASS",
+      "candidate_sizes_in_order": [1, 5, 7],
+      "navigate_to_pose_goals_from_explorer": 3
+    }
+  ],
+  "original_evidence_is_external": true,
+  "verification_node_reference_query_submissions": 0,
+  "source_map_association": "NOT_VERIFIED"
+}

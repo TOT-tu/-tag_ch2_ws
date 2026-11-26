@@ -97,3 +97,5 @@ RUN-1：Shell 初始化已修复并通过真实容器预检；正式 runner 在 
 RUNTIME-PREFLIGHT：修正冻结 checkout 挂载路径、项目级 safe.directory 及 node-library revision fallback 后，生产 runner `--deployment-preflight-only` 在 Jazzy 容器内通过；未启动任何 ROS 节点。EP01 仍等待单独授权。
 
 RUN-2：唯一正式容器启动后，benchmark 启动但 Explorer Start 未发生；导航就绪稳定门禁因 `CLOCK_NOT_ADVANCING` 阻断，TF/NavigateToPose server 亦未就绪。容器已清理，未产生候选或 Problem；不自动重试。
+
+RUN-3（2026-11-26）：完成两次有界正式容器尝试。第一次未发送 Explorer Start，Nav2 lifecycle 在 `planner_server/change_state` 超时，已安全清理；第二次恢复至 `ROS_LOCALHOST_ONLY=0` 后达到完整导航就绪并发送唯一 Explorer Start，实际导出 3 个严格 C1-valid Problem（M=1、5、7），均不满足简化采样范围 `2<=M<=4`，因此 `range_eligible_count=0`、`selected_count=0`。容器、Explorer、Exporter 均已清理，未执行参考查询；正式 Pilot 案例资格与数据集准入仍未授予。证据：`TAG_CH2_C4_3_SINGLE_EPISODE_CAPTURE_RUN_3_REPORT.md` 及外部运行目录。

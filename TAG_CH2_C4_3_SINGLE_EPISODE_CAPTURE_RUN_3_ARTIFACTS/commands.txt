@@ -1,0 +1,6 @@
+python3 scripts/c3/tests/test_c4_3_single_episode_capture.py
+python3 scripts/c3/run_c4_1_c1_real_capture.py --self-test
+bash scripts/c4/run_c4_3_single_episode_capture.sh --preflight --output /home/robot/TAG_CH2_C4_3_SINGLE_EPISODE_CAPTURE_RUN3_PREFLIGHT_200358
+bash scripts/c4/run_c4_3_single_episode_capture.sh --preflight --output /home/robot/TAG_CH2_C4_3_SINGLE_EPISODE_CAPTURE_RUN3_PREFLIGHT_200639_R2
+bash scripts/c4/run_c4_3_single_episode_capture.sh --real-execution-authorized --output /home/robot/TAG_CH2_C4_3_SINGLE_EPISODE_CAPTURE_20261126_EP01_RUN3_ATTEMPT_01_200420 --episode-id c4-3-single-episode-ep01-run3-attempt01 --run-id 43001
+bash scripts/c4/run_c4_3_single_episode_capture.sh --real-execution-authorized --output /home/robot/TAG_CH2_C4_3_SINGLE_EPISODE_CAPTURE_20261126_EP01_RUN3_ATTEMPT_02_200650 --episode-id c4-3-single-episode-ep01-run3-attempt02 --run-id 43002
