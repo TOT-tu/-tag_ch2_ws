@@ -112,7 +112,11 @@ def main() -> int:
           "readiness audit does not use simulation time")
     check('NAVIGATION_READINESS_NOT_STABLE' in production_source,
           "production entry lacks stable second readiness confirmation")
-    tests["XR-T2"]["assertions"] = 8
+    check('STRICT_ENGINEERING_PROBLEM_OBTAINED' in production_source,
+          "engineering result still claims a target-M match")
+    check('outcome["observed_candidate_count_obtained"] = matched["candidate_count"]' in production_source,
+          "engineering result does not record actual observed M")
+    tests["XR-T2"]["assertions"] = 10
 
     print(json.dumps({
         "schema": "tag_ch2_explorer_readiness_recovery_test_v1",

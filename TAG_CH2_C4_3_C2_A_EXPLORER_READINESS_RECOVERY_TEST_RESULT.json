@@ -1,0 +1,40 @@
+{
+  "schema": "tag_ch2_explorer_readiness_recovery_test_result_v1",
+  "task_id": "TAG_CH2-C4-3-C2-A-EXPLORER-READINESS-RECOVERY",
+  "status": "PASS",
+  "tests": {
+    "XR-T1": {
+      "status": "PASS",
+      "command": "python3 scripts/c4/tests/test_c4_3_explorer_readiness_recovery.py",
+      "coverage": ["lifecycle", "NavigateToPose server", "map and both Explorer Costmaps", "advancing clock", "TF", "exact Start semantics"]
+    },
+    "XR-T2": {
+      "status": "PASS",
+      "commands": [
+        "python3 scripts/c4/tests/test_c4_3_explorer_readiness_recovery.py",
+        "python3 scripts/c4/tests/test_c4_3_c2_a_exporter_recovery.py",
+        "python3 scripts/c4/tests/test_c4_3_c2_a_pilot.py --deployment /home/robot/TAG_CH2_C4_3_C2_A_EXPORTER_RECOVERY_DEPLOYMENT_20261125"
+      ],
+      "coverage": ["arbitrary legal engineering M", "abnormal Exporter classification", "production entry", "parameter service discovery"]
+    },
+    "XR-T3": {
+      "status": "PASS",
+      "image_id": "sha256:8a4fb7bc31bc7ea81893e34e5d979acd02bf8f220ed95f17c56500242c2a1e59",
+      "algorithm_runtime_sha": "bd488e33270a76a926e3e9e25ed172db99de25ab",
+      "frontier_sha": "37db975e0ec26cba504a194b0d5dad2a22d6d012"
+    },
+    "REAL_ENGINEERING_EPISODE": {
+      "status": "PASS",
+      "run_directory": "/home/robot/TAG_CH2_C4_3_C2_A_EXPLORER_READINESS_RECOVERY_20261126_R2",
+      "explorer_starts": 1,
+      "candidate_batches": 1,
+      "navigate_goals_dispatched": 1,
+      "navigate_goals_accepted": 1,
+      "strict_c1_problems": 3,
+      "stop_and_cleanup": "PASS"
+    }
+  },
+  "formal_pilot_episode_count": 0,
+  "dataset_admission": "NOT_GRANTED",
+  "source_map_association": "NOT_VERIFIED"
+}

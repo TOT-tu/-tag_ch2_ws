@@ -1,0 +1,16 @@
+{
+  "schema": "tag_ch2_explorer_recovery_capture_timeline_v1",
+  "capture_window_start_steady_ns": 2107245288495,
+  "candidate_batch_received_steady_ns": 2109419533824,
+  "stop_requested_steady_ns": 2110126162969,
+  "actual_capture_duration_s": 2.880874474,
+  "events": [
+    {"event": "EXPORTER_CAPTURE_STARTED", "relative_s": 0.0},
+    {"event": "EXPLORER_START_CONFIRMED_RUNNING", "response": {"accepted": true, "scheduled": false, "state": "RUNNING"}},
+    {"event": "NONEMPTY_CANDIDATE_BATCH_RECEIVED", "candidate_count": 2, "batch_id": "1"},
+    {"event": "NAVIGATE_TO_POSE_DISPATCHED_AND_ACCEPTED", "count": 1},
+    {"event": "STRICT_C1_PROBLEMS_VALIDATED", "count": 3},
+    {"event": "EXPLORER_STOP_CONFIRMED_IDLE"}
+  ],
+  "evidence_type": "REPORT_SUMMARY"
+}

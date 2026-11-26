@@ -1,0 +1,32 @@
+{
+  "schema": "tag_ch2_explorer_recovery_evidence_inventory_v1",
+  "repository_artifacts": {
+    "candidate_and_goal_summary.json": "fd5078190a7a7534706186d2a09d0359551f89a847638d2cb4761c8d52b73542",
+    "capture_timeline.json": "b418a7061f13184a097f5a38fe996c11440b127cf619ff83303a8531d47ecd5d",
+    "cleanup_audit.json": "744fcbe3aaa6f62eb1e42cba25e287957c5a8c49ceabd3b8c885cab3bd5874df",
+    "control_start.log": "e566814762b09b3bff7b1651c77e23d14ce45ffd5644af309a2a6850a969271b",
+    "deployment_identity.json": "5b16b6279bf924097f00154104eb37d09af8becc197f37d955258826923e2bb3",
+    "explorer_failure_diagnosis.json": "16b982acfda9224a423808f910af502b150ab3c9055284e18a44edb3277625d1",
+    "explorer_input_observations.json": "b7846240310b61782e865c34d8dc8c1912aad42ea4cdc79bc62734591ffae397",
+    "historical_success_comparison.json": "eb4d308d2f036893f3539a2cb03068ff5964c991ae424a3db341e42aea0997f0",
+    "navigation_readiness_observations.json": "b0f0b7d6fd4ae89516408a479a9f3baab4e25deaffb900be10016c8fe40acd07",
+    "offline_test_evidence.json": "b71e043ef00b5faa0af96a81380aeded9f4b92fd0cd19317ae6b521894035539",
+    "real_execution_summary.json": "e105425ca8095949c3a23d9eaa1ec9f3208e94209f3312a7b7daa1da33838d68",
+    "strict_c1_validation.json": "24259dff645fd4cee3bc4e76ef13426fa6fa7aa5f500d7a27a2962117ebf17f7"
+  },
+  "external_original_evidence": {
+    "run_root": "/home/robot/TAG_CH2_C4_3_C2_A_EXPLORER_READINESS_RECOVERY_20261126_R2",
+    "environment_ready.json": "5c549aca98db6346b1947f5a2108a27a2f2fd5401c42c785f330ff2fd443851c",
+    "navigation_readiness_observations.json": "bd934a368553da5effca42cdc68e6bccd4b9c5847432120736f250556d20a3db",
+    "explorer_input_observations.json": "46fc820f5f5efb85b4732eafd6f668ba0eeb741f0ca7a24d9cb10ae53d1297dc",
+    "candidate_and_goal_summary.json": "9e9674615631c396dd2fcd2962b63b1cb1eb8f533485ad035ac55b3823a4cc4b",
+    "real_execution_summary.json": "0f56e1f47fa5adb842cdf6a5820daef97e0a4fdf302444863fc7ebfa3c5b5b9c",
+    "capture_summary.json": "77fd732eb2f59c372479396c2b35e4784dc5179f6d1437c1541c7c152753d460",
+    "capture_events.jsonl": "93fdd5360fcec32465d3745b92de9849c2210c8f2ed9d8dfc8fa1a5153f510e0",
+    "process_cleanup.json": "ec1cc2dc42b892b048071eb204a29462014204ae58df93f5b1a5479c9dca4f40"
+  },
+  "classification": {
+    "external_files": "ORIGINAL_LOG_OR_STRUCTURED_RUNTIME_RESULT",
+    "repository_summaries": "STRUCTURED_TEST_RESULT_OR_REPORT_SUMMARY"
+  }
+}

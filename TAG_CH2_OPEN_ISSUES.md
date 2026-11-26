@@ -22,7 +22,7 @@
 |---|---|---|---|
 | SR-OPEN-1 | RESOLVED | RUN-1 主要逐边原始 Attempt 已归档。 | 无重复导出要求。 |
 | SR-OPEN-2 | RESOLVED | 正式入口使用 Python 标准 JSON 序列化。 | C4-3-C2 重做实际部署预检。 |
-| SR-OPEN-3 | NEEDS_ONLINE_VALIDATION | 无 ROS 容器已验证独立退出码、删除及删除后查询。 | 实际 Pilot 容器清理复核。 |
+| SR-OPEN-3 | RESOLVED | Explorer恢复工程episode已记录进程退出、容器删除及删除后查询失败。 | 正式Pilot仍应按同一清理合同执行。 |
 | SR-OPEN-4 | RESOLVED | 首次 Graph 确认锁定，追加观察及配置差异拒绝。 | 新真实环境在线复核。 |
 | SR-OPEN-5 | RESOLVED | 四类提交状态互斥计数。 | 真实异常样本在线复核。 |
 | SR-OPEN-6 | RESOLVED | 生产 PREPARE 控制流及失败门禁已离线执行。 | 实际 Pilot 运行。 |
@@ -33,16 +33,16 @@
 | A-OPEN-4 | NEEDS_ONLINE_VALIDATION | slot/episode/sequence 身份冲突已离线拒绝。 | C4-3-D 多案例真实组装及 requested policies。 |
 | A-OPEN-5 | NEEDS_ONLINE_VALIDATION | 冻结摘要、自检、fsync 及原子无覆盖发布已实现。 | C4-3-D/C4-4 真实复验。 |
 | B-OPEN-1 | PARTIAL | V2 冻结实际参数；生产读取 Manifest effective_horizon 并核验配置。 | 新 Pilot 实际有效参数核验。 |
-| B-OPEN-2 | NEEDS_ONLINE_VALIDATION | 使用 Exporter JSONL 追加行序并双向约束 slot/episode。 | 新 Pilot 真实事件复核。 |
+| B-OPEN-2 | PARTIAL | 工程episode已取得真实非空候选、Exporter JSONL事件和3个严格C1 Problem。 | 新正式Pilot仍需复核slot/episode正式元数据。 |
 | B-OPEN-3 | PARTIAL | 正式尝试、记录、选择及 manifest 的生产发布路径已实现。 | 尚未生成正式 Pilot 文件。 |
 | CP-OPEN-1 | RESOLVED | 通用 `target_problem_obtained` 和四类最终状态替代历史 M=3 字段。 | 无。 |
-| CP-OPEN-2 | PARTIAL | episode 登记、事件解析、强元数据、选择和冻结已接通。 | C4-3-C2 真实采集闭环。 |
+| CP-OPEN-2 | PARTIAL | 工程episode已完成候选、导航、Exporter和严格C1闭环；未授予正式Pilot或数据集资格。 | NEW-PILOT-CAPTURE。 |
 | CP-OPEN-3 | PARTIAL | 正式入口连接既有 C3 runner，并有参考/L3/风险条件编排。 | 参考工具链后续授权执行。 |
-| PA-OPEN-1 | PARTIAL | Planner/raw Costmap就绪恢复已验证。 | Explorer恢复任务继续核查完整导航就绪。 |
-| PA-OPEN-2 | PARTIAL | 已记录实际配置，但episode安全资格尚未完全绑定。 | 后续采集恢复。 |
+| PA-OPEN-1 | RESOLVED | 已真实验证SLAM、Planner、Controller、BT Navigator、双Costmap、NavigateToPose、推进时钟及TF的完整门禁。 | 新正式Pilot复用该门禁。 |
+| PA-OPEN-2 | PARTIAL | 工程模式任意合法M已与配置有效性分离并真实取得M=2严格Problem；正式episode安全资格尚未完全绑定。 | NEW-PILOT-CAPTURE前完成剩余资格。 |
 | PA-OPEN-3 | PARTIAL | 严格C1读取存在，正式真实冻结及源文件独立复验尚未接通。 | 新正式pilot前。 |
-| PA-OPEN-4 | PARTIAL | Exporter显式窗口已真实验证；R12机制仅有支持性证据。 | 修复异常最终分类，并重新取得不混入新工程摘要的原始证据。 |
-| PA-OPEN-5 | OPEN | Start后候选批次与导航目标仍为0。 | `EXPLORER-READINESS-RECOVERY`核查BT Navigator及候选生成。 |
+| PA-OPEN-4 | PARTIAL | Exporter显式窗口及`EXPORT_LIMIT_REACHED`正常终止已真实验证，异常终止生产分类有离线回归；历史R12机制仍仅有支持性证据。 | 新正式Pilot复核异常边界；不改写R12原始证据。 |
+| PA-OPEN-5 | RESOLVED | 历史零候选根因定位为Gazebo GUI崩溃后旧门禁误放行；恢复部署后真实取得非空候选、1个已接受导航目标及3个严格C1 Problem。 | 无；正式采集另行授权。 |
 
 ### C4-3-C2-A pilot execution update (2026-11-24)
 
@@ -51,6 +51,18 @@ PA-T1—PA-T5 passed offline. The first authorized real pilot container reached 
 RUN-1 subsequently corrected the historical deployment mismatch and completed all nine bounded episodes. Each episode had one Start and a confirmed Stop, but none exported a formal C1 Problem; selection remains empty and C4-3-C2-B remains unauthorized.
 
 EXPORTER-RECOVERY-AND-SINGLE-VERIFY: `capture_window_start` and normal deadline classification were verified in one real ROS engineering episode, but the R12 root-cause claim is downgraded to `SUPPORTED_FAILURE_MECHANISM`. The committed `exporter_failure_diagnosis.json` mixed a new engineering-run summary into its `r12_original` object, so it cannot independently prove the complete historical R12 mechanism. The original evidence is not rewritten. The engineering episode still received zero candidate batches and produced no Problem or navigation goal; formal pilot capability and dataset admission remain open.
+
+EXPLORER-READINESS-RECOVERY (2026-11-26): the zero-candidate engineering run's original benchmark log confirms a Gazebo GUI segmentation fault followed by required-process shutdown; the old gate nevertheless admitted Start from Planner plus one raw Costmap sample. The production gate now requires stable full Nav2 lifecycle, advancing simulation clock, both Explorer Costmaps, TF, and NavigateToPose server readiness. One authorized recovery environment using the historically successful X11/GPU deployment produced one non-empty M=2 candidate batch, one accepted NavigateToPose goal, and three independently strict-C1-valid Problems before a clean Stop. This was engineering verification only: formal Pilot and dataset admission remain ungranted.
+
+### D0-EVAL formal-experiment closeout items
+
+| 编号 | 当前状态 | 实际问题 | 后续阶段 |
+|---|---|---|---|
+| DE-OPEN-1 | OPEN | 手工基线未统一经过参考Oracle；缺少非零预算隐藏参考值隔离测试。 | 正式D1/D2前 |
+| DE-OPEN-2 | OPEN | 低DP预算时查询前重新优化额度及备用规则不统一。 | 正式D1/D2前 |
+| DE-OPEN-3 | OPEN | 近似并列参考最优值、敏感性计数、缓存计数及独立结果复验不足。 | 正式D1/D2前 |
+| DE-OPEN-4 | OPEN | 策略计算、DP计算、Oracle及评价开销未分离。 | 正式时间实验前 |
+| DE-OPEN-5 | OPEN | Python实验编排仍限定M=K=2；需通用案例输入及实际准备输入摘要绑定。 | 正式多案例实验前 |
 
 ### D0-EVAL update (2026-11-25)
 

@@ -1,0 +1,13 @@
+{
+  "schema": "tag_ch2_explorer_input_summary_v1",
+  "source_file": "/home/robot/TAG_CH2_C4_3_C2_A_EXPLORER_READINESS_RECOVERY_20261126_R2/attempt/runtime/explorer_input_observations.json",
+  "source_file_sha256": "46fc820f5f5efb85b4732eafd6f668ba0eeb741f0ca7a24d9cb10ae53d1297dc",
+  "evidence_type": "REPORT_SUMMARY",
+  "topics": {
+    "/map": {"publisher_count": 1, "explorer_subscription_count": 1, "message_count_at_observation": 32},
+    "/global_costmap/costmap": {"publisher_count": 1, "explorer_subscription_count": 1, "message_count_at_observation": 15},
+    "/local_costmap/costmap": {"publisher_count": 1, "explorer_subscription_count": 1, "message_count_at_observation": 37}
+  },
+  "explorer_internal_callback_counts": "UNKNOWN",
+  "boundary": "Counts are external audit-node observations; they are not presented as Explorer internal callback counts."
+}

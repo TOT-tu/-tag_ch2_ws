@@ -1,0 +1,23 @@
+{
+  "schema": "tag_ch2_navigation_readiness_summary_v1",
+  "source_file": "/home/robot/TAG_CH2_C4_3_C2_A_EXPLORER_READINESS_RECOVERY_20261126_R2/attempt/runtime/navigation_readiness_observations.json",
+  "source_file_sha256": "bd934a368553da5effca42cdc68e6bccd4b9c5847432120736f250556d20a3db",
+  "evidence_type": "REPORT_SUMMARY",
+  "final_stable_observation": {
+    "relative_steady_time_ms": 15461,
+    "slam_state": 3,
+    "planner_state": 3,
+    "controller_state": 3,
+    "bt_navigator_state": 3,
+    "navigate_to_pose_server_ready": true,
+    "clock_advancing": true,
+    "occupancy_message_count": 14,
+    "raw_costmap_message_count": 5,
+    "global_costmap_message_count": 5,
+    "local_costmap_message_count": 14,
+    "map_to_odom_transform_status": "AVAILABLE",
+    "odom_to_base_footprint_transform_status": "AVAILABLE",
+    "map_to_base_footprint_transform_status": "AVAILABLE",
+    "readiness_failures": []
+  }
+}

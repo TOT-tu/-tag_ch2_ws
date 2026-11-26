@@ -1,0 +1,12 @@
+{
+  "schema": "tag_ch2_explorer_recovery_strict_c1_validation_v1",
+  "status": "PASS",
+  "validator": "scripts/verification/validate_c1_problem.py",
+  "problems": [
+    {"problem_id": "fe634a8f00436614afba936dfbdf7b047b08bf298cd49c23702d5094d246677d", "candidate_count": 2, "effective_horizon": 2, "legal_relation_count": 4, "manifest_sha256": "7f5db36cc6a8aa21f3dab940e7313ccef4d4cdbbd8387281a392e05dcdcc37a9", "status": "PASS"},
+    {"problem_id": "f552508fb0ae0fc53fd559e5945b88fa0c37c0ef21635197d298347ec08c82a1", "candidate_count": 2, "effective_horizon": 2, "legal_relation_count": 4, "manifest_sha256": "491ab132d6862e5d7ebfd9760899e1617ea526b01b6ab8a84556cf937f8e6384", "status": "PASS"},
+    {"problem_id": "f8dfef2ba77ac966912c5f8cce5efd286376ea9f323de4ed81e55c81831626ca", "candidate_count": 2, "effective_horizon": 2, "legal_relation_count": 4, "manifest_sha256": "a6c4aca7168bef4e4aa97cab977a681f18903064ed2aba8bfd392f7e5a9c120a", "status": "PASS"}
+  ],
+  "relation_rule": "{(0,j):1<=j<=M} union {(i,j):1<=i,j<=M,i!=j}",
+  "evidence_type": "STRUCTURED_TEST_RESULT"
+}

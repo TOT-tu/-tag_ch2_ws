@@ -1,0 +1,22 @@
+{
+  "schema": "tag_ch2_explorer_readiness_deployment_identity_v1",
+  "algorithm_runtime_sha": "bd488e33270a76a926e3e9e25ed172db99de25ab",
+  "frontier_source_sha": "37db975e0ec26cba504a194b0d5dad2a22d6d012",
+  "image": "autonomous-exploration-benchmark:jazzy-harmonic",
+  "image_id": "sha256:8a4fb7bc31bc7ea81893e34e5d979acd02bf8f220ed95f17c56500242c2a1e59",
+  "binaries": {
+    "frontier_explorer_sha256": "1490fa66d19eed9a7fa6a2a167e6d755e25536083c03a9c69624c8e5ae30ba56",
+    "frontier_exploration_ctl_sha256": "43c02cdddc1e4e548cf77aa15958c435cb0dc781bb0a3e99b441862595713f18",
+    "tag_ch2_fixed_problem_exporter_sha256": "a25f0770d29e9a909ed17dfd05e062fd484735cde7760a9be2bb9d52881783b8"
+  },
+  "successful_deployment": {
+    "network": "bridge",
+    "shm_size_bytes": 1073741824,
+    "display": ":0",
+    "xauthority": "/run/user/1000/gdm/Xauthority -> /tmp/c1_xauth",
+    "NVIDIA_DRIVER_CAPABILITIES": "all",
+    "LIBGL_ALWAYS_SOFTWARE": "0",
+    "QT_QPA_PLATFORM": null
+  },
+  "evidence_type": "STRUCTURED_TEST_RESULT"
+}

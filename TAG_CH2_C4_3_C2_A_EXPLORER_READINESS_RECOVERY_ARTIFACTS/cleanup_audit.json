@@ -1,0 +1,19 @@
+{
+  "schema": "tag_ch2_explorer_recovery_cleanup_v1",
+  "stop_initial_state": "STOPPING",
+  "stop_confirmed_state": "IDLE",
+  "stop_status": "PASS",
+  "no_post_stop_goal_dispatch": true,
+  "active_nonterminal_goals_after_stop": 0,
+  "owned_processes": [
+    {"name": "c1_exporter", "returncode": 0},
+    {"name": "explorer", "returncode": 0},
+    {"name": "benchmark", "returncode": 130}
+  ],
+  "containers": {
+    "tag_ch2_explorer_readiness_recovery_20261126_r1": "REMOVED_AND_INSPECT_FAILED",
+    "tag_ch2_explorer_readiness_recovery_20261126_r2": "REMOVED_AND_INSPECT_FAILED"
+  },
+  "source_process_cleanup_sha256": "ec1cc2dc42b892b048071eb204a29462014204ae58df93f5b1a5479c9dca4f40",
+  "evidence_type": "STRUCTURED_TEST_RESULT"
+}

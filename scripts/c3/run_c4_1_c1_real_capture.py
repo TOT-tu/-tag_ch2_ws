@@ -929,9 +929,13 @@ def run_capture(args: argparse.Namespace) -> int:
             known_problems, records = inspect_new_problems(known_problems)
             discovered_problems.extend(records)
             if any(record.get("is_strict_target") for record in discovered_problems):
-                termination_reason = "STRICT_TARGET_M_OBTAINED"
-                outcome["target_candidate_count_obtained"] = args.target_candidate_count
                 matched = next(r for r in discovered_problems if r.get("is_strict_target"))
+                termination_reason = (
+                    "STRICT_ENGINEERING_PROBLEM_OBTAINED"
+                    if args.engineering_verification else "STRICT_TARGET_M_OBTAINED")
+                outcome["observed_candidate_count_obtained"] = matched["candidate_count"]
+                if not args.engineering_verification:
+                    outcome["target_candidate_count_obtained"] = args.target_candidate_count
                 outcome["target_problem_obtained"] = True
                 outcome["matched_problem_id"] = matched["problem_id"]
                 break
@@ -1022,7 +1026,9 @@ def run_capture(args: argparse.Namespace) -> int:
         final_match = next((r for r in discovered_problems if r.get("is_strict_target")), None)
         if final_match is not None:
             outcome["target_problem_obtained"] = True
-            outcome["target_candidate_count_obtained"] = args.target_candidate_count
+            outcome["observed_candidate_count_obtained"] = final_match["candidate_count"]
+            if not args.engineering_verification:
+                outcome["target_candidate_count_obtained"] = args.target_candidate_count
             outcome["matched_problem_id"] = final_match["problem_id"]
         outcome["status"] = final_capture_status(
             target_problem_obtained=bool(outcome.get("target_problem_obtained")),

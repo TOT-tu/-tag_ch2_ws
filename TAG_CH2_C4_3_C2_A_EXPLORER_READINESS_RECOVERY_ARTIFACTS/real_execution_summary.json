@@ -1,0 +1,23 @@
+{
+  "schema": "tag_ch2_explorer_recovery_execution_summary_v1",
+  "status": "PASS",
+  "classification": ["EXPLORER_READINESS_RECOVERED", "REAL_EXPLORATION_EXECUTION_VERIFIED", "SINGLE_CAPTURE_CLOSED_LOOP_VERIFIED"],
+  "source_file": "/home/robot/TAG_CH2_C4_3_C2_A_EXPLORER_READINESS_RECOVERY_20261126_R2/attempt/runtime/real_execution_summary.json",
+  "source_file_sha256": "0f56e1f47fa5adb842cdf6a5820daef97e0a4fdf302444863fc7ebfa3c5b5b9c",
+  "environment_start_count": 2,
+  "pre_start_recovery_restart_count": 1,
+  "explorer_start_count": 1,
+  "candidate_batch_received_count": 1,
+  "navigate_goal_dispatch_count": 1,
+  "navigate_goal_accepted_count": 1,
+  "exported_problem_count": 3,
+  "strict_c1_valid_problem_count": 3,
+  "exporter_terminal_reason": "EXPORT_LIMIT_REACHED",
+  "stop_status": "PASS",
+  "c1_exporter_action_submissions": 0,
+  "c3_reference_query_submissions": 0,
+  "dataset_admission": "NOT_GRANTED",
+  "source_map_association": "NOT_VERIFIED",
+  "raw_runner_metadata_erratum": "The immutable R2 source JSON used the legacy STRICT_TARGET_M_OBTAINED/target_candidate_count_obtained=1 labels although the accepted engineering Problem was M=2. Record-level evidence is unambiguous; production code was corrected after the run without altering the original evidence.",
+  "evidence_type": "REPORT_SUMMARY"
+}

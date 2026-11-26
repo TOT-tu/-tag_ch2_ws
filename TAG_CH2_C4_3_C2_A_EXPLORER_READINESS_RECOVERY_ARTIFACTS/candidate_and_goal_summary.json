@@ -1,0 +1,21 @@
+{
+  "schema": "tag_ch2_candidate_goal_summary_v1",
+  "source_file": "/home/robot/TAG_CH2_C4_3_C2_A_EXPLORER_READINESS_RECOVERY_20261126_R2/attempt/runtime/candidate_and_goal_summary.json",
+  "source_file_sha256": "9e9674615631c396dd2fcd2962b63b1cb1eb8f533485ad035ac55b3823a4cc4b",
+  "candidate_batches": [{
+    "session_id": "frontier-explorer-1795676862121783025-1",
+    "batch_id": "1",
+    "source_revision": "37db975e0ec26cba504a194b0d5dad2a22d6d012",
+    "candidate_count": 2,
+    "received_steady_ns": "2109419533824"
+  }],
+  "navigate_to_pose": {
+    "dispatch_requests": 1,
+    "accepted_callbacks": 1,
+    "rejected_callbacks": 0,
+    "unique_server_goals": 1,
+    "final_goal_status": 5,
+    "active_nonterminal_goals_after_stop": 0
+  },
+  "evidence_type": "STRUCTURED_TEST_RESULT"
+}
