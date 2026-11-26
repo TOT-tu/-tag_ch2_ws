@@ -1,0 +1,6 @@
+{
+  "evidence_type": "SYNTHETIC_TEST_ONLY",
+  "first_phase": {"executor_calls": ["PILOT-01"], "final_selection_published": false},
+  "resume_phase": {"executor_calls": ["PILOT-02", "PILOT-03", "PILOT-04", "PILOT-05", "PILOT-06", "PILOT-07", "PILOT-08", "PILOT-09"], "first_slot_reexecuted": false},
+  "final_freeze": {"slot_count": 9, "source_revalidation": "PASS", "evidence_type": "SYNTHETIC_TEST_ONLY"}
+}

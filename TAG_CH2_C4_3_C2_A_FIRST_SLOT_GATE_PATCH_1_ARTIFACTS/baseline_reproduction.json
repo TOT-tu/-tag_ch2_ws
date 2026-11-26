@@ -1,0 +1,9 @@
+{
+  "task_id": "TAG_CH2-C4-3-C2-A-FIRST-SLOT-GATE-PATCH-1",
+  "evidence_type": "SYNTHETIC_TEST",
+  "source": "baseline test fixture make_attempt() without effective_configuration.overall_configuration_match",
+  "baseline_command": "python3 scripts/c4/tests/test_c4_3_c2_a_first_slot_gate_patch_1.py",
+  "observed_failure": "EFFECTIVE_CONFIGURATION_MISMATCH",
+  "selected_count": 0,
+  "interpretation": "The historical fixture could not produce the non-empty selection claimed by the previous report; the missing required fact was corrected in the fixture and is now computed by the production path."
+}

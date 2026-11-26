@@ -20,7 +20,7 @@ def check(v,m):
 def save(p,v):
     Path(p).parent.mkdir(parents=True,exist_ok=True);Path(p).write_text(json.dumps(v,indent=2,sort_keys=True)+"\n")
 def facts(summary=None):
-    d={"capture_observations":{"source_identity_status":"PASS","batches":[{"source_revision":REV}]},"start_requested":True,"explorer_start_response":{"state":"RUNNING"},"capture_termination_reason":"CAPTURE_DEADLINE_REACHED","navigate_to_pose_dispatch_counts":{"dispatch_requests":0},"navigate_to_pose_unique_server_goals":0,"c1_exporter_action_submissions":0,"stop_status":"PASS","no_post_stop_goal_dispatch":True,"active_nonterminal_goals_after_stop":{},"capture_duration_limit_s":90,"max_navigate_goals":3}
+    d={"capture_observations":{"source_identity_status":"PASS","batches":[{"source_revision":REV}]},"start_requested":True,"explorer_start_response":{"state":"RUNNING"},"capture_termination_reason":"CAPTURE_DEADLINE_REACHED","capture_window_duration_s":1.0,"successful_export_count":1,"navigate_to_pose_dispatch_counts":{"dispatch_requests":0},"navigate_to_pose_unique_server_goals":0,"c1_exporter_action_submissions":0,"stop_status":"PASS","no_post_stop_goal_dispatch":True,"active_nonterminal_goals_after_stop":{},"capture_duration_limit_s":90,"max_navigate_goals":3}
     if summary:d.update(summary)
     return d
 def make_attempt(root, protocol, config, slot, episode, problem=PROBLEM):
@@ -28,10 +28,10 @@ def make_attempt(root, protocol, config, slot, episode, problem=PROBLEM):
     problem_copy=attempt/"problem";shutil.copytree(problem,problem_copy)
     event={"session_id":f"session-{slot}","batch_id":"1","candidate_count":2,"capture_status":"CURRENT_FROZEN","directory":str(problem_copy),"effective_horizon":2,"export_status":"C1_FIXED_PROBLEM_CAPTURED","frozen_roundtrip_verified":True,"problem_id":json.loads((problem_copy/"problem_manifest.json").read_text())["problem_id"],"source_revision":REV,"validation_status":"PASS"}
     (attempt/"c1_export/capture_events.jsonl").write_text(json.dumps(event)+"\n")
-    effective={"deployment":{"checks":{"one":True}},"explorer":{"explorer_parameters_match":True},"slam_nav2":{"status":"SOURCE_BOUND_TO_FIXED_IMAGE_FILES"},"c1_export":{"status":"PARAMETERS_BOUND_FROM_V2"}}
+    effective={"deployment":{"checks":{"one":True}},"explorer":{"explorer_parameters_match":True},"slam_nav2":{"status":"SOURCE_BOUND_TO_FIXED_IMAGE_FILES"},"c1_export":{"status":"PARAMETERS_BOUND_FROM_V2"},"overall_configuration_match":True}
     save(attempt/"runtime/effective_capture_configuration_validation.json",effective)
     reg=capture.register_episode(protocol,config,slot,episode)
-    qualification=capture.qualify_episode(facts(),[{"name":"explorer","returncode":0}],container_removed=True,expected_source_revision=REV)
+    qualification=capture.qualify_episode(facts(),[{"name":"explorer","returncode":0}],container_removed=True,container_cleanup={"remove_returncode":0,"container_absent":True},expected_source_revision=REV)
     rows=capture.records_from_capture(reg,attempt,attempt/"capture_metadata",config,qualification)
     return attempt,rows,qualification
 def main():
@@ -44,8 +44,8 @@ def main():
     bad=validate_problem_configuration(tamper,config,2);check(not bad["overall_configuration_match"],"configuration tamper accepted")
     result["tests"]["FP-T1"]={"status":"PASS","valid_result":valid["overall_configuration_match"],"tamper_result":bad["overall_configuration_match"],"failure_stage":"PROBLEM_CONFIGURATION_REVALIDATION"}
     # FP-T2: final qualification is computed from runtime facts and gates selection.
-    good=capture.qualify_episode(facts(),[{"name":"explorer","returncode":0}],container_removed=True,expected_source_revision=REV);check(good["status"]=="PASS","good episode")
-    failed=capture.qualify_episode(facts({"stop_status":"FAIL"}),[{"name":"explorer","returncode":0}],container_removed=True,expected_source_revision=REV);check(failed["status"]=="FAIL","cleanup failure accepted")
+    good=capture.qualify_episode(facts(),[{"name":"explorer","returncode":0}],container_removed=True,container_cleanup={"remove_returncode":0,"container_absent":True},expected_source_revision=REV);check(good["status"]=="PASS","good episode")
+    failed=capture.qualify_episode(facts({"stop_status":"FAIL"}),[{"name":"explorer","returncode":0}],container_removed=True,container_cleanup={"remove_returncode":0,"container_absent":True},expected_source_revision=REV);check(failed["status"]=="FAIL","cleanup failure accepted")
     result["tests"]["FP-T2"]={"status":"PASS","normal":"PASS","stop_failure":"FAIL","failure_reason":failed["failure_reasons"]}
     with tempfile.TemporaryDirectory() as td:
         root=Path(td); a1,r1,q1=make_attempt(root,protocol,config,"PILOT-01","episode-1");a2,r2,q2=make_attempt(root,protocol,config,"PILOT-02","episode-2")

@@ -1,0 +1,21 @@
+{
+  "task_id": "TAG_CH2-C4-3-C2-A-FIRST-SLOT-GATE-PATCH-1",
+  "evidence_type": "SYNTHETIC_TEST_ONLY",
+  "status": "PASS",
+  "tests": {
+    "FIX-01": "PASS",
+    "FIX-02": "PASS",
+    "FIX-03": "PASS",
+    "FIX-04": "PASS",
+    "FIX-05": "PASS",
+    "FIX-06": "PASS",
+    "FIX-07": "PASS"
+  },
+  "positive_nonempty_selection_count": 1,
+  "positive_nonempty_source_revalidation": "PASS",
+  "metadata_read_only": true,
+  "first_slot_executor_calls": ["PILOT-01"],
+  "resume_executor_calls": ["PILOT-02", "PILOT-03", "PILOT-04", "PILOT-05", "PILOT-06", "PILOT-07", "PILOT-08", "PILOT-09"],
+  "final_synthetic_nine_slot_freeze": "PASS",
+  "real_ros": "NOT_RUN"
+}

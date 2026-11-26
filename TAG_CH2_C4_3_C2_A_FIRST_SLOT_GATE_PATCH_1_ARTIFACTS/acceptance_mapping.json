@@ -1,0 +1,12 @@
+{
+  "task_id": "TAG_CH2-C4-3-C2-A-FIRST-SLOT-GATE-PATCH-1",
+  "mapping": [
+    {"fix_id":"FIX-01","production_entrypoint":"qualify_attempt -> qualify_episode","assertion":"runtime/process_cleanup.json is read; missing or failed container cleanup rejects","status":"PASS"},
+    {"fix_id":"FIX-02","production_entrypoint":"qualify_episode","assertion":"five normal termination reasons pass; unexpected exporter exit and explicit error fail","status":"PASS"},
+    {"fix_id":"FIX-03","production_entrypoint":"records_from_capture -> validate_capture_record -> build_records -> select_problems","assertion":"computed deployment/episode/problem configuration false remains false despite metadata PASS","status":"PASS"},
+    {"fix_id":"FIX-04","production_entrypoint":"run_episode -> orchestrate_slots","assertion":"final qualification controls actual status and subsequent slot gate","status":"PASS"},
+    {"fix_id":"FIX-05","production_entrypoint":"validate_pilot_freeze","assertion":"source events are rebuilt read-only and metadata hashes remain unchanged","status":"PASS"},
+    {"fix_id":"FIX-06","production_entrypoint":"orchestrate_slots first-slot/resume-remaining","assertion":"PILOT-01 then PILOT-02..09, no duplicate first slot, nine-slot freeze independently validates","status":"PASS"},
+    {"fix_id":"FIX-07","production_entrypoint":"clock_progresses -> navigation_readiness_failures","assertion":"adjacent advancing clock passes and stalled sequence fails","status":"PASS"}
+  ]
+}

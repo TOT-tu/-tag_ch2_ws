@@ -42,11 +42,20 @@ def register_episode(protocol,config,slot,episode_id):
       "capture_limits":config["capture_limits"],
       "expected_source_identity":config["deployment_identity"]}
 
+NORMAL_TERMINATION_REASONS = {
+    "STRICT_TARGET_M_OBTAINED", "NAVIGATE_GOAL_LIMIT_REACHED",
+    "C1_EXPORT_LIMIT_REACHED", "EXPORT_LIMIT_REACHED",
+    "CAPTURE_DEADLINE_REACHED",
+}
+
 def qualify_episode(summary: dict, cleanup: list[dict], *, container_removed: bool,
-                    expected_source_revision: str | None = None) -> dict:
+                    expected_source_revision: str | None = None,
+                    container_cleanup: dict | None = None,
+                    formal: bool = True) -> dict:
     """Compute final episode qualification from post-cleanup runtime facts."""
     observations = summary.get("capture_observations", {})
-    source_ok = observations.get("source_identity_status") == "PASS"
+    source_ok = (observations.get("source_identity_status") == "PASS" and
+                 bool(observations.get("batches")))
     if expected_source_revision is not None:
         source_ok = source_ok and all(
             x.get("source_revision") == expected_source_revision
@@ -54,21 +63,30 @@ def qualify_episode(summary: dict, cleanup: list[dict], *, container_removed: bo
         )
     start = summary.get("start_requested") is True and summary.get(
         "explorer_start_response", {}).get("state") == "RUNNING"
-    termination = summary.get("capture_termination_reason") in {
-        "CAPTURE_DEADLINE_REACHED", "EXPORT_LIMIT_REACHED", "C1_EXPORTER_EXITED"
-    }
+    termination_reason = summary.get("capture_termination_reason")
+    termination = termination_reason in NORMAL_TERMINATION_REASONS and not summary.get("error")
+    exported = summary.get("successful_export_count")
+    if exported is None:
+        exported = len([x for x in summary.get("problems", []) if x.get("directory")])
+    export_ok = isinstance(exported, int) and exported > 0
     dispatch = summary.get("navigate_to_pose_dispatch_counts", {})
     limits = (dispatch.get("dispatch_requests", 0) <= summary.get("max_navigate_goals", 3)
               and summary.get("navigate_to_pose_unique_server_goals", 0) <= summary.get("max_navigate_goals", 3)
               and summary.get("c1_exporter_action_submissions", 0) == 0)
     window = summary.get("capture_window_duration_s")
-    window_ok = window is None or window <= summary.get("capture_duration_limit_s", 90)
+    window_ok = (isinstance(window, (int, float)) and
+                 window >= 0 and window <= summary.get("capture_duration_limit_s", 90))
     action_ok = (summary.get("active_nonterminal_goals_after_stop", {}) == {}
                  and summary.get("no_post_stop_goal_dispatch") is True)
     cleanup_ok = (container_removed and bool(cleanup)
                   and all(x.get("returncode") is not None for x in cleanup))
+    if container_cleanup is not None:
+        cleanup_ok = cleanup_ok and container_cleanup.get("remove_returncode") == 0 \
+            and container_cleanup.get("container_absent") is True
+    elif formal:
+        cleanup_ok = False
     checks = {"source": source_ok, "start": start, "termination": termination,
-              "limits": limits, "stop": summary.get("stop_status") == "PASS",
+              "export": export_ok, "limits": limits, "stop": summary.get("stop_status") == "PASS",
               "action": action_ok, "window": window_ok, "cleanup": cleanup_ok}
     return {"schema": "tag_ch2_c4_episode_qualification_v1",
             "status": "PASS" if all(checks.values()) else "FAIL",
@@ -114,7 +132,8 @@ def metadata_from_event(registration,event_record,sequence):
         "events_file_sha256":sha(event_record["events_file"]),"problem_source":str(problem.resolve()),
         "source_revision":event.get("source_revision")}}
 
-def records_from_capture(registration,attempt_root,metadata_root,config=None,episode_qualification=None):
+def records_from_capture(registration,attempt_root,metadata_root,config=None,episode_qualification=None,
+                         *, write_metadata=True):
     events=Path(attempt_root)/"c1_export/capture_events.jsonl";metadata_root=Path(metadata_root);metadata_root.mkdir(parents=True,exist_ok=True)
     if not events.is_file():
         return []
@@ -124,7 +143,15 @@ def records_from_capture(registration,attempt_root,metadata_root,config=None,epi
             rows.append({"pilot_slot_id":registration["pilot_slot_id"],"environment_id":registration["environment_id"],"episode_id":registration["episode_id"],"capture_sequence":sequence,"record_status":item["event_status"],"failure_reason":item.get("error",item.get("raw_event",{}).get("reason"))});sequence+=1;continue
         item.update({"events_file":str(events),"events_root":str(events.parent),"attempt_root":str(Path(attempt_root))})
         try:
-            md=metadata_from_event(registration,item,sequence);mp=metadata_root/f"capture_metadata_{sequence:03d}.json";save(mp,md)
+            md=metadata_from_event(registration,item,sequence);mp=metadata_root/f"capture_metadata_{sequence:03d}.json"
+            if write_metadata:
+                save(mp,md)
+            elif not mp.is_file():
+                raise ValueError("CAPTURE_METADATA_MISSING_FOR_READ_ONLY_REVIEW")
+            else:
+                existing=json.loads(mp.read_text())
+                if existing != md:
+                    raise ValueError("CAPTURE_METADATA_CHANGED_DURING_READ_ONLY_REVIEW")
             row={"pilot_slot_id":registration["pilot_slot_id"],"environment_id":registration["environment_id"],"episode_id":registration["episode_id"],"capture_sequence":sequence,"problem_id":md["problem_id"],"problem_source":md["capture_source_provenance"]["problem_source"],"capture_metadata_path":str(mp),"expected_capture_configuration_id":registration["capture_configuration_id"],"record_status":"EXPORTED"}
             if config is not None:
                 from c4_3_configuration import validate_problem_configuration, evaluate_effective_configuration

@@ -264,6 +264,9 @@ if(BUILD_TESTING)
   add_test(NAME test_tag_ch2_c4_3_c2_a_first_slot_gate_patch
     COMMAND ${Python3_EXECUTABLE}
       ${CMAKE_CURRENT_SOURCE_DIR}/../../scripts/c4/tests/test_c4_3_c2_a_first_slot_gate_patch.py)
+  add_test(NAME test_tag_ch2_c4_3_c2_a_first_slot_gate_patch_1
+    COMMAND ${Python3_EXECUTABLE}
+      ${CMAKE_CURRENT_SOURCE_DIR}/../../scripts/c4/tests/test_c4_3_c2_a_first_slot_gate_patch_1.py)
   add_executable(test_tag_ch2_real_decision_probe_support
     test/test_tag_ch2_real_decision_probe_support.cpp)
   target_compile_options(test_tag_ch2_real_decision_probe_support PRIVATE

@@ -59,6 +59,27 @@ def navigation_readiness_failures(observation: dict[str, Any]) -> list[str]:
     return failures
 
 
+def clock_progresses(observations: list[dict[str, Any]], *, valid_for_s: float = 2.0) -> bool:
+    """Require recent adjacent ROS-clock progress, not merely unequal endpoints."""
+    if len(observations) < 2:
+        return False
+    recent = observations[-1]
+    if recent.get("clock_first_ns") is None or recent.get("clock_last_ns") is None:
+        return False
+    if recent.get("clock_last_ns", 0) <= recent.get("clock_first_ns", 0):
+        return False
+    steady = [x for x in observations if x.get("relative_steady_time_ms") is not None]
+    if not steady:
+        return False
+    cutoff = steady[-1]["relative_steady_time_ms"] - valid_for_s * 1000.0
+    window = [x for x in observations if x.get("relative_steady_time_ms", -1) >= cutoff]
+    return any(
+        x.get("clock_last_ns") is not None and y.get("clock_last_ns") is not None
+        and y["clock_last_ns"] > x["clock_last_ns"]
+        for x, y in zip(window, window[1:])
+    )
+
+
 def parse_control_response(text: str) -> dict[str, Any]:
     """Parse the stable frontier_exploration_ctl response used by the real gate."""
     match = re.search(
@@ -513,9 +534,7 @@ def run_capture(args: argparse.Namespace) -> int:
             "clock_message_count": seen["clock"],
             "clock_first_ns": seen["clock_first_ns"],
             "clock_last_ns": seen["clock_last_ns"],
-            "clock_advancing": bool(
-                seen["clock_first_ns"] is not None and seen["clock_last_ns"] is not None
-                and seen["clock_last_ns"] > seen["clock_first_ns"]),
+            "clock_advancing": False,
             "navigate_to_pose_server_ready": navigate_client.server_is_ready(),
             "map_to_odom_transform_status": map_odom["status"],
             "odom_to_base_footprint_transform_status": odom_base["status"],
@@ -530,6 +549,8 @@ def run_capture(args: argparse.Namespace) -> int:
                 owned and owned[0][0] == "benchmark" and owned[0][1].poll() is None),
             "owned_process_liveness": {name: proc.poll() is None for name, proc, _ in owned},
         }
+        observation["clock_advancing"] = clock_progresses(
+            seen["readiness_observations"] + [observation])
         observation["readiness_failures"] = navigation_readiness_failures(observation)
         seen["readiness_observations"].append(observation)
         return observation
@@ -1056,7 +1077,14 @@ def run_capture(args: argparse.Namespace) -> int:
             "capture_observations": seen,
             "capture_duration_limit_s": args.capture_duration_s,
             "max_navigate_goals": args.max_navigate_goals,
+            "successful_export_count": len([x for x in discovered_problems if x.get("directory")]),
         })
+        if outcome.get("capture_window_start_monotonic_ns") is not None:
+            outcome["capture_window_end_monotonic_ns"] = time.monotonic_ns()
+            outcome["capture_window_duration_s"] = (
+                outcome["capture_window_end_monotonic_ns"] -
+                outcome["capture_window_start_monotonic_ns"]
+            ) / 1_000_000_000.0
         final_match = next((r for r in discovered_problems if r.get("is_strict_target")), None)
         if final_match is not None:
             outcome["target_problem_obtained"] = True

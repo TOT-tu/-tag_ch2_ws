@@ -1,0 +1,11 @@
+{
+  "schema": "tag_ch2_c4_3_c2_a_first_slot_gate_patch_1_evidence_inventory_v1",
+  "evidence_type": "STRUCTURED_TEST_RESULT",
+  "files": [
+    {"path":"acceptance_mapping.json","sha256":"c0825a5a0f99ebad45a810b22929574ee8122330be8e9238c6a582a4da5ba8e3"},
+    {"path":"baseline_reproduction.json","sha256":"01def567fbdc11fe8b9d2b25e72363cb748ab9fa14a917f10783ffe8b087f009"},
+    {"path":"fixed_test_output.json","sha256":"746e136a7d9a2fc093eb8047aeb3231aa6556d71b79e933f664fe2232c782762"},
+    {"path":"resume_sequence.json","sha256":"c33264779137d7c02a8c9542d3f8443e4ebb67deb7e58d08f17dbbf6687e08de"}
+  ],
+  "inventory_excludes": "evidence_sha256_inventory.json"
+}

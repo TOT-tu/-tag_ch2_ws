@@ -95,13 +95,24 @@ def validate_capture_record(protocol, record):
                  all(metadata.get(k)==record.get(k) for k in ("environment_id","episode_id","capture_sequence","problem_id")) and
                  event_binding_valid(metadata) and
                  isinstance(metadata.get("effective_configuration_validation"),dict) and
-                 metadata["effective_configuration_validation"].get("overall_configuration_match") is True and
                  metadata.get("problem_manifest_sha256")==c1.sha((Path(record["problem_source"])/"problem_manifest.json").read_bytes()))
+    # Configuration qualification is computed from deployment, episode and
+    # Problem facts by records_from_capture; metadata only binds provenance.
+    if "capture_configuration_match" in record:
+        computed_configuration = record.get("capture_configuration_match") is True
+    else:
+        # Legacy diagnostic records have no independently computed layer
+        # result; retain their historical metadata-only compatibility while
+        # formal records are always required to carry the boolean above.
+        computed_configuration = bool(
+            isinstance(metadata, dict) and
+            metadata.get("effective_configuration_validation", {}).get(
+                "overall_configuration_match") is True)
     result=dict(record)
     result.update({"candidate_count":m,"actual_effective_horizon":manifest.get("effective_horizon"),
                    "legal_relation_count":len(edges),"c1_valid":strict,
                    "effective_horizon_match":int(manifest.get("effective_horizon",-1))==min(4,m),
-                   "capture_configuration_match":metadata_ok,
+                   "capture_configuration_match":computed_configuration,
                    "capture_metadata_status":"VERIFIED" if metadata_ok else "UNRESOLVED",
                    "problem_manifest_sha256":c1.sha((Path(record["problem_source"])/"problem_manifest.json").read_bytes())})
     if metadata_path and not metadata_ok and metadata is not None:
