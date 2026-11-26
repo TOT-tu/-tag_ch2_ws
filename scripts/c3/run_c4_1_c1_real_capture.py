@@ -903,6 +903,16 @@ def run_capture(args: argparse.Namespace) -> int:
         deferred_validations.clear()
         return records
 
+    def save_deferred_validation_manifest() -> None:
+        if not args.simplified_pilot:
+            return
+        save("deferred_validation_manifest.json", [
+            {"capture_event_line": line_number, "problem_directory": str(problem),
+             "validation_log": str(validation_log), "event": event}
+            for line_number, (problem, event, validation_log)
+            in sorted(deferred_validations.items())
+        ])
+
     cleanup: list[dict[str, Any]] = []
     discovered_problems: list[dict[str, Any]] = []
     known_problems: set[Path] = set()
@@ -1195,8 +1205,7 @@ def run_capture(args: argparse.Namespace) -> int:
         try:
             known_problems, records = inspect_new_problems(known_problems)
             discovered_problems.extend(records)
-            if args.simplified_pilot:
-                discovered_problems.extend(run_deferred_validations())
+            save_deferred_validation_manifest()
         except Exception as error:
             outcome["post_stop_validation_error"] = str(error)
 
@@ -1220,7 +1229,10 @@ def run_capture(args: argparse.Namespace) -> int:
             "capture_observations": seen,
             "capture_duration_limit_s": args.capture_duration_s,
             "max_navigate_goals": args.max_navigate_goals,
-            "successful_export_count": len([x for x in discovered_problems if x.get("directory")]),
+            "successful_export_count": len([
+                line for line in (output / "capture_events.jsonl").read_text(encoding="utf-8").splitlines()
+                if line.strip() and json.loads(line).get("export_status") == "C1_FIXED_PROBLEM_CAPTURED"
+            ]) if (output / "capture_events.jsonl").is_file() else 0,
         })
         if outcome.get("capture_window_start_monotonic_ns") is not None:
             # The valid sampling window ends when the immediate Stop request is
