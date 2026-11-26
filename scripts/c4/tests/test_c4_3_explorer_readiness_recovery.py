@@ -108,7 +108,11 @@ def main() -> int:
           "production entry does not use in-process parameter discovery")
     check('["ros2", "param", "dump"' not in production_source,
           "flaky external parameter CLI remains in production entry")
-    tests["XR-T2"]["assertions"] = 6
+    check('Parameter("use_sim_time", Parameter.Type.BOOL, True)' in production_source,
+          "readiness audit does not use simulation time")
+    check('NAVIGATION_READINESS_NOT_STABLE' in production_source,
+          "production entry lacks stable second readiness confirmation")
+    tests["XR-T2"]["assertions"] = 8
 
     print(json.dumps({
         "schema": "tag_ch2_explorer_readiness_recovery_test_v1",

@@ -291,7 +291,7 @@ def run_capture(args: argparse.Namespace) -> int:
     from action_msgs.msg import GoalStatusArray
     from lifecycle_msgs.srv import ChangeState, GetState
     from rcl_interfaces.srv import GetParameters, ListParameters
-    from rclpy.parameter import parameter_value_to_python
+    from rclpy.parameter import Parameter, parameter_value_to_python
     from nav2_msgs.msg import Costmap
     from nav2_msgs.action import NavigateToPose
     from nav_msgs.msg import OccupancyGrid
@@ -402,6 +402,7 @@ def run_capture(args: argparse.Namespace) -> int:
 
     rclpy.init()
     node = Node("c4_1_c1_external_capture_audit")
+    node.set_parameters([Parameter("use_sim_time", Parameter.Type.BOOL, True)])
     tf_buffer = Buffer()
     tf_listener = TransformListener(tf_buffer, node, spin_thread=False)
     navigate_client = ActionClient(node, NavigateToPose, "/navigate_to_pose")
@@ -749,7 +750,15 @@ def run_capture(args: argparse.Namespace) -> int:
             min(60.0, remaining),
             "complete navigation, messages, advancing clock, TF, and NavigateToPose server",
         )
+        # A transient all-green sample immediately before simulator shutdown is
+        # not sufficient.  Require the same gates after a bounded stability
+        # interval before creating or starting Explorer.
+        spin(2.0)
         final_readiness = readiness_probe() or seen["readiness_observations"][-1]
+        if final_readiness["readiness_failures"]:
+            raise RuntimeError(
+                "NAVIGATION_READINESS_NOT_STABLE:" +
+                json.dumps(final_readiness["readiness_failures"], sort_keys=True))
         save("environment_ready.json", {
             "status": "PASS" if not final_readiness["readiness_failures"] else "FAIL",
             "final_observation": final_readiness,
