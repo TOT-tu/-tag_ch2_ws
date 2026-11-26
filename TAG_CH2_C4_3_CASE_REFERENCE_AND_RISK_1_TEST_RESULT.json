@@ -1,0 +1,38 @@
+{
+  "task_id": "TAG_CH2-C4-3-CASE-REFERENCE-AND-RISK-1",
+  "status": "PASS",
+  "evidence_class": "REAL_ROS_VERIFIED",
+  "runtime_algorithm_sha": "38f7cf4c9aaf39cb809186910dfd62cead26e47a",
+  "explorer_source_revision": "37db975e0ec26cba504a194b0d5dad2a22d6d012",
+  "problem_id": "0b7702fcf09a7f4edeb4d9043cc3e0df23f7f231f84fc4e8d604024215cfdaf6",
+  "problem_manifest_sha256": "1675d4f24b54159ca721d27f64f9257d3179f3ff9c01972bdd6791ddd8239b86",
+  "reference_context_id": "fa6f28970615ed7218263f09bc94262cd682687665b4467893529b284488e1b2",
+  "batch_id": "621667f0-4425-49cd-8c95-fdf6aa0c20c9",
+  "reference_matrix_id": "b1efac19c17af9fe76f1acd2d74ac404bb037a8a85abfc110adbe9271287a168",
+  "actual_compute_path_submissions": 4,
+  "valid_reference_relations": 4,
+  "failed_reference_relations": 0,
+  "relation_accounting_complete": true,
+  "query_coverage_complete": true,
+  "all_reference_costs_valid": true,
+  "h0_restore_status": "PASS",
+  "l3_full_source_revalidation": "PASS",
+  "risk_A_status": "C4_RISK_READY_A",
+  "risk_B_status": "C4_RISK_READY_B",
+  "risk_A_valid_count": 4,
+  "risk_B_valid_count": 4,
+  "risk_independent_validation": {
+    "status": "PASS",
+    "comparison_counts": {"occupied": 8, "unknown": 8, "coverage": 8, "exposure": 8, "risk": 8},
+    "maximum_errors": {"occupied": 0.0, "unknown": 0.0, "coverage": 0.0, "exposure": 0.0, "risk": 0.0}
+  },
+  "source_map_association": "NOT_VERIFIED",
+  "dataset_admission": "NOT_GRANTED",
+  "navigate_to_pose_submission_count": 0,
+  "explorer_start_request_count": 0,
+  "tests": {"CR-T1": "PASS", "CR-T2": "PASS", "CR-T3": "PASS", "CR-T4": "PASS"},
+  "evidence_paths": {
+    "external_run": "/home/robot/TAG_CH2_C4_3_CASE_REFERENCE_AND_RISK_1_20261126_RUN1",
+    "git_artifacts": "TAG_CH2_C4_3_CASE_REFERENCE_AND_RISK_1_ARTIFACTS"
+  }
+}

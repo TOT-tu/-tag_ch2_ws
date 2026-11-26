@@ -1,0 +1,24 @@
+{
+  "algorithm_source_sha": "38f7cf4c9aaf39cb809186910dfd62cead26e47a",
+  "batch_id": "1",
+  "capture_configuration_id": "ac4475c1f9e5ee3e80057f487ac75f74e02f596d9afae8bbd405f316723ea72a",
+  "capture_sequence": 1,
+  "environment_id": "controlled_reference_c2",
+  "episode_id": "EP03",
+  "execution_authorized": true,
+  "expected_legal_relations": 4,
+  "explorer_source_revision": "37db975e0ec26cba504a194b0d5dad2a22d6d012",
+  "problem_id": "0b7702fcf09a7f4edeb4d9043cc3e0df23f7f231f84fc4e8d604024215cfdaf6",
+  "problem_manifest_sha256": "1675d4f24b54159ca721d27f64f9257d3179f3ff9c01972bdd6791ddd8239b86",
+  "problem_source": "/home/robot/TAG_CH2_C4_3_SIMPLIFIED_PILOT_REMAINING_20261126/EP03/attempt_01/attempt/c1_export/problem_0b7702fcf09a7f4edeb4d9043cc3e0df23f7f231f84fc4e8d604024215cfdaf6",
+  "qualification_evidence": {
+    "c1_validation_report": "/home/robot/TAG_CH2_C4_3_SIMPLIFIED_PILOT_REMAINING_20261126/EP03/attempt_01/attempt/c1_export/problem_0b7702fcf09a7f4edeb4d9043cc3e0df23f7f231f84fc4e8d604024215cfdaf6/validation_report.json",
+    "capture_event": "/home/robot/TAG_CH2_C4_3_SIMPLIFIED_PILOT_REMAINING_20261126/EP03/attempt_01/attempt/c1_export/capture_events.jsonl"
+  },
+  "run_id": "43003",
+  "schema": "tag_ch2_c4_3_single_case_reference_authorization_v1",
+  "selection_amendment_sha256": "1f0ff5dd9ef4329ad0af4a6074a6bcb90e7d6ec6a6d35a04915a0bc5e76f6574",
+  "selection_design_sha256": "0c345bf65a4dabefa628d09b803bb0f70cb02b41650fa996292d3237130719e2",
+  "session_id": "frontier-explorer-1795698735451006278-1",
+  "status": "PRE_QUERY_SELECTED_PILOT_CASE"
+}
