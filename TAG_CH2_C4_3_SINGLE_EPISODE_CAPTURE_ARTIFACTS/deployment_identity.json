@@ -1,0 +1,14 @@
+{
+  "image": "autonomous-exploration-benchmark:jazzy-harmonic",
+  "image_id": "sha256:8a4fb7bc31bc7ea81893e34e5d979acd02bf8f220ed95f17c56500242c2a1e59",
+  "algorithm_sha": "87736c9e6eacebd3e6481083320256b175f22ec0",
+  "frontier_development_head": "b56ffa855ab2cfe9ee8143a038672900cb43c3bc",
+  "frontier_frozen_source_revision": "37db975e0ec26cba504a194b0d5dad2a22d6d012",
+  "frozen_source_checkout": "/home/robot/TAG_CH2_FRONTIER_FROZEN_SOURCE_37db975e",
+  "deployment_root": "/home/robot/TAG_CH2_C4_3_C2_A_SOURCE_GATE_DEPLOYMENT_MmOL/deployment_ws/install",
+  "explorer_executable_sha256": "10dd0725df160bcb58cf8adfb5ad3f18d413f37a4a8c3d013e69a2124ccda3c4",
+  "explorer_node_library_sha256": "60c8129c194b061f5b25c01f9ce641b6b5634f5a7f20cf666be2abe5838b34a6",
+  "control_executable_sha256": "4188bb2ee1bdef68700c1297c67cc536f78864b767df28b00ab27a7bae468ae0",
+  "exporter_launch_sha256": "53727974a7370b86ba8054729c83e38cec79a3f8c99a5c0bd7095a83dbf2e29a",
+  "status": "PRE_START_GATE_BLOCKED"
+}

@@ -1,0 +1,15 @@
+{
+  "episode_index": 1,
+  "episode_id": "c4-3-single-episode-ep01-1764153801",
+  "run_id": 41261,
+  "real_environment_start_count": 0,
+  "explorer_start_request_count": 0,
+  "authorized_reference_queries": 0,
+  "authorized_new_l3_qualifications": 0,
+  "authorized_new_risk_exports": 0,
+  "classification": "PRE_START_GATE_BLOCKED",
+  "error": "container shell exited while sourcing /opt/ros/jazzy/setup.bash: AMENT_TRACE_SETUP_FILES: unbound variable",
+  "evidence_directory": "/home/robot/TAG_CH2_C4_3_SINGLE_EPISODE_CAPTURE_20261126_EP01_184321",
+  "host_runner_log": "/home/robot/TAG_CH2_C4_3_SINGLE_EPISODE_CAPTURE_20261126_EP01_184321/host_runner.log",
+  "restart_policy": "NO_RETRY_PER_TASK_CONTRACT"
+}

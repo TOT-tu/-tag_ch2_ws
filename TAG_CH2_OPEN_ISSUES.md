@@ -88,3 +88,6 @@ The offline evaluator now provides an edge-addressed fixed-reference replay Orac
 | CI-08 | 候选不变时缺少占据图、raw Costmap内容独立变化及接收版本变化的currency回归。 | RESOLVED | `536e0aa2d49eb0965f279dac9d86ee2f37bfd5c4` |
 
 后续阶段交付时，仅在本台账中更新实际涉及的条目和提交SHA；不要用Git提交成功替代真实ROS或论文实验验证。
+## 2026-11-26：SINGLE-EPISODE-CAPTURE
+
+简化采样 SE-A 离线门禁通过，但唯一授权真实启动在 benchmark/Explorer 启动前因容器 wrapper 在 `set -u` 下 source Jazzy setup 时 `AMENT_TRACE_SETUP_FILES` 未绑定而阻断；未启动真实环境、未产生候选或 Problem，未重试。状态：`PRE_START_GATE_BLOCKED`；需后续独立授权修正 wrapper 后再运行。

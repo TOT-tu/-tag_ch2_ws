@@ -1,0 +1,15 @@
+{
+  "task_id": "TAG_CH2-C4-3-SINGLE-EPISODE-CAPTURE",
+  "status": "INCOMPLETE",
+  "classification": "PRE_START_GATE_BLOCKED",
+  "tests": {
+    "SE-T1": {"status": "PASS", "command": "python3 scripts/c3/tests/test_c4_3_single_episode_capture.py", "scope": "SYNTHETIC_TEST_ONLY plus existing strict C1 M=2 production loader"},
+    "SE-T2": {"status": "PASS", "command": "python3 scripts/c3/tests/test_c4_3_single_episode_capture.py", "scope": "production final_capture_status and capture-window predicate"},
+    "SE-T3": {"status": "PASS", "command": "docker image inspect; frozen checkout and deployment SHA checks", "scope": "offline deployment preflight; no Gazebo"},
+    "REAL_EPISODE": {"status": "BLOCKED", "environment_starts": 0, "explorer_start_requests": 0, "reason": "AMENT_TRACE_SETUP_FILES unbound while sourcing ROS setup under set -u"}
+  },
+  "reference_query_submission_count": 0,
+  "reference_qualification": "NOT_RUN",
+  "risk_export": "NOT_RUN",
+  "dataset_admission": "NOT_GRANTED"
+}
