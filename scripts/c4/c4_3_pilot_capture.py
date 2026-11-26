@@ -152,7 +152,7 @@ def execute_registered_episode(protocol,config,slot,episode_id,attempt_root,exec
     return registration,result
 def main():
     ap=argparse.ArgumentParser();ap.add_argument("--protocol",type=Path,required=True);ap.add_argument("--configuration",type=Path,required=True);ap.add_argument("--records",type=Path);ap.add_argument("--output",type=Path,required=True);ap.add_argument("--real",action="store_true");ap.add_argument("--real-execution-authorized",action="store_true");ap.add_argument("--slot");ap.add_argument("--episode-id");ap.add_argument("--attempt-root",type=Path);ap.add_argument("--runner-command",nargs=argparse.REMAINDER);a=ap.parse_args()
-    protocol=selection.validate_protocol(a.protocol);config=load_config(a.configuration)
+    protocol=selection.validate_protocol(a.protocol);config=load_config(a.configuration,a.protocol)
     if a.real:
         if not a.real_execution_authorized: raise ValueError("REAL_CAPTURE_AUTHORIZATION_REQUIRED")
         if not all((a.slot,a.episode_id,a.attempt_root,a.runner_command)): raise ValueError("REAL_CAPTURE_ARGUMENTS_MISSING")
