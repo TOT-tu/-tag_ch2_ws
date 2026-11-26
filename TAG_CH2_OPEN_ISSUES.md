@@ -33,14 +33,14 @@
 | A-OPEN-4 | NEEDS_ONLINE_VALIDATION | slot/episode/sequence 身份冲突已离线拒绝。 | C4-3-D 多案例真实组装及 requested policies。 |
 | A-OPEN-5 | NEEDS_ONLINE_VALIDATION | 冻结摘要、自检、fsync 及原子无覆盖发布已实现。 | C4-3-D/C4-4 真实复验。 |
 | B-OPEN-1 | PARTIAL | V2 冻结实际参数；生产读取 Manifest effective_horizon 并核验配置。 | 新 Pilot 实际有效参数核验。 |
-| B-OPEN-2 | PARTIAL | 工程episode已取得真实非空候选、Exporter JSONL事件和3个严格C1 Problem。 | 新正式Pilot仍需复核slot/episode正式元数据。 |
-| B-OPEN-3 | PARTIAL | 正式尝试、记录、选择及 manifest 的生产发布路径已实现。 | 尚未生成正式 Pilot 文件。 |
+| B-OPEN-2 | PARTIAL | 工程episode已取得真实非空候选、Exporter JSONL事件和3个严格C1 Problem；新Pilot九slot均有真实事件但因UNKNOWN source revision拒绝。 | 需要有效部署身份后重新授权正式Pilot。 |
+| B-OPEN-3 | PARTIAL | 新Pilot已生成九slot记录及REAL_ROS_EVIDENCE冻结目录，独立磁盘复验通过但无入选Problem。 | 尚未建立非空正式Pilot集合。 |
 | CP-OPEN-1 | RESOLVED | 通用 `target_problem_obtained` 和四类最终状态替代历史 M=3 字段。 | 无。 |
-| CP-OPEN-2 | PARTIAL | 工程episode已完成候选、导航、Exporter和严格C1闭环；未授予正式Pilot或数据集资格。 | NEW-PILOT-CAPTURE。 |
+| CP-OPEN-2 | PARTIAL | 新Pilot九slot均实际执行并安全清理，零正式入选；未授予数据集资格。 | 需要新的有效正式Pilot批次。 |
 | CP-OPEN-3 | PARTIAL | 正式入口连接既有 C3 runner，并有参考/L3/风险条件编排。 | 参考工具链后续授权执行。 |
 | PA-OPEN-1 | RESOLVED | 已真实验证SLAM、Planner、Controller、BT Navigator、双Costmap、NavigateToPose、推进时钟及TF的完整门禁。 | 新正式Pilot复用该门禁。 |
 | PA-OPEN-2 | PARTIAL | 工程模式任意合法M已与配置有效性分离并真实取得M=2严格Problem；正式episode安全资格尚未完全绑定。 | NEW-PILOT-CAPTURE前完成剩余资格。 |
-| PA-OPEN-3 | PARTIAL | 严格C1读取存在，正式真实冻结及源文件独立复验尚未接通。 | 新正式pilot前。 |
+| PA-OPEN-3 | PARTIAL | 新Pilot唯一选择目录及四文件磁盘独立复验已通过；因候选来源身份为UNKNOWN，没有形成正式案例。 | 需修复部署构建身份并取得新批次证据。 |
 | PA-OPEN-4 | PARTIAL | Exporter显式窗口及`EXPORT_LIMIT_REACHED`正常终止已真实验证，异常终止生产分类有离线回归；历史R12机制仍仅有支持性证据。 | 新正式Pilot复核异常边界；不改写R12原始证据。 |
 | PA-OPEN-5 | RESOLVED | 历史零候选根因定位为Gazebo GUI崩溃后旧门禁误放行；恢复部署后真实取得非空候选、1个已接受导航目标及3个严格C1 Problem。 | 无；正式采集另行授权。 |
 

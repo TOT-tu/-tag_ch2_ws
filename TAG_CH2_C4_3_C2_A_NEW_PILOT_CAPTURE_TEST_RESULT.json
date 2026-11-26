@@ -1,0 +1,14 @@
+{
+  "task_id": "TAG_CH2-C4-3-C2-A-NEW-PILOT-CAPTURE",
+  "status": "INCOMPLETE",
+  "evidence_type": ["STRUCTURED_TEST_RESULT", "REAL_ROS_EVIDENCE"],
+  "np_tests": {"NP-T1":"PASS","NP-T2":"PASS","NP-T3":"PASS","NP-T4":"PASS","NP-T5":"PASS"},
+  "debug_build": "PASS",
+  "ros_adapter_ctest": {"passed":21,"total":21},
+  "formal_slots": {"planned":9,"executed":9,"start_count":9,"selected_count":0,"strict_c1_valid_count":0,"status":"NO_SELECTED_PROBLEMS"},
+  "freeze_validation": {"status":"PASS","source_revalidation":"DISK_RELOADED","record_count":0,"selected_count":0},
+  "blocking_observation": "Explorer binary advertised source_revision UNKNOWN; strict exporter allow-list rejected all candidate batches",
+  "formal_reference_query_submissions": 0,
+  "formal_risk_exports": 0,
+  "source_map_association": "NOT_VERIFIED"
+}
