@@ -1,0 +1,22 @@
+{
+  "schema": "tag_ch2_production_deployment_preflight_v1",
+  "status": "PASS",
+  "image_id": "sha256:8a4fb7bc31bc7ea81893e34e5d979acd02bf8f220ed95f17c56500242c2a1e59",
+  "actual_source_root": "/workspace/frontier_exploration_ros2",
+  "actual_parameters_path": "/workspace/frontier_exploration_ros2/config/params.yaml",
+  "git_command": ["git", "-C", "/workspace/frontier_exploration_ros2", "rev-parse", "--verify", "HEAD"],
+  "git_returncode": 0,
+  "git_stdout": "37db975e0ec26cba504a194b0d5dad2a22d6d012\n",
+  "git_stderr": "",
+  "observed_source_checkout_revision": "37db975e0ec26cba504a194b0d5dad2a22d6d012",
+  "observed_embedded_source_revision": "37db975e0ec26cba504a194b0d5dad2a22d6d012",
+  "embedded_revision_source": "/evidence/deployment_ws/install/frontier_exploration_ros2/lib/libfrontier_exploration_ros2_node.so",
+  "explorer_executable_sha256": "10dd0725df160bcb58cf8adfb5ad3f18d413f37a4a8c3d013e69a2124ccda3c4",
+  "explorer_node_library_sha256": "60c8129c194b061f5b25c01f9ce641b6b5634f5a7f20cf666be2abe5838b34a6",
+  "control_executable_sha256": "4188bb2ee1bdef68700c1297c67cc536f78864b767df28b00ab27a7bae468ae0",
+  "exporter_executable_sha256": "957142c9daffc70721813408180259bc0cce5d81761c5aef4d3f2879c0ae7fd1",
+  "exporter_launch_sha256": "53727974a7370b86ba8054729c83e38cec79a3f8c99a5c0bd7095a83dbf2e29a",
+  "deployment_configuration_match": true,
+  "process_start_count": 0,
+  "evidence_origin": "/home/robot/TAG_CH2_C4_3_SINGLE_EPISODE_RUNTIME_PREFLIGHT_192514/preflight.log"
+}

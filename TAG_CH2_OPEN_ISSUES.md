@@ -93,3 +93,5 @@ The offline evaluator now provides an edge-addressed fixed-reference replay Orac
 简化采样 SE-A 离线门禁通过，但唯一授权真实启动在 benchmark/Explorer 启动前因容器 wrapper 在 `set -u` 下 source Jazzy setup 时 `AMENT_TRACE_SETUP_FILES` 未绑定而阻断；未启动真实环境、未产生候选或 Problem，未重试。状态：`PRE_START_GATE_BLOCKED`；需后续独立授权修正 wrapper 后再运行。
 
 RUN-1：Shell 初始化已修复并通过真实容器预检；正式 runner 在 benchmark 启动前拒绝 `DEPLOYMENT_CONFIGURATION_MISMATCH`。容器内冻结 checkout revision 为空且 Explorer 安装二进制未嵌入期望 revision，故未启动 benchmark/Explorer/Exporter，未产生候选。状态：`PRE_START_GATE_BLOCKED`；不得在本任务内更换部署或重试。
+
+RUNTIME-PREFLIGHT：修正冻结 checkout 挂载路径、项目级 safe.directory 及 node-library revision fallback 后，生产 runner `--deployment-preflight-only` 在 Jazzy 容器内通过；未启动任何 ROS 节点。EP01 仍等待单独授权。

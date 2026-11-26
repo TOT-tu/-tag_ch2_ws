@@ -43,6 +43,11 @@ def capture_window_is_valid(freeze_elapsed: Any, export_elapsed: Any,
             0 <= freeze_elapsed <= export_elapsed <= limit_s)
 
 
+def owned_process_alive(entry: tuple[str, subprocess.Popen[Any], Any]) -> bool:
+    """Read liveness from the process in the runner's owned tuple."""
+    return entry[1].poll() is None
+
+
 def navigation_readiness_failures(observation: dict[str, Any]) -> list[str]:
     """Return every production pre-Start readiness condition that is not met."""
     failures: list[str] = []
@@ -291,14 +296,17 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--simplified-pilot", action="store_true")
     parser.add_argument("--min-selected-candidates", type=int, default=2)
     parser.add_argument("--max-selected-candidates", type=int, default=4)
+    parser.add_argument("--deployment-preflight-only", action="store_true")
     return parser
 
 
 def validate_args(args: argparse.Namespace) -> None:
     required = [
-        "attempt_root", "run_id", "explorer_executable", "control_executable",
-        "explorer_params_file", "validator",
+        "run_id", "explorer_executable", "control_executable",
+        "explorer_params_file", "validator", "capture_configuration",
     ]
+    if not args.deployment_preflight_only:
+        required.insert(0, "attempt_root")
     missing = [name for name in required if getattr(args, name) is None]
     if missing:
         raise ValueError("missing required arguments: " + ", ".join(missing))
@@ -310,7 +318,7 @@ def validate_args(args: argparse.Namespace) -> None:
         raise ValueError("max-navigate-goals must be in [1, 3]")
     if not 0 < args.max_exported_problems <= 3:
         raise ValueError("max-exported-problems must be in [1, 3]")
-    if args.attempt_root.exists():
+    if not args.deployment_preflight_only and args.attempt_root.exists():
         raise FileExistsError(f"attempt root already exists: {args.attempt_root}")
     if not 1 <= args.target_candidate_count <= args.max_candidates:
         raise ValueError("target-candidate-count must be in [1, max_candidates]")
@@ -327,6 +335,77 @@ def validate_args(args: argparse.Namespace) -> None:
         path = getattr(args, path_name)
         if not path.is_file():
             raise FileNotFoundError(f"{path_name}: {path}")
+
+
+def deployment_preflight(args: argparse.Namespace) -> int:
+    """Run the exact deployment identity checks used by a real capture.
+
+    This path deliberately starts no ROS node, benchmark, Explorer or
+    exporter.  It records command results and all file identities before the
+    real run can reach process creation.
+    """
+    import subprocess as _subprocess
+    from c4_3_configuration import embedded_source_revision, validate_deployment
+    from c4_3_pilot_capture import config_id
+
+    config = json.loads(args.capture_configuration.read_text(encoding="utf-8"))
+    if config_id(config) != config.get("capture_configuration_id"):
+        raise RuntimeError("CAPTURE_CONFIGURATION_ID_INVALID")
+    binary = args.explorer_executable.resolve()
+    node_library = binary.parent.parent / "libfrontier_exploration_ros2_node.so"
+    revision = embedded_source_revision(binary, args.expected_explorer_revision)
+    revision_source = str(binary)
+    if revision is None and node_library.is_file():
+        revision = embedded_source_revision(node_library, args.expected_explorer_revision)
+        revision_source = str(node_library)
+    checkout_root = args.explorer_params_file.parent.parent
+    git = _subprocess.run(
+        ["git", "-C", str(checkout_root), "rev-parse", "--verify", "HEAD"],
+        capture_output=True, text=True, check=False)
+    image_id = os.environ.get("TAG_CH2_IMAGE_ID")
+    result = validate_deployment(
+        config,
+        image_id=image_id,
+        benchmark_root=Path("/opt/benchmark_ws"),
+        explorer_params=args.explorer_params_file,
+        explorer_sha=os.environ.get("TAG_CH2_EXPLORER_BINARY_SHA"),
+        control_sha=os.environ.get("TAG_CH2_CONTROL_BINARY_SHA"),
+        exporter_sha=os.environ.get("TAG_CH2_EXPORTER_BINARY_SHA"),
+        expected_source_revision=args.expected_explorer_revision,
+        embedded_source_revision=revision,
+        source_checkout_revision=git.stdout.strip() or None,
+    )
+
+    def file_identity(path: Path) -> dict[str, Any]:
+        resolved = path.resolve()
+        return {"path": str(path), "resolved_path": str(resolved),
+                "exists": path.exists(), "is_symlink": path.is_symlink(),
+                "sha256": sha256_file(resolved) if resolved.is_file() else None}
+
+    evidence = {
+        "schema": "tag_ch2_production_deployment_preflight_v1",
+        "status": "PASS" if result["overall_configuration_match"] else "FAIL",
+        "git_command": ["git", "-C", str(checkout_root), "rev-parse", "--verify", "HEAD"],
+        "git_returncode": git.returncode,
+        "git_stdout": git.stdout,
+        "git_stderr": git.stderr,
+        "actual_source_root": str(checkout_root),
+        "actual_parameters_path": str(args.explorer_params_file),
+        "actual_executable_path": str(binary),
+        "actual_node_library_path": str(node_library),
+        "embedded_revision_source": revision_source,
+        "observed_embedded_source_revision": revision,
+        "observed_source_checkout_revision": git.stdout.strip() or None,
+        "files": {
+            "explorer_executable": file_identity(binary),
+            "explorer_node_library": file_identity(node_library),
+            "explorer_parameters": file_identity(args.explorer_params_file),
+        },
+        "deployment_validation": result,
+        "process_start_count": 0,
+    }
+    print(json.dumps(evidence, indent=2, sort_keys=True))
+    return 0 if result["overall_configuration_match"] else 3
 
 
 def run_capture(args: argparse.Namespace) -> int:
@@ -581,7 +660,7 @@ def run_capture(args: argparse.Namespace) -> int:
                     "/local_costmap/costmap", "/clock")
             },
             "benchmark_process_alive": bool(
-                owned and owned[0][0] == "benchmark" and owned[0][1].poll() is None),
+                owned and owned[0][0] == "benchmark" and owned_process_alive(owned[0])),
             "owned_process_liveness": {name: proc.poll() is None for name, proc, _ in owned},
         }
         observation["clock_advancing"] = clock_progresses(
@@ -738,7 +817,7 @@ def run_capture(args: argparse.Namespace) -> int:
         }
 
     seen_event_lines: set[int] = set()
-    pending_validations: dict[int, tuple[subprocess.Popen[str], Path, dict[str, Any], Path]] = {}
+    deferred_validations: dict[int, tuple[Path, dict[str, Any], Path]] = {}
 
     def record_validation(line_number: int, event: dict[str, Any], problem: Path,
                           completed: subprocess.CompletedProcess[str], validation_log: Path) -> dict[str, Any]:
@@ -801,10 +880,10 @@ def run_capture(args: argparse.Namespace) -> int:
             seen_event_lines.add(line_number)
             validation_log = validation / f"strict_reload_{problem.name}.log"
             if args.simplified_pilot:
-                process = subprocess.Popen(
-                    [sys.executable, str(args.validator), str(problem)],
-                    stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
-                pending_validations[line_number] = (process, problem, event, validation_log)
+                # Simplified pilot deliberately performs no strict validation
+                # in the live capture loop.  Events are frozen in publication
+                # order and validated only after Stop/cleanup.
+                deferred_validations[line_number] = (problem, event, validation_log)
                 known.add(problem)
             else:
                 completed = subprocess.run(
@@ -812,14 +891,17 @@ def run_capture(args: argparse.Namespace) -> int:
                     capture_output=True, text=True, timeout=60, check=False)
                 records.append(record_validation(line_number, event, problem, completed, validation_log))
                 known.add(problem)
-        for line_number, (process, problem, event, validation_log) in list(pending_validations.items()):
-            if process.poll() is None:
-                continue
-            output_text = process.communicate()[0] or ""
-            completed = subprocess.CompletedProcess(process.args, process.returncode, output_text, "")
-            records.append(record_validation(line_number, event, problem, completed, validation_log))
-            del pending_validations[line_number]
         return known, records
+
+    def run_deferred_validations() -> list[dict[str, Any]]:
+        records: list[dict[str, Any]] = []
+        for line_number, (problem, event, validation_log) in sorted(deferred_validations.items()):
+            completed = subprocess.run(
+                [sys.executable, str(args.validator), str(problem)],
+                capture_output=True, text=True, timeout=60, check=False)
+            records.append(record_validation(line_number, event, problem, completed, validation_log))
+        deferred_validations.clear()
+        return records
 
     cleanup: list[dict[str, Any]] = []
     discovered_problems: list[dict[str, Any]] = []
@@ -1011,7 +1093,7 @@ def run_capture(args: argparse.Namespace) -> int:
         termination_reason = "CAPTURE_DEADLINE_REACHED"
         while time.monotonic() < capture_deadline:
             spin(0.15)
-            if owned[0].poll() is not None:
+            if not owned_process_alive(owned[0]):
                 raise RuntimeError("BENCHMARK_EXITED_DURING_CAPTURE")
             if explorer is not None and explorer.poll() is not None:
                 raise RuntimeError("EXPLORER_EXITED_DURING_CAPTURE")
@@ -1030,14 +1112,15 @@ def run_capture(args: argparse.Namespace) -> int:
                     "candidate_batches": len(seen["batches"]),
                     "navigate_goal_ids": len(goal_states),
                     "explorer_alive": explorer.poll() is None if explorer else False,
-                    "benchmark_alive": owned[0][1].poll() is None,
+                    "benchmark_alive": owned_process_alive(owned[0]),
                 })
             if snapshot["exporter_action_clients"]:
                 raise RuntimeError("C1 exporter created Action client during capture")
 
             known_problems, records = inspect_new_problems(known_problems)
             discovered_problems.extend(records)
-            if any(record.get("is_strict_target") for record in discovered_problems):
+            if (not args.simplified_pilot and
+                    any(record.get("is_strict_target") for record in discovered_problems)):
                 matched = next(r for r in discovered_problems if r.get("is_strict_target"))
                 termination_reason = (
                     "STRICT_ENGINEERING_PROBLEM_OBTAINED"
@@ -1112,6 +1195,8 @@ def run_capture(args: argparse.Namespace) -> int:
         try:
             known_problems, records = inspect_new_problems(known_problems)
             discovered_problems.extend(records)
+            if args.simplified_pilot:
+                discovered_problems.extend(run_deferred_validations())
         except Exception as error:
             outcome["post_stop_validation_error"] = str(error)
 
@@ -1207,6 +1292,9 @@ def main() -> int:
     if args.self_test:
         return self_test()
     try:
+        if args.deployment_preflight_only:
+            validate_args(args)
+            return deployment_preflight(args)
         return run_capture(args)
     except Exception as error:
         print(f"C4_1_C1_CAPTURE_FATAL: {error}", file=sys.stderr)

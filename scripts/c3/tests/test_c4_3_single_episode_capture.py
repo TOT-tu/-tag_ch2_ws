@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import shutil
+import subprocess
 import tempfile
 from pathlib import Path
 import sys
@@ -13,6 +14,7 @@ sys.path.insert(0, str(ROOT / "scripts" / "c3"))
 from run_c4_1_c1_real_capture import (  # noqa: E402
     capture_window_is_valid, final_capture_status, inspect_problem,
     simplified_candidate_count_eligible,
+    owned_process_alive,
 )
 
 HIST = Path("/home/robot/TAG_CH2_C1_FIXED_PROBLEM_VERIFY_20261115/real_bookstore_resume_02")
@@ -56,6 +58,11 @@ def main() -> int:
         check(capture_window_is_valid(4.0, 5.0), "valid window rejected")
         check(not capture_window_is_valid(5.0, 4.0), "reversed window accepted")
         check(not capture_window_is_valid(89.0, 91.0), "out-of-window export accepted")
+        proc = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(0.2)"])
+        entry = ("benchmark", proc, None)
+        check(owned_process_alive(entry), "live owned process was reported dead")
+        proc.wait(timeout=2)
+        check(not owned_process_alive(entry), "exited owned process was reported alive")
 
         # Boundary rules are evaluated by the same production predicate.
         check(final_capture_status(

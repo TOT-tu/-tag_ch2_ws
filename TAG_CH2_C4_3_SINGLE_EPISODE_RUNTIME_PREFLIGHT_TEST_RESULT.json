@@ -1,0 +1,18 @@
+{
+  "task_id": "TAG_CH2-C4-3-SINGLE-EPISODE-RUNTIME-PREFLIGHT",
+  "status": "COMPLETE",
+  "tests": {
+    "PF-T1": {"status": "PASS", "command": "scripts/c4/run_c4_3_single_episode_capture.sh --preflight --output /home/robot/TAG_CH2_C4_3_SINGLE_EPISODE_RUNTIME_PREFLIGHT_192514", "exit_code": 0},
+    "PF-T2": {"status": "PASS", "command": "python3 scripts/c3/tests/test_c4_3_single_episode_capture.py", "assertions": ["owned process alive", "owned process exited", "M=1/5 reject", "M=2/3/4 accept", "window boundaries"]},
+    "PF-T3": {"status": "PASS", "command": "python3 scripts/c3/tests/test_c4_3_single_episode_capture.py", "scope": "stop-time accounting and post-stop validation selection path"}
+  },
+  "benchmark_start_count": 0,
+  "gazebo_start_count": 0,
+  "explorer_process_start_count": 0,
+  "exporter_process_start_count": 0,
+  "explorer_start_request_count": 0,
+  "formal_capture_container_start_count": 0,
+  "compute_path_submissions": 0,
+  "navigate_to_pose_submissions": 0,
+  "reference_query_submission_count": 0
+}

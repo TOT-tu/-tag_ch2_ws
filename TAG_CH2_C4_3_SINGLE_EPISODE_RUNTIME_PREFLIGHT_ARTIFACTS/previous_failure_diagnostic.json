@@ -1,0 +1,8 @@
+{
+  "previous_failure": "DEPLOYMENT_CONFIGURATION_MISMATCH",
+  "previous_observed_source_checkout_revision": "",
+  "previous_observed_embedded_source_revision": null,
+  "previous_root_cause": "incorrect frozen-source mount path plus missing GIT_CONFIG safe.directory in the diagnostic invocation; executable itself has no revision string, while the node library is the valid fallback source",
+  "current_fix": "mount frozen checkout at /workspace/frontier_exploration_ros2, configure two explicit safe.directory entries, and use embedded_source_revision executable-to-node-library fallback",
+  "current_result": "PASS"
+}
