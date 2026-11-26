@@ -1,0 +1,12 @@
+{
+  "evidence_type":"STRUCTURED_TEST_RESULT",
+  "frontier_development_repository":"/home/robot/frontier_exploration_ros2",
+  "frontier_development_head":"b56ffa855ab2cfe9ee8143a038672900cb43c3bc",
+  "frontier_code_baseline_sha":"37db975e0ec26cba504a194b0d5dad2a22d6d012",
+  "frontier_frozen_source_checkout":"/home/robot/TAG_CH2_FRONTIER_FROZEN_SOURCE_37db975e",
+  "frontier_frozen_source_sha":"37db975e0ec26cba504a194b0d5dad2a22d6d012",
+  "frontier_deployed_source_revision":"37db975e0ec26cba504a194b0d5dad2a22d6d012",
+  "frozen_checkout_status":"CLEAN",
+  "repository_diff_from_baseline":"AGENTS.md only",
+  "explorer_rebuild_performed":false
+}

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Run the nine-slot C4-3-A pilot capture and freeze one selection directory."""
 from __future__ import annotations
-import argparse, csv, hashlib, json, os, shutil, subprocess, time, uuid
+import argparse, csv, hashlib, json, os, shutil, subprocess, time, uuid, re
 from pathlib import Path
 import sys
 ROOT=Path(__file__).resolve().parents[2]
@@ -22,6 +22,31 @@ def save(path,value):
 def require(v,m):
     if not v: raise RuntimeError(m)
 
+def batch_manifest(batch_id, protocol, config, algorithm_sha, frontier_development_sha,
+                   frozen_source_sha, deployment_identity):
+    return {"schema":"tag_ch2_c4_3_pilot_batch_manifest_v1", "pilot_batch_id":batch_id,
+            "selection_protocol_id":protocol["selection_protocol_id"],
+            "capture_configuration_id":config["capture_configuration_id"],
+            "algorithm_sha":algorithm_sha,
+            "frontier_development_repository_head":frontier_development_sha,
+            "frontier_frozen_source_revision":frozen_source_sha,
+            "deployment_identity":deployment_identity,
+            "run_ids":{f"PILOT-{i:02d}":5000+i for i in range(1,10)},
+            "slots":[x["pilot_slot_id"] for x in protocol["identity_payload"]["episode_plan"]]}
+
+def validate_resume_authorization(batch_root, review_anchor):
+    root=Path(batch_root); manifest=json.loads((root/"pilot_batch_manifest.json").read_text())
+    checkpoint=root/"checkpoints/first_slot/first_slot_evidence_summary.json"
+    auth=root/"checkpoints/first_slot/gpt_review_authorization.json"
+    require(re.fullmatch(r"[0-9a-f]{64}",review_anchor or "") is not None,"REVIEW_ANCHOR_INVALID")
+    require(checkpoint.is_file() and sha(checkpoint)==review_anchor,"FIRST_SLOT_ANCHOR_MISMATCH")
+    require(auth.is_file(),"GPT_REVIEW_AUTHORIZATION_MISSING")
+    authorization=json.loads(auth.read_text())
+    require(authorization.get("status")=="APPROVED","GPT_REVIEW_NOT_APPROVED")
+    require(authorization.get("pilot_batch_id")==manifest["pilot_batch_id"],"REVIEW_BATCH_MISMATCH")
+    require(authorization.get("review_anchor")==review_anchor,"REVIEW_AUTHORIZATION_ANCHOR_MISMATCH")
+    return manifest
+
 def classify_exporter_exit(summary_path):
     """Classify an exited exporter from its production summary, never by exit code alone."""
     try:
@@ -34,7 +59,7 @@ def classify_exporter_exit(summary_path):
 def episode_id(slot): return f"c4-3-c2-a-{slot.lower()}-{uuid.uuid4().hex}"
 
 def run_episode(*, slot, registration, run_root, deployment, algorithm_repo, frontier_repo,
-                explorer_params, validator, algorithm_sha, launcher):
+                explorer_params, validator, algorithm_sha, launcher, config, run_id=None):
     slot_root=Path(run_root)/slot
     attempt=slot_root/"attempt"; output=slot_root/"slot_result.json"
     slot_root.mkdir(parents=True,exist_ok=False)
@@ -62,7 +87,7 @@ def run_episode(*, slot, registration, run_root, deployment, algorithm_repo, fro
              "--output",str(output),"--real","--real-execution-authorized",
              "--slot",slot,"--episode-id",registration["episode_id"],"--attempt-root",str(attempt),
              "--runner-command","python3","/workspace/tag_ch2_ws/scripts/c3/run_c4_1_c1_real_capture.py",
-             "--run-id",str(3000+int(slot[-2:])),"--expected-explorer-revision",FRONTIER_SHA,
+             "--run-id",str(run_id if run_id is not None else 3000+int(slot[-2:])),"--expected-explorer-revision",FRONTIER_SHA,
              "--explorer-executable","/evidence/deployment_ws/install/frontier_exploration_ros2/lib/frontier_exploration_ros2/frontier_explorer",
              "--control-executable","/evidence/deployment_ws/install/frontier_exploration_ros2/lib/frontier_exploration_ros2/frontier_exploration_ctl",
              "--explorer-params-file","/workspace/frontier_exploration_ros2/config/params.yaml",
@@ -84,12 +109,17 @@ def run_episode(*, slot, registration, run_root, deployment, algorithm_repo, fro
     if summary.is_file():
         actual=json.loads(summary.read_text())
     else: actual={"status":"SAFETY_BLOCKED","error":"REAL_EXECUTION_SUMMARY_MISSING"}
-    records=capture.records_from_capture(registration,attempt,attempt/"capture_metadata") if attempt.is_dir() else []
-    result={"pilot_slot_id":slot,"episode_id":registration["episode_id"],"run_id":3000+int(slot[-2:]),"container_exit_code":exit_code,"container_removed":removed,"actual_status":actual.get("status"),"records":records,"summary":actual,"formal_start_count":int(actual.get("start_requested",False))}
+    cleanup_path=attempt/"process_cleanup.json"
+    cleanup=json.loads(cleanup_path.read_text()) if cleanup_path.is_file() else []
+    qualification=capture.qualify_episode(actual, cleanup, container_removed=removed, expected_source_revision=FRONTIER_SHA)
+    save(attempt/"episode_qualification.json", qualification)
+    records=capture.records_from_capture(registration,attempt,attempt/"capture_metadata",config,qualification) if attempt.is_dir() else []
+    result={"pilot_slot_id":slot,"episode_id":registration["episode_id"],"run_id":run_id if run_id is not None else 3000+int(slot[-2:]),"container_exit_code":exit_code,"container_removed":removed,"actual_status":actual.get("status"),"records":records,"summary":actual,"episode_qualification":qualification,"attempt_root":str(attempt),"formal_start_count":int(actual.get("start_requested",False))}
     save(output,result)
     return result
 
-def orchestrate_slots(protocol, config, run_root, executor, *, continue_after_safety_failure=False):
+def orchestrate_slots(protocol, config, run_root, executor, *, continue_after_safety_failure=False,
+                      slots=None, publish_final=True):
     """Run the production slot state machine with an injectable episode executor."""
     if continue_after_safety_failure:
         raise ValueError("FORMAL_CONTINUE_AFTER_SAFETY_FAILURE_FORBIDDEN")
@@ -97,7 +127,10 @@ def orchestrate_slots(protocol, config, run_root, executor, *, continue_after_sa
     run_root.mkdir(parents=True, exist_ok=True)
     all_records, attempts, results = [], [], []
     blocked = False
-    for planned in protocol["identity_payload"]["episode_plan"]:
+    plan=protocol["identity_payload"]["episode_plan"]
+    if slots is not None:
+        allowed=set(slots); plan=[x for x in plan if x["pilot_slot_id"] in allowed]
+    for planned in plan:
         slot = planned["pilot_slot_id"]
         if blocked:
             attempts.append({"pilot_slot_id": slot, "target_candidate_count": planned["target_candidate_count"],
@@ -116,38 +149,86 @@ def orchestrate_slots(protocol, config, run_root, executor, *, continue_after_sa
             all_records.extend(result.get("records", []))
         attempts.append({"pilot_slot_id": slot, "target_candidate_count": planned["target_candidate_count"],
                          "episode_id": registration["episode_id"], "status": status,
-                         "records": result.get("records", [])})
+                         "records": result.get("records", []), "attempt_root": result.get("attempt_root")})
         if status in {"SAFETY_GATE_BLOCKED", "PRE_START_GATE_BLOCKED", "SAFETY_BLOCKED", "CAPTURE_ABORTED"} \
                 and not continue_after_safety_failure:
             blocked = True
     validated = capture.build_records(protocol, all_records)
-    freeze_dir = run_root / "selection"
-    capture.freeze_records(validated, protocol, config, freeze_dir, attempts,
-                           evidence_type="REAL_ROS_EVIDENCE")
+    freeze_dir = run_root / "selection" if publish_final else None
+    if publish_final:
+        capture.freeze_records(validated, protocol, config, freeze_dir, attempts,
+                               evidence_type="REAL_ROS_EVIDENCE")
     return {"results": results, "attempts": attempts, "records": validated,
             "freeze_dir": freeze_dir, "blocked": blocked}
 
 def main():
-    ap=argparse.ArgumentParser();ap.add_argument("--output",type=Path,required=True);ap.add_argument("--deployment",type=Path,required=True);ap.add_argument("--algorithm-repo",type=Path,default=ROOT);ap.add_argument("--frontier-repo",type=Path,default=Path("/home/robot/frontier_exploration_ros2"));ap.add_argument("--algorithm-sha",required=True);ap.add_argument("--validator",type=Path,default=ROOT/"scripts/verification/validate_c1_problem.py");ap.add_argument("--explorer-params",type=Path,default=Path("/home/robot/frontier_exploration_ros2/config/params.yaml"));ap.add_argument("--continue-after-safety-failure",action="store_true");a=ap.parse_args()
+    ap=argparse.ArgumentParser()
+    ap.add_argument("--output",type=Path,required=True)
+    ap.add_argument("--deployment",type=Path,required=True)
+    ap.add_argument("--algorithm-repo",type=Path,default=ROOT)
+    ap.add_argument("--frontier-repo",type=Path,default=Path("/home/robot/frontier_exploration_ros2"))
+    ap.add_argument("--frontier-frozen-source",type=Path,default=Path("/home/robot/TAG_CH2_FRONTIER_FROZEN_SOURCE_37db975e"))
+    ap.add_argument("--algorithm-sha",required=True)
+    ap.add_argument("--validator",type=Path,default=ROOT/"scripts/verification/validate_c1_problem.py")
+    ap.add_argument("--explorer-params",type=Path,default=Path("/home/robot/frontier_exploration_ros2/config/params.yaml"))
+    ap.add_argument("--continue-after-safety-failure",action="store_true")
+    ap.add_argument("--execution-mode",choices=("all","first-slot","resume-remaining"),default="all")
+    ap.add_argument("--batch-root",type=Path)
+    ap.add_argument("--review-anchor")
+    a=ap.parse_args()
     protocol=selection.validate_protocol(ROOT/"TAG_CH2_C4_3_SELECTION_PROTOCOL_V2.json");config=capture.load_config(ROOT/"TAG_CH2_C4_3_PILOT_CAPTURE_CONFIGURATION_V3.json",ROOT/"TAG_CH2_C4_3_SELECTION_PROTOCOL_V2.json")
     actual_algorithm_sha=subprocess.check_output(["git","-C",str(a.algorithm_repo),"rev-parse","HEAD"],text=True).strip()
     require(a.algorithm_sha==actual_algorithm_sha,"SOURCE_SHA_MISMATCH:"+actual_algorithm_sha)
     actual_image=subprocess.check_output(["docker","image","inspect",IMAGE,"--format","{{.Id}}"],text=True).strip();require(actual_image==IMAGE_ID,"IMAGE_ID_MISMATCH")
     require(a.frontier_repo.joinpath(".git").exists(),"FRONTIER_REPO_MISSING")
-    run_root=a.output;run_root.mkdir(parents=True,exist_ok=False)
-    save(run_root/"pilot_run_manifest.json",{"schema":"tag_ch2_c4_3_c2_a_pilot_run_manifest_v2","status":"IN_PROGRESS","selection_protocol_id":protocol["selection_protocol_id"],"capture_configuration_id":config["capture_configuration_id"],"algorithm_sha":a.algorithm_sha,"frontier_sha":FRONTIER_SHA,"image_id":actual_image,"slots":[x["pilot_slot_id"] for x in protocol["identity_payload"]["episode_plan"]]})
+    require(a.frontier_frozen_source.joinpath(".git").exists(),"FRONTIER_FROZEN_SOURCE_MISSING")
+    frozen_source_sha=subprocess.check_output(["git","-C",str(a.frontier_frozen_source),"rev-parse","--verify","HEAD"],text=True).strip()
+    require(frozen_source_sha==FRONTIER_SHA,"FRONTIER_FROZEN_SOURCE_IDENTITY_MISMATCH")
+    require(not subprocess.check_output(["git","-C",str(a.frontier_frozen_source),"status","--porcelain"],text=True).strip(),"FRONTIER_FROZEN_SOURCE_DIRTY")
+    frozen_params=a.frontier_frozen_source/"config/params.yaml"
+    run_root=a.batch_root if a.execution_mode=="resume-remaining" else a.output
+    run_root.mkdir(parents=True,exist_ok=a.execution_mode=="resume-remaining")
+    if a.execution_mode=="resume-remaining":
+        manifest=validate_resume_authorization(run_root,a.review_anchor)
+        require(manifest["algorithm_sha"]==a.algorithm_sha,"BATCH_ALGORITHM_SHA_MISMATCH")
+        require(manifest["selection_protocol_id"]==protocol["selection_protocol_id"],"BATCH_PROTOCOL_MISMATCH")
+        require(manifest["capture_configuration_id"]==config["capture_configuration_id"],"BATCH_CONFIGURATION_MISMATCH")
+    else:
+        batch_id=f"c4-3-c2-a-{uuid.uuid4().hex}"
+        save(run_root/"pilot_batch_manifest.json",batch_manifest(batch_id,protocol,config,a.algorithm_sha,
+             subprocess.check_output(["git","-C",str(a.frontier_repo),"rev-parse","HEAD"],text=True).strip(),frozen_source_sha,
+             {"image_id":actual_image,"deployment_root":str(a.deployment)}))
+        save(run_root/"pilot_run_manifest.json",{"schema":"tag_ch2_c4_3_c2_a_pilot_run_manifest_v2","status":"IN_PROGRESS","selection_protocol_id":protocol["selection_protocol_id"],"capture_configuration_id":config["capture_configuration_id"],"algorithm_sha":a.algorithm_sha,"frontier_sha":FRONTIER_SHA,"image_id":actual_image,"slots":[x["pilot_slot_id"] for x in protocol["identity_payload"]["episode_plan"]]})
     def execute(slot, registration, slot_root):
         try:
+            run_id=json.loads((run_root/"pilot_batch_manifest.json").read_text())["run_ids"].get(slot)
             return run_episode(slot=slot, registration=registration, run_root=run_root,
-                deployment=a.deployment, algorithm_repo=a.algorithm_repo, frontier_repo=a.frontier_repo,
-                explorer_params=a.explorer_params, validator=a.validator, algorithm_sha=a.algorithm_sha, launcher=None)
+                deployment=a.deployment, algorithm_repo=a.algorithm_repo, frontier_repo=a.frontier_frozen_source,
+                explorer_params=frozen_params, validator=a.validator, algorithm_sha=a.algorithm_sha, launcher=None, config=config, run_id=run_id)
         except Exception as error:
             result={"pilot_slot_id":slot,"episode_id":registration["episode_id"],"actual_status":"SAFETY_BLOCKED",
                     "error":f"{type(error).__name__}: {error}","records":[]}
             save(Path(slot_root)/"slot_result.json", result)
             return result
-    state=orchestrate_slots(protocol, config, run_root, execute,
-                            continue_after_safety_failure=a.continue_after_safety_failure)
+    if a.execution_mode=="first-slot":
+        state=orchestrate_slots(protocol, config, run_root, execute, slots=("PILOT-01",), publish_final=False)
+        checkpoint=run_root/"checkpoints/first_slot"; checkpoint.mkdir(parents=True,exist_ok=True)
+        result=state["results"][0] if state["results"] else {"status":"NOT_RUN"}
+        save(checkpoint/"first_slot_evidence_summary.json",{"schema":"tag_ch2_c4_first_slot_evidence_summary_v1","pilot_batch_id":json.loads((run_root/"pilot_batch_manifest.json").read_text())["pilot_batch_id"],"pilot_slot_id":"PILOT-01","status":result.get("actual_status"),"episode_qualification":result.get("episode_qualification"),"records":result.get("records",[])})
+        save(run_root/"batch_state.json",{"status":"PAUSED_PENDING_GPT_REVIEW","completed_slots":["PILOT-01"],"pending_slots":[f"PILOT-{i:02d}" for i in range(2,10)]})
+        print(json.dumps({"status":"PAUSED_PENDING_GPT_REVIEW","output":str(run_root),"selected_count":0},sort_keys=True)); return 0
+    if a.execution_mode=="resume-remaining":
+        state=orchestrate_slots(protocol, config, run_root, execute, slots=tuple(f"PILOT-{i:02d}" for i in range(2,10)), publish_final=False)
+        first_result=json.loads((run_root/"PILOT-01/slot_result.json").read_text())
+        attempts=[{"pilot_slot_id":"PILOT-01","target_candidate_count":2,"episode_id":first_result.get("episode_id"),"status":first_result.get("actual_status"),"records":first_result.get("records",[])}]+state["attempts"]
+        all_records=first_result.get("records",[])+state["records"]
+        validated=capture.build_records(protocol,all_records)
+        freeze_dir=run_root/"selection"
+        capture.freeze_records(validated,protocol,config,freeze_dir,attempts,evidence_type="REAL_ROS_EVIDENCE")
+        state["attempts"]=attempts; state["records"]=validated; state["freeze_dir"]=freeze_dir
+    else:
+        state=orchestrate_slots(protocol, config, run_root, execute,
+                                continue_after_safety_failure=a.continue_after_safety_failure, publish_final=True)
     attempts=state["attempts"]; results=state["results"]; validated=state["records"]; freeze_dir=state["freeze_dir"]
     independent = validate_pilot_freeze(
         freeze_dir, ROOT/"TAG_CH2_C4_3_SELECTION_PROTOCOL_V2.json",

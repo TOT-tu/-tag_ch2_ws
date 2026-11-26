@@ -1,0 +1,12 @@
+{
+  "task_id":"TAG_CH2-C4-3-C2-A-FIRST-SLOT-GATE-PATCH",
+  "status":"PASS",
+  "evidence_type":"SYNTHETIC_TEST_ONLY",
+  "tests":{"FP-T1":"PASS","FP-T2":"PASS","FP-T3":"PASS","FP-T4":"PASS","FP-T5":"PASS","FP-T6":"PASS"},
+  "regression_tests":{"SC-T1..SC-T5":"PASS","NP-T1..NP-T5":"PASS","ER-T1..ER-T4":"PASS","PA-T1..PA-T5":"PASS","python_compile":"PASS"},
+  "real_ros":{"gazebo_starts":0,"explorer_start_requests":0,"formal_pilot_episodes":0,"nav_action_submissions":0,"status":"NOT_RUN"},
+  "dataset_admission":"NOT_GRANTED",
+  "source_map_association":"NOT_VERIFIED",
+  "acceptance_evidence_integrity":"PASS",
+  "runtime_dependency_git_coverage":"PASS"
+}

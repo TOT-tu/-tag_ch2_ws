@@ -45,8 +45,10 @@ def select_problems(protocol,records):
     slots={x["pilot_slot_id"]:x["target_candidate_count"] for x in protocol["identity_payload"]["episode_plan"]};selected=set();out=[]
     for r in sorted(records,key=lambda x:x["capture_sequence"]):
         target=slots.get(r["pilot_slot_id"]);require(target is not None,"PILOT_SLOT_UNKNOWN")
-        if r.get("capture_metadata_status")=="CAPTURE_METADATA_IDENTITY_MISMATCH":status="CAPTURE_METADATA_IDENTITY_MISMATCH"
+        if r.get("episode_qualification_status") is not None and r.get("episode_qualification_status") != "PASS":status="EPISODE_QUALIFICATION_FAILED"
+        elif r.get("capture_metadata_status")=="CAPTURE_METADATA_IDENTITY_MISMATCH":status="CAPTURE_METADATA_IDENTITY_MISMATCH"
         elif r.get("capture_metadata_status")!="VERIFIED":status="CAPTURE_METADATA_UNRESOLVED"
+        elif r.get("capture_configuration_match") is False:status="CONFIGURATION_MISMATCH"
         elif r.get("c1_valid") is not True:status="C1_VALIDATION_FAILED"
         elif r.get("capture_configuration_match") is not True:status="CONFIGURATION_MISMATCH"
         elif r.get("effective_horizon_match") is not True:status="CONFIGURATION_MISMATCH"

@@ -1,0 +1,5 @@
+{
+  "evidence_type":"SYNTHETIC_TEST_ONLY","status":"PASS","task_id":"TAG_CH2-C4-3-C2-A-FIRST-SLOT-GATE-PATCH",
+  "tests":{"FP-T1":"PASS","FP-T2":"PASS","FP-T3":"PASS","FP-T4":"PASS","FP-T5":"PASS","FP-T6":"PASS"},
+  "output_sha256":"ba5408a91473f9bbf0113fb3a25974f7180934a4b8d9a5b7e7bb1b65dd1f4bdb"
+}

@@ -1,0 +1,11 @@
+{
+  "task_id":"TAG_CH2-C4-3-C2-A-FIRST-SLOT-GATE-PATCH",
+  "acceptance_evidence_integrity":"PASS",
+  "requirements":{
+    "FP-A":"scripts/c4/c4_3_pilot_capture.py::qualify_episode -> records_from_capture -> selection.select_problems",
+    "FP-B":"scripts/c4/c4_3_validate_pilot_freeze.py -> c4_3_pilot_capture.records_from_capture -> strict C1/configuration validation",
+    "FP-C":"scripts/c4/c4_3_run_pilot_capture.py::orchestrate_slots/first-slot/resume-remaining"
+  },
+  "tests":{"FP-T1":"PASS","FP-T2":"PASS","FP-T3":"PASS","FP-T4":"PASS","FP-T5":"PASS","FP-T6":"PASS"},
+  "evidence_scope":"SYNTHETIC_TEST_ONLY; REAL_FORMAL_CAPTURE_NOT_RUN"
+}

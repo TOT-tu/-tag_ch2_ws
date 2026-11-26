@@ -1,0 +1,15 @@
+{
+  "schema": "tag_ch2_c4_3_c2_a_first_slot_gate_patch_evidence_inventory_v1",
+  "evidence_type": "STRUCTURED_TEST_RESULT",
+  "task_id": "TAG_CH2-C4-3-C2-A-FIRST-SLOT-GATE-PATCH",
+  "files": [
+    {"path": "acceptance_requirement_mapping.json", "sha256": "4c4f4119fb6b335d7b58638c09609491e3431e883bd6423f189778ab29e8bc73"},
+    {"path": "actual_test_output/first_slot_gate_patch.json", "sha256": "c93ef35cec0e011de6d13ad43b5bb7b711ad0eaa3ac1a2582ddc2d73bd5af2d6"},
+    {"path": "first_slot_pause_resume_test.json", "sha256": "f9b3e4225cd4cc26a4b533a9138c410adf9bf13ff61d5b350f41df89f010d0f9"},
+    {"path": "frontier_frozen_source_identity.json", "sha256": "8421feb8e14c10a0fd0f2243137a2805dcddc0a58ee2369a1a498e1b4e8b83d4"},
+    {"path": "nonempty_qualification_test.json", "sha256": "2cee2ce9728876677d3cee77e558fa3f7c701f1fa4eb3e1e500f54c0ad9b1e07"},
+    {"path": "source_reconstruction_test.json", "sha256": "2ed0658bb458ca8173aa94e1d7d045eff03f2eb4df0770545846e495549ead16"},
+    {"path": "source_tamper_test.json", "sha256": "c0540ee3bb0eda311316bf91f6687d5ad7e7df08c046ebd49149f39539f67014"}
+  ],
+  "inventory_excludes": "evidence_sha256_inventory.json"
+}

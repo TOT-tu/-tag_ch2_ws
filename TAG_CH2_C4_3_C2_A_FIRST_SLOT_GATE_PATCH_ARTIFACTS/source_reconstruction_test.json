@@ -1,0 +1,1 @@
+{"evidence_type":"SYNTHETIC_TEST_ONLY","status":"PASS","file_hash_validation":"PASS","source_record_reconstruction":"FAIL_ON_OMISSION","failure_reason":"FROZEN_RECORD_SOURCE_MISMATCH","raw_event_source":"c1_export/capture_events.jsonl","problem_source":"historical strict C1 Problem copy"}

@@ -135,3 +135,20 @@ def validate_problem_configuration(problem: Path, config: dict[str, Any],
         "configuration_checks": configuration_checks,
         "overall_configuration_match": all(configuration_checks.values()),
     }
+
+def evaluate_effective_configuration(effective: dict[str, Any]) -> dict[str, Any]:
+    """Recompute the three configuration layers from their recorded facts."""
+    deployment=effective.get("deployment", {})
+    explorer=effective.get("explorer", {})
+    slam=effective.get("slam_nav2", {})
+    c1_export=effective.get("c1_export", {})
+    deployment_checks=deployment.get("checks", {})
+    deployment_match=bool(deployment_checks) and all(v is True for v in deployment_checks.values())
+    episode_match=(explorer.get("explorer_parameters_match") is True
+                   and slam.get("status") == "SOURCE_BOUND_TO_FIXED_IMAGE_FILES"
+                   and c1_export.get("status") == "PARAMETERS_BOUND_FROM_V2")
+    return {"schema":"tag_ch2_effective_configuration_layers_v1",
+            "deployment_configuration_match":deployment_match,
+            "episode_configuration_match":episode_match,
+            "capture_configuration_match":deployment_match and episode_match,
+            "evidence_scope":"RECOMPUTED_FROM_LAYER_FACTS"}

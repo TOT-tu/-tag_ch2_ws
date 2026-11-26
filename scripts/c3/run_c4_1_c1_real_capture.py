@@ -1053,6 +1053,9 @@ def run_capture(args: argparse.Namespace) -> int:
             "stop_requested_at_steady_ns": str(stop_requested_at_ns) if stop_requested_at_ns else None,
             "c1_exporter_action_submissions": 0,
             "c3_formal_reference_query_submissions": 0,
+            "capture_observations": seen,
+            "capture_duration_limit_s": args.capture_duration_s,
+            "max_navigate_goals": args.max_navigate_goals,
         })
         final_match = next((r for r in discovered_problems if r.get("is_strict_target")), None)
         if final_match is not None:

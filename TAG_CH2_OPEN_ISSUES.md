@@ -28,20 +28,20 @@
 | SR-OPEN-6 | RESOLVED | 生产 PREPARE 控制流及失败门禁已离线执行。 | 实际 Pilot 运行。 |
 | SR-OPEN-7 | RESOLVED | Runner 计数在实际调用点增加，QUERY_INTENT 后调用前失败保持 0。 | 真实 M² 运行复核。 |
 | A-OPEN-1 | RESOLVED | 完整元数据且无参考的严格 C1 进入 diagnostic registry；不进入 pending。 | 实际新案例接入复核。 |
-| A-OPEN-2 | PARTIAL | 新案例选择信任接口、正式来源链和逐口径资格接口已接通。 | C4-3-C2 实际参考/风险接入。 |
+| A-OPEN-2 | NEEDS_ONLINE_VALIDATION | 新案例选择信任接口、正式来源链和逐口径资格接口已接通；最终episode资格与三层配置资格已由生产函数离线计算并接入选择。 | C4-3-C2 实际参考/风险接入。 |
 | A-OPEN-3 | OPEN | 未改变。 | C4-3-D 真实 M=3/M=4 语义验证。 |
 | A-OPEN-4 | NEEDS_ONLINE_VALIDATION | slot/episode/sequence 身份冲突已离线拒绝。 | C4-3-D 多案例真实组装及 requested policies。 |
 | A-OPEN-5 | NEEDS_ONLINE_VALIDATION | 冻结摘要、自检、fsync 及原子无覆盖发布已实现。 | C4-3-D/C4-4 真实复验。 |
-| B-OPEN-1 | NEEDS_ONLINE_VALIDATION | V2 冻结实际参数；生产读取 Manifest effective_horizon 并核验配置；来源身份门禁已离线核验。 | 新 Pilot 实际有效参数核验。 |
-| B-OPEN-2 | NEEDS_ONLINE_VALIDATION | 工程episode已取得真实非空候选；NP3 中 UNKNOWN 来源被严格拒绝；已用含 Git 身份的 Explorer 冷启动部署通过来源身份预检。 | 需要重新授权正式 Pilot。 |
-| B-OPEN-3 | NEEDS_ONLINE_VALIDATION | 采集器现已在来源身份不匹配的最早安全点停止，冻结验证器重新从磁盘来源记录复核；非空选择仅有 SYNTHETIC_TEST_ONLY 夹具。 | 尚未建立非空正式 Pilot 集合。 |
+| B-OPEN-1 | NEEDS_ONLINE_VALIDATION | V2 冻结实际参数；生产读取 Manifest effective_horizon 并核验配置；来源身份与最终三层配置门禁已离线核验。 | 新 Pilot 实际有效参数核验。 |
+| B-OPEN-2 | NEEDS_ONLINE_VALIDATION | 工程episode已取得真实非空候选；NP3 中 UNKNOWN 来源被严格拒绝；冻结源码副本与部署revision已独立绑定。 | 需要重新授权正式 Pilot。 |
+| B-OPEN-3 | NEEDS_ONLINE_VALIDATION | 原始事件重建、遗漏拒绝、语义篡改拒绝及首槽暂停已离线验证；非空选择仅有 SYNTHETIC_TEST_ONLY 夹具。 | 尚未建立非空正式 Pilot 集合。 |
 | CP-OPEN-1 | RESOLVED | 通用 `target_problem_obtained` 和四类最终状态替代历史 M=3 字段。 | 无。 |
-| CP-OPEN-2 | NEEDS_ONLINE_VALIDATION | 新Pilot九slot均实际执行并安全清理，零正式入选；来源身份门禁修复并离线验证，未授予数据集资格。 | 需要新的有效正式Pilot批次。 |
+| CP-OPEN-2 | NEEDS_ONLINE_VALIDATION | 最终episode资格、正式三层配置、原始来源重建和首槽分段恢复已离线验证；未授予数据集资格。 | 需要新的有效正式Pilot批次。 |
 | CP-OPEN-3 | PARTIAL | 正式入口连接既有 C3 runner，并有参考/L3/风险条件编排。 | 参考工具链后续授权执行。 |
 | PA-OPEN-1 | RESOLVED | 已真实验证SLAM、Planner、Controller、BT Navigator、双Costmap、NavigateToPose、推进时钟及TF的完整门禁。 | 新正式Pilot复用该门禁。 |
-| PA-OPEN-2 | NEEDS_ONLINE_VALIDATION | 工程模式任意合法M已与配置有效性分离并真实取得M=2严格Problem；来源身份及非空选择门禁已离线验证。 | 新正式 episode 安全资格尚未真实复核。 |
-| PA-OPEN-3 | NEEDS_ONLINE_VALIDATION | 新Pilot唯一选择目录及四文件磁盘独立复验已通过；UNKNOWN 来源被拒绝；新部署含 Git 身份并通过冷启动检查。 | 需重新授权正式 Pilot 并取得真实批次证据。 |
-| PA-OPEN-4 | NEEDS_ONLINE_VALIDATION | Exporter显式窗口及`EXPORT_LIMIT_REACHED`正常终止已真实验证，来源错误/异常终止生产分类和 distinct-batch 状态均有离线回归；历史R12机制仍仅有支持性证据。 | 新正式Pilot复核异常边界；不改写R12原始证据。 |
+| PA-OPEN-2 | NEEDS_ONLINE_VALIDATION | 工程模式任意合法M已与配置有效性分离并真实取得M=2严格Problem；最终episode资格及三层配置门禁已离线计算。 | 新正式 episode 安全资格尚未真实复核。 |
+| PA-OPEN-3 | NEEDS_ONLINE_VALIDATION | 新Pilot唯一选择目录及四文件磁盘独立复验已通过；来源身份、原始事件重建和语义篡改拒绝已离线验证。 | 需重新授权正式 Pilot 并取得真实批次证据。 |
+| PA-OPEN-4 | NEEDS_ONLINE_VALIDATION | Exporter显式窗口及`EXPORT_LIMIT_REACHED`正常终止已真实验证；来源错误、异常终止、最终episode资格和首槽安全停止均有离线回归；历史R12机制仍仅有支持性证据。 | 新正式Pilot复核异常边界；不改写R12原始证据。 |
 | PA-OPEN-5 | RESOLVED | 历史零候选根因定位为Gazebo GUI崩溃后旧门禁误放行；恢复部署后真实取得非空候选、1个已接受导航目标及3个严格C1 Problem。 | 无；正式采集另行授权。 |
 
 ### C4-3-C2-A pilot execution update (2026-11-24)
