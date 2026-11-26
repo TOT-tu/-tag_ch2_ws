@@ -1,0 +1,18 @@
+TASK STATUS: INCOMPLETE / BLOCKED_BY_EP02_RUN_ID_COLLISION
+
+EP02 preflight:
+bash scripts/c4/run_c4_3_single_episode_capture.sh --preflight --output /home/robot/TAG_CH2_C4_3_SIMPLIFIED_PILOT_REMAINING_20261126/EP02/preflight_01
+exit=0
+
+EP02 formal:
+bash scripts/c4/run_c4_3_single_episode_capture.sh --real-execution-authorized --output /home/robot/TAG_CH2_C4_3_SIMPLIFIED_PILOT_REMAINING_20261126/EP02/attempt_01 --episode-id c4-3-single-episode-ep02 --run-id 43002
+status=NO_ELIGIBLE_CAPTURE; start_requested=true; stop_status=PASS
+
+Identity warning:
+run_id=43002 was already used by EP01 RUN3 Attempt 02 and violates the new-run-id requirement for independent episodes.
+
+Prior EP01 evidence:
+/home/robot/TAG_CH2_C4_3_SINGLE_EPISODE_CAPTURE_20261126_EP01_RUN3_ATTEMPT_02_200650
+
+EP02 evidence:
+/home/robot/TAG_CH2_C4_3_SIMPLIFIED_PILOT_REMAINING_20261126/EP02/attempt_01

@@ -1,0 +1,38 @@
+{
+  "schema": "tag_ch2_c4_3_simplified_pilot_remaining_episodes_test_result_v1",
+  "task_id": "TAG_CH2-C4-3-SIMPLIFIED-PILOT-REMAINING-EPISODES",
+  "status": "INCOMPLETE",
+  "runtime_algorithm_sha": "302bf72e141faeef756d4f0dbb576bc6ee0ed5e7",
+  "explorer_frozen_revision": "37db975e0ec26cba504a194b0d5dad2a22d6d012",
+  "formal_container_start_attempts": 1,
+  "pre_start_recovery_retries": 0,
+  "new_explorer_start_requests": 1,
+  "formal_episodes_consumed_this_run": 1,
+  "successful_export_count": 3,
+  "strict_c1_valid_count": 3,
+  "range_eligible_count": 1,
+  "pre_query_selected_count": 1,
+  "actual_m_distribution": {"2": 1, "5": 1, "7": 1},
+  "episode_02_run_id_collision": {
+    "status": "BLOCKED",
+    "run_id": 43002,
+    "previous_use": "EP01 RUN3 Attempt 02",
+    "current_use": "EP02 Attempt 01",
+    "evidence": "/home/robot/TAG_CH2_C4_3_SIMPLIFIED_PILOT_REMAINING_20261126/EP02/attempt_01/container_state.json"
+  },
+  "episodes": {
+    "EP01": "PREVIOUSLY_COMPLETED_EXCLUDED_CASES",
+    "EP02": "PARTIAL_RUN_IDENTITY_BLOCKED",
+    "EP03": "NOT_RUN",
+    "EP04": "NOT_RUN",
+    "EP05": "NOT_RUN",
+    "EP06": "NOT_RUN"
+  },
+  "reference_query_submission_count": 0,
+  "new_l3_qualifications": 0,
+  "new_risk_exports": 0,
+  "source_map_association": "NOT_VERIFIED",
+  "reference_qualification": "NOT_RUN",
+  "dataset_admission": "NOT_GRANTED",
+  "evidence_types": ["REAL_ROS_VERIFIED", "STATIC_REVIEW", "NOT_VERIFIED"]
+}
