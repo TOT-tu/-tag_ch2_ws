@@ -14,6 +14,23 @@ def sha(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+def resolve_event_problem(event_directory: str, attempt: Path) -> Path:
+    """Map the canonical container path to the host attempt root only."""
+    raw = Path(event_directory)
+    if raw.is_absolute() and raw.parts[:3] == ("/", "episode", "attempt"):
+        relative = Path(*raw.parts[3:])
+        problem = attempt / relative
+    elif raw.is_absolute():
+        problem = raw
+    else:
+        problem = attempt / raw
+    resolved = problem.resolve()
+    allowed = (attempt / "c1_export").resolve()
+    if allowed not in resolved.parents:
+        raise ValueError(f"event directory outside c1_export: {event_directory}")
+    return resolved
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--attempt-root", type=Path, required=True)
@@ -29,7 +46,15 @@ def main() -> int:
     for line_number, event in enumerate(events, 1):
         if event.get("export_status") != "C1_FIXED_PROBLEM_CAPTURED":
             continue
-        problem = Path(event["directory"])
+        try:
+            problem = resolve_event_problem(event["directory"], attempt)
+        except (KeyError, ValueError) as exc:
+            records.append({"capture_event_line": line_number,
+                            "problem_directory": event.get("directory"),
+                            "problem_id": event.get("problem_id"),
+                            "strict_reload": "FAIL",
+                            "failure_reason": str(exc)})
+            continue
         completed = subprocess.run(
             [sys.executable, str(ROOT / "scripts/verification/validate_c1_problem.py"), str(problem)],
             capture_output=True, text=True, timeout=60, check=False)
@@ -53,15 +78,28 @@ def main() -> int:
     summary = json.loads((export / "capture_summary.json").read_text()) if (export / "capture_summary.json").is_file() else {}
     execution = json.loads((runtime / "real_execution_summary.json").read_text()) if (runtime / "real_execution_summary.json").is_file() else {}
     cleanup = json.loads((runtime / "process_cleanup.json").read_text()) if (runtime / "process_cleanup.json").is_file() else []
+    successful_export_count = sum(1 for e in events if e.get("export_status") == "C1_FIXED_PROBLEM_CAPTURED")
+    strict_count = sum(1 for r in records if r.get("strict_reload") == "PASS" and r.get("is_strict_target"))
+    range_eligible_count = sum(1 for r in records if r.get("strict_reload") == "PASS"
+                               and r.get("capture_configuration_match") is True)
     selected = next((r for r in records if r.get("is_strict_target")), None)
+    execution_status = execution.get("status")
+    cleanup_ok = bool(cleanup) and all(item.get("returncode", 0) == 0 for item in cleanup if isinstance(item, dict))
+    if execution_status in {"COMPLETE", "TARGET_PROBLEM_OBTAINED"} and selected is not None and cleanup_ok:
+        verification_status = "POST_CLEANUP_VERIFIED"
+    elif execution_status in {"PRE_START_GATE_BLOCKED", "SAFETY_GATE_BLOCKED"}:
+        verification_status = "POST_CLEANUP_VERIFIED_NO_QUALIFIED_CASE"
+    else:
+        verification_status = "POST_CLEANUP_INCOMPLETE"
     result = {
         "schema": "tag_ch2_single_episode_post_cleanup_verification_v1",
-        "status": "PASS",
+        "status": verification_status,
         "evidence_scope": "REAL_ROS_EPISODE_OFFLINE_POST_CLEANUP",
         "attempt_root": str(attempt),
         "capture_events_sha256": sha(events_path) if events_path.is_file() else None,
-        "successful_export_count": sum(1 for e in events if e.get("export_status") == "C1_FIXED_PROBLEM_CAPTURED"),
-        "strict_c1_valid_count": sum(1 for r in records if r.get("strict_reload") == "PASS" and r.get("is_strict_target")),
+        "successful_export_count": successful_export_count,
+        "strict_c1_valid_count": strict_count,
+        "range_eligible_count": range_eligible_count,
         "records": records,
         "selected_count": 1 if selected else 0,
         "selected": selected,
@@ -76,7 +114,8 @@ def main() -> int:
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(result, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     print(json.dumps({"status": result["status"], "selected_count": result["selected_count"],
-                      "successful_export_count": result["successful_export_count"]}, sort_keys=True))
+                      "successful_export_count": result["successful_export_count"],
+                      "strict_c1_valid_count": result["strict_c1_valid_count"]}, sort_keys=True))
     return 0
 
 

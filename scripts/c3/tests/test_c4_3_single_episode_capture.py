@@ -15,10 +15,12 @@ from run_c4_1_c1_real_capture import (  # noqa: E402
     capture_window_is_valid, final_capture_status, inspect_problem,
     simplified_candidate_count_eligible,
     owned_process_alive,
+    clock_is_fresh, update_clock_state,
 )
 
 HIST = Path("/home/robot/TAG_CH2_C1_FIXED_PROBLEM_VERIFY_20261115/real_bookstore_resume_02")
 PROBLEM = next(HIST.glob("problem_*/"))
+LAUNCHER = ROOT / "scripts" / "c4" / "run_c4_3_single_episode_capture.sh"
 
 
 def check(condition: bool, message: str) -> None:
@@ -27,6 +29,18 @@ def check(condition: bool, message: str) -> None:
 
 
 def main() -> int:
+    launcher_text = LAUNCHER.read_text(encoding="utf-8")
+    for required in (
+        "--preflight", "--real-execution-authorized", "--simplified-pilot",
+        "--max-exported-problems 3", "--max-navigate-goals 3",
+        "--expected-explorer-revision 37db975e0ec26cba504a194b0d5dad2a22d6d012",
+        "--capture-duration-s 90", "--shm-size 1g", "--network none",
+        "QT_X11_NO_MITSHM=1", "NVIDIA_DRIVER_CAPABILITIES=all",
+        "container_cleanup_status.json", "docker_rm_returncode",
+    ):
+        check(required in launcher_text, f"canonical launcher missing {required}")
+    check("--network host" not in launcher_text, "host networking is not allowed")
+    print("SE-T2: PASS (canonical launcher preflight/formal contract checks)")
     with tempfile.TemporaryDirectory(prefix="tagch2-single-episode-") as td:
         root = Path(td) / "capture"
         problem = root / PROBLEM.name
@@ -63,6 +77,31 @@ def main() -> int:
         check(owned_process_alive(entry), "live owned process was reported dead")
         proc.wait(timeout=2)
         check(not owned_process_alive(entry), "exited owned process was reported alive")
+        clock = {"clock_previous_ns": None, "clock_last_advance_steady_ns": None}
+        update_clock_state(clock, 10, 100)
+        check(not clock_is_fresh(clock["clock_last_advance_steady_ns"], 100), "first clock proved progress")
+        update_clock_state(clock, 20, 2050000100)
+        check(clock_is_fresh(clock["clock_last_advance_steady_ns"], 2050000100), "2.05s probe lost fresh clock evidence")
+        update_clock_state(clock, 20, 2051000000)
+        check(clock_is_fresh(clock["clock_last_advance_steady_ns"], 4051000000) is False, "repeated clock refreshed progress")
+        update_clock_state(clock, 5, 2052000000)
+        check(clock["clock_last_advance_steady_ns"] is None, "clock rollback retained progress")
+
+        # The post-cleanup verifier accepts only the canonical container path
+        # mapping and rejects paths outside the attempt's C1 export tree.
+        from importlib.util import module_from_spec, spec_from_file_location
+        sys.path.insert(0, str(ROOT / "scripts" / "c4"))
+        spec = spec_from_file_location("single_episode_verifier", ROOT / "scripts" / "c4" / "verify_single_episode_capture.py")
+        verifier = module_from_spec(spec)
+        spec.loader.exec_module(verifier)
+        mapped = verifier.resolve_event_problem("/episode/attempt/c1_export/problem_demo", root)
+        check(mapped == (root / "c1_export/problem_demo").resolve(), "container path mapping mismatch")
+        try:
+            verifier.resolve_event_problem("/episode/other/problem_demo", root)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError("unsafe event path was accepted")
 
         # Boundary rules are evaluated by the same production predicate.
         check(final_capture_status(
@@ -78,9 +117,8 @@ def main() -> int:
             active_nonterminal=False, limits_passed=True) ==
             "SAFETY_GATE_BLOCKED", "unsafe cleanup was not blocked")
     print("C4_3_SINGLE_EPISODE_CAPTURE_TESTS: PASS")
-    print("SE-T1: PASS (production inspect_problem, M=2 in simplified range)")
-    print("SE-T2: PASS (production final_capture_status and window predicate)")
-    print("SE-T3: PASS (offline invocation gate; deployment identity checked separately before real run)")
+    print("SE-T1: PASS (production clock freshness and capture eligibility predicates)")
+    print("SE-T3: PASS (offline invocation gate, identity, cleanup and path-safety checks)")
     return 0
 
 

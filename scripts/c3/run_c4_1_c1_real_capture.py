@@ -48,6 +48,24 @@ def owned_process_alive(entry: tuple[str, subprocess.Popen[Any], Any]) -> bool:
     return entry[1].poll() is None
 
 
+def update_clock_state(state: dict[str, Any], clock_ns: int, steady_ns: int) -> None:
+    """Update monotonic ROS-clock evidence from one real /clock callback."""
+    previous = state.get("clock_previous_ns")
+    state["clock_previous_ns"] = clock_ns
+    if previous is None:
+        state["clock_last_advance_steady_ns"] = None
+    elif clock_ns > previous:
+        state["clock_last_advance_steady_ns"] = steady_ns
+    elif clock_ns < previous:
+        state["clock_last_advance_steady_ns"] = None
+
+
+def clock_is_fresh(last_advance_steady_ns: int | None,
+                   now_steady_ns: int, valid_for_s: float = 2.0) -> bool:
+    return (last_advance_steady_ns is not None and
+            0 <= (now_steady_ns - last_advance_steady_ns) <= int(valid_for_s * 1e9))
+
+
 def navigation_readiness_failures(observation: dict[str, Any]) -> list[str]:
     """Return every production pre-Start readiness condition that is not met."""
     failures: list[str] = []
@@ -510,6 +528,7 @@ def run_capture(args: argparse.Namespace) -> int:
     seen: dict[str, Any] = {
         "map": 0, "cost": 0, "global_costmap": 0, "local_costmap": 0,
         "clock": 0, "clock_first_ns": None, "clock_last_ns": None,
+        "clock_previous_ns": None, "clock_last_advance_steady_ns": None,
         "batches": [], "readiness_observations": [], "capture_timeline": [],
         "source_identity_status": seen_source_status, "source_identity_failures": [],
     }
@@ -587,6 +606,7 @@ def run_capture(args: argparse.Namespace) -> int:
         if seen["clock_first_ns"] is None:
             seen["clock_first_ns"] = value
         seen["clock_last_ns"] = value
+        update_clock_state(seen, value, time.monotonic_ns())
 
     def topic_publishers(topic: str) -> list[dict[str, Any]]:
         rows = []
@@ -648,7 +668,8 @@ def run_capture(args: argparse.Namespace) -> int:
             "clock_message_count": seen["clock"],
             "clock_first_ns": seen["clock_first_ns"],
             "clock_last_ns": seen["clock_last_ns"],
-            "clock_advancing": False,
+            "clock_advancing": clock_is_fresh(
+                seen["clock_last_advance_steady_ns"], time.monotonic_ns()),
             "navigate_to_pose_server_ready": navigate_client.server_is_ready(),
             "map_to_odom_transform_status": map_odom["status"],
             "odom_to_base_footprint_transform_status": odom_base["status"],
@@ -939,8 +960,16 @@ def run_capture(args: argparse.Namespace) -> int:
         # A transient all-green sample immediately before simulator shutdown is
         # not sufficient.  Require the same gates after a bounded stability
         # interval before creating or starting Explorer.
-        spin(2.0)
-        final_readiness = readiness_probe() or seen["readiness_observations"][-1]
+        stable_deadline = min(readiness_deadline, time.monotonic() + 3.0)
+        final_readiness = None
+        while time.monotonic() < stable_deadline:
+            spin(0.2)
+            observation = readiness_probe()
+            if observation is not None:
+                final_readiness = observation
+                if not observation["readiness_failures"]:
+                    break
+        final_readiness = final_readiness or seen["readiness_observations"][-1]
         if final_readiness["readiness_failures"]:
             raise RuntimeError(
                 "NAVIGATION_READINESS_NOT_STABLE:" +
