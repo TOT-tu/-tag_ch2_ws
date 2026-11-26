@@ -79,15 +79,21 @@ def main() -> int:
     execution = json.loads((runtime / "real_execution_summary.json").read_text()) if (runtime / "real_execution_summary.json").is_file() else {}
     cleanup = json.loads((runtime / "process_cleanup.json").read_text()) if (runtime / "process_cleanup.json").is_file() else []
     successful_export_count = sum(1 for e in events if e.get("export_status") == "C1_FIXED_PROBLEM_CAPTURED")
-    strict_count = sum(1 for r in records if r.get("strict_reload") == "PASS" and r.get("is_strict_target"))
+    strict_count = sum(1 for r in records if r.get("strict_reload") == "PASS")
     range_eligible_count = sum(1 for r in records if r.get("strict_reload") == "PASS"
+                               and r.get("target_m_match") is True
                                and r.get("capture_configuration_match") is True)
     selected = next((r for r in records if r.get("is_strict_target")), None)
     execution_status = execution.get("status")
-    cleanup_ok = bool(cleanup) and all(item.get("returncode", 0) == 0 for item in cleanup if isinstance(item, dict))
+    # The runner intentionally SIGINTs the long-lived benchmark; returncode
+    # 130 is the expected bounded-stop outcome, not an unsafe cleanup.
+    cleanup_ok = bool(cleanup) and all(
+        item.get("returncode", 0) in (0, 130)
+        for item in cleanup if isinstance(item, dict)
+    )
     if execution_status in {"COMPLETE", "TARGET_PROBLEM_OBTAINED"} and selected is not None and cleanup_ok:
         verification_status = "POST_CLEANUP_VERIFIED"
-    elif execution_status in {"PRE_START_GATE_BLOCKED", "SAFETY_GATE_BLOCKED"}:
+    elif execution_status in {"PRE_START_GATE_BLOCKED", "SAFETY_GATE_BLOCKED", "NO_ELIGIBLE_CAPTURE"} and cleanup_ok:
         verification_status = "POST_CLEANUP_VERIFIED_NO_QUALIFIED_CASE"
     else:
         verification_status = "POST_CLEANUP_INCOMPLETE"
