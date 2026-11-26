@@ -103,6 +103,13 @@ def main() -> int:
               "non-target M incorrectly treated as configuration corruption")
     tests["XR-T2"]["assertions"] = 4
 
+    production_source = (ROOT / "scripts/c3/run_c4_1_c1_real_capture.py").read_text()
+    check('"/frontier_explorer/list_parameters"' in production_source,
+          "production entry does not use in-process parameter discovery")
+    check('["ros2", "param", "dump"' not in production_source,
+          "flaky external parameter CLI remains in production entry")
+    tests["XR-T2"]["assertions"] = 6
+
     print(json.dumps({
         "schema": "tag_ch2_explorer_readiness_recovery_test_v1",
         "task_id": "TAG_CH2-C4-3-C2-A-EXPLORER-READINESS-RECOVERY",

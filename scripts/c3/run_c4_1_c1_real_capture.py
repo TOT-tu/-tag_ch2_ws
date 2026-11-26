@@ -290,6 +290,8 @@ def run_capture(args: argparse.Namespace) -> int:
     from rclpy.qos import DurabilityPolicy, QoSProfile, ReliabilityPolicy
     from action_msgs.msg import GoalStatusArray
     from lifecycle_msgs.srv import ChangeState, GetState
+    from rcl_interfaces.srv import GetParameters, ListParameters
+    from rclpy.parameter import parameter_value_to_python
     from nav2_msgs.msg import Costmap
     from nav2_msgs.action import NavigateToPose
     from nav_msgs.msg import OccupancyGrid
@@ -562,6 +564,33 @@ def run_capture(args: argparse.Namespace) -> int:
         response = service(GetState, name + "/get_state", GetState.Request())
         return response.current_state.id if response else None
 
+    def explorer_parameters() -> dict[str, Any] | None:
+        """Read effective Explorer parameters through this already-discovered node."""
+        list_request = ListParameters.Request()
+        list_request.depth = 0
+        listed = service(
+            ListParameters,
+            "/frontier_explorer/list_parameters",
+            list_request,
+            timeout=5.0,
+        )
+        if listed is None or not listed.result.names:
+            return None
+        request = GetParameters.Request()
+        request.names = list(listed.result.names)
+        values = service(
+            GetParameters,
+            "/frontier_explorer/get_parameters",
+            request,
+            timeout=5.0,
+        )
+        if values is None or len(values.values) != len(request.names):
+            return None
+        return {
+            name: parameter_value_to_python(value)
+            for name, value in zip(request.names, values.values)
+        }
+
     def ensure_slam_active() -> bool:
         current = lifecycle_state("/slam_toolbox")
         if current == 2:
@@ -745,13 +774,23 @@ def run_capture(args: argparse.Namespace) -> int:
             "control_service_count": node.count_services("/control_exploration"),
             "executable_sha256": sha256_file(args.explorer_executable),
         })
-        parameter_dump = command("explorer_parameters.yaml", [
-            "ros2", "param", "dump", "/frontier_explorer"
-        ])
+        parameter_holder: dict[str, dict[str, Any]] = {}
+        def read_explorer_parameters() -> bool:
+            parameters = explorer_parameters()
+            if parameters is None:
+                return False
+            parameter_holder["value"] = parameters
+            return True
+        wait(read_explorer_parameters, 10.0, "Explorer parameter services")
+        effective_parameters = parameter_holder["value"]
+        import yaml
+        parameter_dump = yaml.safe_dump(
+            {"/frontier_explorer": {"ros__parameters": effective_parameters}},
+            sort_keys=True,
+        )
+        (runtime / "explorer_parameters.yaml").write_text(parameter_dump, encoding="utf-8")
         if frozen_config is not None:
-            import yaml
-            clean_dump = parameter_dump.split("\n[WARN]", 1)[0]
-            effective = yaml.safe_load(clean_dump) or {}
+            effective = yaml.safe_load(parameter_dump) or {}
             explorer_validation = validate_explorer_parameters(effective, frozen_config)
             configuration["explorer_parameters_validation"] = explorer_validation
             if not explorer_validation["explorer_parameters_match"]:
