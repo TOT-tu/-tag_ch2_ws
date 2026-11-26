@@ -50,7 +50,7 @@ passive="$DEPLOYMENT_ROOT/deployment_ws/install/tag_ch2_ros_adapter/lib/tag_ch2_
 [[ "$(sha256sum "$passive"|awk '{print $1}')" == "$PASSIVE_SHA" ]] || { echo PASSIVE_SHA_MISMATCH >&2; exit 3; }
 [[ -z "$(git -C /home/robot/tag_ch2_ws status --porcelain --untracked-files=all)" ]] || { echo ALGORITHM_WORKTREE_NOT_CLEAN >&2; exit 3; }
 [[ "$(git -C "$FRONTIER_REPO" rev-parse HEAD)" == "$FRONTIER_SHA" ]] || { echo FROZEN_FRONTIER_SHA_MISMATCH >&2; exit 3; }
-mkdir "$output"
+mkdir -p "$output"
 container="tag_ch2_c4_3_case_reference_${$}_$(date +%s)"; created=false
 cleanup(){ if [[ "$created" == true ]] && docker inspect "$container" >/dev/null 2>&1; then docker rm -f "$container" >/dev/null || true; fi; }
 trap cleanup EXIT
