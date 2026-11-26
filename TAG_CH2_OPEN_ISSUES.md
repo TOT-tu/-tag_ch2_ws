@@ -99,3 +99,5 @@ RUNTIME-PREFLIGHT：修正冻结 checkout 挂载路径、项目级 safe.director
 RUN-2：唯一正式容器启动后，benchmark 启动但 Explorer Start 未发生；导航就绪稳定门禁因 `CLOCK_NOT_ADVANCING` 阻断，TF/NavigateToPose server 亦未就绪。容器已清理，未产生候选或 Problem；不自动重试。
 
 RUN-3（2026-11-26）：完成两次有界正式容器尝试。第一次未发送 Explorer Start，Nav2 lifecycle 在 `planner_server/change_state` 超时，已安全清理；第二次恢复至 `ROS_LOCALHOST_ONLY=0` 后达到完整导航就绪并发送唯一 Explorer Start，实际导出 3 个严格 C1-valid Problem（M=1、5、7），均不满足简化采样范围 `2<=M<=4`，因此 `range_eligible_count=0`、`selected_count=0`。容器、Explorer、Exporter 均已清理，未执行参考查询；正式 Pilot 案例资格与数据集准入仍未授予。证据：`TAG_CH2_C4_3_SINGLE_EPISODE_CAPTURE_RUN_3_REPORT.md` 及外部运行目录。
+
+ROS-RUNTIME-KNOWLEDGE-CONSOLIDATION（2026-11-26）：已将 RUN-3 Attempt 02 的成功环境、部署身份、启动顺序、历史故障与有界恢复规则固化到 `TAG_CH2_ROS_RUNTIME_GUIDE.md`，双仓 `AGENTS.md` 与交付 Skill 已要求真实任务开始时复用该指南。此文档固化不改变未解决边界：preflight/正式参数完整一致性、地图与 Costmap 严格新鲜/同源、最终科研案例自动资格仍未验证；`SOURCE_MAP_ASSOCIATION=NOT_VERIFIED`、`DATASET_ADMISSION=NOT_GRANTED`。

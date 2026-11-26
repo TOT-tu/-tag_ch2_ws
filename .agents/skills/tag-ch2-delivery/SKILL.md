@@ -90,6 +90,16 @@ git diff --cached --check
 
 涉及 ROS adapter 的交付，必须检查是否使用项目规定的 ROS 构建环境（见 `TAG_CH2_BUILD_ENV.md`）。若未使用或无法核实，ROS adapter 结果必须明确标记为 `NOT_VERIFIED`；不得将宿主机缺失 Nav2/ROS 依赖误报为源码构建失败。
 
+## 真实 ROS 运行规范与历史故障复用
+
+策略标记：`TAG_CH2_ROS_RUNTIME_POLICY_V1`。
+
+真实 Docker、ROS、Gazebo、Nav2、Explorer 或参考查询任务必须先读取算法仓库的 `TAG_CH2_ROS_RUNTIME_GUIDE.md` 及当前任务对应的已验证入口，优先继承成功镜像、部署、挂载、Shell 初始化、ROS 通信和清理配置，禁止用未经验证的临时命令重复引入指南中已解决的故障。真实运行前执行适用的生产入口预检，并保留完整 readiness、Start、Stop、Action 终态和容器安全清理证据。
+
+必须分别记录无仿真预检、基础设施启动尝试、Explorer Start、正式科研 episode 和参考查询次数。恢复重试只能在当前任务明确授权、上次未发送 Start 或能够排除送达、且已安全清理并形成实际诊断时执行；历史恢复策略不自动构成新授权。保存实际命令、运行源码 SHA、独立证据目录、失败诊断和恢复事实，严格区分静态预检、真实环境就绪、真实探索、Problem 获取与正式科研资格。新的成功环境或重要故障恢复经可核查证据确认后，按需更新运行指南。
+
+本节不改变本 Skill “仅在用户授权阶段交付时使用”的触发边界，不扩大真实运行、重试、Action 或 Git 提交权限；任务开始时的强制读取由双仓 `AGENTS.md` 负责，本 Skill 仅负责运行规范复用和正式交付核查。
+
 ### 重要阶段门禁的可核查证据归档
 
 策略版本：`TAG_CH2_DELIVERY_EVIDENCE_POLICY_V1`。
