@@ -100,5 +100,15 @@ def validate_problem_configuration(problem: Path, config: dict[str, Any],
                 "goal_tolerance_m": c1["goal_tolerance_m"],
             }.items()),
     }
-    return {"schema": "tag_ch2_effective_problem_configuration_v1", "checks": checks,
-            "overall_configuration_match": all(checks.values())}
+    # target_m_match is a selection/slot property, not a semantic validity
+    # property of the captured C1 problem.  Engineering recovery is explicitly
+    # allowed to accept any finite legal M while retaining the observation.
+    configuration_checks = {
+        key: value for key, value in checks.items() if key != "target_m_match"
+    }
+    return {
+        "schema": "tag_ch2_effective_problem_configuration_v1",
+        "checks": checks,
+        "configuration_checks": configuration_checks,
+        "overall_configuration_match": all(configuration_checks.values()),
+    }

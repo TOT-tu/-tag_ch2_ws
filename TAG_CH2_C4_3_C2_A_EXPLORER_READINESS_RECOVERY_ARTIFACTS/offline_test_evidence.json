@@ -12,8 +12,10 @@
       "status": "PASS",
       "commands": [
         "python3 scripts/c4/tests/test_c4_3_explorer_readiness_recovery.py",
-        "python3 scripts/c4/tests/test_c4_3_c2_a_exporter_recovery.py"
-      ]
+        "python3 scripts/c4/tests/test_c4_3_c2_a_exporter_recovery.py",
+        "python3 scripts/c4/tests/test_c4_3_c2_a_pilot.py --deployment /home/robot/TAG_CH2_C4_3_C2_A_EXPORTER_RECOVERY_DEPLOYMENT_20261125"
+      ],
+      "target_m_configuration_separation_asserted": true
     },
     "XR-T3": {
       "status": "PASS",

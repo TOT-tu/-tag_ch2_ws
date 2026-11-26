@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import json
+import shutil
 import sys
+import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -14,6 +16,7 @@ from run_c4_1_c1_real_capture import (
     navigation_readiness_failures,
     parse_control_response,
 )
+from c4_3_configuration import validate_problem_configuration
 
 
 def check(value: bool, message: str) -> None:
@@ -83,6 +86,22 @@ def main() -> int:
         "Exploration scheduled [state=running, accepted=true, scheduled=true]")
     check(not explorer_running_confirmed(scheduled), "scheduled Start accepted as immediate")
     tests["XR-T2"] = {"status": "PASS", "assertions": 2}
+
+    # Target M is a selection property.  A semantically valid C1 problem must
+    # remain configuration-valid when an engineering run observes another M.
+    accepted = json.loads((ROOT / "TAG_CH2_C4_3_ACCEPTED_EVIDENCE_V1.json").read_text())
+    source_problem = Path(accepted["problem"]["path"])
+    config = json.loads((ROOT / "TAG_CH2_C4_3_PILOT_CAPTURE_CONFIGURATION_V2.json").read_text())
+    actual_m = json.loads((source_problem / "problem_manifest.json").read_text())["candidate_count"]
+    non_target_m = 1 if actual_m != 1 else 2
+    with tempfile.TemporaryDirectory(prefix="tag_ch2_xr_t2_") as directory:
+        copied_problem = Path(directory) / source_problem.name
+        shutil.copytree(source_problem, copied_problem)
+        validation = validate_problem_configuration(copied_problem, config, non_target_m)
+        check(validation["checks"]["target_m_match"] is False, "fixture unexpectedly target-M")
+        check(validation["overall_configuration_match"] is True,
+              "non-target M incorrectly treated as configuration corruption")
+    tests["XR-T2"]["assertions"] = 4
 
     print(json.dumps({
         "schema": "tag_ch2_explorer_readiness_recovery_test_v1",
