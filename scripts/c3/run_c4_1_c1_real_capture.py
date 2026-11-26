@@ -32,6 +32,17 @@ TERMINAL_GOAL_STATES = {4, 5, 6}
 ACTIVE_LIFECYCLE_STATE = 3
 
 
+def simplified_candidate_count_eligible(candidate_count: int) -> bool:
+    return 2 <= candidate_count <= 4
+
+
+def capture_window_is_valid(freeze_elapsed: Any, export_elapsed: Any,
+                            limit_s: float = 90.0) -> bool:
+    return (isinstance(freeze_elapsed, (int, float)) and
+            isinstance(export_elapsed, (int, float)) and
+            0 <= freeze_elapsed <= export_elapsed <= limit_s)
+
+
 def navigation_readiness_failures(observation: dict[str, Any]) -> list[str]:
     """Return every production pre-Start readiness condition that is not met."""
     failures: list[str] = []
@@ -197,9 +208,7 @@ def inspect_problem(problem: Path, target_candidate_count: int = 3,
     freeze_elapsed = event.get("freeze_elapsed_since_capture_start")
     export_elapsed = event.get("export_completed_elapsed_since_capture_start")
     if simplified_pilot:
-        window_match = (isinstance(freeze_elapsed, (int, float)) and
-                        isinstance(export_elapsed, (int, float)) and
-                        0 <= freeze_elapsed <= export_elapsed <= 90.0)
+        window_match = capture_window_is_valid(freeze_elapsed, export_elapsed)
     else:
         window_match = True
     return {
@@ -309,6 +318,8 @@ def validate_args(args: argparse.Namespace) -> None:
         raise ValueError("configured-planning-horizon must be in [1, 4]")
     if args.simplified_pilot and not (2 <= args.min_selected_candidates <= args.max_selected_candidates <= 4):
         raise ValueError("simplified pilot candidate range must satisfy 2 <= min <= max <= 4")
+    if args.simplified_pilot and args.engineering_verification:
+        raise ValueError("simplified-pilot and engineering-verification are mutually exclusive")
     for path_name in [
         "explorer_executable", "control_executable", "explorer_params_file",
         "validator", "benchmark_launch_script",
@@ -727,6 +738,41 @@ def run_capture(args: argparse.Namespace) -> int:
         }
 
     seen_event_lines: set[int] = set()
+    pending_validations: dict[int, tuple[subprocess.Popen[str], Path, dict[str, Any], Path]] = {}
+
+    def record_validation(line_number: int, event: dict[str, Any], problem: Path,
+                          completed: subprocess.CompletedProcess[str], validation_log: Path) -> dict[str, Any]:
+        validation_log.write_text((completed.stdout or "") + (completed.stderr or ""), encoding="utf-8")
+        if completed.returncode != 0:
+            return {"directory": str(problem), "strict_reload": "FAIL",
+                    "capture_event_line": line_number,
+                    "capture_event_sha256": hashlib.sha256(
+                        json.dumps(event, sort_keys=True, separators=(",", ":")).encode()
+                    ).hexdigest(), "failure_reason": "STRICT_C1_RELOAD_FAILED",
+                    "validation_log": str(validation_log)}
+        record = inspect_problem(problem, args.target_candidate_count,
+                                 args.configured_planning_horizon,
+                                 args.engineering_verification,
+                                 args.simplified_pilot,
+                                 args.min_selected_candidates,
+                                 args.max_selected_candidates)
+        if frozen_config is not None:
+            problem_validation = validate_problem_configuration(
+                problem, frozen_config, args.target_candidate_count)
+            record["effective_configuration_validation"] = problem_validation
+            record["capture_configuration_match"] = problem_validation["overall_configuration_match"]
+            record["configuration_status"] = (
+                "PASS" if problem_validation["overall_configuration_match"]
+                else "CONFIGURATION_MISMATCH")
+            if not problem_validation["overall_configuration_match"]:
+                record["is_strict_target"] = False
+        record["strict_reload"] = "PASS"
+        record["validation_log"] = str(validation_log)
+        record["capture_event_line"] = line_number
+        record["capture_event_sha256"] = hashlib.sha256(
+            json.dumps(event, sort_keys=True, separators=(",", ":")).encode()
+        ).hexdigest()
+        return record
 
     def inspect_new_problems(known: set[Path]) -> tuple[set[Path], list[dict[str, Any]]]:
         records = []
@@ -754,46 +800,25 @@ def run_capture(args: argparse.Namespace) -> int:
                 continue
             seen_event_lines.add(line_number)
             validation_log = validation / f"strict_reload_{problem.name}.log"
-            completed = subprocess.run(
-                [sys.executable, str(args.validator), str(problem)],
-                capture_output=True,
-                text=True,
-                timeout=60,
-                check=False,
-            )
-            validation_log.write_text(completed.stdout + completed.stderr, encoding="utf-8")
-            if completed.returncode != 0:
-                records.append({"directory": str(problem), "strict_reload": "FAIL",
-                                "capture_event_line": line_number,
-                                "capture_event_sha256": hashlib.sha256(
-                                    json.dumps(event, sort_keys=True, separators=(",", ":")).encode()
-                                ).hexdigest(), "failure_reason": "STRICT_C1_RELOAD_FAILED"})
+            if args.simplified_pilot:
+                process = subprocess.Popen(
+                    [sys.executable, str(args.validator), str(problem)],
+                    stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+                pending_validations[line_number] = (process, problem, event, validation_log)
                 known.add(problem)
+            else:
+                completed = subprocess.run(
+                    [sys.executable, str(args.validator), str(problem)],
+                    capture_output=True, text=True, timeout=60, check=False)
+                records.append(record_validation(line_number, event, problem, completed, validation_log))
+                known.add(problem)
+        for line_number, (process, problem, event, validation_log) in list(pending_validations.items()):
+            if process.poll() is None:
                 continue
-            record = inspect_problem(problem, args.target_candidate_count,
-                                     args.configured_planning_horizon,
-                                     args.engineering_verification,
-                                     args.simplified_pilot,
-                                     args.min_selected_candidates,
-                                     args.max_selected_candidates)
-            if frozen_config is not None:
-                problem_validation = validate_problem_configuration(
-                    problem, frozen_config, args.target_candidate_count)
-                record["effective_configuration_validation"] = problem_validation
-                record["capture_configuration_match"] = problem_validation["overall_configuration_match"]
-                record["configuration_status"] = (
-                    "PASS" if problem_validation["overall_configuration_match"]
-                    else "CONFIGURATION_MISMATCH")
-                if not problem_validation["overall_configuration_match"]:
-                    record["is_strict_target"] = False
-            record["strict_reload"] = "PASS"
-            record["validation_log"] = str(validation_log)
-            record["capture_event_line"] = line_number
-            record["capture_event_sha256"] = hashlib.sha256(
-                json.dumps(event, sort_keys=True, separators=(",", ":")).encode()
-            ).hexdigest()
-            records.append(record)
-            known.add(problem)
+            output_text = process.communicate()[0] or ""
+            completed = subprocess.CompletedProcess(process.args, process.returncode, output_text, "")
+            records.append(record_validation(line_number, event, problem, completed, validation_log))
+            del pending_validations[line_number]
         return known, records
 
     cleanup: list[dict[str, Any]] = []
@@ -916,6 +941,8 @@ def run_capture(args: argparse.Namespace) -> int:
             "max_map_time_delta_s:=2.0", "future_tolerance_s:=0.25",
         ])
         wait(subscriptions_ready, 15.0, "C1 exporter subscriptions")
+        if exporter.poll() is not None:
+            raise RuntimeError("C1 exporter exited before capture Trigger")
         pre_start_actions = action_snapshot()
         if pre_start_actions["exporter_action_clients"]:
             raise RuntimeError("C1 exporter unexpectedly owns Action clients")
@@ -984,6 +1011,10 @@ def run_capture(args: argparse.Namespace) -> int:
         termination_reason = "CAPTURE_DEADLINE_REACHED"
         while time.monotonic() < capture_deadline:
             spin(0.15)
+            if owned[0].poll() is not None:
+                raise RuntimeError("BENCHMARK_EXITED_DURING_CAPTURE")
+            if explorer is not None and explorer.poll() is not None:
+                raise RuntimeError("EXPLORER_EXITED_DURING_CAPTURE")
             if seen["source_identity_failures"]:
                 raise RuntimeError("CANDIDATE_SOURCE_REVISION_MISMATCH")
             snapshot = action_snapshot()

@@ -11,7 +11,8 @@ import sys
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "scripts" / "c3"))
 from run_c4_1_c1_real_capture import (  # noqa: E402
-    final_capture_status, inspect_problem,
+    capture_window_is_valid, final_capture_status, inspect_problem,
+    simplified_candidate_count_eligible,
 )
 
 HIST = Path("/home/robot/TAG_CH2_C1_FIXED_PROBLEM_VERIFY_20261115/real_bookstore_resume_02")
@@ -48,6 +49,13 @@ def main() -> int:
         check(record["target_m_match"], "M=2 was not accepted by simplified range")
         check(record["capture_window_match"], "valid exporter timing was rejected")
         check(record["is_strict_target"], "eligible problem was not selected")
+        for count in (1, 5):
+            check(not simplified_candidate_count_eligible(count), f"M={count} was incorrectly accepted")
+        for count in (2, 3, 4):
+            check(simplified_candidate_count_eligible(count), f"M={count} was incorrectly rejected")
+        check(capture_window_is_valid(4.0, 5.0), "valid window rejected")
+        check(not capture_window_is_valid(5.0, 4.0), "reversed window accepted")
+        check(not capture_window_is_valid(89.0, 91.0), "out-of-window export accepted")
 
         # Boundary rules are evaluated by the same production predicate.
         check(final_capture_status(
