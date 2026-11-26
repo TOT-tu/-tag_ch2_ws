@@ -268,6 +268,10 @@ if(BUILD_TESTING)
   target_link_libraries(test_tag_ch2_real_decision_probe_support PRIVATE tag_ch2_map_adapter)
   add_test(NAME test_tag_ch2_real_decision_probe_support
     COMMAND test_tag_ch2_real_decision_probe_support)
+  add_executable(test_tag_ch2_batch_sampling test/test_tag_ch2_batch_sampling.cpp)
+  target_compile_options(test_tag_ch2_batch_sampling PRIVATE -Wall -Wextra -Wpedantic)
+  target_include_directories(test_tag_ch2_batch_sampling PRIVATE include)
+  add_test(NAME test_tag_ch2_batch_sampling COMMAND test_tag_ch2_batch_sampling)
   if(TAG_CH2_BUILD_REAL_FRONTIER_PROBE)
     add_executable(test_tag_ch2_frontier_probe_contract
       test/test_tag_ch2_frontier_probe_contract.cpp)

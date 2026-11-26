@@ -1,0 +1,13 @@
+{
+  "task_id":"TAG_CH2-C4-3-C2-A-SOURCE-IDENTITY-AND-CAPTURE-GATE-CLOSEOUT",
+  "status":"PASS",
+  "evidence_type":"SYNTHETIC_TEST",
+  "offline_gate":"PASS",
+  "sc_tests":{"SC-T1":"PASS","SC-T2":"PASS","SC-T3":"PASS","SC-T4":"PASS","SC-T5":"PASS"},
+  "regressions":{"NP-T1..NP-T5":"PASS","ER-T1..ER-T4":"PASS","PA-T1..PA-T5":"PASS"},
+  "ros_adapter_ctest":{"passed":22,"failed":0,"build_type":"Debug","environment":"autonomous-exploration-benchmark:jazzy-harmonic"},
+  "embedded_source_revision":"37db975e0ec26cba504a194b0d5dad2a22d6d012",
+  "real_formal_capture":"NOT_RUN",
+  "dataset_admission":"NOT_GRANTED",
+  "next_stage":"NOT_AUTHORIZED"
+}

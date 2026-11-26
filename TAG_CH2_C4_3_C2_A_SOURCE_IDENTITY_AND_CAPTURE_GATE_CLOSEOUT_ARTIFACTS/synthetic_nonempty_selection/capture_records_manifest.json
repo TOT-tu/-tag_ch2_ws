@@ -1,0 +1,7 @@
+{
+  "capture_configuration_id":"ac4475c1f9e5ee3e80057f487ac75f74e02f596d9afae8bbd405f316723ea72a",
+  "evidence_type":"SYNTHETIC_TEST_ONLY",
+  "files":{"capture_attempts.json":"717f8b60fe863686f845c10f44e5534bcc1d2fd696275dd054a2bfcd39c2e093","capture_records.csv":"062c7ea6cedab43633474ffc6f82ec63d808ad11a70ba06a052f4df991cf6278","selection_result.json":"e2bccfceca127ae0f5e2182795958e39c824c8559d60013c40a528341f1ae3ab"},
+  "schema":"tag_ch2_c4_capture_records_manifest_v1",
+  "selection_protocol_id":"306bbeedb5fe9e8f29207dd7b39be357996bec02c8785a6578531ceb3c4e261e"
+}

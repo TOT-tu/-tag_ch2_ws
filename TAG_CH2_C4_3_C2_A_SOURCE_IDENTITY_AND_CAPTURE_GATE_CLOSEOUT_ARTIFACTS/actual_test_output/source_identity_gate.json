@@ -1,0 +1,7 @@
+{
+  "evidence_type":"SYNTHETIC_TEST_ONLY",
+  "problem_payload_origin":"HISTORICAL_REAL_C1",
+  "status":"PASS",
+  "task_id":"TAG_CH2-C4-3-C2-A-SOURCE-IDENTITY-AND-CAPTURE-GATE-CLOSEOUT",
+  "tests":{"SC-T1":{"embedded_revision":"37db975e0ec26cba504a194b0d5dad2a22d6d012","production_entrypoint":"validate_deployment/embedded_source_revision","status":"PASS"},"SC-T2":{"executor_calls":["PILOT-01"],"production_entrypoint":"orchestrate_slots/final_capture_status","status":"PASS"},"SC-T3":{"legacy_mode":"PRESERVED","production_entrypoint":"CandidateBatchSamplingState","production_mode":"DISTINCT_CANDIDATE_BATCH_FIRST_SUCCESS","status":"PASS"},"SC-T4":{"problem_id":"2c5ed321703c1576d290413717d6f6baf66afc16bedbc63f6e9e6a51fecc7478","selected_count":1,"status":"PASS"},"SC-T5":{"source_revalidation":"DISK_RELOADED","status":"PASS","synthetic_selection_evidence":"SYNTHETIC_TEST_ONLY","tamper_rejection":true}}
+}

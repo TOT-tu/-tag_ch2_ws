@@ -32,16 +32,16 @@
 | A-OPEN-3 | OPEN | 未改变。 | C4-3-D 真实 M=3/M=4 语义验证。 |
 | A-OPEN-4 | NEEDS_ONLINE_VALIDATION | slot/episode/sequence 身份冲突已离线拒绝。 | C4-3-D 多案例真实组装及 requested policies。 |
 | A-OPEN-5 | NEEDS_ONLINE_VALIDATION | 冻结摘要、自检、fsync 及原子无覆盖发布已实现。 | C4-3-D/C4-4 真实复验。 |
-| B-OPEN-1 | PARTIAL | V2 冻结实际参数；生产读取 Manifest effective_horizon 并核验配置。 | 新 Pilot 实际有效参数核验。 |
-| B-OPEN-2 | PARTIAL | 工程episode已取得真实非空候选、Exporter JSONL事件和3个严格C1 Problem；新Pilot九slot均有真实事件但因UNKNOWN source revision拒绝。 | 需要有效部署身份后重新授权正式Pilot。 |
-| B-OPEN-3 | PARTIAL | 新Pilot已生成九slot记录及REAL_ROS_EVIDENCE冻结目录，独立磁盘复验通过但无入选Problem。 | 尚未建立非空正式Pilot集合。 |
+| B-OPEN-1 | NEEDS_ONLINE_VALIDATION | V2 冻结实际参数；生产读取 Manifest effective_horizon 并核验配置；来源身份门禁已离线核验。 | 新 Pilot 实际有效参数核验。 |
+| B-OPEN-2 | NEEDS_ONLINE_VALIDATION | 工程episode已取得真实非空候选；NP3 中 UNKNOWN 来源被严格拒绝；已用含 Git 身份的 Explorer 冷启动部署通过来源身份预检。 | 需要重新授权正式 Pilot。 |
+| B-OPEN-3 | NEEDS_ONLINE_VALIDATION | 采集器现已在来源身份不匹配的最早安全点停止，冻结验证器重新从磁盘来源记录复核；非空选择仅有 SYNTHETIC_TEST_ONLY 夹具。 | 尚未建立非空正式 Pilot 集合。 |
 | CP-OPEN-1 | RESOLVED | 通用 `target_problem_obtained` 和四类最终状态替代历史 M=3 字段。 | 无。 |
-| CP-OPEN-2 | PARTIAL | 新Pilot九slot均实际执行并安全清理，零正式入选；未授予数据集资格。 | 需要新的有效正式Pilot批次。 |
+| CP-OPEN-2 | NEEDS_ONLINE_VALIDATION | 新Pilot九slot均实际执行并安全清理，零正式入选；来源身份门禁修复并离线验证，未授予数据集资格。 | 需要新的有效正式Pilot批次。 |
 | CP-OPEN-3 | PARTIAL | 正式入口连接既有 C3 runner，并有参考/L3/风险条件编排。 | 参考工具链后续授权执行。 |
 | PA-OPEN-1 | RESOLVED | 已真实验证SLAM、Planner、Controller、BT Navigator、双Costmap、NavigateToPose、推进时钟及TF的完整门禁。 | 新正式Pilot复用该门禁。 |
-| PA-OPEN-2 | PARTIAL | 工程模式任意合法M已与配置有效性分离并真实取得M=2严格Problem；正式episode安全资格尚未完全绑定。 | NEW-PILOT-CAPTURE前完成剩余资格。 |
-| PA-OPEN-3 | PARTIAL | 新Pilot唯一选择目录及四文件磁盘独立复验已通过；因候选来源身份为UNKNOWN，没有形成正式案例。 | 需修复部署构建身份并取得新批次证据。 |
-| PA-OPEN-4 | PARTIAL | Exporter显式窗口及`EXPORT_LIMIT_REACHED`正常终止已真实验证，异常终止生产分类有离线回归；历史R12机制仍仅有支持性证据。 | 新正式Pilot复核异常边界；不改写R12原始证据。 |
+| PA-OPEN-2 | NEEDS_ONLINE_VALIDATION | 工程模式任意合法M已与配置有效性分离并真实取得M=2严格Problem；来源身份及非空选择门禁已离线验证。 | 新正式 episode 安全资格尚未真实复核。 |
+| PA-OPEN-3 | NEEDS_ONLINE_VALIDATION | 新Pilot唯一选择目录及四文件磁盘独立复验已通过；UNKNOWN 来源被拒绝；新部署含 Git 身份并通过冷启动检查。 | 需重新授权正式 Pilot 并取得真实批次证据。 |
+| PA-OPEN-4 | NEEDS_ONLINE_VALIDATION | Exporter显式窗口及`EXPORT_LIMIT_REACHED`正常终止已真实验证，来源错误/异常终止生产分类和 distinct-batch 状态均有离线回归；历史R12机制仍仅有支持性证据。 | 新正式Pilot复核异常边界；不改写R12原始证据。 |
 | PA-OPEN-5 | RESOLVED | 历史零候选根因定位为Gazebo GUI崩溃后旧门禁误放行；恢复部署后真实取得非空候选、1个已接受导航目标及3个严格C1 Problem。 | 无；正式采集另行授权。 |
 
 ### C4-3-C2-A pilot execution update (2026-11-24)
@@ -51,6 +51,8 @@ PA-T1—PA-T5 passed offline. The first authorized real pilot container reached 
 RUN-1 subsequently corrected the historical deployment mismatch and completed all nine bounded episodes. Each episode had one Start and a confirmed Stop, but none exported a formal C1 Problem; selection remains empty and C4-3-C2-B remains unauthorized.
 
 EXPORTER-RECOVERY-AND-SINGLE-VERIFY: `capture_window_start` and normal deadline classification were verified in one real ROS engineering episode, but the R12 root-cause claim is downgraded to `SUPPORTED_FAILURE_MECHANISM`. The committed `exporter_failure_diagnosis.json` mixed a new engineering-run summary into its `r12_original` object, so it cannot independently prove the complete historical R12 mechanism. The original evidence is not rewritten. The engineering episode still received zero candidate batches and produced no Problem or navigation goal; formal pilot capability and dataset admission remain open.
+
+SOURCE-IDENTITY-AND-CAPTURE-GATE-CLOSEOUT (2026-11-26): NP3 was independently diagnosed as a build-source identity failure: the Explorer source was supplied through a symlink without `.git`, so CMake embedded `UNKNOWN`; the allow-list correctly rejected all 27 candidate batches. The runner now validates checkout/build/node-library identity before deployment, rejects a mismatching candidate batch at the earliest safe callback point, and refuses continuation after a safety failure. The exporter’s distinct-batch sampling transition is covered by a production C++ state component and CTest. A cold-start Jazzy deployment built from a copied checkout containing `.git` observed the audited Explorer revision. These are offline/deployment-preflight results only; no new formal Pilot or dataset admission was performed.
 
 EXPLORER-READINESS-RECOVERY (2026-11-26): the zero-candidate engineering run's original benchmark log confirms a Gazebo GUI segmentation fault followed by required-process shutdown; the old gate nevertheless admitted Start from Planner plus one raw Costmap sample. The production gate now requires stable full Nav2 lifecycle, advancing simulation clock, both Explorer Costmaps, TF, and NavigateToPose server readiness. One authorized recovery environment using the historically successful X11/GPU deployment produced one non-empty M=2 candidate batch, one accepted NavigateToPose goal, and three independently strict-C1-valid Problems before a clean Stop. This was engineering verification only: formal Pilot and dataset admission remain ungranted.
 

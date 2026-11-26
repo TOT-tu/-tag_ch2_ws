@@ -1,4 +1,5 @@
 #include "tag_ch2_ros_adapter/tag_ch2_fixed_problem_io.hpp"
+#include "tag_ch2_ros_adapter/tag_ch2_batch_sampling.hpp"
 #include <ament_index_cpp/get_package_share_directory.hpp>
 #include <rclcpp/rclcpp.hpp>
 #include <std_srvs/srv/trigger.hpp>
@@ -54,7 +55,12 @@ public:
     maximum_ = positive("max_exported_problems",3);
     if (maximum_ > 3) {throw std::invalid_argument("C1 max_exported_problems must be <=3");}
     capture_duration_ = std::chrono::nanoseconds(ns("capture_duration_s",90));
+    sampling_mode_ = declare_parameter<std::string>("capture_sampling_mode", "LEGACY_SNAPSHOT_BASED");
+    if (sampling_mode_ != "LEGACY_SNAPSHOT_BASED" && sampling_mode_ != "DISTINCT_CANDIDATE_BATCH_FIRST_SUCCESS") {
+      throw std::invalid_argument("unknown capture_sampling_mode");
+    }
     if (capture_duration_ <= std::chrono::nanoseconds::zero()) {throw std::invalid_argument("capture duration must be positive");}
+    sampling_state_ = std::make_unique<CandidateBatchSamplingState>(sampling_mode_);
     planner_ = {declare_parameter<std::string>("planner_action_name","/compute_path_to_pose"),
       declare_parameter<std::string>("planner_id","GridBased"),declare_parameter("planner_use_start",true),
       config_.canonical,declare_parameter<std::string>("planner_configuration_source","controlled_node_parameters"),
@@ -114,7 +120,7 @@ private:
     records_ << event.dump() << '\n';records_.flush();
     if (result.success) {
       problems_.insert(result.problem_id);
-      successful_candidate_batches_.insert(batch_identity(pending_identity_));
+      sampling_state_->record_success(batch_identity(pending_identity_));
       ++successful_export_count_;
     }
     else {last_error_ = result.reason;++rejected_;++failed_export_attempt_count_;}
@@ -139,12 +145,12 @@ private:
       {"source_map_association","NOT_VERIFIED"},{"controlled_planner_map_consistency","NOT_TESTED"},
       {"reference_cost_matrix","NOT_GENERATED"},
       {"capture_started",capture_started_},
-      {"capture_sampling_mode", "DISTINCT_CANDIDATE_BATCH_FIRST_SUCCESS"},
+      {"capture_sampling_mode", sampling_mode_},
       {"received_candidate_batch_count", received_batches_},
-      {"unique_candidate_batch_count", unique_candidate_batches_.size()},
-      {"successful_candidate_batch_count", successful_candidate_batches_.size()},
+      {"unique_candidate_batch_count", sampling_state_->unique_count()},
+      {"successful_candidate_batch_count", sampling_state_->successful_count()},
       {"successful_export_count", successful_export_count_},
-      {"duplicate_batch_skip_count", duplicate_batch_skip_count_},
+      {"duplicate_batch_skip_count", sampling_state_->duplicate_skip_count()},
       {"failed_export_attempt_count", failed_export_attempt_count_},
       {"terminal_reason",terminal_reason_}}).dump(2) << '\n';
   }
@@ -164,8 +170,7 @@ private:
       }
       const auto batch = candidates_->latest();if (!batch) {return;}
       const std::string batch_key = batch->metadata.session_id + std::string("\x1f") + std::to_string(batch->metadata.batch_id);
-      unique_candidate_batches_.insert(batch_key);
-      if (successful_candidate_batches_.count(batch_key) != 0) { ++duplicate_batch_skip_count_; return; }
+      if (!sampling_state_->should_process(batch_key)) { return; }
       const auto capture = maps_->capture(get_clock()->now().nanoseconds());
       if (!capture.snapshot) {last_error_ = capture.reason;return;}
       const auto & m = *capture.snapshot;
@@ -202,9 +207,10 @@ private:
   std::unique_ptr<MapSnapshotStore> maps_;std::unique_ptr<FrontierBatchStore> candidates_;
   FastCorridorWorkspace workspace_;std::filesystem::path root_,validator_;std::ofstream records_;
   std::future<FixedProblemExportResult> worker_;nlohmann::json pending_identity_;
-  std::set<std::string> problems_,successful_candidate_batches_,unique_candidate_batches_;
-  std::string revision_,last_key_,last_error_,terminal_reason_="UNEXPECTED_EXPORTER_EXIT";
-  std::uint64_t run_id_{},sequence_{},received_maps_{},received_batches_{},rejected_{},successful_export_count_{},duplicate_batch_skip_count_{},failed_export_attempt_count_{};
+  std::set<std::string> problems_;
+  std::unique_ptr<CandidateBatchSamplingState> sampling_state_;
+  std::string revision_,last_key_,last_error_,terminal_reason_="UNEXPECTED_EXPORTER_EXIT",sampling_mode_;
+  std::uint64_t run_id_{},sequence_{},received_maps_{},received_batches_{},rejected_{},successful_export_count_{},failed_export_attempt_count_{};
   std::size_t horizon_{},maximum_{};std::chrono::nanoseconds capture_duration_{};
   bool capture_started_{false};
   std::chrono::steady_clock::time_point capture_window_started_;

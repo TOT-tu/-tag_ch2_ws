@@ -17,7 +17,7 @@ def main():
     config=capture.load_config(ROOT/"TAG_CH2_C4_3_PILOT_CAPTURE_CONFIGURATION_V3.json",ROOT/"TAG_CH2_C4_3_SELECTION_PROTOCOL_V2.json")
     check(protocol["identity_payload"]["selection_rules"]["candidate_batch_sampling_mode"]=="DISTINCT_CANDIDATE_BATCH_FIRST_SUCCESS","NP-T1 mode")
     source=(ROOT/"src/tag_ch2_ros_adapter/src/tag_ch2_fixed_problem_exporter.cpp").read_text()
-    check("successful_candidate_batches_" in source and "duplicate_batch_skip_count" in source,"NP-T1 production state")
+    check("CandidateBatchSamplingState" in source and "sampling_state_" in source,"NP-T1 production state")
     check("QT_QPA_PLATFORM=offscreen" not in (ROOT/"scripts/c4/c4_3_run_pilot_capture.py").read_text(),"NP-T2 deployment environment")
     check(runner.classify_exporter_exit(Path(tempfile.mkdtemp())/"missing.json")=="UNEXPECTED_EXPORTER_EXIT","NP-T2 abnormal state")
     check([x["target_candidate_count"] for x in protocol["identity_payload"]["episode_plan"]]==[2,3,4,2,3,4,2,3,4],"NP-T3 slots")

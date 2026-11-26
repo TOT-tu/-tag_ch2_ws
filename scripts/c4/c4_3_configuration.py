@@ -1,12 +1,25 @@
 #!/usr/bin/env python3
 """Effective V2 capture configuration authentication helpers."""
 from __future__ import annotations
-import hashlib,json
+import hashlib,json,re
 from pathlib import Path
 from typing import Any
 
 def sha(path: Path) -> str:
     return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+
+def embedded_source_revision(binary: Path, expected: str | None = None) -> str | None:
+    """Read the revision embedded by Explorer's CMake compile definition.
+
+    This deliberately fails closed: a binary digest alone is not a source
+    identity.  When an expected revision is supplied it must occur verbatim in
+    the executable bytes; UNKNOWN and absent strings are rejected by callers.
+    """
+    data = Path(binary).read_bytes()
+    if expected and re.fullmatch(r"[0-9a-f]{40}", expected) and expected.encode() in data:
+        return expected
+    matches = set(re.findall(rb"[0-9a-f]{40}", data))
+    return next(iter(matches)).decode() if len(matches) == 1 else None
 
 def _eq(actual, expected) -> bool:
     return type(actual) is type(expected) and actual == expected
@@ -16,11 +29,18 @@ def validate_deployment(config: dict[str, Any], *, image_id: str | None,
                         explorer_params: Path | None,
                         explorer_sha: str | None,
                         control_sha: str | None,
-                        exporter_sha: str | None) -> dict[str, Any]:
+                        exporter_sha: str | None,
+                        expected_source_revision: str | None = None,
+                        embedded_source_revision: str | None = None,
+                        source_checkout_revision: str | None = None) -> dict[str, Any]:
     identity = config["deployment_identity"]
     checks: dict[str, bool] = {}
     checks["deployment_identity_match"] = image_id == config["docker_image"]["id"]
     checks["explorer_source_match"] = isinstance(explorer_sha, str) and bool(explorer_sha)
+    if expected_source_revision is not None:
+        checks["source_checkout_verified"] = source_checkout_revision == expected_source_revision
+        checks["build_source_revision_verified"] = embedded_source_revision == expected_source_revision
+        checks["embedded_source_revision_verified"] = embedded_source_revision == expected_source_revision
     checks["explorer_parameters_file_match"] = bool(explorer_params and explorer_params.is_file() and
         sha(explorer_params) == identity["explorer_params_sha256"])
     checks["explorer_binary_identity_recorded"] = isinstance(explorer_sha, str) and bool(explorer_sha)
@@ -43,7 +63,10 @@ def validate_deployment(config: dict[str, Any], *, image_id: str | None,
             "overall_configuration_match": all(checks.values()),
             "identity": {"image_id": image_id, "explorer_sha": explorer_sha,
                          "control_sha": control_sha, "exporter_sha": exporter_sha,
-                         "explorer_params_sha256": sha(explorer_params) if explorer_params and explorer_params.is_file() else None}}
+                         "explorer_params_sha256": sha(explorer_params) if explorer_params and explorer_params.is_file() else None,
+                         "expected_source_revision": expected_source_revision,
+                         "source_checkout_revision": source_checkout_revision,
+                         "embedded_source_revision": embedded_source_revision}}
 
 def validate_explorer_parameters(parameters: dict[str, Any], config: dict[str, Any]) -> dict[str, Any]:
     params = parameters.get("/frontier_explorer", {}).get("ros__parameters", parameters)

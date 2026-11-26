@@ -282,7 +282,8 @@ def run_capture(args: argparse.Namespace) -> int:
 
     # ROS imports are intentionally delayed so --self-test is host-runnable.
     import rclpy
-    from c4_3_configuration import validate_deployment, validate_explorer_parameters, validate_problem_configuration
+    from c4_3_configuration import (validate_deployment, validate_explorer_parameters,
+                                    validate_problem_configuration, embedded_source_revision)
     from rclpy.action import ActionClient
     from rclpy.action.graph import get_action_client_names_and_types_by_node
     from rclpy.time import Time
@@ -319,6 +320,12 @@ def run_capture(args: argparse.Namespace) -> int:
             raise RuntimeError("CAPTURE_CONFIGURATION_ID_INVALID")
         if frozen_config.get("capture_configuration_id") != args.capture_configuration_id:
             raise RuntimeError("CAPTURE_CONFIGURATION_ARGUMENT_MISMATCH")
+        embedded_binary = args.explorer_executable
+        embedded_revision = embedded_source_revision(embedded_binary, args.expected_explorer_revision)
+        if embedded_revision is None:
+            node_library = embedded_binary.parent.parent / "libfrontier_exploration_ros2_node.so"
+            if node_library.is_file():
+                embedded_revision = embedded_source_revision(node_library, args.expected_explorer_revision)
         deployment_validation = validate_deployment(
             frozen_config,
             image_id=os.environ.get("TAG_CH2_IMAGE_ID"),
@@ -327,9 +334,14 @@ def run_capture(args: argparse.Namespace) -> int:
             explorer_sha=os.environ.get("TAG_CH2_EXPLORER_BINARY_SHA"),
             control_sha=os.environ.get("TAG_CH2_CONTROL_BINARY_SHA"),
             exporter_sha=os.environ.get("TAG_CH2_EXPORTER_BINARY_SHA"),
+            expected_source_revision=args.expected_explorer_revision,
+            embedded_source_revision=embedded_revision,
+            source_checkout_revision=subprocess.run(
+                ["git", "-C", str(args.explorer_params_file.parent.parent), "rev-parse", "--verify", "HEAD"],
+                capture_output=True, text=True, check=False).stdout.strip() or None,
         )
         if not deployment_validation["overall_configuration_match"]:
-            raise RuntimeError("DEPLOYMENT_CONFIGURATION_MISMATCH")
+            raise RuntimeError("EXPLORER_EMBEDDED_SOURCE_REVISION_MISMATCH" if not deployment_validation["checks"].get("embedded_source_revision_verified", True) else "DEPLOYMENT_CONFIGURATION_MISMATCH")
 
     configuration = {
         "run_id": args.run_id,
@@ -352,6 +364,7 @@ def run_capture(args: argparse.Namespace) -> int:
         "c3_formal_reference_query_submissions": 0,
         "deployment_configuration_validation": deployment_validation,
     }
+    seen_source_status = "PASS" if deployment_validation and deployment_validation["checks"].get("embedded_source_revision_verified", False) else "NOT_CHECKED"
     atomic_json(runtime / "capture_configuration.json", configuration)
 
     owned: list[tuple[str, subprocess.Popen[str], Any]] = []
@@ -363,6 +376,7 @@ def run_capture(args: argparse.Namespace) -> int:
         "map": 0, "cost": 0, "global_costmap": 0, "local_costmap": 0,
         "clock": 0, "clock_first_ns": None, "clock_last_ns": None,
         "batches": [], "readiness_observations": [], "capture_timeline": [],
+        "source_identity_status": seen_source_status, "source_identity_failures": [],
     }
     readiness_probe_last = 0.0
     started = False
@@ -521,13 +535,20 @@ def run_capture(args: argparse.Namespace) -> int:
         return observation
 
     def batch_callback(message: TagCh2FrontierBatch) -> None:
-        seen["batches"].append({
+        observed = {
             "session_id": message.session_id,
             "batch_id": str(message.batch_id),
             "source_revision": message.source_revision,
             "candidate_count": len(message.candidates),
             "received_steady_ns": str(time.monotonic_ns()),
-        })
+        }
+        seen["batches"].append(observed)
+        if message.source_revision != args.expected_explorer_revision:
+            seen["source_identity_status"] = "FAIL"
+            seen["source_identity_failures"].append({
+                **observed, "failure_reason": "CANDIDATE_SOURCE_REVISION_MISMATCH",
+                "expected_source_revision": args.expected_explorer_revision,
+            })
 
     def status_callback(message: GoalStatusArray) -> None:
         snapshot = []
@@ -831,6 +852,7 @@ def run_capture(args: argparse.Namespace) -> int:
             f"run_id:={args.run_id}",
             f"max_exported_problems:={args.max_exported_problems}",
             f"capture_duration_s:={args.capture_duration_s}",
+            "capture_sampling_mode:=DISTINCT_CANDIDATE_BATCH_FIRST_SUCCESS",
             f"planning_horizon:={args.configured_planning_horizon}", f"max_candidates:={args.max_candidates}", "use_sim_time:=true",
             "occupancy_topic:=/map", "raw_cost_topic:=/global_costmap/costmap_raw",
             "candidate_topic:=/explore/tag_ch2/frontier_batch",
@@ -868,11 +890,13 @@ def run_capture(args: argparse.Namespace) -> int:
             raise RuntimeError("EXPORTER_CAPTURE_START_NOT_CONFIRMED")
         outcome["capture_window_start_monotonic_ns"] = time.monotonic_ns()
 
+        # A request may have reached the service even if the control utility
+        # exits or returns malformed text; mark cleanup as required first.
+        outcome["start_requested"] = True
+        started = True
         control_start_text = command("control_start.log", [str(args.control_executable), "start"])
         control_start_response = parse_control_response(control_start_text)
         outcome["explorer_start_response"] = control_start_response
-        started = True
-        outcome["start_requested"] = True
         if not explorer_running_confirmed(control_start_response):
             raise RuntimeError("EXPLORER_START_NOT_RUNNING:" + json.dumps(control_start_response, sort_keys=True))
         spin(0.5)
@@ -912,6 +936,8 @@ def run_capture(args: argparse.Namespace) -> int:
         termination_reason = "CAPTURE_DEADLINE_REACHED"
         while time.monotonic() < capture_deadline:
             spin(0.15)
+            if seen["source_identity_failures"]:
+                raise RuntimeError("CANDIDATE_SOURCE_REVISION_MISMATCH")
             snapshot = action_snapshot()
             action_observations.append(snapshot)
             elapsed_capture_s = args.capture_duration_s - max(0.0, capture_deadline - time.monotonic())
@@ -965,6 +991,7 @@ def run_capture(args: argparse.Namespace) -> int:
                 else:
                     termination_reason = "C1_EXPORTER_EXITED"
                     outcome["exporter_terminal_reason"] = terminal or "UNKNOWN"
+                    outcome["error"] = "EXPORTER_UNEXPECTED_EXIT"
                 break
         outcome["capture_termination_reason"] = termination_reason
     except Exception as error:  # Keep full evidence and still execute Stop/cleanup.

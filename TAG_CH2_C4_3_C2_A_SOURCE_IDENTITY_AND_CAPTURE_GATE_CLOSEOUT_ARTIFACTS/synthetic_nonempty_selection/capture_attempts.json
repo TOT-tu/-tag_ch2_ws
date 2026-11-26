@@ -1,0 +1,15 @@
+{
+  "attempts": [
+    {"pilot_slot_id":"PILOT-01","target_candidate_count":2,"status":"CAPTURE_COMPLETED_WITH_ELIGIBLE_PROBLEM","records":[{"actual_effective_horizon":2,"c1_valid":true,"candidate_count":2,"capture_configuration_match":true,"capture_metadata_path":"TAG_CH2_C4_3_C2_A_SOURCE_IDENTITY_AND_CAPTURE_GATE_CLOSEOUT_ARTIFACTS/synthetic_nonempty_selection/capture_metadata_000.json","capture_metadata_status":"VERIFIED","capture_sequence":0,"effective_horizon_match":true,"environment_id":"bookstore","episode_id":"fixture-episode","expected_capture_configuration_id":"ac4475c1f9e5ee3e80057f487ac75f74e02f596d9afae8bbd405f316723ea72a","legal_relation_count":4,"pilot_slot_id":"PILOT-01","problem_id":"2c5ed321703c1576d290413717d6f6baf66afc16bedbc63f6e9e6a51fecc7478","problem_manifest_sha256":"1fd2eed76f1757cd6030e2b134c276f0f44e7b1bd522d8f4f0f21c8c74885d93","problem_source":"/home/robot/TAG_CH2_C1_FIXED_PROBLEM_VERIFY_20261115/real_bookstore_resume_02/problem_2c5ed321703c1576d290413717d6f6baf66afc16bedbc63f6e9e6a51fecc7478","record_status":"EXPORTED","selection_status":"SELECTED_PRE_QUERY"}]},
+    {"pilot_slot_id":"PILOT-02","target_candidate_count":3,"status":"NOT_RUN","records":[]},
+    {"pilot_slot_id":"PILOT-03","target_candidate_count":4,"status":"NOT_RUN","records":[]},
+    {"pilot_slot_id":"PILOT-04","target_candidate_count":2,"status":"NOT_RUN","records":[]},
+    {"pilot_slot_id":"PILOT-05","target_candidate_count":3,"status":"NOT_RUN","records":[]},
+    {"pilot_slot_id":"PILOT-06","target_candidate_count":4,"status":"NOT_RUN","records":[]},
+    {"pilot_slot_id":"PILOT-07","target_candidate_count":2,"status":"NOT_RUN","records":[]},
+    {"pilot_slot_id":"PILOT-08","target_candidate_count":3,"status":"NOT_RUN","records":[]},
+    {"pilot_slot_id":"PILOT-09","target_candidate_count":4,"status":"NOT_RUN","records":[]}
+  ],
+  "evidence_type":"SYNTHETIC_TEST_ONLY",
+  "schema":"tag_ch2_c4_capture_attempts_v1"
+}

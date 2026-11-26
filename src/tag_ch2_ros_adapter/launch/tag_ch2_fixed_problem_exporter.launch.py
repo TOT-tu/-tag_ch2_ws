@@ -15,6 +15,7 @@ def generate_launch_description():
         'candidate_topic': ('/explore/tag_ch2/frontier_batch', str),
         'use_sim_time': ('true', bool), 'run_id': ('1', int),
         'max_exported_problems': ('3', int), 'capture_duration_s': ('90.0', float),
+        'capture_sampling_mode': ('LEGACY_SNAPSHOT_BASED', str),
         'planning_horizon': ('3', int), 'max_candidates': ('12', int),
         'planner_action_name': ('/compute_path_to_pose', str),
         'planner_id': ('GridBased', str), 'planner_use_start': ('true', bool),

@@ -1,0 +1,16 @@
+{
+  "evidence_type":"STRUCTURED_TEST_RESULT",
+  "docker_image":"autonomous-exploration-benchmark:jazzy-harmonic",
+  "docker_image_id":"sha256:8a4fb7bc31bc7ea81893e34e5d979acd02bf8f220ed95f17c56500242c2a1e59",
+  "explorer_source_revision":"37db975e0ec26cba504a194b0d5dad2a22d6d012",
+  "explorer_executable_sha256":"10dd0725df160bcb58cf8adfb5ad3f18d413f37a4a8c3d013e69a2124ccda3c4",
+  "explorer_node_library_sha256":"60c8129c194b061f5b25c01f9ce641b6b5634f5a7f20cf666be2abe5838b34a6",
+  "embedded_source_revision":"37db975e0ec26cba504a194b0d5dad2a22d6d012",
+  "exporter_executable_sha256":"957142c9daffc70721813408180259bc0cce5d81761c5aef4d3f2879c0ae7fd1",
+  "installed_launch_sha256":"53727974a7370b86ba8054729c83e38cec79a3f8c99a5c0bd7095a83dbf2e29a",
+  "cold_start_log_sha256":"cefe4126427e18fcc4d72a4bdeddbfe2e934b7eec5e7a5986221634729181d71",
+  "cold_start_source_revision_observed":"37db975e0ec26cba504a194b0d5dad2a22d6d012",
+  "autostart":false,
+  "explorer_start_requested":false,
+  "real_ros_capture":false
+}

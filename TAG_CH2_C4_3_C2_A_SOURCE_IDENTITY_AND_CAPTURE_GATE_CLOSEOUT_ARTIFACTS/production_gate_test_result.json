@@ -1,0 +1,1 @@
+{"task_id":"TAG_CH2-C4-3-C2-A-SOURCE-IDENTITY-AND-CAPTURE-GATE-CLOSEOUT","status":"PASS","evidence_type":"SYNTHETIC_TEST","tests":{"SC-T1":"PASS","SC-T2":"PASS","SC-T3":"PASS","SC-T4":"PASS","SC-T5":"PASS","NP-T1..NP-T5":"PASS","ER-T1..ER-T4":"PASS","PA-T1..PA-T5":"PASS"},"real_formal_capture":"NOT_RUN","ros_action_submissions":0}

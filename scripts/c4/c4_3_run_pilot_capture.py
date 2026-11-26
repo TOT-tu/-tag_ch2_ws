@@ -8,6 +8,7 @@ ROOT=Path(__file__).resolve().parents[2]
 sys.path[:0]=[str(ROOT/"scripts/c2"),str(ROOT/"scripts/c3"),str(ROOT/"scripts/c4")]
 import c4_3_pilot_capture as capture
 import c4_3_selection_protocol as selection
+from c4_3_validate_pilot_freeze import validate as validate_pilot_freeze
 from c4_3_configuration import validate_deployment
 
 IMAGE="autonomous-exploration-benchmark:jazzy-harmonic"
@@ -90,6 +91,8 @@ def run_episode(*, slot, registration, run_root, deployment, algorithm_repo, fro
 
 def orchestrate_slots(protocol, config, run_root, executor, *, continue_after_safety_failure=False):
     """Run the production slot state machine with an injectable episode executor."""
+    if continue_after_safety_failure:
+        raise ValueError("FORMAL_CONTINUE_AFTER_SAFETY_FAILURE_FORBIDDEN")
     run_root = Path(run_root)
     run_root.mkdir(parents=True, exist_ok=True)
     all_records, attempts, results = [], [], []
@@ -109,7 +112,8 @@ def orchestrate_slots(protocol, config, run_root, executor, *, continue_after_sa
         result.setdefault("pilot_slot_id", slot)
         result.setdefault("episode_id", registration["episode_id"])
         results.append(result)
-        all_records.extend(result.get("records", []))
+        if status not in {"SAFETY_GATE_BLOCKED", "PRE_START_GATE_BLOCKED", "SAFETY_BLOCKED", "CAPTURE_ABORTED"}:
+            all_records.extend(result.get("records", []))
         attempts.append({"pilot_slot_id": slot, "target_candidate_count": planned["target_candidate_count"],
                          "episode_id": registration["episode_id"], "status": status,
                          "records": result.get("records", [])})
@@ -145,7 +149,10 @@ def main():
     state=orchestrate_slots(protocol, config, run_root, execute,
                             continue_after_safety_failure=a.continue_after_safety_failure)
     attempts=state["attempts"]; results=state["results"]; validated=state["records"]; freeze_dir=state["freeze_dir"]
-    save(run_root/"selection_independent_validation.json",{"status":"PASS","records":validated,"selection_sha256":sha(freeze_dir/"selection_result.json"),"manifest_sha256":sha(freeze_dir/"capture_records_manifest.json"),"source_revalidation":"DISK_RELOADED"})
+    independent = validate_pilot_freeze(
+        freeze_dir, ROOT/"TAG_CH2_C4_3_SELECTION_PROTOCOL_V2.json",
+        ROOT/"TAG_CH2_C4_3_PILOT_CAPTURE_CONFIGURATION_V3.json")
+    save(run_root/"selection_independent_validation.json",{"status":independent["status"],"records":validated,**independent})
     save(run_root/"capture_attempts.json",{"schema":"tag_ch2_c4_capture_attempts_v1","evidence_type":"REAL_ROS_EVIDENCE","attempts":attempts})
     selected_count=sum(x.get("selection_status")=="SELECTED_PRE_QUERY" for x in validated)
     final_status="COMPLETED" if len(attempts)==9 and not state["blocked"] else "PARTIALLY_COMPLETED"
