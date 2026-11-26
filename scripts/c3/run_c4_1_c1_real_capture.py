@@ -164,7 +164,10 @@ def final_capture_status(*, target_problem_obtained: bool, started: bool,
 
 def inspect_problem(problem: Path, target_candidate_count: int = 3,
                     configured_planning_horizon: int = 3,
-                    engineering_verification: bool = False) -> dict[str, Any]:
+                    engineering_verification: bool = False,
+                    simplified_pilot: bool = False,
+                    min_candidate_count: int = 2,
+                    max_candidate_count: int = 4) -> dict[str, Any]:
     manifest = json.loads((problem / "problem_manifest.json").read_text(encoding="utf-8"))
     report = json.loads((problem / "validation_report.json").read_text(encoding="utf-8"))
     events = []
@@ -188,8 +191,17 @@ def inspect_problem(problem: Path, target_candidate_count: int = 3,
         and report.get("status") == "PASS"
         and event.get("frozen_roundtrip_verified") is True
     )
-    target_match = candidate_count == target_candidate_count
+    target_match = ((min_candidate_count <= candidate_count <= max_candidate_count)
+                    if simplified_pilot else candidate_count == target_candidate_count)
     horizon_match = effective_horizon == min(configured_planning_horizon, candidate_count)
+    freeze_elapsed = event.get("freeze_elapsed_since_capture_start")
+    export_elapsed = event.get("export_completed_elapsed_since_capture_start")
+    if simplified_pilot:
+        window_match = (isinstance(freeze_elapsed, (int, float)) and
+                        isinstance(export_elapsed, (int, float)) and
+                        0 <= freeze_elapsed <= export_elapsed <= 90.0)
+    else:
+        window_match = True
     return {
         "directory": str(problem),
         "problem_id": manifest["problem_id"],
@@ -205,7 +217,10 @@ def inspect_problem(problem: Path, target_candidate_count: int = 3,
         "effective_horizon_match": horizon_match,
         "capture_configuration_match": horizon_match,
         "metadata_verified": False,
-        "is_strict_target": strict_c1 and (target_match or engineering_verification) and horizon_match,
+        "freeze_elapsed_since_capture_start": freeze_elapsed,
+        "export_completed_elapsed_since_capture_start": export_elapsed,
+        "capture_window_match": window_match,
+        "is_strict_target": strict_c1 and (target_match or engineering_verification) and horizon_match and window_match,
     }
 
 
@@ -264,6 +279,9 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--capture-configuration-id")
     parser.add_argument("--capture-configuration", type=Path)
     parser.add_argument("--engineering-verification", action="store_true")
+    parser.add_argument("--simplified-pilot", action="store_true")
+    parser.add_argument("--min-selected-candidates", type=int, default=2)
+    parser.add_argument("--max-selected-candidates", type=int, default=4)
     return parser
 
 
@@ -289,6 +307,8 @@ def validate_args(args: argparse.Namespace) -> None:
         raise ValueError("target-candidate-count must be in [1, max_candidates]")
     if not 1 <= args.configured_planning_horizon <= 4:
         raise ValueError("configured-planning-horizon must be in [1, 4]")
+    if args.simplified_pilot and not (2 <= args.min_selected_candidates <= args.max_selected_candidates <= 4):
+        raise ValueError("simplified pilot candidate range must satisfy 2 <= min <= max <= 4")
     for path_name in [
         "explorer_executable", "control_executable", "explorer_params_file",
         "validator", "benchmark_launch_script",
@@ -371,6 +391,10 @@ def run_capture(args: argparse.Namespace) -> int:
         "max_exported_problems": args.max_exported_problems,
         "planning_horizon": args.configured_planning_horizon,
         "target_candidate_count": args.target_candidate_count,
+        "simplified_pilot": args.simplified_pilot,
+        "min_selected_candidates": args.min_selected_candidates,
+        "max_selected_candidates": args.max_selected_candidates,
+        "capture_sampling_mode": "DISTINCT_CANDIDATE_BATCH_FIRST_SUCCESS" if args.simplified_pilot else "LEGACY_TARGET_M",
         "pilot_slot_id": args.pilot_slot_id,
         "episode_id": args.episode_id,
         "selection_protocol_id": args.selection_protocol_id,
@@ -748,7 +772,10 @@ def run_capture(args: argparse.Namespace) -> int:
                 continue
             record = inspect_problem(problem, args.target_candidate_count,
                                      args.configured_planning_horizon,
-                                     args.engineering_verification)
+                                     args.engineering_verification,
+                                     args.simplified_pilot,
+                                     args.min_selected_candidates,
+                                     args.max_selected_candidates)
             if frozen_config is not None:
                 problem_validation = validate_problem_configuration(
                     problem, frozen_config, args.target_candidate_count)
@@ -1080,7 +1107,11 @@ def run_capture(args: argparse.Namespace) -> int:
             "successful_export_count": len([x for x in discovered_problems if x.get("directory")]),
         })
         if outcome.get("capture_window_start_monotonic_ns") is not None:
-            outcome["capture_window_end_monotonic_ns"] = time.monotonic_ns()
+            # The valid sampling window ends when the immediate Stop request is
+            # issued.  Strict validation and cleanup happen afterwards and must
+            # not inflate the scientific capture duration.
+            outcome["capture_window_end_monotonic_ns"] = (
+                stop_requested_at_ns if stop_requested_at_ns is not None else time.monotonic_ns())
             outcome["capture_window_duration_s"] = (
                 outcome["capture_window_end_monotonic_ns"] -
                 outcome["capture_window_start_monotonic_ns"]
