@@ -1,0 +1,25 @@
+{
+  "task_id": "TAG_CH2-C4-3-SINGLE-EPISODE-CAPTURE-RUN-1",
+  "status": "INCOMPLETE",
+  "classification": "PRE_START_GATE_BLOCKED",
+  "previous_attempt": "EP01_INITIAL_ATTEMPT=PRE_START_INFRASTRUCTURE_FAILURE",
+  "runtime_algorithm_sha": "c0369e9fb9f619e66627d807561b258fb1e296e4",
+  "formal_runner_attempt_directories": [
+    "/home/robot/TAG_CH2_C4_3_SINGLE_EPISODE_CAPTURE_20261126_EP01_RUN1_190242",
+    "/home/robot/TAG_CH2_C4_3_SINGLE_EPISODE_CAPTURE_20261126_EP01_RUN1_190314"
+  ],
+  "runner_error": "DEPLOYMENT_CONFIGURATION_MISMATCH",
+  "benchmark_start_count": 0,
+  "explorer_start_request_count": 0,
+  "exporter_start_count": 0,
+  "navigate_action_count": 0,
+  "candidate_batch_count": 0,
+  "selected_case_count": 0,
+  "preflight_container_count": 2,
+  "formal_container_start_count_observed": 2,
+  "restart_policy": "NO_FURTHER_RETRY",
+  "raw_log_sha256": {
+    "/home/robot/TAG_CH2_C4_3_SINGLE_EPISODE_CAPTURE_20261126_EP01_RUN1_190242/host_runner.log": "31387e1518cf17500a75b32c49ab3efb6b8b1e48fdc303c375b43fe0a5a982f3",
+    "/home/robot/TAG_CH2_C4_3_SINGLE_EPISODE_CAPTURE_20261126_EP01_RUN1_190314/host_runner.log": "31387e1518cf17500a75b32c49ab3efb6b8b1e48fdc303c375b43fe0a5a982f3"
+  }
+}

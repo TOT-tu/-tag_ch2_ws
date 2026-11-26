@@ -1,0 +1,14 @@
+{
+  "task_id": "TAG_CH2-C4-3-SINGLE-EPISODE-CAPTURE-RUN-1",
+  "status": "INCOMPLETE",
+  "tests": {
+    "RUN-T1": {"status": "PASS", "scope": "REAL_CONTAINER_PREFLIGHT", "evidence": "/home/robot/TAG_CH2_C4_3_SINGLE_EPISODE_CAPTURE_RUN1_PREFLIGHT_190141/preflight.log"},
+    "RUN-T2": {"status": "PASS", "scope": "SYNTHETIC_TEST plus existing strict C1 M=2 production path", "command": "python3 scripts/c3/tests/test_c4_3_single_episode_capture.py"},
+    "RUN-T3": {"status": "PASS", "scope": "production runner compile/self-test and container preflight; formal run blocked before safety loop"},
+    "FORMAL_EPISODE": {"status": "BLOCKED", "reason": "DEPLOYMENT_CONFIGURATION_MISMATCH before benchmark start"}
+  },
+  "reference_query_submission_count": 0,
+  "reference_qualification": "NOT_RUN",
+  "risk_export": "NOT_RUN",
+  "dataset_admission": "NOT_GRANTED"
+}
