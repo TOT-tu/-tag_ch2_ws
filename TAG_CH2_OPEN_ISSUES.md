@@ -102,4 +102,4 @@ RUN-3（2026-11-26）：完成两次有界正式容器尝试。第一次未发�
 
 ROS-RUNTIME-KNOWLEDGE-CONSOLIDATION（2026-11-26）：已将 RUN-3 Attempt 02 的成功环境、部署身份、启动顺序、历史故障与有界恢复规则固化到 `TAG_CH2_ROS_RUNTIME_GUIDE.md`，双仓 `AGENTS.md` 与交付 Skill 已要求真实任务开始时复用该指南。此文档固化不改变未解决边界：preflight/正式参数完整一致性、地图与 Costmap 严格新鲜/同源、最终科研案例自动资格仍未验证；`SOURCE_MAP_ASSOCIATION=NOT_VERIFIED`、`DATASET_ADMISSION=NOT_GRANTED`。
 
-SIMPLIFIED-PILOT-REMAINING-EPISODES（2026-11-26）：EP02 已完成一次真实 episode，获得 3 个严格 C1 Problem（M=2、5、7），但正式命令误复用了 EP01 已使用的 `run_id=43002`，违反独立 episode 身份要求。Start 已发送且清理 PASS，按合同不得 post-start 重试；EP03—EP06 未启动，不能授予 EP02 案例或六 episode 采集计划完成资格。证据及清单见 `TAG_CH2_C4_3_SIMPLIFIED_PILOT_REMAINING_EPISODES_REPORT.md`。
+SIMPLIFIED-PILOT-REMAINING-EPISODES（2026-11-26）：EP02 初次运行误复用了 EP01 的 `run_id=43002`；用户随后明确授权一次重试，重试使用唯一 `run_id=43020`，取得 3 个严格 C1 Problem（M=2、6、7），其中 M=2 范围合格。EP02 共发送两次 Start，选中案例仍待 GPT 逐案例审查；EP03—EP06 尚未启动，本轮不自动继续。证据及清单见 `TAG_CH2_C4_3_SIMPLIFIED_PILOT_REMAINING_EPISODES_REPORT.md`。
