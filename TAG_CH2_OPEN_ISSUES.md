@@ -56,6 +56,8 @@ SOURCE-IDENTITY-AND-CAPTURE-GATE-CLOSEOUT (2026-11-26): NP3 was independently di
 
 FIRST-SLOT-GATE-PATCH-1 (2026-11-26): GPT审查指出上一轮报告的 `ACCEPTANCE_EVIDENCE_INTEGRITY=FAIL`，原因包括runtime清理路径错误、终止原因合同不一致、metadata覆盖配置资格、最终episode资格默认放行、独立复验可写metadata、resume未实际执行及时钟仅比较首尾值。本轮已建立失败复现和离线生产调用链修复；七项FIX均以 `SYNTHETIC_TEST_ONLY` 通过，真实首槽、正式九slot采集和数据集准入仍未执行，待GPT源码复审。
 
+SIMPLIFIED-CAPTURE-DESIGN (2026-11-26): 原九槽自动化采集路线因研究设计决策暂停，状态为 `SUSPENDED_BY_RESEARCH_DESIGN_DECISION`；不继续 FIRST-SLOT-GATE-PATCH-2、旧首槽或剩余槽入口。新路线改为六个独立单 episode 先导采集，允许 `2<=M<=4`，每 episode 最多一个案例；本轮仅完成设计和历史证据可行性核查，未启动真实环境、未执行参考查询，`SOURCE_MAP_ASSOCIATION=NOT_VERIFIED`、`DATASET_ADMISSION=NOT_GRANTED`。旧路线未解决的生产问题不因暂停而标记已修复。
+
 EXPLORER-READINESS-RECOVERY (2026-11-26): the zero-candidate engineering run's original benchmark log confirms a Gazebo GUI segmentation fault followed by required-process shutdown; the old gate nevertheless admitted Start from Planner plus one raw Costmap sample. The production gate now requires stable full Nav2 lifecycle, advancing simulation clock, both Explorer Costmaps, TF, and NavigateToPose server readiness. One authorized recovery environment using the historically successful X11/GPU deployment produced one non-empty M=2 candidate batch, one accepted NavigateToPose goal, and three independently strict-C1-valid Problems before a clean Stop. This was engineering verification only: formal Pilot and dataset admission remain ungranted.
 
 ### D0-EVAL formal-experiment closeout items
