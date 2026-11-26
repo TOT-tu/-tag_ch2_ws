@@ -29,6 +29,60 @@ EXPECTED_M3_EDGES = {
     (3, 1), (3, 2),
 }
 TERMINAL_GOAL_STATES = {4, 5, 6}
+ACTIVE_LIFECYCLE_STATE = 3
+
+
+def navigation_readiness_failures(observation: dict[str, Any]) -> list[str]:
+    """Return every production pre-Start readiness condition that is not met."""
+    failures: list[str] = []
+    for field in ("slam_state", "planner_state", "controller_state", "bt_navigator_state"):
+        if observation.get(field) != ACTIVE_LIFECYCLE_STATE:
+            failures.append(field.upper() + "_NOT_ACTIVE")
+    for field in (
+        "occupancy_message_count", "raw_costmap_message_count",
+        "global_costmap_message_count", "local_costmap_message_count",
+    ):
+        if int(observation.get(field, 0)) <= 0:
+            failures.append(field.upper() + "_ZERO")
+    if observation.get("navigate_to_pose_server_ready") is not True:
+        failures.append("NAVIGATE_TO_POSE_SERVER_NOT_READY")
+    if observation.get("clock_advancing") is not True:
+        failures.append("CLOCK_NOT_ADVANCING")
+    for field in (
+        "map_to_odom_transform_status", "odom_to_base_footprint_transform_status",
+        "map_to_base_footprint_transform_status",
+    ):
+        if observation.get(field) != "AVAILABLE":
+            failures.append(field.upper() + "_UNAVAILABLE")
+    if observation.get("benchmark_process_alive") is not True:
+        failures.append("BENCHMARK_PROCESS_NOT_ALIVE")
+    return failures
+
+
+def parse_control_response(text: str) -> dict[str, Any]:
+    """Parse the stable frontier_exploration_ctl response used by the real gate."""
+    match = re.search(
+        r"\[state=([a-z_]+),\s*accepted=(true|false),\s*scheduled=(true|false)\]",
+        text,
+        flags=re.IGNORECASE,
+    )
+    if match is None:
+        return {"parsed": False, "state": None, "accepted": None, "scheduled": None}
+    return {
+        "parsed": True,
+        "state": match.group(1).upper(),
+        "accepted": match.group(2).lower() == "true",
+        "scheduled": match.group(3).lower() == "true",
+    }
+
+
+def explorer_running_confirmed(response: dict[str, Any]) -> bool:
+    return bool(
+        response.get("parsed")
+        and response.get("accepted") is True
+        and response.get("scheduled") is False
+        and response.get("state") == "RUNNING"
+    )
 
 
 def sha256_file(path: Path) -> str:
@@ -147,6 +201,19 @@ def self_test() -> int:
     assert counts["rejected_callbacks"] == 1
     assert len(EXPECTED_M3_EDGES) == 9
     assert not any(destination == 0 or source == destination for source, destination in EXPECTED_M3_EDGES)
+    ready = {
+        "slam_state": 3, "planner_state": 3, "controller_state": 3,
+        "bt_navigator_state": 3, "occupancy_message_count": 1,
+        "raw_costmap_message_count": 1, "global_costmap_message_count": 1,
+        "local_costmap_message_count": 1, "navigate_to_pose_server_ready": True,
+        "clock_advancing": True, "map_to_odom_transform_status": "AVAILABLE",
+        "odom_to_base_footprint_transform_status": "AVAILABLE",
+        "map_to_base_footprint_transform_status": "AVAILABLE",
+        "benchmark_process_alive": True,
+    }
+    assert navigation_readiness_failures(ready) == []
+    assert explorer_running_confirmed(parse_control_response(
+        "Exploration started [state=running, accepted=true, scheduled=false]"))
     print("C4_1_C1_RUNNER_SELF_TEST: PASS")
     return 0
 
@@ -216,13 +283,18 @@ def run_capture(args: argparse.Namespace) -> int:
     # ROS imports are intentionally delayed so --self-test is host-runnable.
     import rclpy
     from c4_3_configuration import validate_deployment, validate_explorer_parameters, validate_problem_configuration
+    from rclpy.action import ActionClient
     from rclpy.action.graph import get_action_client_names_and_types_by_node
+    from rclpy.time import Time
     from rclpy.node import Node
     from rclpy.qos import DurabilityPolicy, QoSProfile, ReliabilityPolicy
     from action_msgs.msg import GoalStatusArray
     from lifecycle_msgs.srv import ChangeState, GetState
     from nav2_msgs.msg import Costmap
+    from nav2_msgs.action import NavigateToPose
     from nav_msgs.msg import OccupancyGrid
+    from rosgraph_msgs.msg import Clock
+    from tf2_ros import Buffer, TransformListener
     from frontier_exploration_ros2.msg import TagCh2FrontierBatch
 
     attempt = args.attempt_root.resolve()
@@ -285,7 +357,11 @@ def run_capture(args: argparse.Namespace) -> int:
     action_observations: list[dict[str, Any]] = []
     goal_states: dict[str, int] = {}
     status_history: list[dict[str, Any]] = []
-    seen: dict[str, Any] = {"map": 0, "cost": 0, "batches": [], "readiness_observations": []}
+    seen: dict[str, Any] = {
+        "map": 0, "cost": 0, "global_costmap": 0, "local_costmap": 0,
+        "clock": 0, "clock_first_ns": None, "clock_last_ns": None,
+        "batches": [], "readiness_observations": [], "capture_timeline": [],
+    }
     readiness_probe_last = 0.0
     started = False
     exporter: subprocess.Popen[str] | None = None
@@ -324,6 +400,9 @@ def run_capture(args: argparse.Namespace) -> int:
 
     rclpy.init()
     node = Node("c4_1_c1_external_capture_audit")
+    tf_buffer = Buffer()
+    tf_listener = TransformListener(tf_buffer, node, spin_thread=False)
+    navigate_client = ActionClient(node, NavigateToPose, "/navigate_to_pose")
 
     def spin(seconds: float) -> None:
         deadline = time.monotonic() + seconds
@@ -344,36 +423,99 @@ def run_capture(args: argparse.Namespace) -> int:
     def cost_callback(_: Costmap) -> None:
         seen["cost"] += 1
 
-    def readiness_probe() -> None:
+    def global_costmap_callback(_: OccupancyGrid) -> None:
+        seen["global_costmap"] += 1
+
+    def local_costmap_callback(_: OccupancyGrid) -> None:
+        seen["local_costmap"] += 1
+
+    def clock_callback(message: Clock) -> None:
+        value = int(message.clock.sec) * 1_000_000_000 + int(message.clock.nanosec)
+        seen["clock"] += 1
+        if seen["clock_first_ns"] is None:
+            seen["clock_first_ns"] = value
+        seen["clock_last_ns"] = value
+
+    def topic_publishers(topic: str) -> list[dict[str, Any]]:
+        rows = []
+        for info in node.get_publishers_info_by_topic(topic):
+            qos = info.qos_profile
+            rows.append({
+                "node_name": info.node_name, "node_namespace": info.node_namespace,
+                "topic_type": info.topic_type,
+                "publisher_gid": bytes(info.endpoint_gid).hex(),
+                "qos": {
+                    "reliability": int(qos.reliability), "durability": int(qos.durability),
+                    "depth": int(qos.depth), "history": int(qos.history),
+                },
+            })
+        return rows
+
+    def transform_status(target: str, source: str) -> dict[str, Any]:
+        try:
+            transform = tf_buffer.lookup_transform(target, source, Time())
+            stamp_ns = (int(transform.header.stamp.sec) * 1_000_000_000 +
+                        int(transform.header.stamp.nanosec))
+            now_ns = int(node.get_clock().now().nanoseconds)
+            return {
+                "status": "AVAILABLE", "target": target, "source": source,
+                "stamp_ns": stamp_ns, "ros_now_ns": now_ns,
+                "age_ns": max(0, now_ns - stamp_ns),
+            }
+        except Exception as error:
+            return {
+                "status": "UNAVAILABLE", "target": target, "source": source,
+                "exception_type": type(error).__name__, "error": str(error),
+            }
+
+    def readiness_probe() -> dict[str, Any] | None:
         """Capture bounded readiness facts without invoking ROS CLI in the wait loop."""
         nonlocal readiness_probe_last
         now = time.monotonic()
         if now - readiness_probe_last < 1.0:
-            return
+            return None
         readiness_probe_last = now
         def state(name: str) -> Any:
             try:
                 return lifecycle_state(name)
             except Exception:
                 return "UNKNOWN"
-        def pubs(topic: str) -> Any:
-            try:
-                return len(node.get_publishers_info_by_topic(topic))
-            except Exception:
-                return "UNKNOWN"
-        seen["readiness_observations"].append({
+        map_odom = transform_status("map", "odom")
+        odom_base = transform_status("odom", "base_footprint")
+        map_base = transform_status("map", "base_footprint")
+        observation = {
             "relative_steady_time_ms": int((now - run_start_monotonic) * 1000),
-            "planner_lifecycle_state": state("/planner_server"),
-            "global_costmap_lifecycle_state": state("/planner_server"),
-            "slam_lifecycle_state": state("/slam_toolbox"),
+            "planner_state": state("/planner_server"),
+            "controller_state": state("/controller_server"),
+            "bt_navigator_state": state("/bt_navigator"),
+            "slam_state": state("/slam_toolbox"),
             "occupancy_message_count": seen["map"],
             "raw_costmap_message_count": seen["cost"],
-            "raw_costmap_publisher_count": pubs("/global_costmap/costmap_raw"),
-            "map_to_odom_transform_status": "UNKNOWN",
-            "odom_to_base_link_transform_status": "UNKNOWN",
-            "map_to_base_link_transform_status": "UNKNOWN",
+            "global_costmap_message_count": seen["global_costmap"],
+            "local_costmap_message_count": seen["local_costmap"],
+            "clock_message_count": seen["clock"],
+            "clock_first_ns": seen["clock_first_ns"],
+            "clock_last_ns": seen["clock_last_ns"],
+            "clock_advancing": bool(
+                seen["clock_first_ns"] is not None and seen["clock_last_ns"] is not None
+                and seen["clock_last_ns"] > seen["clock_first_ns"]),
+            "navigate_to_pose_server_ready": navigate_client.server_is_ready(),
+            "map_to_odom_transform_status": map_odom["status"],
+            "odom_to_base_footprint_transform_status": odom_base["status"],
+            "map_to_base_footprint_transform_status": map_base["status"],
+            "transforms": [map_odom, odom_base, map_base],
+            "publishers": {
+                topic: topic_publishers(topic) for topic in (
+                    "/map", "/global_costmap/costmap_raw", "/global_costmap/costmap",
+                    "/local_costmap/costmap", "/clock")
+            },
+            "benchmark_process_alive": bool(
+                owned and owned[0][0] == "benchmark" and owned[0][1].poll() is None),
             "owned_process_liveness": {name: proc.poll() is None for name, proc, _ in owned},
-        })
+        }
+        observation["readiness_failures"] = navigation_readiness_failures(observation)
+        seen["readiness_observations"].append(observation)
+        return observation
 
     def batch_callback(message: TagCh2FrontierBatch) -> None:
         seen["batches"].append({
@@ -399,6 +541,9 @@ def run_capture(args: argparse.Namespace) -> int:
     )
     node.create_subscription(OccupancyGrid, "/map", map_callback, transient)
     node.create_subscription(Costmap, "/global_costmap/costmap_raw", cost_callback, 10)
+    node.create_subscription(OccupancyGrid, "/global_costmap/costmap", global_costmap_callback, 10)
+    node.create_subscription(OccupancyGrid, "/local_costmap/costmap", local_costmap_callback, 10)
+    node.create_subscription(Clock, "/clock", clock_callback, 10)
     node.create_subscription(TagCh2FrontierBatch, "/explore/tag_ch2/frontier_batch", batch_callback, 10)
     node.create_subscription(GoalStatusArray, "/navigate_to_pose/_action/status", status_callback, 10)
 
@@ -566,19 +711,21 @@ def run_capture(args: argparse.Namespace) -> int:
 
         start("benchmark", ["bash", str(args.benchmark_launch_script), "bookstore"])
         run_start_monotonic = time.monotonic()
-        wait(lambda: (readiness_probe() or ensure_slam_active()), args.readiness_timeout_s,
+        readiness_deadline = run_start_monotonic + args.readiness_timeout_s
+        wait(lambda: (readiness_probe(), ensure_slam_active())[1], args.readiness_timeout_s,
              "SLAM ACTIVE and real OccupancyGrid")
+        remaining = max(0.0, readiness_deadline - time.monotonic())
         wait(
-            lambda: (readiness_probe() or (seen["cost"] > 0 and lifecycle_state("/planner_server") == 3)),
-            55.0,
-            "planner ACTIVE and raw Costmap",
+            lambda: bool((observation := readiness_probe()) and not observation["readiness_failures"]),
+            min(60.0, remaining),
+            "complete navigation, messages, advancing clock, TF, and NavigateToPose server",
         )
+        final_readiness = readiness_probe() or seen["readiness_observations"][-1]
         save("environment_ready.json", {
-            "slam_state": lifecycle_state("/slam_toolbox"),
-            "planner_state": lifecycle_state("/planner_server"),
-            "bt_navigator_state": lifecycle_state("/bt_navigator"),
-            "received": seen,
+            "status": "PASS" if not final_readiness["readiness_failures"] else "FAIL",
+            "final_observation": final_readiness,
         })
+        save("navigation_readiness_observations.json", seen["readiness_observations"])
 
         explorer = start("explorer", [
             str(args.explorer_executable),
@@ -671,15 +818,63 @@ def run_capture(args: argparse.Namespace) -> int:
         ])
         outcome["capture_window_start_monotonic_ns"] = time.monotonic_ns()
 
-        command("control_start.log", [str(args.control_executable), "start"])
+        control_start_text = command("control_start.log", [str(args.control_executable), "start"])
+        control_start_response = parse_control_response(control_start_text)
+        outcome["explorer_start_response"] = control_start_response
         started = True
         outcome["start_requested"] = True
+        if not explorer_running_confirmed(control_start_response):
+            raise RuntimeError("EXPLORER_START_NOT_RUNNING:" + json.dumps(control_start_response, sort_keys=True))
+        spin(0.5)
+        explorer_input_observation = {
+            "topics": {},
+            "observation_boundary": (
+                "ROS graph endpoint and external message observations; Explorer internal callback "
+                "counts remain UNKNOWN without Explorer source instrumentation"),
+        }
+        for topic in ("/map", "/global_costmap/costmap", "/local_costmap/costmap"):
+            explorer_input_observation["topics"][topic] = {
+                "publishers": topic_publishers(topic),
+                "explorer_subscriptions": [
+                    {
+                        "node_name": info.node_name, "node_namespace": info.node_namespace,
+                        "topic_type": info.topic_type,
+                        "subscriber_gid": bytes(info.endpoint_gid).hex(),
+                        "qos": {
+                            "reliability": int(info.qos_profile.reliability),
+                            "durability": int(info.qos_profile.durability),
+                            "depth": int(info.qos_profile.depth),
+                            "history": int(info.qos_profile.history),
+                        },
+                    }
+                    for info in node.get_subscriptions_info_by_topic(topic)
+                    if info.node_name == "frontier_explorer"
+                ],
+            }
+        explorer_input_observation["external_message_counts_at_observation"] = {
+            "map": seen["map"], "global_costmap": seen["global_costmap"],
+            "local_costmap": seen["local_costmap"],
+        }
+        save("explorer_input_observations.json", explorer_input_observation)
         capture_deadline = time.monotonic() + args.capture_duration_s
         termination_reason = "CAPTURE_DEADLINE_REACHED"
         while time.monotonic() < capture_deadline:
             spin(0.15)
             snapshot = action_snapshot()
             action_observations.append(snapshot)
+            elapsed_capture_s = args.capture_duration_s - max(0.0, capture_deadline - time.monotonic())
+            if (not seen["capture_timeline"] or
+                    elapsed_capture_s - seen["capture_timeline"][-1]["elapsed_capture_s"] >= 10.0):
+                seen["capture_timeline"].append({
+                    "elapsed_capture_s": round(elapsed_capture_s, 3),
+                    "map_messages": seen["map"], "raw_costmap_messages": seen["cost"],
+                    "global_costmap_messages": seen["global_costmap"],
+                    "local_costmap_messages": seen["local_costmap"],
+                    "candidate_batches": len(seen["batches"]),
+                    "navigate_goal_ids": len(goal_states),
+                    "explorer_alive": explorer.poll() is None if explorer else False,
+                    "benchmark_alive": owned[0][1].poll() is None,
+                })
             if snapshot["exporter_action_clients"]:
                 raise RuntimeError("C1 exporter created Action client during capture")
 
@@ -725,6 +920,7 @@ def run_capture(args: argparse.Namespace) -> int:
             "status": outcome["status"], "error": str(error),
             "observations": seen.get("readiness_observations", []),
             "evidence_boundary": "UNKNOWN_FIELDS_NOT_INFERRED"})
+        save("navigation_readiness_observations.json", seen.get("readiness_observations", []))
     finally:
         if started:
             try:
@@ -793,6 +989,14 @@ def run_capture(args: argparse.Namespace) -> int:
         save("action_client_observations.json", action_observations)
         save("navigate_goal_status_history.json", status_history)
         save("capture_observations.json", seen)
+        save("capture_timeline.json", seen.get("capture_timeline", []))
+        save("candidate_and_goal_summary.json", {
+            "candidate_batches": seen.get("batches", []),
+            "candidate_batch_received_count": len(seen.get("batches", [])),
+            "navigate_to_pose_dispatch_counts": dispatch_counts,
+            "navigate_to_pose_unique_server_goals": len(goal_states),
+            "goal_states": goal_states,
+        })
         save("real_execution_summary.json", outcome)
 
         for name, process, stream in reversed(owned):

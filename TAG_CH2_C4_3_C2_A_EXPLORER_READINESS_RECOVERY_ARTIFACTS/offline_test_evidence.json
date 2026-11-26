@@ -1,0 +1,32 @@
+{
+  "schema": "tag_ch2_explorer_readiness_recovery_offline_test_v1",
+  "task_id": "TAG_CH2-C4-3-C2-A-EXPLORER-READINESS-RECOVERY",
+  "status": "PASS",
+  "tests": {
+    "XR-T1": {
+      "status": "PASS",
+      "command": "python3 scripts/c4/tests/test_c4_3_explorer_readiness_recovery.py",
+      "assertions": 8
+    },
+    "XR-T2": {
+      "status": "PASS",
+      "commands": [
+        "python3 scripts/c4/tests/test_c4_3_explorer_readiness_recovery.py",
+        "python3 scripts/c4/tests/test_c4_3_c2_a_exporter_recovery.py"
+      ]
+    },
+    "XR-T3": {
+      "status": "PASS",
+      "environment": "autonomous-exploration-benchmark:jazzy-harmonic",
+      "image_id": "sha256:8a4fb7bc31bc7ea81893e34e5d979acd02bf8f220ed95f17c56500242c2a1e59",
+      "checks": [
+        "ROS readiness imports",
+        "production runner self-test",
+        "Explorer/Control/Exporter deployment binary SHA-256",
+        "benchmark launcher",
+        "strict C1 validator"
+      ]
+    }
+  },
+  "evidence_type": "STRUCTURED_TEST_RESULT"
+}

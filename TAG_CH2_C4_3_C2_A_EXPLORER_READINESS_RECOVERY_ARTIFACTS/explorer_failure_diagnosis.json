@@ -1,0 +1,40 @@
+{
+  "schema": "tag_ch2_explorer_failure_diagnosis_v1",
+  "task_id": "TAG_CH2-C4-3-C2-A-EXPLORER-READINESS-RECOVERY",
+  "source_run": "/home/robot/TAG_CH2_C4_3_C2_A_EXPORTER_RECOVERY_SINGLE_VERIFY_20261125_R2",
+  "root_cause_status": "ROOT_CAUSE_CONFIRMED",
+  "classifications": [
+    "NAVIGATION_LIFECYCLE_NOT_READY",
+    "EXPLORER_MAP_INPUT_MISSING",
+    "EXPLORER_COSTMAP_INPUT_MISSING",
+    "EXPLORER_TF_UNAVAILABLE"
+  ],
+  "confirmed_failure_mechanism": "Gazebo GUI failed to create a rendering window and segfaulted. Because gazebo was a required launch process, the launch system shut down simulation publishers. The old runner later admitted Explorer Start from Planner ACTIVE plus one raw Costmap message, without checking continuing /clock, TF, Explorer Costmaps, BT Navigator, Controller, or NavigateToPose readiness.",
+  "confirmed_facts": [
+    "benchmark.log line 457 records the gazebo segmentation fault",
+    "benchmark.log line 464 records required-process shutdown of the launched system",
+    "Explorer received enough transient /map traffic to finalize startup rate calibration",
+    "Explorer produced no candidate batch and no NavigateToPose dispatch",
+    "the old pre-Start gate did not test continuing simulation clock, TF, Explorer Costmaps, Controller, BT Navigator, or NavigateToPose server readiness"
+  ],
+  "supporting_mechanism_only": [
+    "The exact internal early-return branch reached by FrontierExplorerCore after the simulation shutdown was not instrumented in the historical run."
+  ],
+  "not_claimed": [
+    "No Explorer candidate-generation or target-dispatch algorithm defect is inferred.",
+    "Historical Explorer internal callback counts remain UNKNOWN."
+  ],
+  "original_evidence": {
+    "benchmark_log": {
+      "path": "/home/robot/TAG_CH2_C4_3_C2_A_EXPORTER_RECOVERY_SINGLE_VERIFY_20261125_R2/attempt/runtime/benchmark.log",
+      "sha256": "105a8bff0884b2fd062cf53753555294cdb11039feab2d3cfc41b0d29f9515a7",
+      "evidence_type": "ORIGINAL_LOG"
+    },
+    "explorer_log": {
+      "path": "/home/robot/TAG_CH2_C4_3_C2_A_EXPORTER_RECOVERY_SINGLE_VERIFY_20261125_R2/attempt/runtime/explorer.log",
+      "sha256": "56ea826be183531bfa5fffe980ab629f628f16be4fa3ff366240f222e894d9cc",
+      "evidence_type": "ORIGINAL_LOG"
+    }
+  },
+  "targeted_fix": "Fail-closed full navigation readiness checks for lifecycle nodes, advancing clock, live messages on both Explorer Costmaps, TF lookup, NavigateToPose server readiness, and exact Explorer Start response semantics."
+}

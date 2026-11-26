@@ -1,0 +1,32 @@
+{
+  "schema": "tag_ch2_explorer_historical_success_comparison_v1",
+  "failed_run": {
+    "path": "/home/robot/TAG_CH2_C4_3_C2_A_EXPORTER_RECOVERY_SINGLE_VERIFY_20261125_R2",
+    "benchmark_log_sha256": "105a8bff0884b2fd062cf53753555294cdb11039feab2d3cfc41b0d29f9515a7",
+    "explorer_log_sha256": "56ea826be183531bfa5fffe980ab629f628f16be4fa3ff366240f222e894d9cc",
+    "gazebo_required_process_shutdown": true,
+    "map_rate_initialization_observed": true,
+    "candidate_batches_received": 0,
+    "navigate_dispatches": 0,
+    "exported_problems": 0
+  },
+  "successful_run": {
+    "path": "/home/robot/TAG_CH2_C4_1_C1_REAL_M3_CAPTURE_20261122.HkiXyB",
+    "benchmark_log_sha256": "9ae705f438883a351e1bee5149074ce0a65103c5a47819c32b47e14b8d52d920",
+    "explorer_log_sha256": "dbcbf8c5f331b6d8994d6beed91463567699563067b9e119910e0139676b0c40",
+    "gazebo_required_process_shutdown_before_start": false,
+    "map_rate_initialization_observed": true,
+    "frontier_goal_dispatch_observed": true,
+    "frontier_goal_acceptance_observed": true,
+    "strict_c1_problems": 3
+  },
+  "common_identity": {
+    "frontier_source_revision": "37db975e0ec26cba504a194b0d5dad2a22d6d012",
+    "explorer_parameters_semantically_equal": true,
+    "map_topic": "/map",
+    "explorer_global_costmap_topic": "/global_costmap/costmap",
+    "explorer_local_costmap_topic": "/local_costmap/costmap",
+    "exporter_raw_costmap_topic": "/global_costmap/costmap_raw"
+  },
+  "conclusion": "The decisive observed difference is loss of the simulator/bridge deployment before Explorer processing, not a changed Explorer configuration or algorithm."
+}
