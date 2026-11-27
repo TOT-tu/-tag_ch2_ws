@@ -1,0 +1,16 @@
+{
+  "status": "PASS",
+  "command": [
+    "/tmp/tag_ch2_d0_build/tag_ch2_offline_strategy_evaluator",
+    "--input",
+    "/tmp/d0prep_ep01_case_3/EP01_M5_A.input",
+    "--strategy",
+    "RISK_ONLY",
+    "--query-budget",
+    "1",
+    "--dp-budget",
+    "32"
+  ],
+  "exit_code": 2,
+  "stderr": "offline evaluator failed: risk-only requires every dynamic candidate risk\n"
+}

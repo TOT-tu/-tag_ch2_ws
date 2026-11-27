@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Small deterministic checks for D0-EVAL preparation and runner rejection paths."""
-import argparse,importlib.util,json,subprocess,tempfile
+import argparse,importlib.util,json,subprocess,tempfile,shutil
 from pathlib import Path
 
 HERE=Path(__file__).resolve().parent
@@ -19,4 +19,11 @@ with tempfile.TemporaryDirectory() as td:
     assert subprocess.run([*common,'--input',str(damaged)],capture_output=True).returncode!=0
     missing=Path(td)/'missing.input';missing.write_text('\n'.join(x for x in (out/'historical_A.input').read_text().splitlines() if not x.startswith('reference\t0\t1'))+'\n')
     assert subprocess.run([*common,'--input',str(missing)],capture_output=True).returncode!=0
+    altered=Path(td)/'altered_prepared';shutil.copytree(out,altered)
+    altered_input=altered/'historical_A.input'
+    altered_input.write_text(altered_input.read_text().replace('reference\t0\t1', 'reference\t0\t2', 1))
+    run_out=Path(td)/'altered_run'
+    runner=[str(HERE/'d_eval_run.py'),'--evaluator',str(args.evaluator),'--prepared-input',str(altered),'--output',str(run_out)]
+    rejected=subprocess.run(runner,text=True,capture_output=True)
+    assert rejected.returncode != 0 and 'PREPARED_INPUT_HASH_MISMATCH' in rejected.stderr
 print('DE-T5 prepare/reject/reproducibility fixtures PASS')

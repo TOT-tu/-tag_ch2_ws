@@ -1,0 +1,816 @@
+{
+  "checks": {
+    "all_required_strategies_executed": true,
+    "dp_budgets_respected": true,
+    "no_duplicate_queries": true,
+    "output_reparsed": true,
+    "production_reproducibility": true,
+    "query_budgets_respected": true,
+    "random_reproducibility": true,
+    "risk_only_rejected_for_partial_input": true,
+    "source_unchanged": true,
+    "zero_budget_reference_isolation": true
+  },
+  "commands": [
+    {
+      "command": [
+        "/tmp/tag_ch2_d0_build/tag_ch2_offline_strategy_evaluator",
+        "--input",
+        "/tmp/d0prep_ep06_case_5/EP06_A.input",
+        "--strategy",
+        "FULL_QUERY_REFERENCE",
+        "--query-budget",
+        "4",
+        "--dp-budget",
+        "32",
+        "--phase1-alpha",
+        "0.4",
+        "--seed",
+        "0"
+      ],
+      "exit_code": 0,
+      "run_id": "run-0001"
+    },
+    {
+      "command": [
+        "/tmp/tag_ch2_d0_build/tag_ch2_offline_strategy_evaluator",
+        "--input",
+        "/tmp/d0prep_ep06_case_5/EP06_A.input",
+        "--strategy",
+        "HEURISTIC_DP",
+        "--query-budget",
+        "0",
+        "--dp-budget",
+        "32",
+        "--phase1-alpha",
+        "0.4",
+        "--seed",
+        "0"
+      ],
+      "exit_code": 0,
+      "run_id": "run-0002"
+    },
+    {
+      "command": [
+        "/tmp/tag_ch2_d0_build/tag_ch2_offline_strategy_evaluator",
+        "--input",
+        "/tmp/d0prep_ep06_case_5/EP06_A.input",
+        "--strategy",
+        "RANDOM",
+        "--query-budget",
+        "0",
+        "--dp-budget",
+        "32",
+        "--phase1-alpha",
+        "0.4",
+        "--seed",
+        "0"
+      ],
+      "exit_code": 0,
+      "run_id": "run-0003"
+    },
+    {
+      "command": [
+        "/tmp/tag_ch2_d0_build/tag_ch2_offline_strategy_evaluator",
+        "--input",
+        "/tmp/d0prep_ep06_case_5/EP06_A.input",
+        "--strategy",
+        "RANDOM",
+        "--query-budget",
+        "0",
+        "--dp-budget",
+        "32",
+        "--phase1-alpha",
+        "0.4",
+        "--seed",
+        "1"
+      ],
+      "exit_code": 0,
+      "run_id": "run-0004"
+    },
+    {
+      "command": [
+        "/tmp/tag_ch2_d0_build/tag_ch2_offline_strategy_evaluator",
+        "--input",
+        "/tmp/d0prep_ep06_case_5/EP06_A.input",
+        "--strategy",
+        "RISK_ONLY",
+        "--query-budget",
+        "0",
+        "--dp-budget",
+        "32",
+        "--phase1-alpha",
+        "0.4",
+        "--seed",
+        "0"
+      ],
+      "exit_code": 0,
+      "run_id": "run-0005"
+    },
+    {
+      "command": [
+        "/tmp/tag_ch2_d0_build/tag_ch2_offline_strategy_evaluator",
+        "--input",
+        "/tmp/d0prep_ep06_case_5/EP06_A.input",
+        "--strategy",
+        "SENSITIVITY_ONLY",
+        "--query-budget",
+        "0",
+        "--dp-budget",
+        "32",
+        "--phase1-alpha",
+        "0.4",
+        "--seed",
+        "0"
+      ],
+      "exit_code": 0,
+      "run_id": "run-0006"
+    },
+    {
+      "command": [
+        "/tmp/tag_ch2_d0_build/tag_ch2_offline_strategy_evaluator",
+        "--input",
+        "/tmp/d0prep_ep06_case_5/EP06_A.input",
+        "--strategy",
+        "ONE_STAGE_ADAPTIVE",
+        "--query-budget",
+        "0",
+        "--dp-budget",
+        "32",
+        "--phase1-alpha",
+        "0.0",
+        "--seed",
+        "0"
+      ],
+      "exit_code": 0,
+      "run_id": "run-0007"
+    },
+    {
+      "command": [
+        "/tmp/tag_ch2_d0_build/tag_ch2_offline_strategy_evaluator",
+        "--input",
+        "/tmp/d0prep_ep06_case_5/EP06_A.input",
+        "--strategy",
+        "TWO_STAGE_OURS",
+        "--query-budget",
+        "0",
+        "--dp-budget",
+        "32",
+        "--phase1-alpha",
+        "0.4",
+        "--seed",
+        "0"
+      ],
+      "exit_code": 0,
+      "run_id": "run-0008"
+    },
+    {
+      "command": [
+        "/tmp/tag_ch2_d0_build/tag_ch2_offline_strategy_evaluator",
+        "--input",
+        "/tmp/d0prep_ep06_case_5/EP06_B.input",
+        "--strategy",
+        "RISK_ONLY",
+        "--query-budget",
+        "0",
+        "--dp-budget",
+        "32",
+        "--phase1-alpha",
+        "0.4",
+        "--seed",
+        "0"
+      ],
+      "exit_code": 0,
+      "run_id": "run-0009"
+    },
+    {
+      "command": [
+        "/tmp/tag_ch2_d0_build/tag_ch2_offline_strategy_evaluator",
+        "--input",
+        "/tmp/d0prep_ep06_case_5/EP06_B.input",
+        "--strategy",
+        "SENSITIVITY_ONLY",
+        "--query-budget",
+        "0",
+        "--dp-budget",
+        "32",
+        "--phase1-alpha",
+        "0.4",
+        "--seed",
+        "0"
+      ],
+      "exit_code": 0,
+      "run_id": "run-0010"
+    },
+    {
+      "command": [
+        "/tmp/tag_ch2_d0_build/tag_ch2_offline_strategy_evaluator",
+        "--input",
+        "/tmp/d0prep_ep06_case_5/EP06_B.input",
+        "--strategy",
+        "ONE_STAGE_ADAPTIVE",
+        "--query-budget",
+        "0",
+        "--dp-budget",
+        "32",
+        "--phase1-alpha",
+        "0.0",
+        "--seed",
+        "0"
+      ],
+      "exit_code": 0,
+      "run_id": "run-0011"
+    },
+    {
+      "command": [
+        "/tmp/tag_ch2_d0_build/tag_ch2_offline_strategy_evaluator",
+        "--input",
+        "/tmp/d0prep_ep06_case_5/EP06_B.input",
+        "--strategy",
+        "TWO_STAGE_OURS",
+        "--query-budget",
+        "0",
+        "--dp-budget",
+        "32",
+        "--phase1-alpha",
+        "0.4",
+        "--seed",
+        "0"
+      ],
+      "exit_code": 0,
+      "run_id": "run-0012"
+    },
+    {
+      "command": [
+        "/tmp/tag_ch2_d0_build/tag_ch2_offline_strategy_evaluator",
+        "--input",
+        "/tmp/d0prep_ep06_case_5/EP06_A.input",
+        "--strategy",
+        "RANDOM",
+        "--query-budget",
+        "1",
+        "--dp-budget",
+        "32",
+        "--phase1-alpha",
+        "0.4",
+        "--seed",
+        "0"
+      ],
+      "exit_code": 0,
+      "run_id": "run-0013"
+    },
+    {
+      "command": [
+        "/tmp/tag_ch2_d0_build/tag_ch2_offline_strategy_evaluator",
+        "--input",
+        "/tmp/d0prep_ep06_case_5/EP06_A.input",
+        "--strategy",
+        "RANDOM",
+        "--query-budget",
+        "1",
+        "--dp-budget",
+        "32",
+        "--phase1-alpha",
+        "0.4",
+        "--seed",
+        "1"
+      ],
+      "exit_code": 0,
+      "run_id": "run-0014"
+    },
+    {
+      "command": [
+        "/tmp/tag_ch2_d0_build/tag_ch2_offline_strategy_evaluator",
+        "--input",
+        "/tmp/d0prep_ep06_case_5/EP06_A.input",
+        "--strategy",
+        "RISK_ONLY",
+        "--query-budget",
+        "1",
+        "--dp-budget",
+        "32",
+        "--phase1-alpha",
+        "0.4",
+        "--seed",
+        "0"
+      ],
+      "exit_code": 0,
+      "run_id": "run-0015"
+    },
+    {
+      "command": [
+        "/tmp/tag_ch2_d0_build/tag_ch2_offline_strategy_evaluator",
+        "--input",
+        "/tmp/d0prep_ep06_case_5/EP06_A.input",
+        "--strategy",
+        "SENSITIVITY_ONLY",
+        "--query-budget",
+        "1",
+        "--dp-budget",
+        "32",
+        "--phase1-alpha",
+        "0.4",
+        "--seed",
+        "0"
+      ],
+      "exit_code": 0,
+      "run_id": "run-0016"
+    },
+    {
+      "command": [
+        "/tmp/tag_ch2_d0_build/tag_ch2_offline_strategy_evaluator",
+        "--input",
+        "/tmp/d0prep_ep06_case_5/EP06_A.input",
+        "--strategy",
+        "ONE_STAGE_ADAPTIVE",
+        "--query-budget",
+        "1",
+        "--dp-budget",
+        "32",
+        "--phase1-alpha",
+        "0.0",
+        "--seed",
+        "0"
+      ],
+      "exit_code": 0,
+      "run_id": "run-0017"
+    },
+    {
+      "command": [
+        "/tmp/tag_ch2_d0_build/tag_ch2_offline_strategy_evaluator",
+        "--input",
+        "/tmp/d0prep_ep06_case_5/EP06_A.input",
+        "--strategy",
+        "TWO_STAGE_OURS",
+        "--query-budget",
+        "1",
+        "--dp-budget",
+        "32",
+        "--phase1-alpha",
+        "0.4",
+        "--seed",
+        "0"
+      ],
+      "exit_code": 0,
+      "run_id": "run-0018"
+    },
+    {
+      "command": [
+        "/tmp/tag_ch2_d0_build/tag_ch2_offline_strategy_evaluator",
+        "--input",
+        "/tmp/d0prep_ep06_case_5/EP06_B.input",
+        "--strategy",
+        "RISK_ONLY",
+        "--query-budget",
+        "1",
+        "--dp-budget",
+        "32",
+        "--phase1-alpha",
+        "0.4",
+        "--seed",
+        "0"
+      ],
+      "exit_code": 0,
+      "run_id": "run-0019"
+    },
+    {
+      "command": [
+        "/tmp/tag_ch2_d0_build/tag_ch2_offline_strategy_evaluator",
+        "--input",
+        "/tmp/d0prep_ep06_case_5/EP06_B.input",
+        "--strategy",
+        "SENSITIVITY_ONLY",
+        "--query-budget",
+        "1",
+        "--dp-budget",
+        "32",
+        "--phase1-alpha",
+        "0.4",
+        "--seed",
+        "0"
+      ],
+      "exit_code": 0,
+      "run_id": "run-0020"
+    },
+    {
+      "command": [
+        "/tmp/tag_ch2_d0_build/tag_ch2_offline_strategy_evaluator",
+        "--input",
+        "/tmp/d0prep_ep06_case_5/EP06_B.input",
+        "--strategy",
+        "ONE_STAGE_ADAPTIVE",
+        "--query-budget",
+        "1",
+        "--dp-budget",
+        "32",
+        "--phase1-alpha",
+        "0.0",
+        "--seed",
+        "0"
+      ],
+      "exit_code": 0,
+      "run_id": "run-0021"
+    },
+    {
+      "command": [
+        "/tmp/tag_ch2_d0_build/tag_ch2_offline_strategy_evaluator",
+        "--input",
+        "/tmp/d0prep_ep06_case_5/EP06_B.input",
+        "--strategy",
+        "TWO_STAGE_OURS",
+        "--query-budget",
+        "1",
+        "--dp-budget",
+        "32",
+        "--phase1-alpha",
+        "0.4",
+        "--seed",
+        "0"
+      ],
+      "exit_code": 0,
+      "run_id": "run-0022"
+    },
+    {
+      "command": [
+        "/tmp/tag_ch2_d0_build/tag_ch2_offline_strategy_evaluator",
+        "--input",
+        "/tmp/d0prep_ep06_case_5/EP06_A.input",
+        "--strategy",
+        "RANDOM",
+        "--query-budget",
+        "2",
+        "--dp-budget",
+        "32",
+        "--phase1-alpha",
+        "0.4",
+        "--seed",
+        "0"
+      ],
+      "exit_code": 0,
+      "run_id": "run-0023"
+    },
+    {
+      "command": [
+        "/tmp/tag_ch2_d0_build/tag_ch2_offline_strategy_evaluator",
+        "--input",
+        "/tmp/d0prep_ep06_case_5/EP06_A.input",
+        "--strategy",
+        "RANDOM",
+        "--query-budget",
+        "2",
+        "--dp-budget",
+        "32",
+        "--phase1-alpha",
+        "0.4",
+        "--seed",
+        "1"
+      ],
+      "exit_code": 0,
+      "run_id": "run-0024"
+    },
+    {
+      "command": [
+        "/tmp/tag_ch2_d0_build/tag_ch2_offline_strategy_evaluator",
+        "--input",
+        "/tmp/d0prep_ep06_case_5/EP06_A.input",
+        "--strategy",
+        "RISK_ONLY",
+        "--query-budget",
+        "2",
+        "--dp-budget",
+        "32",
+        "--phase1-alpha",
+        "0.4",
+        "--seed",
+        "0"
+      ],
+      "exit_code": 0,
+      "run_id": "run-0025"
+    },
+    {
+      "command": [
+        "/tmp/tag_ch2_d0_build/tag_ch2_offline_strategy_evaluator",
+        "--input",
+        "/tmp/d0prep_ep06_case_5/EP06_A.input",
+        "--strategy",
+        "SENSITIVITY_ONLY",
+        "--query-budget",
+        "2",
+        "--dp-budget",
+        "32",
+        "--phase1-alpha",
+        "0.4",
+        "--seed",
+        "0"
+      ],
+      "exit_code": 0,
+      "run_id": "run-0026"
+    },
+    {
+      "command": [
+        "/tmp/tag_ch2_d0_build/tag_ch2_offline_strategy_evaluator",
+        "--input",
+        "/tmp/d0prep_ep06_case_5/EP06_A.input",
+        "--strategy",
+        "ONE_STAGE_ADAPTIVE",
+        "--query-budget",
+        "2",
+        "--dp-budget",
+        "32",
+        "--phase1-alpha",
+        "0.0",
+        "--seed",
+        "0"
+      ],
+      "exit_code": 0,
+      "run_id": "run-0027"
+    },
+    {
+      "command": [
+        "/tmp/tag_ch2_d0_build/tag_ch2_offline_strategy_evaluator",
+        "--input",
+        "/tmp/d0prep_ep06_case_5/EP06_A.input",
+        "--strategy",
+        "TWO_STAGE_OURS",
+        "--query-budget",
+        "2",
+        "--dp-budget",
+        "32",
+        "--phase1-alpha",
+        "0.4",
+        "--seed",
+        "0"
+      ],
+      "exit_code": 0,
+      "run_id": "run-0028"
+    },
+    {
+      "command": [
+        "/tmp/tag_ch2_d0_build/tag_ch2_offline_strategy_evaluator",
+        "--input",
+        "/tmp/d0prep_ep06_case_5/EP06_B.input",
+        "--strategy",
+        "RISK_ONLY",
+        "--query-budget",
+        "2",
+        "--dp-budget",
+        "32",
+        "--phase1-alpha",
+        "0.4",
+        "--seed",
+        "0"
+      ],
+      "exit_code": 0,
+      "run_id": "run-0029"
+    },
+    {
+      "command": [
+        "/tmp/tag_ch2_d0_build/tag_ch2_offline_strategy_evaluator",
+        "--input",
+        "/tmp/d0prep_ep06_case_5/EP06_B.input",
+        "--strategy",
+        "SENSITIVITY_ONLY",
+        "--query-budget",
+        "2",
+        "--dp-budget",
+        "32",
+        "--phase1-alpha",
+        "0.4",
+        "--seed",
+        "0"
+      ],
+      "exit_code": 0,
+      "run_id": "run-0030"
+    },
+    {
+      "command": [
+        "/tmp/tag_ch2_d0_build/tag_ch2_offline_strategy_evaluator",
+        "--input",
+        "/tmp/d0prep_ep06_case_5/EP06_B.input",
+        "--strategy",
+        "ONE_STAGE_ADAPTIVE",
+        "--query-budget",
+        "2",
+        "--dp-budget",
+        "32",
+        "--phase1-alpha",
+        "0.0",
+        "--seed",
+        "0"
+      ],
+      "exit_code": 0,
+      "run_id": "run-0031"
+    },
+    {
+      "command": [
+        "/tmp/tag_ch2_d0_build/tag_ch2_offline_strategy_evaluator",
+        "--input",
+        "/tmp/d0prep_ep06_case_5/EP06_B.input",
+        "--strategy",
+        "TWO_STAGE_OURS",
+        "--query-budget",
+        "2",
+        "--dp-budget",
+        "32",
+        "--phase1-alpha",
+        "0.4",
+        "--seed",
+        "0"
+      ],
+      "exit_code": 0,
+      "run_id": "run-0032"
+    },
+    {
+      "command": [
+        "/tmp/tag_ch2_d0_build/tag_ch2_offline_strategy_evaluator",
+        "--input",
+        "/tmp/d0prep_ep06_case_5/EP06_A.input",
+        "--strategy",
+        "RANDOM",
+        "--query-budget",
+        "4",
+        "--dp-budget",
+        "32",
+        "--phase1-alpha",
+        "0.4",
+        "--seed",
+        "0"
+      ],
+      "exit_code": 0,
+      "run_id": "run-0033"
+    },
+    {
+      "command": [
+        "/tmp/tag_ch2_d0_build/tag_ch2_offline_strategy_evaluator",
+        "--input",
+        "/tmp/d0prep_ep06_case_5/EP06_A.input",
+        "--strategy",
+        "RANDOM",
+        "--query-budget",
+        "4",
+        "--dp-budget",
+        "32",
+        "--phase1-alpha",
+        "0.4",
+        "--seed",
+        "1"
+      ],
+      "exit_code": 0,
+      "run_id": "run-0034"
+    },
+    {
+      "command": [
+        "/tmp/tag_ch2_d0_build/tag_ch2_offline_strategy_evaluator",
+        "--input",
+        "/tmp/d0prep_ep06_case_5/EP06_A.input",
+        "--strategy",
+        "RISK_ONLY",
+        "--query-budget",
+        "4",
+        "--dp-budget",
+        "32",
+        "--phase1-alpha",
+        "0.4",
+        "--seed",
+        "0"
+      ],
+      "exit_code": 0,
+      "run_id": "run-0035"
+    },
+    {
+      "command": [
+        "/tmp/tag_ch2_d0_build/tag_ch2_offline_strategy_evaluator",
+        "--input",
+        "/tmp/d0prep_ep06_case_5/EP06_A.input",
+        "--strategy",
+        "SENSITIVITY_ONLY",
+        "--query-budget",
+        "4",
+        "--dp-budget",
+        "32",
+        "--phase1-alpha",
+        "0.4",
+        "--seed",
+        "0"
+      ],
+      "exit_code": 0,
+      "run_id": "run-0036"
+    },
+    {
+      "command": [
+        "/tmp/tag_ch2_d0_build/tag_ch2_offline_strategy_evaluator",
+        "--input",
+        "/tmp/d0prep_ep06_case_5/EP06_A.input",
+        "--strategy",
+        "ONE_STAGE_ADAPTIVE",
+        "--query-budget",
+        "4",
+        "--dp-budget",
+        "32",
+        "--phase1-alpha",
+        "0.0",
+        "--seed",
+        "0"
+      ],
+      "exit_code": 0,
+      "run_id": "run-0037"
+    },
+    {
+      "command": [
+        "/tmp/tag_ch2_d0_build/tag_ch2_offline_strategy_evaluator",
+        "--input",
+        "/tmp/d0prep_ep06_case_5/EP06_A.input",
+        "--strategy",
+        "TWO_STAGE_OURS",
+        "--query-budget",
+        "4",
+        "--dp-budget",
+        "32",
+        "--phase1-alpha",
+        "0.4",
+        "--seed",
+        "0"
+      ],
+      "exit_code": 0,
+      "run_id": "run-0038"
+    },
+    {
+      "command": [
+        "/tmp/tag_ch2_d0_build/tag_ch2_offline_strategy_evaluator",
+        "--input",
+        "/tmp/d0prep_ep06_case_5/EP06_B.input",
+        "--strategy",
+        "RISK_ONLY",
+        "--query-budget",
+        "4",
+        "--dp-budget",
+        "32",
+        "--phase1-alpha",
+        "0.4",
+        "--seed",
+        "0"
+      ],
+      "exit_code": 0,
+      "run_id": "run-0039"
+    },
+    {
+      "command": [
+        "/tmp/tag_ch2_d0_build/tag_ch2_offline_strategy_evaluator",
+        "--input",
+        "/tmp/d0prep_ep06_case_5/EP06_B.input",
+        "--strategy",
+        "SENSITIVITY_ONLY",
+        "--query-budget",
+        "4",
+        "--dp-budget",
+        "32",
+        "--phase1-alpha",
+        "0.4",
+        "--seed",
+        "0"
+      ],
+      "exit_code": 0,
+      "run_id": "run-0040"
+    },
+    {
+      "command": [
+        "/tmp/tag_ch2_d0_build/tag_ch2_offline_strategy_evaluator",
+        "--input",
+        "/tmp/d0prep_ep06_case_5/EP06_B.input",
+        "--strategy",
+        "ONE_STAGE_ADAPTIVE",
+        "--query-budget",
+        "4",
+        "--dp-budget",
+        "32",
+        "--phase1-alpha",
+        "0.0",
+        "--seed",
+        "0"
+      ],
+      "exit_code": 0,
+      "run_id": "run-0041"
+    },
+    {
+      "command": [
+        "/tmp/tag_ch2_d0_build/tag_ch2_offline_strategy_evaluator",
+        "--input",
+        "/tmp/d0prep_ep06_case_5/EP06_B.input",
+        "--strategy",
+        "TWO_STAGE_OURS",
+        "--query-budget",
+        "4",
+        "--dp-budget",
+        "32",
+        "--phase1-alpha",
+        "0.4",
+        "--seed",
+        "0"
+      ],
+      "exit_code": 0,
+      "run_id": "run-0042"
+    }
+  ],
+  "schema": "tag_ch2_d0_eval_validation_v1",
+  "status": "PASS"
+}

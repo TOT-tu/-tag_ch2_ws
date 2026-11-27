@@ -4,9 +4,11 @@
 
 #include <cstdint>
 #include <map>
+#include <limits>
 #include <optional>
 #include <string>
 #include <vector>
+#include <chrono>
 
 namespace tag_ch2
 {
@@ -32,6 +34,18 @@ struct OfflineProblem
   std::map<Edge, double> risks;
   std::size_t horizon{};
   double tie_epsilon{kDefaultEpsilon};
+};
+
+// The strategy-facing portion of an offline problem.  Reference costs are
+// deliberately absent: only FixedReferenceDecisionOracle may reveal a
+// requested edge value.
+struct StrategyVisibleInput
+{
+  CandidatePoolSnapshot candidate_pool;
+  FrozenSourceIdentity source_identity;
+  CostMatrix heuristic_costs;
+  std::map<Edge, double> risks;
+  std::size_t horizon{};
 };
 
 struct OfflineRunConfig
@@ -83,6 +97,16 @@ struct OfflineRunResult
   std::size_t additional_dp_budget_units{};
   std::size_t sensitivity_evaluation_count{};
   std::size_t dp_cache_hit_count{};
+  std::size_t baseline_dp_compute_count{};
+  std::size_t working_dp_compute_count{};
+  std::size_t sensitivity_cache_hit_count{};
+  std::size_t first_target_cache_hit_count{};
+  double strategy_total_wall_time_ms{};
+  double dp_compute_time_ms{};
+  double oracle_replay_time_ms{};
+  double strategy_non_dp_non_oracle_time_ms{};
+  double reference_evaluation_time_ms{};
+  std::string decision_mode;
   std::string selection_status;
   std::string stop_reason;
   std::vector<OfflineQueryTrace> query_trace;
@@ -93,7 +117,8 @@ class FixedReferenceDecisionOracle final : public DecisionOracle
 public:
   FixedReferenceDecisionOracle(
     DecisionFreezeInput freeze, CostMatrix reference_costs,
-    std::map<Edge, double> risks, SteadyTimePoint start);
+    std::map<Edge, double> risks, SteadyTimePoint start,
+    std::size_t query_budget = std::numeric_limits<std::size_t>::max());
 
   SteadyTimePoint now() const override {return now_;}
   std::optional<DecisionFreezeInput> acquire_initial_freeze() override;
@@ -117,6 +142,7 @@ private:
   CostMatrix reference_costs_;
   std::map<Edge, double> risks_;
   std::vector<Edge> requested_edges_;
+  std::size_t query_budget_;
 };
 
 OfflineReferenceAnswer compute_offline_reference_answer(const OfflineProblem & problem);

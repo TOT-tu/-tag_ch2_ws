@@ -204,6 +204,16 @@ void emit(const OfflineProblem & problem, const OfflineRunConfig & config,
   std::cout << ",\"additional_dp_budget_units\":" << result.additional_dp_budget_units;
   std::cout << ",\"sensitivity_evaluation_count\":" << result.sensitivity_evaluation_count;
   std::cout << ",\"dp_cache_hit_count\":" << result.dp_cache_hit_count;
+  std::cout << ",\"baseline_dp_compute_count\":" << result.baseline_dp_compute_count;
+  std::cout << ",\"working_dp_compute_count\":" << result.working_dp_compute_count;
+  std::cout << ",\"sensitivity_cache_hit_count\":" << result.sensitivity_cache_hit_count;
+  std::cout << ",\"first_target_cache_hit_count\":" << result.first_target_cache_hit_count;
+  std::cout << ",\"strategy_total_wall_time_ms\":" << result.strategy_total_wall_time_ms;
+  std::cout << ",\"dp_compute_time_ms\":" << result.dp_compute_time_ms;
+  std::cout << ",\"oracle_replay_time_ms\":" << result.oracle_replay_time_ms;
+  std::cout << ",\"strategy_non_dp_non_oracle_time_ms\":" <<
+    result.strategy_non_dp_non_oracle_time_ms;
+  std::cout << ",\"reference_evaluation_time_ms\":" << result.reference_evaluation_time_ms;
   std::cout << ",\"selection_status\":"; json_string(std::cout, result.selection_status);
   std::cout << ",\"stop_reason\":"; json_string(std::cout, result.stop_reason);
   std::cout << ",\"query_trace\":[";

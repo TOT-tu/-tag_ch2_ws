@@ -1,0 +1,145 @@
+{
+  "candidate_count": 5,
+  "case_id": "EP01_M5",
+  "dataset_admission": "NOT_GRANTED",
+  "evidence_type": "TECHNICAL_VERIFICATION",
+  "formal_thesis_statistics": "NOT_AUTHORIZED",
+  "legal_relations": [
+    [
+      0,
+      1
+    ],
+    [
+      0,
+      2
+    ],
+    [
+      0,
+      3
+    ],
+    [
+      0,
+      4
+    ],
+    [
+      0,
+      5
+    ],
+    [
+      1,
+      2
+    ],
+    [
+      1,
+      3
+    ],
+    [
+      1,
+      4
+    ],
+    [
+      1,
+      5
+    ],
+    [
+      2,
+      1
+    ],
+    [
+      2,
+      3
+    ],
+    [
+      2,
+      4
+    ],
+    [
+      2,
+      5
+    ],
+    [
+      3,
+      1
+    ],
+    [
+      3,
+      2
+    ],
+    [
+      3,
+      4
+    ],
+    [
+      3,
+      5
+    ],
+    [
+      4,
+      1
+    ],
+    [
+      4,
+      2
+    ],
+    [
+      4,
+      3
+    ],
+    [
+      4,
+      5
+    ],
+    [
+      5,
+      1
+    ],
+    [
+      5,
+      2
+    ],
+    [
+      5,
+      3
+    ],
+    [
+      5,
+      4
+    ]
+  ],
+  "planning_horizon": 4,
+  "prepared_inputs": {
+    "EP01_M5_A.input": "fb55bbf75f9f72d0cd100144a9e31947bb5eeff17321971d3213d78a9f39fefc",
+    "EP01_M5_B.input": "5d57bf5c6baa01ba85a82a2599e7de913d07db400f623ef68166a7b8395f0e2b"
+  },
+  "problem_id": "d270e4a7ab8b75b34b6df384f9ee81f529fc394b6fbcba15834684ef5ca3d0c6",
+  "reference_context_id": "134a2aeec7a50de3b4ecc1743c404b933d96890b4c1bfd94cdfabe928a99002e",
+  "reference_matrix_id": "be5e5d4676013de80c92380a42c58b4703feabc7bfaa518a2528986ab49e1a50",
+  "risk_status": {
+    "CONTROLLED_INPUT_VARIANT": {
+      "row_count": 25,
+      "status": "PARTIAL_RISK_DIAGNOSTIC_INPUT",
+      "valid_count": 16
+    },
+    "ORIGINAL_FROZEN_INPUT": {
+      "row_count": 25,
+      "status": "PARTIAL_RISK_DIAGNOSTIC_INPUT",
+      "valid_count": 16
+    }
+  },
+  "schema": "tag_ch2_d0_eval_case_input_validation_v1",
+  "source_sha256": {
+    "/home/robot/TAG_CH2_C4_3_SINGLE_EPISODE_CAPTURE_20261126_EP01_RUN3_ATTEMPT_02_200650/attempt/c1_export/problem_d270e4a7ab8b75b34b6df384f9ee81f529fc394b6fbcba15834684ef5ca3d0c6/candidate_pool.json": "6b0c7c863b7547e8a0fc8d20841edf5cb3649f9701cd6bf64ecba1a9ecc837ed",
+    "/home/robot/TAG_CH2_C4_3_SINGLE_EPISODE_CAPTURE_20261126_EP01_RUN3_ATTEMPT_02_200650/attempt/c1_export/problem_d270e4a7ab8b75b34b6df384f9ee81f529fc394b6fbcba15834684ef5ca3d0c6/directed_relations.csv": "6e51076004f8100b21cc69796fbcce6fdc1cc18b806929e3f2a240f7f09cd2cc",
+    "/home/robot/TAG_CH2_C4_3_SINGLE_EPISODE_CAPTURE_20261126_EP01_RUN3_ATTEMPT_02_200650/attempt/c1_export/problem_d270e4a7ab8b75b34b6df384f9ee81f529fc394b6fbcba15834684ef5ca3d0c6/map_identity.json": "353e7884a948171e4bd3d1983adebef87f89a9d8b1490dec481cf646dffc1675",
+    "/home/robot/TAG_CH2_C4_3_SINGLE_EPISODE_CAPTURE_20261126_EP01_RUN3_ATTEMPT_02_200650/attempt/c1_export/problem_d270e4a7ab8b75b34b6df384f9ee81f529fc394b6fbcba15834684ef5ca3d0c6/occupancy_grid.bin": "8bb1753f96d07015a31f617d1415d1c8cf2621003a85741e94db03938d1c23c5",
+    "/home/robot/TAG_CH2_C4_3_SINGLE_EPISODE_CAPTURE_20261126_EP01_RUN3_ATTEMPT_02_200650/attempt/c1_export/problem_d270e4a7ab8b75b34b6df384f9ee81f529fc394b6fbcba15834684ef5ca3d0c6/planner_configuration.json": "f23a62ac8f130097e0e5c01b9b1ffb1d13651142aa9e21ef1b519892ff993ec0",
+    "/home/robot/TAG_CH2_C4_3_SINGLE_EPISODE_CAPTURE_20261126_EP01_RUN3_ATTEMPT_02_200650/attempt/c1_export/problem_d270e4a7ab8b75b34b6df384f9ee81f529fc394b6fbcba15834684ef5ca3d0c6/query_configuration.json": "cf1e5a9282f1203e865b4288d1446dfba56c71cb17e7f1cee5c6f0f3f686ac7f",
+    "/home/robot/TAG_CH2_C4_3_SINGLE_EPISODE_CAPTURE_20261126_EP01_RUN3_ATTEMPT_02_200650/attempt/c1_export/problem_d270e4a7ab8b75b34b6df384f9ee81f529fc394b6fbcba15834684ef5ca3d0c6/raw_costmap.bin": "9efec7bc2fd609ab7aa86ebbee82bb592fedcd3c1ff48bed706c89a8a90c0560",
+    "/home/robot/tag_ch2_ws/TAG_CH2_C4_3_CASE_REFERENCE_AND_RISK_2_ARTIFACTS/EP01_M5/edge_reference_costs.csv": "ce9193214e50b9197764a036efdb5ebe4321d6f9da125b7b7a131b2191fefffd",
+    "/home/robot/tag_ch2_ws/TAG_CH2_C4_3_CASE_REFERENCE_AND_RISK_2_ARTIFACTS/EP01_M5/reference_manifest.json": "6b11978779ca7b9ffeec7c638cc4fa45256fc67f442f0a4d4e6a8671acda7fd5",
+    "/home/robot/tag_ch2_ws/TAG_CH2_C4_3_CASE_REFERENCE_AND_RISK_2_ARTIFACTS/EP01_M5/reference_matrix.csv": "5d43b25f30358be9b80e609f71998972a5ecaf59f7ee821ba0af95540cc09314",
+    "/home/robot/tag_ch2_ws/TAG_CH2_C4_3_CASE_REFERENCE_AND_RISK_2_ARTIFACTS/EP01_M5/risk_features_A.csv": "e7288e8dee043e06a7d8b7d8852647131b39f29b61bea5a05848d2dd25446ee0",
+    "/home/robot/tag_ch2_ws/TAG_CH2_C4_3_CASE_REFERENCE_AND_RISK_2_ARTIFACTS/EP01_M5/risk_features_B.csv": "d71fd95bccee88797b0b82ea023b7ca008f7819ab5d5476447ecc5111882a3fe"
+  },
+  "status": "PASS"
+}

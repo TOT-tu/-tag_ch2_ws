@@ -6,7 +6,7 @@ from pathlib import Path
 
 ROOT=Path(__file__).resolve().parents[2]
 sys.path[:0]=[str(ROOT/'scripts/c2'),str(ROOT/'scripts/c4')]
-from c1_problem_reader import plain
+from c1_problem_reader import plain, read_c1_problem
 from c4_3_assemble_cases import load_trusted_catalog,verify_evidence
 
 def require(v,m):
@@ -34,12 +34,50 @@ def write_input(path,problem_id,m,k,robot,candidates,relations,reference,risks,v
     for e,score in sorted(risks.items()): lines.append(f'risk\t{e[0]}\t{e[1]}\t{score:.17g}')
     Path(path).write_text('\n'.join(lines)+'\n',encoding='utf-8')
 
-def prepare(catalog_path,out):
+def prepare(catalog_path,out, case_manifest=None, case_id=None):
     out=Path(out);require(not out.exists(),'OUTPUT_ALREADY_EXISTS');out.mkdir(parents=True)
+    if case_manifest is not None:
+        manifest_obj = json.loads(Path(case_manifest).read_text(encoding='utf-8'))
+        require(manifest_obj.get('schema') == 'tag_ch2_d0_eval_case_manifest_v1','CASE_MANIFEST_SCHEMA_INVALID')
+        if isinstance(manifest_obj.get('cases'), list):
+            matches=[x for x in manifest_obj['cases'] if x.get('case_id')==case_id]
+            require(len(matches)==1,'CASE_ID_NOT_FOUND')
+            case=matches[0]
+        else:
+            case=manifest_obj
+        pdir=Path(case['problem_source']); problem=read_c1_problem(pdir)
+        require(problem.problem_id == case['problem_id'],'PROBLEM_ID_BINDING_INVALID')
+        loaded=plain(problem.loaded); manifest=plain(problem.manifest)
+        candidates=loaded['candidates']['candidates']; relations=loaded['relations']; m=len(candidates); k=int(manifest['effective_horizon'])
+        require(1 <= k <= m <= 12,'M_K_RANGE_INVALID')
+        actual={(int(r['source_node_id']),int(r['target_node_id'])) for r in relations}; require(actual==legal(m),'LEGAL_EDGE_SET_MISMATCH')
+        ds=Path(case['reference_dataset']); ref_manifest=json.loads((ds/'reference_manifest.json').read_text(encoding='utf-8'))
+        require(ref_manifest.get('problem_id') == problem.problem_id,'REFERENCE_PROBLEM_ID_INVALID')
+        require(ref_manifest.get('reference_context_id') == case.get('reference_context_id'),'REFERENCE_CONTEXT_ID_INVALID')
+        require(ref_manifest.get('reference_matrix_id') == case.get('reference_matrix_id'),'REFERENCE_MATRIX_ID_INVALID')
+        dr=rows(ds/'edge_reference_costs.csv')
+        require(all(r.get('problem_id') == problem.problem_id and r.get('reference_context_id') == case.get('reference_context_id') and (r.get('reference_matrix_id') in (None, '', case.get('reference_matrix_id'))) for r in dr),'REFERENCE_ROW_IDENTITY_INVALID')
+        reference={(int(r['source_node_id']),int(r['target_node_id'])):float(r['reference_cost']) for r in dr if r.get('final_status')=='SUCCESS' and r.get('l2_query_validity')=='L2_QUERY_VALID'}
+        require(set(reference)==actual,'REFERENCE_EDGE_SET_MISMATCH')
+        risk_sets={}; risk_status={}
+        for policy,name in [('ORIGINAL_FROZEN_INPUT','risk_features_A.csv'),('CONTROLLED_INPUT_VARIANT','risk_features_B.csv')]:
+            rs=rows(Path(case['risk_export'])/name)
+            require(all(r.get('problem_id') == problem.problem_id and r.get('reference_context_id') == case.get('reference_context_id') and r.get('reference_matrix_id') == case.get('reference_matrix_id') for r in rs),'RISK_ROW_IDENTITY_INVALID')
+            valid={(int(r['source_node_id']),int(r['target_node_id'])):float(r['risk_score']) for r in rs if r.get('feature_status')=='VALID'}
+            risk_sets[policy]=valid; risk_status[policy]={'row_count':len(rs),'valid_count':len(valid),'status':'COMPLETE' if len(valid)==m*m else 'PARTIAL_RISK_DIAGNOSTIC_INPUT'}
+        values=plain(loaded['configuration'])['values']
+        source_files=[pdir/n for n in manifest['file_sha256']] + [ds/n for n in ('edge_reference_costs.csv','reference_matrix.csv','reference_manifest.json')]
+        source_files += [Path(case['risk_export'])/n for n in ('risk_features_A.csv','risk_features_B.csv')]
+        before=source_inventory(source_files)
+        for label,policy in [('A','ORIGINAL_FROZEN_INPUT'),('B','CONTROLLED_INPUT_VARIANT')]:
+            write_input(out/f'{case["case_id"]}_{label}.input',problem.problem_id,m,k,loaded['candidates']['robot_pose'],candidates,relations,reference,risk_sets[policy],values)
+        after=source_inventory(source_files); require(before==after,'SOURCE_CHANGED_DURING_PREPARATION')
+        validation={'schema':'tag_ch2_d0_eval_case_input_validation_v1','status':'PASS','evidence_type':'TECHNICAL_VERIFICATION','dataset_admission':'NOT_GRANTED','formal_thesis_statistics':'NOT_AUTHORIZED','case_id':case['case_id'],'problem_id':problem.problem_id,'reference_context_id':case.get('reference_context_id'),'reference_matrix_id':case.get('reference_matrix_id'),'candidate_count':m,'planning_horizon':k,'legal_relations':[list(e) for e in sorted(actual)],'risk_status':risk_status,'source_sha256':after,'prepared_inputs':{f'{case["case_id"]}_{x}.input':digest(out/f'{case["case_id"]}_{x}.input') for x in ('A','B')}}
+        save(out/f'{case["case_id"]}_input_validation.json',validation); return validation
     catalog=load_trusted_catalog(catalog_path); verified=verify_evidence(catalog_path)
     problem=verified['problem']; loaded=plain(problem.loaded); manifest=plain(problem.manifest)
     candidates=loaded['candidates']['candidates']; relations=loaded['relations'];m=len(candidates);k=int(manifest['effective_horizon'])
-    require(m==2 and k==2,'HISTORICAL_M2_IDENTITY_INVALID')
+    require(1 <= k <= m <= 12,'M_K_RANGE_INVALID')
     actual={(int(r['source_node_id']),int(r['target_node_id'])) for r in relations}
     require(actual==legal(m),'LEGAL_EDGE_SET_MISMATCH')
     reference_rows=rows(Path(catalog['dataset']['path'])/'edge_reference_costs.csv')
@@ -63,8 +101,8 @@ def prepare(catalog_path,out):
     save(out/'historical_input_validation.json',validation);return validation
 
 def main():
-    p=argparse.ArgumentParser();p.add_argument('--accepted-evidence',type=Path,default=ROOT/'TAG_CH2_C4_3_ACCEPTED_EVIDENCE_V1.json');p.add_argument('--output',type=Path,required=True);a=p.parse_args()
-    print(json.dumps(prepare(a.accepted_evidence,a.output),sort_keys=True));return 0
+    p=argparse.ArgumentParser();p.add_argument('--accepted-evidence',type=Path,default=ROOT/'TAG_CH2_C4_3_ACCEPTED_EVIDENCE_V1.json');p.add_argument('--case-manifest',type=Path);p.add_argument('--case-id');p.add_argument('--output',type=Path,required=True);a=p.parse_args()
+    print(json.dumps(prepare(a.accepted_evidence,a.output,a.case_manifest,a.case_id),sort_keys=True));return 0
 if __name__=='__main__':
     try:raise SystemExit(main())
     except Exception as e:print(json.dumps({'status':'FAIL','error':str(e)},sort_keys=True),file=sys.stderr);raise SystemExit(1)

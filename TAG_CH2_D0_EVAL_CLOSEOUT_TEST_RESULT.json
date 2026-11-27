@@ -1,0 +1,29 @@
+{
+  "schema": "tag_ch2_d0_eval_closeout_test_result_v1",
+  "task_id": "TAG_CH2-D0-EVAL-CLOSEOUT",
+  "status": "PASS",
+  "acceptance_evidence_integrity": "PASS",
+  "runtime_dependency_git_coverage": "PASS",
+  "real_ros_environment_starts": 0,
+  "compute_path_submissions": 0,
+  "navigate_to_pose_submissions": 0,
+  "new_c1_captures": 0,
+  "new_reference_batches": 0,
+  "cases": {
+    "historical_m2": {"status": "PASS", "runs": 42, "candidate_count": 2, "planning_horizon": 2},
+    "EP03": {"status": "PASS", "runs": 42, "candidate_count": 2, "planning_horizon": 2},
+    "EP06": {"status": "PASS", "runs": 42, "candidate_count": 2, "planning_horizon": 2},
+    "EP01_M5": {"status": "PASS", "runs": 42, "candidate_count": 5, "planning_horizon": 4, "risk_input_mode": "PARTIAL_RISK_DIAGNOSTIC_INPUT", "risk_only": "REJECTED_AS_REQUIRED"}
+  },
+  "tests": {
+    "T1_offline_ctest": "PASS",
+    "T2_python_rejection_reproducibility_and_hash_binding": "PASS",
+    "T3_hidden_reference_and_budget_checks": "PASS",
+    "T4_multi_case_matrix": "PASS",
+    "EP01_risk_only_negative_case": "PASS"
+  },
+  "real_nav2_query_time": "NOT_MEASURED",
+  "dataset_admission": "NOT_GRANTED",
+  "source_map_association": "NOT_VERIFIED",
+  "evidence_root": "TAG_CH2_D0_EVAL_CLOSEOUT_ARTIFACTS"
+}
