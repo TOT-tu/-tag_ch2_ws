@@ -64,11 +64,11 @@ EXPLORER-READINESS-RECOVERY (2026-11-26): the zero-candidate engineering run's o
 
 | 编号 | 当前状态 | 实际问题 | 后续阶段 |
 |---|---|---|---|
-| DE-OPEN-1 | RESOLVED (D0-EVAL-CLOSEOUT) | 手工基线统一经受限参考Oracle；非零预算未查询参考关系隔离、零预算隔离及查询前后轨迹断言已实现。 | 仅离线技术验证；不授予D1/D2资格 |
-| DE-OPEN-2 | RESOLVED (D0-EVAL-CLOSEOUT) | 查询前保留工作矩阵重优化所需DP预算；Bq/Bdp=0及低预算门禁已验证。 | 仅离线技术验证；不授予D1/D2资格 |
-| DE-OPEN-3 | RESOLVED (D0-EVAL-CLOSEOUT) | 参考最优值数值枚举、tie set、决策损失、查询/DP/缓存计数及输出复验已纳入评价器。 | 仅离线技术验证；不授予D1/D2资格 |
-| DE-OPEN-4 | RESOLVED (D0-EVAL-CLOSEOUT) | 策略总耗时、DP、Oracle回放、参考评价及非DP/非Oracle开销已分字段记录；真实Nav2时间保持NOT_MEASURED。 | 仅离线技术验证 |
-| DE-OPEN-5 | RESOLVED (D0-EVAL-CLOSEOUT) | Python编排支持通用案例manifest及M/K；EP03、EP06(M=2,K=2)与EP01_M5(M=5,K=4)均完成技术验证。 | 风险部分输入仅诊断；数据集准入仍未授予 |
+| DE-OPEN-1 | RESOLVED (D0-EVAL-CLOSEOUT-FIX-1) | 策略执行接口实际只接收 `StrategyVisibleInput` 与受限 Oracle；参考矩阵在外层评价。五策略非零预算隐藏关系隔离和Oracle拒绝反例通过。 | 仅离线技术验证；不授予D1/D2资格 |
+| DE-OPEN-2 | RESOLVED (D0-EVAL-CLOSEOUT-FIX-1) | 工作矩阵求解后再次保留重优化预算；Sensitivity-only具备序列顺序确定性备用；Bq=2/Bdp=1反例通过。 | 仅离线技术验证；不授予D1/D2资格 |
+| DE-OPEN-3 | RESOLVED (D0-EVAL-CLOSEOUT-FIX-1) | DpBudgetExecutor实际分支记录基础、工作、敏感性计算及缓存命中，selection trace不再作为计数来源。 | 仅离线技术验证；不授予D1/D2资格 |
+| DE-OPEN-4 | RESOLVED (D0-EVAL-CLOSEOUT-FIX-1) | DP各类、Oracle、参考评价和进程耗时均实测并记录调用数；真实Nav2时间保持NOT_MEASURED。 | 仅离线技术验证 |
+| DE-OPEN-5 | RESOLVED (D0-EVAL-CLOSEOUT-FIX-1) | 案例 manifest 绑定 Problem SHA、M/K、Context/Matrix及资格来源；EP01_M5保持部分风险诊断而非READY。 | 风险部分输入仅诊断；数据集准入仍未授予 |
 
 ### D0-EVAL update (2026-11-25)
 
@@ -108,6 +108,8 @@ CASE-REFERENCE-AND-RISK-1（2026-11-26）：EP03 的首个范围合格 Problem �
 
 ### CASE-REFERENCE-AND-RISK-2 (2026-11-27)
 
-EP03遗留证据已完成离线重核：原报告启发式数值属于REPORT_EXTRACTION_ERROR，原始C1关系、独立欧氏下界、C3参考代价合同均保持有效；未重新查询。EP05、EP06各4条及EP01 M=5的25条ComputePathToPose均已在冻结Controlled Context中完成，L3 `REFERENCE_DATA_VALID`及风险A/B `C4_RISK_READY_A/B`通过独立复验。严格SOURCE_MAP_ASSOCIATION仍为`NOT_VERIFIED`，DATASET_ADMISSION仍为`NOT_GRANTED`；DE-OPEN-1..5保持OPEN。
+EP03遗留证据已完成离线重核：原报告启发式数值属于REPORT_EXTRACTION_ERROR，原始C1关系、独立欧氏下界、C3参考代价合同均保持有效；未重新查询。EP05、EP06各4条及EP01 M=5的25条ComputePathToPose均已在冻结Controlled Context中完成，L3 `REFERENCE_DATA_VALID`及风险A/B资格仍以各自历史报告为准。EP01_M5 风险导出实际为16条`VALID`、9条`TRUNCATED`，不得写作完整 `C4_RISK_READY`；严格SOURCE_MAP_ASSOCIATION仍为`NOT_VERIFIED`，`DATASET_ADMISSION`仍为`NOT_GRANTED`。
 
 D0-EVAL-CLOSEOUT（2026-11-27）：DE-OPEN-1—5 已通过离线生产评价器的技术验证关闭。证据目录 `TAG_CH2_D0_EVAL_CLOSEOUT_ARTIFACTS/` 保存历史 M=2、EP03、EP06 及 EP01_M5 的结构化输出、输入验证、查询/DP轨迹和SHA-256清单；`scripts/d_eval/d_eval_closeout_checks.py` 实际验证隐藏未查询参考关系隔离、零查询/零DP预算、查询唯一性和计时字段。EP01_M5风险输入为 `PARTIAL_RISK_DIAGNOSTIC_INPUT`，RISK_ONLY 被生产入口明确拒绝；这不是风险数据资格或数据集准入。真实ROS/Nav2时间为 `NOT_MEASURED`，`DATASET_ADMISSION=NOT_GRANTED`，`SOURCE_MAP_ASSOCIATION=NOT_VERIFIED`，D1/D2仍未授权。
+
+D0-EVAL-CLOSEOUT-FIX-1（2026-11-27）：针对源码审查补齐实际策略接口隔离、低预算控制流、DpBudgetExecutor计数/计时、案例资格身份绑定和生产风险轨迹字段。FIX-T1—T4及16项纯C++ CTest通过；EP01_M5仍仅为部分风险诊断，`ACTUAL_RISK_DOWNGRADE_OBSERVED=NO`，不因TRUNCATED记录推断生产降级。

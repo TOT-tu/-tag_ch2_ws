@@ -1,0 +1,32 @@
+{
+  "schema": "tag_ch2_d0_eval_closeout_fix_1_test_result_v1",
+  "task_id": "TAG_CH2-D0-EVAL-CLOSEOUT-FIX-1",
+  "status": "PASS",
+  "acceptance_evidence_integrity": "PASS",
+  "runtime_dependency_git_coverage": "PASS",
+  "tests": {
+    "FIX-T1_information_isolation_and_oracle": "PASS",
+    "FIX-T2_low_budget_and_real_counters": "PASS",
+    "FIX-T3_qualification_and_config_negative_cases": "PASS",
+    "FIX-T4_small_case_regression": "PASS",
+    "full_debug_ctest": "PASS"
+  },
+  "representative_low_budget": {
+    "query_budget": 2,
+    "dp_budget": 1,
+    "queries_used": 1,
+    "additional_dp_budget_units": 1,
+    "working_dp_compute_count": 1,
+    "matrix_revision": 1,
+    "stop_reason": "DP_BUDGET_RESERVED_FOR_REOPTIMIZATION"
+  },
+  "technical_run_count": 25,
+  "real_ros_environment_starts": 0,
+  "compute_path_submissions": 0,
+  "navigate_to_pose_submissions": 0,
+  "actual_risk_downgrade_observed": false,
+  "dataset_admission": "NOT_GRANTED",
+  "source_map_association": "NOT_VERIFIED",
+  "formal_thesis_statistics": "NOT_AUTHORIZED",
+  "artifact_root": "TAG_CH2_D0_EVAL_CLOSEOUT_FIX_1_ARTIFACTS"
+}

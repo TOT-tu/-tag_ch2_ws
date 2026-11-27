@@ -133,6 +133,12 @@ int main()
   assert(q02.query_submitted && q02.admitted_cost && *q02.admitted_cost == reference()(0, 2));
   assert(!oracle.submit_query({0U, 2U}, identity(), SteadyTimePoint{}).query_submitted);
   assert(!oracle.submit_query({1U, 0U}, identity(), SteadyTimePoint{}).query_submitted);
+  FixedReferenceDecisionOracle bounded_oracle(
+    {identity(), pool()}, reference(), p.risks, SteadyTimePoint{}, 1U);
+  assert(bounded_oracle.submit_query({0U, 1U}, identity(), SteadyTimePoint{}).query_submitted);
+  assert(!bounded_oracle.submit_query({0U, 2U}, identity(), SteadyTimePoint{}).query_submitted);
+  auto mismatched = identity(); ++mismatched.freeze_id;
+  assert(!oracle.submit_query({0U, 3U}, mismatched, SteadyTimePoint{}).query_submitted);
   auto hidden = reference(); hidden(3, 2) = 1000.0;
   const auto hidden_problem = problem(hidden);
   for (const auto s : {OfflineStrategy::HEURISTIC_DP, OfflineStrategy::RANDOM,
@@ -142,6 +148,24 @@ int main()
     const auto b = run_offline_strategy(hidden_problem, {s, 0U, 32U, 0.4, 7U});
     assert(a.selected_first == b.selected_first && a.selected_sequence == b.selected_sequence);
     assert(a.queries_used == 0U && b.queries_used == 0U);
+  }
+  for (const auto s : {OfflineStrategy::RANDOM, OfflineStrategy::RISK_ONLY,
+      OfflineStrategy::SENSITIVITY_ONLY, OfflineStrategy::ONE_STAGE_ADAPTIVE,
+      OfflineStrategy::TWO_STAGE_OURS}) {
+    auto a = run_offline_strategy(p, {s, 2U, 32U, 0.4, 7U});
+    auto b = run_offline_strategy(hidden_problem, {s, 2U, 32U, 0.4, 7U});
+    const auto contains_hidden = [](const OfflineRunResult & r) {
+        return std::any_of(r.query_trace.begin(), r.query_trace.end(),
+          [](const OfflineQueryTrace & q) {return q.edge == Edge{3U, 2U};});
+      };
+    assert(!contains_hidden(a) && !contains_hidden(b));
+    assert(a.query_trace.size() == b.query_trace.size());
+    for (std::size_t i = 0; i < a.query_trace.size(); ++i) {
+      assert(a.query_trace[i].edge == b.query_trace[i].edge &&
+        a.query_trace[i].returned_reference_cost == b.query_trace[i].returned_reference_cost &&
+        a.query_trace[i].matrix_revision == b.query_trace[i].matrix_revision);
+    }
+    assert(a.selected_sequence == b.selected_sequence);
   }
   auto invalid_reference = reference(); invalid_reference(0, 1) = kInfinity;
   bool invalid_rejected = false;
@@ -191,6 +215,20 @@ int main()
       {OfflineStrategy::SENSITIVITY_ONLY, 3U, budget, 0.4, 0U});
     assert(r.additional_dp_budget_units <= budget);
   }
+  const auto reserved = run_offline_strategy(p,
+    {OfflineStrategy::RANDOM, 2U, 1U, 0.4, 7U});
+  assert(reserved.queries_used == 1U);
+  assert(reserved.additional_dp_budget_units == 1U);
+  assert(reserved.working_dp_compute_count == 1U);
+  assert(reserved.first_target_cache_hit_count > 0U);
+  assert(reserved.stop_reason == "DP_BUDGET_RESERVED_FOR_REOPTIMIZATION");
+  assert(!reserved.query_trace.empty() && reserved.query_trace.back().matrix_revision == 1U);
+  const auto fallback = run_offline_strategy(p,
+    {OfflineStrategy::SENSITIVITY_ONLY, 2U, 1U, 0.4, 7U});
+  assert(fallback.queries_used <= 1U && fallback.additional_dp_budget_units <= 1U);
+  assert(fallback.baseline_dp_compute_count == 1U);
+  assert(fallback.dp_compute_time_ms >= 0.0 && fallback.oracle_replay_time_ms >= 0.0);
+  assert(fallback.oracle_measurement_call_count == fallback.queries_used);
   std::cout << "DE-T1 PASS\nDE-T2 PASS\nDE-T3 PASS\n"
             << "production_two_stage_parity PASS\nlow_dp_budget PASS\n";
   return 0;

@@ -1,0 +1,13 @@
+{
+  "files": {
+    "dp_budget_trace.jsonl": "d3009622436ca3098b945ba3b1e8d361d48d577ffeb85c569ec954e18416027e",
+    "evaluation_configuration.json": "2dc98152cd1ca19dc53890538b6838179a2bce80350e1e4ed5465dc2c8770198",
+    "evaluation_summary.json": "65a71324b2d62e476ff58c9dbb442be45fc8cd6fea77c70a80598b0d335691e9",
+    "evaluation_validation.json": "7e92b436338858c5e21e8009503ecd28ef7dcd761e5beb7e101dfafd22277f73",
+    "query_trace.jsonl": "b85b3f541cc657c761bd656776ca36c8f7d26a6b6366b744fb1b9cad8e876530",
+    "reference_answer.json": "996eeee0bb1954dd60d845c059f7b3e1ce19f2181af2f43901057f44eb7f5882",
+    "strategy_runs.csv": "d57d7a70e75d88bbe6a18efd889e8fc763543e6d4f1a0a8ad8966097a1f759fb"
+  },
+  "schema": "tag_ch2_d0_eval_manifest_v1",
+  "status": "PASS"
+}

@@ -138,9 +138,18 @@ DecisionContext make_decision_context(
   }
   const auto phase_limit = static_cast<std::size_t>(
     std::ceil(phase1_alpha * static_cast<double>(query_budget)));
-  return DecisionContext{run_id, decision_id, query_budget, dp_budget, 0U, 0U, 0U, 0U,
-    std::min(horizon, phase_limit), 0U, max_refreezes, phase1_alpha, now,
-    now + prepare_duration, std::nullopt, cycle_duration, 0U, std::nullopt, {}};
+  DecisionContext context;
+  context.run_id = run_id;
+  context.decision_id = decision_id;
+  context.B_q = query_budget;
+  context.B_dp = dp_budget;
+  context.phase1_limit = std::min(horizon, phase_limit);
+  context.max_refreezes = max_refreezes;
+  context.phase1_alpha = phase1_alpha;
+  context.prepare_started = now;
+  context.prepare_deadline = now + prepare_duration;
+  context.cycle_duration = cycle_duration;
+  return context;
 }
 
 FrozenDecisionContext::FrozenDecisionContext(
@@ -333,7 +342,10 @@ DpExecutionResult DpBudgetExecutor::solve_first_target(
     frozen.source_identity.freeze_id, use_working_matrix ? frozen.matrix_revision : 0U,
     frozen.horizon, frozen.unified_cost, type, {}};
   const auto found = cache_.find(key);
-  if (found != cache_.end()) {return {DpExecutionStatus::CACHE_HIT, found->second.competition, std::nullopt, !use_working_matrix};}
+  if (found != cache_.end()) {
+    ++context_.first_target_cache_hit_count;
+    return {DpExecutionStatus::CACHE_HIT, found->second.competition, std::nullopt, !use_working_matrix};
+  }
   if (deadline_reached(context_, now)) {
     return {DpExecutionStatus::DEADLINE_EXPIRED, std::nullopt, std::nullopt, !use_working_matrix};
   }
@@ -344,16 +356,21 @@ DpExecutionResult DpBudgetExecutor::solve_first_target(
       }
       ++context_.dp_solver_count;
     }
+    const auto compute_start = std::chrono::steady_clock::now();
     auto result = DpExecutionResult{DpExecutionStatus::COMPUTED,
       compute_first_target_competition(frozen.C_lower, frozen.horizon), std::nullopt, true};
+    context_.baseline_dp_compute_duration += std::chrono::steady_clock::now() - compute_start;
     cache_[key] = result; ++context_.baseline_dp_count;
     return result;
   }
   if (context_.dp_solver_count >= context_.B_dp) {
     return {DpExecutionStatus::DP_BUDGET_EXHAUSTED, std::nullopt, std::nullopt, false};
   }
+  const auto compute_start = std::chrono::steady_clock::now();
   auto result = DpExecutionResult{DpExecutionStatus::COMPUTED,
     compute_first_target_competition(frozen.C_work, frozen.horizon), std::nullopt, false};
+  context_.working_dp_compute_duration += std::chrono::steady_clock::now() - compute_start;
+  ++context_.working_dp_compute_count;
   cache_[key] = result; ++context_.dp_solver_count;
   return result;
 }
@@ -372,15 +389,21 @@ DpExecutionResult DpBudgetExecutor::evaluate_edge_sensitivity(
     frozen.source_identity.freeze_id, frozen.matrix_revision, frozen.horizon,
     frozen.unified_cost, 2U, edge};
   const auto found = cache_.find(key);
-  if (found != cache_.end()) {return {DpExecutionStatus::CACHE_HIT, std::nullopt, found->second.sensitivity, false};}
+  if (found != cache_.end()) {
+    ++context_.sensitivity_cache_hit_count;
+    return {DpExecutionStatus::CACHE_HIT, std::nullopt, found->second.sensitivity, false};
+  }
   if (deadline_reached(context_, now)) {
     return {DpExecutionStatus::DEADLINE_EXPIRED, std::nullopt, std::nullopt, false};
   }
   if (context_.dp_solver_count >= context_.B_dp) {
     return {DpExecutionStatus::DP_BUDGET_EXHAUSTED, std::nullopt, std::nullopt, false};
   }
+  const auto compute_start = std::chrono::steady_clock::now();
   auto result = DpExecutionResult{DpExecutionStatus::COMPUTED, std::nullopt,
     compute_edge_sensitivity(frozen.C_work, frozen.horizon, edge, frozen.unified_cost.epsilon), false};
+  context_.sensitivity_compute_duration += std::chrono::steady_clock::now() - compute_start;
+  ++context_.sensitivity_compute_count;
   cache_[key] = result; ++context_.dp_solver_count;
   return result;
 }

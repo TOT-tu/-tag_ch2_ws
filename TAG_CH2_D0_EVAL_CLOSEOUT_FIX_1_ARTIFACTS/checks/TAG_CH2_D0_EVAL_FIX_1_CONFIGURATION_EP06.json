@@ -1,0 +1,12 @@
+{
+  "schema": "tag_ch2_d0_eval_configuration_v2",
+  "case_id": "EP06",
+  "risk_input_policies": ["A", "B"],
+  "strategies": ["HEURISTIC_DP", "RANDOM", "RISK_ONLY", "SENSITIVITY_ONLY", "ONE_STAGE_ADAPTIVE", "TWO_STAGE_OURS", "FULL_QUERY_REFERENCE"],
+  "query_budgets": [2],
+  "dp_budget": 32,
+  "random_seeds": [0, 7],
+  "phase1_alpha": 0.4,
+  "tie_epsilon": 1e-9,
+  "evaluation_scope": "FIX_T4_EP06_REPRESENTATIVE"
+}

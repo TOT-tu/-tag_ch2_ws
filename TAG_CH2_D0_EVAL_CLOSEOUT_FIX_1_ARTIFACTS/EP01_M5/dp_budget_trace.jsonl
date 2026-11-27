@@ -1,0 +1,6 @@
+{"additional_dp_budget_units":0,"baseline_dp_count":0,"dp_budget":32,"dp_cache_hit_count":0,"run_id":"run-0001","sensitivity_compute_count":0,"sensitivity_evaluation_count":0}
+{"additional_dp_budget_units":0,"baseline_dp_count":1,"dp_budget":32,"dp_cache_hit_count":0,"run_id":"run-0002","sensitivity_compute_count":0,"sensitivity_evaluation_count":0}
+{"additional_dp_budget_units":8,"baseline_dp_count":1,"dp_budget":32,"dp_cache_hit_count":1,"run_id":"run-0003","sensitivity_compute_count":0,"sensitivity_evaluation_count":0}
+{"additional_dp_budget_units":30,"baseline_dp_count":1,"dp_budget":32,"dp_cache_hit_count":1,"run_id":"run-0004","sensitivity_compute_count":22,"sensitivity_evaluation_count":22}
+{"additional_dp_budget_units":30,"baseline_dp_count":1,"dp_budget":32,"dp_cache_hit_count":0,"run_id":"run-0005","sensitivity_compute_count":22,"sensitivity_evaluation_count":52}
+{"additional_dp_budget_units":26,"baseline_dp_count":1,"dp_budget":32,"dp_cache_hit_count":0,"run_id":"run-0006","sensitivity_compute_count":18,"sensitivity_evaluation_count":43}

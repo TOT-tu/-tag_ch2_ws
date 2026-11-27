@@ -1,0 +1,17 @@
+{
+  "heuristic_selected_first_target": 2,
+  "problem_id": "d270e4a7ab8b75b34b6df384f9ee81f529fc394b6fbcba15834684ef5ca3d0c6",
+  "query_source": "EVALUATOR_REFERENCE_ONLY",
+  "reference_fixed_first_costs": [
+    16.247566907514177,
+    15.978024626039922,
+    18.264554232791532,
+    18.65916229052532,
+    18.746342696837758
+  ],
+  "reference_optimal_cost": 15.978024626039922,
+  "reference_optimal_first_targets": [
+    2
+  ],
+  "schema": "tag_ch2_d0_eval_reference_answer_v1"
+}

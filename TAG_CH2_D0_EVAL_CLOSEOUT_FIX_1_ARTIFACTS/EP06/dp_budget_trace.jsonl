@@ -1,0 +1,12 @@
+{"additional_dp_budget_units":0,"baseline_dp_count":0,"dp_budget":32,"dp_cache_hit_count":0,"run_id":"run-0001","sensitivity_compute_count":0,"sensitivity_evaluation_count":0}
+{"additional_dp_budget_units":0,"baseline_dp_count":1,"dp_budget":32,"dp_cache_hit_count":0,"run_id":"run-0002","sensitivity_compute_count":0,"sensitivity_evaluation_count":0}
+{"additional_dp_budget_units":2,"baseline_dp_count":1,"dp_budget":32,"dp_cache_hit_count":1,"run_id":"run-0003","sensitivity_compute_count":0,"sensitivity_evaluation_count":0}
+{"additional_dp_budget_units":2,"baseline_dp_count":1,"dp_budget":32,"dp_cache_hit_count":1,"run_id":"run-0004","sensitivity_compute_count":0,"sensitivity_evaluation_count":0}
+{"additional_dp_budget_units":2,"baseline_dp_count":1,"dp_budget":32,"dp_cache_hit_count":1,"run_id":"run-0005","sensitivity_compute_count":0,"sensitivity_evaluation_count":0}
+{"additional_dp_budget_units":6,"baseline_dp_count":1,"dp_budget":32,"dp_cache_hit_count":1,"run_id":"run-0006","sensitivity_compute_count":4,"sensitivity_evaluation_count":4}
+{"additional_dp_budget_units":6,"baseline_dp_count":1,"dp_budget":32,"dp_cache_hit_count":0,"run_id":"run-0007","sensitivity_compute_count":4,"sensitivity_evaluation_count":10}
+{"additional_dp_budget_units":4,"baseline_dp_count":1,"dp_budget":32,"dp_cache_hit_count":0,"run_id":"run-0008","sensitivity_compute_count":2,"sensitivity_evaluation_count":5}
+{"additional_dp_budget_units":2,"baseline_dp_count":1,"dp_budget":32,"dp_cache_hit_count":1,"run_id":"run-0009","sensitivity_compute_count":0,"sensitivity_evaluation_count":0}
+{"additional_dp_budget_units":6,"baseline_dp_count":1,"dp_budget":32,"dp_cache_hit_count":1,"run_id":"run-0010","sensitivity_compute_count":4,"sensitivity_evaluation_count":4}
+{"additional_dp_budget_units":6,"baseline_dp_count":1,"dp_budget":32,"dp_cache_hit_count":0,"run_id":"run-0011","sensitivity_compute_count":4,"sensitivity_evaluation_count":10}
+{"additional_dp_budget_units":4,"baseline_dp_count":1,"dp_budget":32,"dp_cache_hit_count":0,"run_id":"run-0012","sensitivity_compute_count":2,"sensitivity_evaluation_count":5}

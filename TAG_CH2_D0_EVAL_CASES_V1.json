@@ -3,29 +3,50 @@
   "cases": [
     {
       "case_id": "EP03",
+      "case_category": "REAL_C3_REFERENCE_TECHNICAL_CASE",
       "problem_id": "0b7702fcf09a7f4edeb4d9043cc3e0df23f7f231f84fc4e8d604024215cfdaf6",
       "problem_source": "/home/robot/TAG_CH2_C4_3_SIMPLIFIED_PILOT_REMAINING_20261126/EP03/attempt_01/attempt/c1_export/problem_0b7702fcf09a7f4edeb4d9043cc3e0df23f7f231f84fc4e8d604024215cfdaf6",
+      "problem_manifest_sha256": "1675d4f24b54159ca721d27f64f9257d3179f3ff9c01972bdd6791ddd8239b86",
+      "M": 2,
+      "K": 2,
+      "legal_relation_count": 4,
       "reference_context_id": "fa6f28970615ed7218263f09bc94262cd682687665b4467893529b284488e1b2",
       "reference_matrix_id": "b1efac19c17af9fe76f1acd2d74ac404bb037a8a85abfc110adbe9271287a168",
       "reference_dataset": "/home/robot/TAG_CH2_C4_3_CASE_REFERENCE_AND_RISK_1_20261126_RUN1/reference_dataset_b1efac19c17af9fe76f1acd2d74ac404bb037a8a85abfc110adbe9271287a168",
+      "reference_dataset_source": "accepted_C3_reference_dataset",
+      "reference_qualification_source": "reference_manifest.json",
       "risk_export": "/home/robot/tag_ch2_ws/TAG_CH2_C4_3_CASE_REFERENCE_AND_RISK_1_ARTIFACTS"
     },
     {
       "case_id": "EP06",
+      "case_category": "REAL_C3_REFERENCE_TECHNICAL_CASE",
       "problem_id": "d23bdd3c84aed1f19adc3a404d1516b4122cb8844387430c8a03cb409e1f51c2",
       "problem_source": "/home/robot/TAG_CH2_C4_3_SIMPLIFIED_PILOT_REMAINING_20261126/EP06/attempt_01/attempt/c1_export/problem_d23bdd3c84aed1f19adc3a404d1516b4122cb8844387430c8a03cb409e1f51c2",
+      "problem_manifest_sha256": "b2af6946ea5c47826518f5660c80a64e99b80d035e5b3c9bcacbd614a6d3e412",
+      "M": 2,
+      "K": 2,
+      "legal_relation_count": 4,
       "reference_context_id": "1002c8b5d98c7f41a77f2c7785d5a88c648ba339b235795356e6ee6611de5f31",
       "reference_matrix_id": "1bfb65706a5266b3beedac9d4a4956bf1a15d2d11f6294381732082ca7f562d0",
       "reference_dataset": "/home/robot/tag_ch2_ws/TAG_CH2_C4_3_CASE_REFERENCE_AND_RISK_2_ARTIFACTS/EP06",
+      "reference_dataset_source": "accepted_C3_reference_dataset",
+      "reference_qualification_source": "reference_manifest.json",
       "risk_export": "/home/robot/tag_ch2_ws/TAG_CH2_C4_3_CASE_REFERENCE_AND_RISK_2_ARTIFACTS/EP06"
     },
     {
       "case_id": "EP01_M5",
+      "case_category": "M5_PARTIAL_RISK_DIAGNOSTIC_CASE",
       "problem_id": "d270e4a7ab8b75b34b6df384f9ee81f529fc394b6fbcba15834684ef5ca3d0c6",
       "problem_source": "/home/robot/TAG_CH2_C4_3_SINGLE_EPISODE_CAPTURE_20261126_EP01_RUN3_ATTEMPT_02_200650/attempt/c1_export/problem_d270e4a7ab8b75b34b6df384f9ee81f529fc394b6fbcba15834684ef5ca3d0c6",
+      "problem_manifest_sha256": "174568bcff885d5fa48c1782db82be50c919b63af8f2a5c9d209f37afc61de05",
+      "M": 5,
+      "K": 4,
+      "legal_relation_count": 25,
       "reference_context_id": "134a2aeec7a50de3b4ecc1743c404b933d96890b4c1bfd94cdfabe928a99002e",
       "reference_matrix_id": "be5e5d4676013de80c92380a42c58b4703feabc7bfaa518a2528986ab49e1a50",
       "reference_dataset": "/home/robot/tag_ch2_ws/TAG_CH2_C4_3_CASE_REFERENCE_AND_RISK_2_ARTIFACTS/EP01_M5",
+      "reference_dataset_source": "accepted_C3_reference_dataset",
+      "reference_qualification_source": "reference_manifest.json",
       "risk_export": "/home/robot/tag_ch2_ws/TAG_CH2_C4_3_CASE_REFERENCE_AND_RISK_2_ARTIFACTS/EP01_M5"
     }
   ]

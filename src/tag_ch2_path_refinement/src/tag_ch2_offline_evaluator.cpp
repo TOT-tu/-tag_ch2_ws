@@ -117,6 +117,9 @@ void score_with_reference(const OfflineProblem & problem, OfflineRunResult & res
   const auto reference = compute_offline_reference_answer(problem);
   result.reference_evaluation_time_ms += std::chrono::duration<double, std::milli>(
     std::chrono::steady_clock::now() - start).count();
+  result.reference_fixed_first_costs = reference.fixed_first_costs;
+  result.reference_optimal_first_targets = reference.competition.tied_first_targets;
+  result.reference_optimal_cost = reference.optimal_cost;
   score_result(problem, reference, result);
 }
 
@@ -127,7 +130,6 @@ std::vector<Edge> available_sequence_edges(
   edges.erase(std::remove_if(edges.begin(), edges.end(), [&](const Edge & edge) {
       return queried.count(edge) != 0U;
     }), edges.end());
-  std::sort(edges.begin(), edges.end());
   return edges;
 }
 
@@ -141,28 +143,27 @@ bool sensitivity_less(const std::pair<Edge, EdgeSensitivity> & lhs,
   return lhs.first < rhs.first;
 }
 
-OfflineRunResult run_manual(const OfflineProblem & problem, const OfflineRunConfig & config)
+OfflineRunResult run_manual(
+  const StrategyVisibleInput & visible, FixedReferenceDecisionOracle & oracle,
+  const OfflineRunConfig & config)
 {
   const auto wall_start = std::chrono::steady_clock::now();
   OfflineRunResult result;
   result.strategy = config.strategy;
   result.decision_mode = to_string(config.strategy);
   auto context = make_decision_context(
-    9001U, 1U, config.query_budget, config.dp_budget, 0.0, problem.horizon, 0U,
+    9001U, 1U, config.query_budget, config.dp_budget, 0.0, visible.horizon, 0U,
     std::chrono::seconds(1), std::chrono::hours(1), SteadyTimePoint{});
-  auto identity = problem.source_identity;
+  auto identity = visible.source_identity;
   identity.run_id = context.run_id;
   identity.decision_id = context.decision_id;
   context.current_freeze_id = identity.freeze_id;
   context.last_frozen_source_identity = identity;
   context.used_freeze_ids.insert(identity.freeze_id);
   context.cycle_deadline = SteadyTimePoint{} + std::chrono::hours(1);
-  FrozenDecisionContext frozen(identity, problem.horizon,
-    problem.candidate_pool.unified_cost(), problem.heuristic_costs);
+  FrozenDecisionContext frozen(identity, visible.horizon,
+    visible.candidate_pool.unified_cost(), visible.heuristic_costs);
   DpBudgetExecutor executor(context);
-  FixedReferenceDecisionOracle oracle(
-    {identity, problem.candidate_pool}, problem.reference_costs, problem.risks,
-    SteadyTimePoint{}, config.query_budget);
   std::set<Edge> queried;
   double dp_elapsed_ms = 0.0;
   std::mt19937_64 generator(config.random_seed);
@@ -185,7 +186,6 @@ OfflineRunResult run_manual(const OfflineProblem & problem, const OfflineRunConf
     result.stop_reason = config.query_budget == 0U ? "QUERY_BUDGET_EXHAUSTED" : "COMPLETED";
     result.baseline_dp_count = context.baseline_dp_count;
     result.baseline_dp_compute_count = context.baseline_dp_count;
-    score_with_reference(problem, result);
     result.strategy_total_wall_time_ms = std::chrono::duration<double, std::milli>(
       std::chrono::steady_clock::now() - wall_start).count();
     result.strategy_total_wall_time_ms = std::max(0.0,
@@ -214,22 +214,32 @@ OfflineRunResult run_manual(const OfflineProblem & problem, const OfflineRunConf
       result.stop_reason = "NO_EXACT_K_SEQUENCE";
       break;
     }
+    // The current working-matrix solve may itself consume the last extra DP
+    // unit.  Re-check after that solve and before recording/submitting a new
+    // query; otherwise Bq=2,Bdp=1 could submit a second query with no budget
+    // left for its post-admission re-optimization.
+    if (context.dp_solver_count + 1U > context.B_dp) {
+      result.stop_reason = "DP_BUDGET_RESERVED_FOR_REOPTIMIZATION";
+      break;
+    }
     auto candidates = available_sequence_edges(*current.competition, queried);
     if (candidates.empty()) {result.stop_reason = "NO_QUERY_CANDIDATE"; break;}
     Edge chosen{};
     if (config.strategy == OfflineStrategy::RANDOM) {
-      std::uniform_int_distribution<std::size_t> distribution(0U, candidates.size() - 1U);
-      chosen = candidates[distribution(generator)];
+      auto random_candidates = candidates;
+      std::sort(random_candidates.begin(), random_candidates.end());
+      std::uniform_int_distribution<std::size_t> distribution(0U, random_candidates.size() - 1U);
+      chosen = random_candidates[distribution(generator)];
     } else if (config.strategy == OfflineStrategy::RISK_ONLY) {
       for (const auto & edge : candidates) {
-        const auto risk = problem.risks.find(edge);
-        if (risk == problem.risks.end() || !finite_nonnegative(risk->second) ||
+        const auto risk = visible.risks.find(edge);
+        if (risk == visible.risks.end() || !finite_nonnegative(risk->second) ||
           risk->second > 1.0) {
           throw std::invalid_argument("risk-only requires every dynamic candidate risk");
         }
       }
       chosen = *std::max_element(candidates.begin(), candidates.end(), [&](const Edge & lhs, const Edge & rhs) {
-          const double l = problem.risks.at(lhs), r = problem.risks.at(rhs);
+          const double l = visible.risks.at(lhs), r = visible.risks.at(rhs);
           if (l != r) {return l < r;}
           return rhs < lhs;
         });
@@ -250,9 +260,21 @@ OfflineRunResult run_manual(const OfflineProblem & problem, const OfflineRunConf
           ++result.sensitivity_evaluation_count;
         }
       }
-      if (evaluated.empty()) {result.stop_reason = "DP_BUDGET_EXHAUSTED"; break;}
-      std::sort(evaluated.begin(), evaluated.end(), sensitivity_less);
-      chosen = evaluated.front().first;
+      if (evaluated.empty()) {
+        // Match the production selector's bounded fallback: when no new
+        // sensitivity result is affordable, retain sequence order and use the
+        // first legal unqueried relation, provided one re-optimization unit is
+        // still reserved.
+        if (context.dp_solver_count + 1U > context.B_dp) {
+          result.stop_reason = "DP_BUDGET_EXHAUSTED";
+          break;
+        }
+        result.selection_basis = "DETERMINISTIC_BUDGET_FALLBACK";
+        chosen = candidates.front();
+      } else {
+        std::sort(evaluated.begin(), evaluated.end(), sensitivity_less);
+        chosen = evaluated.front().first;
+      }
     }
     if (queried.count(chosen) != 0U ||
       record_query_submitted(context, frozen, chosen, false, SteadyTimePoint{}) !=
@@ -307,41 +329,61 @@ OfflineRunResult run_manual(const OfflineProblem & problem, const OfflineRunConf
   result.phase2_queries = context.submitted_q;
   result.baseline_dp_count = context.baseline_dp_count;
   result.baseline_dp_compute_count = context.baseline_dp_count;
-  result.working_dp_compute_count = context.dp_solver_count > context.baseline_dp_count ?
-    context.dp_solver_count - context.baseline_dp_count : 0U;
+  result.working_dp_compute_count = context.working_dp_compute_count;
+  result.sensitivity_evaluation_count = context.sensitivity_compute_count;
+  result.sensitivity_compute_count = context.sensitivity_compute_count;
+  result.sensitivity_cache_hit_count = context.sensitivity_cache_hit_count;
+  result.first_target_cache_hit_count = context.first_target_cache_hit_count;
   result.additional_dp_budget_units = context.dp_solver_count;
-  score_with_reference(problem, result);
+  result.baseline_dp_compute_time_ms = std::chrono::duration<double, std::milli>(
+    context.baseline_dp_compute_duration).count();
+  result.working_dp_compute_time_ms = std::chrono::duration<double, std::milli>(
+    context.working_dp_compute_duration).count();
+  result.sensitivity_compute_time_ms = std::chrono::duration<double, std::milli>(
+    context.sensitivity_compute_duration).count();
+  result.dp_compute_time_ms = result.baseline_dp_compute_time_ms +
+    result.working_dp_compute_time_ms + result.sensitivity_compute_time_ms;
+  result.dp_measurement_call_count = result.baseline_dp_compute_count +
+    result.working_dp_compute_count + result.sensitivity_evaluation_count;
+  result.reference_evaluation_time_ms = 0.0;
   result.strategy_total_wall_time_ms = std::chrono::duration<double, std::milli>(
     std::chrono::steady_clock::now() - wall_start).count();
   result.strategy_total_wall_time_ms = std::max(0.0,
     result.strategy_total_wall_time_ms - result.reference_evaluation_time_ms);
-  result.dp_compute_time_ms = dp_elapsed_ms;
-  result.strategy_non_dp_non_oracle_time_ms = std::max(0.0,
-    result.strategy_total_wall_time_ms - result.dp_compute_time_ms - result.oracle_replay_time_ms);
+  result.oracle_replay_time_ms = oracle.query_time_ms();
+  result.oracle_measurement_call_count = oracle.query_measurement_count();
+  result.strategy_non_dp_non_oracle_time_ms = result.strategy_total_wall_time_ms -
+    result.dp_compute_time_ms - result.oracle_replay_time_ms;
+  result.process_end_to_end_time_ms = result.strategy_total_wall_time_ms +
+    result.reference_evaluation_time_ms;
   return result;
 }
 
-OfflineRunResult run_production(const OfflineProblem & problem, const OfflineRunConfig & config)
+OfflineRunResult run_production(
+  const StrategyVisibleInput & visible, FixedReferenceDecisionOracle & oracle,
+  const OfflineRunConfig & config)
 {
   const auto wall_start = std::chrono::steady_clock::now();
-  const auto start = SteadyTimePoint{};
-  FixedReferenceDecisionOracle oracle(
-    {problem.source_identity, problem.candidate_pool}, problem.reference_costs,
-    problem.risks, start);
   DecisionCycleConfig cycle;
   cycle.query_budget = config.query_budget;
   cycle.dp_budget = config.dp_budget;
   cycle.phase1_alpha = config.strategy == OfflineStrategy::ONE_STAGE_ADAPTIVE ?
     0.0 : config.phase1_alpha;
-  cycle.horizon = problem.horizon;
+  cycle.horizon = visible.horizon;
   cycle.max_refreezes = 0U;
   cycle.prepare_duration = std::chrono::seconds(1);
   cycle.cycle_duration = std::chrono::hours(1);
   cycle.cost_max_age = std::chrono::hours(1);
-  const auto production = run_decision_cycle(oracle, cycle, problem.source_identity.decision_id);
+  const auto production = run_decision_cycle(oracle, cycle, visible.source_identity.decision_id);
   OfflineRunResult result;
   result.strategy = config.strategy;
-  result.decision_mode = to_string(config.strategy);
+  result.decision_mode = to_string(production.decision_mode);
+  result.selection_basis = to_string(production.selection_basis);
+  for (const auto & trace : production.selection_trace) {
+    if (result.selection_basis == "NONE") {result.selection_basis = to_string(trace.basis);}
+    result.sensitivity_partial = result.sensitivity_partial || trace.sensitivity_partial;
+    if (trace.risk_score) {result.risk_valid = result.risk_valid && std::isfinite(*trace.risk_score);}
+  }
   result.selected_first = production.selected_first;
   result.selected_sequence = production.selected_sequence;
   result.queries_used = production.submitted_q;
@@ -350,14 +392,28 @@ OfflineRunResult run_production(const OfflineProblem & problem, const OfflineRun
   result.baseline_dp_count = production.baseline_dp_count;
   result.additional_dp_budget_units = production.dp_solver_count;
   result.baseline_dp_compute_count = production.baseline_dp_count;
-  result.working_dp_compute_count = production.dp_solver_count > production.baseline_dp_count ?
-    production.dp_solver_count - production.baseline_dp_count : 0U;
-  result.dp_compute_time_ms = std::chrono::duration<double, std::milli>(
-    production.dp_compute_duration).count();
+  result.working_dp_compute_count = production.working_dp_compute_count;
+  result.sensitivity_evaluation_count = production.sensitivity_compute_count;
+  result.sensitivity_compute_count = production.sensitivity_compute_count;
+  result.sensitivity_cache_hit_count = production.sensitivity_cache_hit_count;
+  result.first_target_cache_hit_count = production.first_target_cache_hit_count;
+  result.baseline_dp_compute_time_ms = std::chrono::duration<double, std::milli>(
+    production.baseline_dp_compute_duration).count();
+  result.working_dp_compute_time_ms = std::chrono::duration<double, std::milli>(
+    production.working_dp_compute_duration).count();
+  result.sensitivity_compute_time_ms = std::chrono::duration<double, std::milli>(
+    production.sensitivity_compute_duration).count();
+  result.dp_compute_time_ms = result.baseline_dp_compute_time_ms +
+    result.working_dp_compute_time_ms + result.sensitivity_compute_time_ms;
+  result.dp_measurement_call_count = result.baseline_dp_compute_count +
+    result.working_dp_compute_count + result.sensitivity_evaluation_count;
   result.strategy_total_wall_time_ms = std::chrono::duration<double, std::milli>(
     std::chrono::steady_clock::now() - wall_start).count();
-  result.strategy_non_dp_non_oracle_time_ms = std::max(0.0,
-    result.strategy_total_wall_time_ms - result.dp_compute_time_ms);
+  result.oracle_replay_time_ms = oracle.query_time_ms();
+  result.oracle_measurement_call_count = oracle.query_measurement_count();
+  result.strategy_non_dp_non_oracle_time_ms = result.strategy_total_wall_time_ms -
+    result.dp_compute_time_ms - result.oracle_replay_time_ms;
+  result.process_end_to_end_time_ms = result.strategy_total_wall_time_ms;
   result.selection_status = to_string(production.selection_status);
   result.stop_reason = to_string(production.stop_reason);
   std::set<Edge> unique;
@@ -376,7 +432,6 @@ OfflineRunResult run_production(const OfflineProblem & problem, const OfflineRun
       if (candidate.sensitivity_evaluated) {++result.sensitivity_evaluation_count;}
     }
   }
-  score_with_reference(problem, result);
   result.strategy_total_wall_time_ms = std::chrono::duration<double, std::milli>(
     std::chrono::steady_clock::now() - wall_start).count();
   result.strategy_total_wall_time_ms = std::max(0.0,
@@ -431,6 +486,12 @@ std::map<Edge, RiskEligibility> FixedReferenceDecisionOracle::observe_risks(
 OracleQueryResponse FixedReferenceDecisionOracle::submit_query(
   const Edge & edge, const FrozenSourceIdentity & identity, SteadyTimePoint at)
 {
+  const auto measure_start = std::chrono::steady_clock::now();
+  const auto finish_measurement = [&]() {
+      oracle_query_time_ms_ += std::chrono::duration<double, std::milli>(
+        std::chrono::steady_clock::now() - measure_start).count();
+      ++oracle_query_measurement_count_;
+    };
   OracleQueryResponse response;
   if (!same_frozen_source_identity(identity, identity_) ||
     requested_edges_.size() >= query_budget_ ||
@@ -439,6 +500,7 @@ OracleQueryResponse FixedReferenceDecisionOracle::submit_query(
     edge.target > reference_costs_.candidate_count() || edge.target == 0U ||
     edge.source == edge.target || !finite_nonnegative(reference_costs_(edge.source, edge.target))) {
     response.reason = "offline reference edge rejected";
+    finish_measurement();
     return response;
   }
   requested_edges_.push_back(edge);
@@ -455,6 +517,7 @@ OracleQueryResponse FixedReferenceDecisionOracle::submit_query(
   response.completed_at = at + std::chrono::microseconds(1);
   response.reason = "OFFLINE_REFERENCE_REPLAY";
   now_ = response.completed_at;
+  finish_measurement();
   return response;
 }
 
@@ -489,6 +552,7 @@ OfflineRunResult run_offline_strategy(
 {
   validate_problem(problem);
   if (config.strategy == OfflineStrategy::FULL_QUERY_REFERENCE) {
+    const auto reference_started = std::chrono::steady_clock::now();
     const auto answer = compute_offline_reference_answer(problem);
     OfflineRunResult result;
     result.strategy = config.strategy;
@@ -498,14 +562,42 @@ OfflineRunResult run_offline_strategy(
       result.selection_status = "REFERENCE_SELECTED";
       result.stop_reason = "COMPLETED";
     }
+    result.reference_fixed_first_costs = answer.fixed_first_costs;
+    result.reference_optimal_first_targets = answer.competition.tied_first_targets;
+    result.reference_optimal_cost = answer.optimal_cost;
+    result.reference_evaluation_time_ms = std::chrono::duration<double, std::milli>(
+      std::chrono::steady_clock::now() - reference_started).count();
+    result.process_end_to_end_time_ms = result.reference_evaluation_time_ms;
     score_result(problem, answer, result);
     return result;
   }
   if (config.strategy == OfflineStrategy::ONE_STAGE_ADAPTIVE ||
     config.strategy == OfflineStrategy::TWO_STAGE_OURS) {
-    return run_production(problem, config);
+    StrategyVisibleInput visible{
+      problem.candidate_pool, problem.source_identity, problem.heuristic_costs,
+      problem.risks, problem.horizon};
+    FixedReferenceDecisionOracle oracle(
+      {problem.source_identity, problem.candidate_pool}, problem.reference_costs,
+      problem.risks, SteadyTimePoint{}, config.query_budget);
+    auto result = run_production(visible, oracle, config);
+    score_with_reference(problem, result);
+    result.process_end_to_end_time_ms = result.strategy_total_wall_time_ms +
+      result.reference_evaluation_time_ms;
+    return result;
   }
-  return run_manual(problem, config);
+  StrategyVisibleInput visible{
+    problem.candidate_pool, problem.source_identity, problem.heuristic_costs,
+    problem.risks, problem.horizon};
+  FixedReferenceDecisionOracle oracle(
+    {problem.source_identity, problem.candidate_pool}, problem.reference_costs,
+    problem.risks, SteadyTimePoint{}, config.query_budget);
+  auto result = run_manual(visible, oracle, config);
+  score_with_reference(problem, result);
+  result.oracle_replay_time_ms = oracle.query_time_ms();
+  result.oracle_measurement_call_count = oracle.query_measurement_count();
+  result.process_end_to_end_time_ms = result.strategy_total_wall_time_ms +
+    result.reference_evaluation_time_ms;
+  return result;
 }
 
 const char * to_string(OfflineStrategy strategy) noexcept

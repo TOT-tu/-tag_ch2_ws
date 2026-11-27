@@ -113,6 +113,13 @@ void copy_counters(DecisionResult & result, const DecisionContext & context)
   result.phase1_used = context.phase1_used;
   result.dp_solver_count = context.dp_solver_count;
   result.baseline_dp_count = context.baseline_dp_count;
+  result.working_dp_compute_count = context.working_dp_compute_count;
+  result.sensitivity_compute_count = context.sensitivity_compute_count;
+  result.first_target_cache_hit_count = context.first_target_cache_hit_count;
+  result.sensitivity_cache_hit_count = context.sensitivity_cache_hit_count;
+  result.baseline_dp_compute_duration = context.baseline_dp_compute_duration;
+  result.working_dp_compute_duration = context.working_dp_compute_duration;
+  result.sensitivity_compute_duration = context.sensitivity_compute_duration;
   result.refreeze_count = context.refreeze_count;
 }
 

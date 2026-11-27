@@ -5,7 +5,7 @@ import argparse,csv,hashlib,json,subprocess,time,sys
 from pathlib import Path
 
 STRATEGIES=['HEURISTIC_DP','RANDOM','RISK_ONLY','SENSITIVITY_ONLY','ONE_STAGE_ADAPTIVE','TWO_STAGE_OURS','FULL_QUERY_REFERENCE']
-FIELDS=['run_id','problem_id','input_evidence_type','risk_input_policy','strategy_id','random_seed','candidate_count','planning_horizon','query_budget','dp_budget','phase1_alpha','selected_first_target','selected_sequence','reference_optimal_first_targets','first_target_consistent','reference_optimal_cost','selected_first_reference_cost','decision_loss','relative_decision_loss','sequence_reference_cost','queries_used','unique_queried_relations','successful_admissions','rejected_admissions','phase1_queries','phase2_queries','query_saving_ratio','baseline_dp_count','additional_dp_budget_units','sensitivity_evaluation_count','dp_cache_hit_count','strategy_wall_time_ms','strategy_total_wall_time_ms','dp_compute_time_ms','oracle_replay_time_ms','strategy_non_dp_non_oracle_time_ms','reference_evaluation_time_ms','selection_status','stop_reason']
+FIELDS=['run_id','problem_id','input_evidence_type','risk_input_policy','strategy_id','random_seed','candidate_count','planning_horizon','query_budget','dp_budget','phase1_alpha','selected_first_target','selected_sequence','reference_optimal_first_targets','first_target_consistent','reference_optimal_cost','selected_first_reference_cost','decision_loss','relative_decision_loss','sequence_reference_cost','queries_used','unique_queried_relations','successful_admissions','rejected_admissions','phase1_queries','phase2_queries','query_saving_ratio','baseline_dp_count','additional_dp_budget_units','sensitivity_evaluation_count','sensitivity_compute_count','dp_cache_hit_count','first_target_cache_hit_count','sensitivity_cache_hit_count','strategy_wall_time_ms','process_end_to_end_time_ms','strategy_total_wall_time_ms','baseline_dp_compute_time_ms','working_dp_compute_time_ms','sensitivity_compute_time_ms','dp_compute_time_ms','oracle_replay_time_ms','strategy_non_dp_non_oracle_time_ms','reference_evaluation_time_ms','decision_mode','selection_basis','risk_valid','risk_mode_downgraded','sensitivity_partial','selection_status','stop_reason']
 def require(v,m):
     if not v: raise ValueError(m)
 def digest(p):return hashlib.sha256(Path(p).read_bytes()).hexdigest()
@@ -15,11 +15,17 @@ def call(binary,input_file,strategy,bq,bdp,alpha,seed):
     start=time.perf_counter();p=subprocess.run(cmd,text=True,capture_output=True);elapsed=(time.perf_counter()-start)*1000
     require(p.returncode==0,'EVALUATOR_FAILED:'+p.stderr.strip());obj=json.loads(p.stdout);return obj,cmd,elapsed
 def row(run_id,policy,obj,elapsed,candidate_count,planning_horizon):
- return {'run_id':run_id,'problem_id':obj['problem_id'],'input_evidence_type':'TECHNICAL_VERIFICATION','risk_input_policy':policy,'strategy_id':obj['strategy_id'],'random_seed':obj['random_seed'],'candidate_count':candidate_count,'planning_horizon':planning_horizon,'query_budget':obj['query_budget'],'dp_budget':obj['dp_budget'],'phase1_alpha':obj['phase1_alpha'],'selected_first_target':obj['selected_first_target'],'selected_sequence':json.dumps(obj['selected_sequence'],separators=(',',':')),'reference_optimal_first_targets':json.dumps(obj['reference_optimal_first_targets'],separators=(',',':')),'first_target_consistent':int(obj['first_target_consistent']),'reference_optimal_cost':obj['reference_optimal_cost'],'selected_first_reference_cost':obj['selected_first_reference_cost'],'decision_loss':obj['decision_loss'],'relative_decision_loss':obj['relative_decision_loss'],'sequence_reference_cost':obj['sequence_reference_cost'],'queries_used':obj['queries_used'],'unique_queried_relations':obj['unique_queried_relations'],'successful_admissions':obj['successful_admissions'],'rejected_admissions':obj['rejected_admissions'],'phase1_queries':obj['phase1_queries'],'phase2_queries':obj['phase2_queries'],'query_saving_ratio':'NOT_APPLICABLE' if obj['strategy_id']=='FULL_QUERY_REFERENCE' else 1-obj['queries_used']/(candidate_count*candidate_count),'baseline_dp_count':obj['baseline_dp_count'],'additional_dp_budget_units':obj['additional_dp_budget_units'],'sensitivity_evaluation_count':obj['sensitivity_evaluation_count'],'dp_cache_hit_count':obj['dp_cache_hit_count'],'strategy_wall_time_ms':elapsed,'dp_compute_time_ms':obj.get('dp_compute_time_ms', 'NOT_MEASURED'),'oracle_replay_time_ms':obj.get('oracle_replay_time_ms', 'NOT_MEASURED'),'strategy_total_wall_time_ms':obj.get('strategy_total_wall_time_ms',elapsed),'strategy_non_dp_non_oracle_time_ms':obj.get('strategy_non_dp_non_oracle_time_ms','NOT_MEASURED'),'reference_evaluation_time_ms':obj.get('reference_evaluation_time_ms','NOT_MEASURED'),'selection_status':obj['selection_status'],'stop_reason':obj['stop_reason']}
-def run(binary,prepared,out):
+ return {'run_id':run_id,'problem_id':obj['problem_id'],'input_evidence_type':'TECHNICAL_VERIFICATION','risk_input_policy':policy,'strategy_id':obj['strategy_id'],'random_seed':obj['random_seed'],'candidate_count':candidate_count,'planning_horizon':planning_horizon,'query_budget':obj['query_budget'],'dp_budget':obj['dp_budget'],'phase1_alpha':obj['phase1_alpha'],'selected_first_target':obj['selected_first_target'],'selected_sequence':json.dumps(obj['selected_sequence'],separators=(',',':')),'reference_optimal_first_targets':json.dumps(obj['reference_optimal_first_targets'],separators=(',',':')),'first_target_consistent':int(obj['first_target_consistent']),'reference_optimal_cost':obj['reference_optimal_cost'],'selected_first_reference_cost':obj['selected_first_reference_cost'],'decision_loss':obj['decision_loss'],'relative_decision_loss':obj['relative_decision_loss'],'sequence_reference_cost':obj['sequence_reference_cost'],'queries_used':obj['queries_used'],'unique_queried_relations':obj['unique_queried_relations'],'successful_admissions':obj['successful_admissions'],'rejected_admissions':obj['rejected_admissions'],'phase1_queries':obj['phase1_queries'],'phase2_queries':obj['phase2_queries'],'query_saving_ratio':'NOT_APPLICABLE' if obj['strategy_id']=='FULL_QUERY_REFERENCE' else 1-obj['queries_used']/(candidate_count*candidate_count),'baseline_dp_count':obj['baseline_dp_count'],'additional_dp_budget_units':obj['additional_dp_budget_units'],'sensitivity_evaluation_count':obj['sensitivity_evaluation_count'],'sensitivity_compute_count':obj.get('sensitivity_compute_count','NOT_MEASURED'),'dp_cache_hit_count':obj['dp_cache_hit_count'],'first_target_cache_hit_count':obj.get('first_target_cache_hit_count','NOT_MEASURED'),'sensitivity_cache_hit_count':obj.get('sensitivity_cache_hit_count','NOT_MEASURED'),'strategy_wall_time_ms':elapsed,'process_end_to_end_time_ms':obj.get('process_end_to_end_time_ms',elapsed),'strategy_total_wall_time_ms':obj.get('strategy_total_wall_time_ms',elapsed),'baseline_dp_compute_time_ms':obj.get('baseline_dp_compute_time_ms','NOT_MEASURED'),'working_dp_compute_time_ms':obj.get('working_dp_compute_time_ms','NOT_MEASURED'),'sensitivity_compute_time_ms':obj.get('sensitivity_compute_time_ms','NOT_MEASURED'),'dp_compute_time_ms':obj.get('dp_compute_time_ms', 'NOT_MEASURED'),'oracle_replay_time_ms':obj.get('oracle_replay_time_ms', 'NOT_MEASURED'),'strategy_non_dp_non_oracle_time_ms':obj.get('strategy_non_dp_non_oracle_time_ms','NOT_MEASURED'),'reference_evaluation_time_ms':obj.get('reference_evaluation_time_ms','NOT_MEASURED'),'decision_mode':obj.get('decision_mode','NOT_MEASURED'),'selection_basis':obj.get('selection_basis','NOT_MEASURED'),'risk_valid':obj.get('risk_valid','NOT_MEASURED'),'risk_mode_downgraded':obj.get('risk_mode_downgraded','NOT_MEASURED'),'sensitivity_partial':obj.get('sensitivity_partial','NOT_MEASURED'),'selection_status':obj['selection_status'],'stop_reason':obj['stop_reason']}
+def run(binary,prepared,out,config_path=None):
     binary=Path(binary).resolve();prepared=Path(prepared).resolve();out=Path(out);require(binary.is_file(),'EVALUATOR_BINARY_MISSING');require(not out.exists(),'OUTPUT_ALREADY_EXISTS');out.mkdir(parents=True)
     validation_path=next(prepared.glob('*_input_validation.json'))
     validation=json.loads(validation_path.read_text());require(validation['status']=='PASS','INPUT_NOT_VALIDATED')
+    config=json.loads(Path(config_path).read_text()) if config_path else {}
+    if config:
+        require(config.get('schema')=='tag_ch2_d0_eval_configuration_v2','EVALUATION_CONFIG_INVALID')
+        require(config.get('case_id') in (None, validation.get('case_id','historical')),'EVALUATION_CASE_MISMATCH')
+        required_fields=('risk_input_policies','strategies','query_budgets','dp_budget','random_seeds','phase1_alpha','tie_epsilon','evaluation_scope')
+        require(all(field in config for field in required_fields),'EVALUATION_CONFIG_INCOMPLETE')
     case_prefix=validation.get('case_id','historical')
     input_a=prepared/f'{case_prefix}_A.input'; input_b=prepared/f'{case_prefix}_B.input'
     if not input_a.exists(): input_a=prepared/'historical_A.input'; input_b=prepared/'historical_B.input'
@@ -34,29 +40,34 @@ def run(binary,prepared,out):
         nonlocal run_no
         alpha=0.0 if strategy=='ONE_STAGE_ADAPTIVE' else 0.4
         input_file=input_a if policy=='A' else input_b
-        obj,cmd,elapsed=call(binary,input_file,strategy,bq,32,alpha,seed);run_no+=1;rid=f'run-{run_no:04d}'
+        obj,cmd,elapsed=call(binary,input_file,strategy,bq,int(config.get('dp_budget',32)),alpha,seed);run_no+=1;rid=f'run-{run_no:04d}'
         results.append(row(rid,policy,obj,elapsed,candidate_count,planning_horizon));commands.append({'run_id':rid,'command':cmd,'exit_code':0})
         for q in obj['query_trace']:traces.append({'run_id':rid,'risk_input_policy':policy,'strategy_id':strategy,**q})
-        dp.append({'run_id':rid,'baseline_dp_count':obj['baseline_dp_count'],'additional_dp_budget_units':obj['additional_dp_budget_units'],'sensitivity_evaluation_count':obj['sensitivity_evaluation_count'],'dp_cache_hit_count':obj['dp_cache_hit_count'],'dp_budget':32})
-        require(obj['queries_used']<=bq and obj['additional_dp_budget_units']<=32,'BUDGET_EXCEEDED')
+        dp.append({'run_id':rid,'baseline_dp_count':obj['baseline_dp_count'],'additional_dp_budget_units':obj['additional_dp_budget_units'],'sensitivity_evaluation_count':obj['sensitivity_evaluation_count'],'sensitivity_compute_count':obj.get('sensitivity_compute_count'),'dp_cache_hit_count':obj['dp_cache_hit_count'],'dp_budget':int(config.get('dp_budget',32))})
+        require(obj['queries_used']<=bq and obj['additional_dp_budget_units']<=int(config.get('dp_budget',32)),'BUDGET_EXCEEDED')
         require(obj['queries_used']==obj['unique_queried_relations'],'DUPLICATE_QUERY')
         if bq==0:require(not obj['query_trace'],'ZERO_BUDGET_REFERENCE_LEAK')
         for i,q in enumerate(obj['query_trace']):
             require(q['query_index']==i and q['cost_after']==q['returned_reference_cost'] and q['query_budget_used']==i+1,'QUERY_TRACE_INVALID')
         return obj
     max_bq=candidate_count*candidate_count
+    query_budgets=config.get('query_budgets',sorted(set([0,1,2,4,max_bq])))
+    random_seeds=config.get('random_seeds',[0,7])
+    policies=config.get('risk_input_policies',['A','B'])
+    selected_strategies=config.get('strategies',STRATEGIES)
     reference=execute('A','FULL_QUERY_REFERENCE',max_bq);heuristic=execute('A','HEURISTIC_DP',0)
     partial_risk = any(v.get('status') == 'PARTIAL_RISK_DIAGNOSTIC_INPUT' for v in validation.get('risk_status', {}).values())
-    for bq in sorted(set([0,1,2,4,max_bq])):
-        for seed in range(2):execute('A','RANDOM',bq,seed)
-        for policy in ('A','B'):
+    for bq in sorted(set(query_budgets)):
+        for seed in random_seeds:execute('A','RANDOM',bq,seed)
+        for policy in policies:
             strategies=('SENSITIVITY_ONLY','ONE_STAGE_ADAPTIVE','TWO_STAGE_OURS')
             if not partial_risk:
                 strategies=('RISK_ONLY',)+strategies
-            for strategy in strategies:execute(policy,strategy,bq)
+            for strategy in strategies:
+                if strategy in selected_strategies: execute(policy,strategy,bq)
     # Re-run representative stochastic and production cases to check semantic reproducibility.
     r1,_,_=call(binary,input_a,'RANDOM',min(3,max_bq),32,0.4,7);r2,_,_=call(binary,input_a,'RANDOM',min(3,max_bq),32,0.4,7)
-    nondeterministic={'strategy_total_wall_time_ms','dp_compute_time_ms','oracle_replay_time_ms','strategy_non_dp_non_oracle_time_ms','reference_evaluation_time_ms'}
+    nondeterministic={'strategy_wall_time_ms','process_end_to_end_time_ms','strategy_total_wall_time_ms','baseline_dp_compute_time_ms','working_dp_compute_time_ms','sensitivity_compute_time_ms','dp_compute_time_ms','oracle_replay_time_ms','strategy_non_dp_non_oracle_time_ms','reference_evaluation_time_ms'}
     require({k:v for k,v in r1.items() if k not in nondeterministic}=={k:v for k,v in r2.items() if k not in nondeterministic},'RANDOM_NOT_REPRODUCIBLE')
     p1,_,_=call(binary,input_b,'TWO_STAGE_OURS',min(4,max_bq),32,0.4,0);p2,_,_=call(binary,input_b,'TWO_STAGE_OURS',min(4,max_bq),32,0.4,0)
     require({k:v for k,v in p1.items() if k not in nondeterministic}=={k:v for k,v in p2.items() if k not in nondeterministic},'OURS_NOT_REPRODUCIBLE')
@@ -73,7 +84,7 @@ def run(binary,prepared,out):
         source_git_sha=subprocess.run(['git','-C',str(root),'rev-parse','HEAD'],text=True,capture_output=True,check=True).stdout.strip()
     except Exception:
         source_git_sha='UNAVAILABLE'
-    save(out/'evaluation_configuration.json',{'schema':'tag_ch2_d0_eval_configuration_v1','configuration_scope':'DEVELOPMENT_TECHNICAL_VERIFY','candidate_count':candidate_count,'planning_horizon':planning_horizon,'query_budgets':sorted(set([0,1,2,4,max_bq])),'dp_budget':32,'phase1_alpha':0.4,'one_stage_phase1_alpha':0.0,'random_seeds':[0,7],'query_candidate_scope':'UNQUERIED_EDGES_ON_CURRENT_OPTIMAL_SEQUENCE','tie_epsilon':1e-9,'evaluator_binary':str(binary),'evaluator_binary_sha256':digest(binary),'algorithm_source_git_sha':source_git_sha,'evaluator_source_sha256':{str(p.relative_to(root)):digest(p) for p in source_files},'prepared_input_sha256':input_hashes,'real_nav2_query_time':'NOT_MEASURED'})
+    save(out/'evaluation_configuration.json',{'schema':'tag_ch2_d0_eval_configuration_v1','configuration_scope':'DEVELOPMENT_TECHNICAL_VERIFY','candidate_count':candidate_count,'planning_horizon':planning_horizon,'query_budgets':sorted(set(query_budgets)),'dp_budget':int(config.get('dp_budget',32)),'phase1_alpha':float(config.get('phase1_alpha',0.4)),'one_stage_phase1_alpha':0.0,'random_seeds':random_seeds,'risk_input_policies':policies,'strategies':selected_strategies,'query_candidate_scope':'UNQUERIED_EDGES_ON_CURRENT_OPTIMAL_SEQUENCE','tie_epsilon':float(config.get('tie_epsilon',1e-9)),'evaluation_scope':config.get('evaluation_scope','TECHNICAL_VERIFICATION'),'evaluator_binary':str(binary),'evaluator_binary_sha256':digest(binary),'algorithm_source_git_sha':source_git_sha,'evaluator_source_sha256':{str(p.relative_to(root)):digest(p) for p in source_files},'prepared_input_sha256':input_hashes,'real_nav2_query_time':'NOT_MEASURED'})
     counts={s:sum(r['strategy_id']==s for r in results) for s in STRATEGIES}
     def edge_sequence(r):return [(q['source_node_id'],q['target_node_id']) for q in traces if q['run_id']==r['run_id']]
     summary={'schema':'tag_ch2_d0_eval_summary_v1','status':'PASS','classification':['OFFLINE_STRATEGY_EVALUATOR_IMPLEMENTED','TECHNICAL_VERIFICATION'],'technical_evaluation_run_count':len(results),'strategy_run_counts':counts,'reference_optimal_first_targets':reference['reference_optimal_first_targets'],'reference_fixed_first_costs':reference['reference_fixed_first_costs'],'heuristic_selected_first_target':heuristic['selected_first_target'],'risk_input_mode':'PARTIAL_RISK_DIAGNOSTIC_INPUT' if partial_risk else 'COMPLETE_RISK_TECHNICAL_INPUT','risk_A_B_query_process_differs':any(a['strategy_id'] in ('RISK_ONLY','ONE_STAGE_ADAPTIVE','TWO_STAGE_OURS') and a['risk_input_policy']=='A' and any(b['strategy_id']==a['strategy_id'] and b['risk_input_policy']=='B' and b['query_budget']==a['query_budget'] and edge_sequence(a)!=edge_sequence(b) for b in results) for a in results),'dataset_admission':'NOT_GRANTED','formal_thesis_statistics':'NOT_AUTHORIZED','real_ros_environment_starts':0,'real_compute_path_submissions':0,'real_navigate_to_pose_submissions':0,'new_formal_pilot_episodes':0}
@@ -88,7 +99,7 @@ def run(binary,prepared,out):
     with (out/'strategy_runs.csv').open(newline='',encoding='utf-8') as f:require(len(list(csv.DictReader(f)))==len(results),'CSV_REPARSE_COUNT_MISMATCH')
     return summary
 def main():
-    p=argparse.ArgumentParser();p.add_argument('--evaluator',type=Path,required=True);p.add_argument('--prepared-input',type=Path,required=True);p.add_argument('--output',type=Path,required=True);a=p.parse_args();print(json.dumps(run(a.evaluator,a.prepared_input,a.output),sort_keys=True));return 0
+    p=argparse.ArgumentParser();p.add_argument('--evaluator',type=Path,required=True);p.add_argument('--prepared-input',type=Path,required=True);p.add_argument('--output',type=Path,required=True);p.add_argument('--config',type=Path);a=p.parse_args();print(json.dumps(run(a.evaluator,a.prepared_input,a.output,a.config),sort_keys=True));return 0
 if __name__=='__main__':
     try:raise SystemExit(main())
     except Exception as e:print(json.dumps({'status':'FAIL','error':str(e)},sort_keys=True),file=sys.stderr);raise SystemExit(1)

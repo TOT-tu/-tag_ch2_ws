@@ -166,7 +166,6 @@ void optional_number(std::ostream & out, const std::optional<double> & value)
 void emit(const OfflineProblem & problem, const OfflineRunConfig & config,
   const OfflineRunResult & result)
 {
-  const auto reference = compute_offline_reference_answer(problem);
   std::cout << '{';
   std::cout << "\"schema\":\"tag_ch2_d0_eval_run_v1\",\"query_source\":\"OFFLINE_REFERENCE_REPLAY\",";
   std::cout << "\"problem_id\":"; json_string(std::cout, problem.problem_id);
@@ -180,14 +179,14 @@ void emit(const OfflineProblem & problem, const OfflineRunConfig & config,
     if (i) {std::cout << ',';} std::cout << result.selected_sequence[i];
   }
   std::cout << "],\"reference_optimal_first_targets\":[";
-  for (std::size_t i = 0; i < reference.competition.tied_first_targets.size(); ++i) {
-    if (i) {std::cout << ',';} std::cout << reference.competition.tied_first_targets[i];
+  for (std::size_t i = 0; i < result.reference_optimal_first_targets.size(); ++i) {
+    if (i) {std::cout << ',';} std::cout << result.reference_optimal_first_targets[i];
   }
   std::cout << "],\"reference_fixed_first_costs\":[";
-  for (std::size_t i = 1; i < reference.fixed_first_costs.size(); ++i) {
-    if (i > 1) {std::cout << ',';} std::cout << std::setprecision(17) << reference.fixed_first_costs[i];
+  for (std::size_t i = 1; i < result.reference_fixed_first_costs.size(); ++i) {
+    if (i > 1) {std::cout << ',';} std::cout << std::setprecision(17) << result.reference_fixed_first_costs[i];
   }
-  std::cout << "],\"reference_optimal_cost\":" << std::setprecision(17) << reference.optimal_cost;
+  std::cout << "],\"reference_optimal_cost\":" << std::setprecision(17) << result.reference_optimal_cost;
   std::cout << ",\"reference_relation_count\":" <<
     problem.reference_costs.candidate_count() * problem.reference_costs.candidate_count();
   std::cout << ",\"first_target_consistent\":" << (result.first_target_consistent ? "true" : "false");
@@ -203,6 +202,7 @@ void emit(const OfflineProblem & problem, const OfflineRunConfig & config,
   std::cout << ",\"baseline_dp_count\":" << result.baseline_dp_count;
   std::cout << ",\"additional_dp_budget_units\":" << result.additional_dp_budget_units;
   std::cout << ",\"sensitivity_evaluation_count\":" << result.sensitivity_evaluation_count;
+  std::cout << ",\"sensitivity_compute_count\":" << result.sensitivity_compute_count;
   std::cout << ",\"dp_cache_hit_count\":" << result.dp_cache_hit_count;
   std::cout << ",\"baseline_dp_compute_count\":" << result.baseline_dp_compute_count;
   std::cout << ",\"working_dp_compute_count\":" << result.working_dp_compute_count;
@@ -214,7 +214,19 @@ void emit(const OfflineProblem & problem, const OfflineRunConfig & config,
   std::cout << ",\"strategy_non_dp_non_oracle_time_ms\":" <<
     result.strategy_non_dp_non_oracle_time_ms;
   std::cout << ",\"reference_evaluation_time_ms\":" << result.reference_evaluation_time_ms;
+  std::cout << ",\"baseline_dp_compute_time_ms\":" << result.baseline_dp_compute_time_ms;
+  std::cout << ",\"working_dp_compute_time_ms\":" << result.working_dp_compute_time_ms;
+  std::cout << ",\"sensitivity_compute_time_ms\":" << result.sensitivity_compute_time_ms;
+  std::cout << ",\"process_end_to_end_time_ms\":" << result.process_end_to_end_time_ms;
+  std::cout << ",\"dp_measurement_call_count\":" << result.dp_measurement_call_count;
+  std::cout << ",\"oracle_measurement_call_count\":" << result.oracle_measurement_call_count;
   std::cout << ",\"selection_status\":"; json_string(std::cout, result.selection_status);
+  std::cout << ",\"decision_mode\":"; json_string(std::cout, result.decision_mode);
+  std::cout << ",\"selection_basis\":"; json_string(std::cout, result.selection_basis);
+  std::cout << ",\"risk_valid\":" << (result.risk_valid ? "true" : "false");
+  std::cout << ",\"risk_mode_downgraded\":" << (result.risk_mode_downgraded ? "true" : "false");
+  std::cout << ",\"sensitivity_partial\":" << (result.sensitivity_partial ? "true" : "false");
+  std::cout << ",\"fallback_reason\":"; json_string(std::cout, result.fallback_reason);
   std::cout << ",\"stop_reason\":"; json_string(std::cout, result.stop_reason);
   std::cout << ",\"query_trace\":[";
   for (std::size_t i = 0; i < result.query_trace.size(); ++i) {

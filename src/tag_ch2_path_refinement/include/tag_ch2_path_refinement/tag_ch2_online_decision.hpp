@@ -59,6 +59,13 @@ struct DecisionContext
   std::size_t submitted_q{};
   std::size_t dp_solver_count{};
   std::size_t baseline_dp_count{};
+  std::size_t working_dp_compute_count{};
+  std::size_t sensitivity_compute_count{};
+  std::size_t first_target_cache_hit_count{};
+  std::size_t sensitivity_cache_hit_count{};
+  SteadyDuration baseline_dp_compute_duration{};
+  SteadyDuration working_dp_compute_duration{};
+  SteadyDuration sensitivity_compute_duration{};
   std::size_t phase1_used{};
   std::size_t phase1_limit{};
   std::size_t refreeze_count{};

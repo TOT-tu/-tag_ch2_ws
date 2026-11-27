@@ -1,0 +1,45 @@
+{
+  "algorithm_source_git_sha": "dd0d688b7213e5d651529cbf70c58ec7b8c54d29",
+  "candidate_count": 5,
+  "configuration_scope": "DEVELOPMENT_TECHNICAL_VERIFY",
+  "dp_budget": 32,
+  "evaluation_scope": "FIX_T4_EP01_M5_DIAGNOSTIC_ONLY",
+  "evaluator_binary": "/tmp/tag_ch2_d0_build/tag_ch2_offline_strategy_evaluator",
+  "evaluator_binary_sha256": "56778e68624521585408be7e3034ff27494921fd488fadaf1b0d565ae42b3376",
+  "evaluator_source_sha256": {
+    "scripts/d_eval/d_eval_prepare_input.py": "3948347268185fad0269968b3883d32e1eb71ddcbac19bb805dff1c4a4cf68bb",
+    "scripts/d_eval/d_eval_run.py": "39b1ee2e87dbf775b5e03f906da161fbe7c9b3fab44deb76ac67d30db02459bd",
+    "src/tag_ch2_path_refinement/include/tag_ch2_path_refinement/tag_ch2_offline_evaluator.hpp": "c221f002b63337128b07f988dfd65074c466960d08e2df2f444ec677c6ea77e3",
+    "src/tag_ch2_path_refinement/src/tag_ch2_offline_evaluator.cpp": "71114e011ad0f641b262a73deae80257e0b533d97c49061a069ec3c068c9f815",
+    "src/tag_ch2_path_refinement/tools/tag_ch2_offline_strategy_evaluator.cpp": "3acdb27d53a18bb7c7c855b9f39eb8779dec1cecb9c28766a6e2e7af555d57a4"
+  },
+  "one_stage_phase1_alpha": 0.0,
+  "phase1_alpha": 0.4,
+  "planning_horizon": 4,
+  "prepared_input_sha256": {
+    "EP01_M5_A.input": "fb55bbf75f9f72d0cd100144a9e31947bb5eeff17321971d3213d78a9f39fefc",
+    "EP01_M5_B.input": "5d57bf5c6baa01ba85a82a2599e7de913d07db400f623ef68166a7b8395f0e2b",
+    "EP01_M5_input_validation.json": "2348bea6f4a312bab7b802b0ba217e3c029841eba96ed148a5ee0c008d5a5953"
+  },
+  "query_budgets": [
+    8
+  ],
+  "query_candidate_scope": "UNQUERIED_EDGES_ON_CURRENT_OPTIMAL_SEQUENCE",
+  "random_seeds": [
+    7
+  ],
+  "real_nav2_query_time": "NOT_MEASURED",
+  "risk_input_policies": [
+    "A"
+  ],
+  "schema": "tag_ch2_d0_eval_configuration_v1",
+  "strategies": [
+    "HEURISTIC_DP",
+    "RANDOM",
+    "SENSITIVITY_ONLY",
+    "ONE_STAGE_ADAPTIVE",
+    "TWO_STAGE_OURS",
+    "FULL_QUERY_REFERENCE"
+  ],
+  "tie_epsilon": 1e-09
+}

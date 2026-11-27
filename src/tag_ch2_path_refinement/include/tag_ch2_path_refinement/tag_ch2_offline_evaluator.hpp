@@ -87,6 +87,9 @@ struct OfflineRunResult
   std::optional<double> decision_loss;
   std::optional<double> relative_decision_loss;
   std::optional<double> sequence_reference_cost;
+  std::vector<double> reference_fixed_first_costs;
+  std::vector<std::size_t> reference_optimal_first_targets;
+  double reference_optimal_cost{kInfinity};
   std::size_t queries_used{};
   std::size_t unique_queried_relations{};
   std::size_t successful_admissions{};
@@ -96,6 +99,7 @@ struct OfflineRunResult
   std::size_t baseline_dp_count{};
   std::size_t additional_dp_budget_units{};
   std::size_t sensitivity_evaluation_count{};
+  std::size_t sensitivity_compute_count{};
   std::size_t dp_cache_hit_count{};
   std::size_t baseline_dp_compute_count{};
   std::size_t working_dp_compute_count{};
@@ -106,7 +110,18 @@ struct OfflineRunResult
   double oracle_replay_time_ms{};
   double strategy_non_dp_non_oracle_time_ms{};
   double reference_evaluation_time_ms{};
+  double baseline_dp_compute_time_ms{};
+  double working_dp_compute_time_ms{};
+  double sensitivity_compute_time_ms{};
+  double process_end_to_end_time_ms{};
+  std::size_t dp_measurement_call_count{};
+  std::size_t oracle_measurement_call_count{};
   std::string decision_mode;
+  std::string selection_basis;
+  bool risk_valid{true};
+  bool risk_mode_downgraded{};
+  bool sensitivity_partial{};
+  std::string fallback_reason;
   std::string selection_status;
   std::string stop_reason;
   std::vector<OfflineQueryTrace> query_trace;
@@ -134,6 +149,8 @@ public:
     const Edge &, const FrozenSourceIdentity &, SteadyTimePoint) override;
 
   const std::vector<Edge> & requested_edges() const noexcept {return requested_edges_;}
+  double query_time_ms() const noexcept {return oracle_query_time_ms_;}
+  std::size_t query_measurement_count() const noexcept {return oracle_query_measurement_count_;}
 
 private:
   SteadyTimePoint now_;
@@ -143,6 +160,8 @@ private:
   std::map<Edge, double> risks_;
   std::vector<Edge> requested_edges_;
   std::size_t query_budget_;
+  double oracle_query_time_ms_{};
+  std::size_t oracle_query_measurement_count_{};
 };
 
 OfflineReferenceAnswer compute_offline_reference_answer(const OfflineProblem & problem);

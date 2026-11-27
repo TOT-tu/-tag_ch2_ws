@@ -46,6 +46,7 @@ def prepare(catalog_path,out, case_manifest=None, case_id=None):
         else:
             case=manifest_obj
         pdir=Path(case['problem_source']); problem=read_c1_problem(pdir)
+        require(digest(pdir/'problem_manifest.json') == case.get('problem_manifest_sha256'),'PROBLEM_MANIFEST_SHA_INVALID')
         require(problem.problem_id == case['problem_id'],'PROBLEM_ID_BINDING_INVALID')
         loaded=plain(problem.loaded); manifest=plain(problem.manifest)
         candidates=loaded['candidates']['candidates']; relations=loaded['relations']; m=len(candidates); k=int(manifest['effective_horizon'])
