@@ -79,6 +79,7 @@ def run(args: argparse.Namespace) -> dict:
             binding = bindings[label]
             pf = {"problem_id": problem.problem_id, "reference_context_id": context_id,
                   "reference_matrix_id": "NOT_APPLICABLE_RELATION_DIAGNOSTIC",
+                  "legal_relation_count": len(relations),
                   "risk_A": bindings["A"], "risk_B": bindings["B"]}
             request = stage / f"worker_{label}.request"
             make_request(request, binding, config, relations)
