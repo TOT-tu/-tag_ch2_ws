@@ -26,4 +26,22 @@ with tempfile.TemporaryDirectory() as td:
     runner=[str(HERE/'d_eval_run.py'),'--evaluator',str(args.evaluator),'--prepared-input',str(altered),'--output',str(run_out)]
     rejected=subprocess.run(runner,text=True,capture_output=True)
     assert rejected.returncode != 0 and 'PREPARED_INPUT_HASH_MISMATCH' in rejected.stderr
+    config=Path(td)/'nondefault.json'
+    config.write_text(json.dumps({'schema':'tag_ch2_d0_eval_configuration_v2',
+      'evaluation_scope':'TECHNICAL_VERIFICATION','risk_input_policies':['B'],
+      'strategies':['HEURISTIC_DP','ONE_STAGE_ADAPTIVE','TWO_STAGE_OURS','FULL_QUERY_REFERENCE'],
+      'query_budgets':[1],'dp_budget':3,'phase1_alpha':0.5,
+      'tie_epsilon':1e-7,'random_seeds':[11]}))
+    configured=Path(td)/'configured_run'
+    p=subprocess.run([str(HERE/'d_eval_run.py'),'--evaluator',str(args.evaluator),
+      '--prepared-input',str(out),'--config',str(config),'--output',str(configured)],
+      text=True,capture_output=True)
+    assert p.returncode==0,p.stderr
+    commands=json.loads((configured/'evaluation_validation.json').read_text())['commands']
+    assert commands and all('--tie-epsilon' in x['command'] for x in commands)
+    assert all(x['command'][x['command'].index('--tie-epsilon')+1]=='1e-07' for x in commands)
+    adaptive=[x['command'] for x in commands if x['command'][x['command'].index('--strategy')+1]=='ONE_STAGE_ADAPTIVE']
+    two_stage=[x['command'] for x in commands if x['command'][x['command'].index('--strategy')+1]=='TWO_STAGE_OURS']
+    assert adaptive and all(x[x.index('--phase1-alpha')+1]=='0.0' for x in adaptive)
+    assert two_stage and all(x[x.index('--phase1-alpha')+1]=='0.5' for x in two_stage)
 print('DE-T5 prepare/reject/reproducibility fixtures PASS')

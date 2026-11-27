@@ -175,8 +175,15 @@ OfflineRunResult run_manual(
     result.stop_reason = "NO_EXACT_K_SEQUENCE";
     result.baseline_dp_count = context.baseline_dp_count;
     result.baseline_dp_compute_count = context.baseline_dp_count;
+    result.baseline_dp_compute_time_ms = std::chrono::duration<double, std::milli>(
+      context.baseline_dp_compute_duration).count();
+    result.dp_compute_time_ms = result.baseline_dp_compute_time_ms;
+    result.dp_measurement_call_count = result.baseline_dp_compute_count;
     result.strategy_total_wall_time_ms = std::chrono::duration<double, std::milli>(
       std::chrono::steady_clock::now() - wall_start).count();
+    result.strategy_non_dp_non_oracle_time_ms =
+      result.strategy_total_wall_time_ms - result.dp_compute_time_ms;
+    result.process_end_to_end_time_ms = result.strategy_total_wall_time_ms;
     return result;
   }
   if (config.strategy == OfflineStrategy::HEURISTIC_DP || config.query_budget == 0U) {
@@ -186,10 +193,15 @@ OfflineRunResult run_manual(
     result.stop_reason = config.query_budget == 0U ? "QUERY_BUDGET_EXHAUSTED" : "COMPLETED";
     result.baseline_dp_count = context.baseline_dp_count;
     result.baseline_dp_compute_count = context.baseline_dp_count;
+    result.baseline_dp_compute_time_ms = std::chrono::duration<double, std::milli>(
+      context.baseline_dp_compute_duration).count();
+    result.dp_compute_time_ms = result.baseline_dp_compute_time_ms;
+    result.dp_measurement_call_count = result.baseline_dp_compute_count;
     result.strategy_total_wall_time_ms = std::chrono::duration<double, std::milli>(
       std::chrono::steady_clock::now() - wall_start).count();
-    result.strategy_total_wall_time_ms = std::max(0.0,
-      result.strategy_total_wall_time_ms - result.reference_evaluation_time_ms);
+    result.strategy_non_dp_non_oracle_time_ms =
+      result.strategy_total_wall_time_ms - result.dp_compute_time_ms;
+    result.process_end_to_end_time_ms = result.strategy_total_wall_time_ms;
     return result;
   }
 
@@ -330,7 +342,8 @@ OfflineRunResult run_manual(
   result.baseline_dp_count = context.baseline_dp_count;
   result.baseline_dp_compute_count = context.baseline_dp_count;
   result.working_dp_compute_count = context.working_dp_compute_count;
-  result.sensitivity_evaluation_count = context.sensitivity_compute_count;
+  result.sensitivity_evaluation_count = context.sensitivity_compute_count +
+    context.sensitivity_cache_hit_count;
   result.sensitivity_compute_count = context.sensitivity_compute_count;
   result.sensitivity_cache_hit_count = context.sensitivity_cache_hit_count;
   result.first_target_cache_hit_count = context.first_target_cache_hit_count;
@@ -344,12 +357,11 @@ OfflineRunResult run_manual(
   result.dp_compute_time_ms = result.baseline_dp_compute_time_ms +
     result.working_dp_compute_time_ms + result.sensitivity_compute_time_ms;
   result.dp_measurement_call_count = result.baseline_dp_compute_count +
-    result.working_dp_compute_count + result.sensitivity_evaluation_count;
+    result.working_dp_compute_count + result.sensitivity_evaluation_count +
+    result.first_target_cache_hit_count;
   result.reference_evaluation_time_ms = 0.0;
   result.strategy_total_wall_time_ms = std::chrono::duration<double, std::milli>(
     std::chrono::steady_clock::now() - wall_start).count();
-  result.strategy_total_wall_time_ms = std::max(0.0,
-    result.strategy_total_wall_time_ms - result.reference_evaluation_time_ms);
   result.oracle_replay_time_ms = oracle.query_time_ms();
   result.oracle_measurement_call_count = oracle.query_measurement_count();
   result.strategy_non_dp_non_oracle_time_ms = result.strategy_total_wall_time_ms -
@@ -383,7 +395,11 @@ OfflineRunResult run_production(
   for (const auto & trace : production.selection_trace) {
     if (result.selection_basis == "NONE") {result.selection_basis = to_string(trace.basis);}
     result.sensitivity_partial = result.sensitivity_partial || trace.sensitivity_partial;
-    if (trace.risk_score) {result.risk_valid = result.risk_valid && std::isfinite(*trace.risk_score);}
+    bool current_candidates_risk_valid = true;
+    if (trace.risk_score) {
+      current_candidates_risk_valid = current_candidates_risk_valid &&
+        std::isfinite(*trace.risk_score);
+    }
     OfflineSelectionTrace projected;
     projected.selection_index = selection_index++;
     projected.phase = to_string(trace.phase);
@@ -394,8 +410,14 @@ OfflineRunResult run_production(
     if (trace.selected_edge) {projected.selected_edge = trace.selected_edge;}
     for (const auto & candidate : trace.phase2_candidates) {
       projected.candidate_relations.push_back(candidate.edge);
-      if (!candidate.risk_valid) {projected.missing_or_invalid_risk_relations.push_back(candidate.edge);}
+      if (!candidate.risk_valid) {
+        current_candidates_risk_valid = false;
+        projected.missing_or_invalid_risk_relations.push_back(candidate.edge);
+      }
     }
+    result.risk_valid = result.risk_valid && current_candidates_risk_valid;
+    result.risk_mode_downgraded = result.risk_mode_downgraded ||
+      (!current_candidates_risk_valid && trace.mode == QuerySelectionMode::SENSITIVITY_ONLY);
     result.selection_trace.push_back(std::move(projected));
   }
   result.selected_first = production.selected_first;
@@ -407,7 +429,8 @@ OfflineRunResult run_production(
   result.additional_dp_budget_units = production.dp_solver_count;
   result.baseline_dp_compute_count = production.baseline_dp_count;
   result.working_dp_compute_count = production.working_dp_compute_count;
-  result.sensitivity_evaluation_count = production.sensitivity_compute_count;
+  result.sensitivity_evaluation_count = production.sensitivity_compute_count +
+    production.sensitivity_cache_hit_count;
   result.sensitivity_compute_count = production.sensitivity_compute_count;
   result.sensitivity_cache_hit_count = production.sensitivity_cache_hit_count;
   result.first_target_cache_hit_count = production.first_target_cache_hit_count;
@@ -420,7 +443,8 @@ OfflineRunResult run_production(
   result.dp_compute_time_ms = result.baseline_dp_compute_time_ms +
     result.working_dp_compute_time_ms + result.sensitivity_compute_time_ms;
   result.dp_measurement_call_count = result.baseline_dp_compute_count +
-    result.working_dp_compute_count + result.sensitivity_evaluation_count;
+    result.working_dp_compute_count + result.sensitivity_evaluation_count +
+    result.first_target_cache_hit_count;
   result.strategy_total_wall_time_ms = std::chrono::duration<double, std::milli>(
     std::chrono::steady_clock::now() - wall_start).count();
   result.oracle_replay_time_ms = oracle.query_time_ms();
@@ -440,16 +464,11 @@ OfflineRunResult run_production(
       trace.matrix_revision, result.query_trace.size() + 1U});
   }
   result.unique_queried_relations = unique.size();
-  for (const auto & trace : production.selection_trace) {
-    if (trace.sensitivity_state) {++result.sensitivity_evaluation_count;}
-    for (const auto & candidate : trace.phase2_candidates) {
-      if (candidate.sensitivity_evaluated) {++result.sensitivity_evaluation_count;}
-    }
-  }
   result.strategy_total_wall_time_ms = std::chrono::duration<double, std::milli>(
     std::chrono::steady_clock::now() - wall_start).count();
-  result.strategy_total_wall_time_ms = std::max(0.0,
-    result.strategy_total_wall_time_ms - result.reference_evaluation_time_ms);
+  result.strategy_non_dp_non_oracle_time_ms = result.strategy_total_wall_time_ms -
+    result.dp_compute_time_ms - result.oracle_replay_time_ms;
+  result.process_end_to_end_time_ms = result.strategy_total_wall_time_ms;
   return result;
 }
 }  // namespace

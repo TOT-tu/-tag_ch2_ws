@@ -289,10 +289,15 @@ int main(int argc, char ** argv)
     }
     const auto parsed = load(args.at("--input"));
     const auto pool = make_pool(parsed);
+    const double tie_epsilon = args.count("--tie-epsilon") ?
+      std::stod(args.at("--tie-epsilon")) : kDefaultEpsilon;
+    if (!std::isfinite(tie_epsilon) || tie_epsilon < 0.0) {
+      throw std::invalid_argument("invalid tie epsilon");
+    }
     OfflineProblem problem{parsed.problem_id, pool, identity(),
       matrix(parsed.candidate_count, parsed.heuristic),
       matrix(parsed.candidate_count, parsed.reference), parsed.risks,
-      parsed.horizon, kDefaultEpsilon};
+      parsed.horizon, tie_epsilon};
     OfflineRunConfig config;
     config.strategy = strategy(args.at("--strategy"));
     config.query_budget = std::stoull(args.at("--query-budget"));

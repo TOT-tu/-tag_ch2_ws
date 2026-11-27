@@ -167,6 +167,23 @@ int main()
     }
     assert(a.selected_sequence == b.selected_sequence);
   }
+  // A changed hidden value must remain invisible until its edge is actually
+  // queried, then the production Oracle must return the changed value.
+  for (const auto s : {OfflineStrategy::ONE_STAGE_ADAPTIVE,
+      OfflineStrategy::TWO_STAGE_OURS}) {
+    const auto base = run_offline_strategy(p, {s, 1U, 32U, 0.4, 7U});
+    assert(base.query_trace.size() == 1U);
+    auto changed_reference = reference();
+    const auto queried_edge = base.query_trace.front().edge;
+    changed_reference(queried_edge.source, queried_edge.target) += 10.0;
+    const auto changed = run_offline_strategy(
+      problem(changed_reference), {s, 1U, 32U, 0.4, 7U});
+    assert(changed.query_trace.size() == 1U);
+    assert(changed.query_trace.front().edge == queried_edge);
+    assert(base.query_trace.front().returned_reference_cost !=
+      changed.query_trace.front().returned_reference_cost);
+    assert(base.query_trace.front().cost_after != changed.query_trace.front().cost_after);
+  }
   auto invalid_reference = reference(); invalid_reference(0, 1) = kInfinity;
   bool invalid_rejected = false;
   try {static_cast<void>(run_offline_strategy(problem(invalid_reference),
@@ -229,7 +246,35 @@ int main()
   assert(fallback.baseline_dp_compute_count == 1U);
   assert(fallback.dp_compute_time_ms >= 0.0 && fallback.oracle_replay_time_ms >= 0.0);
   assert(fallback.oracle_measurement_call_count == fallback.queries_used);
+  assert(fallback.dp_measurement_call_count == fallback.baseline_dp_compute_count +
+    fallback.working_dp_compute_count + fallback.sensitivity_evaluation_count +
+    fallback.first_target_cache_hit_count);
+  assert(fallback.sensitivity_evaluation_count == fallback.sensitivity_compute_count +
+    fallback.sensitivity_cache_hit_count);
+  assert(fallback.dp_compute_time_ms == fallback.baseline_dp_compute_time_ms +
+    fallback.working_dp_compute_time_ms + fallback.sensitivity_compute_time_ms);
+  const auto early = run_offline_strategy(p,
+    {OfflineStrategy::HEURISTIC_DP, 0U, 32U, 0.4, 0U});
+  assert(early.baseline_dp_compute_count == 1U);
+  assert(early.dp_measurement_call_count == 1U);
+  assert(early.baseline_dp_compute_time_ms > 0.0);
+  assert(early.dp_compute_time_ms == early.baseline_dp_compute_time_ms);
+  assert(early.strategy_total_wall_time_ms >= early.dp_compute_time_ms);
+  // The production adaptive path must report the sticky risk downgrade from
+  // its actual Phase-2 candidate trace, not infer it from unrelated edges.
+  auto partial_risk = p;
+  partial_risk.risks.clear();
+  for (const auto strategy : {OfflineStrategy::ONE_STAGE_ADAPTIVE,
+      OfflineStrategy::TWO_STAGE_OURS}) {
+    const auto downgraded = run_offline_strategy(partial_risk,
+      {strategy, 3U, 32U, 0.4, 0U});
+    assert(!downgraded.risk_valid);
+    assert(downgraded.risk_mode_downgraded);
+    assert(downgraded.decision_mode == "SENSITIVITY_ONLY");
+    assert(!downgraded.selection_trace.empty());
+  }
   std::cout << "DE-T1 PASS\nDE-T2 PASS\nDE-T3 PASS\n"
-            << "production_two_stage_parity PASS\nlow_dp_budget PASS\n";
+            << "production_two_stage_parity PASS\nlow_dp_budget PASS\n"
+            << "production_risk_downgrade PASS\n";
   return 0;
 }
