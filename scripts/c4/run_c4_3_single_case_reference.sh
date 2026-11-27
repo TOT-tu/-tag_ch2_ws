@@ -62,12 +62,29 @@ passive="$DEPLOYMENT_ROOT/deployment_ws/install/tag_ch2_ros_adapter/lib/tag_ch2_
 mkdir -p "$output"
 max_action_submissions=$(tr -d '[:space:]' < "$output/authorized_action_budget.txt")
 [[ "$max_action_submissions" =~ ^[1-9][0-9]*$ ]] || { echo AUTHORIZED_ACTION_BUDGET_INVALID >&2; exit 3; }
+registry=${TAG_CH2_REFERENCE_AUTHORIZATION_REGISTRY:-/home/robot/TAG_CH2_REFERENCE_AUTHORIZATION_REGISTRY.json}
+ledger_record=$(mktemp)
+python3 - "$authorization" "$ledger_record" "$max_action_submissions" <<'PY'
+import json,sys
+auth=json.load(open(sys.argv[1])); out=sys.argv[2]; budget=int(sys.argv[3])
+record={"task_id":"TAG_CH2-C4-3-CASE-REFERENCE-AND-RISK-4",
+        "problem_id":auth["problem_id"],"problem_manifest_sha256":auth["problem_manifest_sha256"],
+        "max_action_submissions":budget,"episode_id":auth["episode_id"],"run_id":auth["run_id"],
+        "batch_id":auth["batch_id"],"authorization_sha256":__import__('hashlib').sha256(open(sys.argv[1],'rb').read()).hexdigest()}
+json.dump(record,open(out,'w'),sort_keys=True)
+PY
+python3 scripts/c4/reference_authorization_ledger.py --ledger "$registry" --record "$ledger_record"
+rm -f "$ledger_record"
 container="tag_ch2_c4_3_case_reference_${$}_$(date +%s)"; created=false
 cleanup(){
   [[ "$created" == true ]] || return 0
+  docker info >/dev/null 2>&1 || { echo DOCKER_SERVICE_UNAVAILABLE >&2; return 1; }
   if docker inspect "$container" >/dev/null 2>&1; then
-    docker rm -f "$container" >/dev/null
-    ! docker inspect "$container" >/dev/null 2>&1
+    docker rm -f "$container" >/dev/null || { echo DOCKER_CONTAINER_REMOVE_FAILED >&2; return 1; }
+    docker inspect "$container" >/dev/null 2>&1 && { echo DOCKER_CONTAINER_STILL_EXISTS >&2; return 1; }
+  else
+    inspect_error=$(docker inspect "$container" 2>&1 || true)
+    [[ "$inspect_error" == *"No such object"* || "$inspect_error" == *"No such container"* ]] || { echo DOCKER_CONTAINER_STATE_UNKNOWN >&2; return 1; }
   fi
 }
 trap cleanup EXIT
@@ -80,7 +97,7 @@ docker create --name "$container" --network none -e ROS_DISTRO=jazzy -e ROS_DOMA
   --problem /input/c1_problem --output /m3/run --probe /evidence/deployment_ws/install/tag_ch2_ros_adapter/lib/tag_ch2_ros_adapter/tag_ch2_controlled_query_probe --expected-probe-sha "$CONTROLLED_SHA" \
   --passive-probe /evidence/deployment_ws/install/tag_ch2_ros_adapter/lib/tag_ch2_ros_adapter/tag_ch2_graph_discovery_probe --expected-passive-probe-sha "$PASSIVE_SHA" \
   --complete-preflight-required --execute-full-m2 --algorithm-repo /workspace/tag_ch2_ws --algorithm-sha "$algorithm_sha" \
-  --frontier-repo /workspace/frontier_exploration_ros2 --frontier-sha "$FRONTIER_SHA" --deployment-image-id "$IMAGE_ID" --max-action-submissions "$max_action_submissions" > "$output/container_id.txt"
+  --frontier-repo /workspace/frontier_exploration_ros2 --frontier-sha "$FRONTIER_SHA" --deployment-image-id "$IMAGE_ID" --max-action-submissions "$max_action_submissions" --batch-deadline-s 3600 > "$output/container_id.txt"
 created=true
 docker inspect "$container" > "$output/container_inspect.json"
 set +e

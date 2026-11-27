@@ -166,6 +166,7 @@ def parser() -> argparse.ArgumentParser:
     result.add_argument("--complete-preflight-required", action="store_true")
     result.add_argument("--execute-full-m2", action="store_true")
     result.add_argument("--max-action-submissions", type=int, default=None)
+    result.add_argument("--batch-deadline-s", type=float, default=None)
     return result
 
 
@@ -329,6 +330,7 @@ def main(argv: list[str] | None = None) -> int:
         else:
             coordinator = C3BatchCoordinator.create_new(
                 problem.directory, context, args.output / "batches", runner)
+            coordinator.deadline_s = args.batch_deadline_s
             result.update({"batch_created": True, "coordinator_invoked": True,
                            "batch_directory": str(coordinator.batch_dir)})
             started = time.monotonic()

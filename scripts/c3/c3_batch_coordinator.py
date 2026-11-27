@@ -7,6 +7,7 @@ import fcntl
 import os
 from pathlib import Path
 import stat
+import time
 from typing import Protocol
 
 import batch_attempt_contract as contract
@@ -44,11 +45,14 @@ class C3BatchCoordinator:
     """Single-writer, no-resume coordinator for one newly published batch."""
 
     def __init__(self, problem_dir: Path, context_dir: Path, batch_dir: Path,
-                 runner: ControlledQueryRunner):
+                 runner: ControlledQueryRunner, deadline_s: float | None = None):
         self.problem_dir = Path(problem_dir).resolve()
         self.context_dir = Path(context_dir).resolve()
         self.batch_dir = Path(batch_dir).resolve()
         self.runner = runner
+        if deadline_s is not None and (not isinstance(deadline_s, (int, float)) or deadline_s <= 0):
+            raise CoordinatorError("INVALID_BATCH_DEADLINE", repr(deadline_s))
+        self.deadline_s = float(deadline_s) if deadline_s is not None else None
         self.runner_invocation_count = 0
         self.plan = contract.strict_json(self.batch_dir / "batch_manifest.json")
         contract.validate_batch_plan(self.plan, self.problem_dir, self.context_dir)
@@ -286,16 +290,25 @@ class C3BatchCoordinator:
         self._acquire_lock()
         try:
             self._require_fresh_batch()
+            started = time.monotonic()
+            deadline_exhausted = False
             for relation in self.plan["ordered_relations"][:relation_limit]:
+                if self.deadline_s is not None and time.monotonic() - started >= self.deadline_s:
+                    deadline_exhausted = True
+                    break
                 self._run_relation(relation)
             contract.append_event(self.batch_dir, "BATCH_STOPPED")
-            if relation_limit == legal_count:
+            executed = contract.validate_batch(self.batch_dir)["committed_attempt_count"]
+            if not deadline_exhausted and executed == legal_count and relation_limit == legal_count:
                 contract.append_event(self.batch_dir, "BATCH_COMPLETED")
             result = contract.validate_batch(self.batch_dir)
+            expected_completed = (not deadline_exhausted and relation_limit == legal_count)
             if (result["status"] != "PASS" or result["recovery_required"] or
-                    result["committed_attempt_count"] != relation_limit or
-                    result["completed"] != (relation_limit == legal_count)):
+                    result["committed_attempt_count"] != executed or
+                    result["completed"] != expected_completed):
                 raise CoordinatorError("FINAL_BATCH_INVALID", repr(result))
+            result["deadline_s"] = self.deadline_s
+            result["deadline_exhausted"] = deadline_exhausted
             return result
         except CoordinatorError as error:
             stop_error = self._safe_stop()

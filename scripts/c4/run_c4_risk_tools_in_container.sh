@@ -18,9 +18,15 @@ verified_image_id=sha256:8a4fb7bc31bc7ea81893e34e5d979acd02bf8f220ed95f17c565002
 actual_image_id=$(docker image inspect "$image_name" --format '{{.Id}}')
 [[ "$TAG_CH2_RISK_IMAGE_ID" == "$verified_image_id" && "$actual_image_id" == "$verified_image_id" ]] || { echo RISK_IMAGE_ID_MISMATCH >&2; exit 3; }
 case "$output_dir" in /home/robot/*) ;; *) echo RISK_OUTPUT_PATH_UNSUPPORTED >&2; exit 2;; esac
-for protected_path in /home/robot/tag_ch2_ws /home/robot/frontier_exploration_ros2 \
+protected_inputs=(/home/robot/tag_ch2_ws /home/robot/frontier_exploration_ros2 \
   /home/robot/TAG_CH2_C4_3_SIMPLIFIED_PILOT_REMAINING_20261126 \
-  /home/robot/TAG_CH2_C4_1_C2_VERIFY_4_SERVICE_DISCOVERY_FIX_RUN1_DEPLOY_20261124_R1; do
+  /home/robot/TAG_CH2_C4_1_C2_VERIFY_4_SERVICE_DISCOVERY_FIX_RUN1_DEPLOY_20261124_R1)
+if [[ -n "${TAG_CH2_RISK_PROTECTED_INPUTS:-}" ]]; then
+  IFS=: read -r -a extra_inputs <<< "$TAG_CH2_RISK_PROTECTED_INPUTS"
+  protected_inputs+=("${extra_inputs[@]}")
+fi
+for protected_path in "${protected_inputs[@]}"; do
+  [[ -e "$protected_path" ]] || continue
   protected_real=$(realpath -e "$protected_path")
   [[ "$output_dir" != "$protected_real" && "$output_dir" != "$protected_real"/* ]] || { echo RISK_OUTPUT_OVERLAPS_PROTECTED_INPUT >&2; exit 2; }
 done
