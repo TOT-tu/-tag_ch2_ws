@@ -20,7 +20,7 @@ from c4_2_risk_source_preflight import (inventory, map_binding, relation_binding
                                         validate_risk_configuration)
 from c4_2_export_risk_features import (build_csv_rows, make_request, risk_configuration,
                                        run_worker, status_counts, verify_core, write_csv)
-from c4_2_validate_risk_export import audit_request, process_policy, run_audit
+from c4_2_validate_risk_export import audit_request, process_policy, read_csv, run_audit
 
 
 def require(value: bool, message: str) -> None:
@@ -87,10 +87,12 @@ def run(args: argparse.Namespace) -> dict:
                                   implementation)
             csv_path = stage / f"relation_risk_{label}.csv"
             write_csv(csv_path, rows)
+            audited_rows, csv_numeric_maxima = read_csv(
+                csv_path, pf, binding, relations, config, config_id, implementation)
             audit_path = stage / f"audit_{label}.request"
             audit_request(audit_path, binding, config, relations)
             audits = run_audit(args.reference_audit, audit_path, binding, relations)
-            processed = process_policy(rows, audits, label)
+            processed = process_policy(audited_rows, audits, label)
             require(processed["qualification"] in
                     ("C4_RISK_READY_A", "C4_RISK_READY_B", "C4_DIAGNOSTIC_ONLY"),
                     "AUDIT_QUALIFICATION_INVALID")
@@ -98,6 +100,7 @@ def run(args: argparse.Namespace) -> dict:
                 "policy": binding["policy"], "row_count": len(rows),
                 "status_counts": status_counts(rows), "csv_sha256": sha(csv_path),
                 "worker_stdout_sha256": hashlib.sha256(worker_stdout.encode()).hexdigest(),
+                "csv_numeric_max_abs_error": csv_numeric_maxima,
                 "audit_status": "PASS", "audit_details": processed["reference_details"],
                 "source_binding": {k: binding[k] for k in
                     ("occupancy_content_id", "costmap_content_id", "occupancy_raw_sha256",
