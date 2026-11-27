@@ -1,0 +1,126 @@
+{
+  "comparison_counts": {
+    "coverage": 98,
+    "exposure": 98,
+    "occupied": 98,
+    "risk": 98,
+    "unknown": 98
+  },
+  "export_summary_validation": {
+    "self_report_only_fields": [
+      "uses_requested_endpoints",
+      "uses_reference_cost",
+      "uses_planned_path"
+    ],
+    "status": "PASS"
+  },
+  "full_evidence_status": "PASS",
+  "input_export": "/tmp/cr3_risk_fix_1795794336/export",
+  "input_file_sha256": {
+    "risk_export_manifest.json": "81f911758f9bb92701509fed8c2cc93b14aef925b64ea977cce83392ddffa8df",
+    "risk_export_validation_summary.json": "2ea2b045d609c94497d730574a9cb08f74fd718e0d52f3276cb7b7d1fc57a7bf",
+    "risk_features_A.csv": "264f26753119e181d8e761e2f97cc4d7301b6ebd891f0cd6b3720f156724cf54",
+    "risk_features_B.csv": "30a281ec18f9e1671220a97fa2b6e5a95634565ed27ffcba20647d5bf0bb46ab"
+  },
+  "l3_recheck_level": "FULL_EVIDENCE_VERIFIED",
+  "maximum_errors": {
+    "coverage": 0.0,
+    "exposure": 0.0,
+    "occupied": 0.0,
+    "risk": 0.0,
+    "unknown": 0.0
+  },
+  "problem_id": "023056a195b6fde5504d4c44e82db764676506de676e19fb70e5870dfd94722f",
+  "reference_context_id": "569ec915584c587724cb2924af5d58d0198b29685c9d83d56ef60c261d56d1c0",
+  "reference_matrix_id": "e9cdbd8913e1439d8f0197960000e24ed24e4132cbd7027d901e02d15a4b612f",
+  "reference_qualification_changed": false,
+  "results": {
+    "risk_A": {
+      "csv_sha256": "264f26753119e181d8e761e2f97cc4d7301b6ebd891f0cd6b3720f156724cf54",
+      "invalid_relations": [],
+      "numeric_max_errors": {
+        "coverage": 0.0,
+        "occupied": 0.0,
+        "risk": 0.0,
+        "unknown": 0.0
+      },
+      "qualification": "C4_RISK_READY_A",
+      "reference_comparison_counts": {
+        "coverage": 49,
+        "exposure": 49,
+        "occupied": 49,
+        "risk": 49,
+        "unknown": 49
+      },
+      "reference_max_errors": {
+        "coverage": 0.0,
+        "exposure": 0.0,
+        "occupied": 0.0,
+        "risk": 0.0,
+        "unknown": 0.0
+      },
+      "row_count": 49,
+      "source_binding": {
+        "costmap_content_id": "0f424b044c762d0f6f37622b843410882c4e040b4f1b7f6ce2cf81da0cf96717",
+        "costmap_raw_sha256": "e4dd0b4bd5d2c19e7c09d98a6d1f68f1d568153940f043b30085e668b4dd1b0e",
+        "occupancy_content_id": "27c2ee8695c16837de051edf0ab0a83b451502917f28bf1c80aa428e4823355e",
+        "occupancy_raw_sha256": "6f636bc63dd47ca4b5ea7c9e20ba4512b23175cc98a4436ecb4ef0c2ace2c6fc",
+        "policy": "ORIGINAL_FROZEN_INPUT"
+      },
+      "status": "PASS",
+      "status_counts": {
+        "EMPTY_CORRIDOR": 0,
+        "NO_VALID_COST": 0,
+        "TRUNCATED": 0,
+        "VALID": 49
+      }
+    },
+    "risk_B": {
+      "csv_sha256": "30a281ec18f9e1671220a97fa2b6e5a95634565ed27ffcba20647d5bf0bb46ab",
+      "invalid_relations": [],
+      "numeric_max_errors": {
+        "coverage": 0.0,
+        "occupied": 0.0,
+        "risk": 0.0,
+        "unknown": 0.0
+      },
+      "qualification": "C4_RISK_READY_B",
+      "reference_comparison_counts": {
+        "coverage": 49,
+        "exposure": 49,
+        "occupied": 49,
+        "risk": 49,
+        "unknown": 49
+      },
+      "reference_max_errors": {
+        "coverage": 0.0,
+        "exposure": 0.0,
+        "occupied": 0.0,
+        "risk": 0.0,
+        "unknown": 0.0
+      },
+      "row_count": 49,
+      "source_binding": {
+        "costmap_content_id": "e1885891a554ae5e815ec4db14cef49f15153a4a72b5e7f6f39bf9bdae114e73",
+        "costmap_raw_sha256": "2ba282cff25c54bf0e45e77521bfbecc3609e14f0c9e04a2921570dcb4a550ea",
+        "occupancy_content_id": "27c2ee8695c16837de051edf0ab0a83b451502917f28bf1c80aa428e4823355e",
+        "occupancy_raw_sha256": "6f636bc63dd47ca4b5ea7c9e20ba4512b23175cc98a4436ecb4ef0c2ace2c6fc",
+        "policy": "CONTROLLED_INPUT_VARIANT"
+      },
+      "status": "PASS",
+      "status_counts": {
+        "EMPTY_CORRIDOR": 0,
+        "NO_VALID_COST": 0,
+        "TRUNCATED": 0,
+        "VALID": 49
+      }
+    }
+  },
+  "risk_configuration_id": "87e5728cb4259e3910b564f7a5de494bae25cb83d4766b327c6064d3274e6453",
+  "risk_implementation_sha": "3275fb31cf87eb2156474f7a06c0cedc6ecaeb96",
+  "schema": "tag_ch2_c4_2_c_validation_v1",
+  "source_unchanged": true,
+  "status": "PASS",
+  "task_id": "TAG_CH2-C4-2-C",
+  "validator_source_sha256": "7a7990905819338d55b324c4cb8b4368477ce5ec1fce8e4bba163b7eca7ef416"
+}

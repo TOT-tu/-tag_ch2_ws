@@ -1,0 +1,16 @@
+{
+  "all_reference_costs_valid": true,
+  "batch_id": "037f249c-4016-443e-b780-392198e103a3",
+  "builder_source_recomputation_status": "PASS",
+  "builder_source_sha": "3275fb31cf87eb2156474f7a06c0cedc6ecaeb96",
+  "dataset_status": "FORMAL_C3_BATCH_PENDING_L3",
+  "execution_source_sha": "65945c59daf72bd4745db6fc6547b68797339f27",
+  "formal_candidate_published": true,
+  "l3_qualification": "NOT_GRANTED_PENDING_C3_3_C",
+  "query_coverage_complete": true,
+  "reference_matrix_id": "e9cdbd8913e1439d8f0197960000e24ed24e4132cbd7027d901e02d15a4b612f",
+  "relation_accounting_complete": true,
+  "source_evidence_type": "REAL_ROS_VERIFIED",
+  "structure_status": "PASS",
+  "task_id": "TAG_CH2-C3-3-B"
+}

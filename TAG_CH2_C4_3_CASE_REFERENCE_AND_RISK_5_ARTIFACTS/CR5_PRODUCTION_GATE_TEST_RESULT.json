@@ -1,0 +1,35 @@
+{
+  "G1": {
+    "m7_budget": 49,
+    "m7_deadline_s": 4800.0,
+    "production_paths": [
+      "run_c4_3_single_case_reference.sh --preflight",
+      "reference_authorization_record.build_record",
+      "reference_authorization_ledger.acquire"
+    ],
+    "status": "PASS"
+  },
+  "G2": {
+    "legal_relation_count": 36,
+    "runner_invocation_count": 1,
+    "status": "PASS"
+  },
+  "G3": {
+    "production_entrypoint": "/home/robot/tag_ch2_ws/scripts/c4/docker_cleanup_guard.sh",
+    "status": "PASS"
+  },
+  "G4": {
+    "docker_run_image": "sha256:8a4fb7bc31bc7ea81893e34e5d979acd02bf8f220ed95f17c56500242c2a1e59",
+    "production_entrypoint": "/home/robot/tag_ch2_ws/scripts/c4/run_c4_risk_tools_in_container.sh",
+    "status": "PASS"
+  },
+  "G5": {
+    "committed_attempt_count": 0,
+    "failure_category": "SUCCESS_EVIDENCE_INVALID",
+    "status": "PASS"
+  },
+  "evidence_type": "SYNTHETIC_TEST",
+  "real_action_submitted": false,
+  "schema": "tag_ch2_cr5_production_gate_test_v1",
+  "status": "PASS"
+}

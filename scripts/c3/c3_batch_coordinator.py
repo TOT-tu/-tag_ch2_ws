@@ -60,7 +60,8 @@ class C3BatchCoordinator:
 
     @classmethod
     def create_new(cls, problem_dir: Path, context_dir: Path, batches_root: Path,
-                   runner: ControlledQueryRunner, batch_id: str | None = None) -> "C3BatchCoordinator":
+                   runner: ControlledQueryRunner, batch_id: str | None = None,
+                   deadline_s: float | None = None) -> "C3BatchCoordinator":
         plan = contract.create_batch_plan(problem_dir, context_dir, batch_id)
         root = Path(batches_root).resolve()
         root.mkdir(parents=True, exist_ok=True)
@@ -68,7 +69,7 @@ class C3BatchCoordinator:
         if target.exists() or target.is_symlink():
             raise CoordinatorError("BATCH_ALREADY_EXISTS", str(target))
         batch_dir = contract.publish_batch(plan, root)
-        return cls(problem_dir, context_dir, batch_dir, runner)
+        return cls(problem_dir, context_dir, batch_dir, runner, deadline_s=deadline_s)
 
     def _acquire_lock(self) -> None:
         path = self.batch_dir / "batch_run.lock"

@@ -1,0 +1,458 @@
+{
+  "attempt_validation": "PASS",
+  "batch_validation": "PASS",
+  "cost_validation": "PASS",
+  "limitations": [
+    "Controlled Context scope only",
+    "strict map-source equivalence and algorithm performance are not certified"
+  ],
+  "matrix_validation": "PASS",
+  "publication_validation": "PASS",
+  "qualification_status": "REFERENCE_DATA_VALID",
+  "reference_matrix_id": "e9cdbd8913e1439d8f0197960000e24ed24e4132cbd7027d901e02d15a4b612f",
+  "relations": [
+    {
+      "attempt_source_binding_pass": true,
+      "audit_cost_comparison_pass": true,
+      "binary64_identity_pass": true,
+      "independent_reference_cost": 3.6611486893195697,
+      "published_reference_cost": 3.6611486893195697,
+      "source_node_id": 0,
+      "target_node_id": 1
+    },
+    {
+      "attempt_source_binding_pass": true,
+      "audit_cost_comparison_pass": true,
+      "binary64_identity_pass": true,
+      "independent_reference_cost": 3.675935590169022,
+      "published_reference_cost": 3.675935590169022,
+      "source_node_id": 0,
+      "target_node_id": 2
+    },
+    {
+      "attempt_source_binding_pass": true,
+      "audit_cost_comparison_pass": true,
+      "binary64_identity_pass": true,
+      "independent_reference_cost": 4.974980388633745,
+      "published_reference_cost": 4.974980388633745,
+      "source_node_id": 0,
+      "target_node_id": 3
+    },
+    {
+      "attempt_source_binding_pass": true,
+      "audit_cost_comparison_pass": true,
+      "binary64_identity_pass": true,
+      "independent_reference_cost": 7.067959720465658,
+      "published_reference_cost": 7.067959720465658,
+      "source_node_id": 0,
+      "target_node_id": 4
+    },
+    {
+      "attempt_source_binding_pass": true,
+      "audit_cost_comparison_pass": true,
+      "binary64_identity_pass": true,
+      "independent_reference_cost": 5.6430348418461715,
+      "published_reference_cost": 5.6430348418461715,
+      "source_node_id": 0,
+      "target_node_id": 5
+    },
+    {
+      "attempt_source_binding_pass": true,
+      "audit_cost_comparison_pass": true,
+      "binary64_identity_pass": true,
+      "independent_reference_cost": 5.76321326850055,
+      "published_reference_cost": 5.76321326850055,
+      "source_node_id": 0,
+      "target_node_id": 6
+    },
+    {
+      "attempt_source_binding_pass": true,
+      "audit_cost_comparison_pass": true,
+      "binary64_identity_pass": true,
+      "independent_reference_cost": 5.856065122559514,
+      "published_reference_cost": 5.856065122559514,
+      "source_node_id": 0,
+      "target_node_id": 7
+    },
+    {
+      "attempt_source_binding_pass": true,
+      "audit_cost_comparison_pass": true,
+      "binary64_identity_pass": true,
+      "independent_reference_cost": 4.969917409896848,
+      "published_reference_cost": 4.969917409896848,
+      "source_node_id": 1,
+      "target_node_id": 2
+    },
+    {
+      "attempt_source_binding_pass": true,
+      "audit_cost_comparison_pass": true,
+      "binary64_identity_pass": true,
+      "independent_reference_cost": 2.593480065303615,
+      "published_reference_cost": 2.593480065303615,
+      "source_node_id": 1,
+      "target_node_id": 3
+    },
+    {
+      "attempt_source_binding_pass": true,
+      "audit_cost_comparison_pass": true,
+      "binary64_identity_pass": true,
+      "independent_reference_cost": 10.616017122603782,
+      "published_reference_cost": 10.616017122603782,
+      "source_node_id": 1,
+      "target_node_id": 4
+    },
+    {
+      "attempt_source_binding_pass": true,
+      "audit_cost_comparison_pass": true,
+      "binary64_identity_pass": true,
+      "independent_reference_cost": 3.3977678470276182,
+      "published_reference_cost": 3.3977678470276182,
+      "source_node_id": 1,
+      "target_node_id": 5
+    },
+    {
+      "attempt_source_binding_pass": true,
+      "audit_cost_comparison_pass": true,
+      "binary64_identity_pass": true,
+      "independent_reference_cost": 7.05038044614771,
+      "published_reference_cost": 7.05038044614771,
+      "source_node_id": 1,
+      "target_node_id": 6
+    },
+    {
+      "attempt_source_binding_pass": true,
+      "audit_cost_comparison_pass": true,
+      "binary64_identity_pass": true,
+      "independent_reference_cost": 7.14323241093969,
+      "published_reference_cost": 7.14323241093969,
+      "source_node_id": 1,
+      "target_node_id": 7
+    },
+    {
+      "attempt_source_binding_pass": true,
+      "audit_cost_comparison_pass": true,
+      "binary64_identity_pass": true,
+      "independent_reference_cost": 4.903623277011161,
+      "published_reference_cost": 4.903623277011161,
+      "source_node_id": 2,
+      "target_node_id": 1
+    },
+    {
+      "attempt_source_binding_pass": true,
+      "audit_cost_comparison_pass": true,
+      "binary64_identity_pass": true,
+      "independent_reference_cost": 5.793854588258483,
+      "published_reference_cost": 5.793854588258483,
+      "source_node_id": 2,
+      "target_node_id": 3
+    },
+    {
+      "attempt_source_binding_pass": true,
+      "audit_cost_comparison_pass": true,
+      "binary64_identity_pass": true,
+      "independent_reference_cost": 10.123968056114318,
+      "published_reference_cost": 10.123968056114318,
+      "source_node_id": 2,
+      "target_node_id": 4
+    },
+    {
+      "attempt_source_binding_pass": true,
+      "audit_cost_comparison_pass": true,
+      "binary64_identity_pass": true,
+      "independent_reference_cost": 6.454681258040023,
+      "published_reference_cost": 6.454681258040023,
+      "source_node_id": 2,
+      "target_node_id": 5
+    },
+    {
+      "attempt_source_binding_pass": true,
+      "audit_cost_comparison_pass": true,
+      "binary64_identity_pass": true,
+      "independent_reference_cost": 2.3182090740080676,
+      "published_reference_cost": 2.3182090740080676,
+      "source_node_id": 2,
+      "target_node_id": 6
+    },
+    {
+      "attempt_source_binding_pass": true,
+      "audit_cost_comparison_pass": true,
+      "binary64_identity_pass": true,
+      "independent_reference_cost": 2.4110384713287862,
+      "published_reference_cost": 2.4110384713287862,
+      "source_node_id": 2,
+      "target_node_id": 7
+    },
+    {
+      "attempt_source_binding_pass": true,
+      "audit_cost_comparison_pass": true,
+      "binary64_identity_pass": true,
+      "independent_reference_cost": 2.4623727415075787,
+      "published_reference_cost": 2.4623727415075787,
+      "source_node_id": 3,
+      "target_node_id": 1
+    },
+    {
+      "attempt_source_binding_pass": true,
+      "audit_cost_comparison_pass": true,
+      "binary64_identity_pass": true,
+      "independent_reference_cost": 5.820775911952072,
+      "published_reference_cost": 5.820775911952072,
+      "source_node_id": 3,
+      "target_node_id": 2
+    },
+    {
+      "attempt_source_binding_pass": true,
+      "audit_cost_comparison_pass": true,
+      "binary64_identity_pass": true,
+      "independent_reference_cost": 11.948590920354876,
+      "published_reference_cost": 11.948590920354876,
+      "source_node_id": 3,
+      "target_node_id": 4
+    },
+    {
+      "attempt_source_binding_pass": true,
+      "audit_cost_comparison_pass": true,
+      "binary64_identity_pass": true,
+      "independent_reference_cost": 1.5550157161638312,
+      "published_reference_cost": 1.5550157161638312,
+      "source_node_id": 3,
+      "target_node_id": 5
+    },
+    {
+      "attempt_source_binding_pass": true,
+      "audit_cost_comparison_pass": true,
+      "binary64_identity_pass": true,
+      "independent_reference_cost": 7.899362677765301,
+      "published_reference_cost": 7.899362677765301,
+      "source_node_id": 3,
+      "target_node_id": 6
+    },
+    {
+      "attempt_source_binding_pass": true,
+      "audit_cost_comparison_pass": true,
+      "binary64_identity_pass": true,
+      "independent_reference_cost": 8.185066496278237,
+      "published_reference_cost": 8.185066496278237,
+      "source_node_id": 3,
+      "target_node_id": 7
+    },
+    {
+      "attempt_source_binding_pass": true,
+      "audit_cost_comparison_pass": true,
+      "binary64_identity_pass": true,
+      "independent_reference_cost": 10.433410681280494,
+      "published_reference_cost": 10.433410681280494,
+      "source_node_id": 4,
+      "target_node_id": 1
+    },
+    {
+      "attempt_source_binding_pass": true,
+      "audit_cost_comparison_pass": true,
+      "binary64_identity_pass": true,
+      "independent_reference_cost": 10.034707163329045,
+      "published_reference_cost": 10.034707163329045,
+      "source_node_id": 4,
+      "target_node_id": 2
+    },
+    {
+      "attempt_source_binding_pass": true,
+      "audit_cost_comparison_pass": true,
+      "binary64_identity_pass": true,
+      "independent_reference_cost": 11.7750208045296,
+      "published_reference_cost": 11.7750208045296,
+      "source_node_id": 4,
+      "target_node_id": 3
+    },
+    {
+      "attempt_source_binding_pass": true,
+      "audit_cost_comparison_pass": true,
+      "binary64_identity_pass": true,
+      "independent_reference_cost": 12.453047887011012,
+      "published_reference_cost": 12.453047887011012,
+      "source_node_id": 4,
+      "target_node_id": 5
+    },
+    {
+      "attempt_source_binding_pass": true,
+      "audit_cost_comparison_pass": true,
+      "binary64_identity_pass": true,
+      "independent_reference_cost": 5.942856453295036,
+      "published_reference_cost": 5.942856453295036,
+      "source_node_id": 4,
+      "target_node_id": 6
+    },
+    {
+      "attempt_source_binding_pass": true,
+      "audit_cost_comparison_pass": true,
+      "binary64_identity_pass": true,
+      "independent_reference_cost": 12.329271083348626,
+      "published_reference_cost": 12.329271083348626,
+      "source_node_id": 4,
+      "target_node_id": 7
+    },
+    {
+      "attempt_source_binding_pass": true,
+      "audit_cost_comparison_pass": true,
+      "binary64_identity_pass": true,
+      "independent_reference_cost": 3.3697787393915184,
+      "published_reference_cost": 3.3697787393915184,
+      "source_node_id": 5,
+      "target_node_id": 1
+    },
+    {
+      "attempt_source_binding_pass": true,
+      "audit_cost_comparison_pass": true,
+      "binary64_identity_pass": true,
+      "independent_reference_cost": 6.6059277403717624,
+      "published_reference_cost": 6.6059277403717624,
+      "source_node_id": 5,
+      "target_node_id": 2
+    },
+    {
+      "attempt_source_binding_pass": true,
+      "audit_cost_comparison_pass": true,
+      "binary64_identity_pass": true,
+      "independent_reference_cost": 1.6236549963407272,
+      "published_reference_cost": 1.6236549963407272,
+      "source_node_id": 5,
+      "target_node_id": 3
+    },
+    {
+      "attempt_source_binding_pass": true,
+      "audit_cost_comparison_pass": true,
+      "binary64_identity_pass": true,
+      "independent_reference_cost": 12.701934999666722,
+      "published_reference_cost": 12.701934999666722,
+      "source_node_id": 5,
+      "target_node_id": 4
+    },
+    {
+      "attempt_source_binding_pass": true,
+      "audit_cost_comparison_pass": true,
+      "binary64_identity_pass": true,
+      "independent_reference_cost": 8.90802985587131,
+      "published_reference_cost": 8.90802985587131,
+      "source_node_id": 5,
+      "target_node_id": 6
+    },
+    {
+      "attempt_source_binding_pass": true,
+      "audit_cost_comparison_pass": true,
+      "binary64_identity_pass": true,
+      "independent_reference_cost": 4.914209585954179,
+      "published_reference_cost": 4.914209585954179,
+      "source_node_id": 5,
+      "target_node_id": 7
+    },
+    {
+      "attempt_source_binding_pass": true,
+      "audit_cost_comparison_pass": true,
+      "binary64_identity_pass": true,
+      "independent_reference_cost": 8.661935146977228,
+      "published_reference_cost": 8.661935146977228,
+      "source_node_id": 6,
+      "target_node_id": 1
+    },
+    {
+      "attempt_source_binding_pass": true,
+      "audit_cost_comparison_pass": true,
+      "binary64_identity_pass": true,
+      "independent_reference_cost": 3.458788079798233,
+      "published_reference_cost": 3.458788079798233,
+      "source_node_id": 6,
+      "target_node_id": 2
+    },
+    {
+      "attempt_source_binding_pass": true,
+      "audit_cost_comparison_pass": true,
+      "binary64_identity_pass": true,
+      "independent_reference_cost": 8.96800855457071,
+      "published_reference_cost": 8.96800855457071,
+      "source_node_id": 6,
+      "target_node_id": 3
+    },
+    {
+      "attempt_source_binding_pass": true,
+      "audit_cost_comparison_pass": true,
+      "binary64_identity_pass": true,
+      "independent_reference_cost": 7.174059697926944,
+      "published_reference_cost": 7.174059697926944,
+      "source_node_id": 6,
+      "target_node_id": 4
+    },
+    {
+      "attempt_source_binding_pass": true,
+      "audit_cost_comparison_pass": true,
+      "binary64_identity_pass": true,
+      "independent_reference_cost": 6.281983032133533,
+      "published_reference_cost": 6.281983032133533,
+      "source_node_id": 6,
+      "target_node_id": 5
+    },
+    {
+      "attempt_source_binding_pass": true,
+      "audit_cost_comparison_pass": true,
+      "binary64_identity_pass": true,
+      "independent_reference_cost": 0.7489790974605475,
+      "published_reference_cost": 0.7489790974605475,
+      "source_node_id": 6,
+      "target_node_id": 7
+    },
+    {
+      "attempt_source_binding_pass": true,
+      "audit_cost_comparison_pass": true,
+      "binary64_identity_pass": true,
+      "independent_reference_cost": 7.0758962364234455,
+      "published_reference_cost": 7.0758962364234455,
+      "source_node_id": 7,
+      "target_node_id": 1
+    },
+    {
+      "attempt_source_binding_pass": true,
+      "audit_cost_comparison_pass": true,
+      "binary64_identity_pass": true,
+      "independent_reference_cost": 2.4534973412506833,
+      "published_reference_cost": 2.4534973412506833,
+      "source_node_id": 7,
+      "target_node_id": 2
+    },
+    {
+      "attempt_source_binding_pass": true,
+      "audit_cost_comparison_pass": true,
+      "binary64_identity_pass": true,
+      "independent_reference_cost": 7.9602633757626275,
+      "published_reference_cost": 7.9602633757626275,
+      "source_node_id": 7,
+      "target_node_id": 3
+    },
+    {
+      "attempt_source_binding_pass": true,
+      "audit_cost_comparison_pass": true,
+      "binary64_identity_pass": true,
+      "independent_reference_cost": 6.3906035703751085,
+      "published_reference_cost": 6.3906035703751085,
+      "source_node_id": 7,
+      "target_node_id": 4
+    },
+    {
+      "attempt_source_binding_pass": true,
+      "audit_cost_comparison_pass": true,
+      "binary64_identity_pass": true,
+      "independent_reference_cost": 4.919656060319956,
+      "published_reference_cost": 4.919656060319956,
+      "source_node_id": 7,
+      "target_node_id": 5
+    },
+    {
+      "attempt_source_binding_pass": true,
+      "audit_cost_comparison_pass": true,
+      "binary64_identity_pass": true,
+      "independent_reference_cost": 0.5813319614580599,
+      "published_reference_cost": 0.5813319614580599,
+      "source_node_id": 7,
+      "target_node_id": 6
+    }
+  ],
+  "source_validation": "PASS",
+  "verification_level": "FULL_EVIDENCE_VERIFIED"
+}

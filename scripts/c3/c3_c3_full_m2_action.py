@@ -329,8 +329,8 @@ def main(argv: list[str] | None = None) -> int:
             result.update({"status": "PASS", "real_action_submitted": False})
         else:
             coordinator = C3BatchCoordinator.create_new(
-                problem.directory, context, args.output / "batches", runner)
-            coordinator.deadline_s = args.batch_deadline_s
+                problem.directory, context, args.output / "batches", runner,
+                deadline_s=args.batch_deadline_s)
             result.update({"batch_created": True, "coordinator_invoked": True,
                            "batch_directory": str(coordinator.batch_dir)})
             started = time.monotonic()
