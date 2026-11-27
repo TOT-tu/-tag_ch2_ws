@@ -95,8 +95,8 @@ cleanup(){
   # unknown query result into an implicit retry that can mask the first error.
   created=false
   /home/robot/tag_ch2_ws/scripts/c4/docker_cleanup_guard.sh "$container" \
+    --status-file "$output/container_cleanup_status.txt" \
     | tee -a "$output/docker_cleanup_result.txt"
-  printf 'PASS\n' > "$output/container_cleanup_status.txt"
 }
 trap cleanup EXIT
 docker create --name "$container" --network none -e ROS_DISTRO=jazzy -e ROS_DOMAIN_ID=198 -e ROS_LOCALHOST_ONLY=1 \

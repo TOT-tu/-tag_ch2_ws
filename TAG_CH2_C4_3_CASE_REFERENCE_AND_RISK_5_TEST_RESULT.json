@@ -1,0 +1,245 @@
+{
+  "ACCEPTANCE_EVIDENCE_INTEGRITY": "PASS",
+  "K": 4,
+  "M": 7,
+  "RUNTIME_DEPENDENCY_GIT_COVERAGE": "PASS",
+  "acceptance_trace": [
+    {
+      "actual_assertions": "EP01 identity, M7/K4, 49 budget, 4800 deadline, exact frozen bytes",
+      "actual_observation": "all bindings accepted; conflicting run_id alone was not used",
+      "evidence_path": "TAG_CH2_C4_3_CASE_REFERENCE_AND_RISK_5_ARTIFACTS/EP01_M7_PRE_QUERY_AUTHORIZATION.json",
+      "evidence_scope": "C1/pre-query/ledger",
+      "implementation_location": "formal authorization and fixed persistent ledger",
+      "production_entrypoint": "run_c4_3_single_case_reference.sh --preflight",
+      "requirement_id": "CR5-T1",
+      "status": "PASS",
+      "test_command": "test_c4_3_case_reference_fix.py G1/G2 + actual preflight"
+    },
+    {
+      "actual_assertions": "duplicate, budget/deadline, Docker query failure, overlap/image ID, evidence failure",
+      "actual_observation": "G1-G5 actual production paths PASS; zero real Action in test",
+      "evidence_path": "TAG_CH2_C4_3_CASE_REFERENCE_AND_RISK_5_ARTIFACTS/CR5_PRODUCTION_GATE_TEST_RESULT.json",
+      "evidence_scope": "SYNTHETIC_TEST production-path gates",
+      "implementation_location": "scripts/c3 and scripts/c4 production paths",
+      "production_entrypoint": "ledger/coordinator/cleanup/risk wrappers",
+      "requirement_id": "CR5-T2",
+      "status": "PASS",
+      "test_command": "test_c4_3_case_reference_fix.py G1-G5"
+    },
+    {
+      "actual_assertions": "6 incoming SUCCESS, 5 outgoing 208, maps/endpoints/H0/liveness",
+      "actual_observation": "SUPPORTED_HYPOTHESIS",
+      "evidence_path": "TAG_CH2_C4_3_CASE_REFERENCE_AND_RISK_5_ARTIFACTS/EP05_M6_ENDPOINT_DIAGNOSTIC.json",
+      "evidence_scope": "RECORDED_RUNTIME_AUDIT; no new Action",
+      "implementation_location": "read-only C1/Context/11 immutable attempts",
+      "production_entrypoint": "diagnose_ep05_m6_endpoint.py",
+      "requirement_id": "CR5-T3",
+      "status": "PASS",
+      "test_command": "diagnose_ep05_m6_endpoint.py + structural assertions"
+    },
+    {
+      "actual_assertions": "49 ordered unique relations, terminal/H0/accounting/cleanup",
+      "actual_observation": "49 submissions; 43 SUCCESS; 6 trusted NO_VALID_PATH; 0 NOT_RUN",
+      "evidence_path": "/home/robot/TAG_CH2_C4_3_CASE_REFERENCE_AND_RISK_5_FORMAL_EVIDENCE_20261128_V3/run/c3_full_m2_query_diagnostic.json",
+      "evidence_scope": "REAL_ROS_VERIFIED",
+      "implementation_location": "C3 real runner and coordinator",
+      "production_entrypoint": "run_c4_3_single_case_reference.sh --execute",
+      "requirement_id": "CR5-T4",
+      "status": "PASS",
+      "test_command": "one formal EP01 M7 batch"
+    },
+    {
+      "actual_assertions": "missing finite costs reject L3; risk remains unexecuted",
+      "actual_observation": "REFERENCE_COSTS_INCOMPLETE: formal candidate requires every directed relation to have a finite cost",
+      "evidence_path": "/home/robot/TAG_CH2_C4_3_CASE_REFERENCE_AND_RISK_5_20261128_EP01_M7_RUN1/l3_formal_candidate_attempt.json",
+      "evidence_scope": "REAL_ROS evidence + offline independent verification",
+      "implementation_location": "formal C3 evidence verifier/model",
+      "production_entrypoint": "build_c3_formal_candidate.py",
+      "requirement_id": "CR5-T5",
+      "status": "PASS",
+      "test_command": "full formal candidate attempt on derived byte-preserving evidence"
+    },
+    {
+      "actual_assertions": "all 16 EP04 research files match; CR5 raw evidence indexed",
+      "actual_observation": "content files match; historical SHA256SUMS self-entry is stale",
+      "evidence_path": "TAG_CH2_C4_3_CASE_REFERENCE_AND_RISK_5_ARTIFACTS/EP04_M7_ARCHIVE",
+      "evidence_scope": "small Git artifacts + external raw evidence",
+      "implementation_location": "CR5 artifacts and external immutable run roots",
+      "production_entrypoint": "Git evidence archive",
+      "requirement_id": "CR5-T6",
+      "status": "PASS",
+      "test_command": "SHA-256 inventory and EP04 archive comparison"
+    }
+  ],
+  "action_submission_count": 49,
+  "all_reference_costs_valid": false,
+  "authorization_ledger_record": {
+    "authorization_sha256": "cabf116f115ee40c29667f65897ac9b3f7fc030a312ac719d3d8811b9e53ea19",
+    "batch_id": "3",
+    "consumed_at_unix_s": 1795798141.4516397,
+    "episode_id": "c4-3-single-episode-ep01-run3-attempt02",
+    "max_action_submissions": 49,
+    "problem_id": "73424c9c765d2b6b791379f40a003f0ebd801f8b90c9b038141feff235867432",
+    "problem_manifest_sha256": "aca52f5fe388fe7b32822e35ce517b5e0d2a8d5783fbc2645868a62193bb0a89",
+    "query_loop_deadline_s": 4800.0,
+    "record_sha256": "eb71657664579cf63dd66f8cacb5a2a4011fb67c51767480b360b177b68a80b0",
+    "run_id": 43002,
+    "state": "CONSUMED",
+    "task_id": "TAG_CH2-C4-3-CASE-REFERENCE-AND-RISK-5"
+  },
+  "batch_completed": true,
+  "controlled_environment_start_attempts": 1,
+  "dataset_admission": "NOT_GRANTED",
+  "deadline_exhausted": false,
+  "deadline_s": 4800.0,
+  "duplicate_submission_count": 0,
+  "engineering_execution_status": "PASS",
+  "ep04_archive_verification": {
+    "actual_sha256sums_sha256": "6f297f6af9894d2f81d65b43014b61298690f68c3f3af8026b6de3bdad33be8f",
+    "content_files_match": true,
+    "sha256sums_self_entry_match": false,
+    "verified_content_files": 16
+  },
+  "ep05_diagnostic": {
+    "classification": "SUPPORTED_HYPOTHESIS",
+    "new_action_submission_count": 0
+  },
+  "failed_relations": [
+    {
+      "attempt_id": "79d004df47425f1e18c5dc0baeb2a7fefa9977af46e6d77beaf6ce754fa45b7a",
+      "audit_sha256": "917162add9841b3dcd2050ad8deba211eef8436cde6d4c8bd06012652bcb2c11",
+      "effective_query_status": "NO_VALID_PATH",
+      "query_id": 8,
+      "query_validity": "L2_BASELINE_VERIFIED",
+      "relation_index": 7,
+      "source_node_id": 1,
+      "target_node_id": 2
+    },
+    {
+      "attempt_id": "8378ccd22ece93d31585b9b2975adcb2813edce396f0edd59219c69173050b87",
+      "audit_sha256": "6618999afa47f16213f8a999210e828d46ebbc61470fdc4f1c6bac41484e91ec",
+      "effective_query_status": "NO_VALID_PATH",
+      "query_id": 9,
+      "query_validity": "L2_BASELINE_VERIFIED",
+      "relation_index": 8,
+      "source_node_id": 1,
+      "target_node_id": 3
+    },
+    {
+      "attempt_id": "eab4c6b7f0e031edcf94322373bc8d1906f9090526ab105bea2aeb65302a6bd0",
+      "audit_sha256": "f707a743c6d1e814b19e2c331760812233c24f2cc41e09bdb977b0b2b1afff85",
+      "effective_query_status": "NO_VALID_PATH",
+      "query_id": 10,
+      "query_validity": "L2_BASELINE_VERIFIED",
+      "relation_index": 9,
+      "source_node_id": 1,
+      "target_node_id": 4
+    },
+    {
+      "attempt_id": "c0e04cb635f9d8a4131cab0c8a4c7ceaf78a20331ee0528d062ba5ca5a2e7e64",
+      "audit_sha256": "c5f5cc1bb93555520245729492335cfd4409491209ede94d239f56a0f88540ea",
+      "effective_query_status": "NO_VALID_PATH",
+      "query_id": 11,
+      "query_validity": "L2_BASELINE_VERIFIED",
+      "relation_index": 10,
+      "source_node_id": 1,
+      "target_node_id": 5
+    },
+    {
+      "attempt_id": "6cb6b4a2716075c98a56bc9a2b7a5ac72d57e8d34bbfba91bcb039c0757fc1a4",
+      "audit_sha256": "3d335fbbd205fafb9b06e8fdb9d768cab6de58b66fbbe9329f340c23d53c9adc",
+      "effective_query_status": "NO_VALID_PATH",
+      "query_id": 12,
+      "query_validity": "L2_BASELINE_VERIFIED",
+      "relation_index": 11,
+      "source_node_id": 1,
+      "target_node_id": 6
+    },
+    {
+      "attempt_id": "3f289acc8e861b0c27a3636799dc1300d7571728c86d6883d93ff101265051bf",
+      "audit_sha256": "a84896b774a59c7d8aa2e8c06ebd63017cf135ee7b9840544e6da9bc730b31ee",
+      "effective_query_status": "NO_VALID_PATH",
+      "query_id": 13,
+      "query_validity": "L2_BASELINE_VERIFIED",
+      "relation_index": 12,
+      "source_node_id": 1,
+      "target_node_id": 7
+    }
+  ],
+  "formal_thesis_statistics": "NOT_AUTHORIZED",
+  "inner_cleanup_status": "PASS",
+  "l3_reference_qualification": "NOT_QUALIFIED_REFERENCE_COSTS_INCOMPLETE",
+  "not_run_count": 0,
+  "offline_evidence_fix_sha": "f67e85b00c45e7e219efdae7b5fe99ca86d91c76",
+  "other_failure_count": 0,
+  "outer_cleanup_status": "PASS",
+  "policy_a_independent_audit": "NOT_RUN_L3_BLOCKED",
+  "policy_a_risk_qualification": "NOT_RUN_L3_BLOCKED",
+  "policy_b_independent_audit": "NOT_RUN_L3_BLOCKED",
+  "policy_b_risk_qualification": "NOT_RUN_L3_BLOCKED",
+  "problem_id": "73424c9c765d2b6b791379f40a003f0ebd801f8b90c9b038141feff235867432",
+  "query_coverage_complete": true,
+  "query_wall_time_s": 313.44527696300065,
+  "raw_evidence_index": [
+    {
+      "path": "/home/robot/TAG_CH2_C4_3_CASE_REFERENCE_AND_RISK_5_20261128_EP01_M7_RUN1/run/c3_full_m2_query_diagnostic.json",
+      "sha256": "bc328771c96adfefdc0f95c95c218e07d87a8e49c52032c914f26ae95e639275",
+      "size_bytes": 566434
+    },
+    {
+      "path": "/home/robot/TAG_CH2_C4_3_CASE_REFERENCE_AND_RISK_5_20261128_EP01_M7_RUN1/run/relation_summary.csv",
+      "sha256": "19a958334cb1ac5b4494b630239e88797f102c27236ba2ca61ee5814744789bd",
+      "size_bytes": 16936
+    },
+    {
+      "path": "/home/robot/TAG_CH2_C4_3_CASE_REFERENCE_AND_RISK_5_20261128_EP01_M7_RUN1/run/run_result.json",
+      "sha256": "6d0f513c9721506008e9c8f61758a58114fc9da959892d315a3ed49349031acb",
+      "size_bytes": 635693
+    },
+    {
+      "path": "/home/robot/TAG_CH2_C4_3_CASE_REFERENCE_AND_RISK_5_20261128_EP01_M7_RUN1/run/source_identity.json",
+      "sha256": "9d8b5331a41bcdda5e6be310e2f35d2ef0e400cfac36e042a2e4d9844b83bfa9",
+      "size_bytes": 618
+    },
+    {
+      "path": "/home/robot/TAG_CH2_C4_3_CASE_REFERENCE_AND_RISK_5_20261128_EP01_M7_RUN1/run/environment/cleanup_audit.json",
+      "sha256": "214cd43f1defa56b11cc42e21872351d4136e4500df8f414c68cd82fa699043c",
+      "size_bytes": 1009
+    },
+    {
+      "path": "/home/robot/TAG_CH2_C4_3_CASE_REFERENCE_AND_RISK_5_20261128_EP01_M7_RUN1/container_inspect.json",
+      "sha256": "150654b88fc40a03595b592b39267ebcdc76abe14dd96b8b0d0626858fb8d227",
+      "size_bytes": 12661
+    },
+    {
+      "path": "/home/robot/TAG_CH2_C4_3_CASE_REFERENCE_AND_RISK_5_20261128_EP01_M7_RUN1/container_state.json",
+      "sha256": "c034a9344f8668363ef09c3dcb0231ab7ac7f952e2eed59b88dd67ee2ea74d0e",
+      "size_bytes": 13222
+    },
+    {
+      "path": "/home/robot/TAG_CH2_C4_3_CASE_REFERENCE_AND_RISK_5_20261128_EP01_M7_RUN1/execution.log",
+      "sha256": "71d56f856f53be94054774768d1cb0ac161cd31cb9a40a4b0495f85734078195",
+      "size_bytes": 635993
+    },
+    {
+      "path": "/home/robot/TAG_CH2_C4_3_CASE_REFERENCE_AND_RISK_5_FORMAL_EVIDENCE_20261128_V3/deployment_identity.json",
+      "sha256": "47339b0cfd5794cc855191d5a8bd49d075404886d1a0edf37902b31dc5e31ceb",
+      "size_bytes": 734
+    },
+    {
+      "path": "/home/robot/TAG_CH2_C4_3_CASE_REFERENCE_AND_RISK_5_FORMAL_EVIDENCE_20261128_V3/run/c3_full_m2_query_diagnostic.json",
+      "sha256": "d2b8aa18128697945bd0c4ee49b0801ce514227afff252521956c55a93e43dd3",
+      "size_bytes": 566534
+    }
+  ],
+  "reference_matrix_id": null,
+  "relation_accounting_complete": true,
+  "run_source_sha": "5297b5eec8ab6fadf6d0a37e8901d037935fc011",
+  "runner_invocation_count": 49,
+  "schema": "tag_ch2_c4_3_case_reference_and_risk_5_result_v1",
+  "source_map_association": "NOT_VERIFIED",
+  "status": "INCOMPLETE",
+  "success_count": 43,
+  "task_id": "TAG_CH2-C4-3-CASE-REFERENCE-AND-RISK-5",
+  "trusted_no_valid_path_count": 6
+}

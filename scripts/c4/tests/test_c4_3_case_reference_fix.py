@@ -132,18 +132,23 @@ esac
     env = dict(os.environ, PATH=str(bindir) + ":" + os.environ["PATH"],
                DOCKER_STATE=str(state), DOCKER_NAME="formal_container")
     script = ROOT / "c4" / "docker_cleanup_guard.sh"
-    absent = subprocess.run([script, "formal_container"], env=env, text=True,
+    status_file = root / "cleanup_status.txt"
+    absent = subprocess.run([script, "formal_container", "--status-file", status_file], env=env, text=True,
                             stdout=subprocess.PIPE, stderr=subprocess.PIPE)
-    require(absent.returncode == 0 and "CONFIRMED_ABSENT" in absent.stdout,
+    require(absent.returncode == 0 and "CONFIRMED_ABSENT" in absent.stdout and
+            status_file.read_text().strip() == "PASS",
             f"successful absence query failed: {absent.stderr}")
+    status_file.unlink()
     failed = subprocess.run([script, "formal_container"], env=dict(env, DOCKER_QUERY_FAIL="1"),
                             text=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
     require(failed.returncode != 0 and "QUERY_FAILED" in failed.stderr,
             "empty output from a failed Docker query was accepted")
+    require(not status_file.exists(), "failed query created a cleanup PASS status")
     state.write_text("present")
-    removed = subprocess.run([script, "formal_container"], env=env, text=True,
+    removed = subprocess.run([script, "formal_container", "--status-file", status_file], env=env, text=True,
                              stdout=subprocess.PIPE, stderr=subprocess.PIPE)
-    require(removed.returncode == 0 and not state.exists() and "REMOVED" in removed.stdout,
+    require(removed.returncode == 0 and not state.exists() and "REMOVED" in removed.stdout and
+            status_file.read_text().strip() == "PASS",
             f"container removal was not confirmed: {removed.stderr}")
     return {"status": "PASS", "production_entrypoint": str(script)}
 
