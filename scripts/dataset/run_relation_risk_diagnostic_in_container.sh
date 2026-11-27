@@ -50,5 +50,8 @@ exec docker run --rm --network none --read-only \
   --tmpfs /tmp:rw,noexec,nosuid,size=128m \
   -v /home/robot:/home/robot:ro \
   -v "$output_parent":"$output_parent":rw \
+  -e GIT_CONFIG_COUNT=1 \
+  -e GIT_CONFIG_KEY_0=safe.directory \
+  -e GIT_CONFIG_VALUE_0=/home/robot/tag_ch2_ws \
   "$verified_image_id" \
   python3 /home/robot/tag_ch2_ws/scripts/dataset/relation_risk_diagnostic.py "${args[@]}"
