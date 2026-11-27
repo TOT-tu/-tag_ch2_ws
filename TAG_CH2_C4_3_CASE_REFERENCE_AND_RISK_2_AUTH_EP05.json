@@ -1,0 +1,20 @@
+{
+  "schema": "tag_ch2_c4_3_single_case_reference_authorization_v1",
+  "status": "PRE_QUERY_SELECTED_PILOT_CASE",
+  "execution_authorized": true,
+  "case_category": "ORIGINAL_PROTOCOL_PILOT",
+  "problem_id": "c024e065f6c9d8e379854446cae78a682976d1828895457d3b698c006212f366",
+  "problem_manifest_sha256": "49fad97be411558416b3748300d96333863c5e809388058e9773c4daf29024a7",
+  "problem_source": "/home/robot/TAG_CH2_C4_3_SIMPLIFIED_PILOT_REMAINING_20261126/EP05/attempt_01/attempt/c1_export/problem_c024e065f6c9d8e379854446cae78a682976d1828895457d3b698c006212f366",
+  "capture_event_source": "/home/robot/TAG_CH2_C4_3_SIMPLIFIED_PILOT_REMAINING_20261126/EP05/attempt_01/attempt/c1_export/capture_events.jsonl",
+  "episode_id": "EP05",
+  "run_id": "43005",
+  "session_id": "frontier-explorer-1795698887477134366-1",
+  "batch_id": "1",
+  "capture_sequence": 1,
+  "M": 2,
+  "K": 2,
+  "expected_legal_relations": 4,
+  "max_action_submissions": 4,
+  "explorer_source_revision": "37db975e0ec26cba504a194b0d5dad2a22d6d012"
+}

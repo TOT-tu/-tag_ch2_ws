@@ -1,38 +1,44 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-usage(){ echo "usage: $0 --problem DIR --manifest-sha SHA --output DIR [--preflight|--execute]" >&2; }
-problem= manifest_sha= output= mode=
+usage(){ echo "usage: $0 --problem DIR --authorization JSON --manifest-sha SHA --output DIR [--preflight|--execute]" >&2; }
+problem= authorization= manifest_sha= output= mode=
 while (($#)); do case "$1" in
   --problem) problem=$2; shift 2;;
+  --authorization) authorization=$2; shift 2;;
   --manifest-sha) manifest_sha=$2; shift 2;;
   --output) output=$2; shift 2;;
   --preflight) mode=preflight; shift;;
   --execute) mode=execute; shift;;
   -h|--help) usage; exit 0;; *) usage; exit 2;;
 esac; done
-[[ -d "$problem" && -n "$manifest_sha" && -n "$output" && -n "$mode" ]] || { usage; exit 2; }
+[[ -d "$problem" && -f "$authorization" && -n "$manifest_sha" && -n "$output" && -n "$mode" ]] || { usage; exit 2; }
 [[ "$output" = /* && ! -e "$output" && ! -L "$output" ]] || { echo OUTPUT_MUST_BE_NEW >&2; exit 2; }
 algorithm_sha=$(git -C /home/robot/tag_ch2_ws rev-parse HEAD)
-python3 - "$problem" "$manifest_sha" "$output" "$mode" "$algorithm_sha" <<'PY'
-import hashlib,json,sys
+python3 - "$problem" "$authorization" "$manifest_sha" "$output" "$mode" "$algorithm_sha" <<'PY'
+import hashlib,json,sys,shutil
 from pathlib import Path
 root=Path.cwd();sys.path[:0]=[str(root/'scripts/c2'),str(root/'scripts/verification')]
 from c1_problem_reader import read_c1_problem, plain
-problem,expected,out,mode,algorithm=sys.argv[1:]
-p=Path(problem); manifest=p/'problem_manifest.json'; actual=hashlib.sha256(manifest.read_bytes()).hexdigest()
+problem,auth_path,expected,out,mode,algorithm=sys.argv[1:]
+p=Path(problem).resolve(); auth=Path(auth_path).resolve(); manifest=p/'problem_manifest.json'; actual=hashlib.sha256(manifest.read_bytes()).hexdigest()
 loaded=read_c1_problem(p); m=int(plain(loaded.manifest)['candidate_count'])
-if actual != expected: raise SystemExit('MANIFEST_SHA_MISMATCH')
-if loaded.problem_id != '0b7702fcf09a7f4edeb4d9043cc3e0df23f7f231f84fc4e8d604024215cfdaf6': raise SystemExit('UNAUTHORIZED_PROBLEM_ID')
-if m != 2: raise SystemExit('UNAUTHORIZED_CANDIDATE_COUNT')
-events=Path('/home/robot/TAG_CH2_C4_3_SIMPLIFIED_PILOT_REMAINING_20261126/EP03/attempt_01/attempt/c1_export/capture_events.jsonl')
+record=json.loads(auth.read_text())
+required=('problem_id','problem_manifest_sha256','problem_source','capture_event_source','episode_id','run_id','session_id','batch_id','capture_sequence','M','K','case_category','expected_legal_relations','max_action_submissions')
+if any(k not in record for k in required): raise SystemExit('AUTHORIZATION_FIELD_MISSING')
+if actual != expected or actual != record['problem_manifest_sha256']: raise SystemExit('MANIFEST_SHA_MISMATCH')
+if loaded.problem_id != record['problem_id'] or str(p) != str(Path(record['problem_source']).resolve()): raise SystemExit('AUTHORIZED_PROBLEM_BINDING_INVALID')
+if m != int(record['M']) or int(plain(loaded.manifest)['effective_horizon']) != int(record['K']): raise SystemExit('AUTHORIZED_SCALE_BINDING_INVALID')
+if int(record['expected_legal_relations']) != m*m or int(record['max_action_submissions']) < m*m: raise SystemExit('AUTHORIZED_RELATION_COUNT_INVALID')
+events=Path(record['capture_event_source']).resolve()
+if not events.is_file(): raise SystemExit('CAPTURE_EVENT_SOURCE_MISSING')
 items=[json.loads(x) for x in events.read_text().splitlines() if x.strip()]
 event=next((x for x in items if x.get('problem_id')==loaded.problem_id),None)
-if event is None or event.get('run_id') != '43003' or event.get('batch_id') != '1' or event.get('source_revision') != '37db975e0ec26cba504a194b0d5dad2a22d6d012': raise SystemExit('CAPTURE_EVENT_BINDING_INVALID')
-payload={'schema':'tag_ch2_c4_3_single_case_reference_authorization_v1','status':'PRE_QUERY_SELECTED_PILOT_CASE','problem_id':loaded.problem_id,'problem_manifest_sha256':actual,'problem_source':str(p.resolve()),'environment_id':'controlled_reference_c2','episode_id':'EP03','run_id':'43003','session_id':event['session_id'],'batch_id':event['batch_id'],'capture_sequence':1,'selection_design_sha256':hashlib.sha256(Path('TAG_CH2_C4_3_SIMPLIFIED_CAPTURE_DESIGN_V1.md').read_bytes()).hexdigest(),'selection_amendment_sha256':hashlib.sha256(Path('TAG_CH2_C4_3_SIMPLIFIED_CAPTURE_DESIGN_V1_AMENDMENT_1.md').read_bytes()).hexdigest(),'capture_configuration_id':json.loads(Path('TAG_CH2_C4_3_PILOT_CAPTURE_CONFIGURATION_V3.json').read_text())['capture_configuration_id'],'expected_legal_relations':4,'algorithm_source_sha':algorithm,'explorer_source_revision':'37db975e0ec26cba504a194b0d5dad2a22d6d012','qualification_evidence':{'c1_validation_report':str((p/'validation_report.json').resolve()),'capture_event':str(events.resolve())},'execution_authorized':mode=='execute'}
+if event is None or str(event.get('run_id')) != str(record['run_id']) or str(event.get('batch_id')) != str(record['batch_id']) or event.get('session_id') != record['session_id'] or event.get('source_revision') != record.get('explorer_source_revision'): raise SystemExit('CAPTURE_EVENT_BINDING_INVALID')
+if record.get('status') != 'PRE_QUERY_SELECTED_PILOT_CASE' or record.get('execution_authorized') is not True: raise SystemExit('AUTHORIZATION_NOT_FROZEN')
 Path(out).mkdir(parents=True)
-(Path(out)/'pre_query_case_authorization.json').write_text(json.dumps(payload,indent=2,sort_keys=True)+'\n')
-print(json.dumps(payload,sort_keys=True))
+shutil.copyfile(auth,Path(out)/'pre_query_case_authorization.json')
+print(json.dumps({'status':'PASS','problem_id':loaded.problem_id,'M':m,'K':int(record['K']),'legal_relation_count':m*m,'case_category':record['case_category']},sort_keys=True))
 PY
 if [[ "$mode" == preflight ]]; then exit 0; fi
 IMAGE_NAME=autonomous-exploration-benchmark:jazzy-harmonic
