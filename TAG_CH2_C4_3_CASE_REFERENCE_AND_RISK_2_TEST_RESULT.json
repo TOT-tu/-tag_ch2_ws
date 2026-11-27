@@ -1,0 +1,64 @@
+{
+  "task_id": "TAG_CH2-C4-3-CASE-REFERENCE-AND-RISK-2",
+  "status": "COMPLETE",
+  "cr2_t1": "PASS",
+  "cr2_t2": "PASS",
+  "cr2_t3": "PASS",
+  "cr2_t4": "PASS",
+  "authorized_new_compute_path_submissions": 33,
+  "actual_new_compute_path_submissions": 33,
+  "new_ep03_queries": 0,
+  "explorer_start_requests": 0,
+  "navigate_to_pose_submissions": 0,
+  "cases": [
+    {
+      "case": "EP05",
+      "problem_id": "c024e065f6c9d8e379854446cae78a682976d1828895457d3b698c006212f366",
+      "batch_id": "8b41349e-8380-41a2-afaf-93b0ceee6011",
+      "action_submissions": 4,
+      "expected_relations": 4,
+      "relation_status": "PASS",
+      "l3_status": "REFERENCE_DATA_VALID",
+      "risk_A": "C4_RISK_READY_A",
+      "risk_B": "C4_RISK_READY_B",
+      "dataset_admission": "NOT_GRANTED",
+      "source_map_association": "NOT_VERIFIED",
+      "evidence_root": "/home/robot/TAG_CH2_C4_3_CASE_REFERENCE_AND_RISK_2_20261127_EP05_RUN1/formal_evidence"
+    },
+    {
+      "case": "EP06",
+      "problem_id": "d23bdd3c84aed1f19adc3a404d1516b4122cb8844387430c8a03cb409e1f51c2",
+      "batch_id": "ae194fb9-6872-4817-89db-4fff128db5f0",
+      "action_submissions": 4,
+      "expected_relations": 4,
+      "relation_status": "PASS",
+      "l3_status": "REFERENCE_DATA_VALID",
+      "risk_A": "C4_RISK_READY_A",
+      "risk_B": "C4_RISK_READY_B",
+      "dataset_admission": "NOT_GRANTED",
+      "source_map_association": "NOT_VERIFIED",
+      "evidence_root": "/home/robot/TAG_CH2_C4_3_CASE_REFERENCE_AND_RISK_2_20261127_EP06_RUN1/formal_evidence"
+    },
+    {
+      "case": "EP01_M5",
+      "problem_id": "d270e4a7ab8b75b34b6df384f9ee81f529fc394b6fbcba15834684ef5ca3d0c6",
+      "batch_id": "b9f2d078-20dc-4ffb-9465-c220df1be91a",
+      "action_submissions": 25,
+      "expected_relations": 25,
+      "relation_status": "PASS",
+      "l3_status": "REFERENCE_DATA_VALID",
+      "risk_A": "C4_RISK_READY_A",
+      "risk_B": "C4_RISK_READY_B",
+      "dataset_admission": "NOT_GRANTED",
+      "source_map_association": "NOT_VERIFIED",
+      "evidence_root": "/home/robot/TAG_CH2_C4_3_CASE_REFERENCE_AND_RISK_2_20261127_EP01_M5_RUN1/formal_evidence"
+    }
+  ],
+  "limitations": [
+    "SOURCE_MAP_ASSOCIATION=NOT_VERIFIED",
+    "DATASET_ADMISSION=NOT_GRANTED",
+    "DE-OPEN-1..5 remain OPEN"
+  ],
+  "runtime_algorithm_sha": "18155c8b1ff7b42140dead503821574c285c5ca5",
+  "explorer_frozen_revision": "37db975e0ec26cba504a194b0d5dad2a22d6d012"
+}

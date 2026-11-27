@@ -1,0 +1,20 @@
+{
+  "schema": "tag_ch2_c4_3_single_case_reference_authorization_v1",
+  "status": "PRE_QUERY_SELECTED_PILOT_CASE",
+  "execution_authorized": true,
+  "case_category": "EXPLORATORY_EXTENDED_SCALE",
+  "problem_id": "d270e4a7ab8b75b34b6df384f9ee81f529fc394b6fbcba15834684ef5ca3d0c6",
+  "problem_manifest_sha256": "174568bcff885d5fa48c1782db82be50c919b63af8f2a5c9d209f37afc61de05",
+  "problem_source": "/home/robot/TAG_CH2_C4_3_SINGLE_EPISODE_CAPTURE_20261126_EP01_RUN3_ATTEMPT_02_200650/attempt/c1_export/problem_d270e4a7ab8b75b34b6df384f9ee81f529fc394b6fbcba15834684ef5ca3d0c6",
+  "capture_event_source": "/home/robot/TAG_CH2_C4_3_SINGLE_EPISODE_CAPTURE_20261126_EP01_RUN3_ATTEMPT_02_200650/attempt/c1_export/capture_events.jsonl",
+  "episode_id": "EP01",
+  "run_id": "43002",
+  "session_id": "frontier-explorer-1795694823250373807-1",
+  "batch_id": "2",
+  "capture_sequence": 2,
+  "M": 5,
+  "K": 4,
+  "expected_legal_relations": 25,
+  "max_action_submissions": 25,
+  "explorer_source_revision": "37db975e0ec26cba504a194b0d5dad2a22d6d012"
+}

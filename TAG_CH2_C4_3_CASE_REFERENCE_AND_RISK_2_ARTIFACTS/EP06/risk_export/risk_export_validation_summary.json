@@ -1,0 +1,133 @@
+{
+  "csv_sha256": {
+    "risk_features_A.csv": "cdebe777482e442e5af7db59d8a29afd0da2c89bcbce92d439c2a992c7925e78",
+    "risk_features_B.csv": "9b684f690fac536c4903c7497dbcd2c3e400d9bd7d8cbeca8528f6950f699bd5"
+  },
+  "relation_diagnostics": {
+    "risk_A": [
+      {
+        "corridor_cell_indices_sha256": "79feeea1d0b2017cf5e3e59e6b5d23e11c85c8e387c5b259fa93cac6c4c6086c",
+        "cost_exposure": "0.13283201896116748",
+        "cost_sample_coverage": "0.98925556408288562",
+        "feature_status": "VALID",
+        "occupied_ratio": "0",
+        "risk_score": "0.10838990658676938",
+        "source_node_id": 0,
+        "target_node_id": 1,
+        "unknown_ratio": "0.27628549501151189",
+        "valid_cost_sample_count": 1289
+      },
+      {
+        "corridor_cell_indices_sha256": "db7b3a9a249514ac51aa91b38061b4e8a8dd10147890ad505803aa1903b47df1",
+        "cost_exposure": "0.22374731567644954",
+        "cost_sample_coverage": "1",
+        "feature_status": "VALID",
+        "occupied_ratio": "0",
+        "risk_score": "0.12995347172512528",
+        "source_node_id": 0,
+        "target_node_id": 2,
+        "unknown_ratio": "0.20227272727272727",
+        "valid_cost_sample_count": 1320
+      },
+      {
+        "corridor_cell_indices_sha256": "565fd3b8aca76d805747478ef5619ba947674c22dc725d874efca64b7a71caa5",
+        "cost_exposure": "0.083055222401835535",
+        "cost_sample_coverage": "1",
+        "feature_status": "VALID",
+        "occupied_ratio": "0",
+        "risk_score": "0.16478941787905654",
+        "source_node_id": 1,
+        "target_node_id": 2,
+        "unknown_ratio": "0.65783664459161151",
+        "valid_cost_sample_count": 906
+      },
+      {
+        "corridor_cell_indices_sha256": "565fd3b8aca76d805747478ef5619ba947674c22dc725d874efca64b7a71caa5",
+        "cost_exposure": "0.083055222401835535",
+        "cost_sample_coverage": "1",
+        "feature_status": "VALID",
+        "occupied_ratio": "0",
+        "risk_score": "0.16478941787905654",
+        "source_node_id": 2,
+        "target_node_id": 1,
+        "unknown_ratio": "0.65783664459161151",
+        "valid_cost_sample_count": 906
+      }
+    ],
+    "risk_B": [
+      {
+        "corridor_cell_indices_sha256": "79feeea1d0b2017cf5e3e59e6b5d23e11c85c8e387c5b259fa93cac6c4c6086c",
+        "cost_exposure": "0.15760973939763362",
+        "cost_sample_coverage": "0.72371450498848811",
+        "feature_status": "VALID",
+        "occupied_ratio": "0",
+        "risk_score": "0.11830099476135583",
+        "source_node_id": 0,
+        "target_node_id": 1,
+        "unknown_ratio": "0.27628549501151189",
+        "valid_cost_sample_count": 943
+      },
+      {
+        "corridor_cell_indices_sha256": "db7b3a9a249514ac51aa91b38061b4e8a8dd10147890ad505803aa1903b47df1",
+        "cost_exposure": "0.21359669784866636",
+        "cost_sample_coverage": "0.79772727272727273",
+        "feature_status": "VALID",
+        "occupied_ratio": "0",
+        "risk_score": "0.125893224594012",
+        "source_node_id": 0,
+        "target_node_id": 2,
+        "unknown_ratio": "0.20227272727272727",
+        "valid_cost_sample_count": 1053
+      },
+      {
+        "corridor_cell_indices_sha256": "565fd3b8aca76d805747478ef5619ba947674c22dc725d874efca64b7a71caa5",
+        "cost_exposure": "0.073050546101092198",
+        "cost_sample_coverage": "0.34216335540838855",
+        "feature_status": "VALID",
+        "occupied_ratio": "0",
+        "risk_score": "0.16078754735875919",
+        "source_node_id": 1,
+        "target_node_id": 2,
+        "unknown_ratio": "0.65783664459161151",
+        "valid_cost_sample_count": 310
+      },
+      {
+        "corridor_cell_indices_sha256": "565fd3b8aca76d805747478ef5619ba947674c22dc725d874efca64b7a71caa5",
+        "cost_exposure": "0.073050546101092198",
+        "cost_sample_coverage": "0.34216335540838855",
+        "feature_status": "VALID",
+        "occupied_ratio": "0",
+        "risk_score": "0.16078754735875919",
+        "source_node_id": 2,
+        "target_node_id": 1,
+        "unknown_ratio": "0.65783664459161151",
+        "valid_cost_sample_count": 310
+      }
+    ]
+  },
+  "request_contract": {
+    "risk_A": {
+      "protocol": "TAG_CH2_RISK_WORKER_V1",
+      "sha256": "db6eabadb6c064f3e54216b9636ffd8246997f41ec2d76af6ae1cfc7a08ffb08",
+      "uses_planned_path": false,
+      "uses_reference_cost": false,
+      "uses_requested_endpoints": true,
+      "worker_stdout_sha256": "ea95655a0e4a4c610dc0ecb03c8dcc8ef18c53672b70cc8fac555d56d0010c27"
+    },
+    "risk_B": {
+      "protocol": "TAG_CH2_RISK_WORKER_V1",
+      "sha256": "db6eabadb6c064f3e54216b9636ffd8246997f41ec2d76af6ae1cfc7a08ffb08",
+      "uses_planned_path": false,
+      "uses_reference_cost": false,
+      "uses_requested_endpoints": true,
+      "worker_stdout_sha256": "799ae54c14312bf81d3644a417884a4dddf0fb5910186d67a78f91633ccf8856"
+    }
+  },
+  "row_counts": {
+    "risk_A": 4,
+    "risk_B": 4
+  },
+  "schema": "tag_ch2_c4_2_b_export_validation_v1",
+  "source_unchanged": true,
+  "status": "PASS"
+}

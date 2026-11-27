@@ -1,0 +1,15 @@
+{
+  "algorithm_git_sha": "18155c8b1ff7b42140dead503821574c285c5ca5",
+  "container_exit_code": 0,
+  "container_id": "f279bde84cac2b772b151d845ccc05a41050ad718cb447d4284a6131be271276",
+  "container_image_id": "sha256:8a4fb7bc31bc7ea81893e34e5d979acd02bf8f220ed95f17c56500242c2a1e59",
+  "docker_image_id": "sha256:8a4fb7bc31bc7ea81893e34e5d979acd02bf8f220ed95f17c56500242c2a1e59",
+  "docker_image_name": "autonomous-exploration-benchmark:jazzy-harmonic",
+  "frontier_git_sha": "37db975e0ec26cba504a194b0d5dad2a22d6d012",
+  "network_mode": "none",
+  "passive_probe_sha256": "26314abcd6ef63807a7c0f13aa6d7ef1e048c6435d57f1107c9f6ed3e2424e8b",
+  "probe_sha256": "34d364c2780ced2896f4f7574fa5ae2d6e240cc3a1daaed78a9ab6ecfd7ac2db",
+  "ros_domain_id": "198",
+  "ros_localhost_only": true,
+  "schema": "tag_ch2_c3_2_2_c3_deployment_v1"
+}

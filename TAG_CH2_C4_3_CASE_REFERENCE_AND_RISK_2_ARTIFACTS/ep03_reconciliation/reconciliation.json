@@ -1,0 +1,47 @@
+{
+  "classification": "REPORT_EXTRACTION_ERROR",
+  "problem_id": "0b7702fcf09a7f4edeb4d9043cc3e0df23f7f231f84fc4e8d604024215cfdaf6",
+  "rows": [
+    {
+      "source_node_id": 0,
+      "target_node_id": 1,
+      "c1_heuristic_cost": 2.3454960215481417,
+      "independent_euclidean_cost": 2.345496021548142,
+      "reference_cost": 2.5439543111703853,
+      "heuristic_le_reference": true
+    },
+    {
+      "source_node_id": 0,
+      "target_node_id": 2,
+      "c1_heuristic_cost": 2.7297951752522813,
+      "independent_euclidean_cost": 2.7297951752522813,
+      "reference_cost": 3.040218392521673,
+      "heuristic_le_reference": true
+    },
+    {
+      "source_node_id": 1,
+      "target_node_id": 2,
+      "c1_heuristic_cost": 1.2903488092840893,
+      "independent_euclidean_cost": 1.2903488092840893,
+      "reference_cost": 1.7647252183827173,
+      "heuristic_le_reference": true
+    },
+    {
+      "source_node_id": 2,
+      "target_node_id": 1,
+      "c1_heuristic_cost": 1.2903488092840893,
+      "independent_euclidean_cost": 1.2903488092840893,
+      "reference_cost": 2.6630431071534737,
+      "heuristic_le_reference": true
+    }
+  ],
+  "all_lower_bounds_valid": true,
+  "original_report_values": {
+    "0->1": 2.2754220840742745,
+    "0->2": 2.675422090064739,
+    "1->2": 1.7293698787965543,
+    "2->1": 2.675422090064739
+  },
+  "source_artifacts_unchanged": true,
+  "new_queries": 0
+}

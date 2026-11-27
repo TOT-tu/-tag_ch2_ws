@@ -1,0 +1,53 @@
+{
+  "attempt_validation": "PASS",
+  "batch_validation": "PASS",
+  "cost_validation": "PASS",
+  "limitations": [
+    "Controlled Context scope only",
+    "strict map-source equivalence and algorithm performance are not certified"
+  ],
+  "matrix_validation": "PASS",
+  "publication_validation": "PASS",
+  "qualification_status": "REFERENCE_DATA_VALID",
+  "reference_matrix_id": "df68d99a441965d54c66f5285d0041c5ace1f7288139a1edb4ad885dd4382f9c",
+  "relations": [
+    {
+      "attempt_source_binding_pass": true,
+      "audit_cost_comparison_pass": true,
+      "binary64_identity_pass": true,
+      "independent_reference_cost": 2.7842923175988163,
+      "published_reference_cost": 2.7842923175988163,
+      "source_node_id": 0,
+      "target_node_id": 1
+    },
+    {
+      "attempt_source_binding_pass": true,
+      "audit_cost_comparison_pass": true,
+      "binary64_identity_pass": true,
+      "independent_reference_cost": 7.07879734029984,
+      "published_reference_cost": 7.07879734029984,
+      "source_node_id": 0,
+      "target_node_id": 2
+    },
+    {
+      "attempt_source_binding_pass": true,
+      "audit_cost_comparison_pass": true,
+      "binary64_identity_pass": true,
+      "independent_reference_cost": 2.0474546022002515,
+      "published_reference_cost": 2.0474546022002515,
+      "source_node_id": 1,
+      "target_node_id": 2
+    },
+    {
+      "attempt_source_binding_pass": true,
+      "audit_cost_comparison_pass": true,
+      "binary64_identity_pass": true,
+      "independent_reference_cost": 2.907740428033164,
+      "published_reference_cost": 2.907740428033164,
+      "source_node_id": 2,
+      "target_node_id": 1
+    }
+  ],
+  "source_validation": "PASS",
+  "verification_level": "FULL_EVIDENCE_VERIFIED"
+}
