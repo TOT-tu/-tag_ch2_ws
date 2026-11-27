@@ -1,0 +1,6 @@
+ORIGINAL_COMMAND: c4_2_export_risk_features.py in autonomous-exploration-benchmark:jazzy-harmonic
+RESULT: FAIL
+ERROR: independent numeric mismatch: path_polyline_length_m
+POLICY_A: NOT_RUN
+POLICY_B: NOT_RUN
+NO_RISK_RESULT_WAS_PROMOTED_TO_READY

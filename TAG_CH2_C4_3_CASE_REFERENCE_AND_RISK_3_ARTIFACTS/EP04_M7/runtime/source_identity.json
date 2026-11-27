@@ -1,0 +1,19 @@
+{
+  "algorithm": {
+    "clean": true,
+    "head": "65945c59daf72bd4745db6fc6547b68797339f27",
+    "path": "/workspace/tag_ch2_ws",
+    "status": []
+  },
+  "frontier": {
+    "clean": true,
+    "head": "37db975e0ec26cba504a194b0d5dad2a22d6d012",
+    "path": "/workspace/frontier_exploration_ros2",
+    "status": []
+  },
+  "proof_source_identity": {
+    "algorithm_git_sha": "65945c59daf72bd4745db6fc6547b68797339f27",
+    "coordinator_source_sha256": "9130050d0e6f2f82e1e00c449a1d425c4438cb4bcc0845b8cc23f1b45bb2d4ea",
+    "runner_source_sha256": "075140b2fd7a7c0da605333de9ab2432f453e31d2d74f37bca838da49fa51f97"
+  }
+}
