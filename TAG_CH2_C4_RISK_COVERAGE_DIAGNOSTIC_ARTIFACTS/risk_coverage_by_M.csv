@@ -1,0 +1,6 @@
+M,problem_count,complete_execution_problem_count,complete_risk_problem_count,complete_risk_problem_ratio,valid_relation_count,diagnosed_relation_count,valid_relation_ratio,truncated_relation_count,other_invalid_count,valid_ratio_mean,valid_ratio_median,valid_ratio_min,valid_ratio_max
+1,2,2,2,1.0,2,2,1.0,0,0,1.0,1.0,1.0,1.0
+2,5,5,5,1.0,20,20,1.0,0,0,1.0,1.0,1.0,1.0
+5,5,5,0,0.0,80,125,0.64,45,0,0.64,0.64,0.64,0.64
+6,3,3,1,0.3333333333333333,86,108,0.7962962962962963,22,0,0.7962962962962963,0.6944444444444444,0.6944444444444444,1.0
+7,6,6,6,1.0,294,294,1.0,0,0,1.0,1.0,1.0,1.0

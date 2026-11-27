@@ -1,0 +1,3 @@
+D-Fix-2.2 query selection tests passed
+risk_downgrade_persistence PASS
+noncandidate_invalidity_no_trigger PASS

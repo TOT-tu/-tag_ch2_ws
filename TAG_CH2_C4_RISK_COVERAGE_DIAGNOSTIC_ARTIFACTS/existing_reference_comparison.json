@@ -1,0 +1,43 @@
+{
+  "all_status_and_core_count_fields_match": true,
+  "cases": [
+    {
+      "mismatch_count": 0,
+      "mismatches": [],
+      "old_csv_paths": [
+        "TAG_CH2_C4_3_CASE_REFERENCE_AND_RISK_1_ARTIFACTS/risk_features_A.csv"
+      ],
+      "problem_id": "0b7702fcf09a7f4edeb4d9043cc3e0df23f7f231f84fc4e8d604024215cfdaf6",
+      "relation_count": 4
+    },
+    {
+      "mismatch_count": 0,
+      "mismatches": [],
+      "old_csv_paths": [
+        "TAG_CH2_C4_3_CASE_REFERENCE_AND_RISK_2_ARTIFACTS/EP05/risk_features_A.csv"
+      ],
+      "problem_id": "c024e065f6c9d8e379854446cae78a682976d1828895457d3b698c006212f366",
+      "relation_count": 4
+    },
+    {
+      "mismatch_count": 0,
+      "mismatches": [],
+      "old_csv_paths": [
+        "TAG_CH2_C4_3_CASE_REFERENCE_AND_RISK_2_ARTIFACTS/EP06/risk_features_A.csv"
+      ],
+      "problem_id": "d23bdd3c84aed1f19adc3a404d1516b4122cb8844387430c8a03cb409e1f51c2",
+      "relation_count": 4
+    },
+    {
+      "mismatch_count": 0,
+      "mismatches": [],
+      "old_csv_paths": [
+        "TAG_CH2_C4_3_CASE_REFERENCE_AND_RISK_2_ARTIFACTS/EP01_M5/risk_features_A.csv"
+      ],
+      "problem_id": "d270e4a7ab8b75b34b6df384f9ee81f529fc394b6fbcba15834684ef5ca3d0c6",
+      "relation_count": 25
+    }
+  ],
+  "comparison_scope": "EP03_EP05_EP06_EP01_M5_POLICY_A",
+  "schema": "tag_ch2_risk_existing_reference_comparison_v1"
+}

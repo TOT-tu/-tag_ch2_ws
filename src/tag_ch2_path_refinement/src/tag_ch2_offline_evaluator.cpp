@@ -379,10 +379,24 @@ OfflineRunResult run_production(
   result.strategy = config.strategy;
   result.decision_mode = to_string(production.decision_mode);
   result.selection_basis = to_string(production.selection_basis);
+  std::size_t selection_index = 0U;
   for (const auto & trace : production.selection_trace) {
     if (result.selection_basis == "NONE") {result.selection_basis = to_string(trace.basis);}
     result.sensitivity_partial = result.sensitivity_partial || trace.sensitivity_partial;
     if (trace.risk_score) {result.risk_valid = result.risk_valid && std::isfinite(*trace.risk_score);}
+    OfflineSelectionTrace projected;
+    projected.selection_index = selection_index++;
+    projected.phase = to_string(trace.phase);
+    projected.mode = to_string(trace.mode);
+    projected.selection_basis = to_string(trace.basis);
+    projected.sensitivity_partial = trace.sensitivity_partial;
+    projected.matrix_revision = trace.matrix_revision_before;
+    if (trace.selected_edge) {projected.selected_edge = trace.selected_edge;}
+    for (const auto & candidate : trace.phase2_candidates) {
+      projected.candidate_relations.push_back(candidate.edge);
+      if (!candidate.risk_valid) {projected.missing_or_invalid_risk_relations.push_back(candidate.edge);}
+    }
+    result.selection_trace.push_back(std::move(projected));
   }
   result.selected_first = production.selected_first;
   result.selected_sequence = production.selected_sequence;

@@ -1,0 +1,378 @@
+{
+  "actual_case_runs": [
+    {
+      "decision_mode": "SENSITIVITY_ONLY",
+      "selection_trace_count": 9,
+      "strategy_id": "ONE_STAGE_ADAPTIVE"
+    },
+    {
+      "decision_mode": "SENSITIVITY_ONLY",
+      "selection_trace_count": 9,
+      "strategy_id": "TWO_STAGE_OURS"
+    }
+  ],
+  "downgrade_persistence_verified": true,
+  "evidence_scope": "RISK_COVERAGE_DIAGNOSTIC",
+  "noncandidate_invalidity_no_trigger_verified": true,
+  "phase2_trigger_observations": [
+    {
+      "candidate_relations": [
+        [
+          0,
+          2
+        ],
+        [
+          2,
+          1
+        ],
+        [
+          1,
+          4
+        ],
+        [
+          4,
+          5
+        ]
+      ],
+      "candidate_risk_validity": [
+        true,
+        true,
+        true,
+        false
+      ],
+      "matrix_revision": 0,
+      "missing_or_invalid_risk_relations": [
+        [
+          4,
+          5
+        ]
+      ],
+      "mode": "SENSITIVITY_ONLY",
+      "phase": "PHASE2",
+      "selected_edge": [
+        0,
+        2
+      ],
+      "selection_basis": "SENSITIVITY_ONLY",
+      "selection_index": 0,
+      "sensitivity_partial": false,
+      "strategy_id": "ONE_STAGE_ADAPTIVE"
+    },
+    {
+      "candidate_relations": [
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          3
+        ],
+        [
+          3,
+          4
+        ],
+        [
+          4,
+          5
+        ]
+      ],
+      "candidate_risk_validity": [
+        true,
+        true,
+        true,
+        false
+      ],
+      "matrix_revision": 1,
+      "missing_or_invalid_risk_relations": [
+        [
+          4,
+          5
+        ]
+      ],
+      "mode": "SENSITIVITY_ONLY",
+      "phase": "PHASE2",
+      "selected_edge": [
+        0,
+        1
+      ],
+      "selection_basis": "SENSITIVITY_ONLY",
+      "selection_index": 1,
+      "sensitivity_partial": false,
+      "strategy_id": "ONE_STAGE_ADAPTIVE"
+    },
+    {
+      "candidate_relations": [
+        [
+          2,
+          1
+        ],
+        [
+          1,
+          4
+        ],
+        [
+          4,
+          5
+        ]
+      ],
+      "candidate_risk_validity": [
+        true,
+        true,
+        false
+      ],
+      "matrix_revision": 2,
+      "missing_or_invalid_risk_relations": [
+        [
+          4,
+          5
+        ]
+      ],
+      "mode": "SENSITIVITY_ONLY",
+      "phase": "PHASE2",
+      "selected_edge": [
+        2,
+        1
+      ],
+      "selection_basis": "SENSITIVITY_ONLY",
+      "selection_index": 2,
+      "sensitivity_partial": false,
+      "strategy_id": "ONE_STAGE_ADAPTIVE"
+    },
+    {
+      "candidate_relations": [
+        [
+          1,
+          4
+        ],
+        [
+          4,
+          5
+        ]
+      ],
+      "candidate_risk_validity": [
+        true,
+        false
+      ],
+      "matrix_revision": 3,
+      "missing_or_invalid_risk_relations": [
+        [
+          4,
+          5
+        ]
+      ],
+      "mode": "SENSITIVITY_ONLY",
+      "phase": "PHASE2",
+      "selected_edge": [
+        1,
+        4
+      ],
+      "selection_basis": "SENSITIVITY_ONLY",
+      "selection_index": 3,
+      "sensitivity_partial": false,
+      "strategy_id": "ONE_STAGE_ADAPTIVE"
+    },
+    {
+      "candidate_relations": [
+        [
+          1,
+          3
+        ],
+        [
+          3,
+          4
+        ],
+        [
+          4,
+          5
+        ]
+      ],
+      "candidate_risk_validity": [
+        true,
+        true,
+        false
+      ],
+      "matrix_revision": 4,
+      "missing_or_invalid_risk_relations": [
+        [
+          4,
+          5
+        ]
+      ],
+      "mode": "SENSITIVITY_ONLY",
+      "phase": "PHASE2",
+      "selected_edge": [
+        4,
+        5
+      ],
+      "selection_basis": "SENSITIVITY_ONLY",
+      "selection_index": 4,
+      "sensitivity_partial": false,
+      "strategy_id": "ONE_STAGE_ADAPTIVE"
+    },
+    {
+      "candidate_relations": [
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          3
+        ],
+        [
+          3,
+          4
+        ],
+        [
+          4,
+          5
+        ]
+      ],
+      "candidate_risk_validity": [
+        true,
+        true,
+        true,
+        false
+      ],
+      "matrix_revision": 1,
+      "missing_or_invalid_risk_relations": [
+        [
+          4,
+          5
+        ]
+      ],
+      "mode": "SENSITIVITY_ONLY",
+      "phase": "PHASE2",
+      "selected_edge": [
+        0,
+        1
+      ],
+      "selection_basis": "SENSITIVITY_ONLY",
+      "selection_index": 1,
+      "sensitivity_partial": false,
+      "strategy_id": "TWO_STAGE_OURS"
+    },
+    {
+      "candidate_relations": [
+        [
+          2,
+          1
+        ],
+        [
+          1,
+          4
+        ],
+        [
+          4,
+          5
+        ]
+      ],
+      "candidate_risk_validity": [
+        true,
+        true,
+        false
+      ],
+      "matrix_revision": 2,
+      "missing_or_invalid_risk_relations": [
+        [
+          4,
+          5
+        ]
+      ],
+      "mode": "SENSITIVITY_ONLY",
+      "phase": "PHASE2",
+      "selected_edge": [
+        2,
+        1
+      ],
+      "selection_basis": "SENSITIVITY_ONLY",
+      "selection_index": 2,
+      "sensitivity_partial": false,
+      "strategy_id": "TWO_STAGE_OURS"
+    },
+    {
+      "candidate_relations": [
+        [
+          1,
+          4
+        ],
+        [
+          4,
+          5
+        ]
+      ],
+      "candidate_risk_validity": [
+        true,
+        false
+      ],
+      "matrix_revision": 3,
+      "missing_or_invalid_risk_relations": [
+        [
+          4,
+          5
+        ]
+      ],
+      "mode": "SENSITIVITY_ONLY",
+      "phase": "PHASE2",
+      "selected_edge": [
+        1,
+        4
+      ],
+      "selection_basis": "SENSITIVITY_ONLY",
+      "selection_index": 3,
+      "sensitivity_partial": false,
+      "strategy_id": "TWO_STAGE_OURS"
+    },
+    {
+      "candidate_relations": [
+        [
+          1,
+          3
+        ],
+        [
+          3,
+          4
+        ],
+        [
+          4,
+          5
+        ]
+      ],
+      "candidate_risk_validity": [
+        true,
+        true,
+        false
+      ],
+      "matrix_revision": 4,
+      "missing_or_invalid_risk_relations": [
+        [
+          4,
+          5
+        ]
+      ],
+      "mode": "SENSITIVITY_ONLY",
+      "phase": "PHASE2",
+      "selected_edge": [
+        4,
+        5
+      ],
+      "selection_basis": "SENSITIVITY_ONLY",
+      "selection_index": 4,
+      "sensitivity_partial": false,
+      "strategy_id": "TWO_STAGE_OURS"
+    }
+  ],
+  "risk_input_policy": "ORIGINAL_FROZEN_INPUT",
+  "risk_invalidity_trigger_verified": true,
+  "schema": "tag_ch2_c4_risk_fallback_validation_v1",
+  "selection_trace_is_production_projection": true,
+  "selection_trace_source": "DecisionResult.selection_trace",
+  "sensitivity_only_mode_observed": true,
+  "synthetic_test_command": "/tmp/tag_ch2_d0_build/test_tag_ch2_query_selection",
+  "synthetic_test_markers": {
+    "noncandidate_invalidity_no_trigger": true,
+    "risk_downgrade_persistence": true
+  },
+  "test_output_sha256": "ac88a3c3610f123c656929d6a1964b5ff5ca19082bb43e13a1ce8892045693ed"
+}

@@ -70,6 +70,21 @@ struct OfflineQueryTrace
   std::size_t query_budget_used{};
 };
 
+// Read-only projection of the production selection_trace used by the offline
+// diagnostic.  It intentionally contains no new decision inputs or controls.
+struct OfflineSelectionTrace
+{
+  std::size_t selection_index{};
+  std::string phase;
+  std::string mode;
+  std::vector<Edge> candidate_relations;
+  std::vector<Edge> missing_or_invalid_risk_relations;
+  std::optional<Edge> selected_edge;
+  std::string selection_basis;
+  bool sensitivity_partial{};
+  std::uint64_t matrix_revision{};
+};
+
 struct OfflineReferenceAnswer
 {
   FirstTargetCompetition competition;
@@ -125,6 +140,7 @@ struct OfflineRunResult
   std::string selection_status;
   std::string stop_reason;
   std::vector<OfflineQueryTrace> query_trace;
+  std::vector<OfflineSelectionTrace> selection_trace;
 };
 
 class FixedReferenceDecisionOracle final : public DecisionOracle

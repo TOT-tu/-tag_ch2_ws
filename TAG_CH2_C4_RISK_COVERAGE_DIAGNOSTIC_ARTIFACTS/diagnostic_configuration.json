@@ -1,0 +1,27 @@
+{
+  "algorithm_git_sha": "b1c0697802ae80837ebe15b2ff26664555a89136",
+  "algorithm_worktree_status": "A  TAG_CH2_C4_RISK_COVERAGE_DIAGNOSTIC_ARTIFACTS/EP01_M5_spatial_risk_status.png\nA  TAG_CH2_C4_RISK_COVERAGE_DIAGNOSTIC_ARTIFACTS/SHA256SUMS.txt\nA  TAG_CH2_C4_RISK_COVERAGE_DIAGNOSTIC_ARTIFACTS/boundary_margin_vs_truncation.png\nA  TAG_CH2_C4_RISK_COVERAGE_DIAGNOSTIC_ARTIFACTS/costmap_coverage_distribution.png\nA  TAG_CH2_C4_RISK_COVERAGE_DIAGNOSTIC_ARTIFACTS/costmap_coverage_summary.csv\nA  TAG_CH2_C4_RISK_COVERAGE_DIAGNOSTIC_ARTIFACTS/costmap_coverage_summary.json\nA  TAG_CH2_C4_RISK_COVERAGE_DIAGNOSTIC_ARTIFACTS/diagnostic_configuration.json\nA  TAG_CH2_C4_RISK_COVERAGE_DIAGNOSTIC_ARTIFACTS/diagnostic_summary.json\nA  TAG_CH2_C4_RISK_COVERAGE_DIAGNOSTIC_ARTIFACTS/existing_reference_comparison.json\nA  TAG_CH2_C4_RISK_COVERAGE_DIAGNOSTIC_ARTIFACTS/problem_valid_ratio.png\nA  TAG_CH2_C4_RISK_COVERAGE_DIAGNOSTIC_ARTIFACTS/risk_coverage_by_M.csv\nA  TAG_CH2_C4_RISK_COVERAGE_DIAGNOSTIC_ARTIFACTS/risk_coverage_by_execution.csv\nA  TAG_CH2_C4_RISK_COVERAGE_DIAGNOSTIC_ARTIFACTS/risk_coverage_problem_summary.csv\nA  TAG_CH2_C4_RISK_COVERAGE_DIAGNOSTIC_ARTIFACTS/risk_coverage_relation_details.csv\nA  TAG_CH2_C4_RISK_COVERAGE_DIAGNOSTIC_ARTIFACTS/risk_fallback_test_output.txt\nA  TAG_CH2_C4_RISK_COVERAGE_DIAGNOSTIC_ARTIFACTS/risk_fallback_trace.jsonl\nA  TAG_CH2_C4_RISK_COVERAGE_DIAGNOSTIC_ARTIFACTS/risk_fallback_validation.json\nA  TAG_CH2_C4_RISK_COVERAGE_DIAGNOSTIC_ARTIFACTS/risk_status_by_M.png\nA  TAG_CH2_C4_RISK_COVERAGE_DIAGNOSTIC_ARTIFACTS/risk_truncation_nodes.csv\nA  TAG_CH2_C4_RISK_COVERAGE_DIAGNOSTIC_REPORT.md\nA  TAG_CH2_C4_RISK_COVERAGE_DIAGNOSTIC_TEST_RESULT.json\nM  TAG_CH2_OPEN_ISSUES.md\nAM scripts/c4/c4_risk_coverage_diagnostic.py\nM  src/tag_ch2_path_refinement/include/tag_ch2_path_refinement/tag_ch2_offline_evaluator.hpp\nM  src/tag_ch2_path_refinement/src/tag_ch2_offline_evaluator.cpp\nM  src/tag_ch2_path_refinement/test/test_tag_ch2_query_selection.cpp\nM  src/tag_ch2_path_refinement/tools/tag_ch2_offline_strategy_evaluator.cpp\n",
+  "diagnostic_script": "/home/robot/tag_ch2_ws/scripts/c4/c4_risk_coverage_diagnostic.py",
+  "diagnostic_script_sha256": "b361738831f5c6b4abf1b2bbcbc00e736f56012c59f5a374b64242fa9c78218c",
+  "docker_image": "autonomous-exploration-benchmark:jazzy-harmonic",
+  "docker_image_id": "sha256:8a4fb7bc31bc7ea81893e34e5d979acd02bf8f220ed95f17c56500242c2a1e59",
+  "geometry_formula": "rotated_map_local_signed_boundary_distance_minus_half_width",
+  "inventory": "/home/robot/tag_ch2_ws/TAG_CH2_C4_3_SIMPLIFIED_PILOT_CASE_INVENTORY.csv",
+  "inventory_sha256": "5d148950207f8617669e44a160543562b6406682e6703cc6dc53fa16bc7ffb50",
+  "new_reference_batches": 0,
+  "problem_count": 21,
+  "real_ros": false,
+  "risk_configuration_source": "each_problem/query_configuration.json",
+  "risk_input_policy": "ORIGINAL_FROZEN_INPUT",
+  "runtime_source_sha256": {
+    "src/tag_ch2_path_refinement/include/tag_ch2_path_refinement/tag_ch2_offline_evaluator.hpp": "07a54e7b7a84615d00e99bc9f88e43389cb484b245f19258eb01798b6a0d39da",
+    "src/tag_ch2_path_refinement/src/tag_ch2_offline_evaluator.cpp": "42b9370f249d446fcad3d58cc8dbef6ed5e1c1b6ca73798350321abb4ead38cd",
+    "src/tag_ch2_path_refinement/test/test_tag_ch2_query_selection.cpp": "581ede1c1b7a57fad34ba4d78419c16e4cd3ad533604fdf78796ea7da7bf0c31",
+    "src/tag_ch2_path_refinement/tools/tag_ch2_offline_strategy_evaluator.cpp": "301b5a8515c4f2236e81835ba695a68f0c282f0257e9f2850daf48717d4cef90"
+  },
+  "schema": "tag_ch2_c4_risk_coverage_diagnostic_configuration_v1",
+  "task_id": "TAG_CH2-C4-RISK-COVERAGE-DIAGNOSTIC",
+  "worker": "/home/robot/TAG_CH2_C4_RISK_COVERAGE_DIAGNOSTIC_WORK/tag_ch2_risk_export_worker",
+  "worker_build_command": "cmake -S /src/src/tag_ch2_path_refinement -B /out/build -DCMAKE_BUILD_TYPE=Debug -DBUILD_TESTING=OFF && cmake --build /out/build --target tag_ch2_risk_export_worker -j2",
+  "worker_sha256": "49e06831b5296d3f1ce0d5559d26c8e20c95d4420101a209d47fc27588979fc4"
+}

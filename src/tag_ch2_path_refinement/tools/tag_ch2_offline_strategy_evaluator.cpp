@@ -228,6 +228,40 @@ void emit(const OfflineProblem & problem, const OfflineRunConfig & config,
   std::cout << ",\"sensitivity_partial\":" << (result.sensitivity_partial ? "true" : "false");
   std::cout << ",\"fallback_reason\":"; json_string(std::cout, result.fallback_reason);
   std::cout << ",\"stop_reason\":"; json_string(std::cout, result.stop_reason);
+  std::cout << ",\"selection_trace\":[";
+  for (std::size_t i = 0; i < result.selection_trace.size(); ++i) {
+    if (i) {std::cout << ',';}
+    const auto & trace = result.selection_trace[i];
+    std::cout << "{\"selection_index\":" << trace.selection_index << ",\"phase\":";
+    json_string(std::cout, trace.phase);
+    std::cout << ",\"mode\":"; json_string(std::cout, trace.mode);
+    std::cout << ",\"candidate_relations\":[";
+    for (std::size_t j = 0; j < trace.candidate_relations.size(); ++j) {
+      if (j) {std::cout << ',';}
+      std::cout << "[" << trace.candidate_relations[j].source << ',' << trace.candidate_relations[j].target << "]";
+    }
+    std::cout << "],\"candidate_risk_validity\":[";
+    for (std::size_t j = 0; j < trace.candidate_relations.size(); ++j) {
+      if (j) {std::cout << ',';}
+      const auto missing = std::find(trace.missing_or_invalid_risk_relations.begin(),
+        trace.missing_or_invalid_risk_relations.end(), trace.candidate_relations[j]);
+      std::cout << (missing == trace.missing_or_invalid_risk_relations.end() ? "true" : "false");
+    }
+    std::cout << "],\"missing_or_invalid_risk_relations\":[";
+    for (std::size_t j = 0; j < trace.missing_or_invalid_risk_relations.size(); ++j) {
+      if (j) {std::cout << ',';}
+      std::cout << "[" << trace.missing_or_invalid_risk_relations[j].source << ',' <<
+        trace.missing_or_invalid_risk_relations[j].target << "]";
+    }
+    std::cout << "],\"selected_edge\":";
+    if (trace.selected_edge) {
+      std::cout << "[" << trace.selected_edge->source << ',' << trace.selected_edge->target << "]";
+    } else {std::cout << "null";}
+    std::cout << ",\"selection_basis\":"; json_string(std::cout, trace.selection_basis);
+    std::cout << ",\"sensitivity_partial\":" << (trace.sensitivity_partial ? "true" : "false");
+    std::cout << ",\"matrix_revision\":" << trace.matrix_revision << '}';
+  }
+  std::cout << "]";
   std::cout << ",\"query_trace\":[";
   for (std::size_t i = 0; i < result.query_trace.size(); ++i) {
     if (i) {std::cout << ',';}

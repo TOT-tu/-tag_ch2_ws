@@ -233,6 +233,59 @@ int main()
   assert(risk_second.selected_edge && *risk_second.selected_edge == expected_risk_edge);
   assert(risk_context.submitted_q == 1U);
 
+  // An invalid risk entry outside the current phase-2 candidate set must not
+  // downgrade the current decision cycle.  The input is changed after the
+  // first production selection, while the same frozen context/state is kept.
+  auto noncandidate_context = make_decision_context(7U, 181U, 5U, 20U, 0.0, 3U, 0U,
+    std::chrono::seconds(5), std::chrono::seconds(20), t0);
+  auto noncandidate_source = risk_source; noncandidate_source.decision_id = 181U;
+  auto noncandidate_freeze = freeze_decision(
+    noncandidate_context, noncandidate_source, risk_pool, 3U, t0 + std::chrono::seconds(1));
+  assert(noncandidate_freeze.status == DecisionOperationStatus::ACCEPTED &&
+    noncandidate_freeze.frozen);
+  auto noncandidate_frozen = std::move(*noncandidate_freeze.frozen);
+  DpBudgetExecutor noncandidate_executor(noncandidate_context);
+  QuerySelectionState noncandidate_state;
+  const auto all_noncandidate_risks = all_risks(
+    noncandidate_frozen, noncandidate_source, t0 + std::chrono::seconds(2), 0.2);
+  const auto noncandidate_first = select_next_query(
+    noncandidate_context, noncandidate_frozen, noncandidate_executor, noncandidate_state,
+    all_noncandidate_risks, t0 + std::chrono::seconds(2));
+  assert(noncandidate_first.status == QuerySelectionStatus::SELECTED &&
+    noncandidate_first.selected_edge && noncandidate_first.mode == QuerySelectionMode::RISK_SENSITIVITY);
+  assert(record_query_submitted(noncandidate_context, noncandidate_frozen,
+    *noncandidate_first.selected_edge, false, t0 + std::chrono::seconds(2)) ==
+    DecisionOperationStatus::ACCEPTED);
+  assert(apply_admitted_cost(noncandidate_frozen, *noncandidate_first.selected_edge,
+    AdmissionKind::ONLINE_ESTIMATE,
+    noncandidate_frozen.C_lower(noncandidate_first.selected_edge->source,
+      noncandidate_first.selected_edge->target) + 1.0, t0 + std::chrono::seconds(2),
+    t0 + std::chrono::seconds(2) + std::chrono::milliseconds(100), noncandidate_source,
+    std::chrono::milliseconds(500)) == DecisionOperationStatus::ACCEPTED);
+  const auto noncandidate_baseline = select_next_query(
+    noncandidate_context, noncandidate_frozen, noncandidate_executor, noncandidate_state,
+    all_noncandidate_risks, t0 + std::chrono::seconds(3));
+  assert(noncandidate_baseline.mode == QuerySelectionMode::RISK_SENSITIVITY);
+  auto noncandidate_risks = all_noncandidate_risks;
+  Edge deliberately_non_candidate{};
+  bool found_non_candidate = false;
+  for (const auto & item : noncandidate_frozen.edge_states) {
+    const bool is_candidate = std::any_of(noncandidate_baseline.candidate_trace.begin(),
+      noncandidate_baseline.candidate_trace.end(), [&](const auto & trace) {return trace.edge == item.first;});
+    if (!is_candidate) {deliberately_non_candidate = item.first; found_non_candidate = true; break;}
+  }
+  assert(found_non_candidate);
+  noncandidate_risks = all_noncandidate_risks;
+  noncandidate_risks.erase(deliberately_non_candidate);
+  // The chosen edge is only an initial phase-2 prefix; the next selection
+  // observes the missing entry only if that edge is actually a candidate.
+  const auto noncandidate_second = select_next_query(
+    noncandidate_context, noncandidate_frozen, noncandidate_executor, noncandidate_state,
+    noncandidate_risks, t0 + std::chrono::seconds(3));
+  assert(noncandidate_second.mode == QuerySelectionMode::RISK_SENSITIVITY);
+  assert(std::all_of(noncandidate_second.candidate_trace.begin(),
+    noncandidate_second.candidate_trace.end(), [](const auto & item) {return item.risk_valid;}));
+
   auto flipped_context = make_decision_context(7U, 19U, 5U, 20U, 0.0, 3U, 0U,
     std::chrono::seconds(5), std::chrono::seconds(20), t0);
   auto flipped_source = risk_source; flipped_source.decision_id = 19U;
@@ -314,6 +367,7 @@ int main()
     t0 + std::chrono::seconds(5));
   assert(cached_only.status == QuerySelectionStatus::SELECTED ||
     cached_only.status == QuerySelectionStatus::NO_CANDIDATE);
+  assert(cached_only.mode == QuerySelectionMode::SENSITIVITY_ONLY);
 
   auto fallback_context = make_decision_context(7U, 48U, 2U, 1U, 0.0, 2U, 0U,
     std::chrono::seconds(5), std::chrono::seconds(20), t0);
@@ -368,5 +422,7 @@ int main()
   assert(expired.status == QuerySelectionStatus::DEADLINE_EXPIRED);
   assert(deadline_context.submitted_q == 0U && deadline_context.dp_solver_count == 0U);
 
-  std::cout << "D-Fix-2.2 query selection tests passed\n";
+  std::cout << "D-Fix-2.2 query selection tests passed\n"
+    << "risk_downgrade_persistence PASS\n"
+    << "noncandidate_invalidity_no_trigger PASS\n";
 }
