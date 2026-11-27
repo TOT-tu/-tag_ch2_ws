@@ -1,0 +1,22 @@
+{
+  "task_id": "TAG_CH2-C4-3-CASE-REFERENCE-AND-RISK-3-FIX-1",
+  "status": "PASS",
+  "evidence_type": "OFFLINE_DERIVED_EVIDENCE",
+  "source_sha_fix_run": "3275fb31cf87eb2156474f7a06c0cedc6ecaeb96",
+  "execution_source_sha": "65945c59daf72bd4745db6fc6547b68797339f27",
+  "ep04_m7": {
+    "legal_relation_count": 49,
+    "l3": "REFERENCE_DATA_VALID",
+    "full_evidence": "PASS",
+    "risk_export": "PASS",
+    "risk_a": "C4_RISK_READY_A",
+    "risk_b": "C4_RISK_READY_B"
+  },
+  "historical_l3_regression": {"EP05_M2": "PASS", "EP01_M5": "PASS"},
+  "new_real_action_submissions": 0,
+  "source_map_association": "NOT_VERIFIED",
+  "dataset_admission": "NOT_GRANTED",
+  "formal_thesis_statistics": "NOT_AUTHORIZED",
+  "root_cause_classification": "ROOT_CAUSE_NOT_DETERMINED",
+  "original_evidence_modified": false
+}

@@ -1,0 +1,23 @@
+{
+  "artifact_sha256": {
+    "l3_qualification.json": "cdc41414bd7fcb8d999bda3327afcacdb758dc1d3d5ed4c76ffb26185e02d4c0",
+    "numeric_diagnostic.json": "9dd48f29753e46ca092cc6fbf28c6a5fab9e54f242233ed8ced692c1e75f464f",
+    "risk_export_manifest.json": "81f911758f9bb92701509fed8c2cc93b14aef925b64ea977cce83392ddffa8df",
+    "risk_export_validation_summary.json": "2ea2b045d609c94497d730574a9cb08f74fd718e0d52f3276cb7b7d1fc57a7bf",
+    "risk_qualification.json": "1cafe990d8ceb422deea7d89786e9c6638c97c987cd5eb0f3b725580e721723b",
+    "risk_reference_audit.json": "3877b19f26cd7c53da2b77447d0c3604161f03cd86fdd52f738a857c8bb4a9d7",
+    "risk_validation_report.json": "1b52a9358d489781505dc30e87c148ab5308c6cfc90a3143504841af72e4ff1d"
+  },
+  "case": "EP04_M7",
+  "dataset_admission": "NOT_GRANTED",
+  "formal_thesis_statistics": "NOT_AUTHORIZED",
+  "full_l3_status": "REFERENCE_DATA_VALID",
+  "new_compute_path_to_pose_submissions": 0,
+  "real_ros_reexecuted": false,
+  "risk_A_qualification": "C4_RISK_READY_A",
+  "risk_B_qualification": "C4_RISK_READY_B",
+  "risk_export_status": "PASS",
+  "schema": "tag_ch2_c4_3_case_reference_and_risk_3_fix_1_artifact_summary_v1",
+  "source_map_association": "NOT_VERIFIED",
+  "status": "PASS"
+}
