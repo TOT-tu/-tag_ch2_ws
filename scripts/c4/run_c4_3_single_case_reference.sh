@@ -79,12 +79,15 @@ container="tag_ch2_c4_3_case_reference_${$}_$(date +%s)"; created=false
 cleanup(){
   [[ "$created" == true ]] || return 0
   docker info >/dev/null 2>&1 || { echo DOCKER_SERVICE_UNAVAILABLE >&2; return 1; }
-  if docker inspect "$container" >/dev/null 2>&1; then
+  inspect_json=$(docker inspect "$container" 2>/dev/null || true)
+  if [[ "$inspect_json" == "[]" || -z "$inspect_json" ]]; then
+    return 0
+  elif [[ "$inspect_json" != "[]" ]]; then
     docker rm -f "$container" >/dev/null || { echo DOCKER_CONTAINER_REMOVE_FAILED >&2; return 1; }
-    docker inspect "$container" >/dev/null 2>&1 && { echo DOCKER_CONTAINER_STILL_EXISTS >&2; return 1; }
+    after_json=$(docker inspect "$container" 2>/dev/null || true)
+    [[ "$after_json" == "[]" || -z "$after_json" ]] || { echo DOCKER_CONTAINER_STILL_EXISTS >&2; return 1; }
   else
-    inspect_error=$(docker inspect "$container" 2>&1 || true)
-    [[ "$inspect_error" == *"No such object"* || "$inspect_error" == *"No such container"* ]] || { echo DOCKER_CONTAINER_STATE_UNKNOWN >&2; return 1; }
+    echo DOCKER_CONTAINER_STATE_UNKNOWN >&2; return 1
   fi
 }
 trap cleanup EXIT
