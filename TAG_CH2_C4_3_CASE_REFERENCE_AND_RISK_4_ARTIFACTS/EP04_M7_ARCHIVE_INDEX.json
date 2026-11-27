@@ -1,0 +1,14 @@
+{
+  "schema": "tag_ch2_c4_3_case_reference_and_risk_4_ep04_archive_index_v1",
+  "status": "PASS",
+  "archive_root": "/home/robot/TAG_CH2_C4_3_CASE_REFERENCE_AND_RISK_4_ARCHIVE_EP04_M7",
+  "archive_sha256_manifest": "/home/robot/TAG_CH2_C4_3_CASE_REFERENCE_AND_RISK_4_ARCHIVE_EP04_M7/SHA256SUMS",
+  "archive_sha256_manifest_sha256": "6f297f6af9894d2f81d65b43014b61298690f68c3f3af8026b6de3bdad33be8f",
+  "reference_matrix_id": "e9cdbd8913e1439d8f0197960000e24ed24e4132cbd7027d901e02d15a4b612f",
+  "l3_status": "REFERENCE_DATA_VALID",
+  "risk_A": "C4_RISK_READY_A",
+  "risk_B": "C4_RISK_READY_B",
+  "original_ep04_evidence_modified": false,
+  "source_map_association": "NOT_VERIFIED",
+  "dataset_admission": "NOT_GRANTED"
+}

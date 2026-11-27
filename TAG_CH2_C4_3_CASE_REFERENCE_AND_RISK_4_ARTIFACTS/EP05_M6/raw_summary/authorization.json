@@ -1,0 +1,21 @@
+{
+  "K": 4,
+  "M": 6,
+  "batch_id": "3",
+  "capture_event_source": "/home/robot/TAG_CH2_C4_3_SIMPLIFIED_PILOT_REMAINING_20261126/EP05/attempt_01/attempt/c1_export/capture_events.jsonl",
+  "capture_sequence": 3,
+  "case_category": "EXTENDED_SCALE_PILOT_CASE",
+  "episode_id": "EP05",
+  "execution_authorized": true,
+  "expected_legal_relations": 36,
+  "explorer_source_revision": "37db975e0ec26cba504a194b0d5dad2a22d6d012",
+  "max_action_submissions": 36,
+  "problem_id": "5c89279c049f489df323e11f6dfe368da81993a2ba608c37ce936598c38e37ac",
+  "problem_manifest_sha256": "9b43e066d97b1b7c3e06c8d799a0de9eafc334d87cb1fe7ee5d777b663825f51",
+  "problem_source": "/home/robot/TAG_CH2_C4_3_SIMPLIFIED_PILOT_REMAINING_20261126/EP05/attempt_01/attempt/c1_export/problem_5c89279c049f489df323e11f6dfe368da81993a2ba608c37ce936598c38e37ac",
+  "run_id": "43005",
+  "schema": "tag_ch2_c4_3_single_case_reference_authorization_v1",
+  "session_id": "frontier-explorer-1795698887477134366-1",
+  "status": "EXTENDED_SCALE_PRE_QUERY_SELECTED_CASE",
+  "task_id": "TAG_CH2-C4-3-CASE-REFERENCE-AND-RISK-4"
+}

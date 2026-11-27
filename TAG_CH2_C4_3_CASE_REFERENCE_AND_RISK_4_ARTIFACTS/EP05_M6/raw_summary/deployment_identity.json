@@ -1,0 +1,11 @@
+{
+  "algorithm_git_sha": "105051b888bf509fb69ecbd10dcc35ff44399fd8",
+  "container_exit_code": 0,
+  "docker_image_id": "sha256:8a4fb7bc31bc7ea81893e34e5d979acd02bf8f220ed95f17c56500242c2a1e59",
+  "evidence_type": "REAL_ROS_VERIFIED",
+  "explorer_source_revision": "37db975e0ec26cba504a194b0d5dad2a22d6d012",
+  "image_id": "sha256:8a4fb7bc31bc7ea81893e34e5d979acd02bf8f220ed95f17c56500242c2a1e59",
+  "network_mode": "none",
+  "probe_sha256": "34d364c2780ced2896f4f7574fa5ae2d6e240cc3a1daaed78a9ab6ecfd7ac2db",
+  "schema": "tag_ch2_c3_deployment_identity_v1"
+}

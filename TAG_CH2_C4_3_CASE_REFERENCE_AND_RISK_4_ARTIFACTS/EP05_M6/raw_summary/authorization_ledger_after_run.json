@@ -1,0 +1,27 @@
+{
+  "records": [
+    {
+      "historical_source": "TAG_CH2_C4_3_CASE_REFERENCE_AND_RISK_3_FIX_1",
+      "max_action_submissions": 49,
+      "problem_id": "023056a195b6fde5504d4c44e82db764676506de676e19fb70e5870dfd94722f",
+      "problem_manifest_sha256": "0f7afcdb2c177b656b2bbd8507a949d34c9cc388ec46be84b878dc4843ad6e1b",
+      "record_sha256": "historical",
+      "state": "CONSUMED",
+      "task_id": "TAG_CH2-C4-3-CASE-REFERENCE-AND-RISK-3"
+    },
+    {
+      "authorization_sha256": "746a6bde5dcfbb7b845b03bf015a58779609f758a71fbf2d0bbd4d87ea4495d3",
+      "batch_id": "3",
+      "consumed_at_unix_s": 1795796048.9536252,
+      "episode_id": "EP05",
+      "max_action_submissions": 36,
+      "problem_id": "5c89279c049f489df323e11f6dfe368da81993a2ba608c37ce936598c38e37ac",
+      "problem_manifest_sha256": "9b43e066d97b1b7c3e06c8d799a0de9eafc334d87cb1fe7ee5d777b663825f51",
+      "record_sha256": "8a2561330c954facd09a49df863094b445d13282865c51a4c5a5740a1b7dad0a",
+      "run_id": "43005",
+      "state": "CONSUMED",
+      "task_id": "TAG_CH2-C4-3-CASE-REFERENCE-AND-RISK-4"
+    }
+  ],
+  "schema": "tag_ch2_reference_authorization_ledger_v1"
+}

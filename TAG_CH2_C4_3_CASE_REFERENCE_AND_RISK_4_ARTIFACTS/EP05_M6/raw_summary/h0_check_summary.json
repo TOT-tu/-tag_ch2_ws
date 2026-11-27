@@ -1,0 +1,10 @@
+{
+  "after_graph_id": "07c7200f8ed6af8110186cf3e940e747fa1959b30e9f3a71a1722df9e25318e1",
+  "expected_id": "07c7200f8ed6af8110186cf3e940e747fa1959b30e9f3a71a1722df9e25318e1",
+  "first_before_id": "07c7200f8ed6af8110186cf3e940e747fa1959b30e9f3a71a1722df9e25318e1",
+  "geometry_equal": true,
+  "h0_after_graph": "PASS",
+  "h0_before_graph": "PASS",
+  "raw_bytes_equal": true,
+  "second_before_id": "07c7200f8ed6af8110186cf3e940e747fa1959b30e9f3a71a1722df9e25318e1"
+}
