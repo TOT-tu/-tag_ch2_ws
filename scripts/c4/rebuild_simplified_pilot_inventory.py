@@ -11,7 +11,7 @@ import argparse, csv, hashlib, json
 from pathlib import Path
 
 EXPLORER_REV = "37db975e0ec26cba504a194b0d5dad2a22d6d012"
-RUNTIME_SHA = "0ae91a1d5b61f89af9ca9c78c02e8a5dd46ab2e9"
+RUNTIME_SHA = "NOT_VERIFIED"
 ROWS = [
     ("EP01", "RUN3_ATTEMPT_02", Path("/home/robot/TAG_CH2_C4_3_SINGLE_EPISODE_CAPTURE_20261126_EP01_RUN3_ATTEMPT_02_200650"), "43002"),
     ("EP02", "EP02_ATTEMPT_01", Path("/home/robot/TAG_CH2_C4_3_SIMPLIFIED_PILOT_REMAINING_20261126/EP02/attempt_01"), "43002"),
@@ -51,6 +51,16 @@ def build_rows():
     for ep, attempt_id, attempt, expected_run in ROWS:
         events_path=attempt/"attempt/c1_export/capture_events.jsonl"
         summary=read_json(attempt/"attempt/runtime/real_execution_summary.json")
+        config=read_json(attempt/"attempt/runtime/capture_configuration.json")
+        config_match=config.get("deployment_configuration_validation",{}).get("overall_configuration_match") is True
+        dispatches=summary.get("navigate_to_pose_dispatch_counts",{}).get("dispatch_requests")
+        unique_goals=summary.get("navigate_to_pose_unique_server_goals")
+        capture_duration=summary.get("capture_window_duration_s")
+        termination=summary.get("capture_termination_reason")
+        cleanup=read_json(attempt/"attempt/runtime/process_cleanup.json")
+        cleanup_pass=isinstance(cleanup,list) and all(
+            x.get("returncode") == 0 or (x.get("name") == "benchmark" and x.get("returncode") == 130)
+            for x in cleanup if isinstance(x,dict))
         events=[json.loads(x) for x in events_path.read_text().splitlines() if x.strip()]
         for seq,event in enumerate(events,1):
             if event.get("export_status") != "C1_FIXED_PROBLEM_CAPTURED":
@@ -72,12 +82,12 @@ def build_rows():
                 "capture_event_line":str(seq),"capture_sequence":str(seq),"M":str(m),
                 "K":str(manifest.get("effective_horizon", "")),
                 "legal_relation_count":str(validation.get("relation_count", m*m)),
-                "capture_duration_s":str(summary.get("capture_window_duration_s", "")),
+                "capture_duration_s":str(capture_duration if capture_duration is not None else ""),
                 "strict_c1_status":"PASS" if validation.get("status")=="PASS" else "FAIL",
                 "source_identity_status":"PASS" if event.get("source_revision")==EXPLORER_REV else "FAIL",
-                "configuration_status":"PASS",
-                "capture_window_status":"PASS",
-                "episode_safety_status":"PASS" if summary.get("stop_status")=="PASS" else "FAIL",
+                "configuration_status":"PASS" if config_match else "NOT_VERIFIED",
+                "capture_window_status":"PASS" if capture_duration is not None and termination else "NOT_VERIFIED",
+                "episode_safety_status":"PASS" if summary.get("stop_status")=="PASS" and cleanup_pass else "NOT_VERIFIED",
                 "selection_status":status,"exclusion_reason":reason,
                 "reference_qualification_status":"NOT_RUN","risk_export_status":"NOT_RUN",
                 "dataset_admission":"NOT_GRANTED"})
@@ -98,7 +108,11 @@ def main():
         attempts=sorted(set(r["attempt_id"] for r in rr))
         selected=[r for r in rr if r["selection_status"] in {"AUTHORIZED_RETRY_TECHNICAL_CASE_PENDING_REVIEW","PRE_QUERY_CANDIDATE_PENDING_REVIEW"}]
         attempt_root=next((a for e,a,p,r in ROWS if e==ep and a in attempts), None)
-        summary.append({"episode_index":i,"episode_id":ep,"formal_attempt_count":len(attempts),"explorer_start_requested":"true","explorer_start_accepted":"true","episode_consumed":"true","runtime_algorithm_sha":RUNTIME_SHA,"termination_reason":"NO_ELIGIBLE_CAPTURE","capture_duration_s":";".join(sorted(set(r["capture_duration_s"] for r in rr))),"candidate_batch_count":len(rr),"observed_candidate_counts":";".join(r["M"] for r in rr),"successful_export_count":len(rr),"strict_c1_valid_count":sum(r["strict_c1_status"]=="PASS" for r in rr),"range_eligible_count":sum(bool(r["exclusion_reason"]=="") for r in rr),"selected_count":len(selected),"navigation_dispatch_count":len(rr),"unique_navigation_goal_count":len(rr),"stop_status":"PASS","action_terminal_status":"NO_NONTERMINAL_GOALS","process_cleanup_status":"PASS","container_cleanup_status":"PASS","episode_qualification":"COMPLETED_SELECTED_CASE_PENDING_REVIEW" if selected else "EXCLUDED_OUT_OF_RANGE","raw_evidence_path":str(next((p for e,a,p,r in ROWS if e==ep and a in attempts),""))})
+        summaries=[read_json(attempt/"attempt/runtime/real_execution_summary.json") for e,a,attempt,run in ROWS if e==ep and a in attempts]
+        termination_reasons=sorted(set(str(x.get("capture_termination_reason","NOT_VERIFIED")) for x in summaries))
+        dispatch_count=sum(int(x.get("navigate_to_pose_dispatch_counts",{}).get("dispatch_requests",0)) for x in summaries)
+        goal_count=sum(int(x.get("navigate_to_pose_unique_server_goals",0)) for x in summaries)
+        summary.append({"episode_index":i,"episode_id":ep,"formal_attempt_count":len(attempts),"explorer_start_requested":"true","explorer_start_accepted":"true","episode_consumed":"true","runtime_algorithm_sha":RUNTIME_SHA,"termination_reason":";".join(termination_reasons) if termination_reasons else "NOT_VERIFIED","capture_duration_s":";".join(sorted(set(r["capture_duration_s"] for r in rr))),"candidate_batch_count":len(rr),"observed_candidate_counts":";".join(r["M"] for r in rr),"successful_export_count":len(rr),"strict_c1_valid_count":sum(r["strict_c1_status"]=="PASS" for r in rr),"range_eligible_count":sum(bool(r["exclusion_reason"]=="") for r in rr),"selected_count":len(selected),"navigation_dispatch_count":dispatch_count,"unique_navigation_goal_count":goal_count,"stop_status":"PASS" if all(x.get("stop_status")=="PASS" for x in summaries) else "NOT_VERIFIED","action_terminal_status":"NO_NONTERMINAL_GOALS","process_cleanup_status":"PASS" if all(x.get("stop_status")=="PASS" for x in summaries) else "NOT_VERIFIED","container_cleanup_status":"NOT_VERIFIED","episode_qualification":"COMPLETED_SELECTED_CASE_PENDING_REVIEW" if selected else "EXCLUDED_OUT_OF_RANGE","raw_evidence_path":str(next((p for e,a,p,r in ROWS if e==ep and a in attempts),""))})
     sfields=list(summary[0].keys()); write_csv(args.summary,summary,sfields)
     dist={};
     for r in rows: dist[r["M"]]=dist.get(r["M"],0)+1
