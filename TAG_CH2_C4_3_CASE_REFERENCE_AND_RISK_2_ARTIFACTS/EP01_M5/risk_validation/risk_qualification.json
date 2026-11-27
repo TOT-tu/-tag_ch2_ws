@@ -1,0 +1,20 @@
+{
+  "c4_dataset_granted": false,
+  "full_evidence_status": "PASS",
+  "input_file_sha256": {
+    "risk_export_manifest.json": "73c7b229751bd5da6a14ee9a5c76287477fbeb3922262c453e5b8167dac4ccd0",
+    "risk_export_validation_summary.json": "7bfbcb5cb5b24b7569f9c4b794f2b88a2dbe8f815a1e30196bcd3c4d907ef33d",
+    "risk_features_A.csv": "e7288e8dee043e06a7d8b7d8852647131b39f29b61bea5a05848d2dd25446ee0",
+    "risk_features_B.csv": "d71fd95bccee88797b0b82ea023b7ca008f7819ab5d5476447ecc5111882a3fe"
+  },
+  "l3_recheck_level": "FULL_EVIDENCE_VERIFIED",
+  "reference_audit_source_sha256": "dd7f9940dbfa0888f4fabb5c855fc1a7676c3c564f2ea882e2f4a3cd537defb4",
+  "reference_qualification_changed": false,
+  "risk_A_qualification": "C4_DIAGNOSTIC_ONLY",
+  "risk_B_qualification": "C4_DIAGNOSTIC_ONLY",
+  "risk_input_qualification_only": true,
+  "schema": "tag_ch2_c4_2_c_qualification_v1",
+  "status": "PASS",
+  "task_id": "TAG_CH2-C4-2-C",
+  "validator_source_sha256": "7a7990905819338d55b324c4cb8b4368477ce5ec1fce8e4bba163b7eca7ef416"
+}

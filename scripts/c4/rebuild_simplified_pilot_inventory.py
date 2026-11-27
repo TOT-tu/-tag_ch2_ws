@@ -46,7 +46,11 @@ def selection(ep: str, attempt_id: str, m: int) -> tuple[str, str]:
         return "PRE_QUERY_CANDIDATE_PENDING_REVIEW", ""
     return "EXCLUDED", "HISTORICAL_CASE_NOT_AUTHORIZED"
 
-def build_rows():
+def build_rows(previous_inventory: Path | None = None):
+    previous = {}
+    if previous_inventory is not None and previous_inventory.exists():
+        with previous_inventory.open(newline="", encoding="utf-8") as stream:
+            previous = {(r.get("problem_id"), r.get("episode_id")): r for r in csv.DictReader(stream)}
     out=[]
     for ep, attempt_id, attempt, expected_run in ROWS:
         events_path=attempt/"attempt/c1_export/capture_events.jsonl"
@@ -72,7 +76,7 @@ def build_rows():
             validation=read_json(p/"validation_report.json")
             m=int(manifest["candidate_count"])
             status,reason=selection(ep,attempt_id,m)
-            out.append({
+            row = {
                 "episode_id":ep,"attempt_id":attempt_id,"run_id":str(event["run_id"]),
                 "problem_id":event["problem_id"],"problem_source":str(p.resolve()),
                 "explorer_source_revision":event.get("source_revision",EXPLORER_REV),
@@ -90,7 +94,15 @@ def build_rows():
                 "episode_safety_status":"PASS" if summary.get("stop_status")=="PASS" and cleanup_pass else "NOT_VERIFIED",
                 "selection_status":status,"exclusion_reason":reason,
                 "reference_qualification_status":"NOT_RUN","risk_export_status":"NOT_RUN",
-                "dataset_admission":"NOT_GRANTED"})
+                "dataset_admission":"NOT_GRANTED"}
+            old = previous.get((row["problem_id"], row["episode_id"]))
+            if old:
+                # Preserve completed reference/risk qualifications when the capture
+                # inventory is regenerated; capture facts above remain authoritative.
+                for key in ("reference_qualification_status", "risk_export_status", "dataset_admission"):
+                    if old.get(key) and old[key] not in {"NOT_RUN", ""}:
+                        row[key] = old[key]
+            out.append(row)
     return out
 
 def write_csv(path: Path, rows: list[dict], fields: list[str]):
@@ -99,7 +111,7 @@ def write_csv(path: Path, rows: list[dict], fields: list[str]):
 
 def main():
     ap=argparse.ArgumentParser(); ap.add_argument("--inventory",type=Path,required=True); ap.add_argument("--summary",type=Path,required=True); args=ap.parse_args()
-    rows=build_rows()
+    rows=build_rows(args.inventory)
     fields=["episode_id","attempt_id","run_id","problem_id","problem_source","explorer_source_revision","runtime_algorithm_sha","problem_manifest_sha256","candidate_session_id","candidate_batch_id","capture_event_line","capture_sequence","M","K","legal_relation_count","capture_duration_s","strict_c1_status","source_identity_status","configuration_status","capture_window_status","episode_safety_status","selection_status","exclusion_reason","reference_qualification_status","risk_export_status","dataset_admission"]
     write_csv(args.inventory,rows,fields)
     summary=[]

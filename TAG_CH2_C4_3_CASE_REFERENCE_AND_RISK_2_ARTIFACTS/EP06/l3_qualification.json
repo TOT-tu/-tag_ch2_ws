@@ -1,0 +1,29 @@
+{
+  "all_reference_costs_valid": true,
+  "batch_id": "ae194fb9-6872-4817-89db-4fff128db5f0",
+  "builder_source_sha": "1e8247412628cc33dd9e1107f9524ab77de5b4dc",
+  "candidate_file_sha256": {
+    "edge_reference_costs.csv": "1965ece6b2701302dc6700d666931880547b611e58c8b545024c1f6683e1ed24",
+    "provenance.json": "7f04b5b65a4213beb637e4dd7429e10467c99bcec7cef9d5173478ede61243ad",
+    "reference_manifest.json": "69cda7b84b8110ad17f9cffffe9c15de4f7e44dde62219009b453e3085b7f624",
+    "reference_matrix.csv": "6dc19165f64c398ebb5b61263718bb6a235650f4e6d6321056a540b1478440bd",
+    "reference_status_matrix.csv": "d93d8cd404eed9f3fb68541d5fb163213c0cc0e32f2e3773e3c39414a4c9fe48",
+    "validation_report.json": "9d409761ded3eb8f23f276566796ee489a856820ede3a1ba15042c0d5f56e3b6"
+  },
+  "candidate_l3_status_at_verification": "NOT_GRANTED_PENDING_C3_3_C",
+  "dataset_status_at_verification": "FORMAL_C3_BATCH_PENDING_L3",
+  "evidence_index_sha256": "a465fb97d09723a2badd1c976a4064780920eee70553398003ad3b67b1469545",
+  "execution_source_sha": "18155c8b1ff7b42140dead503821574c285c5ca5",
+  "problem_id": "d23bdd3c84aed1f19adc3a404d1516b4122cb8844387430c8a03cb409e1f51c2",
+  "python_version": "3.10.12",
+  "qualification_scope": "Specified C1 problem and Controlled Context only",
+  "qualification_status": "REFERENCE_DATA_VALID",
+  "query_coverage_complete": true,
+  "reference_context_id": "1002c8b5d98c7f41a77f2c7785d5a88c648ba339b235795356e6ee6611de5f31",
+  "reference_matrix_id": "1bfb65706a5266b3beedac9d4a4956bf1a15d2d11f6294381732082ca7f562d0",
+  "relation_accounting_complete": true,
+  "schema_version": 1,
+  "task_id": "TAG_CH2-C3-3-C",
+  "verification_report_sha256": "064bd53820c1895be54cf3079f40d8c8dd9011dc946d9f6225c0011bc252cd22",
+  "verifier_source_sha": "1e8247412628cc33dd9e1107f9524ab77de5b4dc"
+}

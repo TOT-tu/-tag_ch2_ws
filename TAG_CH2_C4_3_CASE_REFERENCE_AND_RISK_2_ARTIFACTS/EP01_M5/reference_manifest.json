@@ -1,0 +1,232 @@
+{
+  "all_reference_costs_valid": true,
+  "batch_id": "b9f2d078-20dc-4ffb-9465-c220df1be91a",
+  "builder_source_sha": "1e8247412628cc33dd9e1107f9524ab77de5b4dc",
+  "dataset_status": "FORMAL_C3_BATCH_PENDING_L3",
+  "execution_source_sha": "18155c8b1ff7b42140dead503821574c285c5ca5",
+  "file_sha256": {
+    "edge_reference_costs.csv": "ce9193214e50b9197764a036efdb5ebe4321d6f9da125b7b7a131b2191fefffd",
+    "provenance.json": "2fe9a71ddf6e79ef50cf437d278462d30fda10abd0f78fdc3e178ed9ccf30916",
+    "reference_matrix.csv": "5d43b25f30358be9b80e609f71998972a5ecaf59f7ee821ba0af95540cc09314",
+    "reference_status_matrix.csv": "0092e2831419dc0bfb794e3fe943f41e9ef089676877807ae37ea6bc6a1c18dd"
+  },
+  "identity_payload": {
+    "legal_relation_count": 25,
+    "matrix_schema_version": 1,
+    "node_count": 6,
+    "problem_id": "d270e4a7ab8b75b34b6df384f9ee81f529fc394b6fbcba15834684ef5ca3d0c6",
+    "reference_context_id": "134a2aeec7a50de3b4ecc1743c404b933d96890b4c1bfd94cdfabe928a99002e",
+    "relations": [
+      {
+        "final_status": "SUCCESS",
+        "l2_query_validity": "L2_QUERY_VALID",
+        "reference_cost": 3.9622100037327947,
+        "relation_identity": "a64dc0cea0b5336ddf98a77bea7993bb627dceeab99103cdbfb0bd85728d7377",
+        "source_node_id": 0,
+        "target_node_id": 1
+      },
+      {
+        "final_status": "SUCCESS",
+        "l2_query_validity": "L2_QUERY_VALID",
+        "reference_cost": 4.132681415492789,
+        "relation_identity": "1b66c05a724f5b93093eed46267b1b9e9c1159d5105dba2cdc7bc6aed111249e",
+        "source_node_id": 0,
+        "target_node_id": 2
+      },
+      {
+        "final_status": "SUCCESS",
+        "l2_query_validity": "L2_QUERY_VALID",
+        "reference_cost": 5.855279692409369,
+        "relation_identity": "6db8d6a90948c0e0e02bb103edc37b4bf969f9cb5db514be9bd4fa648e21eb24",
+        "source_node_id": 0,
+        "target_node_id": 3
+      },
+      {
+        "final_status": "SUCCESS",
+        "l2_query_validity": "L2_QUERY_VALID",
+        "reference_cost": 6.016626840067489,
+        "relation_identity": "7dd3e5d155d4e58301ebb2cb7aff067f09b6d711db305f281180fe69aa40f273",
+        "source_node_id": 0,
+        "target_node_id": 4
+      },
+      {
+        "final_status": "SUCCESS",
+        "l2_query_validity": "L2_QUERY_VALID",
+        "reference_cost": 6.668965133989069,
+        "relation_identity": "8c1edb480a71d41cbccef65edffc38e6387fb386d3c97358796c89dd1242fbaf",
+        "source_node_id": 0,
+        "target_node_id": 5
+      },
+      {
+        "final_status": "SUCCESS",
+        "l2_query_validity": "L2_QUERY_VALID",
+        "reference_cost": 1.8021537647323398,
+        "relation_identity": "e9a896b46d2de1121ff68f7205aadaa3d627bcc79b3cf7cde5e4b01f0f8bbb6e",
+        "source_node_id": 1,
+        "target_node_id": 2
+      },
+      {
+        "final_status": "SUCCESS",
+        "l2_query_validity": "L2_QUERY_VALID",
+        "reference_cost": 2.407982639956626,
+        "relation_identity": "dabcbbd537ed3ec4ba414b0bdc6d16fc3aaa0940623d585344b4638c480c11f4",
+        "source_node_id": 1,
+        "target_node_id": 3
+      },
+      {
+        "final_status": "SUCCESS",
+        "l2_query_validity": "L2_QUERY_VALID",
+        "reference_cost": 8.135205376585867,
+        "relation_identity": "838cdcc895862a78decd23eb779d5d597fa792eeee1989323080e04932359033",
+        "source_node_id": 1,
+        "target_node_id": 4
+      },
+      {
+        "final_status": "SUCCESS",
+        "l2_query_validity": "L2_QUERY_VALID",
+        "reference_cost": 8.855747578420363,
+        "relation_identity": "8667b957c640c81e920ea597981bad759c3406fee145aee5b1401bd9147d8e3b",
+        "source_node_id": 1,
+        "target_node_id": 5
+      },
+      {
+        "final_status": "SUCCESS",
+        "l2_query_validity": "L2_QUERY_VALID",
+        "reference_cost": 1.70229107230477,
+        "relation_identity": "aebb81a038e8f5dbbe4438ec96d20021c879d205f1d1e51e7e3be025f3970f08",
+        "source_node_id": 2,
+        "target_node_id": 1
+      },
+      {
+        "final_status": "SUCCESS",
+        "l2_query_validity": "L2_QUERY_VALID",
+        "reference_cost": 2.7212628644528776,
+        "relation_identity": "4319f243372f18f76c7f298f0792a2a5a2cb8b183b80d2605ac801ce94e17a65",
+        "source_node_id": 2,
+        "target_node_id": 3
+      },
+      {
+        "final_status": "SUCCESS",
+        "l2_query_validity": "L2_QUERY_VALID",
+        "reference_cost": 8.475356377392549,
+        "relation_identity": "29466c5c1ff35e6f5f346dd4036b5aa5bfe612ce8ba707aa0d3fb1e5c8c58b06",
+        "source_node_id": 2,
+        "target_node_id": 4
+      },
+      {
+        "final_status": "SUCCESS",
+        "l2_query_validity": "L2_QUERY_VALID",
+        "reference_cost": 9.133893837608618,
+        "relation_identity": "8126f26c845e43148ed9762bd800b4fc0683dcef8173ce6597ffe3c2109fd6de",
+        "source_node_id": 2,
+        "target_node_id": 5
+      },
+      {
+        "final_status": "SUCCESS",
+        "l2_query_validity": "L2_QUERY_VALID",
+        "reference_cost": 2.2662224021398014,
+        "relation_identity": "241d68081d0b39845de1497f9fca69aa00bfb9460f112a115f7410d85ec48bf8",
+        "source_node_id": 3,
+        "target_node_id": 1
+      },
+      {
+        "final_status": "SUCCESS",
+        "l2_query_validity": "L2_QUERY_VALID",
+        "reference_cost": 2.6515227035459357,
+        "relation_identity": "02e8c4d6f1c10ac7a817865db13f0924f99fd5eb90571deb94b5089814c4651c",
+        "source_node_id": 3,
+        "target_node_id": 2
+      },
+      {
+        "final_status": "SUCCESS",
+        "l2_query_validity": "L2_QUERY_VALID",
+        "reference_cost": 9.843988492990093,
+        "relation_identity": "a827c6a222ac2941481b2258c6b1a23889504426ea56066d1ae3405966de80e3",
+        "source_node_id": 3,
+        "target_node_id": 4
+      },
+      {
+        "final_status": "SUCCESS",
+        "l2_query_validity": "L2_QUERY_VALID",
+        "reference_cost": 10.46791996918144,
+        "relation_identity": "ba9d1ecd04e2378f2aa14ea567afbb56a79e61af5945ab98d72c2bdfb6687f67",
+        "source_node_id": 3,
+        "target_node_id": 5
+      },
+      {
+        "final_status": "SUCCESS",
+        "l2_query_validity": "L2_QUERY_VALID",
+        "reference_cost": 8.269025018404347,
+        "relation_identity": "9f1cbb65a530fa280e3466e2e9e3d03b6b650d98561e9e333b7c9b9853972eee",
+        "source_node_id": 4,
+        "target_node_id": 1
+      },
+      {
+        "final_status": "SUCCESS",
+        "l2_query_validity": "L2_QUERY_VALID",
+        "reference_cost": 8.532261738196434,
+        "relation_identity": "080fa908c6cb9740ef91f5045ebc45d41adc57b44d16b94d87eb60c805c0c11c",
+        "source_node_id": 4,
+        "target_node_id": 2
+      },
+      {
+        "final_status": "SUCCESS",
+        "l2_query_validity": "L2_QUERY_VALID",
+        "reference_cost": 10.426147549875495,
+        "relation_identity": "0b65fe8c317cccb8b6e0c3581b39a58ab5463f245f03be9c5c9c8e8cc07a721d",
+        "source_node_id": 4,
+        "target_node_id": 3
+      },
+      {
+        "final_status": "SUCCESS",
+        "l2_query_validity": "L2_QUERY_VALID",
+        "reference_cost": 2.007846761656494,
+        "relation_identity": "1f53200062c4c4b86de4c5b32b3075a138ad634e8530165078ee3e44ef77e160",
+        "source_node_id": 4,
+        "target_node_id": 5
+      },
+      {
+        "final_status": "SUCCESS",
+        "l2_query_validity": "L2_QUERY_VALID",
+        "reference_cost": 8.85779086083967,
+        "relation_identity": "92091212f2fc4d9872ab1199d593044651494d2e2f9b6d7ca8817c40670ae618",
+        "source_node_id": 5,
+        "target_node_id": 1
+      },
+      {
+        "final_status": "SUCCESS",
+        "l2_query_validity": "L2_QUERY_VALID",
+        "reference_cost": 9.10721565398823,
+        "relation_identity": "1cc28ed3df3ac066fb082cb6a8be3a710f526968f49689d703c2af0668a30087",
+        "source_node_id": 5,
+        "target_node_id": 2
+      },
+      {
+        "final_status": "SUCCESS",
+        "l2_query_validity": "L2_QUERY_VALID",
+        "reference_cost": 11.282357418952685,
+        "relation_identity": "9d74d483c6151f2f5e6f3e47cd0fa23edfc67173ecaa7c7069c6468d2bfef433",
+        "source_node_id": 5,
+        "target_node_id": 3
+      },
+      {
+        "final_status": "SUCCESS",
+        "l2_query_validity": "L2_QUERY_VALID",
+        "reference_cost": 2.0061987797120033,
+        "relation_identity": "78fd83e6e4b8b0bdc989f45f3304f01f74e725171afaa5bededd21c536a2c752",
+        "source_node_id": 5,
+        "target_node_id": 4
+      }
+    ],
+    "schema": "tag_ch2_reference_matrix_identity_v1"
+  },
+  "l3_qualification": "NOT_GRANTED_PENDING_C3_3_C",
+  "legal_relation_count": 25,
+  "node_count": 6,
+  "problem_id": "d270e4a7ab8b75b34b6df384f9ee81f529fc394b6fbcba15834684ef5ca3d0c6",
+  "query_coverage_complete": true,
+  "reference_context_id": "134a2aeec7a50de3b4ecc1743c404b933d96890b4c1bfd94cdfabe928a99002e",
+  "reference_matrix_id": "be5e5d4676013de80c92380a42c58b4703feabc7bfaa518a2528986ab49e1a50",
+  "relation_accounting_complete": true,
+  "schema_version": 1
+}

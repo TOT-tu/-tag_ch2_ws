@@ -1,0 +1,64 @@
+{
+  "all_reference_costs_valid": true,
+  "batch_id": "ae194fb9-6872-4817-89db-4fff128db5f0",
+  "builder_source_sha": "1e8247412628cc33dd9e1107f9524ab77de5b4dc",
+  "dataset_status": "FORMAL_C3_BATCH_PENDING_L3",
+  "execution_source_sha": "18155c8b1ff7b42140dead503821574c285c5ca5",
+  "file_sha256": {
+    "edge_reference_costs.csv": "1965ece6b2701302dc6700d666931880547b611e58c8b545024c1f6683e1ed24",
+    "provenance.json": "7f04b5b65a4213beb637e4dd7429e10467c99bcec7cef9d5173478ede61243ad",
+    "reference_matrix.csv": "6dc19165f64c398ebb5b61263718bb6a235650f4e6d6321056a540b1478440bd",
+    "reference_status_matrix.csv": "d93d8cd404eed9f3fb68541d5fb163213c0cc0e32f2e3773e3c39414a4c9fe48"
+  },
+  "identity_payload": {
+    "legal_relation_count": 4,
+    "matrix_schema_version": 1,
+    "node_count": 3,
+    "problem_id": "d23bdd3c84aed1f19adc3a404d1516b4122cb8844387430c8a03cb409e1f51c2",
+    "reference_context_id": "1002c8b5d98c7f41a77f2c7785d5a88c648ba339b235795356e6ee6611de5f31",
+    "relations": [
+      {
+        "final_status": "SUCCESS",
+        "l2_query_validity": "L2_QUERY_VALID",
+        "reference_cost": 3.275287415525741,
+        "relation_identity": "242794142514c15dac6e2c6fe381c55a2e2eb4ad577bcaa9fece0042e2e9c8c9",
+        "source_node_id": 0,
+        "target_node_id": 1
+      },
+      {
+        "final_status": "SUCCESS",
+        "l2_query_validity": "L2_QUERY_VALID",
+        "reference_cost": 2.8289314077248977,
+        "relation_identity": "eab4415527a6db24a9b9fbe90e2e487c797b06182241f5d02ea2f3eb8d474009",
+        "source_node_id": 0,
+        "target_node_id": 2
+      },
+      {
+        "final_status": "SUCCESS",
+        "l2_query_validity": "L2_QUERY_VALID",
+        "reference_cost": 4.134940842694137,
+        "relation_identity": "0c69c965c4cbaf4018c2c4ab85cd5c82dff065564f315f6eeed4bc2353ae1c50",
+        "source_node_id": 1,
+        "target_node_id": 2
+      },
+      {
+        "final_status": "SUCCESS",
+        "l2_query_validity": "L2_QUERY_VALID",
+        "reference_cost": 3.8805075617753615,
+        "relation_identity": "1f8089be0454d93a67fb00adc5e887f69b4018cf4b46cebc1e8a3c9099597b96",
+        "source_node_id": 2,
+        "target_node_id": 1
+      }
+    ],
+    "schema": "tag_ch2_reference_matrix_identity_v1"
+  },
+  "l3_qualification": "NOT_GRANTED_PENDING_C3_3_C",
+  "legal_relation_count": 4,
+  "node_count": 3,
+  "problem_id": "d23bdd3c84aed1f19adc3a404d1516b4122cb8844387430c8a03cb409e1f51c2",
+  "query_coverage_complete": true,
+  "reference_context_id": "1002c8b5d98c7f41a77f2c7785d5a88c648ba339b235795356e6ee6611de5f31",
+  "reference_matrix_id": "1bfb65706a5266b3beedac9d4a4956bf1a15d2d11f6294381732082ca7f562d0",
+  "relation_accounting_complete": true,
+  "schema_version": 1
+}

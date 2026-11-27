@@ -105,3 +105,7 @@ ROS-RUNTIME-KNOWLEDGE-CONSOLIDATION（2026-11-26）：已将 RUN-3 Attempt 02 �
 SIMPLIFIED-PILOT-REMAINING-EPISODES（2026-11-26）：EP02 初次运行误复用了 EP01 的 `run_id=43002`，该记录保留为身份冲突证据；用户随后明确授权一次重试，重试使用唯一 `run_id=43020`，取得 3 个严格 C1 Problem（M=2、6、7），其中 M=2 范围合格。随后按新的有界恢复授权完成 EP03—EP06（run_id=43003—43006），各取得 3 个严格 C1 Problem；EP03、EP05、EP06 各有 1 个 M=2 范围合格案例，EP04 无范围合格案例。共 6 个计划槽位、7 次实际探索执行（含一次授权重试），所有运行安全清理通过；选中案例仍待 GPT 逐案例审查，未执行参考查询，`DATASET_ADMISSION=NOT_GRANTED`。证据及清单见 `TAG_CH2_C4_3_REMAINING_EPISODES_RECOVERY_AND_RESUME_REPORT.md`。
 
 CASE-REFERENCE-AND-RISK-1（2026-11-26）：EP03 的首个范围合格 Problem 已通过严格预查询资格，完成 4 条有向关系的真实 `ComputePathToPose` 查询、H0 恢复、C3 L3 独立复验，以及 A/B 风险特征导出和独立 C++ 参考审计。A/B 分别获得 `C4_RISK_READY_A/B`，但 `SOURCE_MAP_ASSOCIATION=NOT_VERIFIED`、`DATASET_ADMISSION=NOT_GRANTED` 保持不变；该结果不关闭 DE-OPEN-1—5，也不授予更大案例集资格。证据见 `TAG_CH2_C4_3_CASE_REFERENCE_AND_RISK_1_REPORT.md` 及其 artifacts 目录。
+
+### CASE-REFERENCE-AND-RISK-2 (2026-11-27)
+
+EP03遗留证据已完成离线重核：原报告启发式数值属于REPORT_EXTRACTION_ERROR，原始C1关系、独立欧氏下界、C3参考代价合同均保持有效；未重新查询。EP05、EP06各4条及EP01 M=5的25条ComputePathToPose均已在冻结Controlled Context中完成，L3 `REFERENCE_DATA_VALID`及风险A/B `C4_RISK_READY_A/B`通过独立复验。严格SOURCE_MAP_ASSOCIATION仍为`NOT_VERIFIED`，DATASET_ADMISSION仍为`NOT_GRANTED`；DE-OPEN-1..5保持OPEN。

@@ -1,0 +1,236 @@
+{
+  "comparison_counts": {
+    "coverage": 32,
+    "exposure": 32,
+    "occupied": 32,
+    "risk": 32,
+    "unknown": 32
+  },
+  "export_summary_validation": {
+    "self_report_only_fields": [
+      "uses_requested_endpoints",
+      "uses_reference_cost",
+      "uses_planned_path"
+    ],
+    "status": "PASS"
+  },
+  "full_evidence_status": "PASS",
+  "input_export": "/home/robot/TAG_CH2_C4_3_CASE_REFERENCE_AND_RISK_2_20261127_EP01_M5_RUN1/formal_evidence/risk_export",
+  "input_file_sha256": {
+    "risk_export_manifest.json": "73c7b229751bd5da6a14ee9a5c76287477fbeb3922262c453e5b8167dac4ccd0",
+    "risk_export_validation_summary.json": "7bfbcb5cb5b24b7569f9c4b794f2b88a2dbe8f815a1e30196bcd3c4d907ef33d",
+    "risk_features_A.csv": "e7288e8dee043e06a7d8b7d8852647131b39f29b61bea5a05848d2dd25446ee0",
+    "risk_features_B.csv": "d71fd95bccee88797b0b82ea023b7ca008f7819ab5d5476447ecc5111882a3fe"
+  },
+  "l3_recheck_level": "FULL_EVIDENCE_VERIFIED",
+  "maximum_errors": {
+    "coverage": 0.0,
+    "exposure": 0.0,
+    "occupied": 0.0,
+    "risk": 0.0,
+    "unknown": 0.0
+  },
+  "problem_id": "d270e4a7ab8b75b34b6df384f9ee81f529fc394b6fbcba15834684ef5ca3d0c6",
+  "reference_context_id": "134a2aeec7a50de3b4ecc1743c404b933d96890b4c1bfd94cdfabe928a99002e",
+  "reference_matrix_id": "be5e5d4676013de80c92380a42c58b4703feabc7bfaa518a2528986ab49e1a50",
+  "reference_qualification_changed": false,
+  "results": {
+    "risk_A": {
+      "csv_sha256": "e7288e8dee043e06a7d8b7d8852647131b39f29b61bea5a05848d2dd25446ee0",
+      "invalid_relations": [
+        {
+          "failure_reason": "CONTINUOUS_CORRIDOR_OUTSIDE_OCCUPANCY_MAP",
+          "feature_status": "TRUNCATED",
+          "source_node_id": "0",
+          "target_node_id": "5"
+        },
+        {
+          "failure_reason": "CONTINUOUS_CORRIDOR_OUTSIDE_OCCUPANCY_MAP",
+          "feature_status": "TRUNCATED",
+          "source_node_id": "1",
+          "target_node_id": "5"
+        },
+        {
+          "failure_reason": "CONTINUOUS_CORRIDOR_OUTSIDE_OCCUPANCY_MAP",
+          "feature_status": "TRUNCATED",
+          "source_node_id": "2",
+          "target_node_id": "5"
+        },
+        {
+          "failure_reason": "CONTINUOUS_CORRIDOR_OUTSIDE_OCCUPANCY_MAP",
+          "feature_status": "TRUNCATED",
+          "source_node_id": "3",
+          "target_node_id": "5"
+        },
+        {
+          "failure_reason": "CONTINUOUS_CORRIDOR_OUTSIDE_OCCUPANCY_MAP",
+          "feature_status": "TRUNCATED",
+          "source_node_id": "4",
+          "target_node_id": "5"
+        },
+        {
+          "failure_reason": "CONTINUOUS_CORRIDOR_OUTSIDE_OCCUPANCY_MAP",
+          "feature_status": "TRUNCATED",
+          "source_node_id": "5",
+          "target_node_id": "1"
+        },
+        {
+          "failure_reason": "CONTINUOUS_CORRIDOR_OUTSIDE_OCCUPANCY_MAP",
+          "feature_status": "TRUNCATED",
+          "source_node_id": "5",
+          "target_node_id": "2"
+        },
+        {
+          "failure_reason": "CONTINUOUS_CORRIDOR_OUTSIDE_OCCUPANCY_MAP",
+          "feature_status": "TRUNCATED",
+          "source_node_id": "5",
+          "target_node_id": "3"
+        },
+        {
+          "failure_reason": "CONTINUOUS_CORRIDOR_OUTSIDE_OCCUPANCY_MAP",
+          "feature_status": "TRUNCATED",
+          "source_node_id": "5",
+          "target_node_id": "4"
+        }
+      ],
+      "numeric_max_errors": {
+        "coverage": 0.0,
+        "occupied": 0.0,
+        "risk": 0.0,
+        "unknown": 0.0
+      },
+      "qualification": "C4_DIAGNOSTIC_ONLY",
+      "reference_comparison_counts": {
+        "coverage": 16,
+        "exposure": 16,
+        "occupied": 16,
+        "risk": 16,
+        "unknown": 16
+      },
+      "reference_max_errors": {
+        "coverage": 0.0,
+        "exposure": 0.0,
+        "occupied": 0.0,
+        "risk": 0.0,
+        "unknown": 0.0
+      },
+      "row_count": 25,
+      "source_binding": {
+        "costmap_content_id": "70cbebf2bfe88d9b71b8c6ce74d31a675c4a54fbf1be11629e674f67e5626516",
+        "costmap_raw_sha256": "9efec7bc2fd609ab7aa86ebbee82bb592fedcd3c1ff48bed706c89a8a90c0560",
+        "occupancy_content_id": "56d6355263bbf33b6dee23ef9680e81f18851c112811924d2fc91d99f9bd4629",
+        "occupancy_raw_sha256": "8bb1753f96d07015a31f617d1415d1c8cf2621003a85741e94db03938d1c23c5",
+        "policy": "ORIGINAL_FROZEN_INPUT"
+      },
+      "status": "PASS",
+      "status_counts": {
+        "EMPTY_CORRIDOR": 0,
+        "NO_VALID_COST": 0,
+        "TRUNCATED": 9,
+        "VALID": 16
+      }
+    },
+    "risk_B": {
+      "csv_sha256": "d71fd95bccee88797b0b82ea023b7ca008f7819ab5d5476447ecc5111882a3fe",
+      "invalid_relations": [
+        {
+          "failure_reason": "CONTINUOUS_CORRIDOR_OUTSIDE_OCCUPANCY_MAP",
+          "feature_status": "TRUNCATED",
+          "source_node_id": "0",
+          "target_node_id": "5"
+        },
+        {
+          "failure_reason": "CONTINUOUS_CORRIDOR_OUTSIDE_OCCUPANCY_MAP",
+          "feature_status": "TRUNCATED",
+          "source_node_id": "1",
+          "target_node_id": "5"
+        },
+        {
+          "failure_reason": "CONTINUOUS_CORRIDOR_OUTSIDE_OCCUPANCY_MAP",
+          "feature_status": "TRUNCATED",
+          "source_node_id": "2",
+          "target_node_id": "5"
+        },
+        {
+          "failure_reason": "CONTINUOUS_CORRIDOR_OUTSIDE_OCCUPANCY_MAP",
+          "feature_status": "TRUNCATED",
+          "source_node_id": "3",
+          "target_node_id": "5"
+        },
+        {
+          "failure_reason": "CONTINUOUS_CORRIDOR_OUTSIDE_OCCUPANCY_MAP",
+          "feature_status": "TRUNCATED",
+          "source_node_id": "4",
+          "target_node_id": "5"
+        },
+        {
+          "failure_reason": "CONTINUOUS_CORRIDOR_OUTSIDE_OCCUPANCY_MAP",
+          "feature_status": "TRUNCATED",
+          "source_node_id": "5",
+          "target_node_id": "1"
+        },
+        {
+          "failure_reason": "CONTINUOUS_CORRIDOR_OUTSIDE_OCCUPANCY_MAP",
+          "feature_status": "TRUNCATED",
+          "source_node_id": "5",
+          "target_node_id": "2"
+        },
+        {
+          "failure_reason": "CONTINUOUS_CORRIDOR_OUTSIDE_OCCUPANCY_MAP",
+          "feature_status": "TRUNCATED",
+          "source_node_id": "5",
+          "target_node_id": "3"
+        },
+        {
+          "failure_reason": "CONTINUOUS_CORRIDOR_OUTSIDE_OCCUPANCY_MAP",
+          "feature_status": "TRUNCATED",
+          "source_node_id": "5",
+          "target_node_id": "4"
+        }
+      ],
+      "numeric_max_errors": {
+        "coverage": 0.0,
+        "occupied": 0.0,
+        "risk": 0.0,
+        "unknown": 0.0
+      },
+      "qualification": "C4_DIAGNOSTIC_ONLY",
+      "reference_comparison_counts": {
+        "coverage": 16,
+        "exposure": 16,
+        "occupied": 16,
+        "risk": 16,
+        "unknown": 16
+      },
+      "reference_max_errors": {
+        "coverage": 0.0,
+        "exposure": 0.0,
+        "occupied": 0.0,
+        "risk": 0.0,
+        "unknown": 0.0
+      },
+      "row_count": 25,
+      "source_binding": {
+        "costmap_content_id": "129631ad6437d7c2d8c6ceac72acb147d40bcab05e1013ad35a2c51ceb7ec979",
+        "costmap_raw_sha256": "a6f243de899aa6ab21b039b516e5c9cf1d4d6a342cf02d9a711e3997bce14dc9",
+        "occupancy_content_id": "56d6355263bbf33b6dee23ef9680e81f18851c112811924d2fc91d99f9bd4629",
+        "occupancy_raw_sha256": "8bb1753f96d07015a31f617d1415d1c8cf2621003a85741e94db03938d1c23c5",
+        "policy": "CONTROLLED_INPUT_VARIANT"
+      },
+      "status": "PASS",
+      "status_counts": {
+        "EMPTY_CORRIDOR": 0,
+        "NO_VALID_COST": 0,
+        "TRUNCATED": 9,
+        "VALID": 16
+      }
+    }
+  },
+  "risk_configuration_id": "87e5728cb4259e3910b564f7a5de494bae25cb83d4766b327c6064d3274e6453",
+  "risk_implementation_sha": "38f7cf4c9aaf39cb809186910dfd62cead26e47a",
+  "schema": "tag_ch2_c4_2_c_validation_v1",
+  "source_unchanged": true,
+  "status": "PASS",
+  "task_id": "TAG_CH2-C4-2-C",
+  "validator_source_sha256": "7a7990905819338d55b324c4cb8b4368477ce5ec1fce8e4bba163b7eca7ef416"
+}
