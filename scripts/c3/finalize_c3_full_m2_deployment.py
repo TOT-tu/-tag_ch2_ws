@@ -18,6 +18,13 @@ def main() -> int:
     args = parser.parse_args()
     root = args.output
     inspect = json.loads((root / "container_inspect.json").read_text())[0]
+    environment = {}
+    for item in inspect.get("Config", {}).get("Env", []):
+        key, separator, value = item.partition("=")
+        if separator:
+            environment[key] = value
+    if "ROS_DOMAIN_ID" not in environment or "ROS_LOCALHOST_ONLY" not in environment:
+        raise RuntimeError("DEPLOYMENT_ROS_ENVIRONMENT_MISSING")
     deployment = {
         "schema": "tag_ch2_c3_2_2_c3_deployment_v1",
         "algorithm_git_sha": args.algorithm_sha, "frontier_git_sha": args.frontier_sha,
@@ -25,7 +32,8 @@ def main() -> int:
         "docker_image_id": args.image_id, "container_id": inspect["Id"],
         "container_image_id": inspect["Image"],
         "network_mode": inspect["HostConfig"]["NetworkMode"],
-        "ros_domain_id": "190", "ros_localhost_only": True,
+        "ros_domain_id": environment["ROS_DOMAIN_ID"],
+        "ros_localhost_only": environment["ROS_LOCALHOST_ONLY"] in ("1", "true", "True"),
         "probe_sha256": args.probe_sha,
         "container_exit_code": int((root / "container_exit_code.txt").read_text()),
     }
