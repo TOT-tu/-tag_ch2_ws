@@ -163,7 +163,8 @@ def build_formal_model(problem_dir: Path, context_dir: Path, evidence_root: Path
     matrix_id, identity = matrix_identity(edges, m, problem.problem_id, verified["reference_context_id"])
     values, statuses = matrix_rows(edges, m)
     if not all(row["final_status"] == "SUCCESS" and row["reference_cost"] != "" for row in edges):
-        reject("REFERENCE_COSTS_INCOMPLETE", "formal candidate requires all four finite costs")
+        reject("REFERENCE_COSTS_INCOMPLETE",
+               "formal candidate requires every directed relation to have a finite cost")
     return {
         "edges": edges, "matrix_id": matrix_id, "identity": identity,
         "matrix_values": values, "matrix_statuses": statuses,
