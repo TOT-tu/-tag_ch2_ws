@@ -40,6 +40,7 @@ if record.get('status') not in allowed_status or record.get('execution_authorize
 if record.get('case_category') == 'EXTENDED_SCALE_PILOT_CASE' and record.get('status') != 'EXTENDED_SCALE_PRE_QUERY_SELECTED_CASE': raise SystemExit('EXTENDED_CASE_STATUS_INVALID')
 Path(out).mkdir(parents=True)
 shutil.copyfile(auth,Path(out)/'pre_query_case_authorization.json')
+Path(out, 'authorized_action_budget.txt').write_text(str(m*m) + '\n', encoding='ascii')
 print(json.dumps({'status':'PASS','problem_id':loaded.problem_id,'M':m,'K':int(record['K']),'legal_relation_count':m*m,'case_category':record['case_category']},sort_keys=True))
 PY
 if [[ "$mode" == preflight ]]; then exit 0; fi
@@ -59,6 +60,8 @@ passive="$DEPLOYMENT_ROOT/deployment_ws/install/tag_ch2_ros_adapter/lib/tag_ch2_
 [[ -z "$(git -C /home/robot/tag_ch2_ws status --porcelain --untracked-files=all)" ]] || { echo ALGORITHM_WORKTREE_NOT_CLEAN >&2; exit 3; }
 [[ "$(git -C "$FRONTIER_REPO" rev-parse HEAD)" == "$FRONTIER_SHA" ]] || { echo FROZEN_FRONTIER_SHA_MISMATCH >&2; exit 3; }
 mkdir -p "$output"
+max_action_submissions=$(tr -d '[:space:]' < "$output/authorized_action_budget.txt")
+[[ "$max_action_submissions" =~ ^[1-9][0-9]*$ ]] || { echo AUTHORIZED_ACTION_BUDGET_INVALID >&2; exit 3; }
 container="tag_ch2_c4_3_case_reference_${$}_$(date +%s)"; created=false
 cleanup(){
   [[ "$created" == true ]] || return 0
@@ -77,7 +80,7 @@ docker create --name "$container" --network none -e ROS_DISTRO=jazzy -e ROS_DOMA
   --problem /input/c1_problem --output /m3/run --probe /evidence/deployment_ws/install/tag_ch2_ros_adapter/lib/tag_ch2_ros_adapter/tag_ch2_controlled_query_probe --expected-probe-sha "$CONTROLLED_SHA" \
   --passive-probe /evidence/deployment_ws/install/tag_ch2_ros_adapter/lib/tag_ch2_ros_adapter/tag_ch2_graph_discovery_probe --expected-passive-probe-sha "$PASSIVE_SHA" \
   --complete-preflight-required --execute-full-m2 --algorithm-repo /workspace/tag_ch2_ws --algorithm-sha "$algorithm_sha" \
-  --frontier-repo /workspace/frontier_exploration_ros2 --frontier-sha "$FRONTIER_SHA" --deployment-image-id "$IMAGE_ID" --max-action-submissions 49 > "$output/container_id.txt"
+  --frontier-repo /workspace/frontier_exploration_ros2 --frontier-sha "$FRONTIER_SHA" --deployment-image-id "$IMAGE_ID" --max-action-submissions "$max_action_submissions" > "$output/container_id.txt"
 created=true
 docker inspect "$container" > "$output/container_inspect.json"
 set +e

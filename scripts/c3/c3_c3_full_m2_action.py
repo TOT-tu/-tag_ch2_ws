@@ -379,6 +379,9 @@ def main(argv: list[str] | None = None) -> int:
                 export_batch_evidence(coordinator.batch_dir, args.output)
             except Exception as export_error:
                 result["evidence_export_error"] = f"{type(export_error).__name__}: {export_error}"
+                result["status"] = "FAIL"
+                if pending_error is None:
+                    pending_error = export_error
         if environment is not None:
             try:
                 environment.close()

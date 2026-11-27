@@ -170,7 +170,13 @@ def independent_path_cost(request: dict[str, Any], action: dict[str, Any], confi
     epsilon = float(config["cost_epsilon"])
     if epsilon < 0 or not math.isfinite(epsilon): fail("invalid cost epsilon")
     direct = distance(start, goal)
-    length = sum(distance(path[index - 1], path[index]) for index in range(1, len(path)))
+    # Use explicit left-to-right binary64 accumulation.  Built-in sum() has
+    # version-dependent compensated summation behavior (notably across the
+    # Python 3.10/3.12 environments used by TAG_CH2), which can change the
+    # serialized path length by one or more ULPs.
+    length = 0.0
+    for index in range(1, len(path)):
+        length += distance(path[index - 1], path[index])
     if not math.isfinite(length): fail("non-finite path length")
     start_deviation = distance(start, path[0]); goal_deviation = distance(path[-1], goal)
     if direct > epsilon and (len(path) < 2 or length <= epsilon):
