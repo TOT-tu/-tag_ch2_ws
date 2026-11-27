@@ -29,13 +29,15 @@ if any(k not in record for k in required): raise SystemExit('AUTHORIZATION_FIELD
 if actual != expected or actual != record['problem_manifest_sha256']: raise SystemExit('MANIFEST_SHA_MISMATCH')
 if loaded.problem_id != record['problem_id'] or str(p) != str(Path(record['problem_source']).resolve()): raise SystemExit('AUTHORIZED_PROBLEM_BINDING_INVALID')
 if m != int(record['M']) or int(plain(loaded.manifest)['effective_horizon']) != int(record['K']): raise SystemExit('AUTHORIZED_SCALE_BINDING_INVALID')
-if int(record['expected_legal_relations']) != m*m or int(record['max_action_submissions']) < m*m: raise SystemExit('AUTHORIZED_RELATION_COUNT_INVALID')
+if int(record['expected_legal_relations']) != m*m or int(record['max_action_submissions']) != m*m: raise SystemExit('AUTHORIZED_RELATION_COUNT_INVALID')
 events=Path(record['capture_event_source']).resolve()
 if not events.is_file(): raise SystemExit('CAPTURE_EVENT_SOURCE_MISSING')
 items=[json.loads(x) for x in events.read_text().splitlines() if x.strip()]
 event=next((x for x in items if x.get('problem_id')==loaded.problem_id),None)
 if event is None or str(event.get('run_id')) != str(record['run_id']) or str(event.get('batch_id')) != str(record['batch_id']) or event.get('session_id') != record['session_id'] or event.get('source_revision') != record.get('explorer_source_revision'): raise SystemExit('CAPTURE_EVENT_BINDING_INVALID')
-if record.get('status') != 'PRE_QUERY_SELECTED_PILOT_CASE' or record.get('execution_authorized') is not True: raise SystemExit('AUTHORIZATION_NOT_FROZEN')
+allowed_status = {'PRE_QUERY_SELECTED_PILOT_CASE', 'EXTENDED_SCALE_PRE_QUERY_SELECTED_CASE'}
+if record.get('status') not in allowed_status or record.get('execution_authorized') is not True: raise SystemExit('AUTHORIZATION_NOT_FROZEN')
+if record.get('case_category') == 'EXTENDED_SCALE_PILOT_CASE' and record.get('status') != 'EXTENDED_SCALE_PRE_QUERY_SELECTED_CASE': raise SystemExit('EXTENDED_CASE_STATUS_INVALID')
 Path(out).mkdir(parents=True)
 shutil.copyfile(auth,Path(out)/'pre_query_case_authorization.json')
 print(json.dumps({'status':'PASS','problem_id':loaded.problem_id,'M':m,'K':int(record['K']),'legal_relation_count':m*m,'case_category':record['case_category']},sort_keys=True))
@@ -58,7 +60,13 @@ passive="$DEPLOYMENT_ROOT/deployment_ws/install/tag_ch2_ros_adapter/lib/tag_ch2_
 [[ "$(git -C "$FRONTIER_REPO" rev-parse HEAD)" == "$FRONTIER_SHA" ]] || { echo FROZEN_FRONTIER_SHA_MISMATCH >&2; exit 3; }
 mkdir -p "$output"
 container="tag_ch2_c4_3_case_reference_${$}_$(date +%s)"; created=false
-cleanup(){ if [[ "$created" == true ]] && docker inspect "$container" >/dev/null 2>&1; then docker rm -f "$container" >/dev/null || true; fi; }
+cleanup(){
+  [[ "$created" == true ]] || return 0
+  if docker inspect "$container" >/dev/null 2>&1; then
+    docker rm -f "$container" >/dev/null
+    ! docker inspect "$container" >/dev/null 2>&1
+  fi
+}
 trap cleanup EXIT
 docker create --name "$container" --network none -e ROS_DISTRO=jazzy -e ROS_DOMAIN_ID=198 -e ROS_LOCALHOST_ONLY=1 \
   -e TAG_CH2_IMAGE_ID="$IMAGE_ID" -e GIT_CONFIG_COUNT=2 -e GIT_CONFIG_KEY_0=safe.directory -e GIT_CONFIG_VALUE_0=/workspace/tag_ch2_ws \
@@ -69,7 +77,7 @@ docker create --name "$container" --network none -e ROS_DISTRO=jazzy -e ROS_DOMA
   --problem /input/c1_problem --output /m3/run --probe /evidence/deployment_ws/install/tag_ch2_ros_adapter/lib/tag_ch2_ros_adapter/tag_ch2_controlled_query_probe --expected-probe-sha "$CONTROLLED_SHA" \
   --passive-probe /evidence/deployment_ws/install/tag_ch2_ros_adapter/lib/tag_ch2_ros_adapter/tag_ch2_graph_discovery_probe --expected-passive-probe-sha "$PASSIVE_SHA" \
   --complete-preflight-required --execute-full-m2 --algorithm-repo /workspace/tag_ch2_ws --algorithm-sha "$algorithm_sha" \
-  --frontier-repo /workspace/frontier_exploration_ros2 --frontier-sha "$FRONTIER_SHA" --deployment-image-id "$IMAGE_ID" > "$output/container_id.txt"
+  --frontier-repo /workspace/frontier_exploration_ros2 --frontier-sha "$FRONTIER_SHA" --deployment-image-id "$IMAGE_ID" --max-action-submissions 49 > "$output/container_id.txt"
 created=true
 docker inspect "$container" > "$output/container_inspect.json"
 set +e

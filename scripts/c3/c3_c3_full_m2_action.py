@@ -22,12 +22,16 @@ from reference_data import expected_edges
 from c4_1_c2_verify_1_single_action import validate_passive_graph_evidence
 
 def run_coordinator_after_prepare(coordinator, *, graph_passed, h0_after_passed,
-                                  planner_active, final_identity_passed):
+                                  planner_active, final_identity_passed,
+                                  max_action_submissions=None):
     gates={"graph":graph_passed,"h0_after":h0_after_passed,
            "planner_active":planner_active,"final_identity":final_identity_passed}
     failed=[name for name,value in gates.items() if value is not True]
     if failed: raise RuntimeError("PREPARE_GATE_BLOCKED:"+",".join(failed))
-    return coordinator.run(max_relations=None)
+    if max_action_submissions is not None:
+        require(max_action_submissions == coordinator.plan["legal_relation_count"],
+                "ACTION_BUDGET_MISMATCH")
+    return coordinator.run(max_relations=max_action_submissions)
 
 
 def write_relation_summary(path: Path, diagnostic: dict) -> None:
@@ -161,6 +165,7 @@ def parser() -> argparse.ArgumentParser:
     result.add_argument("--expected-passive-probe-sha", required=True)
     result.add_argument("--complete-preflight-required", action="store_true")
     result.add_argument("--execute-full-m2", action="store_true")
+    result.add_argument("--max-action-submissions", type=int, default=None)
     return result
 
 
@@ -333,7 +338,8 @@ def main(argv: list[str] | None = None) -> int:
             result["coordinator_run_count"] = 1
             batch_result = run_coordinator_after_prepare(
                 coordinator, graph_passed=True, h0_after_passed=h0_after,
-                planner_active=planner_active, final_identity_passed=graph_identity_after)
+                planner_active=planner_active, final_identity_passed=graph_identity_after,
+                max_action_submissions=args.max_action_submissions)
             query_wall_time_s = time.monotonic() - started
             diagnostic = build_full_m2_diagnostic(
                 coordinator.batch_dir, args.algorithm_sha, query_wall_time_s, require_real=True,

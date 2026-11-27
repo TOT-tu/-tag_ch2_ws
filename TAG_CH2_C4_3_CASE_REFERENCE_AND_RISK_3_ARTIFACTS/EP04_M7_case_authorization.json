@@ -1,0 +1,23 @@
+{
+  "task_id": "TAG_CH2-C4-3-CASE-REFERENCE-AND-RISK-3",
+  "status": "EXTENDED_SCALE_PRE_QUERY_SELECTED_CASE",
+  "execution_authorized": true,
+  "case_category": "EXTENDED_SCALE_PILOT_CASE",
+  "episode_id": "EP04",
+  "attempt_id": "EP04_ATTEMPT_01",
+  "run_id": "43004",
+  "session_id": "frontier-explorer-1795698816473092080-1",
+  "batch_id": "3",
+  "capture_sequence": 3,
+  "problem_id": "023056a195b6fde5504d4c44e82db764676506de676e19fb70e5870dfd94722f",
+  "problem_manifest_sha256": "0f7afcdb2c177b656b2bbd8507a949d34c9cc388ec46be84b878dc4843ad6e1b",
+  "problem_source": "/home/robot/TAG_CH2_C4_3_SIMPLIFIED_PILOT_REMAINING_20261126/EP04/attempt_01/attempt/c1_export/problem_023056a195b6fde5504d4c44e82db764676506de676e19fb70e5870dfd94722f",
+  "capture_event_source": "/home/robot/TAG_CH2_C4_3_SIMPLIFIED_PILOT_REMAINING_20261126/EP04/attempt_01/attempt/c1_export/capture_events.jsonl",
+  "explorer_source_revision": "37db975e0ec26cba504a194b0d5dad2a22d6d012",
+  "M": 7,
+  "K": 4,
+  "expected_legal_relations": 49,
+  "max_action_submissions": 49,
+  "max_submissions_per_relation": 1,
+  "selection_basis": "EP04 M7, C1 PASS, Policy-A diagnostic 49/49 VALID, no existing reference matrix"
+}
