@@ -408,6 +408,19 @@ private:
       if (result->final_dp_input_matrix_digest) {json_string(out, *result->final_dp_input_matrix_digest);}
       else {out << "null";}
       out << ",\"final_dp_result_reused\":" << (result->final_dp_result_reused ? "true" : "false")
+        << ",\"final_dp_attempted\":" << (result->final_dp_attempted ? "true" : "false")
+        << ",\"final_dp_execution_status\":"; json_string(out, result->final_dp_execution_status);
+      out << ",\"final_adopted_dp_source\":"; json_string(out, result->final_adopted_dp_source);
+      out << ",\"final_adopted_dp_matrix_kind\":"; json_string(out, result->final_adopted_dp_matrix_kind);
+      out << ",\"final_adopted_dp_matrix_revision\":";
+      if (result->final_adopted_dp_matrix_revision) {out << *result->final_adopted_dp_matrix_revision;} else {out << "null";}
+      out << ",\"final_adopted_dp_matrix_digest\":";
+      if (result->final_adopted_dp_matrix_digest) {json_string(out, *result->final_adopted_dp_matrix_digest);} else {out << "null";}
+      out << ",\"final_adopted_dp_candidate_mapping_digest\":";
+      if (result->final_adopted_dp_candidate_mapping_digest) {
+        json_string(out, *result->final_adopted_dp_candidate_mapping_digest);
+      } else {out << "null";}
+      out << ",\"final_adopted_dp_planning_horizon\":" << result->final_adopted_dp_planning_horizon
         << ",\"selection_status\":"; json_string(out, to_string(result->selection_status));
       out << ",\"stop_reason\":"; json_string(out, to_string(result->stop_reason));
       out << ",\"decision_terminal_stage\":"; json_string(out, to_string(result->terminal_stage));

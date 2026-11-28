@@ -26,7 +26,7 @@ bool hard_response(const OracleCurrencyObservation & observation)
   return observation.hard_invalid();
 }
 
-std::string matrix_digest(const FrozenDecisionContext & frozen)
+std::string matrix_digest(const FrozenDecisionContext & frozen, bool working)
 {
   // Deterministic FNV-1a over dimensions, row-major matrix values and the
   // candidate-index domain.  This is an audit identity, not a cryptographic
@@ -42,9 +42,25 @@ std::string matrix_digest(const FrozenDecisionContext & frozen)
     mix(&source, sizeof(source));
     for (std::size_t target = 0U; target < n; ++target) {
       mix(&target, sizeof(target));
-      const double value = frozen.C_work(source, target);
+      const double value = working ? frozen.C_work(source, target) : frozen.C_lower(source, target);
       mix(&value, sizeof(value));
     }
+  }
+  std::ostringstream out;
+  out << std::hex << std::setw(16) << std::setfill('0') << hash;
+  return out.str();
+}
+
+std::string candidate_mapping_digest(const FrozenDecisionContext & frozen)
+{
+  std::uint64_t hash = 1469598103934665603ULL;
+  const auto mix = [&hash](const void * data, std::size_t size) {
+      const auto * bytes = static_cast<const unsigned char *>(data);
+      for (std::size_t i = 0; i < size; ++i) {hash = (hash ^ bytes[i]) * 1099511628211ULL;}
+    };
+  for (const auto & item : frozen.edge_states) {
+    mix(&item.first.source, sizeof(item.first.source));
+    mix(&item.first.target, sizeof(item.first.target));
   }
   std::ostringstream out;
   out << std::hex << std::setw(16) << std::setfill('0') << hash;
@@ -534,9 +550,11 @@ DecisionResult run_decision_cycle(
     const bool equal = matrices_equal(*frozen);
     const auto final_dp_started = std::chrono::steady_clock::now();
     auto final_dp = executor.solve_first_target(*frozen, !equal, final_now);
-    result.final_dp_executed = true;
+    result.final_dp_attempted = true;
+    result.final_dp_executed = final_dp.status == DpExecutionStatus::COMPUTED;
+    result.final_dp_execution_status = to_string(final_dp.status);
     result.final_dp_input_matrix_revision = frozen->matrix_revision;
-    result.final_dp_input_matrix_digest = matrix_digest(*frozen);
+    result.final_dp_input_matrix_digest = matrix_digest(*frozen, !equal);
     result.final_dp_result_reused = final_dp.status == DpExecutionStatus::CACHE_HIT;
     result.dp_compute_duration += std::chrono::steady_clock::now() - final_dp_started;
     std::optional<FirstTargetCompetition> competition;
@@ -567,6 +585,14 @@ DecisionResult run_decision_cycle(
         result.selection_status = DecisionSelectionStatus::FALLBACK_SELECTED;
         result.evidence_level = DecisionEvidenceLevel::ONLINE_HEURISTIC;
       }
+      const bool adopted_working = using_working_matrix && any_online;
+      result.final_adopted_dp_source = adopted_working ? "FINAL_DP_RESULT" : "BASELINE_DP_RESULT";
+      result.final_adopted_dp_matrix_kind = adopted_working ? "WORKING" : "BASELINE";
+      result.final_adopted_dp_matrix_revision = adopted_working ?
+        std::optional<std::uint64_t>(frozen->matrix_revision) : std::optional<std::uint64_t>(0U);
+      result.final_adopted_dp_matrix_digest = matrix_digest(*frozen, adopted_working);
+      result.final_adopted_dp_candidate_mapping_digest = candidate_mapping_digest(*frozen);
+      result.final_adopted_dp_planning_horizon = frozen->horizon;
     } else {
       result.selection_status = DecisionSelectionStatus::NO_VALID_DECISION;
       result.selected_first.reset();

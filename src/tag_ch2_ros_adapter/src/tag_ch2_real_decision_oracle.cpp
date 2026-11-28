@@ -355,7 +355,7 @@ OracleCurrencyObservation RealRosDecisionOracle::observe_currency(
 void RealRosDecisionOracle::record_currency_locked(RealRosCurrencyDiagnosticEvent event,
   std::optional<FullCurrencyObservation> full, const OracleCurrencyObservation & decision)
 {
-  const auto make_record = [this, event, full, decision]() mutable {
+  auto make_record = [this, event, full, decision]() mutable {
       RealRosCurrencyDiagnostic item{
         next_currency_observation_++, event,
         std::chrono::steady_clock::now() - config_.initial_bundle.frozen_at,

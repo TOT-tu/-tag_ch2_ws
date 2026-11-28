@@ -26,14 +26,24 @@ done
   echo "source revision must be a full 40-hex Git SHA" >&2
   exit 2
 }
-SOURCE_CHECKOUT="\${TAG_CH2_SOURCE_CHECKOUT:-/workspace/frontier_exploration_ros2}"
-if [[ -d "$SOURCE_CHECKOUT/.git" ]]; then
-  actual_source_revision=$(git -C "$SOURCE_CHECKOUT" rev-parse HEAD 2>/dev/null || true)
-  [[ "$actual_source_revision" == "$SOURCE_REVISION" ]] || {
-    echo "source revision mismatch: requested=$SOURCE_REVISION actual=$actual_source_revision" >&2
-    exit 1
-  }
-fi
+SOURCE_CHECKOUT="${TAG_CH2_SOURCE_CHECKOUT:-/workspace/frontier_exploration_ros2}"
+[[ -d "$SOURCE_CHECKOUT/.git" ]] || { echo "source checkout missing .git: $SOURCE_CHECKOUT" >&2; exit 1; }
+actual_source_revision=$(git -C "$SOURCE_CHECKOUT" rev-parse HEAD 2>/dev/null || true)
+[[ "$actual_source_revision" == "$SOURCE_REVISION" ]] || {
+  echo "source revision mismatch: requested=$SOURCE_REVISION actual=$actual_source_revision" >&2
+  exit 1
+}
+git -C "$SOURCE_CHECKOUT" diff --quiet HEAD -- src include test CMakeLists.txt package.xml 2>/dev/null || {
+  echo "source checkout has tracked production changes" >&2
+  exit 1
+}
+ALGORITHM_CHECKOUT="${TAG_CH2_ALGORITHM_CHECKOUT:-/workspace/tag_ch2_ws}"
+[[ -d "$ALGORITHM_CHECKOUT/.git" ]] || { echo "algorithm checkout missing .git: $ALGORITHM_CHECKOUT" >&2; exit 1; }
+algorithm_revision=$(git -C "$ALGORITHM_CHECKOUT" rev-parse HEAD 2>/dev/null || true)
+git -C "$ALGORITHM_CHECKOUT" diff --quiet HEAD -- src scripts CMakeLists.txt package.xml 2>/dev/null || {
+  echo "algorithm checkout has tracked production changes" >&2
+  exit 1
+}
 source /opt/ros/jazzy/setup.bash
 if [[ -n "${TAG_CH2_OVERLAY:-}" && -f "$TAG_CH2_OVERLAY/install/setup.bash" ]]; then
   source "$TAG_CH2_OVERLAY/install/setup.bash"
@@ -41,6 +51,17 @@ fi
 set -u
 PARAMS_FILE="${PARAMS_FILE:-$(ros2 pkg prefix frontier_exploration_ros2)/share/frontier_exploration_ros2/config/tag_ch2_online_explorer.yaml}"
 mkdir -p "$OUTPUT_DIRECTORY"
+printf '{"explorer_source_revision":"%s","algorithm_source_revision":"%s","build_type":"Debug","source_checkout":"%s","algorithm_checkout":"%s"}\n' "$actual_source_revision" "$algorithm_revision" "$SOURCE_CHECKOUT" "$ALGORITHM_CHECKOUT" >"$OUTPUT_DIRECTORY/deployment_manifest.json"
+
+require_control_service() {
+  local count type
+  count=$(timeout 10 ros2 service list 2>/dev/null | awk '$1 == "/control_exploration" {count++} END {print count+0}')
+  type=$(timeout 10 ros2 service type /control_exploration 2>/dev/null || true)
+  [[ "$count" -eq 1 && "$type" == "frontier_exploration_ros2/srv/ControlExploration" ]] || {
+    echo "control service identity invalid: count=$count type=$type" >&2
+    return 1
+  }
+}
 
 count_frontier_nodes() {
   timeout 10 ros2 node list 2>/dev/null | awk '$1 == "/frontier_explorer" {count++} END {print count+0}'
@@ -84,8 +105,8 @@ write_online_process_inventory() {
   local path="$OUTPUT_DIRECTORY/tag_ch2_process_inventory.txt"
   : > "$path"
   for proc in /proc/[0-9]*; do
-    local pid=\${proc##*/} exe base start cmdline
-    exe=$(readlink "$proc/exe" 2>/dev/null || true); base=\${exe##*/}
+    local pid=${proc##*/} exe base start cmdline
+    exe=$(readlink "$proc/exe" 2>/dev/null || true); base=${exe##*/}
     [[ "$base" == "tag_ch2_online_decision_node" ]] || continue
     start=$(awk '{print $22}' "$proc/stat" 2>/dev/null || true)
     cmdline=$(tr '\0' ' ' < "$proc/cmdline" 2>/dev/null || true)
@@ -106,9 +127,9 @@ write_online_process_inventory() {
 count_online_processes() {
   local count=0 pid exe base
   for proc in /proc/[0-9]*; do
-    pid=\${proc##*/}
+    pid=${proc##*/}
     exe=$(readlink "$proc/exe" 2>/dev/null || true)
-    base=\${exe##*/}
+    base=${exe##*/}
     [[ "$base" == "tag_ch2_online_decision_node" ]] && count=$((count + 1))
   done
   echo "$count"
@@ -126,13 +147,26 @@ require_unique_frontier() {
 
 cleanup() {
   set +e
-  ros2 run frontier_exploration_ros2 frontier_exploration_ctl stop >/dev/null 2>&1 || true
+  local stop_rc=0
+  timeout 10 ros2 run frontier_exploration_ros2 frontier_exploration_ctl stop >"${OUTPUT_DIRECTORY:-.}/cleanup_stop.log" 2>&1 || stop_rc=$?
   [[ -n "${EXPLORER_PID:-}" ]] && kill -INT "$EXPLORER_PID" 2>/dev/null || true
   [[ -n "${ONLINE_PID:-}" ]] && kill -INT "$ONLINE_PID" 2>/dev/null || true
   [[ -n "${BENCHMARK_PID:-}" ]] && kill -INT "$BENCHMARK_PID" 2>/dev/null || true
-  wait "${EXPLORER_PID:-}" 2>/dev/null || true
-  wait "${ONLINE_PID:-}" 2>/dev/null || true
-  wait "${BENCHMARK_PID:-}" 2>/dev/null || true
+  bounded_wait_pid() {
+    local pid="$1" label="$2" seconds="$3" end
+    [[ -n "$pid" ]] || return 0
+    end=$((SECONDS + seconds))
+    while kill -0 "$pid" 2>/dev/null && (( SECONDS < end )); do sleep 1; done
+    if kill -0 "$pid" 2>/dev/null; then kill -TERM "$pid" 2>/dev/null || true; sleep 2; fi
+    if kill -0 "$pid" 2>/dev/null; then kill -KILL "$pid" 2>/dev/null || true; fi
+    wait "$pid" 2>/dev/null || true
+    echo "cleanup_${label}_alive=$(kill -0 "$pid" 2>/dev/null && echo true || echo false)" >> "${OUTPUT_DIRECTORY:-.}/process_cleanup_summary.txt"
+  }
+  : > "${OUTPUT_DIRECTORY:-.}/process_cleanup_summary.txt"
+  echo "explorer_stop_exit=$stop_rc" >> "${OUTPUT_DIRECTORY:-.}/process_cleanup_summary.txt"
+  bounded_wait_pid "${EXPLORER_PID:-}" explorer 10
+  bounded_wait_pid "${ONLINE_PID:-}" online 10
+  bounded_wait_pid "${BENCHMARK_PID:-}" benchmark 20
 }
 trap cleanup EXIT INT TERM
 
@@ -189,6 +223,7 @@ node_count=$(timeout 10 ros2 node list 2>/dev/null | awk '$1 == "/frontier_explo
 online_count=$(timeout 10 ros2 node list 2>/dev/null | awk '$1 == "/tag_ch2_online_decision_node" {count++} END {print count+0}')
 [[ "$online_count" -eq 1 ]] || { echo "expected exactly one online decision node, got $online_count" >&2; exit 1; }
 require_unique_frontier
+require_control_service
 write_frontier_process_inventory
 write_online_process_inventory
 online_processes=$(count_online_processes)

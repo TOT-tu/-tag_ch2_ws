@@ -322,6 +322,14 @@ struct DecisionResult
   std::optional<std::uint64_t> final_dp_input_matrix_revision;
   std::optional<std::string> final_dp_input_matrix_digest;
   bool final_dp_result_reused{};
+  bool final_dp_attempted{};
+  std::string final_dp_execution_status;
+  std::string final_adopted_dp_source;
+  std::string final_adopted_dp_matrix_kind;
+  std::optional<std::uint64_t> final_adopted_dp_matrix_revision;
+  std::optional<std::string> final_adopted_dp_matrix_digest;
+  std::optional<std::string> final_adopted_dp_candidate_mapping_digest;
+  std::size_t final_adopted_dp_planning_horizon{};
   // Wall-clock CPU-side planning work observed inside the decision worker.
   // It excludes the blocking ROS Action wait in DecisionOracle::submit_query.
   SteadyDuration dp_compute_duration{};

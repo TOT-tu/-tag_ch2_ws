@@ -1,0 +1,24 @@
+{
+  "task_id": "TAG_CH2-E1-ONLINE-CONTROL-AND-OBSERVABILITY-FIX-CLOSEOUT-1",
+  "status": "IN_PROGRESS",
+  "delivery_status": "NOT_READY",
+  "container_image": "autonomous-exploration-benchmark:jazzy-harmonic",
+  "container_image_id": "sha256:8a4fb7bc31bc7ea81893e34e5d979acd02bf8f220ed95f17c56500242c2a1e59",
+  "previous_container_starts": 3,
+  "additional_container_starts": 1,
+  "container_starts": 4,
+  "real_ros_runs": 0,
+  "navigate_to_pose_submissions": 0,
+  "compute_path_to_pose_submissions": 0,
+  "core_debug_build": "PASS",
+  "core_ctest": {"passed": 16, "failed": 0, "not_run": 0},
+  "adapter_ctest": {"registered": 24, "passed": 22, "failed": 2, "targeted_passed": 13, "status": "FAIL_EXTERNAL_EVIDENCE_MISSING"},
+  "explorer_ctest": {"registered": 8, "passed": 8, "failed": 0, "status": "PASS"},
+  "runner_syntax": "PASS",
+  "git_diff_check": "PASS",
+  "remaining": [
+    "resolve or formally review two adapter tests requiring external historical evidence",
+    "complete R1.2 production-node safety-block behavior evidence",
+    "complete final delivery audit"
+  ]
+}

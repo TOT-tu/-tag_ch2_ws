@@ -437,6 +437,24 @@ private:
         write_currency_json_string(out, *result->final_dp_input_matrix_digest);
       } else {out << "null";}
       out << ",\"final_dp_result_reused\":" << (result->final_dp_result_reused ? "true" : "false");
+      out << ",\"final_dp_attempted\":" << (result->final_dp_attempted ? "true" : "false")
+        << ",\"final_dp_execution_status\":";
+      write_currency_json_string(out, result->final_dp_execution_status);
+      out << ",\"final_adopted_dp_source\":";
+      write_currency_json_string(out, result->final_adopted_dp_source);
+      out << ",\"final_adopted_dp_matrix_kind\":";
+      write_currency_json_string(out, result->final_adopted_dp_matrix_kind);
+      out << ",\"final_adopted_dp_matrix_revision\":";
+      if (result->final_adopted_dp_matrix_revision) {out << *result->final_adopted_dp_matrix_revision;} else {out << "null";}
+      out << ",\"final_adopted_dp_matrix_digest\":";
+      if (result->final_adopted_dp_matrix_digest) {
+        write_currency_json_string(out, *result->final_adopted_dp_matrix_digest);
+      } else {out << "null";}
+      out << ",\"final_adopted_dp_candidate_mapping_digest\":";
+      if (result->final_adopted_dp_candidate_mapping_digest) {
+        write_currency_json_string(out, *result->final_adopted_dp_candidate_mapping_digest);
+      } else {out << "null";}
+      out << ",\"final_adopted_dp_planning_horizon\":" << result->final_adopted_dp_planning_horizon;
       out << ",\"query_diagnostics\":[";
       const auto diagnostics = oracle ? oracle->query_diagnostics() : std::vector<RealRosQueryDiagnostic>{};
       for (std::size_t i = 0; i < diagnostics.size(); ++i) {
