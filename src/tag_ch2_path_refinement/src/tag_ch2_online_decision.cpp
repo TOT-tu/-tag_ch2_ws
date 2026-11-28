@@ -4,6 +4,7 @@
 #include <cmath>
 #include <limits>
 #include <stdexcept>
+#include <sstream>
 #include <tuple>
 #include <utility>
 
@@ -154,10 +155,12 @@ DecisionContext make_decision_context(
 
 FrozenDecisionContext::FrozenDecisionContext(
   FrozenSourceIdentity identity, std::size_t horizon,
-  UnifiedCostConfig unified_cost, CostMatrix lower_costs)
+  UnifiedCostConfig unified_cost, CostMatrix lower_costs,
+  std::string candidate_mapping_identity)
 : source_identity(std::move(identity)), horizon(horizon),
   unified_cost(std::move(unified_cost)), C_lower(std::move(lower_costs)),
-  C_work(C_lower), matrix_revision(0U)
+  C_work(C_lower), matrix_revision(0U),
+  candidate_mapping_identity(std::move(candidate_mapping_identity))
 {
   for (std::size_t source = 0U; source < C_lower.node_count(); ++source) {
     for (std::size_t target = 0U; target < C_lower.node_count(); ++target) {
@@ -184,12 +187,18 @@ FreezeResult freeze_decision(
       "invalid or late first freeze"};
   }
   const auto lower = build_lower_costs(pool, pool.unified_cost());
+  std::ostringstream mapping;
+  mapping << pool.snapshot_id() << ':' << pool.candidates().size();
+  for (const auto & entry : pool.candidates()) {
+    mapping << '|' << entry.candidate_id << ':' << entry.candidate.source.source_index;
+    if (entry.candidate.source.source_id) {mapping << ':' << *entry.candidate.source.source_id;}
+  }
   context.current_freeze_id = identity.freeze_id;
   context.cycle_deadline = now + context.cycle_duration;
   context.last_frozen_source_identity = identity;
   context.used_freeze_ids.insert(identity.freeze_id);
   return {DecisionOperationStatus::ACCEPTED,
-    FrozenDecisionContext(identity, horizon, pool.unified_cost(), lower),
+    FrozenDecisionContext(identity, horizon, pool.unified_cost(), lower, mapping.str()),
     "initial freeze accepted"};
 }
 
@@ -211,12 +220,18 @@ FreezeResult refreeze_decision(
     return {DecisionOperationStatus::REJECTED, std::nullopt, "refreeze rejected"};
   }
   const auto lower = build_lower_costs(pool, pool.unified_cost());
+  std::ostringstream mapping;
+  mapping << pool.snapshot_id() << ':' << pool.candidates().size();
+  for (const auto & entry : pool.candidates()) {
+    mapping << '|' << entry.candidate_id << ':' << entry.candidate.source.source_index;
+    if (entry.candidate.source.source_id) {mapping << ':' << *entry.candidate.source.source_id;}
+  }
   ++context.refreeze_count;
   context.current_freeze_id = identity.freeze_id;
   context.last_frozen_source_identity = identity;
   context.used_freeze_ids.insert(identity.freeze_id);
   return {DecisionOperationStatus::ACCEPTED,
-    FrozenDecisionContext(identity, horizon, pool.unified_cost(), lower),
+    FrozenDecisionContext(identity, horizon, pool.unified_cost(), lower, mapping.str()),
     "refreeze accepted"};
 }
 

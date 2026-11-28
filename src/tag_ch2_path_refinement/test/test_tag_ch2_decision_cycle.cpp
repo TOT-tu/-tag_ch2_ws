@@ -8,7 +8,9 @@ using namespace tag_ch2;
 
 namespace
 {
-CandidatePoolSnapshot make_pool(std::uint64_t snapshot_id = 81U, std::uint64_t batch = 1U)
+CandidatePoolSnapshot make_pool(
+  std::uint64_t snapshot_id = 81U, std::uint64_t batch = 1U,
+  const std::string & candidate_prefix = "candidate")
 {
   CandidatePoolBuildRequest request;
   request.candidate_pool_snapshot_id = snapshot_id;
@@ -32,6 +34,7 @@ CandidatePoolSnapshot make_pool(std::uint64_t snapshot_id = 81U, std::uint64_t b
   for (std::size_t index = 0U; index < 3U; ++index) {
     CandidateInput candidate;
     candidate.source_index = index;
+    candidate.source_id = candidate_prefix + std::to_string(index);
     candidate.centroid = {5.0 + static_cast<double>(index) * 2.0, 5.0};
     candidate.center_point = candidate.centroid;
     candidate.goal_point = candidate.centroid;
@@ -172,6 +175,43 @@ int main()
   std::cout << "expiry: completed_at=20ms used_at=20ms revoked_at=210ms max_age=50ms cost=" <<
     revoked.old_cost << "->" << revoked.new_cost << " matrix_revision=1->" <<
     revoked.matrix_revision << '\n';
+
+  // C: keep C_work different from C_lower, exhaust the DP budget after the
+  // initial baseline computation, and verify the real baseline_result()
+  // fallback rather than fabricating a fallback DecisionResult.
+  DecisionCycleConfig budget_fallback_config = flip_config;
+  budget_fallback_config.query_budget = 1U;
+  budget_fallback_config.cycle_duration = std::chrono::milliseconds(15);
+  SyntheticDecisionOracle budget_fallback(t0);
+  budget_fallback.set_initial_freeze({source, pool});
+  budget_fallback.enqueue_query(completed_response(source, t0 + std::chrono::milliseconds(10),
+    AdmissionKind::ONLINE_ESTIMATE, 100.0));
+  const auto budget_fallback_result = run_decision_cycle(budget_fallback, budget_fallback_config, 1U);
+  assert(budget_fallback_result.cost_update_trace.size() == 1U &&
+    budget_fallback_result.final_dp_attempted &&
+    budget_fallback_result.final_dp_execution_status == "DEADLINE_EXPIRED" &&
+    budget_fallback_result.final_dp_input_matrix_digest &&
+    budget_fallback_result.final_adopted_dp_source == "BASELINE_DP_RESULT" &&
+    budget_fallback_result.final_adopted_dp_matrix_kind == "BASELINE" &&
+    budget_fallback_result.final_adopted_dp_matrix_revision &&
+    *budget_fallback_result.final_adopted_dp_matrix_revision == 0U &&
+    budget_fallback_result.final_adopted_dp_matrix_digest &&
+    *budget_fallback_result.final_adopted_dp_matrix_digest !=
+    *budget_fallback_result.final_dp_input_matrix_digest);
+  assert(budget_fallback_result.evidence_level != DecisionEvidenceLevel::B3_OBSERVABLE_CURRENT);
+  const auto identity_pool = make_pool(82U, 1U, "different-candidate-");
+  const auto identity_source = identity(82U, 1U, 1U, 11U);
+  SyntheticDecisionOracle identity_oracle(t0);
+  identity_oracle.set_initial_freeze({identity_source, identity_pool});
+  identity_oracle.enqueue_query(completed_response(identity_source,
+    t0 + std::chrono::milliseconds(10), AdmissionKind::ONLINE_ESTIMATE, 100.0));
+  const auto identity_result = run_decision_cycle(identity_oracle, budget_fallback_config, 1U);
+  assert(identity_result.final_adopted_dp_candidate_mapping_digest &&
+    budget_fallback_result.final_adopted_dp_candidate_mapping_digest &&
+    *identity_result.final_adopted_dp_candidate_mapping_digest !=
+    *budget_fallback_result.final_adopted_dp_candidate_mapping_digest);
+  std::cout << "budget_fallback: final_status=" << budget_fallback_result.final_dp_execution_status <<
+    " adopted_source=" << budget_fallback_result.final_adopted_dp_source << '\n';
 
   // R1: a real submission with an impossible TIMEOUT+B3_CURRENT combination
   // retains the query ledger entry but cannot alter C_work or yield a goal.

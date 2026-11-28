@@ -132,6 +132,7 @@ struct FrozenDecisionContext
   CostMatrix C_lower;
   CostMatrix C_work;
   std::uint64_t matrix_revision{};
+  std::string candidate_mapping_identity;
   std::map<Edge, EdgeDecisionState> edge_states;
   bool hard_invalidated{};
   std::string hard_invalidation_reason;
@@ -140,7 +141,8 @@ struct FrozenDecisionContext
     FrozenSourceIdentity identity,
     std::size_t horizon,
     UnifiedCostConfig unified_cost,
-    CostMatrix lower_costs);
+    CostMatrix lower_costs,
+    std::string candidate_mapping_identity = {});
 };
 
 struct FreezeResult

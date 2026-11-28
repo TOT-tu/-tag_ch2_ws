@@ -58,6 +58,9 @@ std::string candidate_mapping_digest(const FrozenDecisionContext & frozen)
       const auto * bytes = static_cast<const unsigned char *>(data);
       for (std::size_t i = 0; i < size; ++i) {hash = (hash ^ bytes[i]) * 1099511628211ULL;}
     };
+  for (const auto byte : frozen.candidate_mapping_identity) {
+    mix(&byte, sizeof(byte));
+  }
   for (const auto & item : frozen.edge_states) {
     mix(&item.first.source, sizeof(item.first.source));
     mix(&item.first.target, sizeof(item.first.target));

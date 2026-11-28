@@ -8,6 +8,9 @@ OUTPUT_DIRECTORY=""
 DURATION_S=600
 PARAMS_FILE=""
 START_BOOKSTORE=false
+REAL_EXECUTION_AUTHORIZED=false
+PREFLIGHT_ONLY=false
+DEPLOYMENT_MANIFEST=""
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --source-revision) SOURCE_REVISION="$2"; shift 2 ;;
@@ -15,11 +18,14 @@ while [[ $# -gt 0 ]]; do
     --duration-s) DURATION_S="$2"; shift 2 ;;
     --params-file) PARAMS_FILE="$2"; shift 2 ;;
     --bookstore) START_BOOKSTORE=true; shift ;;
+    --real-execution-authorized) REAL_EXECUTION_AUTHORIZED=true; shift ;;
+    --preflight) PREFLIGHT_ONLY=true; shift ;;
+    --deployment-manifest) DEPLOYMENT_MANIFEST="$2"; shift 2 ;;
     *) echo "unknown argument: $1" >&2; exit 2 ;;
   esac
 done
-[[ -n "$SOURCE_REVISION" && -n "$OUTPUT_DIRECTORY" ]] || {
-  echo "usage: $0 --source-revision <explorer-source-sha> --output <dir> [--duration-s N] [--params-file path]" >&2
+[[ -n "$SOURCE_REVISION" && -n "$OUTPUT_DIRECTORY" && -n "$DEPLOYMENT_MANIFEST" ]] || {
+  echo "usage: $0 --source-revision <explorer-source-sha> --output <dir> --deployment-manifest <path> [--real-execution-authorized] [--preflight]" >&2
   exit 2
 }
 [[ "$SOURCE_REVISION" =~ ^[0-9a-fA-F]{40}$ ]] || {
@@ -28,19 +34,19 @@ done
 }
 SOURCE_CHECKOUT="${TAG_CH2_SOURCE_CHECKOUT:-/workspace/frontier_exploration_ros2}"
 [[ -d "$SOURCE_CHECKOUT/.git" ]] || { echo "source checkout missing .git: $SOURCE_CHECKOUT" >&2; exit 1; }
-actual_source_revision=$(git -C "$SOURCE_CHECKOUT" rev-parse HEAD 2>/dev/null || true)
+actual_source_revision=$(git -c safe.directory="$SOURCE_CHECKOUT" -C "$SOURCE_CHECKOUT" rev-parse HEAD 2>/dev/null || true)
 [[ "$actual_source_revision" == "$SOURCE_REVISION" ]] || {
   echo "source revision mismatch: requested=$SOURCE_REVISION actual=$actual_source_revision" >&2
   exit 1
 }
-git -C "$SOURCE_CHECKOUT" diff --quiet HEAD -- src include test CMakeLists.txt package.xml 2>/dev/null || {
+git -c safe.directory="$SOURCE_CHECKOUT" -C "$SOURCE_CHECKOUT" diff --quiet HEAD -- src include test CMakeLists.txt package.xml 2>/dev/null || {
   echo "source checkout has tracked production changes" >&2
   exit 1
 }
 ALGORITHM_CHECKOUT="${TAG_CH2_ALGORITHM_CHECKOUT:-/workspace/tag_ch2_ws}"
 [[ -d "$ALGORITHM_CHECKOUT/.git" ]] || { echo "algorithm checkout missing .git: $ALGORITHM_CHECKOUT" >&2; exit 1; }
-algorithm_revision=$(git -C "$ALGORITHM_CHECKOUT" rev-parse HEAD 2>/dev/null || true)
-git -C "$ALGORITHM_CHECKOUT" diff --quiet HEAD -- src scripts CMakeLists.txt package.xml 2>/dev/null || {
+algorithm_revision=$(git -c safe.directory="$ALGORITHM_CHECKOUT" -C "$ALGORITHM_CHECKOUT" rev-parse HEAD 2>/dev/null || true)
+git -c safe.directory="$ALGORITHM_CHECKOUT" -C "$ALGORITHM_CHECKOUT" diff --quiet HEAD -- src scripts CMakeLists.txt package.xml 2>/dev/null || {
   echo "algorithm checkout has tracked production changes" >&2
   exit 1
 }
@@ -51,6 +57,16 @@ fi
 set -u
 PARAMS_FILE="${PARAMS_FILE:-$(ros2 pkg prefix frontier_exploration_ros2)/share/frontier_exploration_ros2/config/tag_ch2_online_explorer.yaml}"
 mkdir -p "$OUTPUT_DIRECTORY"
+python3 "$(dirname "$0")/runtime_guards.py" validate-manifest "$DEPLOYMENT_MANIFEST" \
+  --algorithm-sha "$algorithm_revision" --explorer-sha "$actual_source_revision"
+if "$PREFLIGHT_ONLY"; then
+  printf '{"preflight":"PASS","real_execution_authorized":%s}\n' "$REAL_EXECUTION_AUTHORIZED" >"$OUTPUT_DIRECTORY/preflight_result.json"
+  exit 0
+fi
+if ! "$REAL_EXECUTION_AUTHORIZED"; then
+  echo "formal execution requires --real-execution-authorized" >&2
+  exit 1
+fi
 printf '{"explorer_source_revision":"%s","algorithm_source_revision":"%s","build_type":"Debug","source_checkout":"%s","algorithm_checkout":"%s"}\n' "$actual_source_revision" "$algorithm_revision" "$SOURCE_CHECKOUT" "$ALGORITHM_CHECKOUT" >"$OUTPUT_DIRECTORY/deployment_manifest.json"
 
 require_control_service() {
