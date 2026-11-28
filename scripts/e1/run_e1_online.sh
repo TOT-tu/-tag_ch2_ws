@@ -22,6 +22,10 @@ done
   echo "usage: $0 --source-revision <explorer-source-sha> --output <dir> [--duration-s N] [--params-file path]" >&2
   exit 2
 }
+[[ "$SOURCE_REVISION" =~ ^[0-9a-fA-F]{40}$ ]] || {
+  echo "source revision must be a full 40-hex Git SHA" >&2
+  exit 2
+}
 source /opt/ros/jazzy/setup.bash
 if [[ -n "${TAG_CH2_OVERLAY:-}" && -f "$TAG_CH2_OVERLAY/install/setup.bash" ]]; then
   source "$TAG_CH2_OVERLAY/install/setup.bash"
@@ -29,6 +33,24 @@ fi
 set -u
 PARAMS_FILE="${PARAMS_FILE:-$(ros2 pkg prefix frontier_exploration_ros2)/share/frontier_exploration_ros2/config/tag_ch2_online_explorer.yaml}"
 mkdir -p "$OUTPUT_DIRECTORY"
+
+count_frontier_nodes() {
+  timeout 10 ros2 node list 2>/dev/null | awk '$1 == "/frontier_explorer" {count++} END {print count+0}'
+}
+
+count_frontier_processes() {
+  ps -eo args= | awk '/(^|[[:space:]])frontier_explorer([[:space:]]|$)/ && !/awk/ {count++} END {print count+0}'
+}
+
+require_unique_frontier() {
+  local nodes processes
+  nodes=$(count_frontier_nodes)
+  processes=$(count_frontier_processes)
+  if [[ "$nodes" -ne 1 || "$processes" -ne 1 ]]; then
+    echo "expected exactly one frontier_explorer node and process; nodes=$nodes processes=$processes" >&2
+    return 1
+  fi
+}
 
 cleanup() {
   set +e
@@ -63,6 +85,17 @@ if "$START_BOOKSTORE"; then
   grep -Eq '^active([[:space:]]|\[)' <<<"$(timeout 10 ros2 lifecycle get /bt_navigator 2>/dev/null)"
 fi
 
+# The benchmark must provide only Gazebo/SLAM/Nav2.  Refuse to continue if it
+# already started an Explorer, before launching the E1-owned instance.
+if [[ "$START_BOOKSTORE" == true ]]; then
+  nodes=$(count_frontier_nodes)
+  processes=$(count_frontier_processes)
+  if [[ "$nodes" -ne 0 || "$processes" -ne 0 ]]; then
+    echo "benchmark started an unexpected frontier_explorer; nodes=$nodes processes=$processes" >&2
+    exit 1
+  fi
+fi
+
 ros2 launch tag_ch2_ros_adapter tag_ch2_online_decision.launch.py \
   required_source_revision:="$SOURCE_REVISION" output_directory:="$OUTPUT_DIRECTORY" \
   >"$OUTPUT_DIRECTORY/tag_ch2_online.log" 2>&1 &
@@ -82,6 +115,7 @@ node_count=$(timeout 10 ros2 node list 2>/dev/null | awk '$1 == "/frontier_explo
 [[ "$node_count" -eq 1 ]] || { echo "expected exactly one /frontier_explorer, got $node_count" >&2; exit 1; }
 online_count=$(timeout 10 ros2 node list 2>/dev/null | awk '$1 == "/tag_ch2_online_decision_node" {count++} END {print count+0}')
 [[ "$online_count" -eq 1 ]] || { echo "expected exactly one online decision node, got $online_count" >&2; exit 1; }
+require_unique_frontier
 timeout 10 ros2 topic info /explore/tag_ch2/decision_request >/dev/null
 timeout 10 ros2 topic info /explore/tag_ch2/decision_result >/dev/null
 ros2 run frontier_exploration_ros2 frontier_exploration_ctl start \
