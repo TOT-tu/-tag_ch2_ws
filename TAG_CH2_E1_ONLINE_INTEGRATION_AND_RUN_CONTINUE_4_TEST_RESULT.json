@@ -1,0 +1,19 @@
+{
+  "task_id": "TAG_CH2-E1-ONLINE-INTEGRATION-AND-RUN-CONTINUE-4",
+  "status": "INCOMPLETE",
+  "communication_preflight": "PASS",
+  "bookstore_starts": 1,
+  "explorer_start_requests": 1,
+  "explorer_start_accepted": true,
+  "unique_explorer_instance": false,
+  "explorer_nodes_observed": 2,
+  "decision_requests": 0,
+  "compute_path_submissions": 0,
+  "navigate_to_pose_submissions": 0,
+  "three_closed_loops": false,
+  "real_ros_status": "NOT_VERIFIED",
+  "blocking_reason": "duplicate /frontier_explorer nodes after Bookstore launch",
+  "diagnostic_csv": "/home/robot/CONTINUE_2_DECISION_DIAGNOSTIC.csv",
+  "preflight_evidence": "/home/robot/TAG_CH2_E1_ONLINE_INTEGRATION_AND_RUN_CONTINUE_4_DIAG",
+  "runtime_evidence": "/home/robot/TAG_CH2_E1_ONLINE_INTEGRATION_AND_RUN_CONTINUE_4_R1"
+}

@@ -1,0 +1,6 @@
+{
+  "source": "derived from CONTINUE-2 decision JSON/logs and CONTINUE-4 preflight/runtime logs",
+  "continue2": {"decisions": 36, "queries": 38, "action_failure": 22, "hard_invalidation": 10, "preparation_timeout": 2, "query_budget_exhausted": 2},
+  "continue4_preflight": {"service": "/control_exploration", "type": "frontier_exploration_ros2/srv/ControlExploration", "result": "PASS"},
+  "continue4_runtime": {"start_accepted": true, "frontier_explorer_nodes": 2, "decision_files": 0, "result": "BLOCKED_DUPLICATE_EXPLORER"}
+}
