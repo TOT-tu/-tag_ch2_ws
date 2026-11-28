@@ -4,6 +4,8 @@
 #include "tag_ch2_ros_adapter/tag_ch2_query_lifecycle.hpp"
 
 #include <chrono>
+#include <atomic>
+#include <memory>
 #include <cstdint>
 #include <functional>
 #include <memory>
@@ -119,6 +121,8 @@ struct PlannerActionExecutorConfig
   double server_wait_seconds{5.0};
   double query_seconds{10.0};
   double cleanup_seconds{5.0};
+  std::shared_ptr<std::atomic<std::size_t>> submission_counter;
+  std::size_t submission_limit{static_cast<std::size_t>(-1)};
 };
 
 struct PlannerActionExecutorCallbacks

@@ -95,6 +95,11 @@ RealRosDecisionOracle::RealRosDecisionOracle(RealRosDecisionOracleConfig config)
   next_freeze_id_ = config_.initial_bundle.source_identity.freeze_id + 1U;
   PlannerActionExecutorCallbacks callbacks;
   callbacks.before_submit = [this](const PlannerQueryRequest & request, SteadyTimePoint) {
+      if (config_.executor_config.submission_counter &&
+        config_.executor_config.submission_counter->fetch_add(1U) >= config_.executor_config.submission_limit) {
+        return PlannerActionSubmissionDecision{false, PlannerQueryStatus::INVALID_REQUEST,
+          "EPISODE_QUERY_BUDGET_EXHAUSTED"};
+      }
       std::lock_guard<std::mutex> lock(data_mutex_);
       if (!active_ || !active_->request || active_->request.get() != &request) {
         return PlannerActionSubmissionDecision{false, PlannerQueryStatus::INVALID_REQUEST,
