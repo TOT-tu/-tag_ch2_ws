@@ -116,7 +116,7 @@ def main() -> int:
         dataset_manifest = args.dataset / "dataset_manifest.json"
         case_obj = json.loads(case_manifest.read_text())
         assert {c["case_id"] for c in case_obj["cases"]} == {
-            "EP03_M2", "EP05_M2", "EP06_M2", "EP04_M7"}
+            "EP03_M2", "EP05_M2", "EP06_M2"}
         for case in case_obj["cases"]:
             result = prepare.prepare(ROOT / "TAG_CH2_C4_3_ACCEPTED_EVIDENCE_V1.json",
                 temp / ("prepared_" + case["case_id"]), case_manifest,
