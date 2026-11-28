@@ -148,6 +148,7 @@ def assemble(config_path,out):
                     no_path.append(rec|{'qualification':'TRUSTED_NO_VALID_PATH'})
                 relation_rows.append(relation_record(case,problem,ref,rel,risks['A'][e],'A','ORIGINAL_FROZEN_INPUT',actual_relation_status,risk_status)); continue
             require(status=='SUCCESS' and qv=='L2_QUERY_VALID','UNTRUSTED_FAILURE_STATUS')
+            relation_rows.append(relation_record(case,problem,ref,rel,risks['A'][e],'A','ORIGINAL_FROZEN_INPUT',actual_relation_status,risk_status))
             for label,policy in [('A','ORIGINAL_FROZEN_INPUT'),('B','CONTROLLED_INPUT_VARIANT')]:
                 record=relation_record(case,problem,ref,rel,risks[label][e],label,policy,actual_relation_status,risk_status)
                 if record['d1_eligibility']=='PASS' and case['category']=='A': finite_core.append(record)
