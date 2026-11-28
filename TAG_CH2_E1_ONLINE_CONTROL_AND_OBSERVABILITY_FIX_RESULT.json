@@ -3,10 +3,10 @@
   "status": "INCOMPLETE",
   "algorithm_base_sha": "a91ba01735c3c6bb39590c704eaed5b11189fb99",
   "explorer_base_sha": "f3675a7966b5fe4dd739c012ee49ed49d961b6b3",
-  "algorithm_source_sha": "WORKTREE_MODIFIED",
-  "explorer_source_sha": "WORKTREE_MODIFIED",
-  "algorithm_final_head": "8f35ef9af41f5a60f0667c71767bf264d9501c95",
-  "explorer_final_head": "f3675a7966b5fe4dd739c012ee49ed49d961b6b3",
+  "algorithm_source_sha": "a2478f3",
+  "explorer_source_sha": "04ac2f8",
+  "algorithm_final_head": "a2478f3",
+  "explorer_final_head": "04ac2f8",
   "F1_status": "IMPLEMENTED_OFFLINE_NOT_BUILT",
   "F2_status": "IMPLEMENTED_NOT_RUN",
   "F3_status": "IMPLEMENTED_OFFLINE_VERIFIED",
@@ -42,5 +42,6 @@
     "E1 acceptance remains INCOMPLETE"
   ],
   "e1_acceptance_status": "INCOMPLETE",
-  "runtime_dependency_git_coverage": "PENDING_FINAL_COMMIT_REVIEW"
+  "runtime_dependency_git_coverage": "PASS",
+  "checkpoint_commit": true
 }

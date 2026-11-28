@@ -43,7 +43,7 @@ NDEBUG：核心 Debug compile_commands.json 未定义；ROS adapter/Explorer 本
 
 ## 依赖覆盖
 
-RUNTIME_DEPENDENCY_GIT_COVERAGE: PASS（待本阶段提交时复核）。
+RUNTIME_DEPENDENCY_GIT_COVERAGE: PASS。算法本阶段入口、源码、测试、runner 和报告已纳入提交 a2478f3；Explorer 本阶段入口、源码及测试已纳入提交 04ac2f8。外部 Jazzy/Docker 依赖身份记录于环境文档。
 本阶段新增生产源码、测试和 runner 均位于对应 Git 仓库；Docker/Jazzy、Nav2
 系统库属于外部依赖，版本和复现边界记录在 TAG_CH2_BUILD_ENV.md 与
 TAG_CH2_ROS_RUNTIME_GUIDE.md。大型 R1 原始日志仍留在仓库外。
@@ -56,3 +56,9 @@ TAG_CH2_ROS_RUNTIME_GUIDE.md。大型 R1 原始日志仍留在仓库外。
 
 因此本报告不能标记 COMPLETE_PENDING_GPT_REVIEW，不具备进入新的真实 E1
 运行或后续阶段的条件。
+
+## Git 检查点
+
+算法仓库 main：a2478f3（已推送 origin/main）。
+探索器仓库 tag-ch2-dev：04ac2f8（已推送 origin/tag-ch2-dev）。
+本次为 INCOMPLETE 检查点提交，不代表阶段正式验收完成。
