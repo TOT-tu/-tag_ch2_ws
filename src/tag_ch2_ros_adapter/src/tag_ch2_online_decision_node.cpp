@@ -429,7 +429,7 @@ private:
         if (i) {out << ',';}
         out << "{\"query_id\":" << diagnostics[i].query_id << ",\"status\":"
           << static_cast<int>(diagnostics[i].execution.status) << ",\"message\":";
-        write_currency_json_string(out, diagnostics[i].reason); out << '}';
+        write_currency_json_string(out, diagnostics[i].execution.reason); out << '}';
       }
       out << "]}\n";
     } catch (const std::exception & error) {
