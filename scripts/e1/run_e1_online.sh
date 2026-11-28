@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-set -euo pipefail
+set -eo pipefail
 
 # E1 launcher. Benchmark/Gazebo/Nav2 are intentionally external: this script
 # owns only the TAG_CH2 online node and the single Explorer instance.
@@ -26,6 +26,7 @@ source /opt/ros/jazzy/setup.bash
 if [[ -n "${TAG_CH2_OVERLAY:-}" && -f "$TAG_CH2_OVERLAY/install/setup.bash" ]]; then
   source "$TAG_CH2_OVERLAY/install/setup.bash"
 fi
+set -u
 PARAMS_FILE="${PARAMS_FILE:-$(ros2 pkg prefix frontier_exploration_ros2)/share/frontier_exploration_ros2/config/tag_ch2_online_explorer.yaml}"
 mkdir -p "$OUTPUT_DIRECTORY"
 
