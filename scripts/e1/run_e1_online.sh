@@ -7,12 +7,14 @@ SOURCE_REVISION=""
 OUTPUT_DIRECTORY=""
 DURATION_S=600
 PARAMS_FILE=""
+START_BOOKSTORE=false
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --source-revision) SOURCE_REVISION="$2"; shift 2 ;;
     --output) OUTPUT_DIRECTORY="$2"; shift 2 ;;
     --duration-s) DURATION_S="$2"; shift 2 ;;
     --params-file) PARAMS_FILE="$2"; shift 2 ;;
+    --bookstore) START_BOOKSTORE=true; shift ;;
     *) echo "unknown argument: $1" >&2; exit 2 ;;
   esac
 done
@@ -21,6 +23,9 @@ done
   exit 2
 }
 source /opt/ros/jazzy/setup.bash
+if [[ -n "${TAG_CH2_OVERLAY:-}" && -f "$TAG_CH2_OVERLAY/install/setup.bash" ]]; then
+  source "$TAG_CH2_OVERLAY/install/setup.bash"
+fi
 PARAMS_FILE="${PARAMS_FILE:-$(ros2 pkg prefix frontier_exploration_ros2)/share/frontier_exploration_ros2/config/tag_ch2_online_explorer.yaml}"
 mkdir -p "$OUTPUT_DIRECTORY"
 
@@ -29,10 +34,33 @@ cleanup() {
   ros2 run frontier_exploration_ros2 frontier_exploration_ctl stop >/dev/null 2>&1 || true
   [[ -n "${EXPLORER_PID:-}" ]] && kill -INT "$EXPLORER_PID" 2>/dev/null || true
   [[ -n "${ONLINE_PID:-}" ]] && kill -INT "$ONLINE_PID" 2>/dev/null || true
+  [[ -n "${BENCHMARK_PID:-}" ]] && kill -INT "$BENCHMARK_PID" 2>/dev/null || true
   wait "${EXPLORER_PID:-}" 2>/dev/null || true
   wait "${ONLINE_PID:-}" 2>/dev/null || true
+  wait "${BENCHMARK_PID:-}" 2>/dev/null || true
 }
 trap cleanup EXIT INT TERM
+
+if "$START_BOOKSTORE"; then
+  /opt/benchmark_ws/launch.sh bookstore >"$OUTPUT_DIRECTORY/benchmark.log" 2>&1 &
+  BENCHMARK_PID=$!
+  for _ in $(seq 1 180); do
+    if ! kill -0 "$BENCHMARK_PID" 2>/dev/null; then
+      echo "benchmark exited before readiness" >&2
+      exit 1
+    fi
+    planner_state=$(ros2 lifecycle get /planner_server 2>/dev/null || true)
+    controller_state=$(ros2 lifecycle get /controller_server 2>/dev/null || true)
+    navigator_state=$(ros2 lifecycle get /bt_navigator 2>/dev/null || true)
+    if grep -q "active" <<<"$planner_state" && grep -q "active" <<<"$controller_state" && grep -q "active" <<<"$navigator_state"; then
+      break
+    fi
+    sleep 1
+  done
+  grep -q "active" <<<"$(ros2 lifecycle get /planner_server 2>/dev/null)"
+  grep -q "active" <<<"$(ros2 lifecycle get /controller_server 2>/dev/null)"
+  grep -q "active" <<<"$(ros2 lifecycle get /bt_navigator 2>/dev/null)"
+fi
 
 ros2 launch tag_ch2_ros_adapter tag_ch2_online_decision.launch.py \
   required_source_revision:="$SOURCE_REVISION" output_directory:="$OUTPUT_DIRECTORY" \
