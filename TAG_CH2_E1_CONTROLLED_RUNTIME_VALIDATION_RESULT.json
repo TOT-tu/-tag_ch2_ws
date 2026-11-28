@@ -1,0 +1,40 @@
+{
+  "task_id": "TAG_CH2-E1-CONTROLLED-RUNTIME-VALIDATION",
+  "status": "INCOMPLETE",
+  "e1_acceptance": "INCOMPLETE",
+  "production_source": {
+    "algorithm_sha": "03339dabf5097acb67c0182e96918c9141209891",
+    "explorer_sha": "45cc8f55a196b09374decce00d278802ba60cb41",
+    "deployment_manifest_sha256": "ee6e6d0f6d44e0e680655e787e1b4c08662988eacac934051613dbbc204528b1"
+  },
+  "levels": {"level_1":"PASS","level_2":"PASS","level_3":"PASS","level_4":"PASS"},
+  "acceptance": {
+    "T1_production_node_safety_gate":"PASS",
+    "T2_navigation_association":"PASS",
+    "T3_runtime_management":"PARTIAL",
+    "T4_joint_debug_build":"PASS",
+    "T5_real_online_closure":"PASS",
+    "T6_safe_termination":"FAIL"
+  },
+  "counts": {
+    "compile_container_starts": 2,
+    "bookstore_start_attempts": 2,
+    "explorer_start_requests": 1,
+    "formal_decisions": 7,
+    "planner_submissions": 11,
+    "navigate_submissions": 4,
+    "strict_successful_closures": 3,
+    "refined_successful_closures": 3,
+    "longest_consecutive_strict_successes": 3
+  },
+  "cleanup": {
+    "decision_query_cleanup_confirmed": true,
+    "explorer_stop": "UNCONFIRMED_TIMEOUT_SERVICE_UNAVAILABLE",
+    "tracked_processes": "TERMINATED",
+    "runtime_container": "REMOVED"
+  },
+  "failure_reason": "The sole authorized Explorer Start was confirmed, but the final control_exploration Stop could not discover the service within its bounded wait (exit 124). Process groups and the container were subsequently removed, but that does not substitute for a confirmed application-level Stop.",
+  "acceptance_evidence_integrity": "FAIL",
+  "runtime_dependency_git_coverage": "PASS",
+  "real_evidence_root": "/home/robot/TAG_CH2_E1_CONTROLLED_RUNTIME_VALIDATION_20261129"
+}

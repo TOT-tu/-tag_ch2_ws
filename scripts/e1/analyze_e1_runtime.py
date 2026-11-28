@@ -1,0 +1,170 @@
+#!/usr/bin/env python3
+"""Build a strict decision-to-navigation closure summary from E1 raw evidence."""
+from __future__ import annotations
+
+import argparse
+import json
+import re
+from pathlib import Path
+
+
+DECISION_RE = re.compile(
+    r"DECISION_ACCEPTED session=(\S+) batch=(\d+) decision=(\d+) opportunity=(\d+) "
+    r"attempt=(\d+) sequence_index=(\d+) source_index=(\d+) dispatch_id=(\d+)")
+GOAL_RE = re.compile(
+    r"dispatch_id=(\d+) NavigateToPose goal accepted goal_uuid=([0-9a-f]+)")
+TERMINAL_RE = re.compile(
+    r"dispatch_id=(\d+) NavigateToPose terminal_status=(\d+) goal_uuid=(\S+)")
+
+
+def atomic_json(path: Path, value: object) -> None:
+    temporary = path.with_name(path.name + ".tmp")
+    temporary.write_text(
+        json.dumps(value, indent=2, sort_keys=True, allow_nan=False) + "\n")
+    temporary.replace(path)
+
+
+def analyze(root: Path) -> dict:
+    log = (root / "frontier_explorer.log").read_text(errors="replace")
+    dispatches: dict[int, dict] = {}
+    for match in DECISION_RE.finditer(log):
+        session, batch, decision, opportunity, attempt, sequence, source, dispatch = match.groups()
+        dispatches[int(dispatch)] = {
+            "session_id": session,
+            "batch_id": int(batch),
+            "decision_id": int(decision),
+            "navigation_opportunity_id": int(opportunity),
+            "decision_attempt_index": int(attempt),
+            "selected_sequence_index": int(sequence),
+            "selected_source_index": int(source),
+            "dispatch_id": int(dispatch),
+        }
+    for match in GOAL_RE.finditer(log):
+        dispatch, uuid = match.groups()
+        dispatches.setdefault(int(dispatch), {})["navigate_goal_uuid"] = uuid
+    for match in TERMINAL_RE.finditer(log):
+        dispatch, status, uuid = match.groups()
+        item = dispatches.setdefault(int(dispatch), {})
+        item["navigate_terminal_status"] = int(status)
+        item["terminal_goal_uuid"] = uuid
+
+    decisions = []
+    decision_files = sorted(
+        (path for path in root.glob("decision_*.json") if not path.name.endswith("_traces.json")),
+        key=lambda path: int(path.stem.split("_")[1]))
+    dispatch_by_decision = {item.get("decision_id"): item for item in dispatches.values()}
+    total_queries = 0
+    total_pre_submit_rejections = 0
+    total_trusted_results = 0
+    total_admissions = 0
+    total_updates = 0
+    for path in decision_files:
+        audit = json.loads(path.read_text())
+        decision_id = int(audit["decision_id"])
+        trace_path = root / f"decision_{decision_id}_traces.json"
+        trace = json.loads(trace_path.read_text()) if trace_path.is_file() else {}
+        queries = trace.get("query_trace", [])
+        updates = trace.get("cost_update_trace", [])
+        actual_updates = [
+            update for update in updates
+            if update.get("cost_before") != update.get("cost_after")]
+        submitted = sum(bool(query.get("submitted")) for query in queries)
+        pre_submit_rejections = sum(
+            not bool(query.get("submitted")) and bool(query.get("stop_or_failure_reason"))
+            for query in queries)
+        trusted_results = sum(
+            bool(query.get("submitted")) and query.get("original_b3_status") == "SUCCESS"
+            for query in queries)
+        admissions = sum(bool(query.get("admission_accepted")) for query in queries)
+        total_queries += submitted
+        total_pre_submit_rejections += pre_submit_rejections
+        total_trusted_results += trusted_results
+        total_admissions += admissions
+        total_updates += len(actual_updates)
+        dispatch = dispatch_by_decision.get(decision_id, {})
+        uuid = dispatch.get("navigate_goal_uuid")
+        terminal_uuid = dispatch.get("terminal_goal_uuid")
+        terminal = dispatch.get("navigate_terminal_status")
+        selected = audit.get("status") in (1, 2)
+        cleanup = audit.get("query_cleanup_confirmed") is True
+        strict = bool(
+            selected and cleanup and dispatch and uuid and uuid == terminal_uuid and terminal == 4)
+        adopted_kind = trace.get("final_adopted_dp_matrix_kind")
+        adopted_revision = trace.get("final_adopted_dp_matrix_revision")
+        refined = bool(
+            strict and actual_updates and adopted_kind == "WORKING" and
+            isinstance(adopted_revision, int) and adopted_revision > 0)
+        reason = str(audit.get("reason", ""))
+        reason_parts = reason.split(":", 2)
+        decisions.append({
+            "session_id": audit.get("session_id"),
+            "batch_id": audit.get("batch_id"),
+            "decision_id": decision_id,
+            "navigation_opportunity_id": dispatch.get("navigation_opportunity_id"),
+            "decision_attempt_index": dispatch.get("decision_attempt_index"),
+            "stop_reason": reason_parts[0] if reason_parts else None,
+            "terminal_stage": reason_parts[1] if len(reason_parts) > 1 else None,
+            "selection_status": audit.get("status"),
+            "planner_submitted_count": submitted,
+            "planner_pre_submit_rejection_count": pre_submit_rejections,
+            "trusted_planning_result_count": trusted_results,
+            "B3_status": [query.get("original_b3_status") for query in queries],
+            "admission_status": [query.get("admission_kind") for query in queries],
+            "admission_accepted_count": admissions,
+            "matrix_update_count": len(actual_updates),
+            "final_adopted_dp_matrix_kind": adopted_kind,
+            "final_adopted_dp_matrix_revision": adopted_revision,
+            "final_adopted_dp_matrix_digest": trace.get("final_adopted_dp_matrix_digest"),
+            "selected_source_index": dispatch.get("selected_source_index", audit.get("selected_source_index")),
+            "dispatch_id": dispatch.get("dispatch_id"),
+            "navigate_goal_uuid": uuid,
+            "navigate_terminal_status": terminal,
+            "query_cleanup_confirmed": cleanup,
+            "strict_navigation_closure": strict,
+            "refined_navigation_closure": refined,
+            "trace_path": str(trace_path) if trace_path.is_file() else None,
+        })
+
+    longest = current = 0
+    for item in sorted(dispatches.values(), key=lambda value: value.get("dispatch_id", 0)):
+        decision = next(
+            (entry for entry in decisions if entry["decision_id"] == item.get("decision_id")), None)
+        current = current + 1 if decision and decision["strict_navigation_closure"] else 0
+        longest = max(longest, current)
+    return {
+        "schema": "tag_ch2_e1_controlled_runtime_summary_v1",
+        "evidence_root": str(root),
+        "decisions": decisions,
+        "statistics": {
+            "formal_decision_request_count": len(decision_files),
+            "planner_submission_count": total_queries,
+            "planner_pre_submit_rejection_count": total_pre_submit_rejections,
+            "trusted_planning_result_count": total_trusted_results,
+            "trusted_admission_count": total_admissions,
+            "actual_matrix_update_count": total_updates,
+            "final_working_matrix_decision_count": sum(
+                item["final_adopted_dp_matrix_kind"] == "WORKING" for item in decisions),
+            "navigate_submission_count": len(dispatches),
+            "strict_navigation_success_count": sum(
+                item["strict_navigation_closure"] for item in decisions),
+            "refined_navigation_success_count": sum(
+                item["refined_navigation_closure"] for item in decisions),
+            "longest_consecutive_strict_successes": longest,
+            "redecision_exhausted_observed": "REDECISION_EXHAUSTED" in log,
+        },
+    }
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--evidence-root", required=True, type=Path)
+    parser.add_argument("--output", required=True, type=Path)
+    args = parser.parse_args()
+    summary = analyze(args.evidence_root.resolve())
+    atomic_json(args.output, summary)
+    print(json.dumps(summary["statistics"], sort_keys=True))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
