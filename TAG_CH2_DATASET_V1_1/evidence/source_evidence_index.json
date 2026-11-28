@@ -1,0 +1,86 @@
+{
+  "capture_inventory_sha256": "ff5575513dadc52b96ffcd6b6b1b1cefe5246ea4fe109f173ffdc7e207265ec8",
+  "cases": {
+    "EP01_M5": {
+      "problem": "/home/robot/TAG_CH2_C4_3_SINGLE_EPISODE_CAPTURE_20261126_EP01_RUN3_ATTEMPT_02_200650/attempt/c1_export/problem_d270e4a7ab8b75b34b6df384f9ee81f529fc394b6fbcba15834684ef5ca3d0c6",
+      "problem_manifest_sha256": "174568bcff885d5fa48c1782db82be50c919b63af8f2a5c9d209f37afc61de05",
+      "sources": {
+        "dataset": "/home/robot/TAG_CH2_C4_3_CASE_REFERENCE_AND_RISK_2_20261127_EP01_M5_RUN1/formal_evidence/reference_dataset_be5e5d4676013de80c92380a42c58b4703feabc7bfaa518a2528986ab49e1a50",
+        "qualification": "/home/robot/TAG_CH2_C4_3_CASE_REFERENCE_AND_RISK_2_20261127_EP01_M5_RUN1/formal_evidence/l3_qualification_be5e5d4676013de80c92380a42c58b4703feabc7bfaa518a2528986ab49e1a50",
+        "risk_export": "/home/robot/TAG_CH2_C4_3_CASE_REFERENCE_AND_RISK_2_20261127_EP01_M5_RUN1/formal_evidence/risk_export",
+        "risk_qualification": "/home/robot/TAG_CH2_C4_3_CASE_REFERENCE_AND_RISK_2_20261127_EP01_M5_RUN1/formal_evidence/risk_validation/risk_qualification.json"
+      },
+      "verification_status": "PASS"
+    },
+    "EP01_M7": {
+      "problem": "/home/robot/TAG_CH2_C4_3_SINGLE_EPISODE_CAPTURE_20261126_EP01_RUN3_ATTEMPT_02_200650/attempt/c1_export/problem_73424c9c765d2b6b791379f40a003f0ebd801f8b90c9b038141feff235867432",
+      "problem_manifest_sha256": "aca52f5fe388fe7b32822e35ce517b5e0d2a8d5783fbc2645868a62193bb0a89",
+      "sources": {
+        "relation_verification": "/home/robot/TAG_CH2_C4_DATASET_ASSEMBLY_EXTERNAL/EP01_M7_RELATION_VERIFICATION.json",
+        "risk_diagnostic": "/home/robot/TAG_CH2_C4_DATASET_ASSEMBLY_EXTERNAL/EP01_M7_RISK_FINAL2"
+      },
+      "verification_status": "C3_3_A_FORMAL_BATCH_COST_RECOMPUTED"
+    },
+    "EP03_M2": {
+      "problem": "/home/robot/TAG_CH2_C4_3_SIMPLIFIED_PILOT_REMAINING_20261126/EP03/attempt_01/attempt/c1_export/problem_0b7702fcf09a7f4edeb4d9043cc3e0df23f7f231f84fc4e8d604024215cfdaf6",
+      "problem_manifest_sha256": "1675d4f24b54159ca721d27f64f9257d3179f3ff9c01972bdd6791ddd8239b86",
+      "sources": {
+        "dataset": "/home/robot/TAG_CH2_C4_3_CASE_REFERENCE_AND_RISK_1_20261126_RUN1/reference_dataset_b1efac19c17af9fe76f1acd2d74ac404bb037a8a85abfc110adbe9271287a168",
+        "qualification": "/home/robot/TAG_CH2_C4_3_CASE_REFERENCE_AND_RISK_1_20261126_RUN1/l3_qualification_b1efac19c17af9fe76f1acd2d74ac404bb037a8a85abfc110adbe9271287a168",
+        "risk_export": "/home/robot/TAG_CH2_C4_3_CASE_REFERENCE_AND_RISK_1_20261126_RUN1/risk_export_wrapped",
+        "risk_qualification": "/home/robot/TAG_CH2_C4_3_CASE_REFERENCE_AND_RISK_1_20261126_RUN1/risk_validation_wrapped/risk_qualification.json"
+      },
+      "verification_status": "PASS"
+    },
+    "EP04_M7": {
+      "problem": "/home/robot/TAG_CH2_C4_3_SIMPLIFIED_PILOT_REMAINING_20261126/EP04/attempt_01/attempt/c1_export/problem_023056a195b6fde5504d4c44e82db764676506de676e19fb70e5870dfd94722f",
+      "problem_manifest_sha256": "0f7afcdb2c177b656b2bbd8507a949d34c9cc388ec46be84b878dc4843ad6e1b",
+      "sources": {
+        "dataset": "TAG_CH2_C4_3_CASE_REFERENCE_AND_RISK_5_ARTIFACTS/EP04_M7_ARCHIVE/formal",
+        "qualification": "TAG_CH2_C4_3_CASE_REFERENCE_AND_RISK_5_ARTIFACTS/EP04_M7_ARCHIVE/l3",
+        "risk_export": "TAG_CH2_C4_3_CASE_REFERENCE_AND_RISK_5_ARTIFACTS/EP04_M7_ARCHIVE/risk/export",
+        "risk_qualification": "TAG_CH2_C4_3_CASE_REFERENCE_AND_RISK_5_ARTIFACTS/EP04_M7_ARCHIVE/risk/validation/risk_qualification.json"
+      },
+      "verification_status": "TECHNICAL_ONLY"
+    },
+    "EP05_M2": {
+      "problem": "/home/robot/TAG_CH2_C4_3_SIMPLIFIED_PILOT_REMAINING_20261126/EP05/attempt_01/attempt/c1_export/problem_c024e065f6c9d8e379854446cae78a682976d1828895457d3b698c006212f366",
+      "problem_manifest_sha256": "49fad97be411558416b3748300d96333863c5e809388058e9773c4daf29024a7",
+      "sources": {
+        "dataset": "/home/robot/TAG_CH2_C4_3_CASE_REFERENCE_AND_RISK_2_20261127_EP05_RUN1/formal_evidence/reference_dataset_df68d99a441965d54c66f5285d0041c5ace1f7288139a1edb4ad885dd4382f9c",
+        "qualification": "/home/robot/TAG_CH2_C4_3_CASE_REFERENCE_AND_RISK_2_20261127_EP05_RUN1/formal_evidence/l3_qualification_df68d99a441965d54c66f5285d0041c5ace1f7288139a1edb4ad885dd4382f9c",
+        "risk_export": "/home/robot/TAG_CH2_C4_3_CASE_REFERENCE_AND_RISK_2_20261127_EP05_RUN1/formal_evidence/risk_export",
+        "risk_qualification": "/home/robot/TAG_CH2_C4_3_CASE_REFERENCE_AND_RISK_2_20261127_EP05_RUN1/formal_evidence/risk_validation/risk_qualification.json"
+      },
+      "verification_status": "PASS"
+    },
+    "EP05_M6": {
+      "problem": "/home/robot/TAG_CH2_C4_3_SIMPLIFIED_PILOT_REMAINING_20261126/EP05/attempt_01/attempt/c1_export/problem_5c89279c049f489df323e11f6dfe368da81993a2ba608c37ce936598c38e37ac",
+      "problem_manifest_sha256": "9b43e066d97b1b7c3e06c8d799a0de9eafc334d87cb1fe7ee5d777b663825f51",
+      "sources": {
+        "relation_verification": "/home/robot/TAG_CH2_C4_DATASET_ASSEMBLY_EXTERNAL/EP05_M6_RELATION_VERIFICATION.json",
+        "risk_diagnostic": "/home/robot/TAG_CH2_C4_DATASET_ASSEMBLY_EXTERNAL/EP05_M6_RISK_FINAL2"
+      },
+      "verification_status": "C3_3_A_FORMAL_BATCH_COST_RECOMPUTED"
+    },
+    "EP06_M2": {
+      "problem": "/home/robot/TAG_CH2_C4_3_SIMPLIFIED_PILOT_REMAINING_20261126/EP06/attempt_01/attempt/c1_export/problem_d23bdd3c84aed1f19adc3a404d1516b4122cb8844387430c8a03cb409e1f51c2",
+      "problem_manifest_sha256": "b2af6946ea5c47826518f5660c80a64e99b80d035e5b3c9bcacbd614a6d3e412",
+      "sources": {
+        "dataset": "/home/robot/TAG_CH2_C4_3_CASE_REFERENCE_AND_RISK_2_20261127_EP06_RUN1/formal_evidence/reference_dataset_1bfb65706a5266b3beedac9d4a4956bf1a15d2d11f6294381732082ca7f562d0",
+        "qualification": "/home/robot/TAG_CH2_C4_3_CASE_REFERENCE_AND_RISK_2_20261127_EP06_RUN1/formal_evidence/l3_qualification_1bfb65706a5266b3beedac9d4a4956bf1a15d2d11f6294381732082ca7f562d0",
+        "risk_export": "/home/robot/TAG_CH2_C4_3_CASE_REFERENCE_AND_RISK_2_20261127_EP06_RUN1/formal_evidence/risk_export",
+        "risk_qualification": "/home/robot/TAG_CH2_C4_3_CASE_REFERENCE_AND_RISK_2_20261127_EP06_RUN1/formal_evidence/risk_validation/risk_qualification.json"
+      },
+      "verification_status": "PASS"
+    },
+    "HISTORICAL_M2": {
+      "problem": "/home/robot/TAG_CH2_C1_FIXED_PROBLEM_VERIFY_20261115/real_bookstore_resume_02/problem_2c5ed321703c1576d290413717d6f6baf66afc16bedbc63f6e9e6a51fecc7478",
+      "problem_manifest_sha256": "1fd2eed76f1757cd6030e2b134c276f0f44e7b1bd522d8f4f0f21c8c74885d93",
+      "sources": {},
+      "verification_status": "TECHNICAL_ONLY"
+    }
+  },
+  "risk_coverage_sha256": "63776d5ff69dfb12dc2cf57eb1795556150c593d99b2cad711db2ca91ec372de",
+  "schema": "tag_ch2_dataset_source_evidence_v1"
+}

@@ -1,0 +1,48 @@
+{
+  "algorithm_source_git_sha": "UNAVAILABLE",
+  "candidate_count": 2,
+  "configuration_scope": "DEVELOPMENT_TECHNICAL_VERIFY",
+  "dp_budget": 1,
+  "evaluation_scope": "TECHNICAL_VERIFICATION",
+  "evaluator_binary": "/home/robot/TAG_CH2_C4_DATASET_ASSEMBLY_EXTERNAL/frozen_build_00d9207/tag_ch2_offline_strategy_evaluator",
+  "evaluator_binary_sha256": "c26403857b7c3c6aedcc156a5ab571e70d6b821e1784bd02cf83e62640c92422",
+  "evaluator_source_sha256": {
+    "scripts/d_eval/d_eval_prepare_input.py": "a8324661a15b0b29bcb2a4e452008ab0bef506a10554ab56226b9f6a5665ea7c",
+    "scripts/d_eval/d_eval_run.py": "306797606ec5b32e04ace6c2b038b699762e31cc818fc2f32270a327e02191cc",
+    "src/tag_ch2_path_refinement/include/tag_ch2_path_refinement/tag_ch2_offline_evaluator.hpp": "07a54e7b7a84615d00e99bc9f88e43389cb484b245f19258eb01798b6a0d39da",
+    "src/tag_ch2_path_refinement/src/tag_ch2_offline_evaluator.cpp": "0dfe13023afb7b05d420ad8377bb680daa98a15542d4e177da2d16c2b4692058",
+    "src/tag_ch2_path_refinement/tools/tag_ch2_offline_strategy_evaluator.cpp": "bfb3b577e59957a178ed1eb9766b7d1641c56fd01edc01302b5ed20b84f4f333"
+  },
+  "one_stage_phase1_alpha": 0.0,
+  "phase1_alpha": 0.4,
+  "planning_horizon": 2,
+  "prepared_input_sha256": {
+    "EP03_M2_A.input": "b9b02f94d82e76599fd08351b481d34b21532dde3ae91b487733b563742c0858",
+    "EP03_M2_B.input": "422baaa1704e746d1ee4048077c6d1e080d7ce214dbf727ca539380ed2982aa7",
+    "EP03_M2_input_validation.json": "08a94b62ee8cd6d4b7e4a9e08bc184788d911dc20a2e707f41c1f17fafd33b50"
+  },
+  "query_budgets": [
+    0,
+    2
+  ],
+  "query_candidate_scope": "UNQUERIED_EDGES_ON_CURRENT_OPTIMAL_SEQUENCE",
+  "random_seeds": [
+    7
+  ],
+  "real_nav2_query_time": "NOT_MEASURED",
+  "risk_input_policies": [
+    "A",
+    "B"
+  ],
+  "schema": "tag_ch2_d0_eval_configuration_v1",
+  "strategies": [
+    "HEURISTIC_DP",
+    "RANDOM",
+    "RISK_ONLY",
+    "SENSITIVITY_ONLY",
+    "ONE_STAGE_ADAPTIVE",
+    "TWO_STAGE_OURS",
+    "FULL_QUERY_REFERENCE"
+  ],
+  "tie_epsilon": 1e-09
+}

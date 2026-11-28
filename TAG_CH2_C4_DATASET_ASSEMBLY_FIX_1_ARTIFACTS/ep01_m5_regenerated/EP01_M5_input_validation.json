@@ -1,0 +1,29 @@
+{
+  "candidate_count": 5,
+  "case_id": "EP01_M5",
+  "dataset_admission": "NOT_GRANTED",
+  "evidence_type": "REGENERATED_TECHNICAL_VERIFICATION_FROM_COMMITTED_ARCHIVE",
+  "formal_thesis_statistics": "NOT_AUTHORIZED",
+  "planning_horizon": 4,
+  "prepared_inputs": {
+    "EP01_M5_A.input": "fb55bbf75f9f72d0cd100144a9e31947bb5eeff17321971d3213d78a9f39fefc",
+    "EP01_M5_B.input": "5d57bf5c6baa01ba85a82a2599e7de913d07db400f623ef68166a7b8395f0e2b"
+  },
+  "problem_id": "d270e4a7ab8b75b34b6df384f9ee81f529fc394b6fbcba15834684ef5ca3d0c6",
+  "reference_context_id": "134a2aeec7a50de3b4ecc1743c404b933d96890b4c1bfd94cdfabe928a99002e",
+  "reference_matrix_id": "be5e5d4676013de80c92380a42c58b4703feabc7bfaa518a2528986ab49e1a50",
+  "risk_status": {
+    "A": {
+      "row_count": 25,
+      "status": "PARTIAL_RISK_DIAGNOSTIC_INPUT",
+      "valid_count": 16
+    },
+    "B": {
+      "row_count": 25,
+      "status": "PARTIAL_RISK_DIAGNOSTIC_INPUT",
+      "valid_count": 16
+    }
+  },
+  "schema": "tag_ch2_d0_eval_case_input_validation_v1",
+  "status": "PASS"
+}

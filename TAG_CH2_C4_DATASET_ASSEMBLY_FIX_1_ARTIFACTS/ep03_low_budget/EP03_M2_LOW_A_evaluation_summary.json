@@ -1,0 +1,34 @@
+{
+  "classification": [
+    "OFFLINE_STRATEGY_EVALUATOR_IMPLEMENTED",
+    "TECHNICAL_VERIFICATION"
+  ],
+  "dataset_admission": "NOT_GRANTED",
+  "formal_thesis_statistics": "NOT_AUTHORIZED",
+  "heuristic_selected_first_target": 1,
+  "new_formal_pilot_episodes": 0,
+  "real_compute_path_submissions": 0,
+  "real_navigate_to_pose_submissions": 0,
+  "real_ros_environment_starts": 0,
+  "reference_fixed_first_costs": [
+    4.308679529553102,
+    5.703261499675147
+  ],
+  "reference_optimal_first_targets": [
+    1
+  ],
+  "risk_A_B_query_process_differs": false,
+  "risk_input_mode": "COMPLETE_RISK_TECHNICAL_INPUT",
+  "schema": "tag_ch2_d0_eval_summary_v1",
+  "status": "PASS",
+  "strategy_run_counts": {
+    "FULL_QUERY_REFERENCE": 1,
+    "HEURISTIC_DP": 1,
+    "ONE_STAGE_ADAPTIVE": 4,
+    "RANDOM": 2,
+    "RISK_ONLY": 4,
+    "SENSITIVITY_ONLY": 4,
+    "TWO_STAGE_OURS": 4
+  },
+  "technical_evaluation_run_count": 20
+}

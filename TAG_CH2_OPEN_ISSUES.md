@@ -68,7 +68,7 @@ EXPLORER-READINESS-RECOVERY (2026-11-26): the zero-candidate engineering run's o
 | DE-OPEN-2 | NEEDS_ONLINE_VALIDATION | 离线生产入口已验证零预算、低预算、重优化预算及缓存计数边界；当前结果仍属于技术验证。 | 仍待GPT审查及后续实验资格，不授予D1/D2资格 |
 | DE-OPEN-3 | NEEDS_ONLINE_VALIDATION | 离线评价器已输出实际DP/敏感性/缓存计数并通过当前专项回归。 | 仍待GPT审查和正式数据实验复核，不授予D1/D2资格 |
 | DE-OPEN-4 | NEEDS_ONLINE_VALIDATION | 离线分支已记录DP、Oracle回放及进程耗时；真实Nav2规划时间保持`NOT_MEASURED`。 | 真实在线计时仍未验证 |
-| DE-OPEN-5 | PARTIAL | Dataset Manifest、核心案例资格绑定及篡改拒绝已由生产入口验证；EP04_M7因完整历史部署身份证据不可访问而排除，部分风险案例仍为诊断用途。 | 数据集准入仍未授予，待GPT审查 |
+| DE-OPEN-5 | PARTIAL | Dataset Manifest、核心案例资格绑定及篡改拒绝已由生产入口验证；V1.1采用两层Manifest，EP04_M7因完整历史部署身份证据不可访问而排除，部分风险案例仍为诊断用途；EP03 M2零/低预算离线回归已复跑。 | 数据集准入仍未授予，待GPT审查 |
 
 ### D0-EVAL update (2026-11-25)
 

@@ -1,0 +1,3 @@
+DA-T2 relation replay/tamper PASS
+DA-T3 risk identity counterexample PASS
+DA-T5 formal preparation and semantic counterexamples PASS

@@ -1,0 +1,72 @@
+{
+  "task_id": "TAG_CH2-C4-DATASET-ASSEMBLY-FIX-1",
+  "status": "COMPLETE_PENDING_GPT_REVIEW",
+  "evidence_classification": "SYNTHETIC_TEST",
+  "source_sha_da_fix_run": "bac105dc949d479f849620c7a1a21db5833291eb",
+  "dataset_version": "TAG_CH2_DATASET_V1_1",
+  "dataset_id": "f6954ab7396cd6f787cefc3a607829e3dabd819d40734b5cb8f1f44bdb9d1231",
+  "dataset_manifest_sha256": "e358df5c79fb7d777ddf158d6822101b5daf601cff10e65c45f7701ee12422b3",
+  "prepared_input_manifest_sha256": "36f2126682ce6ad3fb45e987aaa4607e7f3d32a1fc367d0dce2dcb7aa93f0620",
+  "counts": {
+    "fixed_problems": 21,
+    "reference_relations": 175,
+    "finite_reference": 164,
+    "trusted_no_valid_path": 11,
+    "trusted_no_valid_path_risk": 22,
+    "d1_core_relation_policy_records": 24,
+    "d1_extended_relation_policy_records": 204,
+    "risk_coverage_relations": 549
+  },
+  "tests": [
+    {
+      "id": "FIX-T1",
+      "status": "PASS",
+      "observation": "EP04 full validator rejected missing container_cleanup_status.txt; technical archive retained and excluded from D1/D2",
+      "evidence": "TAG_CH2_C4_DATASET_ASSEMBLY_FIX_1_ARTIFACTS/ep04"
+    },
+    {
+      "id": "FIX-T2",
+      "status": "PASS",
+      "command": "python3 scripts/dataset/test_dataset_assembly.py --config scripts/dataset/tag_ch2_dataset_v1_sources.json --dataset TAG_CH2_DATASET_V1",
+      "evidence": "TAG_CH2_C4_DATASET_ASSEMBLY_FIX_1_ARTIFACTS/tests/test_dataset_assembly.txt"
+    },
+    {
+      "id": "FIX-T3",
+      "status": "PASS",
+      "command": "python3 scripts/dataset/test_dataset_assembly_fix.py --dataset TAG_CH2_DATASET_V1_1 --evaluator /home/robot/TAG_CH2_C4_DATASET_ASSEMBLY_EXTERNAL/frozen_build_00d9207/tag_ch2_offline_strategy_evaluator",
+      "evidence": "TAG_CH2_C4_DATASET_ASSEMBLY_FIX_1_ARTIFACTS/tests/test_dataset_assembly_fix.txt"
+    },
+    {
+      "id": "EP03_M2_LOW_BUDGET",
+      "status": "PASS",
+      "observation": "A/B each 20 technical runs; query budgets 0 and 2; dp_budget 1; all validation checks PASS",
+      "evidence": "TAG_CH2_C4_DATASET_ASSEMBLY_FIX_1_ARTIFACTS/ep03_low_budget"
+    },
+    {
+      "id": "EP04_MINIMAL_STRATEGY",
+      "status": "NOT_RUN",
+      "observation": "Correctly not run because full source qualification failed",
+      "evidence": "TAG_CH2_C4_DATASET_ASSEMBLY_FIX_1_ARTIFACTS/ep04"
+    },
+    {
+      "id": "EP01_M5_PARTIAL_RISK",
+      "status": "PASS",
+      "observation": "Deterministically regenerated from committed EP01_M5 archive using production input writer; A/B each 9 technical runs; PARTIAL_RISK_DIAGNOSTIC_INPUT retained; RISK_ONLY rejected by production runner",
+      "evidence": "TAG_CH2_C4_DATASET_ASSEMBLY_FIX_1_ARTIFACTS/ep01_m5_regenerated"
+    },
+    {
+      "id": "PY_COMPILE",
+      "status": "PASS",
+      "command": "python3 -m py_compile scripts/dataset/*.py scripts/d_eval/*.py",
+      "evidence": "TAG_CH2_C4_DATASET_ASSEMBLY_FIX_1_ARTIFACTS/tests/py_compile.txt"
+    }
+  ],
+  "new_real_ros_environment_starts": 0,
+  "new_compute_path_to_pose_submissions": 0,
+  "new_navigate_to_pose_submissions": 0,
+  "runtime_dependency_git_coverage": "PASS_PENDING_COMMIT",
+  "acceptance_evidence_integrity": "PASS",
+  "source_map_association": "NOT_VERIFIED",
+  "dataset_admission": "NOT_GRANTED",
+  "formal_thesis_statistics": "NOT_AUTHORIZED"
+}

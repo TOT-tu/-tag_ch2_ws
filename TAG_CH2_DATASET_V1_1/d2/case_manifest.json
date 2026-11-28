@@ -1,0 +1,53 @@
+{
+  "cases": [
+    {
+      "case_id": "EP03_M2",
+      "eligibility": "ELIGIBLE_PENDING_GPT_REVIEW",
+      "l3_qualification": "/home/robot/TAG_CH2_C4_3_CASE_REFERENCE_AND_RISK_1_20261126_RUN1/l3_qualification_b1efac19c17af9fe76f1acd2d74ac404bb037a8a85abfc110adbe9271287a168",
+      "problem_id": "0b7702fcf09a7f4edeb4d9043cc3e0df23f7f231f84fc4e8d604024215cfdaf6",
+      "problem_manifest_sha256": "1675d4f24b54159ca721d27f64f9257d3179f3ff9c01972bdd6791ddd8239b86",
+      "problem_source": "/home/robot/TAG_CH2_C4_3_SIMPLIFIED_PILOT_REMAINING_20261126/EP03/attempt_01/attempt/c1_export/problem_0b7702fcf09a7f4edeb4d9043cc3e0df23f7f231f84fc4e8d604024215cfdaf6",
+      "reference_context_id": "fa6f28970615ed7218263f09bc94262cd682687665b4467893529b284488e1b2",
+      "reference_dataset": "/home/robot/TAG_CH2_C4_3_CASE_REFERENCE_AND_RISK_1_20261126_RUN1/reference_dataset_b1efac19c17af9fe76f1acd2d74ac404bb037a8a85abfc110adbe9271287a168",
+      "reference_matrix_id": "b1efac19c17af9fe76f1acd2d74ac404bb037a8a85abfc110adbe9271287a168",
+      "risk_export": "/home/robot/TAG_CH2_C4_3_CASE_REFERENCE_AND_RISK_1_20261126_RUN1/risk_export_wrapped",
+      "risk_qualification": "/home/robot/TAG_CH2_C4_3_CASE_REFERENCE_AND_RISK_1_20261126_RUN1/risk_validation_wrapped/risk_qualification.json"
+    },
+    {
+      "case_id": "EP05_M2",
+      "eligibility": "ELIGIBLE_PENDING_GPT_REVIEW",
+      "l3_qualification": "/home/robot/TAG_CH2_C4_3_CASE_REFERENCE_AND_RISK_2_20261127_EP05_RUN1/formal_evidence/l3_qualification_df68d99a441965d54c66f5285d0041c5ace1f7288139a1edb4ad885dd4382f9c",
+      "problem_id": "c024e065f6c9d8e379854446cae78a682976d1828895457d3b698c006212f366",
+      "problem_manifest_sha256": "49fad97be411558416b3748300d96333863c5e809388058e9773c4daf29024a7",
+      "problem_source": "/home/robot/TAG_CH2_C4_3_SIMPLIFIED_PILOT_REMAINING_20261126/EP05/attempt_01/attempt/c1_export/problem_c024e065f6c9d8e379854446cae78a682976d1828895457d3b698c006212f366",
+      "reference_context_id": "43124baf5af31a4ffa1521cd0da50fade3088d9203429df1d46a1d720c1cf44f",
+      "reference_dataset": "/home/robot/TAG_CH2_C4_3_CASE_REFERENCE_AND_RISK_2_20261127_EP05_RUN1/formal_evidence/reference_dataset_df68d99a441965d54c66f5285d0041c5ace1f7288139a1edb4ad885dd4382f9c",
+      "reference_matrix_id": "df68d99a441965d54c66f5285d0041c5ace1f7288139a1edb4ad885dd4382f9c",
+      "risk_export": "/home/robot/TAG_CH2_C4_3_CASE_REFERENCE_AND_RISK_2_20261127_EP05_RUN1/formal_evidence/risk_export",
+      "risk_qualification": "/home/robot/TAG_CH2_C4_3_CASE_REFERENCE_AND_RISK_2_20261127_EP05_RUN1/formal_evidence/risk_validation/risk_qualification.json"
+    },
+    {
+      "case_id": "EP06_M2",
+      "eligibility": "ELIGIBLE_PENDING_GPT_REVIEW",
+      "l3_qualification": "/home/robot/TAG_CH2_C4_3_CASE_REFERENCE_AND_RISK_2_20261127_EP06_RUN1/formal_evidence/l3_qualification_1bfb65706a5266b3beedac9d4a4956bf1a15d2d11f6294381732082ca7f562d0",
+      "problem_id": "d23bdd3c84aed1f19adc3a404d1516b4122cb8844387430c8a03cb409e1f51c2",
+      "problem_manifest_sha256": "b2af6946ea5c47826518f5660c80a64e99b80d035e5b3c9bcacbd614a6d3e412",
+      "problem_source": "/home/robot/TAG_CH2_C4_3_SIMPLIFIED_PILOT_REMAINING_20261126/EP06/attempt_01/attempt/c1_export/problem_d23bdd3c84aed1f19adc3a404d1516b4122cb8844387430c8a03cb409e1f51c2",
+      "reference_context_id": "1002c8b5d98c7f41a77f2c7785d5a88c648ba339b235795356e6ee6611de5f31",
+      "reference_dataset": "/home/robot/TAG_CH2_C4_3_CASE_REFERENCE_AND_RISK_2_20261127_EP06_RUN1/formal_evidence/reference_dataset_1bfb65706a5266b3beedac9d4a4956bf1a15d2d11f6294381732082ca7f562d0",
+      "reference_matrix_id": "1bfb65706a5266b3beedac9d4a4956bf1a15d2d11f6294381732082ca7f562d0",
+      "risk_export": "/home/robot/TAG_CH2_C4_3_CASE_REFERENCE_AND_RISK_2_20261127_EP06_RUN1/formal_evidence/risk_export",
+      "risk_qualification": "/home/robot/TAG_CH2_C4_3_CASE_REFERENCE_AND_RISK_2_20261127_EP06_RUN1/formal_evidence/risk_validation/risk_qualification.json"
+    }
+  ],
+  "dataset_admission": "NOT_GRANTED",
+  "diagnostic_only_cases": [
+    "EP05_M6",
+    "EP01_M7"
+  ],
+  "partial_risk_cases": [
+    "EP01_M5"
+  ],
+  "schema": "tag_ch2_d0_eval_case_manifest_v1",
+  "status": "ELIGIBLE_PENDING_GPT_REVIEW"
+}

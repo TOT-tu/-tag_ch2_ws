@@ -1,0 +1,43 @@
+{
+  "admission": "ELIGIBLE_PENDING_GPT_REVIEW",
+  "cases": {
+    "EP03_M2": {
+      "case_id": "EP03_M2",
+      "input_sha256": {
+        "A": "b9b02f94d82e76599fd08351b481d34b21532dde3ae91b487733b563742c0858",
+        "B": "422baaa1704e746d1ee4048077c6d1e080d7ce214dbf727ca539380ed2982aa7"
+      },
+      "validation_dataset_manifest_sha256": "e358df5c79fb7d777ddf158d6822101b5daf601cff10e65c45f7701ee12422b3",
+      "validation_sha256": "08a94b62ee8cd6d4b7e4a9e08bc184788d911dc20a2e707f41c1f17fafd33b50"
+    },
+    "EP05_M2": {
+      "case_id": "EP05_M2",
+      "input_sha256": {
+        "A": "b6207cc91f2f9f33098aa814e85c7cdd94ddde9a7fbb12c16480823c1c27696d",
+        "B": "1c37facd55015bee330c4410487fd13813c2de12846bda8dd7d74cb3eefb8fd1"
+      },
+      "validation_dataset_manifest_sha256": "e358df5c79fb7d777ddf158d6822101b5daf601cff10e65c45f7701ee12422b3",
+      "validation_sha256": "dc4d97f47fa285cfc4b0d08f64ba865c003d40b48f47e0410f87efd1dd47888d"
+    },
+    "EP06_M2": {
+      "case_id": "EP06_M2",
+      "input_sha256": {
+        "A": "5233d4f99266d2414dbc7fe33a9aed435324c0def41f7be8ea60529864394101",
+        "B": "61ebcfb95e0b660063c1aba56e3909d0bb934cd8e2c3ece8ee4804d715b2899b"
+      },
+      "validation_dataset_manifest_sha256": "e358df5c79fb7d777ddf158d6822101b5daf601cff10e65c45f7701ee12422b3",
+      "validation_sha256": "a2a0caa9f106b410713ce97bcfc58adb001be59a2464bc7921c48cb7244bbb54"
+    }
+  },
+  "dataset_id": "f6954ab7396cd6f787cefc3a607829e3dabd819d40734b5cb8f1f44bdb9d1231",
+  "dataset_manifest_sha256": "e358df5c79fb7d777ddf158d6822101b5daf601cff10e65c45f7701ee12422b3",
+  "dataset_version": "TAG_CH2_DATASET_V1_1",
+  "evaluator_configuration": "d2/evaluator_configuration.json",
+  "evaluator_configuration_sha256": "45677f37ca5facfefb527ead82c50018b85a54ad6f992fa97b2faeee832ed306",
+  "generator_source_sha256": {
+    "scripts/d_eval/d_eval_prepare_input.py": "a8324661a15b0b29bcb2a4e452008ab0bef506a10554ab56226b9f6a5665ea7c",
+    "scripts/d_eval/d_eval_run.py": "306797606ec5b32e04ace6c2b038b699762e31cc818fc2f32270a327e02191cc"
+  },
+  "schema": "tag_ch2_prepared_input_manifest_v1",
+  "status": "PASS"
+}

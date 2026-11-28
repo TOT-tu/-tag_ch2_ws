@@ -1,0 +1,15 @@
+{
+  "schema": "tag_ch2_independent_exact_k_check_v1",
+  "case": "EP03_M2",
+  "M": 2,
+  "K": 2,
+  "candidate_sequence_count": 2,
+  "valid_sequence_count": 2,
+  "best_cost": 4.308679529553102,
+  "optimal_first_targets": [
+    1
+  ],
+  "source_csv": "/home/robot/TAG_CH2_C4_3_CASE_REFERENCE_AND_RISK_1_20261126_RUN1/reference_dataset_b1efac19c17af9fe76f1acd2d74ac404bb037a8a85abfc110adbe9271287a168/edge_reference_costs.csv",
+  "source_csv_sha256": "ec5b9746e58d7b017a1a39e3d07a38401dcedcb8d3742b5c83f2ce2967080eeb",
+  "classification": "TECHNICAL_VERIFICATION"
+}

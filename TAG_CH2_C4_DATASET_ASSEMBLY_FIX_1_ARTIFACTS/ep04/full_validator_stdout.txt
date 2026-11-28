@@ -1,0 +1,1 @@
+{"error": "UNSAFE_EVIDENCE: missing, symlink, or non-regular file: /home/robot/TAG_CH2_C4_3_CASE_REFERENCE_AND_RISK_3_20261127_EP04_M7_RUN1/container_cleanup_status.txt", "status": "FAIL"}

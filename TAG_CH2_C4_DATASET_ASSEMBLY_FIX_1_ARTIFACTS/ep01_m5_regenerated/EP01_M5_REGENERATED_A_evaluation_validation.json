@@ -1,0 +1,207 @@
+{
+  "checks": {
+    "all_required_strategies_executed": true,
+    "dp_budgets_respected": true,
+    "no_duplicate_queries": true,
+    "output_reparsed": true,
+    "production_reproducibility": true,
+    "query_budgets_respected": true,
+    "random_reproducibility": true,
+    "risk_only_rejected_for_partial_input": true,
+    "source_unchanged": true,
+    "zero_budget_reference_isolation": true
+  },
+  "commands": [
+    {
+      "command": [
+        "/home/robot/TAG_CH2_C4_DATASET_ASSEMBLY_EXTERNAL/frozen_build_00d9207/tag_ch2_offline_strategy_evaluator",
+        "--input",
+        "/home/robot/TAG_CH2_C4_DATASET_ASSEMBLY_EXTERNAL/FIX1_INTEGRATION/EP01_M5_REGENERATED_INPUTS/EP01_M5_A.input",
+        "--strategy",
+        "FULL_QUERY_REFERENCE",
+        "--query-budget",
+        "25",
+        "--dp-budget",
+        "32",
+        "--phase1-alpha",
+        "0.4",
+        "--seed",
+        "0",
+        "--tie-epsilon",
+        "1e-09"
+      ],
+      "exit_code": 0,
+      "run_id": "run-0001"
+    },
+    {
+      "command": [
+        "/home/robot/TAG_CH2_C4_DATASET_ASSEMBLY_EXTERNAL/frozen_build_00d9207/tag_ch2_offline_strategy_evaluator",
+        "--input",
+        "/home/robot/TAG_CH2_C4_DATASET_ASSEMBLY_EXTERNAL/FIX1_INTEGRATION/EP01_M5_REGENERATED_INPUTS/EP01_M5_A.input",
+        "--strategy",
+        "HEURISTIC_DP",
+        "--query-budget",
+        "0",
+        "--dp-budget",
+        "32",
+        "--phase1-alpha",
+        "0.4",
+        "--seed",
+        "0",
+        "--tie-epsilon",
+        "1e-09"
+      ],
+      "exit_code": 0,
+      "run_id": "run-0002"
+    },
+    {
+      "command": [
+        "/home/robot/TAG_CH2_C4_DATASET_ASSEMBLY_EXTERNAL/frozen_build_00d9207/tag_ch2_offline_strategy_evaluator",
+        "--input",
+        "/home/robot/TAG_CH2_C4_DATASET_ASSEMBLY_EXTERNAL/FIX1_INTEGRATION/EP01_M5_REGENERATED_INPUTS/EP01_M5_A.input",
+        "--strategy",
+        "RANDOM",
+        "--query-budget",
+        "8",
+        "--dp-budget",
+        "32",
+        "--phase1-alpha",
+        "0.4",
+        "--seed",
+        "7",
+        "--tie-epsilon",
+        "1e-09"
+      ],
+      "exit_code": 0,
+      "run_id": "run-0003"
+    },
+    {
+      "command": [
+        "/home/robot/TAG_CH2_C4_DATASET_ASSEMBLY_EXTERNAL/frozen_build_00d9207/tag_ch2_offline_strategy_evaluator",
+        "--input",
+        "/home/robot/TAG_CH2_C4_DATASET_ASSEMBLY_EXTERNAL/FIX1_INTEGRATION/EP01_M5_REGENERATED_INPUTS/EP01_M5_A.input",
+        "--strategy",
+        "SENSITIVITY_ONLY",
+        "--query-budget",
+        "8",
+        "--dp-budget",
+        "32",
+        "--phase1-alpha",
+        "0.4",
+        "--seed",
+        "0",
+        "--tie-epsilon",
+        "1e-09"
+      ],
+      "exit_code": 0,
+      "run_id": "run-0004"
+    },
+    {
+      "command": [
+        "/home/robot/TAG_CH2_C4_DATASET_ASSEMBLY_EXTERNAL/frozen_build_00d9207/tag_ch2_offline_strategy_evaluator",
+        "--input",
+        "/home/robot/TAG_CH2_C4_DATASET_ASSEMBLY_EXTERNAL/FIX1_INTEGRATION/EP01_M5_REGENERATED_INPUTS/EP01_M5_A.input",
+        "--strategy",
+        "ONE_STAGE_ADAPTIVE",
+        "--query-budget",
+        "8",
+        "--dp-budget",
+        "32",
+        "--phase1-alpha",
+        "0.0",
+        "--seed",
+        "0",
+        "--tie-epsilon",
+        "1e-09"
+      ],
+      "exit_code": 0,
+      "run_id": "run-0005"
+    },
+    {
+      "command": [
+        "/home/robot/TAG_CH2_C4_DATASET_ASSEMBLY_EXTERNAL/frozen_build_00d9207/tag_ch2_offline_strategy_evaluator",
+        "--input",
+        "/home/robot/TAG_CH2_C4_DATASET_ASSEMBLY_EXTERNAL/FIX1_INTEGRATION/EP01_M5_REGENERATED_INPUTS/EP01_M5_A.input",
+        "--strategy",
+        "TWO_STAGE_OURS",
+        "--query-budget",
+        "8",
+        "--dp-budget",
+        "32",
+        "--phase1-alpha",
+        "0.4",
+        "--seed",
+        "0",
+        "--tie-epsilon",
+        "1e-09"
+      ],
+      "exit_code": 0,
+      "run_id": "run-0006"
+    },
+    {
+      "command": [
+        "/home/robot/TAG_CH2_C4_DATASET_ASSEMBLY_EXTERNAL/frozen_build_00d9207/tag_ch2_offline_strategy_evaluator",
+        "--input",
+        "/home/robot/TAG_CH2_C4_DATASET_ASSEMBLY_EXTERNAL/FIX1_INTEGRATION/EP01_M5_REGENERATED_INPUTS/EP01_M5_B.input",
+        "--strategy",
+        "SENSITIVITY_ONLY",
+        "--query-budget",
+        "8",
+        "--dp-budget",
+        "32",
+        "--phase1-alpha",
+        "0.4",
+        "--seed",
+        "0",
+        "--tie-epsilon",
+        "1e-09"
+      ],
+      "exit_code": 0,
+      "run_id": "run-0007"
+    },
+    {
+      "command": [
+        "/home/robot/TAG_CH2_C4_DATASET_ASSEMBLY_EXTERNAL/frozen_build_00d9207/tag_ch2_offline_strategy_evaluator",
+        "--input",
+        "/home/robot/TAG_CH2_C4_DATASET_ASSEMBLY_EXTERNAL/FIX1_INTEGRATION/EP01_M5_REGENERATED_INPUTS/EP01_M5_B.input",
+        "--strategy",
+        "ONE_STAGE_ADAPTIVE",
+        "--query-budget",
+        "8",
+        "--dp-budget",
+        "32",
+        "--phase1-alpha",
+        "0.0",
+        "--seed",
+        "0",
+        "--tie-epsilon",
+        "1e-09"
+      ],
+      "exit_code": 0,
+      "run_id": "run-0008"
+    },
+    {
+      "command": [
+        "/home/robot/TAG_CH2_C4_DATASET_ASSEMBLY_EXTERNAL/frozen_build_00d9207/tag_ch2_offline_strategy_evaluator",
+        "--input",
+        "/home/robot/TAG_CH2_C4_DATASET_ASSEMBLY_EXTERNAL/FIX1_INTEGRATION/EP01_M5_REGENERATED_INPUTS/EP01_M5_B.input",
+        "--strategy",
+        "TWO_STAGE_OURS",
+        "--query-budget",
+        "8",
+        "--dp-budget",
+        "32",
+        "--phase1-alpha",
+        "0.4",
+        "--seed",
+        "0",
+        "--tie-epsilon",
+        "1e-09"
+      ],
+      "exit_code": 0,
+      "run_id": "run-0009"
+    }
+  ],
+  "schema": "tag_ch2_d0_eval_validation_v1",
+  "status": "PASS"
+}

@@ -1,0 +1,60 @@
+{
+  "artifact_type": "DERIVED_SUMMARY_AND_VERBATIM_STRUCTURED_OUTPUTS",
+  "low_budget_runs": {
+    "A": {
+      "config_sha256": "4412e0bb6b8dd1ae4ea49e4c69145babedd070539059599cf8aa9bb684f32f8a",
+      "status": "PASS",
+      "strategy_run_counts": {
+        "FULL_QUERY_REFERENCE": 1,
+        "HEURISTIC_DP": 1,
+        "ONE_STAGE_ADAPTIVE": 4,
+        "RANDOM": 2,
+        "RISK_ONLY": 4,
+        "SENSITIVITY_ONLY": 4,
+        "TWO_STAGE_OURS": 4
+      },
+      "technical_evaluation_run_count": 20,
+      "validation_checks": {
+        "all_required_strategies_executed": true,
+        "dp_budgets_respected": true,
+        "no_duplicate_queries": true,
+        "output_reparsed": true,
+        "production_reproducibility": true,
+        "query_budgets_respected": true,
+        "random_reproducibility": true,
+        "risk_only_rejected_for_partial_input": true,
+        "source_unchanged": true,
+        "zero_budget_reference_isolation": true
+      }
+    },
+    "B": {
+      "config_sha256": "4412e0bb6b8dd1ae4ea49e4c69145babedd070539059599cf8aa9bb684f32f8a",
+      "status": "PASS",
+      "strategy_run_counts": {
+        "FULL_QUERY_REFERENCE": 1,
+        "HEURISTIC_DP": 1,
+        "ONE_STAGE_ADAPTIVE": 4,
+        "RANDOM": 2,
+        "RISK_ONLY": 4,
+        "SENSITIVITY_ONLY": 4,
+        "TWO_STAGE_OURS": 4
+      },
+      "technical_evaluation_run_count": 20,
+      "validation_checks": {
+        "all_required_strategies_executed": true,
+        "dp_budgets_respected": true,
+        "no_duplicate_queries": true,
+        "output_reparsed": true,
+        "production_reproducibility": true,
+        "query_budgets_respected": true,
+        "random_reproducibility": true,
+        "risk_only_rejected_for_partial_input": true,
+        "source_unchanged": true,
+        "zero_budget_reference_isolation": true
+      }
+    }
+  },
+  "prepared_input_manifest_sha256": "36f2126682ce6ad3fb45e987aaa4607e7f3d32a1fc367d0dce2dcb7aa93f0620",
+  "schema": "tag_ch2_dataset_assembly_fix_1_artifacts_v1",
+  "source_v1_1_manifest_sha256": "e358df5c79fb7d777ddf158d6822101b5daf601cff10e65c45f7701ee12422b3"
+}

@@ -1,0 +1,3 @@
+FIX-T1 technical archive gate PASS
+FIX-T2 two-layer manifest binding PASS
+FIX-T3 tampered prepared input rejection PASS
