@@ -41,7 +41,7 @@ def prepare(catalog_path,out, case_manifest=None, case_id=None, dataset_manifest
         require(dataset_manifest is not None,'DATASET_MANIFEST_REQUIRED')
         dataset_manifest=Path(dataset_manifest); dataset_root=dataset_manifest.parent
         dataset_obj=json.loads(dataset_manifest.read_text(encoding='utf-8'))
-        require(dataset_obj.get('schema')=='tag_ch2_dataset_manifest_v1','DATASET_MANIFEST_SCHEMA_INVALID')
+        require(dataset_obj.get('schema') in ('tag_ch2_dataset_manifest_v1','tag_ch2_dataset_manifest_v1_1'),'DATASET_MANIFEST_SCHEMA_INVALID')
         require(dataset_obj.get('status')=='ELIGIBLE_PENDING_GPT_REVIEW' and
                 dataset_obj.get('dataset_admission')=='NOT_GRANTED','DATASET_STATUS_INVALID')
         for name,expected in dataset_obj.get('file_sha256',{}).items():
