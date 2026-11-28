@@ -39,7 +39,37 @@ count_frontier_nodes() {
 }
 
 count_frontier_processes() {
-  ps -eo args= | awk '/(^|[[:space:]])frontier_explorer([[:space:]]|$)/ && !/awk/ {count++} END {print count+0}'
+  local count=0 pid exe base
+  for proc in /proc/[0-9]*; do
+    pid=${proc##*/}
+    exe=$(readlink "$proc/exe" 2>/dev/null || true)
+    base=${exe##*/}
+    if [[ "$base" == "frontier_explorer" ]]; then count=$((count + 1)); fi
+  done
+  echo "$count"
+}
+
+write_frontier_process_inventory() {
+  local path="$OUTPUT_DIRECTORY/frontier_process_inventory.txt"
+  : > "$path"
+  for proc in /proc/[0-9]*; do
+    local pid=${proc##*/} exe base start cmdline
+    exe=$(readlink "$proc/exe" 2>/dev/null || true); base=${exe##*/}
+    [[ "$base" == "frontier_explorer" ]] || continue
+    start=$(awk '{print $22}' "$proc/stat" 2>/dev/null || true)
+    cmdline=$(tr '\0' ' ' < "$proc/cmdline" 2>/dev/null || true)
+    {
+      echo "pid=$pid"
+      echo "ppid=$(awk '{print $4}' "$proc/stat" 2>/dev/null || true)"
+      echo "exe=$exe"
+      echo "start_ticks=$start"
+      echo "cmdline=$cmdline"
+      echo "cgroup=$(tr '\n' ';' < "$proc/cgroup" 2>/dev/null || true)"
+      echo "maps="
+      grep -E 'frontier_exploration_ros2|libtag_ch2' "$proc/maps" 2>/dev/null || true
+      echo "---"
+    } >> "$path"
+  done
 }
 
 require_unique_frontier() {
@@ -88,6 +118,7 @@ fi
 # The benchmark must provide only Gazebo/SLAM/Nav2.  Refuse to continue if it
 # already started an Explorer, before launching the E1-owned instance.
 if [[ "$START_BOOKSTORE" == true ]]; then
+  write_frontier_process_inventory
   nodes=$(count_frontier_nodes)
   processes=$(count_frontier_processes)
   if [[ "$nodes" -ne 0 || "$processes" -ne 0 ]]; then

@@ -1,0 +1,16 @@
+{
+  "task_id": "TAG_CH2-E1-DIRECT-RUNTIME-RECOVERY",
+  "status": "INCOMPLETE",
+  "bookstore_starts": 1,
+  "explorer_start_accepted": 1,
+  "decision_requests": 15,
+  "compute_path_submissions": 8,
+  "navigate_success_log_count": 2,
+  "decision_terminal_counts": {"ACTION_FAILURE": 7, "HARD_INVALIDATION": 4, "PREPARATION_TIMEOUT": 2, "NO_QUERY_CANDIDATE": 1, "QUERY_BUDGET_EXHAUSTED": 1},
+  "level1": "PASS",
+  "level2": "PARTIAL",
+  "level3": "NOT_VERIFIED",
+  "level4": "FAIL",
+  "container_cleanup": "PASS",
+  "evidence_directory": "/home/robot/TAG_CH2_E1_DIRECT_RUNTIME_RECOVERY_R1"
+}
