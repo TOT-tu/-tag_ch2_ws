@@ -1,7 +1,7 @@
 {
   "task_id": "TAG_CH2-E1-ONLINE-CONTROL-AND-OBSERVABILITY-FIX-CLOSEOUT-1",
-  "status": "IN_PROGRESS",
-  "delivery_status": "NOT_READY",
+  "status": "INCOMPLETE",
+  "delivery_status": "CHECKPOINT_COMMITTED",
   "container_image": "autonomous-exploration-benchmark:jazzy-harmonic",
   "container_image_id": "sha256:8a4fb7bc31bc7ea81893e34e5d979acd02bf8f220ed95f17c56500242c2a1e59",
   "previous_container_starts": 3,
@@ -20,9 +20,20 @@
   "explorer_commit": "1aef0ed",
   "remote_push": "PASS",
   "runtime_dependency_git_coverage": "PASS",
+  "amendment_2": {
+    "A1_historical_fixture_failure": "NON_BLOCKING_FOR_E1",
+    "A2_node_result_path": "PARTIAL",
+    "A2_action_uncertain": "PASS",
+    "A3_fallback_and_mapping": "PASS",
+    "A4_dispatch_uuid_chain": "PARTIAL",
+    "A5_runner_guards": "PASS",
+    "A6_delivery": "INCOMPLETE"
+  },
+  "frozen_algorithm_source_sha": "9ba5e8e8d95ec229f0954ffe0a703fea951442d1",
+  "frozen_explorer_source_sha": "c36e88f7ac40d0bf9679543f40387d915d54a39d",
   "remaining": [
-    "resolve or formally review two adapter tests requiring external historical evidence",
-    "complete R1.2 production-node safety-block behavior evidence",
-    "complete final delivery audit"
+    "add a production-node ROS result-subscription safety-block fixture",
+    "complete Fake NavigateToPose goal UUID end-to-end fixture",
+    "complete final delivery audit after A2/A4 become PASS"
   ]
 }

@@ -62,3 +62,29 @@ ctest --test-dir /tmp/tag_ch2_e1_closeout_build_1128b/tag_ch2_path_refinement \
 - 算法仓库提交：`931d6d7`，远端 `origin/main` 已同步。
 - Explorer 仓库提交：`1aef0ed`，远端 `origin/tag-ch2-dev` 已同步。
 - 本检查点状态：`INCOMPLETE`，不代表 GPT 阶段验收通过；真实 E1 仍保持 `INCOMPLETE`。
+
+## AMENDMENT-2 收尾结果
+
+### A1 历史 C4 测试范围
+
+GPT 已裁决两个依赖 `/home/robot/TAG_CH2_C1_FIXED_PROBLEM_VERIFY_20261115/` 的测试为 `HISTORICAL_FIXTURE_DEPENDENCY_FAILURE`，不阻塞本 E1 收尾；本轮未重跑、未修改测试，也未将 adapter 宣称为 24/24。
+
+### A2 节点安全与 Action 状态
+
+`SUBMISSION_UNCERTAIN:` 现在由真实 `FrontierExplorerCore::goal_response_callback()` 识别并调用安全停止；明确拒绝仍走原有拒绝路径。`test_control_service_and_idle` 的 `TagCh2UncertainActionSubmissionStopsWithoutNewDecision` 实际通过，验证不产生新决策请求。完整 ROS 节点结果订阅注入（ONLINE_SELECTED/NO_VALID_DECISION/迟到结果）尚未形成独立专项夹具，状态 `PARTIAL`。
+
+### A3 DP 身份
+
+`FrozenDecisionContext` 保存冻结候选池的有序身份摘要；最终采用结果继续区分实际 DP 来源与精化资格。`test_tag_ch2_decision_cycle` 新增并通过：工作矩阵有效回退到 `baseline_result()`、`C_work != C_lower`、`DEADLINE_EXPIRED`、`BASELINE_DP_RESULT`/`C_lower` 身份，以及相同规模不同候选身份产生不同 mapping digest。
+
+### A4 决策—派发—UUID
+
+decision→dispatch 上下文、Goal response/terminal stale dispatch 隔离及 Explorer 控制回归通过；当前已有 dispatch identity 测试，但尚未完成 Fake NavigateToPose server 提供真实 goal UUID 的完整链测试，状态 `PARTIAL`。
+
+### A5 Runner
+
+新增 `scripts/e1/runtime_guards.py`、manifest 生成器及 runner 授权/预检门禁。实际通过：manifest 产物摘要篡改拒绝、临时 `sleep` PID 身份和有界终止、无 `--real-execution-authorized` 拒绝、有效 manifest preflight。最终冻结源码构建使用 algorithm `9ba5e8e8d95ec229f0954ffe0a703fea951442d1`、Explorer `c36e88f7ac40d0bf9679543f40387d915d54a39d`；二进制嵌入 revision 与之匹配，三套 compile database 均无 `NDEBUG`。
+
+### A6 测试与状态
+
+最终 Jazzy Debug 联合构建通过；核心专项 5/5、Explorer 2/2、adapter 受影响 9/9、runtime guard Python 2/2 通过。前序 adapter 完整 22/24 的两个历史 fixture 失败保持原样并按 A1 记录。由于 A2-NODE 和 A4-LINK 仍为 `PARTIAL`，本阶段状态保持 `INCOMPLETE`，不能标记 `COMPLETE_PENDING_GPT_REVIEW`。

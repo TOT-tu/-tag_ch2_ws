@@ -13,7 +13,7 @@
 | OI-07 | 正常立即 Stop 的在线验证已完成；取消拒绝、Nav2服务异常和进程退出的最终收敛边界仍缺真实在线证据。 | NEEDS_ONLINE_VALIDATION | 部署/安全验证 | explorer `43c2d60`、B2-CLOSEOUT-2 |
 | OI-08 | 统一离线策略评价器及历史M=2技术性评价已建立；该单一小案例不构成风险有效性、策略优势、足量样本或论文统计证据。正式多案例风险分析及策略/消融实验仍未完成。 | OPEN | D1/D2及论文实验阶段 | A1-A4、B3.2、D0-EVAL |
 | OI-09 | 历史动态样本中同一冻结两条`CURRENT`未出现；D-Fix-3.3-C-1现已在同一合法冻结下取得3条不同真实 `B3_CURRENT` 查询、3次接纳和3次矩阵更新，且无硬失效。严格地图同源仍由 OI-01/OI-02 跟踪。 | RESOLVED | 已完成 | B3-CLOSEOUT-2、D-Fix-1、D-Fix-3.3-C-1 |
-| OI-10 | E1 在线控制与可观测性修复已完成离线实现：Currency 诊断、每导航机会至多一次重决策、最终 DP 矩阵身份、dispatch/goal UUID 日志及运行器进程 inventory 已补齐；当前 Jazzy 离线联合构建、核心/Explorer及受影响 adapter 回归通过，但完整 adapter 仍有两个依赖仓库外历史证据目录的测试阻断，真实运行尚未重新授权。 | PARTIAL | E1 受控在线复核及外部历史证据恢复 | TAG_CH2-E1-ONLINE-CONTROL-AND-OBSERVABILITY-FIX-CLOSEOUT-1 |
+| OI-10 | E1 在线控制与可观测性修复已完成主要离线实现；A2 Action 不确定送达安全阻断、A3 DP 回退/候选映射身份及 A5 runner manifest/授权/进程 guard 已通过专项离线测试；A2 完整生产节点结果注入和 A4 Fake Action UUID 链仍未完成，真实运行尚未授权。 | PARTIAL | E1 受控在线复核及 A2/A4 专项夹具 | TAG_CH2-E1-ONLINE-CONTROL-AND-OBSERVABILITY-FIX-CLOSEOUT-1-AMENDMENT-2 |
 
 ## C4-3 当前遗留问题（唯一状态表）
 
