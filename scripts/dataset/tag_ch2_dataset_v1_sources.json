@@ -29,7 +29,7 @@
     },
     {
       "case_id": "EP03_M2", "category": "A", "episode_group": "EP03", "M": 2, "K": 2,
-      "mode": "technical", "d2_candidate": false,
+      "mode": "complete", "d2_candidate": true,
       "problem_id": "0b7702fcf09a7f4edeb4d9043cc3e0df23f7f231f84fc4e8d604024215cfdaf6",
       "problem_manifest_sha256": "1675d4f24b54159ca721d27f64f9257d3179f3ff9c01972bdd6791ddd8239b86",
       "problem": "/home/robot/TAG_CH2_C4_3_SIMPLIFIED_PILOT_REMAINING_20261126/EP03/attempt_01/attempt/c1_export/problem_0b7702fcf09a7f4edeb4d9043cc3e0df23f7f231f84fc4e8d604024215cfdaf6",
