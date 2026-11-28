@@ -4,6 +4,7 @@
 #include "tag_ch2_ros_adapter/tag_ch2_real_decision_oracle.hpp"
 
 #include <functional>
+#include <algorithm>
 #include <exception>
 #include <chrono>
 #include <cstdint>
@@ -16,6 +17,42 @@
 
 namespace tag_ch2::ros_adapter
 {
+struct ResolvedOnlineCandidate
+{
+  std::size_t candidate_id{};
+  std::size_t source_index{};
+  std::size_t request_sequence_index{};
+};
+
+template<typename IndexT>
+inline std::optional<ResolvedOnlineCandidate> resolve_online_candidate(
+  const CandidatePoolSnapshot & pool, std::size_t selected_candidate_id,
+  const std::vector<IndexT> & request_source_indices)
+{
+  const auto entry = std::find_if(pool.candidates().begin(), pool.candidates().end(),
+    [selected_candidate_id](const auto & item) {return item.candidate_id == selected_candidate_id;});
+  if (entry == pool.candidates().end()) {return std::nullopt;}
+  const auto source_index = entry->candidate.source.source_index;
+  const auto request_index = std::find(request_source_indices.begin(), request_source_indices.end(), source_index);
+  if (request_index == request_source_indices.end()) {return std::nullopt;}
+  return ResolvedOnlineCandidate{selected_candidate_id, source_index,
+    static_cast<std::size_t>(std::distance(request_source_indices.begin(), request_index))};
+}
+
+inline bool decision_result_has_confirmed_no_valid_path(const DecisionResult & result)
+{
+  for (std::size_t i = 0; i < result.selected_sequence.size(); ++i) {
+    const auto source = i == 0U ? 0U : result.selected_sequence[i - 1U];
+    const auto target = result.selected_sequence[i];
+    for (const auto & trace : result.query_trace) {
+      if (trace.edge.source == source && trace.edge.target == target && trace.submitted &&
+        trace.original_b3_status == OracleB3Status::FAILURE &&
+        trace.stop_or_failure_reason.find("NO_VALID_PATH") != std::string::npos) {return true;}
+    }
+  }
+  return false;
+}
+
 inline void write_currency_json_string(std::ostream & out, const std::string & value);
 
 inline void write_optional_steady_offset_json(

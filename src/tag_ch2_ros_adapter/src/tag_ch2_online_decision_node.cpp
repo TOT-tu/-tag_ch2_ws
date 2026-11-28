@@ -13,7 +13,9 @@
 #include <nlohmann/json.hpp>
 
 #include <atomic>
+#include <algorithm>
 #include <chrono>
+#include <cmath>
 #include <cstdint>
 #include <filesystem>
 #include <fstream>
@@ -78,8 +80,8 @@ public:
     risk_max_age_ = std::chrono::duration_cast<SteadyDuration>(
       std::chrono::duration<double>(declare_parameter("risk_max_age_s", 24.0)));
     maps_ = std::make_shared<MapSnapshotStore>(FreshnessPolicy{});
-    FrontierBatchAdapterConfig adapter; adapter.accepted_source_revisions = {source_revision_};
-    candidates_ = std::make_shared<FrontierBatchStore>(adapter);
+    candidate_adapter_config_.accepted_source_revisions = {source_revision_};
+    candidates_ = std::make_shared<FrontierBatchStore>(candidate_adapter_config_);
     auto qos = rclcpp::QoS(10); qos.reliable(); qos.durability_volatile();
     request_sub_ = create_subscription<frontier_exploration_ros2::msg::TagCh2DecisionRequest>(
       "/explore/tag_ch2/decision_request", qos,
@@ -94,20 +96,42 @@ public:
     batch_sub_ = create_subscription<frontier_exploration_ros2::msg::TagCh2FrontierBatch>(
       "/explore/tag_ch2/frontier_batch", qos,
       [this](frontier_exploration_ros2::msg::TagCh2FrontierBatch::ConstSharedPtr message) {
-        candidates_->receive(*message); latest_batch_ = *message;
+        if (oracle_) {
+          oracle_->ros_receive_candidates(*message);
+        } else {
+          candidates_->receive(*message);
+        }
+        latest_batch_ = *message;
       });
     occupancy_sub_ = create_subscription<nav_msgs::msg::OccupancyGrid>(
       "/map", rclcpp::QoS(10).reliable().transient_local(),
       [this](nav_msgs::msg::OccupancyGrid::ConstSharedPtr message) {
-        maps_->receive_occupancy(*message, get_clock()->now().nanoseconds());
+        if (oracle_) {
+          oracle_->ros_receive_occupancy(*message, get_clock()->now().nanoseconds(),
+            std::chrono::steady_clock::now());
+        } else {
+          maps_->receive_occupancy(*message, get_clock()->now().nanoseconds());
+        }
       });
     cost_sub_ = create_subscription<nav2_msgs::msg::Costmap>(
       "/global_costmap/costmap_raw", rclcpp::QoS(10).reliable(),
       [this](nav2_msgs::msg::Costmap::ConstSharedPtr message) {
-        maps_->receive_cost(*message, get_clock()->now().nanoseconds());
+        if (oracle_) {
+          oracle_->ros_receive_cost(*message, get_clock()->now().nanoseconds(),
+            std::chrono::steady_clock::now());
+        } else {
+          maps_->receive_cost(*message, get_clock()->now().nanoseconds());
+        }
       });
     result_pub_ = create_publisher<frontier_exploration_ros2::msg::TagCh2DecisionResult>(
       "/explore/tag_ch2/decision_result", qos);
+    rcl_jump_threshold_t jump_threshold{};
+    jump_threshold.on_clock_change = false;
+    jump_threshold.min_backward.nanoseconds = -1;
+    jump_handler_ = get_clock()->create_jump_callback(nullptr,
+      [this](const rcl_time_jump_t &) {
+        if (oracle_) {oracle_->ros_notify_time_reset();} else {maps_->notify_time_reset();}
+      }, jump_threshold);
     timer_ = create_wall_timer(std::chrono::milliseconds(25), [this]() {ros_timer_tick();});
     RCLCPP_INFO(get_logger(), "TAG_CH2 online decision node ready; query_budget=%zu", decision_config_.query_budget);
   }
@@ -136,18 +160,31 @@ private:
   void handle_request(const frontier_exploration_ros2::msg::TagCh2DecisionRequest & request)
   {
     std::lock_guard<std::mutex> lock(mutex_);
-    if (worker_.joinable() || active_request_ || request.decision_id == 0U ||
+    if (worker_.joinable() || active_request_ || safety_blocked_ || request.decision_id == 0U ||
       request.batch_id != request.batch.batch_id || request.session_id != request.batch.session_id ||
       request.source_revision != source_revision_ || request.batch.source_revision != source_revision_ ||
       request.parameter_fingerprint != request.batch.parameters.fingerprint_fnv1a64)
     {
       publish_terminal(request, frontier_exploration_ros2::msg::TagCh2DecisionResult::STATUS_NO_VALID_DECISION,
+        safety_blocked_ ? "SAFETY_BLOCKED_AFTER_UNCONFIRMED_CLEANUP" :
         "REQUEST_IDENTITY_OR_SINGLE_INFLIGHT_GATE");
       return;
     }
-    candidates_->receive(request.batch);
+    const auto received = candidates_->receive(request.batch);
     const auto captured = maps_->capture(get_clock()->now().nanoseconds());
-    const auto batch = candidates_->latest();
+    auto batch = candidates_->latest();
+    if (!received.batch) {
+      const auto requested = adapt_frontier_batch(request.batch, candidate_adapter_config_);
+      if (received.status != FrontierBatchAdaptStatus::INVALID_IDENTITY ||
+        !requested.batch || !batch || !same_batch_content(*requested.batch, *batch))
+      {
+        publish_terminal(request, frontier_exploration_ros2::msg::TagCh2DecisionResult::STATUS_NO_VALID_DECISION,
+          "FORMAL_REQUEST_BATCH_REJECTED:" + received.reason);
+        return;
+      }
+    } else {
+      batch = received.batch;
+    }
     if (!captured.snapshot || !batch) {
       publish_terminal(request, frontier_exploration_ros2::msg::TagCh2DecisionResult::STATUS_NO_VALID_DECISION,
         "MISSING_JOINT_SNAPSHOT");
@@ -203,6 +240,8 @@ private:
     config.cleanup_wait_timeout = std::chrono::duration_cast<std::chrono::seconds>(
       std::chrono::duration<double>(oracle_cleanup_wait_seconds_));
     oracle_ = std::make_shared<RealRosDecisionOracle>(std::move(config));
+    active_bundle_ = *bundle.bundle;
+    decision_config_ = with_effective_horizon(decision_config_, *bundle.bundle);
     const auto decision_id = request.decision_id;
     active_request_ = request;
     active_batch_ = request.batch;
@@ -224,7 +263,11 @@ private:
   void ros_timer_tick()
   {
     auto oracle = oracle_;
-    if (!oracle) {return;}
+    if (!oracle) {
+      maps_->observe_simulation_time(get_clock()->now().nanoseconds());
+      return;
+    }
+    oracle->ros_observe_simulation_time(get_clock()->now().nanoseconds());
     oracle->ros_tick(std::chrono::steady_clock::now());
     if (worker_done_.load() && !cleanup_requested_) {
       oracle->ros_request_stop();
@@ -244,7 +287,10 @@ private:
     const auto error = worker_error_;
     frontier_exploration_ros2::msg::TagCh2DecisionResult message;
     message.session_id = request.session_id; message.decision_id = request.decision_id;
-    message.batch_id = request.batch_id; message.query_cleanup_confirmed = true;
+    message.batch_id = request.batch_id;
+    message.query_cleanup_confirmed = result.has_value() &&
+      result->selection_status != DecisionSelectionStatus::QUERY_CLEANUP_UNCONFIRMED &&
+      oracle_->ros_idle();
     if (!result) {
       message.status = frontier_exploration_ros2::msg::TagCh2DecisionResult::STATUS_NO_VALID_DECISION;
       message.reason = error.empty() ? "NO_VALID_DECISION" : error;
@@ -261,27 +307,42 @@ private:
         (result->reason.empty() ? "" : (":" + result->reason));
       message.submitted_queries = result->submitted_q;
       message.matrix_revision = result->final_matrix_revision.value_or(0U);
-      if (result->selected_first && *result->selected_first > 0U &&
-        *result->selected_first <= request.source_indices.size() &&
-        request.source_indices[*result->selected_first - 1U] < request.batch.candidates.size()) {
-        const auto sequence_index = *result->selected_first - 1U;
-        const auto & selected = request.batch.candidates[request.source_indices[sequence_index]];
-        message.selected_source_index = selected.source_index;
-        message.selected_sequence_index = static_cast<std::uint32_t>(sequence_index);
-        if (selected.has_goal_point) {
+      if (result->selected_first && active_bundle_ && active_bundle_->joint_snapshot &&
+        active_bundle_->joint_snapshot->candidate_pool()) {
+        const auto resolved = resolve_online_candidate(
+          *active_bundle_->joint_snapshot->candidate_pool(), *result->selected_first,
+          request.source_indices);
+        if (resolved) {
+          const auto source_index = resolved->source_index;
+          const auto message_candidate = std::find_if(request.batch.candidates.begin(), request.batch.candidates.end(),
+            [source_index](const auto & candidate) {return candidate.source_index == source_index;});
+          message.selected_source_index = source_index;
+          if (message_candidate != request.batch.candidates.end()) {
+            message.selected_sequence_index = static_cast<std::uint32_t>(resolved->request_sequence_index);
+          }
+          if (message_candidate != request.batch.candidates.end() && message_candidate->has_goal_point &&
+            std::isfinite(message_candidate->goal_point.x) && std::isfinite(message_candidate->goal_point.y)) {
+            const auto & selected = *message_candidate;
           message.selected_goal.header.frame_id = request.batch.header.frame_id;
           message.selected_goal.header.stamp = request.batch.header.stamp;
           message.selected_goal.pose.position.x = selected.goal_point.x;
           message.selected_goal.pose.position.y = selected.goal_point.y;
           message.selected_goal.pose.orientation.w = 1.0;
-        } else {message.status = ResultMsg::STATUS_NO_VALID_DECISION;}
+          } else {message.status = ResultMsg::STATUS_NO_VALID_DECISION; message.reason += ":INVALID_FROZEN_NAV_ENDPOINT";}
+        } else {message.status = ResultMsg::STATUS_NO_VALID_DECISION; message.reason += ":SELECTED_CANDIDATE_NOT_IN_FROZEN_POOL";}
       }
     }
+    if (result && message.query_cleanup_confirmed &&
+      result->selected_first && decision_result_has_confirmed_no_valid_path(*result)) {
+      message.status = frontier_exploration_ros2::msg::TagCh2DecisionResult::STATUS_NO_VALID_DECISION;
+      message.reason += ":CONSERVATIVE_NO_VALID_PATH_REJECTION";
+    }
+    if (!message.query_cleanup_confirmed) {safety_blocked_ = true;}
     if (worker_.joinable()) {worker_.join();}
     oracle_->ros_shutdown();
     result_pub_->publish(message);
     write_audit(request, message, message.reason);
-    active_request_.reset(); active_batch_.reset(); worker_result_.reset(); worker_error_.clear();
+    active_request_.reset(); active_batch_.reset(); active_bundle_.reset(); worker_result_.reset(); worker_error_.clear();
     cleanup_requested_ = false; oracle_.reset(); worker_done_.store(false);
   }
 
@@ -292,6 +353,23 @@ private:
     message.status = status; message.reason = reason; message.query_cleanup_confirmed = oracle_ ? oracle_->ros_idle() : true;
     result_pub_->publish(message);
     write_audit(request, message, reason);
+  }
+
+  static bool same_batch_content(const AdaptedFrontierBatch & lhs, const AdaptedFrontierBatch & rhs)
+  {
+    if (lhs.metadata.session_id != rhs.metadata.session_id || lhs.metadata.batch_id != rhs.metadata.batch_id ||
+      lhs.metadata.source_revision != rhs.metadata.source_revision ||
+      lhs.metadata.parameter_fingerprint != rhs.metadata.parameter_fingerprint ||
+      lhs.candidates.size() != rhs.candidates.size()) {return false;}
+    for (std::size_t i = 0; i < lhs.candidates.size(); ++i) {
+      const auto & a = lhs.candidates[i]; const auto & b = rhs.candidates[i];
+      if (a.source_index != b.source_index || a.frontier_size != b.frontier_size ||
+        a.goal_point.has_value() != b.goal_point.has_value() ||
+        (a.goal_point && (a.goal_point->x != b.goal_point->x || a.goal_point->y != b.goal_point->y))) {
+        return false;
+      }
+    }
+    return true;
   }
 
   void write_audit(
@@ -318,6 +396,7 @@ private:
   }
 
   std::string source_revision_; std::string output_directory_; PlannerConfigurationIdentity planner_;
+  FrontierBatchAdapterConfig candidate_adapter_config_;
   double server_wait_seconds_{5.0}, query_seconds_{10.0}, cleanup_seconds_{5.0};
   double oracle_query_wait_seconds_{16.0}, oracle_cleanup_wait_seconds_{6.0};
   QueryConfigurationValues values_; FrozenQueryConfiguration configuration_;
@@ -326,12 +405,15 @@ private:
   SteadyDuration risk_max_age_{}; FastCorridorWorkspace workspace_;
   std::shared_ptr<MapSnapshotStore> maps_; std::shared_ptr<FrontierBatchStore> candidates_;
   std::shared_ptr<RealRosDecisionOracle> oracle_; std::thread worker_; std::mutex mutex_;
+  rclcpp::JumpHandler::SharedPtr jump_handler_;
   std::atomic<bool> worker_done_{false};
   bool cleanup_requested_{false};
+  bool safety_blocked_{false};
   std::optional<frontier_exploration_ros2::msg::TagCh2DecisionRequest> active_request_;
   std::optional<frontier_exploration_ros2::msg::TagCh2FrontierBatch> active_batch_;
   std::optional<DecisionResult> worker_result_;
   std::string worker_error_;
+  std::optional<RosFrozenDecisionBundle> active_bundle_;
   std::optional<frontier_exploration_ros2::msg::TagCh2FrontierBatch> latest_batch_;
   rclcpp::Subscription<frontier_exploration_ros2::msg::TagCh2DecisionRequest>::SharedPtr request_sub_;
   rclcpp::Subscription<frontier_exploration_ros2::msg::TagCh2DecisionCancel>::SharedPtr cancel_sub_;

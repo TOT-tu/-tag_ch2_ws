@@ -132,6 +132,23 @@ int main()
     configured.horizon = 3U;
     require(with_effective_horizon(configured, large).horizon == 3U,
       "C6 K_eff was incorrectly expanded");
+    const auto resolved = resolve_online_candidate(pcc_pool(), 1U, std::vector<std::uint32_t>{2U, 0U, 1U});
+    require(resolved && resolved->source_index == 0U && resolved->request_sequence_index == 1U,
+      "C7 selected candidate was mapped by array position instead of frozen source identity");
+    require(!resolve_online_candidate(pcc_pool(), 99U, std::vector<std::uint32_t>{0U, 1U, 2U}),
+      "C8 unknown frozen candidate was accepted");
+    DecisionResult unreachable;
+    unreachable.selected_sequence = {1U};
+    unreachable.query_trace.push_back(QueryTraceEntry{});
+    unreachable.query_trace.back().edge = Edge{0U, 1U};
+    unreachable.query_trace.back().submitted = true;
+    unreachable.query_trace.back().original_b3_status = OracleB3Status::FAILURE;
+    unreachable.query_trace.back().stop_or_failure_reason = "NO_VALID_PATH";
+    require(decision_result_has_confirmed_no_valid_path(unreachable),
+      "C9 confirmed NO_VALID_PATH was not detected for selected sequence");
+    unreachable.query_trace.back().original_b3_status = OracleB3Status::TIMEOUT;
+    require(!decision_result_has_confirmed_no_valid_path(unreachable),
+      "C10 TIMEOUT was incorrectly classified as NO_VALID_PATH");
     SelectionTraceEntry trace;
     trace.decision_id = 7U; trace.freeze_id = 9U; trace.matrix_revision_before = 2U;
     trace.phase = QuerySelectionPhase::PHASE2; trace.mode = QuerySelectionMode::SENSITIVITY_ONLY;
