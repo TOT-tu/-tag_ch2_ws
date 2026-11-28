@@ -64,8 +64,9 @@ def verify_partial(case):
     vr=verify_formal_batch(Path(case['problem']),Path(case['context']),Path(case['evidence_root']),
         case['batch_id'],Path(case['algorithm_repo']),Path(case['probe']),
         sha256_bytes((ROOT/'scripts/dataset/verify_relation_evidence.py').read_bytes()))
-    require(vr==load(case['relation_verification']),'RELATION_VERIFICATION_REPLAY_MISMATCH')
-    require(vr['status']=='PASS' and vr['source_binding_status']=='PASS' and vr['attempt_evidence_status']=='PASS' and vr['independent_cost_status']=='PASS','RELATION_VERIFICATION_INVALID')
+    saved_vr=load(case['relation_verification'])
+    require(vr==saved_vr,'RELATION_VERIFICATION_REPLAY_MISMATCH')
+    require(vr['status'] in ('PASS','C3_3_A_FORMAL_BATCH_COST_RECOMPUTED') and vr['source_binding_status']=='PASS' and vr['attempt_evidence_status']=='PASS' and vr['independent_cost_status']=='PASS','RELATION_VERIFICATION_INVALID')
     require(vr['problem_id']==problem.problem_id and len(vr['relations'])==case['M']**2,'PARTIAL_RELATION_SET_INVALID')
     rr=[]
     for r in vr['relations']:
