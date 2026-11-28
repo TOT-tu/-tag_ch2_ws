@@ -1,0 +1,20 @@
+{
+  "task_id": "TAG_CH2-E1-ONLINE-INTEGRATION-AND-RUN-CONTINUE-2",
+  "status": "INCOMPLETE",
+  "algorithm_head": "2fc7714c2ac704fe709e6b6a6739dd59321ea3bb",
+  "explorer_head": "00d0865eba6487a92f157ad43e810bc65a135f5c",
+  "targeted_ctest": {"passed": 5, "failed": 0},
+  "bookstore_start_count": 1,
+  "explorer_start_count": 1,
+  "decision_request_count": 36,
+  "compute_path_submission_count": 38,
+  "navigate_to_pose_success_count": 2,
+  "continuous_tag_ch2_closed_loops": 2,
+  "required_closed_loops": 3,
+  "start_response": "accepted=true,state=running",
+  "stop_response": "accepted=true,state=idle",
+  "source_map_association": "NOT_VERIFIED",
+  "dataset_admission": "NOT_GRANTED",
+  "formal_thesis_statistics": "NOT_AUTHORIZED",
+  "evidence_directory": "/home/robot/TAG_CH2_E1_ONLINE_INTEGRATION_AND_RUN_CONTINUE_2_20261128_R1"
+}

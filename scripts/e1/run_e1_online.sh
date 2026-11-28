@@ -73,10 +73,11 @@ ros2 launch frontier_exploration_ros2 frontier_explorer.launch.py \
 EXPLORER_PID=$!
 
 for _ in $(seq 1 120); do
-  if timeout 10 ros2 service type /frontier_explorer/control_exploration >/dev/null 2>&1; then break; fi
+  node_count=$(timeout 10 ros2 node list 2>/dev/null | awk '$1 == "/frontier_explorer" {count++} END {print count+0}')
+  online_count=$(timeout 10 ros2 node list 2>/dev/null | awk '$1 == "/tag_ch2_online_decision_node" {count++} END {print count+0}')
+  if [[ "$node_count" -eq 1 && "$online_count" -eq 1 ]]; then break; fi
   sleep 1
 done
-timeout 10 ros2 service type /frontier_explorer/control_exploration >/dev/null
 node_count=$(timeout 10 ros2 node list 2>/dev/null | awk '$1 == "/frontier_explorer" {count++} END {print count+0}')
 [[ "$node_count" -eq 1 ]] || { echo "expected exactly one /frontier_explorer, got $node_count" >&2; exit 1; }
 online_count=$(timeout 10 ros2 node list 2>/dev/null | awk '$1 == "/tag_ch2_online_decision_node" {count++} END {print count+0}')
