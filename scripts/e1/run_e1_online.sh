@@ -53,14 +53,14 @@ if "$START_BOOKSTORE"; then
     planner_state=$(ros2 lifecycle get /planner_server 2>/dev/null || true)
     controller_state=$(ros2 lifecycle get /controller_server 2>/dev/null || true)
     navigator_state=$(ros2 lifecycle get /bt_navigator 2>/dev/null || true)
-    if grep -Eq 'Current state: active' <<<"$planner_state" && grep -Eq 'Current state: active' <<<"$controller_state" && grep -Eq 'Current state: active' <<<"$navigator_state"; then
+    if grep -Eq '^active([[:space:]]|\[)' <<<"$planner_state" && grep -Eq '^active([[:space:]]|\[)' <<<"$controller_state" && grep -Eq '^active([[:space:]]|\[)' <<<"$navigator_state"; then
       break
     fi
     sleep 1
   done
-  grep -Eq 'Current state: active' <<<"$(ros2 lifecycle get /planner_server 2>/dev/null)"
-  grep -Eq 'Current state: active' <<<"$(ros2 lifecycle get /controller_server 2>/dev/null)"
-  grep -Eq 'Current state: active' <<<"$(ros2 lifecycle get /bt_navigator 2>/dev/null)"
+  grep -Eq '^active([[:space:]]|\[)' <<<"$(ros2 lifecycle get /planner_server 2>/dev/null)"
+  grep -Eq '^active([[:space:]]|\[)' <<<"$(ros2 lifecycle get /controller_server 2>/dev/null)"
+  grep -Eq '^active([[:space:]]|\[)' <<<"$(ros2 lifecycle get /bt_navigator 2>/dev/null)"
 fi
 
 ros2 launch tag_ch2_ros_adapter tag_ch2_online_decision.launch.py \
