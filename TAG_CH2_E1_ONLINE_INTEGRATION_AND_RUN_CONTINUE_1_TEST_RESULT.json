@@ -1,0 +1,22 @@
+{
+  "task_id": "TAG_CH2-E1-ONLINE-INTEGRATION-AND-RUN-CONTINUE-1",
+  "status": "BLOCKED",
+  "algorithm_head": "57b06a63fdf0e48cc61fba88d75642a5b09d686b",
+  "explorer_head": "00d0865eba6487a92f157ad43e810bc65a135f5c",
+  "debug_build": "PASS",
+  "explorer_targeted_ctest": {"passed": 8, "failed": 0},
+  "adapter_e1_targeted_ctest": {"passed": 4, "failed": 0},
+  "adapter_full_ctest": {"passed": 22, "failed": 2, "known_external_fixture_failures": 2},
+  "formal_environment_start_count": 3,
+  "explorer_start_request_count": 0,
+  "compute_path_submission_count": 0,
+  "online_decision_count": 0,
+  "source_map_association": "NOT_VERIFIED",
+  "dataset_admission": "NOT_GRANTED",
+  "formal_thesis_statistics": "NOT_AUTHORIZED",
+  "evidence_directories": [
+    "/home/robot/TAG_CH2_E1_ONLINE_INTEGRATION_AND_RUN_CONTINUE_1_20261128",
+    "/home/robot/TAG_CH2_E1_ONLINE_INTEGRATION_AND_RUN_CONTINUE_1_20261128_R2",
+    "/home/robot/TAG_CH2_E1_ONLINE_INTEGRATION_AND_RUN_CONTINUE_1_20261128_R3"
+  ]
+}
