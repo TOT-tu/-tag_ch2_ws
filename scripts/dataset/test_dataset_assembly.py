@@ -47,7 +47,8 @@ def expect_failure(callable_, expected: str) -> None:
 
 def rewrite_csv(path: Path, transform) -> None:
     with path.open(newline="", encoding="utf-8") as source:
-        rows = list(csv.DictReader(source)); fields = source.fieldnames
+        reader = csv.DictReader(source)
+        rows = list(reader); fields = reader.fieldnames
     transform(rows)
     with path.open("w", newline="", encoding="utf-8") as target:
         writer = csv.DictWriter(target, fields, lineterminator="\n")
