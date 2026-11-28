@@ -1,0 +1,31 @@
+{
+  "task_id": "TAG_CH2-E1-R1-TRACE-DIAGNOSIS",
+  "status": "COMPLETE",
+  "mode": "offline_read_only",
+  "ros_or_docker_started": false,
+  "production_code_modified": false,
+  "algorithm_head": "a91ba01735c3c6bb39590c704eaed5b11189fb99",
+  "explorer_head": "f3675a7966b5fe4dd739c012ee49ed49d961b6b3",
+  "evidence_directory": "/home/robot/TAG_CH2_E1_DIRECT_RUNTIME_RECOVERY_R1",
+  "evidence_file_count": 35,
+  "uploaded_archive_sha256": "7bf08371ae500ff5e83c79b5bf7758e5fa334b286a4336fb79112c1ef981e2dd",
+  "empty_inventory": true,
+  "decision_count": 15,
+  "decision_reason_counts": {"ACTION_FAILURE": 7, "HARD_INVALIDATION": 4, "PREPARATION_TIMEOUT": 2, "NO_QUERY_CANDIDATE": 1, "QUERY_BUDGET_EXHAUSTED": 1},
+  "query_trace_count": 15,
+  "submitted_query_sum": 8,
+  "b3_counts": {"SUCCESS": 7, "FAILURE": 1, "NOT_RUN": 7},
+  "admission_counts": {"B3_CURRENT": 6, "DIAGNOSTIC_ONLY": 1, "NO_RESULT": 8},
+  "admission_accepted": 6,
+  "matrix_updates": 6,
+  "refreeze_count": 4,
+  "navigation_goal_succeeded_log_count": 2,
+  "navigation_tag_ch2_binding": "UNVERIFIED",
+  "root_causes": {
+    "currency_gate": {"status": "PARTIAL", "confidence": "B", "detail": "gate locations confirmed; concrete full-currency field unavailable in trace"},
+    "redecision_amplification": {"status": "CONFIRMED_BY_SOURCE", "confidence": "B", "detail": "invalid result path cancels and immediately calls try_send_next_goal"},
+    "final_dp_closure": {"status": "PARTIAL", "confidence": "A+B", "detail": "D14/D15 update traces exist but no dispatchable final result or DP matrix revision audit"}
+  },
+  "unverified": ["underlying currency invalidation field", "TAG_CH2 ownership of two Goal succeeded events", "runtime PID/executable identity", "final DP input matrix revision"],
+  "evidence_types": ["ORIGINAL_LOG", "STRUCTURED_TEST_RESULT", "REPORT_SUMMARY", "STATIC_REVIEW"]
+}
