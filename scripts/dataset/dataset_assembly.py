@@ -121,7 +121,7 @@ def verify_partial(case):
 def assemble(config_path,out):
     cfg=load(config_path); out=Path(out); require(not out.exists(),'OUTPUT_ALREADY_EXISTS')
     for d in ('inventory','qualification','d1','d2/prepared_inputs','diagnostics/partial_risk_cases','diagnostics/risk_coverage','diagnostics/directional_no_valid_path','evidence'): (out/d).mkdir(parents=True,exist_ok=True)
-    case_rows=[]; relation_rows=[]; finite_core=[]; finite_extended=[]; no_path=[]; exclusions=[]; evidence={}
+    case_rows=[]; relation_rows=[]; finite_core=[]; finite_extended=[]; no_path=[]; no_path_risk=[]; exclusions=[]; evidence={}
     for case in cfg['cases']:
         if case['mode']=='complete': problem,refs,risks,verification=verify_complete(case)
         elif case['mode']=='complete_partial_risk': problem,refs,risks,verification=verify_complete(case,True)
@@ -143,9 +143,10 @@ def assemble(config_path,out):
         for ref in refs:
             e=edge(ref); rel=c1rels[e]; status=ref['final_status']; qv=ref['l2_query_validity']
             if status=='NO_VALID_PATH':
+                no_path.append(relation_record(case,problem,ref,rel,risks['A'][e],'A','ORIGINAL_FROZEN_INPUT',actual_relation_status,risk_status)|{'qualification':'TRUSTED_NO_VALID_PATH'})
                 for label,policy in [('A','ORIGINAL_FROZEN_INPUT'),('B','CONTROLLED_INPUT_VARIANT')]:
                     rec=relation_record(case,problem,ref,rel,risks[label][e],label,policy,actual_relation_status,risk_status)
-                    no_path.append(rec|{'qualification':'TRUSTED_NO_VALID_PATH'})
+                    no_path_risk.append(rec|{'qualification':'TRUSTED_NO_VALID_PATH'})
                 relation_rows.append(relation_record(case,problem,ref,rel,risks['A'][e],'A','ORIGINAL_FROZEN_INPUT',actual_relation_status,risk_status)); continue
             require(status=='SUCCESS' and qv=='L2_QUERY_VALID','UNTRUSTED_FAILURE_STATUS')
             relation_rows.append(relation_record(case,problem,ref,rel,risks['A'][e],'A','ORIGINAL_FROZEN_INPUT',actual_relation_status,risk_status))
@@ -161,7 +162,7 @@ def assemble(config_path,out):
     shutil.copy2(cfg['capture_inventory'],out/'inventory/capture_inventory.csv')
     fields=list(finite_extended[0]) if finite_extended else list(no_path[0]) if no_path else []
     write_rows(out/'d1/finite_relations_core.csv',finite_core,fields); write_rows(out/'d1/finite_relations_extended.csv',finite_extended,fields); write_rows(out/'d1/trusted_no_valid_path.csv',no_path,fields)
-    write_rows(out/'d1/trusted_no_valid_path_risk.csv',[r for r in no_path if r.get('risk_input_policy')],fields)
+    write_rows(out/'d1/trusted_no_valid_path_risk.csv',no_path_risk,fields)
     write_rows(out/'qualification/exclusion_records.csv',exclusions,['case_id','category','episode_group','problem_id','source_node_id','target_node_id','relation_identity','undirected_corridor_group','final_status','query_validity','data_tier','risk_input_policy','reason'])
     eligibility={'schema':'tag_ch2_dataset_case_eligibility_v1','status':'PASS','cases':case_rows,'d2_core_candidates':[x['case_id'] for x in case_rows if x['d2_candidate'] in (True,'True',1,'1')],'dataset_admission':'NOT_GRANTED'}
     relation_elig={'schema':'tag_ch2_dataset_relation_eligibility_v1','status':'PASS','reference_relation_count':175,'finite_reference_count':164,'trusted_no_valid_path_count':11,'finite_core_relation_policy_records':len(finite_core),'finite_extended_relation_policy_records':len(finite_extended),'policy_counts':{p:sum(r['risk_input_policy']==p for r in finite_extended) for p in ('ORIGINAL_FROZEN_INPUT','CONTROLLED_INPUT_VARIANT')}}
