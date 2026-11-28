@@ -3,6 +3,19 @@
   "capture_inventory": "TAG_CH2_C4_RISK_COVERAGE_DIAGNOSTIC_ARTIFACTS/risk_coverage_problem_summary.csv",
   "risk_coverage_relations": "TAG_CH2_C4_RISK_COVERAGE_DIAGNOSTIC_ARTIFACTS/risk_coverage_relation_details.csv",
   "evaluator_configuration": "scripts/dataset/tag_ch2_dataset_v1_evaluator_configuration.json",
+  "build_identity": {
+    "offline_strategy_evaluator_debug": "/home/robot/TAG_CH2_C4_DATASET_ASSEMBLY_EXTERNAL/frozen_build_00d9207/tag_ch2_offline_strategy_evaluator",
+    "risk_export_worker_debug": "/home/robot/TAG_CH2_C4_DATASET_ASSEMBLY_EXTERNAL/frozen_build_00d9207/tag_ch2_risk_export_worker",
+    "risk_reference_audit_debug": "/home/robot/TAG_CH2_C4_DATASET_ASSEMBLY_EXTERNAL/frozen_build_00d9207/tag_ch2_risk_reference_audit"
+  },
+  "source_identity_files": [
+    "scripts/dataset/dataset_assembly.py",
+    "scripts/dataset/verify_relation_evidence.py",
+    "scripts/dataset/relation_risk_diagnostic.py",
+    "scripts/d_eval/d_eval_prepare_input.py",
+    "scripts/d_eval/d_eval_run.py",
+    "src/tag_ch2_path_refinement/src/tag_ch2_offline_evaluator.cpp"
+  ],
   "cases": [
     {
       "case_id": "HISTORICAL_M2", "category": "D", "episode_group": "HISTORICAL_UNRESOLVED",

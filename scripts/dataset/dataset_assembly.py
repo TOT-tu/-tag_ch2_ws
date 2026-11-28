@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Assemble TAG_CH2_DATASET_V1 from verified immutable evidence."""
 from __future__ import annotations
-import argparse, csv, hashlib, json, math, shutil, sys
+import argparse, csv, hashlib, json, math, shutil, sys, subprocess
 from pathlib import Path
 
 ROOT=Path(__file__).resolve().parents[2]
@@ -17,6 +17,8 @@ def load(p): return json.loads(Path(p).read_text(encoding='utf-8'))
 def rows(p):
     with Path(p).open(newline='',encoding='utf-8') as f:return list(csv.DictReader(f))
 def save(p,v): Path(p).write_text(json.dumps(v,indent=2,sort_keys=True,ensure_ascii=False,allow_nan=False)+'\n',encoding='utf-8')
+def git_head():
+    return subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip()
 def write_rows(p,data,fields=None):
     data=list(data); fields=fields or (list(data[0]) if data else [])
     with Path(p).open('w',newline='',encoding='utf-8') as f:
@@ -157,7 +159,13 @@ def assemble(config_path,out):
               'd1_core':[(r['case_id'],r['relation_identity'],r['risk_input_policy'],r['reference_cost'],r['risk_feature_status'],r['risk_score']) for r in finite_core],
               'd1_extended':[(r['case_id'],r['relation_identity'],r['risk_input_policy'],r['reference_cost'],r['risk_feature_status'],r['risk_score']) for r in finite_extended]}
     dataset_id=hashlib.sha256(json.dumps(semantic,sort_keys=True,separators=(',',':')).encode()).hexdigest()
-    manifest={'schema':'tag_ch2_dataset_manifest_v1','dataset_version':'TAG_CH2_DATASET_V1','dataset_id':dataset_id,'status':'ELIGIBLE_PENDING_GPT_REVIEW','source_map_association':'NOT_VERIFIED','dataset_admission':'NOT_GRANTED','formal_thesis_statistics':'NOT_AUTHORIZED','file_sha256':files,'counts':{'cases':8,'reference_relations':175,'finite_reference':164,'trusted_no_valid_path':11,'fixed_problems':21,'risk_coverage_relations':549,'d1_core_relation_policy_records':len(finite_core),'d1_extended_relation_policy_records':len(finite_extended)}}
+    build_identity={}
+    for name, path in cfg.get('build_identity', {}).items():
+        build_identity[name]={'path':path,'sha256':sha(path)}
+    source_files={}
+    for rel in cfg.get('source_identity_files', []):
+        source_files[rel]=sha(ROOT/rel)
+    manifest={'schema':'tag_ch2_dataset_manifest_v1','dataset_version':'TAG_CH2_DATASET_V1','dataset_id':dataset_id,'status':'ELIGIBLE_PENDING_GPT_REVIEW','source_map_association':'NOT_VERIFIED','dataset_admission':'NOT_GRANTED','formal_thesis_statistics':'NOT_AUTHORIZED','file_sha256':files,'provenance':{'algorithm_git_sha':git_head(),'generator_script_sha256':sha(ROOT/'scripts/dataset/dataset_assembly.py'),'validator_script_sha256':sha(ROOT/'scripts/dataset/verify_relation_evidence.py'),'source_files_sha256':source_files,'build_identity':build_identity,'configuration_sha256':sha(config_path) if (config_path:=Path(config_path)).exists() else None},'counts':{'cases':8,'reference_relations':175,'finite_reference':164,'trusted_no_valid_path':11,'fixed_problems':21,'risk_coverage_relations':549,'d1_core_relation_policy_records':len(finite_core),'d1_extended_relation_policy_records':len(finite_extended)}}
     save(out/'dataset_manifest.json',manifest); return manifest
 
 def main():
