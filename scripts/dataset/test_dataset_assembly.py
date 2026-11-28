@@ -78,9 +78,15 @@ def main() -> int:
     args = parser.parse_args()
     config = json.loads(args.config.read_text())
     partial = next(case for case in config["cases"] if case["case_id"] == "EP05_M6")
+    technical = next(case for case in config["cases"] if case["case_id"] == "EP04_M7")
 
     with tempfile.TemporaryDirectory(prefix="tag_ch2_dataset_test_") as temp_name:
         temp = Path(temp_name)
+        # FIX-T1: a technical archive with category A and VALID historical
+        # rows is not research-qualified without an actual source replay.
+        assert technical["mode"] == "technical"
+        assert technical.get("d2_candidate") is False
+        assert json.loads((args.dataset / "qualification/case_eligibility_report.json").read_text())["d2_core_candidates"] == ["EP03_M2", "EP05_M2", "EP06_M2"]
         # DA-T2: a modified derived relation result cannot replace replay of
         # the immutable Batch/Attempt production evidence.
         altered_verification = temp / "relation_verification.json"
