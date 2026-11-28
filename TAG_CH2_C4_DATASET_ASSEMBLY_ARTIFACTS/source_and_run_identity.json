@@ -1,0 +1,77 @@
+{
+  "algorithm_remote_main": "5f1609d02df8d2aaa93e5bd694a4dc81168aac29",
+  "algorithm_repo_head": "04427b0697e38bad4bf1b53c3befe36e38ebb4e2",
+  "compute_path_to_pose_submissions": 0,
+  "dataset_manifest_sha256": "7e09c6fdca7800c500969f71d0941e507f62e8a5f17e8509f87801103d4e3a25",
+  "docker_image": "autonomous-exploration-benchmark:jazzy-harmonic",
+  "docker_image_id": "sha256:8a4fb7bc31bc7ea81893e34e5d979acd02bf8f220ed95f17c56500242c2a1e59",
+  "explorer_head": "49cd985bd81409707e48a103eb8f15611dd293a4",
+  "navigate_to_pose_submissions": 0,
+  "real_ros_environment_starts": 0,
+  "risk_ep01_m7": {
+    "algorithm_git_sha": "04427b0697e38bad4bf1b53c3befe36e38ebb4e2",
+    "legal_relation_count": 49,
+    "policies": {
+      "A": {
+        "audit_status": "PASS",
+        "csv_sha256": "44fcebee932fdf0e40b6ed4cb47a0a732be4ab84ef6a11ce78a080b2908caa2f",
+        "row_count": 49,
+        "status_counts": {
+          "EMPTY_CORRIDOR": 0,
+          "NO_VALID_COST": 0,
+          "TRUNCATED": 0,
+          "VALID": 49
+        }
+      },
+      "B": {
+        "audit_status": "PASS",
+        "csv_sha256": "bc67aa9a32b114e86c7874f2d45b41e53103572d07b38d9faefeb2a36f8ba18a",
+        "row_count": 49,
+        "status_counts": {
+          "EMPTY_CORRIDOR": 0,
+          "NO_VALID_COST": 0,
+          "TRUNCATED": 0,
+          "VALID": 49
+        }
+      }
+    },
+    "qualification": "RELATION_RISK_DIAGNOSTIC_VERIFIED",
+    "reference_audit_sha256": "1ffb65e0553bf05886478bb28cfecdeae533adf91fdedb1990715ceb2e5640ec",
+    "status": "PASS",
+    "worker_sha256": "a91113653769877bbcf3de8801bfbd4bc2889c253f8e3fd8ae4f5ccfea02d880"
+  },
+  "risk_ep05_m6": {
+    "algorithm_git_sha": "04427b0697e38bad4bf1b53c3befe36e38ebb4e2",
+    "legal_relation_count": 36,
+    "policies": {
+      "A": {
+        "audit_status": "PASS",
+        "csv_sha256": "ead907274afe909604583b571f36665d5c7e8000c4472f31834dd9cedb98aead",
+        "row_count": 36,
+        "status_counts": {
+          "EMPTY_CORRIDOR": 0,
+          "NO_VALID_COST": 0,
+          "TRUNCATED": 0,
+          "VALID": 36
+        }
+      },
+      "B": {
+        "audit_status": "PASS",
+        "csv_sha256": "a9557a8aba52338275f9935201dcfc1eabcc26420f9f5019e55c2421fe755630",
+        "row_count": 36,
+        "status_counts": {
+          "EMPTY_CORRIDOR": 0,
+          "NO_VALID_COST": 0,
+          "TRUNCATED": 0,
+          "VALID": 36
+        }
+      }
+    },
+    "qualification": "RELATION_RISK_DIAGNOSTIC_VERIFIED",
+    "reference_audit_sha256": "1ffb65e0553bf05886478bb28cfecdeae533adf91fdedb1990715ceb2e5640ec",
+    "status": "PASS",
+    "worker_sha256": "a91113653769877bbcf3de8801bfbd4bc2889c253f8e3fd8ae4f5ccfea02d880"
+  },
+  "schema": "tag_ch2_dataset_assembly_identity_v1",
+  "sha_da_run": "04427b0697e38bad4bf1b53c3befe36e38ebb4e2"
+}

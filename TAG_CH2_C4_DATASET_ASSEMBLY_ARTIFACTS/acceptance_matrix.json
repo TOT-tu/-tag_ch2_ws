@@ -1,0 +1,44 @@
+[
+  {
+    "actual_assertions": "8 cases, 175 reference relations, 21 fixed Problems, 549 risk rows",
+    "evidence_path": "TAG_CH2_DATASET_V1/inventory",
+    "requirement_id": "DA-T1",
+    "status": "PASS",
+    "test_command": "python3 scripts/dataset/dataset_assembly.py ..."
+  },
+  {
+    "actual_assertions": "immutable relation replay and tamper rejection; 74 finite + 11 trusted NVP",
+    "evidence_path": "TAG_CH2_DATASET_V1/diagnostics/partial_risk_cases",
+    "requirement_id": "DA-T2",
+    "status": "PASS",
+    "test_command": "python3 scripts/dataset/test_dataset_assembly.py ..."
+  },
+  {
+    "actual_assertions": "85 relations x A/B; 170 policy records; all VALID; Audit PASS",
+    "evidence_path": "TAG_CH2_C4_DATASET_ASSEMBLY_ARTIFACTS/risk_qualification_summary.json",
+    "requirement_id": "DA-T3",
+    "status": "PASS",
+    "test_command": "container Worker + independent Audit for EP05 M6/EP01 M7"
+  },
+  {
+    "actual_assertions": "existing evaluator regression PASS; EP03 A/B technical runs PASS; counters/timing emitted",
+    "evidence_path": "/home/robot/TAG_CH2_C4_DATASET_ASSEMBLY_EXTERNAL/INTEGRATION_EVIDENCE",
+    "requirement_id": "DA-T4",
+    "status": "PASS",
+    "test_command": "Jazzy Debug CTest + d_eval_run in fixed Docker"
+  },
+  {
+    "actual_assertions": "3 eligible core cases prepared; CSV/certificate/policy tampering rejected",
+    "evidence_path": "scripts/dataset/test_dataset_assembly.py",
+    "requirement_id": "DA-T5",
+    "status": "PASS",
+    "test_command": "production prepare_input + dataset counterexamples"
+  },
+  {
+    "actual_assertions": "frozen manifest and technical integration complete; EP04 M7 excluded due unavailable full deployment identity; GPT admission pending",
+    "evidence_path": "TAG_CH2_DATASET_V1/dataset_manifest.json",
+    "requirement_id": "DA-T6",
+    "status": "PARTIAL",
+    "test_command": "dataset freeze and artifact review"
+  }
+]

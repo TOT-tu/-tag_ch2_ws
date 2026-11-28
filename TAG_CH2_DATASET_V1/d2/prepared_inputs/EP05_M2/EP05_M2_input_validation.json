@@ -1,0 +1,69 @@
+{
+  "candidate_count": 2,
+  "case_id": "EP05_M2",
+  "dataset_admission": "NOT_GRANTED",
+  "dataset_id": "01785b4ac1a8270fbde61332be6d7bc8d17e0955a4f57c8b967deeacc4c260dd",
+  "dataset_manifest_sha256": "65daeaacc0b28211627d4d0086c8d41ecc6db4c1701bac75cf2d329c2789ff1a",
+  "evidence_type": "TECHNICAL_VERIFICATION",
+  "formal_thesis_statistics": "NOT_AUTHORIZED",
+  "l3_qualification_status": "REFERENCE_DATA_VALID",
+  "legal_relations": [
+    [
+      0,
+      1
+    ],
+    [
+      0,
+      2
+    ],
+    [
+      1,
+      2
+    ],
+    [
+      2,
+      1
+    ]
+  ],
+  "planning_horizon": 2,
+  "prepared_inputs": {
+    "EP05_M2_A.input": "b6207cc91f2f9f33098aa814e85c7cdd94ddde9a7fbb12c16480823c1c27696d",
+    "EP05_M2_B.input": "1c37facd55015bee330c4410487fd13813c2de12846bda8dd7d74cb3eefb8fd1"
+  },
+  "problem_id": "c024e065f6c9d8e379854446cae78a682976d1828895457d3b698c006212f366",
+  "reference_context_id": "43124baf5af31a4ffa1521cd0da50fade3088d9203429df1d46a1d720c1cf44f",
+  "reference_matrix_id": "df68d99a441965d54c66f5285d0041c5ace1f7288139a1edb4ad885dd4382f9c",
+  "risk_qualification_status": "PASS",
+  "risk_status": {
+    "CONTROLLED_INPUT_VARIANT": {
+      "row_count": 4,
+      "status": "COMPLETE",
+      "valid_count": 4
+    },
+    "ORIGINAL_FROZEN_INPUT": {
+      "row_count": 4,
+      "status": "COMPLETE",
+      "valid_count": 4
+    }
+  },
+  "schema": "tag_ch2_d0_eval_case_input_validation_v1",
+  "source_sha256": {
+    "/home/robot/TAG_CH2_C4_3_CASE_REFERENCE_AND_RISK_2_20261127_EP05_RUN1/formal_evidence/l3_qualification_df68d99a441965d54c66f5285d0041c5ace1f7288139a1edb4ad885dd4382f9c/l3_qualification.json": "f0c5c6da674bf7fb6ed3e68a28e4a9a75bd2b1ae8c0e65cb58dfa3d4f7f4b1c4",
+    "/home/robot/TAG_CH2_C4_3_CASE_REFERENCE_AND_RISK_2_20261127_EP05_RUN1/formal_evidence/reference_dataset_df68d99a441965d54c66f5285d0041c5ace1f7288139a1edb4ad885dd4382f9c/edge_reference_costs.csv": "4b66a0761be6c86a6b225468f9cb193a5f2312a5614cd3826570180fa12a513a",
+    "/home/robot/TAG_CH2_C4_3_CASE_REFERENCE_AND_RISK_2_20261127_EP05_RUN1/formal_evidence/reference_dataset_df68d99a441965d54c66f5285d0041c5ace1f7288139a1edb4ad885dd4382f9c/reference_manifest.json": "a39658a2deb15501d67ec4de49715ea7d226d9c2272c8a7880a067e2ecf47d86",
+    "/home/robot/TAG_CH2_C4_3_CASE_REFERENCE_AND_RISK_2_20261127_EP05_RUN1/formal_evidence/reference_dataset_df68d99a441965d54c66f5285d0041c5ace1f7288139a1edb4ad885dd4382f9c/reference_matrix.csv": "8a0cbbd9c7466ef2e75f6f11a7acb4fb85baffe1d8c15dce02a2323662436a36",
+    "/home/robot/TAG_CH2_C4_3_CASE_REFERENCE_AND_RISK_2_20261127_EP05_RUN1/formal_evidence/risk_export/risk_features_A.csv": "3d3aecb2eb05c66669c689197aced78626bf93e3ebe36cc3b9e905070523b335",
+    "/home/robot/TAG_CH2_C4_3_CASE_REFERENCE_AND_RISK_2_20261127_EP05_RUN1/formal_evidence/risk_export/risk_features_B.csv": "62969cc41f283138c419f5471fccfda8bf036ce0f85af8226731bf687c682910",
+    "/home/robot/TAG_CH2_C4_3_CASE_REFERENCE_AND_RISK_2_20261127_EP05_RUN1/formal_evidence/risk_validation/risk_qualification.json": "4b34ccc0f98aabcbf5eb86b39d03f8d71dee8d09d337b7ab755d413925a74ffb",
+    "/home/robot/TAG_CH2_C4_3_SIMPLIFIED_PILOT_REMAINING_20261126/EP05/attempt_01/attempt/c1_export/problem_c024e065f6c9d8e379854446cae78a682976d1828895457d3b698c006212f366/candidate_pool.json": "5dfd216d8f123327a2ba9297e8bc02c846a52414bbc1c997d96358bdb49f3cc7",
+    "/home/robot/TAG_CH2_C4_3_SIMPLIFIED_PILOT_REMAINING_20261126/EP05/attempt_01/attempt/c1_export/problem_c024e065f6c9d8e379854446cae78a682976d1828895457d3b698c006212f366/directed_relations.csv": "a686f77c15b4d2c8ee91cc1aafbdb363cb6b986b22684566380c75030593d3b1",
+    "/home/robot/TAG_CH2_C4_3_SIMPLIFIED_PILOT_REMAINING_20261126/EP05/attempt_01/attempt/c1_export/problem_c024e065f6c9d8e379854446cae78a682976d1828895457d3b698c006212f366/map_identity.json": "224513e58e56a9943929da5c2e405d6519c6d65f0ff3f8eae091017a60d04974",
+    "/home/robot/TAG_CH2_C4_3_SIMPLIFIED_PILOT_REMAINING_20261126/EP05/attempt_01/attempt/c1_export/problem_c024e065f6c9d8e379854446cae78a682976d1828895457d3b698c006212f366/occupancy_grid.bin": "510d1cedad76967f8743d15353d46234a941e8bf1a84d1395466e39987702e15",
+    "/home/robot/TAG_CH2_C4_3_SIMPLIFIED_PILOT_REMAINING_20261126/EP05/attempt_01/attempt/c1_export/problem_c024e065f6c9d8e379854446cae78a682976d1828895457d3b698c006212f366/planner_configuration.json": "97c7c49e72b38bfd075a7a169c644c1ef4ed8acae636c1228985e1c3327b1bc2",
+    "/home/robot/TAG_CH2_C4_3_SIMPLIFIED_PILOT_REMAINING_20261126/EP05/attempt_01/attempt/c1_export/problem_c024e065f6c9d8e379854446cae78a682976d1828895457d3b698c006212f366/query_configuration.json": "2f39879b69ea76da960a87e57f445ccebaf968cb1f0c118db77ac78b0e288454",
+    "/home/robot/TAG_CH2_C4_3_SIMPLIFIED_PILOT_REMAINING_20261126/EP05/attempt_01/attempt/c1_export/problem_c024e065f6c9d8e379854446cae78a682976d1828895457d3b698c006212f366/raw_costmap.bin": "f5d266badd9d60bbab5a556bbd00e916ad6a58b6b8f414a5786c71de88feae27",
+    "/home/robot/tag_ch2_ws/TAG_CH2_DATASET_V1/d2/case_manifest.json": "070fb2b25591c691e0b56279c8b8ce523a2b241e11cbb09f37e6591236695020",
+    "/home/robot/tag_ch2_ws/TAG_CH2_DATASET_V1/dataset_manifest.json": "65daeaacc0b28211627d4d0086c8d41ecc6db4c1701bac75cf2d329c2789ff1a"
+  },
+  "status": "PASS"
+}

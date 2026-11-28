@@ -1,0 +1,15 @@
+{
+  "schema": "tag_ch2_independent_exact_k_check_v1",
+  "case": "EP04_M7",
+  "M": 7,
+  "K": 4,
+  "candidate_sequence_count": 840,
+  "valid_sequence_count": 840,
+  "best_cost": 11.623436532003263,
+  "optimal_first_targets": [
+    1
+  ],
+  "source_csv": "TAG_CH2_C4_3_CASE_REFERENCE_AND_RISK_5_ARTIFACTS/EP04_M7_ARCHIVE/formal/edge_reference_costs.csv",
+  "source_csv_sha256": "25ffc6abb25f4f12e06c165890b29dc5ad5203e8e743f6ddf407e7ad6fd3ce58",
+  "classification": "TECHNICAL_VERIFICATION"
+}

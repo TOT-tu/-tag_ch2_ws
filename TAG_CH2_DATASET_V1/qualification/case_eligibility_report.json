@@ -1,0 +1,116 @@
+{
+  "cases": [
+    {
+      "K": 2,
+      "M": 2,
+      "case_id": "HISTORICAL_M2",
+      "category": "D",
+      "d2_candidate": false,
+      "episode_group": "HISTORICAL_UNRESOLVED",
+      "mode": "technical",
+      "problem_id": "2c5ed321703c1576d290413717d6f6baf66afc16bedbc63f6e9e6a51fecc7478",
+      "problem_manifest_sha256": "1fd2eed76f1757cd6030e2b134c276f0f44e7b1bd522d8f4f0f21c8c74885d93",
+      "relation_count": 4,
+      "source_status": "PASS"
+    },
+    {
+      "K": 2,
+      "M": 2,
+      "case_id": "EP03_M2",
+      "category": "A",
+      "d2_candidate": true,
+      "episode_group": "EP03",
+      "mode": "complete",
+      "problem_id": "0b7702fcf09a7f4edeb4d9043cc3e0df23f7f231f84fc4e8d604024215cfdaf6",
+      "problem_manifest_sha256": "1675d4f24b54159ca721d27f64f9257d3179f3ff9c01972bdd6791ddd8239b86",
+      "relation_count": 4,
+      "source_status": "PASS"
+    },
+    {
+      "K": 2,
+      "M": 2,
+      "case_id": "EP05_M2",
+      "category": "A",
+      "d2_candidate": true,
+      "episode_group": "EP05",
+      "mode": "complete",
+      "problem_id": "c024e065f6c9d8e379854446cae78a682976d1828895457d3b698c006212f366",
+      "problem_manifest_sha256": "49fad97be411558416b3748300d96333863c5e809388058e9773c4daf29024a7",
+      "relation_count": 4,
+      "source_status": "PASS"
+    },
+    {
+      "K": 2,
+      "M": 2,
+      "case_id": "EP06_M2",
+      "category": "A",
+      "d2_candidate": true,
+      "episode_group": "EP06",
+      "mode": "complete",
+      "problem_id": "d23bdd3c84aed1f19adc3a404d1516b4122cb8844387430c8a03cb409e1f51c2",
+      "problem_manifest_sha256": "b2af6946ea5c47826518f5660c80a64e99b80d035e5b3c9bcacbd614a6d3e412",
+      "relation_count": 4,
+      "source_status": "PASS"
+    },
+    {
+      "K": 4,
+      "M": 5,
+      "case_id": "EP01_M5",
+      "category": "B",
+      "d2_candidate": false,
+      "episode_group": "EP01",
+      "mode": "complete_partial_risk",
+      "problem_id": "d270e4a7ab8b75b34b6df384f9ee81f529fc394b6fbcba15834684ef5ca3d0c6",
+      "problem_manifest_sha256": "174568bcff885d5fa48c1782db82be50c919b63af8f2a5c9d209f37afc61de05",
+      "relation_count": 25,
+      "source_status": "PASS"
+    },
+    {
+      "K": 4,
+      "M": 7,
+      "case_id": "EP04_M7",
+      "category": "A",
+      "d2_candidate": false,
+      "episode_group": "EP04",
+      "mode": "technical",
+      "problem_id": "023056a195b6fde5504d4c44e82db764676506de676e19fb70e5870dfd94722f",
+      "problem_manifest_sha256": "0f7afcdb2c177b656b2bbd8507a949d34c9cc388ec46be84b878dc4843ad6e1b",
+      "relation_count": 49,
+      "source_status": "PASS"
+    },
+    {
+      "K": 4,
+      "M": 6,
+      "case_id": "EP05_M6",
+      "category": "C",
+      "d2_candidate": false,
+      "episode_group": "EP05",
+      "mode": "partial",
+      "problem_id": "5c89279c049f489df323e11f6dfe368da81993a2ba608c37ce936598c38e37ac",
+      "problem_manifest_sha256": "9b43e066d97b1b7c3e06c8d799a0de9eafc334d87cb1fe7ee5d777b663825f51",
+      "relation_count": 36,
+      "source_status": "PASS"
+    },
+    {
+      "K": 4,
+      "M": 7,
+      "case_id": "EP01_M7",
+      "category": "C",
+      "d2_candidate": false,
+      "episode_group": "EP01",
+      "mode": "partial",
+      "problem_id": "73424c9c765d2b6b791379f40a003f0ebd801f8b90c9b038141feff235867432",
+      "problem_manifest_sha256": "aca52f5fe388fe7b32822e35ce517b5e0d2a8d5783fbc2645868a62193bb0a89",
+      "relation_count": 49,
+      "source_status": "PASS"
+    }
+  ],
+  "d2_core_candidates": [
+    "EP03_M2",
+    "EP05_M2",
+    "EP06_M2"
+  ],
+  "dataset_admission": "NOT_GRANTED",
+  "schema": "tag_ch2_dataset_case_eligibility_v1",
+  "status": "PASS"
+}

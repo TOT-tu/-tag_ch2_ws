@@ -1,0 +1,67 @@
+{
+  "EP01_M7": {
+    "algorithm_git_sha": "04427b0697e38bad4bf1b53c3befe36e38ebb4e2",
+    "legal_relation_count": 49,
+    "policies": {
+      "A": {
+        "audit_status": "PASS",
+        "csv_sha256": "44fcebee932fdf0e40b6ed4cb47a0a732be4ab84ef6a11ce78a080b2908caa2f",
+        "row_count": 49,
+        "status_counts": {
+          "EMPTY_CORRIDOR": 0,
+          "NO_VALID_COST": 0,
+          "TRUNCATED": 0,
+          "VALID": 49
+        }
+      },
+      "B": {
+        "audit_status": "PASS",
+        "csv_sha256": "bc67aa9a32b114e86c7874f2d45b41e53103572d07b38d9faefeb2a36f8ba18a",
+        "row_count": 49,
+        "status_counts": {
+          "EMPTY_CORRIDOR": 0,
+          "NO_VALID_COST": 0,
+          "TRUNCATED": 0,
+          "VALID": 49
+        }
+      }
+    },
+    "qualification": "RELATION_RISK_DIAGNOSTIC_VERIFIED",
+    "reference_audit_sha256": "1ffb65e0553bf05886478bb28cfecdeae533adf91fdedb1990715ceb2e5640ec",
+    "status": "PASS",
+    "worker_sha256": "a91113653769877bbcf3de8801bfbd4bc2889c253f8e3fd8ae4f5ccfea02d880"
+  },
+  "EP05_M6": {
+    "algorithm_git_sha": "04427b0697e38bad4bf1b53c3befe36e38ebb4e2",
+    "legal_relation_count": 36,
+    "policies": {
+      "A": {
+        "audit_status": "PASS",
+        "csv_sha256": "ead907274afe909604583b571f36665d5c7e8000c4472f31834dd9cedb98aead",
+        "row_count": 36,
+        "status_counts": {
+          "EMPTY_CORRIDOR": 0,
+          "NO_VALID_COST": 0,
+          "TRUNCATED": 0,
+          "VALID": 36
+        }
+      },
+      "B": {
+        "audit_status": "PASS",
+        "csv_sha256": "a9557a8aba52338275f9935201dcfc1eabcc26420f9f5019e55c2421fe755630",
+        "row_count": 36,
+        "status_counts": {
+          "EMPTY_CORRIDOR": 0,
+          "NO_VALID_COST": 0,
+          "TRUNCATED": 0,
+          "VALID": 36
+        }
+      }
+    },
+    "qualification": "RELATION_RISK_DIAGNOSTIC_VERIFIED",
+    "reference_audit_sha256": "1ffb65e0553bf05886478bb28cfecdeae533adf91fdedb1990715ceb2e5640ec",
+    "status": "PASS",
+    "worker_sha256": "a91113653769877bbcf3de8801bfbd4bc2889c253f8e3fd8ae4f5ccfea02d880"
+  },
+  "schema": "tag_ch2_dataset_risk_qualification_summary_v1"
+}

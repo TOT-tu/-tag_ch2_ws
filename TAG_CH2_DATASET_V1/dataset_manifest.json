@@ -1,0 +1,79 @@
+{
+  "counts": {
+    "cases": 8,
+    "d1_core_relation_policy_records": 122,
+    "d1_extended_relation_policy_records": 302,
+    "finite_reference": 164,
+    "fixed_problems": 21,
+    "reference_relations": 175,
+    "risk_coverage_relations": 549,
+    "trusted_no_valid_path": 11
+  },
+  "dataset_admission": "NOT_GRANTED",
+  "dataset_id": "01785b4ac1a8270fbde61332be6d7bc8d17e0955a4f57c8b967deeacc4c260dd",
+  "dataset_version": "TAG_CH2_DATASET_V1",
+  "file_sha256": {
+    "d1/finite_relations_core.csv": "fa0276a138fa0528353fdb49f0254fb04db6b15dd6f0f886dd0a0bb92f037536",
+    "d1/finite_relations_extended.csv": "aa1b0d5604c05595edb9481d9caa67cea7bba118477337bf2ea6d1687641e649",
+    "d1/trusted_no_valid_path.csv": "b35af1f12b7a3d7a597af495fbbc868a7e8a82affe244bce43a408461371b177",
+    "d2/case_manifest.json": "070fb2b25591c691e0b56279c8b8ce523a2b241e11cbb09f37e6591236695020",
+    "d2/evaluator_configuration.json": "45677f37ca5facfefb527ead82c50018b85a54ad6f992fa97b2faeee832ed306",
+    "d2/prepared_inputs/EP03_M2/EP03_M2_A.input": "b9b02f94d82e76599fd08351b481d34b21532dde3ae91b487733b563742c0858",
+    "d2/prepared_inputs/EP03_M2/EP03_M2_B.input": "422baaa1704e746d1ee4048077c6d1e080d7ce214dbf727ca539380ed2982aa7",
+    "d2/prepared_inputs/EP03_M2/EP03_M2_input_validation.json": "508d8ed05446273d922be3d83df49f85cfc22c8e408fc3a6acdff20f211e8a65",
+    "d2/prepared_inputs/EP05_M2/EP05_M2_A.input": "b6207cc91f2f9f33098aa814e85c7cdd94ddde9a7fbb12c16480823c1c27696d",
+    "d2/prepared_inputs/EP05_M2/EP05_M2_B.input": "1c37facd55015bee330c4410487fd13813c2de12846bda8dd7d74cb3eefb8fd1",
+    "d2/prepared_inputs/EP05_M2/EP05_M2_input_validation.json": "424b32ba5f7756925bfad0f829f4d8ae1e1a2a68f022bb0e3ef2173ec8d8bee6",
+    "d2/prepared_inputs/EP06_M2/EP06_M2_A.input": "5233d4f99266d2414dbc7fe33a9aed435324c0def41f7be8ea60529864394101",
+    "d2/prepared_inputs/EP06_M2/EP06_M2_B.input": "61ebcfb95e0b660063c1aba56e3909d0bb934cd8e2c3ece8ee4804d715b2899b",
+    "d2/prepared_inputs/EP06_M2/EP06_M2_input_validation.json": "1e1606b9e03146bbf846d55110f07b71907f613cf848e55421b058bcb0448cca",
+    "diagnostics/partial_risk_cases/EP01_M7/relation_risk_A.csv": "44fcebee932fdf0e40b6ed4cb47a0a732be4ab84ef6a11ce78a080b2908caa2f",
+    "diagnostics/partial_risk_cases/EP01_M7/relation_risk_B.csv": "bc67aa9a32b114e86c7874f2d45b41e53103572d07b38d9faefeb2a36f8ba18a",
+    "diagnostics/partial_risk_cases/EP01_M7/relation_risk_qualification.json": "2cbd8f12c766376afe2e2d71df4ccf2c2e6bac2a3d5dc5bb3e08619281e57766",
+    "diagnostics/partial_risk_cases/EP01_M7/relation_verification.json": "5846ebf58da10154059a08e34c16d50536b81c5be98c7f4f133c40b4481b3e71",
+    "diagnostics/partial_risk_cases/EP05_M6/relation_risk_A.csv": "ead907274afe909604583b571f36665d5c7e8000c4472f31834dd9cedb98aead",
+    "diagnostics/partial_risk_cases/EP05_M6/relation_risk_B.csv": "a9557a8aba52338275f9935201dcfc1eabcc26420f9f5019e55c2421fe755630",
+    "diagnostics/partial_risk_cases/EP05_M6/relation_risk_qualification.json": "057f3c082463c10344ac88b97f9b9267e7ee49e2da0c5fb1bc5ddcadc3fceec2",
+    "diagnostics/partial_risk_cases/EP05_M6/relation_verification.json": "b6f056db1ab52ddd961f09740fddf1e98948e46e8654d3169ef671657419fb34",
+    "diagnostics/risk_coverage/risk_coverage_relation_details.csv": "63776d5ff69dfb12dc2cf57eb1795556150c593d99b2cad711db2ca91ec372de",
+    "evidence/source_evidence_index.json": "5bc811bbe1a8fe203e7f4ea7ba91b9fb128951564495749e29bcfd55c9fd1383",
+    "inventory/capture_inventory.csv": "ff5575513dadc52b96ffcd6b6b1b1cefe5246ea4fe109f173ffdc7e207265ec8",
+    "inventory/case_inventory.csv": "91c5fcaa1782e37c32ac20d6f3a1de2a6d36bbc9a73ed47c383511fd634f74c5",
+    "inventory/relation_inventory.csv": "fe33e3f6b37c970eee461009d8a5752538964cfb601b192fe2d2c0116f587d97",
+    "qualification/case_eligibility_report.json": "134f928ae2c239e0f88cf6b2a02c970b2820dfc982f254300fc97b0bd3f65fb5",
+    "qualification/exclusion_records.csv": "6dbf42ffcc2e7a7497f0ceb5dfd88c18e50105425277ad96a92dbcd59ed9ef1f",
+    "qualification/relation_eligibility_report.json": "f49a7b38629158f3aef2db0a80c8338628b6a7e1e75a766f0c42740466a1a073"
+  },
+  "formal_thesis_statistics": "NOT_AUTHORIZED",
+  "provenance": {
+    "algorithm_git_sha": "04427b0697e38bad4bf1b53c3befe36e38ebb4e2",
+    "build_identity": {
+      "offline_strategy_evaluator_debug": {
+        "path": "/home/robot/TAG_CH2_C4_DATASET_ASSEMBLY_EXTERNAL/frozen_build_00d9207/tag_ch2_offline_strategy_evaluator",
+        "sha256": "c26403857b7c3c6aedcc156a5ab571e70d6b821e1784bd02cf83e62640c92422"
+      },
+      "risk_export_worker_debug": {
+        "path": "/home/robot/TAG_CH2_C4_DATASET_ASSEMBLY_EXTERNAL/frozen_build_00d9207/tag_ch2_risk_export_worker",
+        "sha256": "a91113653769877bbcf3de8801bfbd4bc2889c253f8e3fd8ae4f5ccfea02d880"
+      },
+      "risk_reference_audit_debug": {
+        "path": "/home/robot/TAG_CH2_C4_DATASET_ASSEMBLY_EXTERNAL/frozen_build_00d9207/tag_ch2_risk_reference_audit",
+        "sha256": "1ffb65e0553bf05886478bb28cfecdeae533adf91fdedb1990715ceb2e5640ec"
+      }
+    },
+    "configuration_sha256": "244342f004f61bba39d5373b92ab4acc7f7ffd3bb26bf7fd4c894b6d7ad4561c",
+    "generator_script_sha256": "7d3879166310ff4e62ca4e8cbd7a4ec6e76ab4ebadb68d2a95105049a7a9b6cf",
+    "source_files_sha256": {
+      "scripts/d_eval/d_eval_prepare_input.py": "5a7a6decd9f8e777b254369294ce6240274c55e641fea52882bae19cd6bd81b5",
+      "scripts/d_eval/d_eval_run.py": "b6991d7c878bf0b6fae19c6444de3f98154f3ad236ac7c3f0ae2ebfc7d51e00d",
+      "scripts/dataset/dataset_assembly.py": "7d3879166310ff4e62ca4e8cbd7a4ec6e76ab4ebadb68d2a95105049a7a9b6cf",
+      "scripts/dataset/relation_risk_diagnostic.py": "805541981942d8047e00d5ca1d1d0fe792107c4cde5b5164fd7ef2de6c4f1d61",
+      "scripts/dataset/verify_relation_evidence.py": "0e742d0e1417b5ce697c00c7cbeff8a7c2a81871a5479913f3dfe142e77be54b",
+      "src/tag_ch2_path_refinement/src/tag_ch2_offline_evaluator.cpp": "0dfe13023afb7b05d420ad8377bb680daa98a15542d4e177da2d16c2b4692058"
+    },
+    "validator_script_sha256": "0e742d0e1417b5ce697c00c7cbeff8a7c2a81871a5479913f3dfe142e77be54b"
+  },
+  "schema": "tag_ch2_dataset_manifest_v1",
+  "source_map_association": "NOT_VERIFIED",
+  "status": "ELIGIBLE_PENDING_GPT_REVIEW"
+}

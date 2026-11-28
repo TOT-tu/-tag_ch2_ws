@@ -64,11 +64,11 @@ EXPLORER-READINESS-RECOVERY (2026-11-26): the zero-candidate engineering run's o
 
 | 编号 | 当前状态 | 实际问题 | 后续阶段 |
 |---|---|---|---|
-| DE-OPEN-1 | RESOLVED (D0-EVAL-CLOSEOUT-FIX-1) | 策略执行接口实际只接收 `StrategyVisibleInput` 与受限 Oracle；参考矩阵在外层评价。五策略非零预算隐藏关系隔离和Oracle拒绝反例通过。 | 仅离线技术验证；不授予D1/D2资格 |
-| DE-OPEN-2 | RESOLVED (D0-EVAL-CLOSEOUT-FIX-1) | 工作矩阵求解后再次保留重优化预算；Sensitivity-only具备序列顺序确定性备用；Bq=2/Bdp=1反例通过。 | 仅离线技术验证；不授予D1/D2资格 |
-| DE-OPEN-3 | RESOLVED (D0-EVAL-CLOSEOUT-FIX-1) | DpBudgetExecutor实际分支记录基础、工作、敏感性计算及缓存命中，selection trace不再作为计数来源。 | 仅离线技术验证；不授予D1/D2资格 |
-| DE-OPEN-4 | RESOLVED (D0-EVAL-CLOSEOUT-FIX-1) | DP各类、Oracle、参考评价和进程耗时均实测并记录调用数；真实Nav2时间保持NOT_MEASURED。 | 仅离线技术验证 |
-| DE-OPEN-5 | RESOLVED (D0-EVAL-CLOSEOUT-FIX-1) | 案例 manifest 绑定 Problem SHA、M/K、Context/Matrix及资格来源；EP01_M5保持部分风险诊断而非READY。 | 风险部分输入仅诊断；数据集准入仍未授予 |
+| DE-OPEN-1 | NEEDS_ONLINE_VALIDATION | 离线生产入口已验证策略可见输入隔离及查询后结果影响；当前数据集组装保留反例和运行证据。 | 仅离线技术验证；仍待GPT审查及后续在线/多案例资格，不授予D1/D2资格 |
+| DE-OPEN-2 | NEEDS_ONLINE_VALIDATION | 离线生产入口已验证零预算、低预算、重优化预算及缓存计数边界；当前结果仍属于技术验证。 | 仍待GPT审查及后续实验资格，不授予D1/D2资格 |
+| DE-OPEN-3 | NEEDS_ONLINE_VALIDATION | 离线评价器已输出实际DP/敏感性/缓存计数并通过当前专项回归。 | 仍待GPT审查和正式数据实验复核，不授予D1/D2资格 |
+| DE-OPEN-4 | NEEDS_ONLINE_VALIDATION | 离线分支已记录DP、Oracle回放及进程耗时；真实Nav2规划时间保持`NOT_MEASURED`。 | 真实在线计时仍未验证 |
+| DE-OPEN-5 | PARTIAL | Dataset Manifest、核心案例资格绑定及篡改拒绝已由生产入口验证；EP04_M7因完整历史部署身份证据不可访问而排除，部分风险案例仍为诊断用途。 | 数据集准入仍未授予，待GPT审查 |
 
 ### D0-EVAL update (2026-11-25)
 

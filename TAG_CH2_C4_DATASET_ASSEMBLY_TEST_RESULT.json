@@ -1,0 +1,41 @@
+{
+  "task_id": "TAG_CH2-C4-DATASET-ASSEMBLY",
+  "status": "COMPLETE_PENDING_GPT_REVIEW",
+  "classification": "TECHNICAL_VERIFICATION",
+  "sha_da_run": "04427b0697e38bad4bf1b53c3befe36e38ebb4e2",
+  "dataset_id": "01785b4ac1a8270fbde61332be6d7bc8d17e0955a4f57c8b967deeacc4c260dd",
+  "dataset_manifest_sha256": "7e09c6fdca7800c500969f71d0941e507f62e8a5f17e8509f87801103d4e3a25",
+  "inventory": {
+    "reference_cases": 8,
+    "reference_relations": 175,
+    "finite_reference": 164,
+    "trusted_no_valid_path": 11,
+    "fixed_problems": 21,
+    "risk_coverage_relations": 549,
+    "d1_core_relation_policy_records": 122,
+    "d1_extended_relation_policy_records": 302
+  },
+  "tests": {
+    "DA-T1": "PASS",
+    "DA-T2": "PASS",
+    "DA-T3": "PASS",
+    "DA-T4": "PASS",
+    "DA-T5": "PASS",
+    "DA-T6": "PARTIAL",
+    "dataset_assembly_counterexamples": "PASS",
+    "exact_k_ep04_m7_840": "PASS",
+    "exact_k_ep03_m2_2": "PASS"
+  },
+  "risk": {
+    "EP05_M6": {"relations": 36, "policy_records": 72, "worker_audit": "PASS", "algorithm_git_sha": "04427b0697e38bad4bf1b53c3befe36e38ebb4e2"},
+    "EP01_M7": {"relations": 49, "policy_records": 98, "worker_audit": "PASS", "algorithm_git_sha": "04427b0697e38bad4bf1b53c3befe36e38ebb4e2"}
+  },
+  "real_ros_environment_starts": 0,
+  "real_compute_path_to_pose_submissions": 0,
+  "real_navigate_to_pose_submissions": 0,
+  "source_map_association": "NOT_VERIFIED",
+  "dataset_admission": "NOT_GRANTED",
+  "formal_thesis_statistics": "NOT_AUTHORIZED",
+  "acceptance_evidence_integrity": "PASS",
+  "runtime_dependency_git_coverage": "PASS"
+}

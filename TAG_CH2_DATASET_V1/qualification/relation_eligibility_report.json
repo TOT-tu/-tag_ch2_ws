@@ -1,0 +1,13 @@
+{
+  "finite_core_relation_policy_records": 122,
+  "finite_extended_relation_policy_records": 302,
+  "finite_reference_count": 164,
+  "policy_counts": {
+    "CONTROLLED_INPUT_VARIANT": 151,
+    "ORIGINAL_FROZEN_INPUT": 151
+  },
+  "reference_relation_count": 175,
+  "schema": "tag_ch2_dataset_relation_eligibility_v1",
+  "status": "PASS",
+  "trusted_no_valid_path_count": 11
+}
