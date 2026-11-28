@@ -123,7 +123,7 @@
       "context": "/home/robot/TAG_CH2_C4_DATASET_ASSEMBLY_EXTERNAL/EP05_M6_EVIDENCE/run/environment/contexts/reference_context_06e572872dd0e9087e35cbf326c1560b2267fe80114c8f7cbb9a5fcc7923e7e0",
       "evidence_root": "/home/robot/TAG_CH2_C4_DATASET_ASSEMBLY_EXTERNAL/EP05_M6_EVIDENCE",
       "relation_verification": "/home/robot/TAG_CH2_C4_DATASET_ASSEMBLY_EXTERNAL/EP05_M6_RELATION_VERIFICATION.json",
-      "risk_diagnostic": "/home/robot/TAG_CH2_C4_DATASET_ASSEMBLY_EXTERNAL/EP05_M6_RISK_FINAL",
+      "risk_diagnostic": "/home/robot/TAG_CH2_C4_DATASET_ASSEMBLY_EXTERNAL/EP05_M6_RISK_FINAL2",
       "algorithm_repo": "/home/robot/tag_ch2_ws", "probe": "/home/robot/TAG_CH2_C4_3_CASE_REFERENCE_AND_RISK_2_20261127_EP05_RUN1/formal_evidence/tag_ch2_controlled_query_probe"
     },
     {
@@ -137,7 +137,7 @@
       "context": "/home/robot/TAG_CH2_C4_3_CASE_REFERENCE_AND_RISK_5_FORMAL_EVIDENCE_20261128_V3/run/environment/contexts/reference_context_53f3c81e8c2135b92dfc1c87b54b16ad45e959a393eaaa228a8bfc589ad7b190",
       "evidence_root": "/home/robot/TAG_CH2_C4_3_CASE_REFERENCE_AND_RISK_5_FORMAL_EVIDENCE_20261128_V3",
       "relation_verification": "/home/robot/TAG_CH2_C4_DATASET_ASSEMBLY_EXTERNAL/EP01_M7_RELATION_VERIFICATION.json",
-      "risk_diagnostic": "/home/robot/TAG_CH2_C4_DATASET_ASSEMBLY_EXTERNAL/EP01_M7_RISK_FINAL",
+      "risk_diagnostic": "/home/robot/TAG_CH2_C4_DATASET_ASSEMBLY_EXTERNAL/EP01_M7_RISK_FINAL2",
       "algorithm_repo": "/home/robot/tag_ch2_ws", "probe": "/home/robot/TAG_CH2_C4_3_CASE_REFERENCE_AND_RISK_2_20261127_EP05_RUN1/formal_evidence/tag_ch2_controlled_query_probe"
     }
   ]
