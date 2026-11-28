@@ -94,7 +94,7 @@ V1 历史目录未修改。新增真实 ROS 环境启动数、ComputePathToPose 
 本报告与 `TAG_CH2_ACCEPTANCE_INTEGRITY_POLICY_V1` 的映射如下：生产入口为 `dataset_assembly.py`、`d_eval_prepare_input.py`、`d_eval_run.py`；实现位置和实际断言见上述命令及 `TAG_CH2_C4_DATASET_ASSEMBLY_FIX_1_ARTIFACTS/tests/`。所有 PASS 均对应当前源码和本轮实际输出；EP01 M5 明确标记为从归档确定性重生成的技术验证，不冒充原始输入或真实 ROS 运行。
 
 ```text
-RUNTIME_DEPENDENCY_GIT_COVERAGE: PASS（待本轮显式暂存并提交）
+RUNTIME_DEPENDENCY_GIT_COVERAGE: PASS
 ACCEPTANCE_EVIDENCE_INTEGRITY: PASS
 SOURCE_MAP_ASSOCIATION: NOT_VERIFIED
 DATASET_ADMISSION: NOT_GRANTED

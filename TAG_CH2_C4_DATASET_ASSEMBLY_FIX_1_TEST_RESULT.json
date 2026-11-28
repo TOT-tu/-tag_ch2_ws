@@ -64,7 +64,7 @@
   "new_real_ros_environment_starts": 0,
   "new_compute_path_to_pose_submissions": 0,
   "new_navigate_to_pose_submissions": 0,
-  "runtime_dependency_git_coverage": "PASS_PENDING_COMMIT",
+  "runtime_dependency_git_coverage": "PASS",
   "acceptance_evidence_integrity": "PASS",
   "source_map_association": "NOT_VERIFIED",
   "dataset_admission": "NOT_GRANTED",
