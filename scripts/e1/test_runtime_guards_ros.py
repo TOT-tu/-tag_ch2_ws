@@ -37,7 +37,7 @@ class ServiceProviderGuardTests(unittest.TestCase):
 
     def test_unique_provider_and_owner_pass(self):
         result = check_service_provider(
-            "/control_exploration", "std_srvs/srv/Trigger", "/frontier_explorer")
+            "/control_exploration", "std_srvs/srv/Trigger", "/frontier_explorer", 1.0)
         self.assertEqual(result["count"], 1)
         self.assertEqual(result["node"], "/frontier_explorer")
 
@@ -50,7 +50,7 @@ class ServiceProviderGuardTests(unittest.TestCase):
             time.sleep(0.15)
             with self.assertRaisesRegex(ValueError, "service identity invalid"):
                 check_service_provider(
-                    "/control_exploration", "std_srvs/srv/Trigger", "/frontier_explorer")
+                    "/control_exploration", "std_srvs/srv/Trigger", "/frontier_explorer", 0.4)
         finally:
             self.executor.remove_node(duplicate)
             duplicate.destroy_service(duplicate_service)

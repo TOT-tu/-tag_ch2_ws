@@ -58,14 +58,18 @@ def proc_state(pid: int) -> str:
     return text[text.rfind(")") + 2 :].split()[0]
 
 
-def process_identity(pid: int) -> dict:
+def process_identity(pid: int, process_group: bool = False) -> dict:
     path = Path(f"/proc/{pid}")
-    return {
+    identity = {
         "pid": pid,
         "start_ticks": proc_start_ticks(pid),
         "state": proc_state(pid),
         "exe": os.readlink(path / "exe"),
     }
+    if process_group:
+        identity["termination_scope"] = "process_group"
+        identity["pgid"] = os.getpgid(pid)
+    return identity
 
 
 def processes_by_executable(basename: str) -> list[dict]:
@@ -122,50 +126,91 @@ def capture_project_process(basename: str, role: str, manifest: dict) -> dict:
 
 def bounded_terminate(identity: dict, timeout_s: float = 3.0) -> bool:
     pid = int(identity["pid"])
+    group_scope = identity.get("termination_scope") == "process_group"
+    pgid = int(identity.get("pgid", 0))
     try:
         current = process_identity(pid)
     except (FileNotFoundError, ProcessLookupError):
-        return True
-    if current["start_ticks"] != int(identity["start_ticks"]):
+        if not group_scope:
+            return True
+        current = None
+    if current is not None and current["start_ticks"] != int(identity["start_ticks"]):
         raise ValueError("PID identity changed; refusing to signal")
-    os.kill(pid, signal.SIGINT)
+
+    def alive() -> bool:
+        if not group_scope:
+            return Path(f"/proc/{pid}").exists() and proc_state(pid) != "Z"
+        for entry in Path("/proc").iterdir():
+            if not entry.name.isdigit():
+                continue
+            try:
+                if os.getpgid(int(entry.name)) == pgid and proc_state(int(entry.name)) != "Z":
+                    return True
+            except (FileNotFoundError, ProcessLookupError, PermissionError, OSError, ValueError):
+                continue
+        return False
+
+    def send(sig: signal.Signals) -> None:
+        if group_scope:
+            os.killpg(pgid, sig)
+        else:
+            os.kill(pid, sig)
+
+    if not alive():
+        return True
+    send(signal.SIGINT)
     deadline = time.monotonic() + timeout_s
     while time.monotonic() < deadline:
-        if not Path(f"/proc/{pid}").exists() or proc_state(pid) == "Z":
+        if not alive():
             return True
         time.sleep(0.02)
-    if Path(f"/proc/{pid}").exists() and proc_state(pid) != "Z":
-        os.kill(pid, signal.SIGTERM)
+    if alive():
+        if not group_scope:
+            current = process_identity(pid)
+            if current["start_ticks"] != int(identity["start_ticks"]):
+                raise ValueError("PID identity changed before SIGTERM; refusing to signal")
+        send(signal.SIGTERM)
         term_deadline = time.monotonic() + min(timeout_s, 2.0)
         while time.monotonic() < term_deadline:
-            if not Path(f"/proc/{pid}").exists() or proc_state(pid) == "Z":
+            if not alive():
                 return True
             time.sleep(0.02)
-    if Path(f"/proc/{pid}").exists() and proc_state(pid) != "Z":
-        current = process_identity(pid)
-        if current["start_ticks"] != int(identity["start_ticks"]):
+    if alive():
+        if not group_scope:
+            current = process_identity(pid)
+        if not group_scope and current["start_ticks"] != int(identity["start_ticks"]):
             raise ValueError("PID identity changed before SIGKILL; refusing to signal")
-        os.kill(pid, signal.SIGKILL)
-    return not Path(f"/proc/{pid}").exists() or proc_state(pid) == "Z"
+        send(signal.SIGKILL)
+    return not alive()
 
 
-def check_service_provider(name: str, expected_type: str, expected_node: str) -> dict:
+def check_service_provider(
+        name: str, expected_type: str, expected_node: str,
+        timeout_s: float = 10.0) -> dict:
     import rclpy
     owns_context = not rclpy.ok()
     if owns_context:
         rclpy.init(args=None)
     node = rclpy.create_node("tag_ch2_e1_service_identity_guard")
     try:
-        count = node.count_services(name)
-        graph_types = dict(node.get_service_names_and_types()).get(name, [])
-        node_name = expected_node.rsplit("/", 1)[-1]
-        namespace = expected_node[: -(len(node_name) + 1)] or "/"
-        owned = dict(node.get_service_names_and_types_by_node(node_name, namespace)).get(name, [])
-        if count != 1 or expected_type not in graph_types or expected_type not in owned:
-            raise ValueError(
-                f"service identity invalid: count={count} graph_types={graph_types} "
-                f"owner={expected_node} owner_types={owned}")
-        return {"name": name, "count": count, "type": expected_type, "node": expected_node}
+        deadline = time.monotonic() + timeout_s
+        last = "not observed"
+        while time.monotonic() < deadline:
+            count = node.count_services(name)
+            graph_types = dict(node.get_service_names_and_types()).get(name, [])
+            node_name = expected_node.rsplit("/", 1)[-1]
+            namespace = expected_node[: -(len(node_name) + 1)] or "/"
+            try:
+                owned = dict(
+                    node.get_service_names_and_types_by_node(node_name, namespace)).get(name, [])
+            except Exception as error:
+                owned = []
+                last = f"owner lookup: {error}"
+            if count == 1 and expected_type in graph_types and expected_type in owned:
+                return {"name": name, "count": count, "type": expected_type, "node": expected_node}
+            last = f"count={count} graph_types={graph_types} owner_types={owned}; {last}"
+            rclpy.spin_once(node, timeout_sec=0.1)
+        raise ValueError(f"service identity invalid after {timeout_s}s: {last}")
     finally:
         node.destroy_node()
         if owns_context:
@@ -191,6 +236,7 @@ def main() -> int:
     capture_pid = sub.add_parser("capture-pid")
     capture_pid.add_argument("pid", type=int)
     capture_pid.add_argument("--output", required=True, type=Path)
+    capture_pid.add_argument("--process-group", action="store_true")
     terminate = sub.add_parser("terminate-identity")
     terminate.add_argument("path", type=Path)
     terminate.add_argument("--timeout", type=float, default=5.0)
@@ -199,13 +245,14 @@ def main() -> int:
     service.add_argument("--type", required=True)
     service.add_argument("--node", required=True)
     service.add_argument("--output", required=True, type=Path)
+    service.add_argument("--timeout", type=float, default=10.0)
     args = parser.parse_args()
     try:
         if args.command == "validate-manifest":
             validate_manifest(args.path, args.algorithm_sha, args.explorer_sha)
             print("MANIFEST_VALID")
         elif args.command == "process-test":
-            identity = process_identity(args.pid)
+            identity = process_identity(args.pid, args.process_group)
             print(json.dumps(identity, sort_keys=True))
             if not bounded_terminate(identity):
                 raise ValueError("bounded termination failed")
@@ -226,7 +273,8 @@ def main() -> int:
                 raise ValueError("bounded termination failed")
             print("PROCESS_TERMINATED")
         else:
-            result = check_service_provider(args.name, args.type, args.node)
+            result = check_service_provider(
+                args.name, args.type, args.node, args.timeout)
             args.output.write_text(json.dumps(result, indent=2, sort_keys=True) + "\n")
             print("SERVICE_IDENTITY_VALID")
         return 0

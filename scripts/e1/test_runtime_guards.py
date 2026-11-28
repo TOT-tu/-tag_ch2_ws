@@ -47,6 +47,18 @@ class RuntimeGuardTests(unittest.TestCase):
             if child.poll() is None:
                 child.kill()
 
+    def test_process_group_bounded_exit(self):
+        child = subprocess.Popen(
+            ["bash", "-c", "sleep 30 & wait"], start_new_session=True)
+        try:
+            identity = process_identity(child.pid, process_group=True)
+            self.assertEqual(identity["pgid"], child.pid)
+            self.assertTrue(bounded_terminate(identity, 0.5))
+            child.wait(timeout=1.0)
+        finally:
+            if child.poll() is None:
+                child.kill()
+
     def test_embedded_revision_is_verified(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

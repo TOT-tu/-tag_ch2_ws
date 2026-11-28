@@ -74,6 +74,7 @@ require_control_service() {
     --name /control_exploration \
     --type frontier_exploration_ros2/srv/ControlExploration \
     --node /frontier_explorer \
+    --timeout 12 \
     --output "$OUTPUT_DIRECTORY/control_service_identity.json"
 }
 
@@ -181,9 +182,9 @@ cleanup() {
 trap cleanup EXIT INT TERM
 
 if "$START_BOOKSTORE"; then
-  /opt/benchmark_ws/launch.sh bookstore >"$OUTPUT_DIRECTORY/benchmark.log" 2>&1 &
+  setsid /opt/benchmark_ws/launch.sh bookstore >"$OUTPUT_DIRECTORY/benchmark.log" 2>&1 &
   BENCHMARK_PID=$!
-  python3 "$(dirname "$0")/runtime_guards.py" capture-pid "$BENCHMARK_PID" \
+  python3 "$(dirname "$0")/runtime_guards.py" capture-pid "$BENCHMARK_PID" --process-group \
     --output "$OUTPUT_DIRECTORY/benchmark_process_identity.json"
   for _ in $(seq 1 180); do
     if ! kill -0 "$BENCHMARK_PID" 2>/dev/null; then
@@ -217,17 +218,17 @@ if [[ "$START_BOOKSTORE" == true ]]; then
   fi
 fi
 
-ros2 launch tag_ch2_ros_adapter tag_ch2_online_decision.launch.py \
+setsid ros2 launch tag_ch2_ros_adapter tag_ch2_online_decision.launch.py \
   required_source_revision:="$SOURCE_REVISION" output_directory:="$OUTPUT_DIRECTORY" \
   >"$OUTPUT_DIRECTORY/tag_ch2_online.log" 2>&1 &
 ONLINE_PID=$!
-python3 "$(dirname "$0")/runtime_guards.py" capture-pid "$ONLINE_PID" \
+python3 "$(dirname "$0")/runtime_guards.py" capture-pid "$ONLINE_PID" --process-group \
   --output "$OUTPUT_DIRECTORY/tag_ch2_launch_identity.json"
-ros2 launch frontier_exploration_ros2 frontier_explorer.launch.py \
+setsid ros2 launch frontier_exploration_ros2 frontier_explorer.launch.py \
   params_file:="$PARAMS_FILE" use_sim_time:=true autostart:=false \
   >"$OUTPUT_DIRECTORY/frontier_explorer.log" 2>&1 &
 EXPLORER_PID=$!
-python3 "$(dirname "$0")/runtime_guards.py" capture-pid "$EXPLORER_PID" \
+python3 "$(dirname "$0")/runtime_guards.py" capture-pid "$EXPLORER_PID" --process-group \
   --output "$OUTPUT_DIRECTORY/explorer_launch_identity.json"
 
 for _ in $(seq 1 120); do
@@ -241,7 +242,6 @@ node_count=$(timeout 10 ros2 node list 2>/dev/null | awk '$1 == "/frontier_explo
 online_count=$(timeout 10 ros2 node list 2>/dev/null | awk '$1 == "/tag_ch2_online_decision_node" {count++} END {print count+0}')
 [[ "$online_count" -eq 1 ]] || { echo "expected exactly one online decision node, got $online_count" >&2; exit 1; }
 require_unique_frontier
-require_control_service
 python3 "$(dirname "$0")/runtime_guards.py" capture-process \
   --basename frontier_explorer --role explorer --manifest "$DEPLOYMENT_MANIFEST" \
   --algorithm-sha "$algorithm_revision" --explorer-sha "$actual_source_revision" \
@@ -250,6 +250,7 @@ python3 "$(dirname "$0")/runtime_guards.py" capture-process \
   --basename tag_ch2_online_decision_node --role tag_ch2 --manifest "$DEPLOYMENT_MANIFEST" \
   --algorithm-sha "$algorithm_revision" --explorer-sha "$actual_source_revision" \
   --output "$OUTPUT_DIRECTORY/tag_ch2_process_identity.json"
+require_control_service
 timeout 10 ros2 topic info /explore/tag_ch2/decision_request >/dev/null
 timeout 10 ros2 topic info /explore/tag_ch2/decision_result >/dev/null
 START_REQUEST_STATE="SEND_ATTEMPTED"
