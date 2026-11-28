@@ -16,6 +16,10 @@
   "explorer_ctest": {"registered": 8, "passed": 8, "failed": 0, "status": "PASS"},
   "runner_syntax": "PASS",
   "git_diff_check": "PASS",
+  "algorithm_commit": "931d6d7",
+  "explorer_commit": "1aef0ed",
+  "remote_push": "PASS",
+  "runtime_dependency_git_coverage": "PASS",
   "remaining": [
     "resolve or formally review two adapter tests requiring external historical evidence",
     "complete R1.2 production-node safety-block behavior evidence",

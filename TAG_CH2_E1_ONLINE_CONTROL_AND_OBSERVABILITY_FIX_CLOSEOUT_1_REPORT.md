@@ -54,3 +54,11 @@ ctest --test-dir /tmp/tag_ch2_e1_closeout_build_1128b/tag_ch2_path_refinement \
 ## 边界
 
 本轮未修改算法数学定义、风险公式、预算、查询策略或真实运行协议；未修改 Explorer 仓库以外的任何仓库。两个历史未跟踪报告保持原样。
+
+## Git 检查点
+
+`RUNTIME_DEPENDENCY_GIT_COVERAGE: PASS`：本轮正式脚本、生产源码、测试修改、报告和结构化结果均已纳入对应仓库；Docker/ROS 系统库及仓库外历史证据目录按外部依赖记录，后者正是两个完整 adapter 测试的阻断原因。
+
+- 算法仓库提交：`931d6d7`，远端 `origin/main` 已同步。
+- Explorer 仓库提交：`1aef0ed`，远端 `origin/tag-ch2-dev` 已同步。
+- 本检查点状态：`INCOMPLETE`，不代表 GPT 阶段验收通过；真实 E1 仍保持 `INCOMPLETE`。
