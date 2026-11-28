@@ -355,6 +355,18 @@ OracleCurrencyObservation RealRosDecisionOracle::observe_currency(
 void RealRosDecisionOracle::record_currency_locked(RealRosCurrencyDiagnosticEvent event,
   std::optional<FullCurrencyObservation> full, const OracleCurrencyObservation & decision)
 {
+  const auto make_record = [this, event, full, decision]() mutable {
+      RealRosCurrencyDiagnostic item{
+        next_currency_observation_++, event,
+        std::chrono::steady_clock::now() - config_.initial_bundle.frozen_at,
+        std::move(full), decision};
+      const auto & identity = active_bundle_.source_identity;
+      item.session_id = identity.candidate_session_id;
+      item.batch_id = identity.candidate_batch_id;
+      item.decision_id = identity.decision_id;
+      item.freeze_id = identity.freeze_id;
+      return item;
+    };
   const bool first_hard_invalid = full && decision.hard_invalid() &&
     std::none_of(currency_diagnostics_.begin(), currency_diagnostics_.end(),
       [](const auto & item) {return item.full && item.decision.hard_invalid();});
@@ -364,12 +376,10 @@ void RealRosDecisionOracle::record_currency_locked(RealRosCurrencyDiagnosticEven
     const auto victim = std::find_if(currency_diagnostics_.begin(), currency_diagnostics_.end(),
       [](const auto & item) {return !(item.full && item.decision.hard_invalid());});
     if (victim == currency_diagnostics_.end()) {return;}
-    *victim = {next_currency_observation_++, event,
-      std::chrono::steady_clock::now() - config_.initial_bundle.frozen_at, std::move(full), decision};
+    *victim = make_record();
     return;
   }
-  currency_diagnostics_.push_back({next_currency_observation_++, event,
-    std::chrono::steady_clock::now() - config_.initial_bundle.frozen_at, full, decision});
+  currency_diagnostics_.push_back(make_record());
 }
 
 bool RealRosDecisionOracle::currency_diagnostics_truncated() const

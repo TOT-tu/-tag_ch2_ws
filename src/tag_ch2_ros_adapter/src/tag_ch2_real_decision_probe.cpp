@@ -401,6 +401,13 @@ private:
       out
         << ",\"dp_compute_duration_ns\":" << duration_ns(result->dp_compute_duration)
         << ",\"decision_total_duration_ns\":" << duration_ns(decision_finished_ - decision_started_)
+        << ",\"final_dp_executed\":" << (result->final_dp_executed ? "true" : "false")
+        << ",\"final_dp_input_matrix_revision\":";
+      if (result->final_dp_input_matrix_revision) {out << *result->final_dp_input_matrix_revision;} else {out << "null";}
+      out << ",\"final_dp_input_matrix_digest\":";
+      if (result->final_dp_input_matrix_digest) {json_string(out, *result->final_dp_input_matrix_digest);}
+      else {out << "null";}
+      out << ",\"final_dp_result_reused\":" << (result->final_dp_result_reused ? "true" : "false")
         << ",\"selection_status\":"; json_string(out, to_string(result->selection_status));
       out << ",\"stop_reason\":"; json_string(out, to_string(result->stop_reason));
       out << ",\"decision_terminal_stage\":"; json_string(out, to_string(result->terminal_stage));

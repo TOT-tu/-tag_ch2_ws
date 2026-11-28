@@ -312,6 +312,11 @@ inline void write_currency_diagnostics_json(
     out << "{\"observation_sequence\":" << item.observation_sequence
       << ",\"event\":";
     write_currency_json_string(out, currency_diagnostic_event_string(item.event));
+    out << ",\"session_id\":";
+    write_currency_json_string(out, item.session_id);
+    out << ",\"batch_id\":" << item.batch_id
+      << ",\"decision_id\":" << item.decision_id
+      << ",\"freeze_id\":" << item.freeze_id;
     out << ",\"steady_offset_from_freeze_ns\":"
       << currency_duration_ns(item.steady_offset_from_freeze)
       << ",\"full_currency_observed\":" << (item.full ? "true" : "false")

@@ -30,6 +30,10 @@
 namespace tag_ch2::ros_adapter
 {
 
+#ifndef TAG_CH2_BUILD_SOURCE_REVISION
+#define TAG_CH2_BUILD_SOURCE_REVISION "UNKNOWN"
+#endif
+
 class OnlineDecisionNode final : public rclcpp::Node
 {
 public:
@@ -134,7 +138,9 @@ public:
         if (oracle_) {oracle_->ros_notify_time_reset();} else {maps_->notify_time_reset();}
       }, jump_threshold);
     timer_ = create_wall_timer(std::chrono::milliseconds(25), [this]() {ros_timer_tick();});
-    RCLCPP_INFO(get_logger(), "TAG_CH2 online decision node ready; query_budget=%zu", decision_config_.query_budget);
+    RCLCPP_INFO(get_logger(),
+      "TAG_CH2 online decision node ready; query_budget=%zu build_source_revision=%s required_source_revision=%s",
+      decision_config_.query_budget, TAG_CH2_BUILD_SOURCE_REVISION, source_revision_.c_str());
   }
 
   ~OnlineDecisionNode() override
@@ -423,6 +429,14 @@ private:
       out << ','; write_selection_trace_json(out, result->selection_trace);
       out << ','; write_revocation_trace_json(out, result->revocation_trace);
       out << ','; write_refreeze_trace_json(out, result->refreeze_trace);
+      out << ",\"final_dp_executed\":" << (result->final_dp_executed ? "true" : "false")
+        << ",\"final_dp_input_matrix_revision\":";
+      if (result->final_dp_input_matrix_revision) {out << *result->final_dp_input_matrix_revision;} else {out << "null";}
+      out << ",\"final_dp_input_matrix_digest\":";
+      if (result->final_dp_input_matrix_digest) {
+        write_currency_json_string(out, *result->final_dp_input_matrix_digest);
+      } else {out << "null";}
+      out << ",\"final_dp_result_reused\":" << (result->final_dp_result_reused ? "true" : "false");
       out << ",\"query_diagnostics\":[";
       const auto diagnostics = oracle ? oracle->query_diagnostics() : std::vector<RealRosQueryDiagnostic>{};
       for (std::size_t i = 0; i < diagnostics.size(); ++i) {
@@ -431,7 +445,12 @@ private:
           << static_cast<int>(diagnostics[i].execution.status) << ",\"message\":";
         write_currency_json_string(out, diagnostics[i].execution.reason); out << '}';
       }
-      out << "]}\n";
+      out << "],";
+      const auto currency = oracle ? oracle->currency_diagnostics() : std::vector<RealRosCurrencyDiagnostic>{};
+      const bool truncated = oracle && oracle->currency_diagnostics_truncated();
+      const auto dropped = oracle ? oracle->dropped_currency_observation_count() : 0U;
+      write_currency_diagnostics_json(out, currency, truncated, dropped);
+      out << "}\n";
     } catch (const std::exception & error) {
       RCLCPP_ERROR(get_logger(), "Failed to write TAG_CH2 trace audit: %s", error.what());
     }

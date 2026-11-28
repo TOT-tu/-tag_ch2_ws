@@ -124,6 +124,11 @@ int main()
     flip_result.selected_sequence == std::vector<std::size_t>{2U});
   assert(flip_result.submitted_q == 2U && flip_result.phase1_used == 1U &&
     flip_result.dp_solver_count <= flip_config.dp_budget);
+  assert(flip_result.final_dp_executed &&
+    flip_result.final_dp_input_matrix_revision &&
+    *flip_result.final_dp_input_matrix_revision == flip_result.final_matrix_revision.value() &&
+    flip_result.final_dp_input_matrix_digest &&
+    !flip_result.final_dp_input_matrix_digest->empty());
   std::cout << "flip: initial_first=1 initial_sequence=[1] first_edge=(0,1) cost=" <<
     flip_result.cost_update_trace.front().cost_before << "->100 updated_first=2 "
     "updated_sequence=[2] second_edge=(0,2) submitted_q=" << flip_result.submitted_q <<
@@ -152,6 +157,8 @@ int main()
   assert(expiry_result.selected_first && *expiry_result.selected_first == 1U &&
     expiry_result.selected_sequence == std::vector<std::size_t>{1U} &&
     expiry_result.submitted_q == 2U && expiry_result.dp_solver_count <= expiry_config.dp_budget);
+  assert(expiry_result.final_dp_executed && expiry_result.final_dp_input_matrix_revision &&
+    *expiry_result.final_dp_input_matrix_revision == expiry_result.final_matrix_revision.value());
   std::cout << "expiry: completed_at=20ms used_at=20ms revoked_at=210ms max_age=50ms cost=" <<
     revoked.old_cost << "->" << revoked.new_cost << " matrix_revision=1->" <<
     revoked.matrix_revision << '\n';
@@ -190,6 +197,9 @@ int main()
     final_invalid_result.submitted_q == 0U &&
     final_invalid_result.selection_status == DecisionSelectionStatus::NO_VALID_DECISION &&
     !final_invalid_result.selected_first && final_invalid_result.selected_sequence.empty());
+  assert(!final_invalid_result.final_dp_executed &&
+    !final_invalid_result.final_dp_input_matrix_revision &&
+    !final_invalid_result.final_dp_input_matrix_digest);
 
   // D1: a hard currency result attached to a completed query is attributed to
   // the post-query check and is not overwritten by final output handling.
@@ -204,6 +214,7 @@ int main()
   assert(post_result.stop_reason == DecisionStopReason::HARD_INVALIDATION &&
     post_result.terminal_stage == DecisionTerminalStage::POST_QUERY_CURRENCY_CHECK &&
     post_result.submitted_q == 1U);
+  assert(!post_result.final_dp_executed);
 
   // D2: only a new hard result at the final output check gets the final stage.
   SyntheticDecisionOracle final_stage(t0);

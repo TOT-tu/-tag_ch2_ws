@@ -1,5 +1,14 @@
 cmake_minimum_required(VERSION 3.16)
 project(tag_ch2_ros_adapter VERSION 0.1.0 LANGUAGES CXX)
+execute_process(
+  COMMAND git -C "${CMAKE_CURRENT_SOURCE_DIR}/../../.." rev-parse HEAD
+  OUTPUT_VARIABLE TAG_CH2_BUILD_SOURCE_REVISION
+  OUTPUT_STRIP_TRAILING_WHITESPACE
+  ERROR_QUIET
+  RESULT_VARIABLE TAG_CH2_GIT_RESULT)
+if(NOT TAG_CH2_GIT_RESULT EQUAL 0 OR TAG_CH2_BUILD_SOURCE_REVISION STREQUAL "")
+  set(TAG_CH2_BUILD_SOURCE_REVISION "UNKNOWN")
+endif()
 find_package(ament_cmake REQUIRED)
 find_package(nav_msgs REQUIRED)
 find_package(nav2_msgs REQUIRED)
@@ -101,6 +110,8 @@ add_executable(tag_ch2_online_decision_node
 target_compile_features(tag_ch2_online_decision_node PRIVATE cxx_std_17)
 target_compile_options(tag_ch2_online_decision_node PRIVATE -Wall -Wextra -Wpedantic)
 target_link_libraries(tag_ch2_online_decision_node PRIVATE tag_ch2_map_adapter)
+target_compile_definitions(tag_ch2_online_decision_node PRIVATE
+  TAG_CH2_BUILD_SOURCE_REVISION="${TAG_CH2_BUILD_SOURCE_REVISION}")
 ament_target_dependencies(tag_ch2_online_decision_node PUBLIC
   rclcpp rclcpp_action nav_msgs nav2_msgs frontier_exploration_ros2)
 

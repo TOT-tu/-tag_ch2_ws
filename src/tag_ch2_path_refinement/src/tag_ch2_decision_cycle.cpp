@@ -2,6 +2,9 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstring>
+#include <iomanip>
+#include <sstream>
 
 namespace tag_ch2
 {
@@ -21,6 +24,31 @@ bool matrices_equal(const FrozenDecisionContext & frozen)
 bool hard_response(const OracleCurrencyObservation & observation)
 {
   return observation.hard_invalid();
+}
+
+std::string matrix_digest(const FrozenDecisionContext & frozen)
+{
+  // Deterministic FNV-1a over dimensions, row-major matrix values and the
+  // candidate-index domain.  This is an audit identity, not a cryptographic
+  // commitment, and intentionally depends only on DP-relevant content.
+  std::uint64_t hash = 1469598103934665603ULL;
+  const auto mix = [&hash](const void * data, std::size_t size) {
+      const auto * bytes = static_cast<const unsigned char *>(data);
+      for (std::size_t i = 0; i < size; ++i) {hash = (hash ^ bytes[i]) * 1099511628211ULL;}
+    };
+  const auto n = frozen.C_work.node_count();
+  mix(&n, sizeof(n));
+  for (std::size_t source = 0U; source < n; ++source) {
+    mix(&source, sizeof(source));
+    for (std::size_t target = 0U; target < n; ++target) {
+      mix(&target, sizeof(target));
+      const double value = frozen.C_work(source, target);
+      mix(&value, sizeof(value));
+    }
+  }
+  std::ostringstream out;
+  out << std::hex << std::setw(16) << std::setfill('0') << hash;
+  return out.str();
 }
 
 bool valid_query_response(
@@ -506,6 +534,10 @@ DecisionResult run_decision_cycle(
     const bool equal = matrices_equal(*frozen);
     const auto final_dp_started = std::chrono::steady_clock::now();
     auto final_dp = executor.solve_first_target(*frozen, !equal, final_now);
+    result.final_dp_executed = true;
+    result.final_dp_input_matrix_revision = frozen->matrix_revision;
+    result.final_dp_input_matrix_digest = matrix_digest(*frozen);
+    result.final_dp_result_reused = final_dp.status == DpExecutionStatus::CACHE_HIT;
     result.dp_compute_duration += std::chrono::steady_clock::now() - final_dp_started;
     std::optional<FirstTargetCompetition> competition;
     bool using_working_matrix = false;

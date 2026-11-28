@@ -1,0 +1,46 @@
+{
+  "task_id": "TAG_CH2-E1-ONLINE-CONTROL-AND-OBSERVABILITY-FIX",
+  "status": "INCOMPLETE",
+  "algorithm_base_sha": "a91ba01735c3c6bb39590c704eaed5b11189fb99",
+  "explorer_base_sha": "f3675a7966b5fe4dd739c012ee49ed49d961b6b3",
+  "algorithm_source_sha": "WORKTREE_MODIFIED",
+  "explorer_source_sha": "WORKTREE_MODIFIED",
+  "algorithm_final_head": "8f35ef9af41f5a60f0667c71767bf264d9501c95",
+  "explorer_final_head": "f3675a7966b5fe4dd739c012ee49ed49d961b6b3",
+  "F1_status": "IMPLEMENTED_OFFLINE_NOT_BUILT",
+  "F2_status": "IMPLEMENTED_NOT_RUN",
+  "F3_status": "IMPLEMENTED_OFFLINE_VERIFIED",
+  "F4_status": "IMPLEMENTED_RUNTIME_NOT_VERIFIED",
+  "F5_status": "IMPLEMENTED_STATIC_REVIEW",
+  "F6_status": "COMPLETE",
+  "targeted_test_results": {
+    "tag_ch2_path_refinement_debug_build": "PASS",
+    "tag_ch2_path_refinement_ctest": "16/16_PASS",
+    "run_e1_online_shell_syntax": "PASS",
+    "explorer_bounded_redecision": "NOT_RUN",
+    "ros_adapter_oracle": "NOT_RUN",
+    "navigate_to_pose": "NOT_AUTHORIZED_NOT_EXECUTED"
+  },
+  "build_results": {
+    "core": "Debug PASS",
+    "ros_adapter": "NOT_RUN_NO_HOST_JAZZY"
+  },
+  "redecision_limit": {"initial": 1, "additional": 1, "total": 2},
+  "redecision_reset_contract": "new session or valid goal dispatch only",
+  "currency_diagnostics_status": "IMPLEMENTED_RUNTIME_NOT_VERIFIED",
+  "final_dp_audit_status": "IMPLEMENTED_OFFLINE_VERIFIED",
+  "navigation_binding_status": "IMPLEMENTED_RUNTIME_NOT_VERIFIED",
+  "deployment_identity_status": "IMPLEMENTED_STATIC_REVIEW",
+  "bounded_cleanup_status": "PARTIAL_RUNTIME_NOT_VERIFIED",
+  "real_environment_starts": 0,
+  "explorer_start_calls": 0,
+  "real_compute_path_calls": 0,
+  "real_navigate_calls": 0,
+  "open_issues": [
+    "Jazzy ROS adapter and Explorer build/test not run on this host",
+    "real runtime identity and goal UUID linkage not verified",
+    "E1 acceptance remains INCOMPLETE"
+  ],
+  "e1_acceptance_status": "INCOMPLETE",
+  "runtime_dependency_git_coverage": "PENDING_FINAL_COMMIT_REVIEW"
+}

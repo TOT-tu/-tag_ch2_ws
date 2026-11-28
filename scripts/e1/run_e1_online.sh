@@ -26,6 +26,14 @@ done
   echo "source revision must be a full 40-hex Git SHA" >&2
   exit 2
 }
+SOURCE_CHECKOUT="\${TAG_CH2_SOURCE_CHECKOUT:-/workspace/frontier_exploration_ros2}"
+if [[ -d "$SOURCE_CHECKOUT/.git" ]]; then
+  actual_source_revision=$(git -C "$SOURCE_CHECKOUT" rev-parse HEAD 2>/dev/null || true)
+  [[ "$actual_source_revision" == "$SOURCE_REVISION" ]] || {
+    echo "source revision mismatch: requested=$SOURCE_REVISION actual=$actual_source_revision" >&2
+    exit 1
+  }
+fi
 source /opt/ros/jazzy/setup.bash
 if [[ -n "${TAG_CH2_OVERLAY:-}" && -f "$TAG_CH2_OVERLAY/install/setup.bash" ]]; then
   source "$TAG_CH2_OVERLAY/install/setup.bash"
@@ -70,6 +78,40 @@ write_frontier_process_inventory() {
       echo "---"
     } >> "$path"
   done
+}
+
+write_online_process_inventory() {
+  local path="$OUTPUT_DIRECTORY/tag_ch2_process_inventory.txt"
+  : > "$path"
+  for proc in /proc/[0-9]*; do
+    local pid=\${proc##*/} exe base start cmdline
+    exe=$(readlink "$proc/exe" 2>/dev/null || true); base=\${exe##*/}
+    [[ "$base" == "tag_ch2_online_decision_node" ]] || continue
+    start=$(awk '{print $22}' "$proc/stat" 2>/dev/null || true)
+    cmdline=$(tr '\0' ' ' < "$proc/cmdline" 2>/dev/null || true)
+    {
+      echo "pid=$pid"
+      echo "ppid=$(awk '{print $4}' "$proc/stat" 2>/dev/null || true)"
+      echo "exe=$exe"
+      echo "start_ticks=$start"
+      echo "cmdline=$cmdline"
+      echo "cgroup=$(tr '\n' ';' < "$proc/cgroup" 2>/dev/null || true)"
+      echo "maps="
+      grep -E 'tag_ch2_ros_adapter|libtag_ch2' "$proc/maps" 2>/dev/null || true
+      echo "---"
+    } >> "$path"
+  done
+}
+
+count_online_processes() {
+  local count=0 pid exe base
+  for proc in /proc/[0-9]*; do
+    pid=\${proc##*/}
+    exe=$(readlink "$proc/exe" 2>/dev/null || true)
+    base=\${exe##*/}
+    [[ "$base" == "tag_ch2_online_decision_node" ]] && count=$((count + 1))
+  done
+  echo "$count"
 }
 
 require_unique_frontier() {
@@ -147,6 +189,13 @@ node_count=$(timeout 10 ros2 node list 2>/dev/null | awk '$1 == "/frontier_explo
 online_count=$(timeout 10 ros2 node list 2>/dev/null | awk '$1 == "/tag_ch2_online_decision_node" {count++} END {print count+0}')
 [[ "$online_count" -eq 1 ]] || { echo "expected exactly one online decision node, got $online_count" >&2; exit 1; }
 require_unique_frontier
+write_frontier_process_inventory
+write_online_process_inventory
+online_processes=$(count_online_processes)
+[[ "$online_processes" -eq 1 ]] || {
+  echo "expected exactly one tag_ch2_online_decision_node process, got $online_processes" >&2
+  exit 1
+}
 timeout 10 ros2 topic info /explore/tag_ch2/decision_request >/dev/null
 timeout 10 ros2 topic info /explore/tag_ch2/decision_result >/dev/null
 ros2 run frontier_exploration_ros2 frontier_exploration_ctl start \

@@ -73,6 +73,12 @@ struct RealRosCurrencyDiagnostic
   SteadyDuration steady_offset_from_freeze{};
   std::optional<FullCurrencyObservation> full;
   OracleCurrencyObservation decision;
+  // Identity is captured at the same gate observation; it is not reconstructed
+  // later from mutable ROS stores.
+  std::string session_id;
+  std::uint64_t batch_id{};
+  std::uint64_t decision_id{};
+  std::uint64_t freeze_id{};
 };
 
 class RealRosDecisionOracle final : public DecisionOracle

@@ -318,6 +318,10 @@ struct DecisionResult
   SteadyDuration sensitivity_compute_duration{};
   std::size_t refreeze_count{};
   std::optional<std::uint64_t> final_matrix_revision;
+  bool final_dp_executed{};
+  std::optional<std::uint64_t> final_dp_input_matrix_revision;
+  std::optional<std::string> final_dp_input_matrix_digest;
+  bool final_dp_result_reused{};
   // Wall-clock CPU-side planning work observed inside the decision worker.
   // It excludes the blocking ROS Action wait in DecisionOracle::submit_query.
   SteadyDuration dp_compute_duration{};
