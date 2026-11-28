@@ -96,6 +96,14 @@ target_link_libraries(tag_ch2_real_decision_probe PRIVATE tag_ch2_map_adapter)
 ament_target_dependencies(tag_ch2_real_decision_probe PUBLIC
   rclcpp rclcpp_action nav_msgs nav2_msgs frontier_exploration_ros2)
 
+add_executable(tag_ch2_online_decision_node
+  src/tag_ch2_online_decision_node.cpp)
+target_compile_features(tag_ch2_online_decision_node PRIVATE cxx_std_17)
+target_compile_options(tag_ch2_online_decision_node PRIVATE -Wall -Wextra -Wpedantic)
+target_link_libraries(tag_ch2_online_decision_node PRIVATE tag_ch2_map_adapter)
+ament_target_dependencies(tag_ch2_online_decision_node PUBLIC
+  rclcpp rclcpp_action nav_msgs nav2_msgs frontier_exploration_ros2)
+
 # C2-2: isolated reference-only client.  It is deliberately not linked to
 # online Admission/DP code and has no NavigateToPose client.
 add_executable(tag_ch2_controlled_query_probe src/tag_ch2_controlled_query_probe.cpp)
@@ -298,10 +306,11 @@ install(PROGRAMS ${CMAKE_CURRENT_SOURCE_DIR}/../../scripts/verification/validate
   DESTINATION share/${PROJECT_NAME}/scripts)
 install(TARGETS tag_ch2_snapshot_probe tag_ch2_joint_snapshot_validator tag_ch2_single_edge_query
   tag_ch2_readonly_decision_probe tag_ch2_real_decision_probe tag_ch2_controlled_query_probe
+  tag_ch2_online_decision_node
   tag_ch2_graph_discovery_probe
   DESTINATION lib/${PROJECT_NAME})
 install(DIRECTORY include/ DESTINATION include)
-install(DIRECTORY launch DESTINATION share/${PROJECT_NAME})
+install(DIRECTORY launch config DESTINATION share/${PROJECT_NAME})
 ament_export_targets(tag_ch2_map_adapter_targets HAS_LIBRARY_TARGET)
 ament_export_dependencies(
   frontier_exploration_ros2 nav_msgs nav2_msgs tag_ch2_path_refinement Threads)
