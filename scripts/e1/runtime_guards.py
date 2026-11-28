@@ -40,6 +40,9 @@ def validate_manifest(path: Path, algorithm_sha: str, explorer_sha: str) -> dict
         artifact = Path(item["path"])
         if not artifact.is_file() or sha256_file(artifact) != item["sha256"]:
             raise ValueError(f"artifact identity mismatch: {artifact}")
+        required_revision = item.get("required_revision")
+        if required_revision and required_revision.encode() not in artifact.read_bytes():
+            raise ValueError(f"embedded revision mismatch: {artifact}")
     return data
 
 
@@ -65,6 +68,58 @@ def process_identity(pid: int) -> dict:
     }
 
 
+def processes_by_executable(basename: str) -> list[dict]:
+    matches = []
+    for entry in Path("/proc").iterdir():
+        if not entry.name.isdigit():
+            continue
+        try:
+            identity = process_identity(int(entry.name))
+        except (FileNotFoundError, PermissionError, ProcessLookupError, OSError, ValueError):
+            continue
+        if Path(identity["exe"]).name == basename:
+            matches.append(identity)
+    return matches
+
+
+def mapped_files(pid: int) -> set[str]:
+    paths: set[str] = set()
+    for line in Path(f"/proc/{pid}/maps").read_text().splitlines():
+        fields = line.split(maxsplit=5)
+        if len(fields) == 6 and fields[5].startswith("/"):
+            try:
+                paths.add(str(Path(fields[5]).resolve()))
+            except OSError:
+                paths.add(fields[5])
+    return paths
+
+
+def capture_project_process(basename: str, role: str, manifest: dict) -> dict:
+    matches = processes_by_executable(basename)
+    if len(matches) != 1:
+        raise ValueError(
+            f"expected one {basename} process, found {len(matches)}")
+    identity = matches[0]
+    expected_key = (
+        "expected_explorer_executable" if role == "explorer" else
+        "expected_tag_ch2_executable")
+    expected = str(Path(manifest[expected_key]).resolve())
+    if str(Path(identity["exe"]).resolve()) != expected:
+        raise ValueError(
+            f"{role} executable mismatch: expected={expected} actual={identity['exe']}")
+    loaded = mapped_files(identity["pid"])
+    for item in manifest["critical_artifacts"]:
+        if item.get("process_role") != role or not item.get("must_be_loaded", False):
+            continue
+        artifact = str(Path(item["path"]).resolve())
+        if artifact != expected and artifact not in loaded:
+            raise ValueError(f"required {role} artifact is not loaded: {artifact}")
+    identity["role"] = role
+    identity["mapped_project_files"] = sorted(
+        path for path in loaded if "frontier_exploration_ros2" in path or "tag_ch2" in path)
+    return identity
+
+
 def bounded_terminate(identity: dict, timeout_s: float = 3.0) -> bool:
     pid = int(identity["pid"])
     try:
@@ -73,15 +128,48 @@ def bounded_terminate(identity: dict, timeout_s: float = 3.0) -> bool:
         return True
     if current["start_ticks"] != int(identity["start_ticks"]):
         raise ValueError("PID identity changed; refusing to signal")
-    os.kill(pid, signal.SIGTERM)
+    os.kill(pid, signal.SIGINT)
     deadline = time.monotonic() + timeout_s
     while time.monotonic() < deadline:
         if not Path(f"/proc/{pid}").exists() or proc_state(pid) == "Z":
             return True
         time.sleep(0.02)
-    if Path(f"/proc/{pid}").exists():
+    if Path(f"/proc/{pid}").exists() and proc_state(pid) != "Z":
+        os.kill(pid, signal.SIGTERM)
+        term_deadline = time.monotonic() + min(timeout_s, 2.0)
+        while time.monotonic() < term_deadline:
+            if not Path(f"/proc/{pid}").exists() or proc_state(pid) == "Z":
+                return True
+            time.sleep(0.02)
+    if Path(f"/proc/{pid}").exists() and proc_state(pid) != "Z":
+        current = process_identity(pid)
+        if current["start_ticks"] != int(identity["start_ticks"]):
+            raise ValueError("PID identity changed before SIGKILL; refusing to signal")
         os.kill(pid, signal.SIGKILL)
     return not Path(f"/proc/{pid}").exists() or proc_state(pid) == "Z"
+
+
+def check_service_provider(name: str, expected_type: str, expected_node: str) -> dict:
+    import rclpy
+    owns_context = not rclpy.ok()
+    if owns_context:
+        rclpy.init(args=None)
+    node = rclpy.create_node("tag_ch2_e1_service_identity_guard")
+    try:
+        count = node.count_services(name)
+        graph_types = dict(node.get_service_names_and_types()).get(name, [])
+        node_name = expected_node.rsplit("/", 1)[-1]
+        namespace = expected_node[: -(len(node_name) + 1)] or "/"
+        owned = dict(node.get_service_names_and_types_by_node(node_name, namespace)).get(name, [])
+        if count != 1 or expected_type not in graph_types or expected_type not in owned:
+            raise ValueError(
+                f"service identity invalid: count={count} graph_types={graph_types} "
+                f"owner={expected_node} owner_types={owned}")
+        return {"name": name, "count": count, "type": expected_type, "node": expected_node}
+    finally:
+        node.destroy_node()
+        if owns_context:
+            rclpy.shutdown()
 
 
 def main() -> int:
@@ -93,17 +181,54 @@ def main() -> int:
     manifest.add_argument("--explorer-sha", required=True)
     process = sub.add_parser("process-test")
     process.add_argument("pid", type=int)
+    capture = sub.add_parser("capture-process")
+    capture.add_argument("--basename", required=True)
+    capture.add_argument("--role", choices=("explorer", "tag_ch2"), required=True)
+    capture.add_argument("--manifest", required=True, type=Path)
+    capture.add_argument("--algorithm-sha", required=True)
+    capture.add_argument("--explorer-sha", required=True)
+    capture.add_argument("--output", required=True, type=Path)
+    capture_pid = sub.add_parser("capture-pid")
+    capture_pid.add_argument("pid", type=int)
+    capture_pid.add_argument("--output", required=True, type=Path)
+    terminate = sub.add_parser("terminate-identity")
+    terminate.add_argument("path", type=Path)
+    terminate.add_argument("--timeout", type=float, default=5.0)
+    service = sub.add_parser("check-service")
+    service.add_argument("--name", required=True)
+    service.add_argument("--type", required=True)
+    service.add_argument("--node", required=True)
+    service.add_argument("--output", required=True, type=Path)
     args = parser.parse_args()
     try:
         if args.command == "validate-manifest":
             validate_manifest(args.path, args.algorithm_sha, args.explorer_sha)
             print("MANIFEST_VALID")
-        else:
+        elif args.command == "process-test":
             identity = process_identity(args.pid)
             print(json.dumps(identity, sort_keys=True))
             if not bounded_terminate(identity):
                 raise ValueError("bounded termination failed")
             print("PROCESS_TERMINATED")
+        elif args.command == "capture-process":
+            manifest_data = validate_manifest(
+                args.manifest, args.algorithm_sha, args.explorer_sha)
+            identity = capture_project_process(args.basename, args.role, manifest_data)
+            args.output.write_text(json.dumps(identity, indent=2, sort_keys=True) + "\n")
+            print("PROCESS_IDENTITY_VALID")
+        elif args.command == "capture-pid":
+            identity = process_identity(args.pid)
+            args.output.write_text(json.dumps(identity, indent=2, sort_keys=True) + "\n")
+            print("PROCESS_IDENTITY_CAPTURED")
+        elif args.command == "terminate-identity":
+            identity = json.loads(args.path.read_text())
+            if not bounded_terminate(identity, args.timeout):
+                raise ValueError("bounded termination failed")
+            print("PROCESS_TERMINATED")
+        else:
+            result = check_service_provider(args.name, args.type, args.node)
+            args.output.write_text(json.dumps(result, indent=2, sort_keys=True) + "\n")
+            print("SERVICE_IDENTITY_VALID")
         return 0
     except (OSError, ValueError, json.JSONDecodeError) as error:
         print(f"RUNTIME_GUARD_FAILED: {error}", file=sys.stderr)

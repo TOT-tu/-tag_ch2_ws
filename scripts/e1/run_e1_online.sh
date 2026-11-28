@@ -11,6 +11,7 @@ START_BOOKSTORE=false
 REAL_EXECUTION_AUTHORIZED=false
 PREFLIGHT_ONLY=false
 DEPLOYMENT_MANIFEST=""
+START_REQUEST_STATE="NOT_SENT"
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --source-revision) SOURCE_REVISION="$2"; shift 2 ;;
@@ -69,13 +70,11 @@ fi
 PARAMS_FILE="${PARAMS_FILE:-$(ros2 pkg prefix frontier_exploration_ros2)/share/frontier_exploration_ros2/config/tag_ch2_online_explorer.yaml}"
 
 require_control_service() {
-  local count type
-  count=$(timeout 10 ros2 service list 2>/dev/null | awk '$1 == "/control_exploration" {count++} END {print count+0}')
-  type=$(timeout 10 ros2 service type /control_exploration 2>/dev/null || true)
-  [[ "$count" -eq 1 && "$type" == "frontier_exploration_ros2/srv/ControlExploration" ]] || {
-    echo "control service identity invalid: count=$count type=$type" >&2
-    return 1
-  }
+  timeout 15 python3 "$(dirname "$0")/runtime_guards.py" check-service \
+    --name /control_exploration \
+    --type frontier_exploration_ros2/srv/ControlExploration \
+    --node /frontier_explorer \
+    --output "$OUTPUT_DIRECTORY/control_service_identity.json"
 }
 
 count_frontier_nodes() {
@@ -163,31 +162,29 @@ require_unique_frontier() {
 cleanup() {
   set +e
   local stop_rc=0
-  timeout 10 ros2 run frontier_exploration_ros2 frontier_exploration_ctl stop >"${OUTPUT_DIRECTORY:-.}/cleanup_stop.log" 2>&1 || stop_rc=$?
-  [[ -n "${EXPLORER_PID:-}" ]] && kill -INT "$EXPLORER_PID" 2>/dev/null || true
-  [[ -n "${ONLINE_PID:-}" ]] && kill -INT "$ONLINE_PID" 2>/dev/null || true
-  [[ -n "${BENCHMARK_PID:-}" ]] && kill -INT "$BENCHMARK_PID" 2>/dev/null || true
-  bounded_wait_pid() {
-    local pid="$1" label="$2" seconds="$3" end
-    [[ -n "$pid" ]] || return 0
-    end=$((SECONDS + seconds))
-    while kill -0 "$pid" 2>/dev/null && (( SECONDS < end )); do sleep 1; done
-    if kill -0 "$pid" 2>/dev/null; then kill -TERM "$pid" 2>/dev/null || true; sleep 2; fi
-    if kill -0 "$pid" 2>/dev/null; then kill -KILL "$pid" 2>/dev/null || true; fi
-    wait "$pid" 2>/dev/null || true
-    echo "cleanup_${label}_alive=$(kill -0 "$pid" 2>/dev/null && echo true || echo false)" >> "${OUTPUT_DIRECTORY:-.}/process_cleanup_summary.txt"
-  }
   : > "${OUTPUT_DIRECTORY:-.}/process_cleanup_summary.txt"
+  if [[ "$START_REQUEST_STATE" != "NOT_SENT" ]]; then
+    timeout 10 ros2 run frontier_exploration_ros2 frontier_exploration_ctl stop >"${OUTPUT_DIRECTORY:-.}/cleanup_stop.log" 2>&1 || stop_rc=$?
+  else
+    printf 'Stop not sent because Explorer Start was not confirmed\n' >"${OUTPUT_DIRECTORY:-.}/cleanup_stop.log"
+  fi
   echo "explorer_stop_exit=$stop_rc" >> "${OUTPUT_DIRECTORY:-.}/process_cleanup_summary.txt"
-  bounded_wait_pid "${EXPLORER_PID:-}" explorer 10
-  bounded_wait_pid "${ONLINE_PID:-}" online 10
-  bounded_wait_pid "${BENCHMARK_PID:-}" benchmark 20
+  echo "start_request_state=$START_REQUEST_STATE" >> "${OUTPUT_DIRECTORY:-.}/process_cleanup_summary.txt"
+  for identity in explorer_process_identity.json tag_ch2_process_identity.json explorer_launch_identity.json tag_ch2_launch_identity.json benchmark_process_identity.json; do
+    path="${OUTPUT_DIRECTORY:-.}/$identity"
+    [[ -f "$path" ]] || continue
+    timeout 25 python3 "$(dirname "$0")/runtime_guards.py" terminate-identity "$path" --timeout 8 \
+      >>"${OUTPUT_DIRECTORY:-.}/process_cleanup_summary.txt" 2>&1 || \
+      echo "cleanup_${identity}=UNCONFIRMED" >>"${OUTPUT_DIRECTORY:-.}/process_cleanup_summary.txt"
+  done
 }
 trap cleanup EXIT INT TERM
 
 if "$START_BOOKSTORE"; then
   /opt/benchmark_ws/launch.sh bookstore >"$OUTPUT_DIRECTORY/benchmark.log" 2>&1 &
   BENCHMARK_PID=$!
+  python3 "$(dirname "$0")/runtime_guards.py" capture-pid "$BENCHMARK_PID" \
+    --output "$OUTPUT_DIRECTORY/benchmark_process_identity.json"
   for _ in $(seq 1 180); do
     if ! kill -0 "$BENCHMARK_PID" 2>/dev/null; then
       echo "benchmark exited before readiness" >&2
@@ -204,6 +201,8 @@ if "$START_BOOKSTORE"; then
   grep -Eq '^active([[:space:]]|\[)' <<<"$(timeout 10 ros2 lifecycle get /planner_server 2>/dev/null)"
   grep -Eq '^active([[:space:]]|\[)' <<<"$(timeout 10 ros2 lifecycle get /controller_server 2>/dev/null)"
   grep -Eq '^active([[:space:]]|\[)' <<<"$(timeout 10 ros2 lifecycle get /bt_navigator 2>/dev/null)"
+  python3 "$(dirname "$0")/e1_runtime_readiness.py" \
+    --output "$OUTPUT_DIRECTORY/environment_readiness.json" --timeout-s 180
 fi
 
 # The benchmark must provide only Gazebo/SLAM/Nav2.  Refuse to continue if it
@@ -222,10 +221,14 @@ ros2 launch tag_ch2_ros_adapter tag_ch2_online_decision.launch.py \
   required_source_revision:="$SOURCE_REVISION" output_directory:="$OUTPUT_DIRECTORY" \
   >"$OUTPUT_DIRECTORY/tag_ch2_online.log" 2>&1 &
 ONLINE_PID=$!
+python3 "$(dirname "$0")/runtime_guards.py" capture-pid "$ONLINE_PID" \
+  --output "$OUTPUT_DIRECTORY/tag_ch2_launch_identity.json"
 ros2 launch frontier_exploration_ros2 frontier_explorer.launch.py \
   params_file:="$PARAMS_FILE" use_sim_time:=true autostart:=false \
   >"$OUTPUT_DIRECTORY/frontier_explorer.log" 2>&1 &
 EXPLORER_PID=$!
+python3 "$(dirname "$0")/runtime_guards.py" capture-pid "$EXPLORER_PID" \
+  --output "$OUTPUT_DIRECTORY/explorer_launch_identity.json"
 
 for _ in $(seq 1 120); do
   node_count=$(timeout 10 ros2 node list 2>/dev/null | awk '$1 == "/frontier_explorer" {count++} END {print count+0}')
@@ -239,15 +242,26 @@ online_count=$(timeout 10 ros2 node list 2>/dev/null | awk '$1 == "/tag_ch2_onli
 [[ "$online_count" -eq 1 ]] || { echo "expected exactly one online decision node, got $online_count" >&2; exit 1; }
 require_unique_frontier
 require_control_service
-write_frontier_process_inventory
-write_online_process_inventory
-online_processes=$(count_online_processes)
-[[ "$online_processes" -eq 1 ]] || {
-  echo "expected exactly one tag_ch2_online_decision_node process, got $online_processes" >&2
-  exit 1
-}
+python3 "$(dirname "$0")/runtime_guards.py" capture-process \
+  --basename frontier_explorer --role explorer --manifest "$DEPLOYMENT_MANIFEST" \
+  --algorithm-sha "$algorithm_revision" --explorer-sha "$actual_source_revision" \
+  --output "$OUTPUT_DIRECTORY/explorer_process_identity.json"
+python3 "$(dirname "$0")/runtime_guards.py" capture-process \
+  --basename tag_ch2_online_decision_node --role tag_ch2 --manifest "$DEPLOYMENT_MANIFEST" \
+  --algorithm-sha "$algorithm_revision" --explorer-sha "$actual_source_revision" \
+  --output "$OUTPUT_DIRECTORY/tag_ch2_process_identity.json"
 timeout 10 ros2 topic info /explore/tag_ch2/decision_request >/dev/null
 timeout 10 ros2 topic info /explore/tag_ch2/decision_result >/dev/null
-ros2 run frontier_exploration_ros2 frontier_exploration_ctl start \
-  >"$OUTPUT_DIRECTORY/explorer_start.log" 2>&1
+START_REQUEST_STATE="SEND_ATTEMPTED"
+if ros2 run frontier_exploration_ros2 frontier_exploration_ctl start \
+  >"$OUTPUT_DIRECTORY/explorer_start.log" 2>&1; then
+  grep -Eq 'state=running.*accepted=true.*scheduled=false' "$OUTPUT_DIRECTORY/explorer_start.log" || {
+    echo "Explorer Start response was not a confirmed immediate RUNNING transition" >&2
+    exit 1
+  }
+  START_REQUEST_STATE="SENT_CONFIRMED"
+else
+  echo "Explorer Start request delivery is uncertain" >&2
+  exit 1
+fi
 timeout --signal=INT "${DURATION_S}s" bash -c 'while kill -0 "$1" 2>/dev/null; do sleep 1; done' _ "$EXPLORER_PID" || true
