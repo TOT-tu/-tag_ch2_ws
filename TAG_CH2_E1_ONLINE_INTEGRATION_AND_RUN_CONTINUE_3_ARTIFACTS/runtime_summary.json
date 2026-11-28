@@ -1,0 +1,21 @@
+{
+  "run_directory": "/home/robot/TAG_CH2_E1_ONLINE_INTEGRATION_AND_RUN_CONTINUE_3_20261128_R1",
+  "logs": {
+    "benchmark": "benchmark.log",
+    "explorer": "frontier_explorer.log",
+    "online": "tag_ch2_online.log",
+    "start_client": "explorer_start.log"
+  },
+  "observed": {
+    "nav2_lifecycle_active": true,
+    "explorer_node_started": true,
+    "control_service_logged_ready": true,
+    "control_client_discovered_service": false,
+    "formal_candidate_batches": 0,
+    "decision_requests": 0,
+    "compute_path_submissions": 0,
+    "navigate_to_pose_submissions": 0
+  },
+  "derived_from": "runtime logs above; no synthetic candidate or decision record was created",
+  "status": "INCOMPLETE"
+}
