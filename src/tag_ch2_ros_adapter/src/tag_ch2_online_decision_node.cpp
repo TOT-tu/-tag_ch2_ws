@@ -62,6 +62,7 @@ public:
     run_id_ = static_cast<std::uint64_t>(declare_parameter<std::int64_t>("run_id", 1));
     planning_horizon_ = static_cast<std::size_t>(declare_parameter<std::int64_t>("planning_horizon", 4));
     decision_config_.query_budget = static_cast<std::size_t>(declare_parameter<std::int64_t>("query_budget", 3));
+    episode_query_budget_ = static_cast<std::size_t>(declare_parameter<std::int64_t>("episode_query_budget", 45));
     decision_config_.dp_budget = static_cast<std::size_t>(declare_parameter<std::int64_t>("dp_budget", 32));
     decision_config_.phase1_alpha = declare_parameter("phase1_alpha", 0.4);
     decision_config_.horizon = planning_horizon_;
@@ -230,6 +231,8 @@ private:
     config.executor_config.server_wait_seconds = server_wait_seconds_;
     config.executor_config.query_seconds = query_seconds_;
     config.executor_config.cleanup_seconds = cleanup_seconds_;
+    config.executor_config.submission_counter = query_submission_counter_;
+    config.executor_config.submission_limit = episode_query_budget_;
     config.cost_admission.max_age = decision_config_.cost_max_age;
     config.cost_admission.decision_deadline = std::chrono::steady_clock::now() + decision_config_.cycle_duration;
     config.risk_admission.max_age = risk_max_age_; config.required_source_revision = source_revision_;
@@ -338,6 +341,7 @@ private:
       message.reason += ":CONSERVATIVE_NO_VALID_PATH_REJECTION";
     }
     if (!message.query_cleanup_confirmed) {safety_blocked_ = true;}
+    write_trace_audit(request, result, oracle_);
     if (worker_.joinable()) {worker_.join();}
     oracle_->ros_shutdown();
     result_pub_->publish(message);
@@ -395,10 +399,50 @@ private:
     }
   }
 
+  void write_trace_audit(
+    const frontier_exploration_ros2::msg::TagCh2DecisionRequest & request,
+    const std::optional<DecisionResult> & result,
+    const std::shared_ptr<RealRosDecisionOracle> & oracle)
+  {
+    if (output_directory_.empty() || !result) {return;}
+    try {
+      std::filesystem::create_directories(output_directory_);
+      const auto path = std::filesystem::path(output_directory_) /
+        ("decision_" + std::to_string(request.decision_id) + "_traces.json");
+      std::ofstream out(path);
+      out << "{\"decision_id\":" << request.decision_id << ",\"submitted_q\":"
+        << result->submitted_q << ",\"selected_sequence\":[";
+      for (std::size_t i = 0; i < result->selected_sequence.size(); ++i) {
+        if (i) {out << ',';}
+        out << result->selected_sequence[i];
+      }
+      out << "],";
+      write_query_trace_json(out, result->query_trace, decision_started_);
+      out << ','; write_cost_update_trace_json(out, result->cost_update_trace);
+      out << ','; write_selection_trace_json(out, result->selection_trace);
+      out << ','; write_revocation_trace_json(out, result->revocation_trace);
+      out << ','; write_refreeze_trace_json(out, result->refreeze_trace);
+      out << ",\"query_diagnostics\":[";
+      const auto diagnostics = oracle ? oracle->query_diagnostics() : std::vector<RealRosQueryDiagnostic>{};
+      for (std::size_t i = 0; i < diagnostics.size(); ++i) {
+        if (i) {out << ',';}
+        out << "{\"query_id\":" << diagnostics[i].query_id << ",\"status\":";
+        json_string(out, to_string(diagnostics[i].status));
+        out << ",\"reason\":"; json_string(out, diagnostics[i].reason); out << '}';
+      }
+      out << "]}\n";
+    } catch (const std::exception & error) {
+      RCLCPP_ERROR(get_logger(), "Failed to write TAG_CH2 trace audit: %s", error.what());
+    }
+  }
+
   std::string source_revision_; std::string output_directory_; PlannerConfigurationIdentity planner_;
   FrontierBatchAdapterConfig candidate_adapter_config_;
   double server_wait_seconds_{5.0}, query_seconds_{10.0}, cleanup_seconds_{5.0};
   double oracle_query_wait_seconds_{16.0}, oracle_cleanup_wait_seconds_{6.0};
+  std::size_t episode_query_budget_{45U};
+  std::shared_ptr<std::atomic<std::size_t>> query_submission_counter_{
+    std::make_shared<std::atomic<std::size_t>>(0U)};
   QueryConfigurationValues values_; FrozenQueryConfiguration configuration_;
   DecisionCycleConfig decision_config_; std::size_t planning_horizon_{4U};
   std::uint64_t run_id_{1U}, snapshot_id_{0U}, pool_id_{0U}, freeze_id_{0U};
