@@ -55,7 +55,6 @@ if [[ -n "${TAG_CH2_OVERLAY:-}" && -f "$TAG_CH2_OVERLAY/install/setup.bash" ]]; 
   source "$TAG_CH2_OVERLAY/install/setup.bash"
 fi
 set -u
-PARAMS_FILE="${PARAMS_FILE:-$(ros2 pkg prefix frontier_exploration_ros2)/share/frontier_exploration_ros2/config/tag_ch2_online_explorer.yaml}"
 mkdir -p "$OUTPUT_DIRECTORY"
 python3 "$(dirname "$0")/runtime_guards.py" validate-manifest "$DEPLOYMENT_MANIFEST" \
   --algorithm-sha "$algorithm_revision" --explorer-sha "$actual_source_revision"
@@ -67,7 +66,7 @@ if ! "$REAL_EXECUTION_AUTHORIZED"; then
   echo "formal execution requires --real-execution-authorized" >&2
   exit 1
 fi
-printf '{"explorer_source_revision":"%s","algorithm_source_revision":"%s","build_type":"Debug","source_checkout":"%s","algorithm_checkout":"%s"}\n' "$actual_source_revision" "$algorithm_revision" "$SOURCE_CHECKOUT" "$ALGORITHM_CHECKOUT" >"$OUTPUT_DIRECTORY/deployment_manifest.json"
+PARAMS_FILE="${PARAMS_FILE:-$(ros2 pkg prefix frontier_exploration_ros2)/share/frontier_exploration_ros2/config/tag_ch2_online_explorer.yaml}"
 
 require_control_service() {
   local count type
