@@ -50,17 +50,17 @@ if "$START_BOOKSTORE"; then
       echo "benchmark exited before readiness" >&2
       exit 1
     fi
-    planner_state=$(ros2 lifecycle get /planner_server 2>/dev/null || true)
-    controller_state=$(ros2 lifecycle get /controller_server 2>/dev/null || true)
-    navigator_state=$(ros2 lifecycle get /bt_navigator 2>/dev/null || true)
+    planner_state=$(timeout 10 ros2 lifecycle get /planner_server 2>/dev/null || true)
+    controller_state=$(timeout 10 ros2 lifecycle get /controller_server 2>/dev/null || true)
+    navigator_state=$(timeout 10 ros2 lifecycle get /bt_navigator 2>/dev/null || true)
     if grep -Eq '^active([[:space:]]|\[)' <<<"$planner_state" && grep -Eq '^active([[:space:]]|\[)' <<<"$controller_state" && grep -Eq '^active([[:space:]]|\[)' <<<"$navigator_state"; then
       break
     fi
     sleep 1
   done
-  grep -Eq '^active([[:space:]]|\[)' <<<"$(ros2 lifecycle get /planner_server 2>/dev/null)"
-  grep -Eq '^active([[:space:]]|\[)' <<<"$(ros2 lifecycle get /controller_server 2>/dev/null)"
-  grep -Eq '^active([[:space:]]|\[)' <<<"$(ros2 lifecycle get /bt_navigator 2>/dev/null)"
+  grep -Eq '^active([[:space:]]|\[)' <<<"$(timeout 10 ros2 lifecycle get /planner_server 2>/dev/null)"
+  grep -Eq '^active([[:space:]]|\[)' <<<"$(timeout 10 ros2 lifecycle get /controller_server 2>/dev/null)"
+  grep -Eq '^active([[:space:]]|\[)' <<<"$(timeout 10 ros2 lifecycle get /bt_navigator 2>/dev/null)"
 fi
 
 ros2 launch tag_ch2_ros_adapter tag_ch2_online_decision.launch.py \
@@ -73,16 +73,16 @@ ros2 launch frontier_exploration_ros2 frontier_explorer.launch.py \
 EXPLORER_PID=$!
 
 for _ in $(seq 1 120); do
-  if ros2 service type /frontier_explorer/control_exploration >/dev/null 2>&1; then break; fi
+  if timeout 10 ros2 service type /frontier_explorer/control_exploration >/dev/null 2>&1; then break; fi
   sleep 1
 done
-ros2 service type /frontier_explorer/control_exploration >/dev/null
-node_count=$(ros2 node list 2>/dev/null | awk '$1 == "/frontier_explorer" {count++} END {print count+0}')
+timeout 10 ros2 service type /frontier_explorer/control_exploration >/dev/null
+node_count=$(timeout 10 ros2 node list 2>/dev/null | awk '$1 == "/frontier_explorer" {count++} END {print count+0}')
 [[ "$node_count" -eq 1 ]] || { echo "expected exactly one /frontier_explorer, got $node_count" >&2; exit 1; }
-online_count=$(ros2 node list 2>/dev/null | awk '$1 == "/tag_ch2_online_decision_node" {count++} END {print count+0}')
+online_count=$(timeout 10 ros2 node list 2>/dev/null | awk '$1 == "/tag_ch2_online_decision_node" {count++} END {print count+0}')
 [[ "$online_count" -eq 1 ]] || { echo "expected exactly one online decision node, got $online_count" >&2; exit 1; }
-ros2 topic info /explore/tag_ch2/decision_request >/dev/null
-ros2 topic info /explore/tag_ch2/decision_result >/dev/null
+timeout 10 ros2 topic info /explore/tag_ch2/decision_request >/dev/null
+timeout 10 ros2 topic info /explore/tag_ch2/decision_result >/dev/null
 ros2 run frontier_exploration_ros2 frontier_exploration_ctl start \
   >"$OUTPUT_DIRECTORY/explorer_start.log" 2>&1
 timeout --signal=INT "${DURATION_S}s" bash -c 'while kill -0 "$1" 2>/dev/null; do sleep 1; done' _ "$EXPLORER_PID" || true
