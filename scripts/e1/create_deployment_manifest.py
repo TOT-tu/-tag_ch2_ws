@@ -20,24 +20,40 @@ parser.add_argument("--explorer-executable", required=True, type=Path)
 parser.add_argument("--tag-ch2-executable", required=True, type=Path)
 parser.add_argument("--explorer-library", action="append", default=[], type=Path)
 parser.add_argument("--tag-ch2-library", action="append", default=[], type=Path)
+parser.add_argument("--install-root", type=Path)
+parser.add_argument("--runtime-install-root", type=Path)
 parser.add_argument("--output", required=True, type=Path)
 args = parser.parse_args()
 if not args.explorer_library:
     raise SystemExit("at least one Explorer node library is required")
+if bool(args.install_root) != bool(args.runtime_install_root):
+    raise SystemExit("--install-root and --runtime-install-root must be provided together")
 artifacts = [args.explorer_executable, args.tag_ch2_executable]
 artifacts += args.explorer_library + args.tag_ch2_library
 if any(not path.is_file() for path in artifacts):
     raise SystemExit("all deployment artifacts must exist")
+
+
+def runtime_path(path: Path) -> str:
+    if args.install_root is None:
+        return str(path)
+    try:
+        relative = path.resolve().relative_to(args.install_root.resolve())
+    except ValueError as error:
+        raise SystemExit(f"artifact is outside install root: {path}") from error
+    return str(args.runtime_install_root / relative)
+
+
 payload = {
     "schema": "tag_ch2_e1_deployment_manifest_v1",
     "algorithm_source_sha": args.algorithm_sha,
     "explorer_source_sha": args.explorer_sha,
     "build_configuration": "Debug",
-    "expected_explorer_executable": str(args.explorer_executable),
-    "expected_tag_ch2_executable": str(args.tag_ch2_executable),
+    "expected_explorer_executable": runtime_path(args.explorer_executable),
+    "expected_tag_ch2_executable": runtime_path(args.tag_ch2_executable),
     "critical_artifacts": [
         {
-            "path": str(path),
+            "path": runtime_path(path),
             "sha256": digest(path),
             "process_role": "explorer" if path == args.explorer_executable or path in args.explorer_library else "tag_ch2",
             "must_be_loaded": True,

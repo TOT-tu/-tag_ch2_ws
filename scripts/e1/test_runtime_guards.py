@@ -94,6 +94,37 @@ class RuntimeGuardTests(unittest.TestCase):
                     child.terminate()
                     child.wait()
 
+    def test_manifest_generator_maps_build_root_to_runtime_root(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            install = root / "install"
+            explorer = install / "explorer"
+            tag = install / "tag"
+            library = install / "libexplorer.so"
+            install.mkdir()
+            explorer.write_bytes(b"explorer")
+            tag.write_bytes(b"a" * 40)
+            library.write_bytes(b"b" * 40)
+            output = root / "manifest.json"
+            subprocess.run([
+                "python3", str(Path(__file__).with_name("create_deployment_manifest.py")),
+                "--algorithm-sha", "a" * 40,
+                "--explorer-sha", "b" * 40,
+                "--explorer-executable", str(explorer),
+                "--tag-ch2-executable", str(tag),
+                "--explorer-library", str(library),
+                "--install-root", str(install),
+                "--runtime-install-root", "/evidence/deployment_ws/install",
+                "--output", str(output),
+            ], check=True)
+            manifest = json.loads(output.read_text())
+            self.assertEqual(
+                manifest["expected_explorer_executable"],
+                "/evidence/deployment_ws/install/explorer")
+            self.assertTrue(all(
+                item["path"].startswith("/evidence/deployment_ws/install/")
+                for item in manifest["critical_artifacts"]))
+
 
 if __name__ == "__main__":
     unittest.main()
