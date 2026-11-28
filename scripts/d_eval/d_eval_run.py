@@ -27,6 +27,7 @@ def run(binary,prepared,out,config_path=None,prepared_manifest_path=None):
         entry=pm.get('cases',{}).get(validation.get('case_id'),{})
         require(entry.get('validation_sha256')==digest(validation_path),'PREPARED_VALIDATION_BINDING_INVALID')
         require(entry.get('input_sha256',{}).get('A')==digest(prepared / (validation.get('case_id','historical')+'_A.input')),'PREPARED_INPUT_BINDING_INVALID')
+        require(entry.get('input_sha256',{}).get('B')==digest(prepared / (validation.get('case_id','historical')+'_B.input')),'PREPARED_INPUT_BINDING_INVALID')
     config=json.loads(Path(config_path).read_text()) if config_path else {}
     if config:
         require(config.get('schema')=='tag_ch2_d0_eval_configuration_v2','EVALUATION_CONFIG_INVALID')
