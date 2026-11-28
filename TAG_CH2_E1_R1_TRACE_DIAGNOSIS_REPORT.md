@@ -35,7 +35,9 @@
 |14|ACTION_FAILURE / COMPLETED|1|1|2/2/0|U|
 |15|HARD_INVALIDATION / POST_QUERY_CURRENCY_CHECK|2|1|2/2/1|U|
 
-复算总计：15 决策，8 次 `ACTION_FAILURE`/`HARD_INVALIDATION` 等摘要组合统计为：`ACTION_FAILURE=7`、`HARD_INVALIDATION=4`、`PREPARATION_TIMEOUT=2`、`NO_QUERY_CANDIDATE=1`、`QUERY_BUDGET_EXHAUSTED=1`；query_trace 共 15 条，摘要 `submitted_queries` 总和为 8，refreeze 4 次。
+复算总计：15 次决策请求；决策终止为 `ACTION_FAILURE=7`、`HARD_INVALIDATION=4`、`PREPARATION_TIMEOUT=2`、`NO_QUERY_CANDIDATE=1`、`QUERY_BUDGET_EXHAUSTED=1`。实际提交 Planner 查询 8 次，Planner 提交前 Currency 拒绝 7 次，B3 结果为 `SUCCESS=7`、`FAILURE=1`；有效 Admission 6 次、矩阵更新 6 次。该统计不把决策终止类型与 Planner 失败混为一类。
+
+重决策日志复核：TAG_CH2 请求 15 次，取消 13 次；D3—D14 对应 12 次取消后再次请求，取消至下一请求的间隔为 79.035、80.406、82.790、74.944、80.364、78.302、84.005、75.165、73.476、80.417、82.788、74.838 ms。第 15 次请求在全局预算耗尽后没有新的请求。
 
 ## 全部查询尝试
 
@@ -85,6 +87,13 @@
 3. **U**：两条 `Goal succeeded` 是否属于 TAG_CH2 目标，因缺少 UUID/dispatch 关联无法确认。
 
 下一步优先级：先补充 full-currency 各字段快照和唯一的 decision→dispatch→Navigate UUID 链；再实现并离线测试一次重决策上限、迟到结果隔离和清理门禁；补齐 final DP 的矩阵 revision/摘要字段；最后再进行新的真实运行。不得放宽 currency、B3、Costmap 时效或风险规则。
+
+## F6. 诊断统计勘误
+
+- `refreeze_attempts=4`，`successful_refreezes=0`，`refreeze_rejected_by_budget=4`；D5、D7、D11、D15 均为 `MAX_REFREEZES_REACHED`。
+- `ACTION_FAILURE` 是决策终止统计（7），不是 Planner 执行失败次数；实际 Planner 提交 8 次，提交前 Currency 拒绝 7 次，B3 `FAILURE=1`。
+- 本次没有修改 R1 原始运行证据，没有重新执行测试，算法源码未修改；仅修正诊断报告和结构化统计。
+- 进程 inventory 仍为空，D14/D15 没有严格最终 DP/导航 UUID 闭环；E1 在线集成仍为 `INCOMPLETE`。
 
 ## 证据完整性
 
