@@ -29,7 +29,7 @@
     },
     {
       "case_id": "EP03_M2", "category": "A", "episode_group": "EP03", "M": 2, "K": 2,
-      "mode": "complete", "d2_candidate": true,
+      "mode": "technical", "d2_candidate": false,
       "problem_id": "0b7702fcf09a7f4edeb4d9043cc3e0df23f7f231f84fc4e8d604024215cfdaf6",
       "problem_manifest_sha256": "1675d4f24b54159ca721d27f64f9257d3179f3ff9c01972bdd6791ddd8239b86",
       "problem": "/home/robot/TAG_CH2_C4_3_SIMPLIFIED_PILOT_REMAINING_20261126/EP03/attempt_01/attempt/c1_export/problem_0b7702fcf09a7f4edeb4d9043cc3e0df23f7f231f84fc4e8d604024215cfdaf6",
@@ -97,7 +97,7 @@
     },
     {
       "case_id": "EP04_M7", "category": "A", "episode_group": "EP04", "M": 7, "K": 4,
-      "mode": "complete", "d2_candidate": true,
+      "mode": "technical", "d2_candidate": false,
       "problem_id": "023056a195b6fde5504d4c44e82db764676506de676e19fb70e5870dfd94722f",
       "problem_manifest_sha256": "0f7afcdb2c177b656b2bbd8507a949d34c9cc388ec46be84b878dc4843ad6e1b",
       "problem": "/home/robot/TAG_CH2_C4_3_SIMPLIFIED_PILOT_REMAINING_20261126/EP04/attempt_01/attempt/c1_export/problem_023056a195b6fde5504d4c44e82db764676506de676e19fb70e5870dfd94722f",
@@ -110,6 +110,9 @@
       "qualification": "TAG_CH2_C4_3_CASE_REFERENCE_AND_RISK_5_ARTIFACTS/EP04_M7_ARCHIVE/l3",
       "risk_export": "TAG_CH2_C4_3_CASE_REFERENCE_AND_RISK_5_ARTIFACTS/EP04_M7_ARCHIVE/risk/export",
       "risk_qualification": "TAG_CH2_C4_3_CASE_REFERENCE_AND_RISK_5_ARTIFACTS/EP04_M7_ARCHIVE/risk/validation/risk_qualification.json",
+      "reference_csv": "TAG_CH2_C4_3_CASE_REFERENCE_AND_RISK_5_ARTIFACTS/EP04_M7_ARCHIVE/formal/edge_reference_costs.csv",
+      "risk_A": "TAG_CH2_C4_3_CASE_REFERENCE_AND_RISK_5_ARTIFACTS/EP04_M7_ARCHIVE/risk/export/risk_features_A.csv",
+      "risk_B": "TAG_CH2_C4_3_CASE_REFERENCE_AND_RISK_5_ARTIFACTS/EP04_M7_ARCHIVE/risk/export/risk_features_B.csv",
       "algorithm_repo": "/home/robot/tag_ch2_ws", "probe": "/home/robot/TAG_CH2_C4_3_CASE_REFERENCE_AND_RISK_2_20261127_EP05_RUN1/formal_evidence/tag_ch2_controlled_query_probe"
     },
     {
