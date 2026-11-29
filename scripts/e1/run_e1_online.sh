@@ -273,9 +273,14 @@ if "$START_BOOKSTORE"; then
   BENCHMARK_PID=$!
   python3 "$(dirname "$0")/runtime_guards.py" capture-pid "$BENCHMARK_PID" --process-group \
     --output "$OUTPUT_DIRECTORY/benchmark_process_identity.json"
+  benchmark_pgid=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1])).get("pgid", ""))' \
+    "$OUTPUT_DIRECTORY/benchmark_process_identity.json")
   readiness_deadline=$(( $(date +%s) + 180 ))
   while (( $(date +%s) < readiness_deadline )); do
-    if ! kill -0 "$BENCHMARK_PID" 2>/dev/null; then
+    # launch.sh may hand its process group to ros2 launch and exit while the
+    # benchmark children remain healthy. Treat the group as authoritative.
+    if ! kill -0 "$BENCHMARK_PID" 2>/dev/null && \
+       { [[ -z "$benchmark_pgid" ]] || ! pgrep -g "$benchmark_pgid" >/dev/null 2>&1; }; then
       echo "benchmark exited before readiness" >&2
       exit 1
     fi
@@ -287,9 +292,21 @@ if "$START_BOOKSTORE"; then
     fi
     sleep 1
   done
-  grep -Eq '^active([[:space:]]|\[)' <<<"$(timeout 3 ros2 lifecycle get /planner_server 2>/dev/null)"
-  grep -Eq '^active([[:space:]]|\[)' <<<"$(timeout 3 ros2 lifecycle get /controller_server 2>/dev/null)"
-  grep -Eq '^active([[:space:]]|\[)' <<<"$(timeout 3 ros2 lifecycle get /bt_navigator 2>/dev/null)"
+  final_readiness_deadline=$(( $(date +%s) + 30 ))
+  while (( $(date +%s) < final_readiness_deadline )); do
+    planner_state=$(timeout 3 ros2 lifecycle get /planner_server 2>/dev/null || true)
+    controller_state=$(timeout 3 ros2 lifecycle get /controller_server 2>/dev/null || true)
+    navigator_state=$(timeout 3 ros2 lifecycle get /bt_navigator 2>/dev/null || true)
+    if grep -Eq '^active([[:space:]]|\[)' <<<"$planner_state" && \
+       grep -Eq '^active([[:space:]]|\[)' <<<"$controller_state" && \
+       grep -Eq '^active([[:space:]]|\[)' <<<"$navigator_state"; then
+      break
+    fi
+    sleep 1
+  done
+  grep -Eq '^active([[:space:]]|\[)' <<<"$planner_state"
+  grep -Eq '^active([[:space:]]|\[)' <<<"$controller_state"
+  grep -Eq '^active([[:space:]]|\[)' <<<"$navigator_state"
   python3 "$(dirname "$0")/e1_runtime_readiness.py" \
     --output "$OUTPUT_DIRECTORY/environment_readiness.json" --timeout-s 180
 fi
