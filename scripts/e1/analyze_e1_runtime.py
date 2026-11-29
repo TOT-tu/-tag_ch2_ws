@@ -72,8 +72,11 @@ def analyze(root: Path) -> dict:
     total_trusted_results = 0
     total_admissions = 0
     total_updates = 0
+    fallback_decisions = 0
     for path in decision_files:
         audit = json.loads(path.read_text())
+        if audit.get("baseline_fallback") is True:
+            fallback_decisions += 1
         decision_id = int(audit["decision_id"])
         trace_path = root / f"decision_{decision_id}_traces.json"
         trace = json.loads(trace_path.read_text()) if trace_path.is_file() else {}
@@ -128,6 +131,8 @@ def analyze(root: Path) -> dict:
             "decision_id": decision_id,
             "navigation_opportunity_id": dispatch.get("navigation_opportunity_id"),
             "decision_attempt_index": dispatch.get("decision_attempt_index"),
+            "request_mode": audit.get("request_mode"),
+            "baseline_fallback": audit.get("baseline_fallback") is True,
             "stop_reason": reason_parts[0] if reason_parts else None,
             "terminal_stage": reason_parts[1] if len(reason_parts) > 1 else None,
             "selection_status": audit.get("status"),
@@ -171,6 +176,7 @@ def analyze(root: Path) -> dict:
             "trusted_planning_result_count": total_trusted_results,
             "trusted_admission_count": total_admissions,
             "actual_matrix_update_count": total_updates,
+            "baseline_fallback_decision_count": fallback_decisions,
             "final_working_matrix_decision_count": sum(
                 item["final_adopted_dp_matrix_kind"] == "WORKING" for item in decisions),
             "navigate_submission_count": len(dispatches),

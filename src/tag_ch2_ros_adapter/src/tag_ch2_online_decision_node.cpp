@@ -160,6 +160,15 @@ private:
   void handle_cancel(const frontier_exploration_ros2::msg::TagCh2DecisionCancel & cancel)
   {
     std::lock_guard<std::mutex> lock(mutex_);
+    if (pending_request_ && cancel.session_id == pending_request_->session_id &&
+      cancel.batch_id == pending_request_->batch_id && cancel.decision_id == pending_request_->decision_id) {
+      const auto request = *pending_request_;
+      pending_request_.reset();
+      preparation_started_ = {};
+      publish_terminal(request, frontier_exploration_ros2::msg::TagCh2DecisionResult::STATUS_NO_VALID_DECISION,
+        "INITIAL_FREEZE_CANCELLED");
+      return;
+    }
     if (!active_request_ || cancel.session_id != active_request_->session_id ||
       cancel.batch_id != active_request_->batch_id || cancel.decision_id != active_request_->decision_id) {
       return;
@@ -303,7 +312,11 @@ private:
       std::chrono::duration<double>(oracle_cleanup_wait_seconds_));
     oracle_ = std::make_shared<RealRosDecisionOracle>(std::move(config));
     active_bundle_ = *bundle.bundle;
-    decision_config_ = with_effective_horizon(decision_config_, *bundle.bundle);
+    auto request_config = with_effective_horizon(decision_config_, *bundle.bundle);
+    if (request.request_mode ==
+      frontier_exploration_ros2::msg::TagCh2DecisionRequest::REQUEST_MODE_BASELINE_FALLBACK) {
+      request_config.query_budget = 0U;
+    }
     const auto decision_id = request.decision_id;
     active_request_ = request;
     pending_request_.reset();
@@ -312,11 +325,11 @@ private:
     decision_started_ = std::chrono::steady_clock::now();
     cleanup_requested_ = false;
     worker_done_.store(false);
-    worker_ = std::thread([this, decision_id]() {
+    worker_ = std::thread([this, decision_id, request_config]() {
       std::optional<DecisionResult> result;
       std::string error;
       auto oracle = oracle_;
-      try {result = run_decision_cycle(*oracle, decision_config_, decision_id);}
+      try {result = run_decision_cycle(*oracle, request_config, decision_id);}
       catch (const std::exception & exc) {error = exc.what();}
       std::lock_guard<std::mutex> lock(mutex_);
       worker_result_ = std::move(result);
@@ -479,6 +492,9 @@ private:
       nlohmann::json audit = {
         {"session_id", request.session_id}, {"batch_id", request.batch_id},
         {"decision_id", request.decision_id}, {"status", result.status},
+        {"request_mode", request.request_mode},
+        {"baseline_fallback", request.request_mode ==
+          frontier_exploration_ros2::msg::TagCh2DecisionRequest::REQUEST_MODE_BASELINE_FALLBACK},
         {"reason", detail}, {"selected_source_index", result.selected_source_index},
         {"submitted_queries", result.submitted_queries}, {"matrix_revision", result.matrix_revision},
         {"query_cleanup_confirmed", result.query_cleanup_confirmed}};
