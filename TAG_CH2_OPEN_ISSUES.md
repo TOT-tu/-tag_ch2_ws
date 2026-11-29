@@ -142,4 +142,8 @@ Explorer 已增加有界请求级恢复：可恢复的 Currency/准备失败经�
 
 ### E2-PRACTICAL-ONLINE-FALLBACK-CONTINUE-1（2026-11-30）
 
+### E2-PRACTICAL-ONLINE-FALLBACK-CONTINUE-2（2026-11-30）
+
+完成 raw-only 预提交 currency 传播、baseline 初始资格和 fallback 机会复位修复；Debug 构建、Oracle 25/25、Explorer 控制及 decision-cycle 回归通过。ROS adapter 22/24 通过，两个旧 C4 门禁测试因容器缺少仓库外历史输入失败。真实运行未取得 readiness：GUI 无 X11，server-only 无 GPU lidar/Costmap，headless-rendering 在 OpenGL 场景崩溃。未发送 Explorer Start、ComputePathToPose 或 NavigateToPose。状态保持 `INCOMPLETE`，证据目录：`TAG_CH2_E2_PRACTICAL_ONLINE_FALLBACK_CONTINUE_2_ARTIFACTS`。
+
 完成独立基准 DP 路径、raw-only 资格边界、目标通行性检查及结构化恢复分类修复。三次 Benchmark readiness 均 PASS；两次正式 Explorer Start 均取得真实 NavigateToPose 终态，但未取得 `BASELINE_FALLBACK_SELECTED`。第一次运行暴露 `HARD_INVALIDATION:*` 包装原因未被旧前缀门禁识别；第三次运行进一步确认查询提交前 raw Costmap 变化被归类为 `ACTION_FAILURE:COMPLETED`，已在最终源码中修复。由于本轮 Benchmark 启动上限3次、Explorer Start上限2次均已用尽，未追加重试。`FULL_EXPLORATION=NOT_COMPLETED`、`SOURCE_MAP_ASSOCIATION=NOT_VERIFIED`、`FORMAL_THESIS_STATISTICS=NOT_AUTHORIZED`保持不变。原始证据：`/home/robot/TAG_CH2_E2_PRACTICAL_ONLINE_FALLBACK_CONTINUE_1_ARTIFACTS`；阶段报告：`TAG_CH2_E2_PRACTICAL_ONLINE_FALLBACK_CONTINUE_1_REPORT.md`。

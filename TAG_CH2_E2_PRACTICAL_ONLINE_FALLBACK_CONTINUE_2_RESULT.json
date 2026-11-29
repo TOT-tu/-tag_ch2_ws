@@ -1,0 +1,19 @@
+{
+  "task_id": "TAG_CH2-E2-PRACTICAL-ONLINE-FALLBACK-CONTINUE-2",
+  "status": "INCOMPLETE",
+  "algorithm_sha": "aa82bfda423a71a754f1afb5327a6e7d4ee6e8fc",
+  "explorer_sha": "ee2d94159b94764b326d8087549955aaad86483d",
+  "debug_build": "PASS",
+  "ndebug_defined": false,
+  "oracle_tests": "25/25 PASS",
+  "ros_adapter_ctest": "22/24 PASS; 2 external-input failures",
+  "explorer_regression": "PASS",
+  "decision_cycle_regression": "PASS",
+  "real_readiness": "BLOCKED_GAZEBO_RENDERING_AND_SENSOR_PATH",
+  "environment_attempts": 6,
+  "explorer_start_count": 0,
+  "compute_path_to_pose_count": 0,
+  "navigate_to_pose_count": 0,
+  "full_exploration": "NOT_COMPLETED",
+  "evidence_directory": "/home/robot/TAG_CH2_E2_PRACTICAL_ONLINE_FALLBACK_CONTINUE_2_ARTIFACTS"
+}

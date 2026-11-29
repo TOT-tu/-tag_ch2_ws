@@ -1,5 +1,7 @@
 # TAG_CH2 D0 online fallback addendum
 
+Continue-2 verification (2026-11-30): offline production tests confirmed raw-only pre-submit currency propagation and independent baseline qualification. Real readiness was blocked by Gazebo rendering/sensor infrastructure: GUI mode lacked X11, server-only mode produced no GPU-lidar Costmap, and headless rendering segfaulted in OpenGL. No Explorer Start or planning Action was sent; no online fallback success is claimed.
+
 This addendum records the bounded practical fallback policy; it does not alter the frozen D0 algorithm or the strict currency rules.
 
 1. A normal `REFINEMENT` request keeps the existing query budget and two-stage decision cycle.
