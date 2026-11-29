@@ -199,6 +199,7 @@ private:
     pending_request_ = request;
     preparation_started_ = std::chrono::steady_clock::now();
     preparation_attempts_ = 0U;
+    preparation_failure_reason_ = "PREPARATION_TIMEOUT";
   }
 
   void process_request(const frontier_exploration_ros2::msg::TagCh2DecisionRequest & request)
@@ -208,10 +209,11 @@ private:
       std::chrono::steady_clock::now() - preparation_started_ >= decision_config_.prepare_duration) {
       pending_request_.reset();
       publish_terminal(request, frontier_exploration_ros2::msg::TagCh2DecisionResult::STATUS_NO_VALID_DECISION,
-        "INITIAL_FREEZE_PREPARATION_TIMEOUT");
+        preparation_failure_reason_.empty() ? "PREPARATION_TIMEOUT" : preparation_failure_reason_);
       return;
     }
     ++preparation_attempts_;
+    preparation_failure_reason_ = "PREPARATION_TIMEOUT";
     if (worker_.joinable() || active_request_ || safety_blocked_ || request.decision_id == 0U ||
       request.batch_id != request.batch.batch_id || request.session_id != request.batch.session_id ||
       request.source_revision != source_revision_ || request.batch.source_revision != source_revision_ ||
@@ -290,13 +292,15 @@ private:
       baseline_currency_eligible(initial_currency.full) :
       initial_currency.full.status == FullCurrencyStatus::CURRENT;
     if (!initial_eligible) {
+      preparation_failure_reason_ = initial_currency.full.raw_cost_changed &&
+        baseline_currency_eligible(initial_currency.full) ?
+        "RECOVERABLE_RAW_COST_CHANGE" : "NONRECOVERABLE_CURRENCY_INVALIDATION";
       if (std::chrono::steady_clock::now() - preparation_started_ < decision_config_.prepare_duration) {
         return;
       }
       pending_request_.reset();
       publish_terminal(request, frontier_exploration_ros2::msg::TagCh2DecisionResult::STATUS_NO_VALID_DECISION,
-        baseline_request ? "INITIAL_FREEZE_PREPARATION_TIMEOUT:BASELINE_CURRENCY_INELIGIBLE" :
-        "INITIAL_FREEZE_PREPARATION_TIMEOUT:INITIAL_CURRENCY_NOT_CURRENT");
+        preparation_failure_reason_);
       return;
     }
     RealRosDecisionOracleConfig config;
@@ -455,6 +459,9 @@ private:
     frontier_exploration_ros2::msg::TagCh2DecisionResult message;
     message.session_id = request.session_id; message.decision_id = request.decision_id; message.batch_id = request.batch_id;
     message.status = status; message.reason = reason; message.query_cleanup_confirmed = oracle_ ? oracle_->ros_idle() : true;
+    message.baseline_fallback = request.request_mode ==
+      frontier_exploration_ros2::msg::TagCh2DecisionRequest::REQUEST_MODE_BASELINE_FALLBACK;
+    message.recoverable_raw_cost_change = reason == "RECOVERABLE_RAW_COST_CHANGE";
     result_pub_->publish(message);
     if (pending_request_ && pending_request_->decision_id == request.decision_id) {
       pending_request_.reset();
@@ -612,6 +619,7 @@ private:
   std::optional<frontier_exploration_ros2::msg::TagCh2DecisionRequest> pending_request_;
   SteadyTimePoint preparation_started_{};
   std::uint64_t preparation_attempts_{0U};
+  std::string preparation_failure_reason_;
   std::chrono::steady_clock::time_point decision_started_{};
   std::optional<frontier_exploration_ros2::msg::TagCh2FrontierBatch> active_batch_;
   std::optional<DecisionResult> worker_result_;

@@ -2,7 +2,7 @@
 
 策略标记：`TAG_CH2_ROS_RUNTIME_POLICY_V2`
 
-## 0. V2强制运行门禁（G0—G8）
+## 0.0 V2门禁摘要（G0—G8）
 
 本章是本仓库唯一有效的真实ROS运行策略；原第1—6章保留历史成功配置、入口、故障经验和证据位置。用户当前任务合同决定授权、次数和科研资格；历史成功不自动授予运行或重试权限。纯诊断性探索的自主修复不得扩展为正式科研episode补跑权限。Start送达不明、Action状态不明或清理未确认时禁止重启。
 
@@ -45,6 +45,90 @@
 ### 故障顺序、证据与自主重试
 
 先定位首个未通过门禁，只修复一个有因果依据的环节并复查；连续两次相同系统性失败且无新依据时停止机械重试，请求用户恢复已验证桌面。诊断性探索仅在Start未送达、Action状态明确且完整清理后可按合同自主复测；正式科研episode、送达不明、Action不明、清理失败不适用。每次记录预检、容器、Benchmark、Start、episode、查询的独立计数、命令、源码/部署SHA、readiness、失败原因和清理证据。证据可上传独立私有仓库但须脱敏；Xauthority/cookie/凭据不入库。未知项保持`NOT_VERIFIED`。
+
+## 0.1 适用范围、授权与执行顺序
+
+适用于真实Docker、ROS 2 Jazzy、Gazebo Harmonic、Bookstore、SLAM、Nav2、Explorer、规划查询和导航。执行顺序固定为：确认合同与冻结身份；G0—G2无仿真预检；G3独立Bookstore；G4传感器与稳定readiness；G5唯一Explorer和算法/记录器；G6授权Start；G7持续监测；G8应用层Stop、Action闭合和容器清理。任一必需门禁失败不得进入下游。用户合同决定授权和次数，本指南决定安全门禁，技术契约决定算法与资格。
+
+## 0.2 历史成功基准与本次配置对照（G0）
+
+优先读取E2 `PRACTICAL-ONLINE-FALLBACK-CONTINUE-1` attempt_01/03原件；其次读取E2 `OURS-FULL-EXPLORATION` attempt_02、E1受控运行和C4 RUN-3 Attempt 02。若只找到报告而没有Docker原始配置，标记`HISTORICAL_RUNTIME_CONFIG_PARTIAL`。C4环境只作为Docker/图形/ROS初始化基准，不复用旧算法和采集合同。
+
+| 项目 | 历史C4成功值 | 本次强制核查 |
+|---|---|---|
+| 镜像 | `autonomous-exploration-benchmark:jazzy-harmonic` | 检查实际镜像ID，不能只看tag |
+| 镜像ID | `sha256:8a4fb7bc31bc7ea81893e34e5d979acd02bf8f220ed95f17c56500242c2a1e59` | 不同值须在启动前说明并获得授权 |
+| runtime/network | `runc` / `bridge` | 不擅自改host network或privileged |
+| shm | 1 GiB | 运行容器不得沿用编译容器64 MiB默认值 |
+| ROS_LOCALHOST_ONLY | 0 | 所有运行节点一致 |
+| ROS_DOMAIN_ID | 历史215 | 使用当前无冲突隔离域，不机械照抄 |
+| DISPLAY | 历史`:0` | 读取当前真实桌面会话 |
+| Xauthority | 历史`/run/user/1000/gdm/Xauthority`映射`/tmp/c1_xauth:ro` | 实际认证文件可读且只读挂载 |
+| X11 socket | `/tmp/.X11-unix:rw` | 对应当前display且探针成功 |
+| LIBGL_ALWAYS_SOFTWARE | 0 | 禁止盲目改1 |
+| NVIDIA_DRIVER_CAPABILITIES | all | 保持历史值但不得声称GPU已验证 |
+| QT_X11_NO_MITSHM | 1 | 保持成功配置 |
+| QT_QPA_PLATFORM | 未独立验证 | 禁止擅自设置offscreen/minimal |
+| GPU DeviceRequests | 历史为空 | 不擅自加入GPU设备或改渲染引擎 |
+| workspace | Jazzy、Benchmark、当前部署 | 现场source并核对包前缀 |
+| world/robot | 原Bookstore及原机器人 | 不改传感器、SLAM/Nav2参数掩盖故障 |
+
+动态桌面值、run identity、证据目录和冻结SHA属于预期差异。未知值写`NOT_VERIFIED`，配置差异必须在Gazebo启动前写入`runtime_environment_comparison.json`或等价记录。
+
+## 0.3 图形与Docker强制预检（G1）
+
+在真实登录的Ubuntu桌面核对当前用户、DISPLAY、Xauthority和X11/Xwayland socket。非交互Shell的空变量不能替代桌面实际值；不得猜测认证文件或输出cookie。宿主机和拟运行容器内均须以实际运行用户执行`xdpyinfo`或等价显示探针；有现成工具时记录`glxinfo -B`。只验证变量非空、文件存在或socket存在不算通过。失败标记`BLOCKED_X11_ACCESS`，先修复合法认证挂载，不启动Gazebo且不计Benchmark次数。
+
+运行容器使用已验证镜像、bridge、1GiB shm、X11 socket和只读Xauthority；保存`docker inspect`中的Image、HostConfig、Mounts、Env、Cmd和运行用户。编译容器可以无GUI并持续复用，仿真运行容器必须独立新建。禁止全局`xhost +`、上传Xauthority、安装/切换GPU驱动、增加特权或开放全部设备。
+
+## 0.4 ROS与部署预检（G2）
+
+每个独立Shell执行并核查实际路径：
+
+```bash
+set -eo pipefail
+set +u
+source /opt/ros/jazzy/setup.bash
+source /opt/benchmark_ws/install/setup.bash
+source "$CURRENT_DEPLOYMENT_INSTALL/setup.bash"
+ros2 pkg prefix bme_ros2_navigation
+ros2 pkg prefix frontier_exploration_ros2
+ros2 pkg prefix tag_ch2_ros_adapter
+```
+
+冻结双仓完整40位SHA，使用必要的构建revision override；验证实际node library、可执行文件、安装Launch/YAML、Deployment Manifest、进程命令和参数。报告提交SHA与运行构建SHA分开；纯文档提交不得改写部署身份。
+
+## 0.5 Benchmark启动与稳定readiness（G3—G4）
+
+优先使用`/opt/benchmark_ws/launch.sh bookstore`。每次独立尝试使用新专用运行容器、唯一身份、独立证据目录和无冲突通信域；异常容器不得继续新episode。禁止为绕过显示故障切换server-only、offscreen、minimal、`--headless-rendering`，禁止关闭gpu_lidar、改world/URDF/SDF或重建镜像，除非独立任务明确授权。
+
+readiness使用统一180秒单调墙钟deadline，优先生产脚本`scripts/e1/e1_runtime_readiness.py`，检查：Gazebo/机器人进程存活；`/clock`持续正向推进；LaserScan新鲜非空且含有效测距；SLAM ACTIVE及OccupancyGrid；map→odom、odom→base、map→base TF；Planner/Controller/BT Navigator ACTIVE；global/local/raw Costmap新鲜非空；ComputePathToPose和NavigateToPose可用但不提交goal；无重复Explorer或旧运行伪数据。首次PASS后至少10秒稳定复查。后续失效记录`READINESS_PASS_BUT_UNSTABLE`，保留首次原件。
+
+## 0.6 Explorer启动及Start门禁（G5—G6）
+
+稳定后以`autostart=false`启动当前冻结算法和唯一Explorer。通过实际日志/接口核对Explorer完整嵌入revision、算法要求revision、build revision、参数、Control服务和记录器实际写入。Start前保存G0—G5状态、身份、参数、稳定复查、记录器和预算。仅在全部适用门禁通过且任务授权明确时发送Start一次；区分未发送、确认送达、拒绝和送达不明，送达不明禁止重发。
+
+## 0.7 持续运行与停止（G7—G8）
+
+以`/clock`相对Start计算仿真时间，独立单调墙钟作安全保护；执行资源上限，区分正常完成、恢复耗尽、期限/资源耗尽、安全阻断和外部停止。先应用层Stop，确认会话IDLE、Planner/Navigate Action终态和Oracle清理，再按本次PGID/PID/start_ticks终止节点与Benchmark。核对容器删除、进程消失、记录器关闭及无冲突发布源。禁止全局`pkill`、`killall`、`docker prune`或清除全局DDS共享内存。
+
+## 0.8 故障恢复顺序与自主重试
+
+| 故障 | 优先恢复 | 禁止行为 |
+|---|---|---|
+| display/xcb失败 | 回G1核对真实桌面、认证和socket | 反复启动、直接headless/offscreen、全局xhost |
+| OpenGL/Gazebo段错误 | 保存日志、清理、对照成功图形配置 | 盲改驱动、渲染引擎或传感器 |
+| `PackageNotFoundError` | 回G2 source Benchmark overlay并查pkg prefix | 重装ROS或误判算法源码 |
+| 时钟有但无激光/地图 | 检查sensor、bridge、scan及SLAM链 | 关闭gpu_lidar或跳过门禁 |
+| Nav2 active但readiness失败 | 查时钟、TF、传感器、地图、Costmap和Action | 只凭lifecycle日志认定就绪 |
+| TF旧数据、重复实例、时钟回退、DDS锁 | 按所有权清理并使用独立容器/域 | 在异常容器堆叠运行或全局清理 |
+| 短SHA/旧参数 | 核对构建revision、overlay和实际参数 | 放宽身份门禁 |
+
+当前任务明确授权的诊断性探索，即使上一独立会话已确认Start，也只有在旧会话明确Stop、全部Action终态可信、Oracle和环境清理完成、证据已保存、存在新诊断/修复且预算剩余时才能新建独立复测。一般默认三次技术恢复不得覆盖任务明确的更大预算；也不得用换目录或任务号重置预算。正式科研episode不得因结果不佳补跑。连续两次相同系统性失败且无新依据时停止机械重试并请求最小桌面协助。
+
+## 0.9 最小充分证据与维护
+
+每次保存脱敏Docker配置、历史对照、G0—G8状态、图形探针、包前缀、完整节点日志、readiness及稳定复查、源码/构建/参数身份、Start/Action/Stop/清理记录、地图轨迹和决策trace。分别计数预检容器、运行容器、Benchmark、Explorer Start、诊断episode、正式科研episode及Action。日志/JSON/CSV优先进入授权的私有证据仓库，大型bag记录大小、SHA-256和远程附件位置。不得上传Xauthority、cookie、SSH私钥、凭据和无关系统信息；证据不足保持`NOT_VERIFIED`。
 
 策略版本：`TAG_CH2_ROS_RUNTIME_POLICY_V2`
 

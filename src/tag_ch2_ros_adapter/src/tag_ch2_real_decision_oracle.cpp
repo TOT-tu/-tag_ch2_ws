@@ -144,11 +144,28 @@ std::optional<DecisionFreezeInput> RealRosDecisionOracle::acquire_initial_freeze
   if (initial_freeze_consumed_ ||
     (!config_.baseline_fallback && observed.status != FullCurrencyStatus::CURRENT) ||
     (config_.baseline_fallback && !baseline_currency_eligible(observed))) {
+    if (initial_freeze_consumed_) {
+      initial_freeze_failure_ = {InitialFreezeFailureKind::UNKNOWN_FAILURE,
+        "UNKNOWN_FAILURE:INITIAL_FREEZE_ALREADY_CONSUMED"};
+    } else if (observed.raw_cost_changed && baseline_currency_eligible(observed)) {
+      initial_freeze_failure_ = {InitialFreezeFailureKind::RECOVERABLE_RAW_COST_CHANGE,
+        "RECOVERABLE_RAW_COST_CHANGE"};
+    } else {
+      initial_freeze_failure_ = {InitialFreezeFailureKind::NONRECOVERABLE_CURRENCY_INVALIDATION,
+        "NONRECOVERABLE_CURRENCY_INVALIDATION"};
+    }
     return std::nullopt;
   }
+  initial_freeze_failure_ = {};
   initial_freeze_consumed_ = true;
   return DecisionFreezeInput{config_.initial_bundle.source_identity,
     *config_.initial_bundle.joint_snapshot->candidate_pool()};
+}
+
+InitialFreezeFailure RealRosDecisionOracle::initial_freeze_failure() const
+{
+  std::lock_guard<std::mutex> lock(data_mutex_);
+  return initial_freeze_failure_;
 }
 
 RefreezeAcquireResult RealRosDecisionOracle::acquire_refreeze(

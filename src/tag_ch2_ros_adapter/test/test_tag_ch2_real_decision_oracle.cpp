@@ -414,6 +414,18 @@ int main()
         "/compute_path_to_pose", {}, true);
       require(!occupancy_oracle->acquire_initial_freeze().has_value(),
         "baseline mode accepted an occupancy-content change");
+      require(occupancy_oracle->initial_freeze_failure().kind ==
+        InitialFreezeFailureKind::NONRECOVERABLE_CURRENCY_INVALIDATION,
+        "occupancy invalidation was not classified as nonrecoverable");
+
+      Fixture refinement_raw_fixture;
+      refinement_raw_fixture.maps->receive_cost(costmap(78U), 10 * kSecond, Clock::now());
+      const auto refinement_raw_oracle = make_oracle(refinement_raw_fixture,
+        std::make_shared<FakeTransport>(FakeTransport::Mode::SUCCESS));
+      require(!refinement_raw_oracle->acquire_initial_freeze().has_value() &&
+        refinement_raw_oracle->initial_freeze_failure().kind ==
+        InitialFreezeFailureKind::RECOVERABLE_RAW_COST_CHANGE,
+        "raw-only refinement freeze failure did not preserve recovery qualification");
     });
     test("T3_version_fence_is_indeterminate", []() {
       Fixture fixture;

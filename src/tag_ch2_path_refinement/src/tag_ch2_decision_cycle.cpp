@@ -356,9 +356,11 @@ DecisionResult run_decision_cycle(
   const auto prepare_started = oracle.now();
   const auto initial = oracle.acquire_initial_freeze();
   if (!initial) {
+    const auto failure = oracle.initial_freeze_failure();
     result.terminal_stage = DecisionTerminalStage::INITIAL_FREEZE_ACQUIRE;
-    result.stop_reason = DecisionStopReason::PREPARATION_TIMEOUT;
-    result.reason = "oracle did not provide an initial formal freeze";
+    result.stop_reason = failure.kind == InitialFreezeFailureKind::PREPARATION_TIMEOUT ?
+      DecisionStopReason::PREPARATION_TIMEOUT : DecisionStopReason::HARD_INVALIDATION;
+    result.reason = failure.reason;
     return result;
   }
   auto context = make_decision_context(
@@ -385,7 +387,8 @@ DecisionResult run_decision_cycle(
   if (config.baseline_fallback) {
     const auto initial_currency = oracle.observe_currency(frozen->source_identity, oracle.now());
     result.baseline_raw_cost_changed = initial_currency.raw_cost_changed;
-    const bool baseline_invalid = initial_currency.candidate_changed ||
+    const bool baseline_invalid = initial_currency.occupancy_changed ||
+      initial_currency.candidate_changed ||
       initial_currency.epoch_changed || initial_currency.geometry_incompatible ||
       initial_currency.endpoints_changed || initial_currency.parameter_changed ||
       initial_currency.planner_config_changed || initial_currency.source_missing;
@@ -414,7 +417,8 @@ DecisionResult run_decision_cycle(
     const auto final_currency = oracle.observe_currency(frozen->source_identity, oracle.now());
     result.baseline_raw_cost_changed = result.baseline_raw_cost_changed ||
       final_currency.raw_cost_changed;
-    const bool final_invalid = final_currency.candidate_changed || final_currency.epoch_changed ||
+    const bool final_invalid = final_currency.occupancy_changed ||
+      final_currency.candidate_changed || final_currency.epoch_changed ||
       final_currency.geometry_incompatible || final_currency.endpoints_changed ||
       final_currency.parameter_changed || final_currency.planner_config_changed ||
       final_currency.source_missing;

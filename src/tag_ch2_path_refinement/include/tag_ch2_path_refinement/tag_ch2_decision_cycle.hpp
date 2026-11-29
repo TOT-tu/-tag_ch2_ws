@@ -18,6 +18,20 @@ struct DecisionFreezeInput
   CandidatePoolSnapshot candidate_pool;
 };
 
+enum class InitialFreezeFailureKind
+{
+  PREPARATION_TIMEOUT,
+  RECOVERABLE_RAW_COST_CHANGE,
+  NONRECOVERABLE_CURRENCY_INVALIDATION,
+  UNKNOWN_FAILURE
+};
+
+struct InitialFreezeFailure
+{
+  InitialFreezeFailureKind kind{InitialFreezeFailureKind::UNKNOWN_FAILURE};
+  std::string reason{"UNKNOWN_FAILURE"};
+};
+
 enum class RefreezeAcquireStatus
 {
   ACQUIRED,
@@ -102,6 +116,10 @@ public:
   virtual ~DecisionOracle() = default;
   virtual SteadyTimePoint now() const = 0;
   virtual std::optional<DecisionFreezeInput> acquire_initial_freeze() = 0;
+  virtual InitialFreezeFailure initial_freeze_failure() const
+  {
+    return {};
+  }
   virtual RefreezeAcquireResult acquire_refreeze(
     const FrozenSourceIdentity & invalidated_identity,
     SteadyTimePoint cycle_deadline) = 0;

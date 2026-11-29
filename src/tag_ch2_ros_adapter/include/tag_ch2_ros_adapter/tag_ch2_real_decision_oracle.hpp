@@ -90,6 +90,7 @@ public:
 
   SteadyTimePoint now() const override;
   std::optional<DecisionFreezeInput> acquire_initial_freeze() override;
+  InitialFreezeFailure initial_freeze_failure() const override;
   RefreezeAcquireResult acquire_refreeze(
     const FrozenSourceIdentity & invalidated_identity,
     SteadyTimePoint cycle_deadline) override;
@@ -156,6 +157,7 @@ private:
   std::shared_ptr<ActiveQuery> active_;
   std::optional<std::thread::id> ros_thread_id_;
   bool initial_freeze_consumed_{};
+  InitialFreezeFailure initial_freeze_failure_{};
   bool stop_requested_{};
   bool shutdown_{};
   bool refreeze_stop_requested_{};

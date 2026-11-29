@@ -372,7 +372,25 @@ int main()
     !baseline_blocked_result.baseline_output_eligible &&
     baseline_blocked_result.baseline_rejection_reason == "BASELINE_CURRENCY_INELIGIBLE" &&
     baseline_blocked_result.submitted_q == 0U);
-  std::cout << "T1 baseline raw-only fallback PASS; T2 mixed identity/epoch rejection PASS\n";
+
+  // T2 final-output negative case: an occupancy update after baseline DP
+  // must invalidate the output even when the initial observation was valid.
+  SyntheticDecisionOracle baseline_final_occupancy(t0);
+  baseline_final_occupancy.set_initial_freeze({source, pool});
+  baseline_final_occupancy.enqueue_currency({});
+  OracleCurrencyObservation occupancy_at_output;
+  occupancy_at_output.occupancy_changed = true;
+  baseline_final_occupancy.enqueue_currency(occupancy_at_output);
+  const auto baseline_final_occupancy_result = run_decision_cycle(
+    baseline_final_occupancy, baseline_config, 1U);
+  assert(baseline_final_occupancy_result.selection_status ==
+    DecisionSelectionStatus::NO_VALID_DECISION &&
+    baseline_final_occupancy_result.terminal_stage ==
+    DecisionTerminalStage::FINAL_OUTPUT_CURRENCY_CHECK &&
+    baseline_final_occupancy_result.baseline_rejection_reason ==
+    "BASELINE_FINAL_CURRENCY_INELIGIBLE" &&
+    baseline_final_occupancy_result.submitted_q == 0U);
+  std::cout << "T1 baseline raw-only fallback PASS; T2 complete initial/final qualification PASS\n";
 
   // R6: independent small exact-K reference remains a direct check on the
   // final working matrix semantics used by the cycle tests above.
