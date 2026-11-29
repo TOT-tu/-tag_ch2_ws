@@ -1,0 +1,9 @@
+{
+  "schema": "tag_ch2_e2_b_pilot_protocol_v1",
+  "algorithms": ["ORIGINAL_MRTSP", "HEURISTIC_DP_ONLINE", "TWO_STAGE_OURS_ONLINE"],
+  "episode_budget": {"simulation_seconds": 600, "wall_seconds": 1800, "decisions": 150, "planner_submissions": 450, "navigate_submissions": 100},
+  "coverage_reference": "NOT_VERIFIED",
+  "formal_thesis_statistics": "NOT_AUTHORIZED",
+  "real_episode_status": "NOT_RUN",
+  "safety": {"reference_query_submission_count": 0, "new_reference_matrix": "NOT_AUTHORIZED"}
+}

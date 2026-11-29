@@ -5,6 +5,10 @@ algorithm_id=""
 episode_id=""
 output=""
 configuration=""
+source_revision=""
+deployment_manifest=""
+duration_s=600
+wall_time_safety_limit=1800
 while (($#)); do
   case "$1" in
     --preflight) mode=preflight; shift ;;
@@ -13,6 +17,10 @@ while (($#)); do
     --episode-id) episode_id=$2; shift 2 ;;
     --output) output=$2; shift 2 ;;
     --configuration) configuration=$2; shift 2 ;;
+    --source-revision) source_revision=$2; shift 2 ;;
+    --deployment-manifest) deployment_manifest=$2; shift 2 ;;
+    --duration-s) duration_s=$2; shift 2 ;;
+    --wall-time-safety-limit-s) wall_time_safety_limit=$2; shift 2 ;;
     *) echo "unknown argument: $1" >&2; exit 2 ;;
   esac
 done
@@ -30,3 +38,27 @@ payload = {'schema':'tag_ch2_e2_episode_request_v1','status':'PREFLIGHT_ONLY' if
 (root/'episode_request.json').write_text(json.dumps(payload, indent=2, sort_keys=True)+'\n')
 print(json.dumps(payload, sort_keys=True))
 PY
+if [[ "$mode" == "run" ]]; then
+  [[ -n "$source_revision" && -n "$deployment_manifest" ]] || { echo E2_DEPLOYMENT_ARGUMENTS_MISSING >&2; exit 2; }
+  runner="$(dirname "$0")/../e1/run_e1_online.sh"
+  algorithm_mode=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["algorithms"][sys.argv[2]]["mode"])' "$configuration" "$algorithm_id")
+  query_budget=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["algorithms"][sys.argv[2]]["query_budget"])' "$configuration" "$algorithm_id")
+  max_candidates=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["algorithms"][sys.argv[2]]["max_candidates"])' "$configuration" "$algorithm_id")
+  planning_horizon=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["algorithms"][sys.argv[2]]["planning_horizon"])' "$configuration" "$algorithm_id")
+  dp_budget=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["algorithms"][sys.argv[2]]["dp_budget"])' "$configuration" "$algorithm_id")
+  phase1_alpha=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["algorithms"][sys.argv[2]]["phase1_alpha"])' "$configuration" "$algorithm_id")
+  params_file=""
+  if [[ "$algorithm_id" == "ORIGINAL_MRTSP" ]]; then
+    params_file="$(dirname "$0")/config/original_mrtsp_explorer.yaml"
+  else
+    params_file="$(dirname "$0")/config/tag_ch2_online_explorer.yaml"
+  fi
+  args=(--source-revision "$source_revision" --output "$output" --deployment-manifest "$deployment_manifest" --duration-s "$duration_s" --bookstore --real-execution-authorized --mode EXPERIMENT_MODE --max-decisions 150 --max-planner-submissions 450 --max-navigate-submissions 100)
+  args+=(--params-file "$params_file")
+  if [[ "$algorithm_id" == "ORIGINAL_MRTSP" ]]; then
+    args+=(--skip-tag-ch2)
+  else
+    args+=(--query-budget "$query_budget" --planning-horizon "$planning_horizon" --max-candidates "$max_candidates" --episode-query-budget 450 --dp-budget "$dp_budget" --phase1-alpha "$phase1_alpha")
+  fi
+  timeout "$wall_time_safety_limit" "$runner" "${args[@]}"
+fi

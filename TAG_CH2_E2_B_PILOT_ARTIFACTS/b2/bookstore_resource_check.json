@@ -1,0 +1,16 @@
+{
+  "candidates": [
+    {
+      "path": "/home/robot/autonomous-exploration-demo-benchmark/simulation/worlds/bookstore/bookstore.world",
+      "sha256": "ff40af6491f64be438fbf6d40298d981ef7a5f5ffb7f4489aeee00d885121498"
+    },
+    {
+      "path": "/home/robot/TAG_CH2_C0_FIXED_PLANNER_AUDIT_20261115/map/fixed_map.yaml",
+      "sha256": "bb53a2e0cf8fcca30276338186047823006066d8f9d58697a9851e371fe30dbe"
+    }
+  ],
+  "coverage_reference": "NOT_VERIFIED",
+  "formal_coverage_stop_allowed": false,
+  "reason": "No candidate was independently proven to be a fixed common free-space reference with verified frame alignment.",
+  "schema": "tag_ch2_e2_bookstore_resource_check_v1"
+}

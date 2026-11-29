@@ -2,12 +2,21 @@ from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument
 from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
+from launch_ros.parameter_descriptions import ParameterValue
 
 
 def generate_launch_description():
     return LaunchDescription([
         DeclareLaunchArgument("required_source_revision", default_value=""),
         DeclareLaunchArgument("output_directory", default_value=""),
+        DeclareLaunchArgument("run_id", default_value="1"),
+        DeclareLaunchArgument("max_candidates", default_value="12"),
+        DeclareLaunchArgument("planning_horizon", default_value="4"),
+        DeclareLaunchArgument("query_budget", default_value="3"),
+        DeclareLaunchArgument("episode_query_budget", default_value="450"),
+        DeclareLaunchArgument("dp_budget", default_value="32"),
+        DeclareLaunchArgument("phase1_alpha", default_value="0.4"),
+        DeclareLaunchArgument("tag_ch2_enabled", default_value="true"),
         Node(
             package="tag_ch2_ros_adapter",
             executable="tag_ch2_online_decision_node",
@@ -15,17 +24,18 @@ def generate_launch_description():
             output="screen",
             parameters=[{
                 "use_sim_time": True,
-                "run_id": 1,
+                "run_id": ParameterValue(LaunchConfiguration("run_id"), value_type=int),
                 "required_source_revision": LaunchConfiguration("required_source_revision"),
                 "output_directory": LaunchConfiguration("output_directory"),
                 "planner_action_name": "/compute_path_to_pose",
                 "planner_id": "GridBased",
                 "planner_use_start": True,
-                "max_candidates": 12,
-                "planning_horizon": 4,
-                "query_budget": 3,
-                "dp_budget": 32,
-                "phase1_alpha": 0.4,
+                "max_candidates": ParameterValue(LaunchConfiguration("max_candidates"), value_type=int),
+                "planning_horizon": ParameterValue(LaunchConfiguration("planning_horizon"), value_type=int),
+                "query_budget": ParameterValue(LaunchConfiguration("query_budget"), value_type=int),
+                "episode_query_budget": ParameterValue(LaunchConfiguration("episode_query_budget"), value_type=int),
+                "dp_budget": ParameterValue(LaunchConfiguration("dp_budget"), value_type=int),
+                "phase1_alpha": ParameterValue(LaunchConfiguration("phase1_alpha"), value_type=float),
                 "max_refreezes": 0,
                 "distance_weight": 1.0,
                 "sensor_range_m": 1.5,

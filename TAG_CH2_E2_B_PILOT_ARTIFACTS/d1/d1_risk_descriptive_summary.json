@@ -1,0 +1,60 @@
+{
+  "core": {
+    "classification": "PILOT_DESCRIPTIVE_ANALYSIS",
+    "correlations_spearman_absolute_cost_error": {
+      "cost_exposure": -0.2426889902626821,
+      "occupied_ratio": null,
+      "risk_score": 0.5726761784615807,
+      "unknown_ratio": 0.21441422799760154
+    },
+    "directed_relations": 24,
+    "episodes": 3,
+    "formal_thesis_statistics": "NOT_AUTHORIZED",
+    "problems": 3,
+    "risk_bins": {
+      "[0,1/3)": {
+        "count": 24,
+        "mean_absolute_cost_error": 1.2824675648930073
+      },
+      "[1/3,2/3)": {
+        "count": 0,
+        "mean_absolute_cost_error": null
+      },
+      "[2/3,1]": {
+        "count": 0,
+        "mean_absolute_cost_error": null
+      }
+    },
+    "rows": 24,
+    "undirected_corridor_groups": null
+  },
+  "extended": {
+    "classification": "PILOT_DESCRIPTIVE_ANALYSIS",
+    "correlations_spearman_absolute_cost_error": {
+      "cost_exposure": 0.20862086397421914,
+      "occupied_ratio": 0.23635220779199875,
+      "risk_score": 0.4236794916399504,
+      "unknown_ratio": 0.4126751661853362
+    },
+    "directed_relations": 204,
+    "episodes": 4,
+    "formal_thesis_statistics": "NOT_AUTHORIZED",
+    "problems": 6,
+    "risk_bins": {
+      "[0,1/3)": {
+        "count": 172,
+        "mean_absolute_cost_error": 1.2800130659712465
+      },
+      "[1/3,2/3)": {
+        "count": 32,
+        "mean_absolute_cost_error": 2.3225139984856074
+      },
+      "[2/3,1]": {
+        "count": 0,
+        "mean_absolute_cost_error": null
+      }
+    },
+    "rows": 204,
+    "undirected_corridor_groups": null
+  }
+}

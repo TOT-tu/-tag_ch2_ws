@@ -1,0 +1,9 @@
+partition,feature,spearman_absolute_cost_error,rows
+core,risk_score,0.5726761784615807,24
+core,occupied_ratio,,24
+core,unknown_ratio,0.21441422799760154,24
+core,cost_exposure,-0.2426889902626821,24
+extended,risk_score,0.4236794916399504,204
+extended,occupied_ratio,0.23635220779199875,204
+extended,unknown_ratio,0.4126751661853362,204
+extended,cost_exposure,0.20862086397421914,204

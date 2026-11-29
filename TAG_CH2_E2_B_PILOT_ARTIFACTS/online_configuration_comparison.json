@@ -1,0 +1,7 @@
+{
+  "schema": "tag_ch2_e2_b_online_configuration_comparison_v1",
+  "configuration": "scripts/e2/e2_pilot_configuration.json",
+  "production_parameter_readback": "NOT_RUN",
+  "status": "NOT_RUN",
+  "reason": "Real Bookstore episodes were not started in this execution slice; no runtime parameter readback is claimed."
+}

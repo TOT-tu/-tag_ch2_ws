@@ -10,6 +10,17 @@ PARAMS_FILE=""
 START_BOOKSTORE=false
 REAL_EXECUTION_AUTHORIZED=false
 PREFLIGHT_ONLY=false
+SKIP_TAG_CH2=false
+MAX_DECISIONS=15
+MAX_PLANNER_SUBMISSIONS=45
+MAX_NAVIGATE_SUBMISSIONS=10
+RUN_MODE="E1_VALIDATION_MODE"
+QUERY_BUDGET_OVERRIDE=""
+PLANNING_HORIZON_OVERRIDE=""
+MAX_CANDIDATES_OVERRIDE=""
+EPISODE_QUERY_BUDGET_OVERRIDE=""
+DP_BUDGET_OVERRIDE=""
+PHASE1_ALPHA_OVERRIDE=""
 DEPLOYMENT_MANIFEST=""
 START_REQUEST_STATE="NOT_SENT"
 CONTROL_SESSION_PID=""
@@ -24,6 +35,17 @@ while [[ $# -gt 0 ]]; do
     --bookstore) START_BOOKSTORE=true; shift ;;
     --real-execution-authorized) REAL_EXECUTION_AUTHORIZED=true; shift ;;
     --preflight) PREFLIGHT_ONLY=true; shift ;;
+    --skip-tag-ch2) SKIP_TAG_CH2=true; shift ;;
+    --max-decisions) MAX_DECISIONS="$2"; shift 2 ;;
+    --max-planner-submissions) MAX_PLANNER_SUBMISSIONS="$2"; shift 2 ;;
+    --max-navigate-submissions) MAX_NAVIGATE_SUBMISSIONS="$2"; shift 2 ;;
+    --mode) RUN_MODE="$2"; shift 2 ;;
+    --query-budget) QUERY_BUDGET_OVERRIDE="$2"; shift 2 ;;
+    --planning-horizon) PLANNING_HORIZON_OVERRIDE="$2"; shift 2 ;;
+    --max-candidates) MAX_CANDIDATES_OVERRIDE="$2"; shift 2 ;;
+    --episode-query-budget) EPISODE_QUERY_BUDGET_OVERRIDE="$2"; shift 2 ;;
+    --dp-budget) DP_BUDGET_OVERRIDE="$2"; shift 2 ;;
+    --phase1-alpha) PHASE1_ALPHA_OVERRIDE="$2"; shift 2 ;;
     --deployment-manifest) DEPLOYMENT_MANIFEST="$2"; shift 2 ;;
     *) echo "unknown argument: $1" >&2; exit 2 ;;
   esac
@@ -220,7 +242,11 @@ else:
     print("oracle_cleanup=" + ("CONFIRMED" if ok else "UNCONFIRMED"))
 PY
   else
-    echo "oracle_cleanup=NOT_VERIFIED" >> "${OUTPUT_DIRECTORY:-.}/process_cleanup_summary.txt"
+    if [[ "$SKIP_TAG_CH2" == true ]]; then
+      echo "oracle_cleanup=NOT_APPLICABLE" >> "${OUTPUT_DIRECTORY:-.}/process_cleanup_summary.txt"
+    else
+      echo "oracle_cleanup=NOT_VERIFIED" >> "${OUTPUT_DIRECTORY:-.}/process_cleanup_summary.txt"
+    fi
   fi
   for identity in explorer_process_identity.json tag_ch2_process_identity.json explorer_launch_identity.json tag_ch2_launch_identity.json benchmark_process_identity.json; do
     path="${OUTPUT_DIRECTORY:-.}/$identity"
@@ -274,12 +300,20 @@ if [[ "$START_BOOKSTORE" == true ]]; then
   fi
 fi
 
-setsid ros2 launch tag_ch2_ros_adapter tag_ch2_online_decision.launch.py \
-  required_source_revision:="$SOURCE_REVISION" output_directory:="$OUTPUT_DIRECTORY" \
-  >"$OUTPUT_DIRECTORY/tag_ch2_online.log" 2>&1 &
-ONLINE_PID=$!
-python3 "$(dirname "$0")/runtime_guards.py" capture-pid "$ONLINE_PID" --process-group \
-  --output "$OUTPUT_DIRECTORY/tag_ch2_launch_identity.json"
+if [[ "$SKIP_TAG_CH2" != true ]]; then
+  launch_args=(required_source_revision:="$SOURCE_REVISION" output_directory:="$OUTPUT_DIRECTORY")
+  [[ -n "$QUERY_BUDGET_OVERRIDE" ]] && launch_args+=(query_budget:="$QUERY_BUDGET_OVERRIDE")
+  [[ -n "$PLANNING_HORIZON_OVERRIDE" ]] && launch_args+=(planning_horizon:="$PLANNING_HORIZON_OVERRIDE")
+  [[ -n "$MAX_CANDIDATES_OVERRIDE" ]] && launch_args+=(max_candidates:="$MAX_CANDIDATES_OVERRIDE")
+  [[ -n "$EPISODE_QUERY_BUDGET_OVERRIDE" ]] && launch_args+=(episode_query_budget:="$EPISODE_QUERY_BUDGET_OVERRIDE")
+  [[ -n "$DP_BUDGET_OVERRIDE" ]] && launch_args+=(dp_budget:="$DP_BUDGET_OVERRIDE")
+  [[ -n "$PHASE1_ALPHA_OVERRIDE" ]] && launch_args+=(phase1_alpha:="$PHASE1_ALPHA_OVERRIDE")
+  setsid ros2 launch tag_ch2_ros_adapter tag_ch2_online_decision.launch.py "${launch_args[@]}" \
+    >"$OUTPUT_DIRECTORY/tag_ch2_online.log" 2>&1 &
+  ONLINE_PID=$!
+  python3 "$(dirname "$0")/runtime_guards.py" capture-pid "$ONLINE_PID" --process-group \
+    --output "$OUTPUT_DIRECTORY/tag_ch2_launch_identity.json"
+fi
 setsid ros2 launch frontier_exploration_ros2 frontier_explorer.launch.py \
   params_file:="$PARAMS_FILE" use_sim_time:=true autostart:=false \
   >"$OUTPUT_DIRECTORY/frontier_explorer.log" 2>&1 &
@@ -295,20 +329,26 @@ for _ in $(seq 1 120); do
 done
 node_count=$(timeout 10 ros2 node list 2>/dev/null | awk '$1 == "/frontier_explorer" {count++} END {print count+0}')
 [[ "$node_count" -eq 1 ]] || { echo "expected exactly one /frontier_explorer, got $node_count" >&2; exit 1; }
-online_count=$(timeout 10 ros2 node list 2>/dev/null | awk '$1 == "/tag_ch2_online_decision_node" {count++} END {print count+0}')
-[[ "$online_count" -eq 1 ]] || { echo "expected exactly one online decision node, got $online_count" >&2; exit 1; }
+if [[ "$SKIP_TAG_CH2" != true ]]; then
+  online_count=$(timeout 10 ros2 node list 2>/dev/null | awk '$1 == "/tag_ch2_online_decision_node" {count++} END {print count+0}')
+  [[ "$online_count" -eq 1 ]] || { echo "expected exactly one online decision node, got $online_count" >&2; exit 1; }
+fi
 require_unique_frontier
 python3 "$(dirname "$0")/runtime_guards.py" capture-process \
   --basename frontier_explorer --role explorer --manifest "$DEPLOYMENT_MANIFEST" \
   --algorithm-sha "$algorithm_revision" --explorer-sha "$actual_source_revision" \
   --output "$OUTPUT_DIRECTORY/explorer_process_identity.json"
-python3 "$(dirname "$0")/runtime_guards.py" capture-process \
-  --basename tag_ch2_online_decision_node --role tag_ch2 --manifest "$DEPLOYMENT_MANIFEST" \
-  --algorithm-sha "$algorithm_revision" --explorer-sha "$actual_source_revision" \
-  --output "$OUTPUT_DIRECTORY/tag_ch2_process_identity.json"
+if [[ "$SKIP_TAG_CH2" != true ]]; then
+  python3 "$(dirname "$0")/runtime_guards.py" capture-process \
+    --basename tag_ch2_online_decision_node --role tag_ch2 --manifest "$DEPLOYMENT_MANIFEST" \
+    --algorithm-sha "$algorithm_revision" --explorer-sha "$actual_source_revision" \
+    --output "$OUTPUT_DIRECTORY/tag_ch2_process_identity.json"
+fi
 require_control_service
-timeout 10 ros2 topic info /explore/tag_ch2/decision_request >/dev/null
-timeout 10 ros2 topic info /explore/tag_ch2/decision_result >/dev/null
+if [[ "$SKIP_TAG_CH2" != true ]]; then
+  timeout 10 ros2 topic info /explore/tag_ch2/decision_request >/dev/null
+  timeout 10 ros2 topic info /explore/tag_ch2/decision_result >/dev/null
+fi
 START_REQUEST_STATE="SEND_ATTEMPTED"
 if control_request START >"$OUTPUT_DIRECTORY/explorer_start.log" 2>&1; then
   START_REQUEST_STATE="SENT_CONFIRMED"
@@ -318,6 +358,8 @@ else
 fi
 python3 "$(dirname "$0")/monitor_e1_runtime.py" \
   --evidence-root "$OUTPUT_DIRECTORY" --duration-s "$DURATION_S" --pid "$EXPLORER_PID" \
+  --mode "$RUN_MODE" --max-decisions "$MAX_DECISIONS" \
+  --max-planner-submissions "$MAX_PLANNER_SUBMISSIONS" --max-navigate-submissions "$MAX_NAVIGATE_SUBMISSIONS" \
   --output "$OUTPUT_DIRECTORY/decision_navigation_closure_summary.json" \
   >"$OUTPUT_DIRECTORY/runtime_monitor.log" 2>&1 || true
 if [[ "$START_REQUEST_STATE" == "SENT_CONFIRMED" ]]; then

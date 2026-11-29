@@ -16,9 +16,14 @@ def main() -> int:
     parser.add_argument("--duration-s", required=True, type=float)
     parser.add_argument("--pid", required=True, type=int)
     parser.add_argument("--output", required=True, type=Path)
+    parser.add_argument("--max-decisions", type=int, default=15)
+    parser.add_argument("--max-planner-submissions", type=int, default=45)
+    parser.add_argument("--max-navigate-submissions", type=int, default=10)
+    parser.add_argument("--mode", choices=("E1_VALIDATION_MODE", "EXPERIMENT_MODE"), default="E1_VALIDATION_MODE")
     args = parser.parse_args()
     deadline = time.monotonic() + args.duration_s
-    reason = "TIME_BUDGET"
+    reason = "TIME_LIMIT_REACHED"
+    parse_errors = 0
     while time.monotonic() < deadline:
         if not Path(f"/proc/{args.pid}").exists():
             reason = "EXPLORER_PROCESS_EXITED"
@@ -27,17 +32,20 @@ def main() -> int:
             summary = analyze(args.evidence_root)
             args.output.write_text(json.dumps(summary, indent=2, sort_keys=True) + "\n")
             stats = summary["statistics"]
-            if stats["longest_consecutive_strict_successes"] >= 3 and stats["refined_navigation_success_count"] >= 1:
+            if args.mode == "E1_VALIDATION_MODE" and stats["longest_consecutive_strict_successes"] >= 3 and stats["refined_navigation_success_count"] >= 1:
                 reason = "ACCEPTANCE_TARGET"
                 break
             if stats["redecision_exhausted_observed"]:
                 reason = "REDECISION_EXHAUSTED"
                 break
-            if stats["formal_decision_request_count"] >= 15 or stats["planner_submission_count"] >= 45 or stats["navigate_submission_count"] >= 10:
+            if stats["formal_decision_request_count"] >= args.max_decisions or stats["planner_submission_count"] >= args.max_planner_submissions or stats["navigate_submission_count"] >= args.max_navigate_submissions:
                 reason = "GLOBAL_BUDGET"
                 break
         except (FileNotFoundError, json.JSONDecodeError, KeyError, ValueError):
-            pass
+            parse_errors += 1
+            if parse_errors >= 40:
+                reason = "INFRASTRUCTURE_FAILURE"
+                break
         time.sleep(0.5)
     args.evidence_root.joinpath("runtime_stop_trigger.json").write_text(json.dumps({
         "reason": reason, "monotonic_ns": time.monotonic_ns(),
