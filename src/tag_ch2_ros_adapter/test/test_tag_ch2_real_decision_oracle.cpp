@@ -207,7 +207,8 @@ DecisionCycleConfig multi_cycle_config()
 
 std::shared_ptr<RealRosDecisionOracle> make_oracle(
   Fixture & fixture, const std::shared_ptr<FakeTransport> & transport,
-  std::function<void()> before_delivery = {}, const std::string & transport_action = "/compute_path_to_pose")
+  std::function<void()> before_delivery = {}, const std::string & transport_action = "/compute_path_to_pose",
+  std::function<void(std::size_t)> before_currency_observation = {}, bool baseline_fallback = false)
 {
   RealRosDecisionOracleConfig config;
   config.maps = fixture.maps; config.candidates = fixture.candidates; config.initial_bundle = fixture.bundle;
@@ -219,6 +220,8 @@ std::shared_ptr<RealRosDecisionOracle> make_oracle(
   config.query_wait_timeout = std::chrono::milliseconds(250);
   config.cleanup_wait_timeout = std::chrono::milliseconds(250);
   config.before_result_delivery = std::move(before_delivery);
+  config.before_currency_observation = std::move(before_currency_observation);
+  config.baseline_fallback = baseline_fallback;
   return std::make_shared<RealRosDecisionOracle>(std::move(config));
 }
 
@@ -365,6 +368,27 @@ int main()
         records.back().full->raw_cost_changed && records.back().decision.hard_invalid(),
         "raw Costmap diagnostic did not preserve same-observation hard invalidation");
     });
+    test("T1_pre_submit_raw_currency_propagates", []() {
+      Fixture fixture;
+      const auto transport = std::make_shared<FakeTransport>(FakeTransport::Mode::SUCCESS);
+      const auto oracle = make_oracle(fixture, transport);
+      require(oracle->acquire_initial_freeze().has_value(), "initial freeze missing");
+      oracle->ros_receive_cost(costmap(99U), 10 * kSecond, Clock::now());
+      std::optional<OracleQueryResponse> response;
+      std::thread worker([&] {
+        response = oracle->submit_query({0U, 1U}, fixture.bundle.source_identity, Clock::now());
+      });
+      const auto deadline = Clock::now() + std::chrono::milliseconds(250);
+      while (!response && Clock::now() < deadline) {
+        oracle->ros_tick(Clock::now());
+        std::this_thread::sleep_for(std::chrono::milliseconds(1));
+      }
+      worker.join();
+      require(response && !response->query_submitted && response->state == OracleQueryState::NOT_SUBMITTED &&
+        response->currency.raw_cost_changed && response->currency.hard_invalid() &&
+        transport->send_count == 0U,
+        "pre-submit raw-only currency was not propagated through the production Oracle response");
+    });
     test("T2_occupancy_only_currency_diagnostic", []() {
       FullCurrencyObservation full;
       full.status = FullCurrencyStatus::STALE;
@@ -373,6 +397,23 @@ int main()
       require(!bridge.decision.hard_invalid() && bridge.decision.occupancy_changed &&
         !bridge.decision.raw_cost_changed && !bridge.decision.candidate_changed,
         "production bridge upgraded pure occupancy-only currency to hard invalidation");
+    });
+    test("T2_baseline_initial_qualification", []() {
+      Fixture raw_fixture;
+      raw_fixture.maps->receive_cost(costmap(77U), 10 * kSecond, Clock::now());
+      const auto raw_oracle = make_oracle(raw_fixture,
+        std::make_shared<FakeTransport>(FakeTransport::Mode::SUCCESS), {},
+        "/compute_path_to_pose", {}, true);
+      require(raw_oracle->acquire_initial_freeze().has_value(),
+        "baseline mode rejected a raw Costmap-only initial change");
+
+      Fixture occupancy_fixture;
+      occupancy_fixture.maps->receive_occupancy(occupancy(42), 10 * kSecond, Clock::now());
+      const auto occupancy_oracle = make_oracle(occupancy_fixture,
+        std::make_shared<FakeTransport>(FakeTransport::Mode::SUCCESS), {},
+        "/compute_path_to_pose", {}, true);
+      require(!occupancy_oracle->acquire_initial_freeze().has_value(),
+        "baseline mode accepted an occupancy-content change");
     });
     test("T3_version_fence_is_indeterminate", []() {
       Fixture fixture;
@@ -622,7 +663,7 @@ int main()
     std::cerr << "FAIL after " << passed << " cases: " << error.what() << '\n';
     return 1;
   }
-  require(passed == 23U, "not all RealRosDecisionOracle cases ran");
-  std::cout << "RealRosDecisionOracle tests passed: 23/23\n";
+  require(passed == 25U, "not all RealRosDecisionOracle cases ran");
+  std::cout << "RealRosDecisionOracle tests passed: 25/25\n";
   return 0;
 }

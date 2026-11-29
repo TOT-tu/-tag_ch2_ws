@@ -282,13 +282,20 @@ private:
       publish_terminal(request, frontier_exploration_ros2::msg::TagCh2DecisionResult::STATUS_NO_VALID_DECISION, bundle.reason);
       return;
     }
-    if (observe_ros_decision_currency(*bundle.bundle, *maps_, *candidates_, configuration_.local_parameter_version,
-        planner_).full.status != FullCurrencyStatus::CURRENT) {
+    const auto initial_currency = observe_ros_decision_currency(
+      *bundle.bundle, *maps_, *candidates_, configuration_.local_parameter_version, planner_);
+    const bool baseline_request = request.request_mode ==
+      frontier_exploration_ros2::msg::TagCh2DecisionRequest::REQUEST_MODE_BASELINE_FALLBACK;
+    const bool initial_eligible = baseline_request ?
+      baseline_currency_eligible(initial_currency.full) :
+      initial_currency.full.status == FullCurrencyStatus::CURRENT;
+    if (!initial_eligible) {
       if (std::chrono::steady_clock::now() - preparation_started_ < decision_config_.prepare_duration) {
         return;
       }
       pending_request_.reset();
       publish_terminal(request, frontier_exploration_ros2::msg::TagCh2DecisionResult::STATUS_NO_VALID_DECISION,
+        baseline_request ? "INITIAL_FREEZE_PREPARATION_TIMEOUT:BASELINE_CURRENCY_INELIGIBLE" :
         "INITIAL_FREEZE_PREPARATION_TIMEOUT:INITIAL_CURRENCY_NOT_CURRENT");
       return;
     }
@@ -310,6 +317,7 @@ private:
       std::chrono::duration<double>(oracle_query_wait_seconds_));
     config.cleanup_wait_timeout = std::chrono::duration_cast<std::chrono::seconds>(
       std::chrono::duration<double>(oracle_cleanup_wait_seconds_));
+    config.baseline_fallback = baseline_request;
     oracle_ = std::make_shared<RealRosDecisionOracle>(std::move(config));
     active_bundle_ = *bundle.bundle;
     auto request_config = with_effective_horizon(decision_config_, *bundle.bundle);

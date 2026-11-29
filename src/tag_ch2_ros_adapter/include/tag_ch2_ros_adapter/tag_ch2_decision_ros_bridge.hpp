@@ -69,6 +69,10 @@ struct RosCurrencyBridgeResult
 
 RosCurrencyBridgeResult convert_full_currency(const FullCurrencyObservation & observation);
 
+// Baseline fallback may tolerate a raw Costmap content-only change, but never
+// an unstable observation or any other identity/input change.
+bool baseline_currency_eligible(const FullCurrencyObservation & observation) noexcept;
+
 RosCurrencyBridgeResult observe_ros_decision_currency(
   const RosFrozenDecisionBundle & bundle,
   const MapSnapshotStore & maps,

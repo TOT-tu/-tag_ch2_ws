@@ -28,7 +28,8 @@ bool hard_response(const OracleCurrencyObservation & observation)
 
 bool raw_cost_only_change(const OracleCurrencyObservation & observation)
 {
-  return observation.raw_cost_changed && !observation.candidate_changed &&
+  return observation.raw_cost_changed && !observation.occupancy_changed &&
+    !observation.candidate_changed &&
     !observation.epoch_changed && !observation.geometry_incompatible &&
     !observation.endpoints_changed && !observation.parameter_changed &&
     !observation.planner_config_changed && !observation.source_missing;

@@ -141,7 +141,9 @@ std::optional<DecisionFreezeInput> RealRosDecisionOracle::acquire_initial_freeze
   const auto observed = observe_full_currency_locked();
   const auto converted = convert_full_currency(observed).decision;
   record_currency_locked(RealRosCurrencyDiagnosticEvent::INITIAL_FREEZE_CURRENCY, observed, converted);
-  if (initial_freeze_consumed_ || observed.status != FullCurrencyStatus::CURRENT) {
+  if (initial_freeze_consumed_ ||
+    (!config_.baseline_fallback && observed.status != FullCurrencyStatus::CURRENT) ||
+    (config_.baseline_fallback && !baseline_currency_eligible(observed))) {
     return std::nullopt;
   }
   initial_freeze_consumed_ = true;
@@ -809,7 +811,15 @@ OracleQueryResponse RealRosDecisionOracle::make_response(
   response.state = !response.query_submitted ? OracleQueryState::NOT_SUBMITTED :
     (response.query_finished ? OracleQueryState::COMPLETED : OracleQueryState::SUBMITTED);
   response.completed_at = completion->terminal_at.value_or(used_at);
-  if (!response.query_submitted) {return response;}
+  if (!response.query_submitted) {
+    // The executor can reject before a Goal is sent.  Preserve the exact
+    // at-submit observation so the decision worker can classify raw-only
+    // invalidation without fabricating a second observation.
+    if (at_submit) {
+      response.currency = convert_full_currency(*at_submit).decision;
+    }
+    return response;
+  }
   if (!completion->query_result || !at_submit || !at_complete) {
     response.original_b3_status = oracle_b3_status(completion->status);
     std::lock_guard<std::mutex> diagnostic_lock(diagnostic_mutex_);

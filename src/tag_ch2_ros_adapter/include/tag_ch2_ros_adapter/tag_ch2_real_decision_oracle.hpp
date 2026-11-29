@@ -36,6 +36,7 @@ struct RealRosDecisionOracleConfig
   std::optional<std::int64_t> max_candidate_map_time_delta_ns{2000000000LL};
   std::chrono::steady_clock::duration query_wait_timeout{std::chrono::seconds(5)};
   std::chrono::steady_clock::duration cleanup_wait_timeout{std::chrono::seconds(5)};
+  bool baseline_fallback{};
   // Deterministic integration-test seam.  It runs on the ROS context after
   // at_complete is captured and before the decision worker is notified.
   std::function<void()> before_result_delivery;
