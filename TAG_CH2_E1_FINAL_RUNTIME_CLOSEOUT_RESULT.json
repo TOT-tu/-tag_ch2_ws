@@ -1,0 +1,51 @@
+{
+  "task_id": "TAG_CH2-E1-FINAL-RUNTIME-CLOSEOUT",
+  "status": "INCOMPLETE",
+  "e1_acceptance": "INCOMPLETE",
+  "production_source": {
+    "algorithm_runtime_sha": "b4675d173767410e59ff082e1f627ac2447ecb79",
+    "algorithm_final_repository_sha": "cb00905e6cb1eb8b08330857000eebc9ff0b1ba4",
+    "explorer_runtime_sha": "dd995ecd94a59f7dd705338f3c3a8f519f7b8e4f",
+    "manifest_sha256": "5a9016e04eb2818e0a35cf5a585db968a833cd37787cc6f722b5ae5a13c50779"
+  },
+  "levels": {"level_1": "PASS", "level_2": "PASS", "level_3": "PASS", "level_4": "FAIL"},
+  "acceptance": {
+    "T1_normal_stop_order": "PASS",
+    "T2_abnormal_stop_idempotence": "PARTIAL",
+    "T3_active_end_state_propagation": "PARTIAL",
+    "T4_strict_evidence_analyzer": "PASS",
+    "T5_frozen_debug_build_and_regression": "PASS",
+    "T6_final_real_runtime": "FAIL"
+  },
+  "runtime": {
+    "bookstore_start_attempts": 2,
+    "explorer_start_confirmed": 1,
+    "formal_decisions": 4,
+    "planner_submissions": 5,
+    "navigate_submissions": 2,
+    "strict_successful_closures": 2,
+    "refined_successful_closures": 2,
+    "longest_consecutive_strict_successes": 2,
+    "redecision_exhausted_observed": true
+  },
+  "stop": {
+    "application_stop": "CONFIRMED",
+    "stop_response_accepted": true,
+    "stop_scheduled": false,
+    "explorer_idle_confirmed": true,
+    "oracle_cleanup": "CONFIRMED",
+    "navigation_terminal_states": "CONFIRMED",
+    "project_process_cleanup": "CONFIRMED",
+    "container_removed": true,
+    "overall_t6": "FAIL_LEVEL4_NOT_REACHED"
+  },
+  "currency": {
+    "d2": "raw_cost_changed",
+    "d6": "raw_cost_changed",
+    "d7": "raw_cost_changed",
+    "interpretation": "RAW_COST_CHANGE_MECHANISM_PARTIAL"
+  },
+  "acceptance_evidence_integrity": "FAIL",
+  "runtime_dependency_git_coverage": "PASS",
+  "real_evidence_root": "/home/robot/TAG_CH2_E1_FINAL_RUNTIME_CLOSEOUT_20261129"
+}

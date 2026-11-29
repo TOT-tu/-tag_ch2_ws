@@ -1,0 +1,25 @@
+{
+  "schema": "tag_ch2_e1_controlled_runtime_summary_v1",
+  "evidence_root": "/home/robot/TAG_CH2_E1_FINAL_RUNTIME_CLOSEOUT_20261129/run_final2",
+  "statistics": {
+    "formal_decision_request_count": 4,
+    "planner_submission_count": 5,
+    "planner_pre_submit_rejection_count": 0,
+    "trusted_planning_result_count": 5,
+    "trusted_admission_count": 5,
+    "actual_matrix_update_count": 4,
+    "final_working_matrix_decision_count": 2,
+    "navigate_submission_count": 2,
+    "strict_navigation_success_count": 2,
+    "refined_navigation_success_count": 2,
+    "longest_consecutive_strict_successes": 2,
+    "redecision_exhausted_observed": true
+  },
+  "decision_closures": [
+    {"decision_id": 1, "batch_id": 1, "dispatch_id": 1, "navigate_terminal_status": 4, "strict_navigation_closure": true, "refined_navigation_closure": true},
+    {"decision_id": 2, "batch_id": 2, "dispatch_id": 2, "navigate_terminal_status": 4, "strict_navigation_closure": true, "refined_navigation_closure": true},
+    {"decision_id": 3, "batch_id": 3, "dispatch_id": null, "navigate_terminal_status": null, "strict_navigation_closure": false, "refined_navigation_closure": false},
+    {"decision_id": 4, "batch_id": 4, "dispatch_id": null, "navigate_terminal_status": null, "strict_navigation_closure": false, "refined_navigation_closure": false}
+  ],
+  "source": "production analyzer output from run_final2; full raw decisions and traces remain external"
+}

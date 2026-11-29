@@ -13,7 +13,7 @@
 | OI-07 | 正常立即 Stop 的在线验证已完成；取消拒绝、Nav2服务异常和进程退出的最终收敛边界仍缺真实在线证据。 | NEEDS_ONLINE_VALIDATION | 部署/安全验证 | explorer `43c2d60`、B2-CLOSEOUT-2 |
 | OI-08 | 统一离线策略评价器及历史M=2技术性评价已建立；该单一小案例不构成风险有效性、策略优势、足量样本或论文统计证据。正式多案例风险分析及策略/消融实验仍未完成。 | OPEN | D1/D2及论文实验阶段 | A1-A4、B3.2、D0-EVAL |
 | OI-09 | 历史动态样本中同一冻结两条`CURRENT`未出现；D-Fix-3.3-C-1现已在同一合法冻结下取得3条不同真实 `B3_CURRENT` 查询、3次接纳和3次矩阵更新，且无硬失效。严格地图同源仍由 OI-01/OI-02 跟踪。 | RESOLVED | 已完成 | B3-CLOSEOUT-2、D-Fix-1、D-Fix-3.3-C-1 |
-| OI-10 | E1 A2生产节点门禁、A4 Fake Action UUID链、部署身份及Runner门禁已完成；受控真实运行已取得Level 1—4及3次连续严格精化导航成功闭环。最终`control_exploration` Stop在有界等待内未发现服务（exit 124），虽然后续身份保护的进程组终止和容器删除已确认，但应用层Stop仍为`UNCONFIRMED`，故T6失败、E1整体保持`INCOMPLETE`。 | PARTIAL | E1安全停止/服务生命周期定向修复与重新授权验证 | TAG_CH2-E1-CONTROLLED-RUNTIME-VALIDATION，algorithm `03339da`、explorer `45cc8f5` |
+| OI-10 | A2/A4、持久控制会话、Explorer `IDLE` 状态事件及严格身份分析器已实现；本轮新授权真实运行确认应用层Stop、IDLE、Oracle清理、Action终态和容器清理，但仅取得2次连续严格精化闭环，Level 4未通过。`raw_cost_changed`解释仍为`RAW_COST_CHANGE_MECHANISM_PARTIAL`。 | PARTIAL | 后续需独立授权补足Level 4及Runner自动结束监测回归 | TAG_CH2-E1-FINAL-RUNTIME-CLOSEOUT，algorithm `cb00905`、explorer `dd995ec` |
 
 ## C4-3 当前遗留问题（唯一状态表）
 
