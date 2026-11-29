@@ -4,7 +4,7 @@ This addendum records the bounded practical fallback policy; it does not alter t
 
 1. A normal `REFINEMENT` request keeps the existing query budget and two-stage decision cycle.
 2. After a recoverable, identity-bound refinement failure whose action cleanup is confirmed, Explorer may issue at most one `BASELINE_FALLBACK` request for that navigation opportunity.
-3. The online node maps that request to a zero-query decision cycle (`query_budget=0`). The cycle rebuilds the current baseline input and uses the production baseline DP path; it does not reuse the old WORKING matrix or stale query result.
+3. The online node maps that request to a zero-query decision cycle (`query_budget=0`). The cycle rebuilds the current baseline input and uses the production baseline DP path; it does not reuse the old WORKING matrix or stale query result. Baseline qualification is independent from strict refinement currency: a raw Costmap content-only change may be tolerated, while epoch, candidate/source, endpoint, geometry, parameter, planner, or missing-data invalidity remains a hard rejection. The resulting matrix is explicitly `BASELINE`, never `CURRENT` or a strict refinement result.
 4. Fallback output is separately identified in the decision audit (`request_mode`, `baseline_fallback`) and runtime summary. Unknown failures, identity failures, unconfirmed cleanup, and invalid targets remain blocked.
 5. This policy tolerates no weakening of strict currency for refinement. A fallback is a bounded safety/degradation path, not evidence that the raw Costmap was source-consistent.
 

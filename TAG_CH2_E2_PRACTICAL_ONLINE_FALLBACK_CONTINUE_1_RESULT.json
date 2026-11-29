@@ -1,0 +1,24 @@
+{
+  "task_id": "TAG_CH2-E2-PRACTICAL-ONLINE-FALLBACK-CONTINUE-1",
+  "status": "PARTIAL_PENDING_GPT_REVIEW",
+  "algorithm_sha": "196408b5391781a76fa96dd5420e645bf5f407e2",
+  "explorer_sha": "e358556e939c5ffdf40930efc1dd15adceae3d81",
+  "build_type": "Debug",
+  "ndebug_defined": false,
+  "bookstore_start_attempts": 3,
+  "explorer_start_requests": 2,
+  "successful_navigate_to_pose_goals": 4,
+  "baseline_fallback_selected": false,
+  "full_exploration": "NOT_COMPLETED",
+  "source_map_association": "NOT_VERIFIED",
+  "formal_thesis_statistics": "NOT_AUTHORIZED",
+  "offline_tests": {
+    "decision_cycle_t1_t2": "PASS",
+    "ros_adapter_4_ctest": "PASS",
+    "explorer_control_service_ctest": "PASS",
+    "t3_real_continuous_opportunities": "NOT_VERIFIED"
+  },
+  "evidence_root": "/home/robot/TAG_CH2_E2_PRACTICAL_ONLINE_FALLBACK_CONTINUE_1_ARTIFACTS",
+  "real_ros_action_submission_count": "NAVIGATE_TO_POSE_ONLY; verification-node ComputePathToPose=0",
+  "cleanup": "STOP_CONFIRMED_AND_ARTIFACTS_PRESERVED"
+}

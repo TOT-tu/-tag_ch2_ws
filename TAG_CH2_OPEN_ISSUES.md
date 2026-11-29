@@ -139,3 +139,7 @@ Explorer 已增加有界请求级恢复：可恢复的 Currency/准备失败经�
 ### E2-PRACTICAL-ONLINE-FALLBACK（2026-11-29）
 
 已实现并通过 Debug 离线回归的单次 `BASELINE_FALLBACK` 降级路径：正常精化失败且清理确认后，同一导航机会最多产生一次零查询基准 DP 请求；下一机会恢复正常精化。第一次真实尝试因部署 Explorer 嵌入短 revision 被请求身份门禁拒绝，已安全 Stop；两次修正完整 revision 后的 Bookstore 启动均未在 readiness 窗口内完成，未发送新的 Explorer Start。未观察到真实 fallback 决策、ComputePathToPose 或 NavigateToPose 成功闭环，`FULL_EXPLORATION=NOT_COMPLETED`、`SOURCE_MAP_ASSOCIATION=NOT_VERIFIED`、`FORMAL_THESIS_STATISTICS=NOT_AUTHORIZED`保持不变。证据见 `TAG_CH2_E2_PRACTICAL_ONLINE_FALLBACK_REPORT.md` 及私有证据包 `TAG_CH2_E2_PRACTICAL_ONLINE_FALLBACK_20261129`。
+
+### E2-PRACTICAL-ONLINE-FALLBACK-CONTINUE-1（2026-11-30）
+
+完成独立基准 DP 路径、raw-only 资格边界、目标通行性检查及结构化恢复分类修复。三次 Benchmark readiness 均 PASS；两次正式 Explorer Start 均取得真实 NavigateToPose 终态，但未取得 `BASELINE_FALLBACK_SELECTED`。第一次运行暴露 `HARD_INVALIDATION:*` 包装原因未被旧前缀门禁识别；第三次运行进一步确认查询提交前 raw Costmap 变化被归类为 `ACTION_FAILURE:COMPLETED`，已在最终源码中修复。由于本轮 Benchmark 启动上限3次、Explorer Start上限2次均已用尽，未追加重试。`FULL_EXPLORATION=NOT_COMPLETED`、`SOURCE_MAP_ASSOCIATION=NOT_VERIFIED`、`FORMAL_THESIS_STATISTICS=NOT_AUTHORIZED`保持不变。原始证据：`/home/robot/TAG_CH2_E2_PRACTICAL_ONLINE_FALLBACK_CONTINUE_1_ARTIFACTS`；阶段报告：`TAG_CH2_E2_PRACTICAL_ONLINE_FALLBACK_CONTINUE_1_REPORT.md`。
