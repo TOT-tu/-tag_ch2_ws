@@ -529,6 +529,11 @@ DecisionResult run_decision_cycle(
       trace.used_at = oracle.now();
     }
     if (!response.query_submitted) {
+      result.baseline_raw_cost_changed = result.baseline_raw_cost_changed ||
+        response.currency.raw_cost_changed;
+      if (hard_response(response.currency) && raw_cost_only_change(response.currency)) {
+        result.reason = "RECOVERABLE_RAW_COST_CHANGE";
+      }
       std::string response_reason;
       if (!valid_query_response(response, frozen->source_identity, response_reason)) {
         trace.stop_or_failure_reason = response_reason;
@@ -567,6 +572,8 @@ DecisionResult run_decision_cycle(
       break;
     }
     if (hard_response(response.currency)) {
+      result.baseline_raw_cost_changed = result.baseline_raw_cost_changed ||
+        response.currency.raw_cost_changed;
       trace.stop_or_failure_reason = "currency hard invalidation after query";
       result.query_trace.push_back(std::move(trace));
       mark_hard_invalid(*frozen, "oracle currency hard invalidation after query");
