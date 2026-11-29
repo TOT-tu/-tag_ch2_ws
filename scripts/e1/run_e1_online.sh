@@ -209,9 +209,15 @@ cleanup() {
     python3 - "$OUTPUT_DIRECTORY" <<'PY' >> "${OUTPUT_DIRECTORY:-.}/process_cleanup_summary.txt" 2>&1
 import json, pathlib, sys
 root = pathlib.Path(sys.argv[1])
-data = json.loads((root / "decision_navigation_closure_summary.json").read_text())
-ok = all(item.get("query_cleanup_confirmed") is True for item in data.get("decisions", []))
-print("oracle_cleanup=" + ("CONFIRMED" if ok else "UNCONFIRMED"))
+status_path = root / "oracle_cleanup_status.json"
+if status_path.is_file():
+    status = json.loads(status_path.read_text()).get("status")
+    print("oracle_cleanup=" + ("CONFIRMED" if status == "ORACLE_IDLE_CONFIRMED" else "UNCONFIRMED"))
+else:
+    data = json.loads((root / "decision_navigation_closure_summary.json").read_text())
+    decisions = data.get("decisions", [])
+    ok = bool(decisions) and all(item.get("query_cleanup_confirmed") is True for item in decisions)
+    print("oracle_cleanup=" + ("CONFIRMED" if ok else "UNCONFIRMED"))
 PY
   else
     echo "oracle_cleanup=NOT_VERIFIED" >> "${OUTPUT_DIRECTORY:-.}/process_cleanup_summary.txt"

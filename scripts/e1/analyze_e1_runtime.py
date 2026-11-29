@@ -110,9 +110,16 @@ def analyze(root: Path) -> dict:
             dispatch.get("dispatch_identity_valid") is True and uuid and uuid == terminal_uuid and terminal == 4)
         adopted_kind = trace.get("final_adopted_dp_matrix_kind")
         adopted_revision = trace.get("final_adopted_dp_matrix_revision")
+        revocations = trace.get("revocation_trace", []) or []
+        refreezes = trace.get("refreeze_trace", []) or []
+        revoked = any(item.get("revoked") is True or str(item.get("status", "")).upper() in {"REVOKED", "INVALIDATED"} for item in revocations if isinstance(item, dict))
+        query_freezes = {item.get("freeze_id") for item in queries if item.get("freeze_id") is not None}
+        final_freeze = trace.get("final_freeze_id")
+        freeze_identity_valid = not final_freeze or not query_freezes or final_freeze in query_freezes
         refined = bool(
             strict and actual_updates and adopted_kind == "WORKING" and
-            isinstance(adopted_revision, int) and adopted_revision > 0)
+            isinstance(adopted_revision, int) and adopted_revision > 0 and
+            not revoked and freeze_identity_valid)
         reason = str(audit.get("reason", ""))
         reason_parts = reason.split(":", 2)
         decisions.append({
@@ -134,6 +141,9 @@ def analyze(root: Path) -> dict:
             "final_adopted_dp_matrix_kind": adopted_kind,
             "final_adopted_dp_matrix_revision": adopted_revision,
             "final_adopted_dp_matrix_digest": trace.get("final_adopted_dp_matrix_digest"),
+            "revocation_count": len(revocations),
+            "refreeze_count": len(refreezes),
+            "freeze_identity_valid": freeze_identity_valid,
             "selected_source_index": dispatch.get("selected_source_index", audit.get("selected_source_index")),
             "dispatch_id": dispatch.get("dispatch_id"),
             "navigate_goal_uuid": uuid,

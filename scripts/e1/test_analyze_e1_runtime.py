@@ -72,6 +72,29 @@ class RuntimeAnalysisTests(unittest.TestCase):
             decision = analyze(root)["decisions"][0]
             self.assertFalse(decision["strict_navigation_closure"])
 
+    def test_revoked_update_is_not_a_refined_closure(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            self.write_decision(root)
+            trace = json.loads((root / "decision_3_traces.json").read_text())
+            trace["revocation_trace"] = [{"status": "REVOKED", "revoked": True}]
+            (root / "decision_3_traces.json").write_text(json.dumps(trace))
+            decision = analyze(root)["decisions"][0]
+            self.assertTrue(decision["strict_navigation_closure"])
+            self.assertFalse(decision["refined_navigation_closure"])
+
+    def test_final_freeze_mismatch_is_not_a_refined_closure(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            self.write_decision(root)
+            trace = json.loads((root / "decision_3_traces.json").read_text())
+            trace["query_trace"][0]["freeze_id"] = 1
+            trace["final_freeze_id"] = 99
+            (root / "decision_3_traces.json").write_text(json.dumps(trace))
+            decision = analyze(root)["decisions"][0]
+            self.assertTrue(decision["strict_navigation_closure"])
+            self.assertFalse(decision["refined_navigation_closure"])
+
 
 if __name__ == "__main__":
     unittest.main()

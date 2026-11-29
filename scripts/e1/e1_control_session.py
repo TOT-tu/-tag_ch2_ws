@@ -19,6 +19,7 @@ class ControlSession:
         self.socket_path = socket_path
         self.timeline_path = timeline
         self.last_state = None
+        self.last_state_monotonic_ns = 0
         self.events = []
         self.node = rclpy.create_node("tag_ch2_e1_control_session")
         self.client = self.node.create_client(ControlExploration, "/control_exploration")
@@ -44,6 +45,7 @@ class ControlSession:
             self._record("STATE_INVALID", {"raw": message.data})
             return
         self.last_state = state
+        self.last_state_monotonic_ns = time.monotonic_ns()
         self._record("STATE", state)
 
     def _wait_service(self, timeout: float) -> None:
@@ -80,10 +82,11 @@ class ControlSession:
         self._record("START_RESPONSE" if action == ControlExploration.Request.ACTION_START else "STOP_RESPONSE", result)
         return result
 
-    def _wait_idle(self, timeout: float = 10.0) -> dict:
+    def _wait_idle(self, timeout: float = 30.0, since_monotonic_ns: int = 0) -> dict:
         deadline = time.monotonic() + timeout
         while time.monotonic() < deadline:
-            if self.last_state and self.last_state.get("state") == "idle":
+            if (self.last_state and self.last_state.get("state") == "idle" and
+                    self.last_state_monotonic_ns > since_monotonic_ns):
                 result = {"confirmed": True, "state": self.last_state, "confirmed_monotonic_ns": time.monotonic_ns()}
                 self._record("IDLE_CONFIRMED", result)
                 return result
@@ -107,7 +110,7 @@ class ControlSession:
                         result = {"ok": response["accepted"] and not response["scheduled"], "response": response}
                     elif command == "STOP":
                         response = self._call(ControlExploration.Request.ACTION_STOP)
-                        idle = self._wait_idle(10.0) if response["accepted"] and not response["scheduled"] else {"confirmed": False, "reason": "stop not accepted immediately"}
+                        idle = self._wait_idle(30.0, response["sent_monotonic_ns"]) if response["accepted"] and not response["scheduled"] else {"confirmed": False, "reason": "stop not accepted immediately"}
                         result = {"ok": response["accepted"] and not response["scheduled"] and idle["confirmed"], "response": response, "idle": idle}
                     elif command == "STATE":
                         result = {"ok": self.last_state is not None, "state": self.last_state}

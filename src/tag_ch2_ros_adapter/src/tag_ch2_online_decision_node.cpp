@@ -145,7 +145,14 @@ public:
 
   ~OnlineDecisionNode() override
   {
-    if (oracle_) {oracle_->ros_request_stop(); oracle_->ros_shutdown();}
+    if (oracle_) {
+      oracle_->ros_request_stop();
+      const bool idle = oracle_->ros_idle();
+      write_oracle_cleanup_status(idle ? "ORACLE_IDLE_CONFIRMED" : "ORACLE_CLEANUP_UNCONFIRMED");
+      oracle_->ros_shutdown();
+    } else {
+      write_oracle_cleanup_status("ORACLE_IDLE_CONFIRMED");
+    }
     if (worker_.joinable()) {worker_.join();}
   }
 
@@ -355,6 +362,8 @@ private:
     write_audit(request, message, message.reason);
     active_request_.reset(); active_batch_.reset(); active_bundle_.reset(); worker_result_.reset(); worker_error_.clear();
     cleanup_requested_ = false; oracle_.reset(); worker_done_.store(false);
+    write_oracle_cleanup_status(message.query_cleanup_confirmed ?
+      "ORACLE_IDLE_CONFIRMED" : "ORACLE_CLEANUP_UNCONFIRMED");
   }
 
   void publish_terminal(const frontier_exploration_ros2::msg::TagCh2DecisionRequest & request, std::uint8_t status, const std::string & reason)
@@ -364,6 +373,20 @@ private:
     message.status = status; message.reason = reason; message.query_cleanup_confirmed = oracle_ ? oracle_->ros_idle() : true;
     result_pub_->publish(message);
     write_audit(request, message, reason);
+  }
+
+  void write_oracle_cleanup_status(const std::string & status) const
+  {
+    if (output_directory_.empty()) {return;}
+    try {
+      std::filesystem::create_directories(output_directory_);
+      std::ofstream out(std::filesystem::path(output_directory_) / "oracle_cleanup_status.json");
+      out << "{\"schema\":\"tag_ch2_oracle_cleanup_status_v1\",\"status\":\"" << status
+          << "\",\"active_decision\":" <<
+        ((status == "ORACLE_IDLE_CONFIRMED") ? "false" : (active_request_.has_value() ? "true" : "false")) << "}\n";
+    } catch (const std::exception & error) {
+      RCLCPP_WARN(get_logger(), "Failed to write Oracle cleanup status: %s", error.what());
+    }
   }
 
   static bool same_batch_content(const AdaptedFrontierBatch & lhs, const AdaptedFrontierBatch & rhs)

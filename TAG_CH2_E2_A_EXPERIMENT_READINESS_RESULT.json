@@ -1,0 +1,35 @@
+{
+  "task_id": "TAG_CH2-E2-A-EXPERIMENT-READINESS",
+  "status": "COMPLETE_PENDING_GPT_REVIEW",
+  "e1_original_acceptance": "INCOMPLETE",
+  "formal_thesis_statistics": "NOT_AUTHORIZED",
+  "runtime_dependency_git_coverage": "PASS",
+  "real_ros_starts": 0,
+  "real_compute_path_submissions": 0,
+  "real_navigate_to_pose_submissions": 0,
+  "acceptance": {
+    "T1_stop_and_cleanup_control": "PASS",
+    "T2_experiment_monitor_entry": "PASS",
+    "T3_metrics_and_coverage": "PASS",
+    "T4_strict_closure_analyzer": "PASS",
+    "T5_comparison_algorithms_and_deployment": "PASS_WITH_KNOWN_HISTORICAL_FIXTURE_FAILURES",
+    "T6_offline_entry": "PASS"
+  },
+  "tests": {
+    "e2_metrics": "3/3 PASS",
+    "e2_readiness": "2/2 PASS",
+    "monitor_regression": "1/1 PASS",
+    "strict_analyzer": "6/6 PASS",
+    "runtime_guards": "6/6 PASS",
+    "explorer_ctest": "8/8 PASS",
+    "ros_adapter_ctest": "22/24 PASS; 2 known historical C4 fixture failures",
+    "offline_seven_strategy_regression": "PASS; EP03_M2, 42 technical runs"
+  },
+  "known_fixture_failures": [
+    "test_tag_ch2_c4_3_c2_a_first_slot_gate_patch",
+    "test_tag_ch2_c4_3_c2_a_first_slot_gate_patch_1"
+  ],
+  "configuration": "scripts/e2/e2_pilot_configuration.json",
+  "readiness_report": "/tmp/tag_ch2_e2_readiness.json",
+  "evidence_classification": "SYNTHETIC_TEST_AND_STATIC_REVIEW; REAL_ROS_NOT_VERIFIED"
+}
