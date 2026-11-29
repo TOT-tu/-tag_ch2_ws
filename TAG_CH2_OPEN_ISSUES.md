@@ -125,3 +125,7 @@ C4-3-CASE-REFERENCE-AND-RISK-3-FIX-1（2026-11-27）：在不重新执行真实�
 C4-3-CASE-REFERENCE-AND-RISK-4（2026-11-28）：EP05 M6 指定 Problem 已在一次受控参考容器中完成36/36次真实 `ComputePathToPose`，31条 `SUCCESS`、5条可信 `NO_VALID_PATH`，全部Action终态和H0恢复通过，未重复、未重试、无NOT_RUN。生产L3入口正确拒绝生成完整有限参考矩阵（`REFERENCE_COSTS_INCOMPLETE`），因此Policy A/B Worker、独立Audit和风险READY均未执行，不授予错误资格。原始失败关系及完整诊断已归档；EP04 M7 FIX-1 派生数据已稳定归档。`SOURCE_MAP_ASSOCIATION=NOT_VERIFIED`、`DATASET_ADMISSION=NOT_GRANTED`、`FORMAL_THESIS_STATISTICS=NOT_AUTHORIZED`继续保持。
 
 C4-3-CASE-REFERENCE-AND-RISK-5（2026-11-28）：EP01 RUN3_ATTEMPT_02 M7指定Problem已在一次受控参考环境中完成49/49次真实`ComputePathToPose`，43条`SUCCESS`、6条可信`NO_VALID_PATH`（节点1到其余候选），0重复、0 NOT_RUN、内外清理PASS。生产L3构建器正确拒绝不完整有限矩阵，Policy A/B及独立Audit保持`NOT_RUN_L3_BLOCKED`；这完成了计划内扩展案例的工程执行，但不授予该案例L3或风险READY。CR4遗留门禁已补齐；EP05 M6节点6离线诊断为`SUPPORTED_HYPOTHESIS`而非确定根因；EP04 M7的完整小型Reference/L3/A/B风险文件已补入Git。历史549条风险关系的独立Audit缺口、整体数据集资格、严格地图同源及正式论文统计仍开放，`SOURCE_MAP_ASSOCIATION=NOT_VERIFIED`、`DATASET_ADMISSION=NOT_GRANTED`、`FORMAL_THESIS_STATISTICS=NOT_AUTHORIZED`保持不变。
+
+### E2-OURS-FULL-EXPLORATION（2026-11-29）
+
+Ours 在线探索已在真实 bookstore 中完成一次正式 Start（当前算法 SHA `d73f9cb925284290ed1d84a36588cfc5c5337fc2` 的部署身份曾验证通过）。该运行取得 2 次真实路径精化、Admission、工作矩阵更新及成功 NavigateToPose 闭环，但第三次导航机会在 `PREPARATION_TIMEOUT` 后触发 `HARD_INVALIDATION`/`REDECISION_EXHAUSTED`，未取得可信探索完成事件。指标采集器随后发现并修复了 `period_s` 参数读取错误；修复后的独立恢复尝试因 benchmark 进程组残留/时钟跳变和 Nav2 readiness 不稳定未发送第二次 Explorer Start。完整探索状态仍为 `NOT_COMPLETED`，不得据此授予论文统计资格。原始证据保存在外部私有证据仓库/目录；本任务不修改算法安全规则或参数。

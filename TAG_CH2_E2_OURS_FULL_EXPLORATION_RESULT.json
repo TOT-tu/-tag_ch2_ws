@@ -1,0 +1,28 @@
+{
+  "task_id": "TAG_CH2-E2-OURS-FULL-EXPLORATION",
+  "status": "PARTIAL_PENDING_GPT_REVIEW",
+  "algorithm_source_sha": "4b05e4970586ee79d411efc8eb914561e79f2cc3",
+  "explorer_source_sha": "bea64925062a414fb58461bd1e10e1970b45202f",
+  "formal_explorer_start_count": 1,
+  "bookstore_start_attempt_count": 4,
+  "successful_formal_run": {
+    "attempt": "attempt_02",
+    "deployment_algorithm_sha": "d73f9cb925284290ed1d84a36588cfc5c5337fc2",
+    "readiness": "PASS",
+    "decisions": 4,
+    "planner_submissions": 6,
+    "navigate_submissions": 2,
+    "refined_navigation_success_count": 2,
+    "matrix_update_count": 2,
+    "termination_reason": "REDECISION_EXHAUSTED",
+    "cleanup": "CONFIRMED"
+  },
+  "full_exploration": "NOT_COMPLETED",
+  "coverage_reference": "NOT_VERIFIED",
+  "metrics_collector": "FIXED_AFTER_ATTEMPT_02; no post-fix formal Start completed",
+  "evidence_directory": "/home/robot/TAG_CH2_E2_OURS_FULL_EXPLORATION_20261129",
+  "evidence_repository": "https://github.com/TOT-tu/TAG_CH2_E2_OURS_FULL_EXPLORATION_20261129",
+  "evidence_repository_commit": "dc8b59f64bbb276ceb3671b2a64b32f16a3663ff",
+  "real_nav2_status": "VERIFIED_FOR_ATTEMPT_02_ONLY",
+  "formal_thesis_statistics": "NOT_AUTHORIZED"
+}
