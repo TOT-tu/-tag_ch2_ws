@@ -4,7 +4,7 @@
   "e1_original_acceptance": "INCOMPLETE",
   "formal_thesis_statistics": "NOT_AUTHORIZED",
   "runtime_dependency_git_coverage": "PASS",
-  "algorithm_repository_head": "42bc5fa2290b9b2238c6ef736a893620a0d2a29a",
+  "algorithm_repository_identity_recorded_at": "42bc5fa2290b9b2238c6ef736a893620a0d2a29a",
   "explorer_repository_head": "bea64925062a414fb58461bd1e10e1970b45202f",
   "real_ros_starts": 0,
   "real_compute_path_submissions": 0,
