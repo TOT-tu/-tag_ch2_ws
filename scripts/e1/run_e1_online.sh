@@ -26,6 +26,7 @@ START_REQUEST_STATE="NOT_SENT"
 CONTROL_SESSION_PID=""
 CONTROL_SOCKET=""
 CONTROL_STOP_RESULT="NOT_RUN"
+METRICS_PID=""
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --source-revision) SOURCE_REVISION="$2"; shift 2 ;;
@@ -259,6 +260,10 @@ PY
     timeout 15 python3 "$(dirname "$0")/runtime_guards.py" terminate-identity "${OUTPUT_DIRECTORY:-.}/control_session_identity.json" --timeout 5 \
       >>"${OUTPUT_DIRECTORY:-.}/process_cleanup_summary.txt" 2>&1 || echo "cleanup_control_session=UNCONFIRMED" >>"${OUTPUT_DIRECTORY:-.}/process_cleanup_summary.txt"
   fi
+  if [[ -n "$METRICS_PID" && -f "${OUTPUT_DIRECTORY:-.}/metrics_collector_identity.json" ]]; then
+    timeout 15 python3 "$(dirname "$0")/runtime_guards.py" terminate-identity "${OUTPUT_DIRECTORY:-.}/metrics_collector_identity.json" --timeout 5 \
+      >>"${OUTPUT_DIRECTORY:-.}/process_cleanup_summary.txt" 2>&1 || echo "cleanup_metrics_collector=UNCONFIRMED" >>"${OUTPUT_DIRECTORY:-.}/process_cleanup_summary.txt"
+  fi
 }
 trap cleanup EXIT INT TERM
 start_control_session
@@ -268,22 +273,23 @@ if "$START_BOOKSTORE"; then
   BENCHMARK_PID=$!
   python3 "$(dirname "$0")/runtime_guards.py" capture-pid "$BENCHMARK_PID" --process-group \
     --output "$OUTPUT_DIRECTORY/benchmark_process_identity.json"
-  for _ in $(seq 1 180); do
+  readiness_deadline=$(( $(date +%s) + 180 ))
+  while (( $(date +%s) < readiness_deadline )); do
     if ! kill -0 "$BENCHMARK_PID" 2>/dev/null; then
       echo "benchmark exited before readiness" >&2
       exit 1
     fi
-    planner_state=$(timeout 10 ros2 lifecycle get /planner_server 2>/dev/null || true)
-    controller_state=$(timeout 10 ros2 lifecycle get /controller_server 2>/dev/null || true)
-    navigator_state=$(timeout 10 ros2 lifecycle get /bt_navigator 2>/dev/null || true)
+    planner_state=$(timeout 2 ros2 lifecycle get /planner_server 2>/dev/null || true)
+    controller_state=$(timeout 2 ros2 lifecycle get /controller_server 2>/dev/null || true)
+    navigator_state=$(timeout 2 ros2 lifecycle get /bt_navigator 2>/dev/null || true)
     if grep -Eq '^active([[:space:]]|\[)' <<<"$planner_state" && grep -Eq '^active([[:space:]]|\[)' <<<"$controller_state" && grep -Eq '^active([[:space:]]|\[)' <<<"$navigator_state"; then
       break
     fi
     sleep 1
   done
-  grep -Eq '^active([[:space:]]|\[)' <<<"$(timeout 10 ros2 lifecycle get /planner_server 2>/dev/null)"
-  grep -Eq '^active([[:space:]]|\[)' <<<"$(timeout 10 ros2 lifecycle get /controller_server 2>/dev/null)"
-  grep -Eq '^active([[:space:]]|\[)' <<<"$(timeout 10 ros2 lifecycle get /bt_navigator 2>/dev/null)"
+  grep -Eq '^active([[:space:]]|\[)' <<<"$(timeout 3 ros2 lifecycle get /planner_server 2>/dev/null)"
+  grep -Eq '^active([[:space:]]|\[)' <<<"$(timeout 3 ros2 lifecycle get /controller_server 2>/dev/null)"
+  grep -Eq '^active([[:space:]]|\[)' <<<"$(timeout 3 ros2 lifecycle get /bt_navigator 2>/dev/null)"
   python3 "$(dirname "$0")/e1_runtime_readiness.py" \
     --output "$OUTPUT_DIRECTORY/environment_readiness.json" --timeout-s 180
 fi
@@ -334,6 +340,12 @@ if [[ "$SKIP_TAG_CH2" != true ]]; then
   [[ "$online_count" -eq 1 ]] || { echo "expected exactly one online decision node, got $online_count" >&2; exit 1; }
 fi
 require_unique_frontier
+mkdir -p "$OUTPUT_DIRECTORY/metrics"
+setsid python3 "$(dirname "$0")/../e2/collect_episode_metrics.py" --output "$OUTPUT_DIRECTORY/metrics" \
+  >"$OUTPUT_DIRECTORY/metrics_collector.log" 2>&1 &
+METRICS_PID=$!
+python3 "$(dirname "$0")/runtime_guards.py" capture-pid "$METRICS_PID" --process-group \
+  --output "$OUTPUT_DIRECTORY/metrics_collector_identity.json"
 python3 "$(dirname "$0")/runtime_guards.py" capture-process \
   --basename frontier_explorer --role explorer --manifest "$DEPLOYMENT_MANIFEST" \
   --algorithm-sha "$algorithm_revision" --explorer-sha "$actual_source_revision" \
