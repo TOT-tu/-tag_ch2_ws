@@ -31,7 +31,7 @@ class Collector(Node):
 def main():
  p=argparse.ArgumentParser();p.add_argument('--output',required=True);p.add_argument('--period-s',type=float,default=1.0);a=p.parse_args()
  if Node is None: raise SystemExit('RCLPY_UNAVAILABLE')
- rclpy.init(); n=Collector(a.output,a.period)
+ rclpy.init(); n=Collector(a.output,a.period_s)
  try:rclpy.spin(n)
  except KeyboardInterrupt:pass
  finally:n.close();n.destroy_node();rclpy.shutdown()
