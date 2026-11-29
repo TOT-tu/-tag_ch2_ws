@@ -188,14 +188,16 @@ cleanup() {
   set +e
   local stop_rc=0
   : > "${OUTPUT_DIRECTORY:-.}/process_cleanup_summary.txt"
-  if [[ "$START_REQUEST_STATE" != "NOT_SENT" && "$CONTROL_STOP_RESULT" == "NOT_RUN" ]]; then
-    if [[ -n "$CONTROL_SOCKET" && -S "$CONTROL_SOCKET" ]]; then
-      python3 "$(dirname "$0")/e1_control_session.py" --socket "$CONTROL_SOCKET" STOP >"${OUTPUT_DIRECTORY:-.}/cleanup_stop.log" 2>&1 || stop_rc=$?
-      [[ "$stop_rc" -eq 0 ]] && CONTROL_STOP_RESULT="CONFIRMED" || CONTROL_STOP_RESULT="APPLICATION_STOP_UNCONFIRMED"
-    else
-      CONTROL_STOP_RESULT="APPLICATION_STOP_UNCONFIRMED"
-      printf 'persistent control session unavailable\n' >"${OUTPUT_DIRECTORY:-.}/cleanup_stop.log"
-      stop_rc=1
+  if [[ "$START_REQUEST_STATE" != "NOT_SENT" ]]; then
+    if [[ "$CONTROL_STOP_RESULT" == "NOT_RUN" ]]; then
+      if [[ -n "$CONTROL_SOCKET" && -S "$CONTROL_SOCKET" ]]; then
+        python3 "$(dirname "$0")/e1_control_session.py" --socket "$CONTROL_SOCKET" STOP >"${OUTPUT_DIRECTORY:-.}/cleanup_stop.log" 2>&1 || stop_rc=$?
+        [[ "$stop_rc" -eq 0 ]] && CONTROL_STOP_RESULT="CONFIRMED" || CONTROL_STOP_RESULT="APPLICATION_STOP_UNCONFIRMED"
+      else
+        CONTROL_STOP_RESULT="APPLICATION_STOP_UNCONFIRMED"
+        printf 'persistent control session unavailable\n' >"${OUTPUT_DIRECTORY:-.}/cleanup_stop.log"
+        stop_rc=1
+      fi
     fi
   else
     printf 'Stop not sent because Explorer Start was not confirmed\n' >"${OUTPUT_DIRECTORY:-.}/cleanup_stop.log"

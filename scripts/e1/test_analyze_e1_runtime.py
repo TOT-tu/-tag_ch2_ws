@@ -61,6 +61,17 @@ class RuntimeAnalysisTests(unittest.TestCase):
             self.assertTrue(decision["strict_navigation_closure"])
             self.assertFalse(decision["refined_navigation_closure"])
 
+    def test_decision_identity_mismatch_is_not_a_strict_closure(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            self.write_decision(root)
+            decision_file = root / "decision_3.json"
+            payload = json.loads(decision_file.read_text())
+            payload["batch_id"] = 99
+            decision_file.write_text(json.dumps(payload))
+            decision = analyze(root)["decisions"][0]
+            self.assertFalse(decision["strict_navigation_closure"])
+
 
 if __name__ == "__main__":
     unittest.main()

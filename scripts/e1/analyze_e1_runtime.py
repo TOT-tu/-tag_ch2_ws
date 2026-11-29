@@ -49,7 +49,8 @@ def analyze(root: Path) -> dict:
 
     decisions = []
     decision_files = sorted(
-        (path for path in root.glob("decision_*.json") if not path.name.endswith("_traces.json")),
+        (path for path in root.glob("decision_*.json")
+         if path.stem.removeprefix("decision_").isdigit()),
         key=lambda path: int(path.stem.split("_")[1]))
     dispatch_by_decision: dict[int, list[dict]] = {}
     for dispatch_id, events in dispatches.items():
