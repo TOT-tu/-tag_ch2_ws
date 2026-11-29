@@ -23,7 +23,9 @@ D2 使用生产 `tag_ch2_offline_strategy_evaluator` 和 `scripts/d_eval/d_eval_
 
 ## B3/B4 未完成项
 
-本执行片段未启动正式Bookstore环境，未发送Explorer Start、ComputePathToPose或NavigateToPose；三组各一次独立Episode、运行时参数回读、原始时间序列和在线结果图表仍为 `NOT_RUN`。因此最终状态为 `PARTIAL_PENDING_GPT_REVIEW`，不能进入正式论文统计或后续阶段。
+本轮对第一个 Original Episode 进行了正式入口尝试，但在部署身份门禁处阻断：新构建的 `tag_ch2_online_decision_node` 未包含要求的完整算法 revision，`runtime_guards.py` 报告 `embedded revision mismatch`。因此未启动 Benchmark/Explorer，未发送 Explorer Start、ComputePathToPose 或 NavigateToPose；该尝试不计为正式 Episode。Heuristic 与 Ours 未发送正式启动。三组独立Episode、运行时参数回读、原始时间序列和在线结果图表仍为 `NOT_RUN`。不放宽身份门禁、不自动重试，最终状态保持 `PARTIAL_PENDING_GPT_REVIEW`。
+
+本轮运行计数：`FORMAL_CONTAINER_START_ATTEMPT_COUNT=1`，`BENCHMARK_START_COUNT=0`，`EXPLORER_START_REQUEST_COUNT=0`，`FORMAL_EXPLORATION_EPISODE_COUNT=0`，`REFERENCE_QUERY_SUBMISSION_COUNT=0`。当前明确阻断为“生产二进制缺少可核验的完整算法 revision；需要后续专门修复部署身份嵌入/清单流程后才能继续”，不是算法结果失败。
 
 ## 证据
 
