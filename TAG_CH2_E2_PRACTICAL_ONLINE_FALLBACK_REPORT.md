@@ -16,6 +16,8 @@
 
 The current Debug Jazzy build completed for `frontier_exploration_ros2`, `tag_ch2_path_refinement`, and `tag_ch2_ros_adapter`. The following tests passed from that build: `test_tag_ch2_decision_cycle`, `test_tag_ch2_decision_ros_bridge`, `test_tag_ch2_planner_action_executor`, `test_tag_ch2_real_decision_oracle`, `test_tag_ch2_real_refreeze`, and `test_control_service_and_idle`. `NDEBUG` was not defined in the Debug configuration.
 
+The task matrix is: F1 `PASS` (mode and zero-query baseline path implemented); F2 `PASS` (bounded one-fallback scheduling, cancellation and fallback validity gate covered by production code and Explorer regression); F3 `PARTIAL` (existing production regressions pass, but no dedicated synthetic test forces a raw-Costmap failure through the full online node); F4 `NOT_VERIFIED` (real episode did not reach a valid fallback); F5 `PARTIAL` (reports and evidence were delivered, but no complete exploration result exists). The offline regression evidence is therefore not equivalent to a full T1–T5 online acceptance.
+
 ## Real attempts
 
 1. Attempt 01 sent one Explorer Start. The first four requests were rejected by the request identity gate because the deployed Explorer library embedded an abbreviated revision (`563e9cd`) while the node required the full SHA. No ComputePathToPose or NavigateToPose was submitted. Stop was sent and confirmed.
