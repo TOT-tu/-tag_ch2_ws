@@ -136,3 +136,6 @@ Explorer 已增加有界请求级恢复：可恢复的 Currency/准备失败经�
 ### E2-BOUNDED-EXPLORATION-RECOVERY-CONTINUE-1（2026-11-29）
 
 算法在线节点已加入 timer 驱动的 5 秒 pending 初始准备窗口，Explorer 恢复调度加入统一等待门禁，`capture-pid` 正确保存 PGID；算法提交 `46529ed6fc84ea753a8ae9bd7f83266aff0f5074`，Explorer 提交 `0c6ffa604ea6d58b69156fb8d493ffa8b4c40c55`。attempt_06 在 Jazzy readiness PASS 后发送一次 Explorer Start，完成 6 次决策请求、8 次 Planner 提交、5 次矩阵更新及 2 次成功精化 NavigateToPose；决策 3/4 发生硬失效，决策 5 初始准备超时，随后达到 `EXPLORATION_RECOVERY_EXHAUSTED`。恢复链和导航闭环获得部分真实证据，但未取得可信正常探索完成事件，`FULL_EXPLORATION=NOT_COMPLETED`、`FORMAL_THESIS_STATISTICS=NOT_AUTHORIZED`。T1 专项确定性夹具及覆盖/严格同源仍未完成。证据见外部私有仓库 `TAG_CH2_E2_BOUNDED_EXPLORATION_RECOVERY_CONTINUE_1_20261129` 提交 `91ad580d09e58eb0d4d83fe545d72519c305a155`。
+### E2-PRACTICAL-ONLINE-FALLBACK（2026-11-29）
+
+已实现并通过 Debug 离线回归的单次 `BASELINE_FALLBACK` 降级路径：正常精化失败且清理确认后，同一导航机会最多产生一次零查询基准 DP 请求；下一机会恢复正常精化。第一次真实尝试因部署 Explorer 嵌入短 revision 被请求身份门禁拒绝，已安全 Stop；两次修正完整 revision 后的 Bookstore 启动均未在 readiness 窗口内完成，未发送新的 Explorer Start。未观察到真实 fallback 决策、ComputePathToPose 或 NavigateToPose 成功闭环，`FULL_EXPLORATION=NOT_COMPLETED`、`SOURCE_MAP_ASSOCIATION=NOT_VERIFIED`、`FORMAL_THESIS_STATISTICS=NOT_AUTHORIZED`保持不变。证据见 `TAG_CH2_E2_PRACTICAL_ONLINE_FALLBACK_REPORT.md` 及私有证据包 `TAG_CH2_E2_PRACTICAL_ONLINE_FALLBACK_20261129`。

@@ -1,0 +1,32 @@
+{
+  "schema": "tag_ch2_e2_practical_online_fallback_result_v1",
+  "task_id": "TAG_CH2-E2-PRACTICAL-ONLINE-FALLBACK",
+  "status": "PARTIAL_PENDING_GPT_REVIEW",
+  "algorithm_source_sha": "d0378778b0710e9f159b0965b862676401d4d86d",
+  "explorer_source_sha": "563e9cd386f3ce1e9df03b2e3b8545a870195c8d",
+  "offline_build": "PASS",
+  "offline_tests": {
+    "test_tag_ch2_decision_cycle": "PASS",
+    "test_tag_ch2_decision_ros_bridge": "PASS",
+    "test_tag_ch2_planner_action_executor": "PASS",
+    "test_tag_ch2_real_decision_oracle": "PASS",
+    "test_tag_ch2_real_refreeze": "PASS",
+    "test_control_service_and_idle": "PASS"
+  },
+  "real_runtime": {
+    "bookstore_start_attempts": 3,
+    "explorer_start_confirmed": 1,
+    "compute_path_to_pose_submissions": 0,
+    "navigate_to_pose_submissions": 0,
+    "fallback_decisions_observed": 0,
+    "full_exploration": "NOT_COMPLETED",
+    "source_map_association": "NOT_VERIFIED",
+    "formal_thesis_statistics": "NOT_AUTHORIZED"
+  },
+  "attempt_results": [
+    {"attempt": 1, "start_confirmed": true, "result": "REQUEST_IDENTITY_OR_SINGLE_INFLIGHT_GATE", "cleanup": "CONFIRMED"},
+    {"attempt": 2, "start_confirmed": false, "result": "READINESS_TIMEOUT", "cleanup": "COMPLETED"},
+    {"attempt": 3, "start_confirmed": false, "result": "READINESS_TIMEOUT", "cleanup": "COMPLETED"}
+  ],
+  "evidence_repository": "TAG_CH2_E2_PRACTICAL_ONLINE_FALLBACK_20261129"
+}
