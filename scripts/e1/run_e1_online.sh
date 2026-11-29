@@ -12,6 +12,9 @@ REAL_EXECUTION_AUTHORIZED=false
 PREFLIGHT_ONLY=false
 DEPLOYMENT_MANIFEST=""
 START_REQUEST_STATE="NOT_SENT"
+CONTROL_SESSION_PID=""
+CONTROL_SOCKET=""
+CONTROL_STOP_RESULT="NOT_RUN"
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --source-revision) SOURCE_REVISION="$2"; shift 2 ;;
@@ -68,6 +71,28 @@ if ! "$REAL_EXECUTION_AUTHORIZED"; then
   exit 1
 fi
 PARAMS_FILE="${PARAMS_FILE:-$(ros2 pkg prefix frontier_exploration_ros2)/share/frontier_exploration_ros2/config/tag_ch2_online_explorer.yaml}"
+start_control_session
+
+start_control_session() {
+  CONTROL_SOCKET="$OUTPUT_DIRECTORY/control_session.sock"
+  rm -f "$CONTROL_SOCKET"
+  setsid python3 "$(dirname "$0")/e1_control_session.py" --serve --socket "$CONTROL_SOCKET" \
+    --timeline "$OUTPUT_DIRECTORY/runtime_stop_timeline.json" \
+    >"$OUTPUT_DIRECTORY/control_session.log" 2>&1 &
+  CONTROL_SESSION_PID=$!
+  python3 "$(dirname "$0")/runtime_guards.py" capture-pid "$CONTROL_SESSION_PID" --process-group \
+    --output "$OUTPUT_DIRECTORY/control_session_identity.json"
+  for _ in $(seq 1 100); do
+    [[ -S "$CONTROL_SOCKET" ]] && return 0
+    sleep 0.1
+  done
+  echo "persistent control session socket did not appear" >&2
+  return 1
+}
+
+control_request() {
+  python3 "$(dirname "$0")/e1_control_session.py" --socket "$CONTROL_SOCKET" "$1"
+}
 
 require_control_service() {
   timeout 15 python3 "$(dirname "$0")/runtime_guards.py" check-service \
@@ -164,13 +189,32 @@ cleanup() {
   set +e
   local stop_rc=0
   : > "${OUTPUT_DIRECTORY:-.}/process_cleanup_summary.txt"
-  if [[ "$START_REQUEST_STATE" != "NOT_SENT" ]]; then
-    timeout 10 ros2 run frontier_exploration_ros2 frontier_exploration_ctl stop >"${OUTPUT_DIRECTORY:-.}/cleanup_stop.log" 2>&1 || stop_rc=$?
+  if [[ "$START_REQUEST_STATE" != "NOT_SENT" && "$CONTROL_STOP_RESULT" == "NOT_RUN" ]]; then
+    if [[ -n "$CONTROL_SOCKET" && -S "$CONTROL_SOCKET" ]]; then
+      python3 "$(dirname "$0")/e1_control_session.py" --socket "$CONTROL_SOCKET" STOP >"${OUTPUT_DIRECTORY:-.}/cleanup_stop.log" 2>&1 || stop_rc=$?
+      [[ "$stop_rc" -eq 0 ]] && CONTROL_STOP_RESULT="CONFIRMED" || CONTROL_STOP_RESULT="APPLICATION_STOP_UNCONFIRMED"
+    else
+      CONTROL_STOP_RESULT="APPLICATION_STOP_UNCONFIRMED"
+      printf 'persistent control session unavailable\n' >"${OUTPUT_DIRECTORY:-.}/cleanup_stop.log"
+      stop_rc=1
+    fi
   else
     printf 'Stop not sent because Explorer Start was not confirmed\n' >"${OUTPUT_DIRECTORY:-.}/cleanup_stop.log"
   fi
+  echo "application_stop=$CONTROL_STOP_RESULT" >> "${OUTPUT_DIRECTORY:-.}/process_cleanup_summary.txt"
   echo "explorer_stop_exit=$stop_rc" >> "${OUTPUT_DIRECTORY:-.}/process_cleanup_summary.txt"
   echo "start_request_state=$START_REQUEST_STATE" >> "${OUTPUT_DIRECTORY:-.}/process_cleanup_summary.txt"
+  if [[ -f "${OUTPUT_DIRECTORY:-.}/decision_navigation_closure_summary.json" ]]; then
+    python3 - "$OUTPUT_DIRECTORY" <<'PY' >> "${OUTPUT_DIRECTORY:-.}/process_cleanup_summary.txt" 2>&1
+import json, pathlib, sys
+root = pathlib.Path(sys.argv[1])
+data = json.loads((root / "decision_navigation_closure_summary.json").read_text())
+ok = all(item.get("query_cleanup_confirmed") is True for item in data.get("decisions", []))
+print("oracle_cleanup=" + ("CONFIRMED" if ok else "UNCONFIRMED"))
+PY
+  else
+    echo "oracle_cleanup=NOT_VERIFIED" >> "${OUTPUT_DIRECTORY:-.}/process_cleanup_summary.txt"
+  fi
   for identity in explorer_process_identity.json tag_ch2_process_identity.json explorer_launch_identity.json tag_ch2_launch_identity.json benchmark_process_identity.json; do
     path="${OUTPUT_DIRECTORY:-.}/$identity"
     [[ -f "$path" ]] || continue
@@ -178,6 +222,10 @@ cleanup() {
       >>"${OUTPUT_DIRECTORY:-.}/process_cleanup_summary.txt" 2>&1 || \
       echo "cleanup_${identity}=UNCONFIRMED" >>"${OUTPUT_DIRECTORY:-.}/process_cleanup_summary.txt"
   done
+  if [[ -n "$CONTROL_SESSION_PID" && -f "${OUTPUT_DIRECTORY:-.}/control_session_identity.json" ]]; then
+    timeout 15 python3 "$(dirname "$0")/runtime_guards.py" terminate-identity "${OUTPUT_DIRECTORY:-.}/control_session_identity.json" --timeout 5 \
+      >>"${OUTPUT_DIRECTORY:-.}/process_cleanup_summary.txt" 2>&1 || echo "cleanup_control_session=UNCONFIRMED" >>"${OUTPUT_DIRECTORY:-.}/process_cleanup_summary.txt"
+  fi
 }
 trap cleanup EXIT INT TERM
 
@@ -254,15 +302,20 @@ require_control_service
 timeout 10 ros2 topic info /explore/tag_ch2/decision_request >/dev/null
 timeout 10 ros2 topic info /explore/tag_ch2/decision_result >/dev/null
 START_REQUEST_STATE="SEND_ATTEMPTED"
-if ros2 run frontier_exploration_ros2 frontier_exploration_ctl start \
-  >"$OUTPUT_DIRECTORY/explorer_start.log" 2>&1; then
-  grep -Eq 'state=running.*accepted=true.*scheduled=false' "$OUTPUT_DIRECTORY/explorer_start.log" || {
-    echo "Explorer Start response was not a confirmed immediate RUNNING transition" >&2
-    exit 1
-  }
+if control_request START >"$OUTPUT_DIRECTORY/explorer_start.log" 2>&1; then
   START_REQUEST_STATE="SENT_CONFIRMED"
 else
   echo "Explorer Start request delivery is uncertain" >&2
   exit 1
 fi
-timeout --signal=INT "${DURATION_S}s" bash -c 'while kill -0 "$1" 2>/dev/null; do sleep 1; done' _ "$EXPLORER_PID" || true
+python3 "$(dirname "$0")/monitor_e1_runtime.py" \
+  --evidence-root "$OUTPUT_DIRECTORY" --duration-s "$DURATION_S" --pid "$EXPLORER_PID" \
+  --output "$OUTPUT_DIRECTORY/decision_navigation_closure_summary.json" \
+  >"$OUTPUT_DIRECTORY/runtime_monitor.log" 2>&1 || true
+if [[ "$START_REQUEST_STATE" == "SENT_CONFIRMED" ]]; then
+  if control_request STOP >"$OUTPUT_DIRECTORY/cleanup_stop.log" 2>&1; then
+    CONTROL_STOP_RESULT="CONFIRMED"
+  else
+    CONTROL_STOP_RESULT="APPLICATION_STOP_UNCONFIRMED"
+  fi
+fi

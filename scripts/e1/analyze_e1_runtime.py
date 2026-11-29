@@ -26,10 +26,10 @@ def atomic_json(path: Path, value: object) -> None:
 
 def analyze(root: Path) -> dict:
     log = (root / "frontier_explorer.log").read_text(errors="replace")
-    dispatches: dict[int, dict] = {}
+    dispatches: dict[int, list[dict]] = {}
     for match in DECISION_RE.finditer(log):
         session, batch, decision, opportunity, attempt, sequence, source, dispatch = match.groups()
-        dispatches[int(dispatch)] = {
+        dispatches.setdefault(int(dispatch), []).append({
             "session_id": session,
             "batch_id": int(batch),
             "decision_id": int(decision),
@@ -38,21 +38,34 @@ def analyze(root: Path) -> dict:
             "selected_sequence_index": int(sequence),
             "selected_source_index": int(source),
             "dispatch_id": int(dispatch),
-        }
+        })
     for match in GOAL_RE.finditer(log):
         dispatch, uuid = match.groups()
-        dispatches.setdefault(int(dispatch), {})["navigate_goal_uuid"] = uuid
+        dispatches.setdefault(int(dispatch), []).append({"event": "GOAL_ACCEPTED", "navigate_goal_uuid": uuid})
     for match in TERMINAL_RE.finditer(log):
         dispatch, status, uuid = match.groups()
-        item = dispatches.setdefault(int(dispatch), {})
-        item["navigate_terminal_status"] = int(status)
-        item["terminal_goal_uuid"] = uuid
+        dispatches.setdefault(int(dispatch), []).append({
+            "event": "TERMINAL", "navigate_terminal_status": int(status), "terminal_goal_uuid": uuid})
 
     decisions = []
     decision_files = sorted(
         (path for path in root.glob("decision_*.json") if not path.name.endswith("_traces.json")),
         key=lambda path: int(path.stem.split("_")[1]))
-    dispatch_by_decision = {item.get("decision_id"): item for item in dispatches.values()}
+    dispatch_by_decision: dict[int, list[dict]] = {}
+    for dispatch_id, events in dispatches.items():
+        accepted = [event for event in events if event.get("event") == "GOAL_ACCEPTED"]
+        terminal = [event for event in events if event.get("event") == "TERMINAL"]
+        records = [event for event in events if "decision_id" in event]
+        if len(records) == 1:
+            record = dict(records[0])
+            record.update({
+                "dispatch_id": dispatch_id,
+                "navigate_goal_uuid": accepted[0].get("navigate_goal_uuid") if len(accepted) == 1 else None,
+                "navigate_terminal_status": terminal[0].get("navigate_terminal_status") if len(terminal) == 1 else None,
+                "terminal_goal_uuid": terminal[0].get("terminal_goal_uuid") if len(terminal) == 1 else None,
+                "dispatch_identity_valid": len(accepted) == 1 and len(terminal) == 1,
+            })
+            dispatch_by_decision.setdefault(record["decision_id"], []).append(record)
     total_queries = 0
     total_pre_submit_rejections = 0
     total_trusted_results = 0
@@ -81,14 +94,19 @@ def analyze(root: Path) -> dict:
         total_trusted_results += trusted_results
         total_admissions += admissions
         total_updates += len(actual_updates)
-        dispatch = dispatch_by_decision.get(decision_id, {})
+        candidates = dispatch_by_decision.get(decision_id, [])
+        dispatch = candidates[0] if len(candidates) == 1 else {}
         uuid = dispatch.get("navigate_goal_uuid")
         terminal_uuid = dispatch.get("terminal_goal_uuid")
         terminal = dispatch.get("navigate_terminal_status")
         selected = audit.get("status") in (1, 2)
         cleanup = audit.get("query_cleanup_confirmed") is True
         strict = bool(
-            selected and cleanup and dispatch and uuid and uuid == terminal_uuid and terminal == 4)
+            selected and cleanup and dispatch and dispatch.get("session_id") == audit.get("session_id") and
+            dispatch.get("batch_id") == audit.get("batch_id") and
+            dispatch.get("decision_id") == decision_id and
+            dispatch.get("selected_source_index") == audit.get("selected_source_index") and
+            dispatch.get("dispatch_identity_valid") is True and uuid and uuid == terminal_uuid and terminal == 4)
         adopted_kind = trace.get("final_adopted_dp_matrix_kind")
         adopted_revision = trace.get("final_adopted_dp_matrix_revision")
         refined = bool(
@@ -126,9 +144,9 @@ def analyze(root: Path) -> dict:
         })
 
     longest = current = 0
-    for item in sorted(dispatches.values(), key=lambda value: value.get("dispatch_id", 0)):
-        decision = next(
-            (entry for entry in decisions if entry["decision_id"] == item.get("decision_id")), None)
+    for dispatch_id in sorted(dispatches):
+        records = [item for item in decisions if item["dispatch_id"] == dispatch_id]
+        decision = records[0] if len(records) == 1 else None
         current = current + 1 if decision and decision["strict_navigation_closure"] else 0
         longest = max(longest, current)
     return {
