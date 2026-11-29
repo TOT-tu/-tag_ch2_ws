@@ -264,7 +264,7 @@ def main() -> int:
             args.output.write_text(json.dumps(identity, indent=2, sort_keys=True) + "\n")
             print("PROCESS_IDENTITY_VALID")
         elif args.command == "capture-pid":
-            identity = process_identity(args.pid)
+            identity = process_identity(args.pid, process_group=args.process_group)
             args.output.write_text(json.dumps(identity, indent=2, sort_keys=True) + "\n")
             print("PROCESS_IDENTITY_CAPTURED")
         elif args.command == "terminate-identity":

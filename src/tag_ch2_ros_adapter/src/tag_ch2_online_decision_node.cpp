@@ -171,9 +171,38 @@ private:
     }
   }
 
+  // Record requests in the subscription callback; preparation is advanced by
+  // the timer so map/costmap callbacks remain responsive during the bounded
+  // initial-freeze window.
   void handle_request(const frontier_exploration_ros2::msg::TagCh2DecisionRequest & request)
   {
     std::lock_guard<std::mutex> lock(mutex_);
+    if (worker_.joinable() || active_request_ || pending_request_ || safety_blocked_ ||
+      request.decision_id == 0U || request.batch_id != request.batch.batch_id ||
+      request.session_id != request.batch.session_id || request.source_revision != source_revision_ ||
+      request.batch.source_revision != source_revision_ ||
+      request.parameter_fingerprint != request.batch.parameters.fingerprint_fnv1a64) {
+      publish_terminal(request, frontier_exploration_ros2::msg::TagCh2DecisionResult::STATUS_NO_VALID_DECISION,
+        safety_blocked_ ? "SAFETY_BLOCKED_AFTER_UNCONFIRMED_CLEANUP" :
+        "REQUEST_IDENTITY_OR_SINGLE_INFLIGHT_GATE");
+      return;
+    }
+    pending_request_ = request;
+    preparation_started_ = std::chrono::steady_clock::now();
+    preparation_attempts_ = 0U;
+  }
+
+  void process_request(const frontier_exploration_ros2::msg::TagCh2DecisionRequest & request)
+  {
+    std::lock_guard<std::mutex> lock(mutex_);
+    if (preparation_started_ != SteadyTimePoint{} &&
+      std::chrono::steady_clock::now() - preparation_started_ >= decision_config_.prepare_duration) {
+      pending_request_.reset();
+      publish_terminal(request, frontier_exploration_ros2::msg::TagCh2DecisionResult::STATUS_NO_VALID_DECISION,
+        "INITIAL_FREEZE_PREPARATION_TIMEOUT");
+      return;
+    }
+    ++preparation_attempts_;
     if (worker_.joinable() || active_request_ || safety_blocked_ || request.decision_id == 0U ||
       request.batch_id != request.batch.batch_id || request.session_id != request.batch.session_id ||
       request.source_revision != source_revision_ || request.batch.source_revision != source_revision_ ||
@@ -200,8 +229,12 @@ private:
       batch = received.batch;
     }
     if (!captured.snapshot || !batch) {
+      if (std::chrono::steady_clock::now() - preparation_started_ < decision_config_.prepare_duration) {
+        return;
+      }
+      pending_request_.reset();
       publish_terminal(request, frontier_exploration_ros2::msg::TagCh2DecisionResult::STATUS_NO_VALID_DECISION,
-        "MISSING_JOINT_SNAPSHOT");
+        "INITIAL_FREEZE_PREPARATION_TIMEOUT:MISSING_JOINT_SNAPSHOT");
       return;
     }
     JointSnapshotBuildRequest joint;
@@ -215,6 +248,11 @@ private:
     joint.map_evidence.claimed_status = SourceAssociationStatus::NOT_VERIFIED;
     const auto built = build_joint_decision_snapshot(joint, workspace_);
     if (!built.snapshot) {
+      if (built.reason == "MISSING_JOINT_SNAPSHOT" &&
+        std::chrono::steady_clock::now() - preparation_started_ < decision_config_.prepare_duration) {
+        return;
+      }
+      pending_request_.reset();
       publish_terminal(request, frontier_exploration_ros2::msg::TagCh2DecisionResult::STATUS_NO_VALID_DECISION, built.reason);
       return;
     }
@@ -228,13 +266,21 @@ private:
     frozen_request.frozen_at = std::chrono::steady_clock::now();
     const auto bundle = build_ros_frozen_decision_bundle(frozen_request);
     if (!bundle.bundle) {
+      if (std::chrono::steady_clock::now() - preparation_started_ < decision_config_.prepare_duration) {
+        return;
+      }
+      pending_request_.reset();
       publish_terminal(request, frontier_exploration_ros2::msg::TagCh2DecisionResult::STATUS_NO_VALID_DECISION, bundle.reason);
       return;
     }
     if (observe_ros_decision_currency(*bundle.bundle, *maps_, *candidates_, configuration_.local_parameter_version,
         planner_).full.status != FullCurrencyStatus::CURRENT) {
+      if (std::chrono::steady_clock::now() - preparation_started_ < decision_config_.prepare_duration) {
+        return;
+      }
+      pending_request_.reset();
       publish_terminal(request, frontier_exploration_ros2::msg::TagCh2DecisionResult::STATUS_NO_VALID_DECISION,
-        "INITIAL_CURRENCY_NOT_CURRENT");
+        "INITIAL_FREEZE_PREPARATION_TIMEOUT:INITIAL_CURRENCY_NOT_CURRENT");
       return;
     }
     RealRosDecisionOracleConfig config;
@@ -260,6 +306,8 @@ private:
     decision_config_ = with_effective_horizon(decision_config_, *bundle.bundle);
     const auto decision_id = request.decision_id;
     active_request_ = request;
+    pending_request_.reset();
+    preparation_started_ = {};
     active_batch_ = request.batch;
     decision_started_ = std::chrono::steady_clock::now();
     cleanup_requested_ = false;
@@ -279,6 +327,14 @@ private:
 
   void ros_timer_tick()
   {
+    std::optional<frontier_exploration_ros2::msg::TagCh2DecisionRequest> pending;
+    {
+      std::lock_guard<std::mutex> lock(mutex_);
+      if (pending_request_ && !active_request_ && !worker_.joinable()) {
+        pending = *pending_request_;
+      }
+    }
+    if (pending) {process_request(*pending);}
     auto oracle = oracle_;
     if (!oracle) {
       maps_->observe_simulation_time(get_clock()->now().nanoseconds());
@@ -372,6 +428,10 @@ private:
     message.session_id = request.session_id; message.decision_id = request.decision_id; message.batch_id = request.batch_id;
     message.status = status; message.reason = reason; message.query_cleanup_confirmed = oracle_ ? oracle_->ros_idle() : true;
     result_pub_->publish(message);
+    if (pending_request_ && pending_request_->decision_id == request.decision_id) {
+      pending_request_.reset();
+      preparation_started_ = {};
+    }
     write_audit(request, message, reason);
   }
 
@@ -515,6 +575,9 @@ private:
   bool cleanup_requested_{false};
   bool safety_blocked_{false};
   std::optional<frontier_exploration_ros2::msg::TagCh2DecisionRequest> active_request_;
+  std::optional<frontier_exploration_ros2::msg::TagCh2DecisionRequest> pending_request_;
+  SteadyTimePoint preparation_started_{};
+  std::uint64_t preparation_attempts_{0U};
   std::chrono::steady_clock::time_point decision_started_{};
   std::optional<frontier_exploration_ros2::msg::TagCh2FrontierBatch> active_batch_;
   std::optional<DecisionResult> worker_result_;
