@@ -2,7 +2,7 @@
   "schema": "tag_ch2_e2_b_pilot_continue_1_result_v1",
   "task": "TAG_CH2-E2-B-PILOT-EXPERIMENTS-CONTINUE-1",
   "status": "PARTIAL_PENDING_GPT_REVIEW",
-  "c1_deployment_identity": "PASS",
+  "c1_deployment_identity": "PASS_FOR_FROZEN_BUILD_2d00fd0_REBUILD_REQUIRED_FOR_FINAL_HEAD",
   "c1_readiness_runtime": "BLOCKED_BEFORE_EXPLORER_START",
   "c2_online": {
     "BOOKSTORE-PILOT-01": "BLOCKED_BEFORE_EXPLORER_START",

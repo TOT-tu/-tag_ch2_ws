@@ -4,7 +4,7 @@
 
 ## C1 部署身份修复
 
-上轮 `embedded revision mismatch` 的实际根因是构建时没有传入已存在的 `TAG_CH2_BUILD_SOURCE_REVISION_OVERRIDE`，导致安装二进制不包含可核验的完整算法 HEAD。本轮使用冻结算法提交 `2d00fd061bb17c1677fda3e5655d0acfd139983a` 重新构建 `tag_ch2_ros_adapter`，CMakeCache、ELF 字节和 Deployment Manifest 均使用该同一 SHA；`runtime_guards.py validate-manifest` 实际返回 `MANIFEST_VALID`。没有删除或放宽 revision 检查。
+上轮 `embedded revision mismatch` 的实际根因是构建时没有传入已存在的 `TAG_CH2_BUILD_SOURCE_REVISION_OVERRIDE`，导致安装二进制不包含可核验的完整算法 HEAD。本轮使用冻结算法提交 `2d00fd061bb17c1677fda3e5655d0acfd139983a` 重新构建 `tag_ch2_ros_adapter`，CMakeCache、ELF 字节和 Deployment Manifest 均使用该同一 SHA；`runtime_guards.py validate-manifest` 实际返回 `MANIFEST_VALID`。没有删除或放宽 revision 检查。随后提交的 `9823ef4` 只包含离线分析、台账、报告和证据文件；按 Runner 的完整 HEAD 规则，下一次正式运行必须以最终 HEAD 重新构建/生成 Manifest，不能把本轮 `2d00fd0` 产物直接当作 `9823ef4` 的部署身份。
 
 ## C1 运行入口修复
 
