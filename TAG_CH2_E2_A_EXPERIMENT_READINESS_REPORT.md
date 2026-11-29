@@ -84,3 +84,9 @@ Bookstore场景仅记录为外部Benchmark入口；固定参考区域和初始�
 ## 交付完整性
 
 本阶段正式入口及项目自有依赖均纳入本次Git提交：`scripts/e2/`、受影响`scripts/e1/`、在线节点和Explorer源码、配置、测试及本报告/JSON。Docker/ROS系统库和真实原始数据留在仓库外并在本报告记录身份；无必要的仓库外自编写运行脚本。
+
+## Git身份
+
+- 算法仓库 `main`：`ded61c8b7191fca0f9e25e2677c317bfdd23d6cd`，已推送`origin/main`。
+- Explorer仓库 `tag-ch2-dev`：`bea64925062a414fb58461bd1e10e1970b45202f`，已推送远程分支。
+- 本阶段两个仓库均只包含本任务授权修改；算法仓库中此前两个无关历史未跟踪文件保持未提交。
