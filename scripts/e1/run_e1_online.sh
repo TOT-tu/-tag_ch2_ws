@@ -71,7 +71,6 @@ if ! "$REAL_EXECUTION_AUTHORIZED"; then
   exit 1
 fi
 PARAMS_FILE="${PARAMS_FILE:-$(ros2 pkg prefix frontier_exploration_ros2)/share/frontier_exploration_ros2/config/tag_ch2_online_explorer.yaml}"
-start_control_session
 
 start_control_session() {
   CONTROL_SOCKET="$OUTPUT_DIRECTORY/control_session.sock"
@@ -228,6 +227,7 @@ PY
   fi
 }
 trap cleanup EXIT INT TERM
+start_control_session
 
 if "$START_BOOKSTORE"; then
   setsid /opt/benchmark_ws/launch.sh bookstore >"$OUTPUT_DIRECTORY/benchmark.log" 2>&1 &
