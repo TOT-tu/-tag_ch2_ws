@@ -12,7 +12,7 @@
 - Explorer 源码：`bea64925062a414fb58461bd1e10e1970b45202f`。
 - 最终算法源码：`4b05e4970586ee79d411efc8eb914561e79f2cc3`。
 - 成功正式运行 attempt_02 使用当时冻结的算法部署 SHA `d73f9cb925284290ed1d84a36588cfc5c5337fc2`；后续只修复运行器/采集器并重新构建，不能把后续 HEAD 倒写为 attempt_02 的运行身份。
-- attempt_02 部署 manifest SHA-256：`4223dd9b6bfaa401fe1393617babde34b1aecd47822a9187fd2b99f4daf2bf5e`（后续重建 manifest 字节相同结构但算法身份更新，均保留在外部证据目录中）。
+- 外部证据包中的 `deployment_manifest.json` 是最后一次重建后的 manifest，SHA-256 为 `4223dd9b6bfaa401fe1393617babde34b1aecd47822a9187fd2b99f4daf2bf5e`，对应最终修复源码身份；attempt_02 实际使用的 d73f9cb 部署身份由 `tag_ch2_online.log`、进程身份和运行摘要记录，未将后续 manifest 倒写为 attempt_02 原件。
 
 ## 实际运行
 
@@ -29,6 +29,8 @@ attempt_02 的生产摘要：
 | NavigateToPose 提交 | 2 |
 | 精化导航成功 | 2 |
 | 连续严格成功最长序列 | 2 |
+| Start→安全停止仿真时间 | 约 49.46 s（由 Explorer 日志时间戳派生） |
+| 机器人距离 | `NOT_MEASURED`（采集器在 attempt_02 启动参数错误） |
 | REDECISION_EXHAUSTED | true |
 
 前两次决策均完成查询、Admission、矩阵更新和 NavigateToPose 成功。第三次机会先出现 `PREPARATION_TIMEOUT:INITIAL_FREEZE_ACQUIRE`，随后 `HARD_INVALIDATION:DECISION_CURRENCY_CHECK`，生产逻辑按边界耗尽重决策并触发 `REDECISION_EXHAUSTED`。这不是完整探索完成事件，也不能改写为正常覆盖完成。
