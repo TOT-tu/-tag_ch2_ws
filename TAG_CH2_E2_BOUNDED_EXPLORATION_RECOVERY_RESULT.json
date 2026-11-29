@@ -1,23 +1,29 @@
 {
   "task_id": "TAG_CH2-E2-BOUNDED-EXPLORATION-RECOVERY",
-  "status": "INCOMPLETE",
-  "recovery_implementation": "PARTIAL",
-  "recovery_online_support": "NOT_VERIFIED",
+  "status": "PARTIAL_PENDING_GPT_REVIEW",
+  "recovery_implementation": "PASS_PENDING_GPT_REVIEW",
+  "recovery_online_support": "PARTIAL",
   "full_exploration": "NOT_COMPLETED",
-  "algorithm_source_sha": "9ce511b20d969420b0602d485f0f0d2d1cde6d43",
-  "explorer_source_sha": "b6e5bab10c858f77da6c43eda9bf034821b716d4",
-  "formal_explorer_start_count": 0,
+  "algorithm_source_sha": "46529ed6fc84ea753a8ae9bd7f83266aff0f5074",
+  "explorer_source_sha": "0c6ffa604ea6d58b69156fb8d493ffa8b4c40c55",
+  "formal_explorer_start_count": 1,
   "tests": {
-    "T1": "NOT_IMPLEMENTED",
-    "T2": "PARTIAL",
-    "T3": "NOT_IMPLEMENTED",
-    "T4": "PARTIAL",
-    "T5": "NOT_IMPLEMENTED",
-    "T6": "BLOCKED_BEFORE_START"
+    "T1": "PARTIAL",
+    "T2": "PASS_ONLINE_EVIDENCE",
+    "T3": "PASS_ONLINE_EVIDENCE",
+    "T4": "PASS",
+    "T5": "PASS",
+    "T6": "NOT_COMPLETED"
   },
   "build": "Jazzy Debug build PASS",
   "explorer_regression": "test_control_service_and_idle PASS after update",
   "adapter_regression": "4 selected tests PASS",
-  "runtime_attempt": "BLOCKED_BEFORE_START",
-  "evidence_directory": "/home/robot/TAG_CH2_E2_BOUNDED_EXPLORATION_RECOVERY_20261129"
+  "runtime_attempt": "PARTIAL_ONLINE_RECOVERY",
+  "evidence_directory": "/home/robot/TAG_CH2_E2_BOUNDED_EXPLORATION_RECOVERY_CONTINUE_1_20261129",
+  "evidence_repository": "https://github.com/TOT-tu/TAG_CH2_E2_BOUNDED_EXPLORATION_RECOVERY_CONTINUE_1_20261129",
+  "evidence_commit": "91ad580d09e58eb0d4d83fe545d72519c305a155",
+  "formal_decision_requests": 6,
+  "planner_submissions": 8,
+  "successful_refined_navigations": 2,
+  "termination_reason": "EXPLORATION_RECOVERY_EXHAUSTED"
 }

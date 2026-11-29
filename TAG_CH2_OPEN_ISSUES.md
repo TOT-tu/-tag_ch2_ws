@@ -133,3 +133,6 @@ Ours 在线探索已在真实 bookstore 中完成一次正式 Start（当前算�
 ### E2-BOUNDED-EXPLORATION-RECOVERY（2026-11-29）
 
 Explorer 已增加有界请求级恢复：可恢复的 Currency/准备失败经过 0.2 s 定时等待后重新生成正式决策，同一导航机会最多 4 次，身份异常、Action 清理未确认及未知失败仍安全阻断。Explorer 生产回归已通过更新后的有界重决策测试。真实恢复运行尚未取得有效 Start：runner 在 Bookstore 启动阶段再次出现进程组/生命周期初始化异常，已安全清理并保留原始日志；R1 初始冻结重捕获、完整恢复在线闭环及完整探索仍未验证。状态：`INCOMPLETE`。
+### E2-BOUNDED-EXPLORATION-RECOVERY-CONTINUE-1（2026-11-29）
+
+算法在线节点已加入 timer 驱动的 5 秒 pending 初始准备窗口，Explorer 恢复调度加入统一等待门禁，`capture-pid` 正确保存 PGID；算法提交 `46529ed6fc84ea753a8ae9bd7f83266aff0f5074`，Explorer 提交 `0c6ffa604ea6d58b69156fb8d493ffa8b4c40c55`。attempt_06 在 Jazzy readiness PASS 后发送一次 Explorer Start，完成 6 次决策请求、8 次 Planner 提交、5 次矩阵更新及 2 次成功精化 NavigateToPose；决策 3/4 发生硬失效，决策 5 初始准备超时，随后达到 `EXPLORATION_RECOVERY_EXHAUSTED`。恢复链和导航闭环获得部分真实证据，但未取得可信正常探索完成事件，`FULL_EXPLORATION=NOT_COMPLETED`、`FORMAL_THESIS_STATISTICS=NOT_AUTHORIZED`。T1 专项确定性夹具及覆盖/严格同源仍未完成。证据见外部私有仓库 `TAG_CH2_E2_BOUNDED_EXPLORATION_RECOVERY_CONTINUE_1_20261129` 提交 `91ad580d09e58eb0d4d83fe545d72519c305a155`。
