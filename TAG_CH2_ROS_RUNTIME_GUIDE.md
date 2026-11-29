@@ -337,3 +337,27 @@ DATASET_ADMISSION = NOT_GRANTED
 ```
 
 关键原件包括 `container_state.json`、`attempt/runtime/environment_ready.json`、`explorer_identity.json`、`effective_capture_configuration_validation.json`、`candidate_and_goal_summary.json`、`real_execution_summary.json`、`process_cleanup.json`、`container_cleanup_status.json` 和 `post_cleanup_verification.json`。原件保留仓库外；指南只保存经核对的最小事实。
+
+## 7. E2完整探索新增成功基准（2026-11-30）
+
+`TAG_CH2-E2-RUNTIME-RECOVERY-AND-FULL-EXPLORATION` 在不切换渲染模式的情况下，
+复用本指南第0章配置取得一次完整诊断性探索。可复用的新增事实如下：
+
+- 镜像及ID仍为 `autonomous-exploration-benchmark:jazzy-harmonic` / `sha256:8a4fb7bc31bc7ea81893e34e5d979acd02bf8f220ed95f17c56500242c2a1e59`；
+- 当前桌面实际使用 `DISPLAY=:0` 和 `/run/user/1000/gdm/Xauthority`，该值只描述本次宿主机，不是未来固定默认值；
+- `runc`、bridge、1 GiB shm、`ROS_LOCALHOST_ONLY=0`、`LIBGL_ALWAYS_SOFTWARE=0`、`NVIDIA_DRIVER_CAPABILITIES=all`、`QT_X11_NO_MITSHM=1`；
+- 宿主实际X探测通过，运行容器 `glxinfo -B` 成功；renderer为Mesa llvmpipe且`Accelerated: no`，所以只证明X11可用，不证明GPU加速；
+- `/opt/benchmark_ws/launch.sh bookstore` 在180秒窗口内首次readiness PASS，并在10秒后稳定复查PASS；
+- 唯一Explorer以`autostart=false`启动，正式Start前完成来源revision、二进制、参数、服务和Action检查；
+- 一次Start后自然出现`No more frontiers found`，成功返航，应用层Stop返回idle；全部已记录NavigateToPose均有终态；
+- 本次运行未使用headless/offscreen/server-only替代入口，也未修改Benchmark、world、Nav2、SLAM或传感器配置。
+
+本次还有一个证据清理注意项：后台启动命令生成的算法、Explorer和bag PGID辅助文件为空，
+因此在应用Stop及Action终态确认后，剩余节点由专用容器的有界停止清理；MCAP随后通过
+`ros2 bag reindex`恢复metadata。未来同类入口应在Start前验证PGID文件为非空数字，避免
+依赖容器级兜底。该缺陷不影响本次Action终态或Stop事实，但不能把容器删除单独当作应用清理证据。
+
+权威原件位于私有仓库
+`TOT-tu/TAG_CH2_E2_RUNTIME_RECOVERY_AND_FULL_EXPLORATION_20261130`（commit
+`35ab73e17f432b9ba7168777cd574b25f590c8b9`）及Release `runtime-evidence-20261130`。
+该运行仍为诊断性技术验证，不扩大正式科研episode或统计授权。

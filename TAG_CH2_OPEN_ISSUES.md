@@ -14,7 +14,7 @@
 | OI-08 | 统一离线策略评价器及历史M=2技术性评价已建立；该单一小案例不构成风险有效性、策略优势、足量样本或论文统计证据。正式多案例风险分析及策略/消融实验仍未完成。 | OPEN | D1/D2及论文实验阶段 | A1-A4、B3.2、D0-EVAL |
 | OI-09 | 历史动态样本中同一冻结两条`CURRENT`未出现；D-Fix-3.3-C-1现已在同一合法冻结下取得3条不同真实 `B3_CURRENT` 查询、3次接纳和3次矩阵更新，且无硬失效。严格地图同源仍由 OI-01/OI-02 跟踪。 | RESOLVED | 已完成 | B3-CLOSEOUT-2、D-Fix-1、D-Fix-3.3-C-1 |
 | OI-10 | E1原始Level 4运行条件仍未补足；E2-A已将实验模式、清理确认、指标采集与离线资格复核纳入独立入口。应用层Stop和Oracle当前状态已有生产证据接口，正式E2实验仍未启动。 | TRANSFERRED_TO_E2 | E2-B获得授权后执行受控预实验；不得将E1工程验证数据直接纳入论文统计 | TAG_CH2-E1-FINAL-RUNTIME-CLOSEOUT、TAG_CH2-E2-A-EXPERIMENT-READINESS |
-| OI-11 | E2-B继续运行中，部署revision嵌入已修复并通过Manifest；但Bookstore readiness 仍报告 `odom` TF 不存在，正式 Explorer Start 未送达。三个在线Episode尚未完成。 | OPEN | E2-B CONTINUE-1 受控恢复 | `2d00fd0`、外部 `BOOKSTORE-PILOT-01-R3` 证据 |
+| OI-11 | E2运行环境已恢复稳定readiness；一次诊断性技术episode完成8个探索目标、自然无前沿终止、成功返航和安全Stop，并真实验证一次显式BASELINE fallback导航。该运行不属于正式论文统计样本，后续正式多episode实验仍需独立授权。 | PARTIAL | 后续正式E2实验阶段 | `TAG_CH2_E2_RUNTIME_RECOVERY_AND_FULL_EXPLORATION_REPORT.md`、私有证据仓库 `TAG_CH2_E2_RUNTIME_RECOVERY_AND_FULL_EXPLORATION_20261130` |
 
 ## C4-3 当前遗留问题（唯一状态表）
 
@@ -147,3 +147,7 @@ Explorer 已增加有界请求级恢复：可恢复的 Currency/准备失败经�
 完成 raw-only 预提交 currency 传播、baseline 初始资格和 fallback 机会复位修复；Debug 构建、Oracle 25/25、Explorer 控制及 decision-cycle 回归通过。ROS adapter 22/24 通过，两个旧 C4 门禁测试因容器缺少仓库外历史输入失败。真实运行未取得 readiness：GUI 无 X11，server-only 无 GPU lidar/Costmap，headless-rendering 在 OpenGL 场景崩溃。未发送 Explorer Start、ComputePathToPose 或 NavigateToPose。状态保持 `INCOMPLETE`，证据目录：`TAG_CH2_E2_PRACTICAL_ONLINE_FALLBACK_CONTINUE_2_ARTIFACTS`。
 
 完成独立基准 DP 路径、raw-only 资格边界、目标通行性检查及结构化恢复分类修复。三次 Benchmark readiness 均 PASS；两次正式 Explorer Start 均取得真实 NavigateToPose 终态，但未取得 `BASELINE_FALLBACK_SELECTED`。第一次运行暴露 `HARD_INVALIDATION:*` 包装原因未被旧前缀门禁识别；第三次运行进一步确认查询提交前 raw Costmap 变化被归类为 `ACTION_FAILURE:COMPLETED`，已在最终源码中修复。由于本轮 Benchmark 启动上限3次、Explorer Start上限2次均已用尽，未追加重试。`FULL_EXPLORATION=NOT_COMPLETED`、`SOURCE_MAP_ASSOCIATION=NOT_VERIFIED`、`FORMAL_THESIS_STATISTICS=NOT_AUTHORIZED`保持不变。原始证据：`/home/robot/TAG_CH2_E2_PRACTICAL_ONLINE_FALLBACK_CONTINUE_1_ARTIFACTS`；阶段报告：`TAG_CH2_E2_PRACTICAL_ONLINE_FALLBACK_CONTINUE_1_REPORT.md`。
+
+### E2-RUNTIME-RECOVERY-AND-FULL-EXPLORATION（2026-11-30）
+
+基于算法 `c01a73c85a5c39e329e2ce49be5aeb48d46d4a34` 和 Explorer `7cbfeb61e448bb085af2dd8f31dc418bbe0f28e1`，历史成功镜像及X11/Bookstore配置恢复稳定readiness。一次Start完成19次真实Planner查询、7个正常精化决策、1个显式零查询BASELINE fallback决策、8个探索导航目标及成功返航；真实fallback目标成功，下一机会恢复精化。Explorer记录`No more frontiers found`和`Returned to start pose`，Stop返回idle且全部导航Action终态，因此`FULL_EXPLORATION=COMPLETED`、`FALLBACK_ONLINE_SUPPORT=VERIFIED`。该结果仍为诊断性技术验证；`SOURCE_MAP_ASSOCIATION=NOT_VERIFIED`、`COVERAGE_REFERENCE=NOT_VERIFIED`、`FORMAL_THESIS_STATISTICS=NOT_AUTHORIZED`。证据见阶段报告及私有仓库`TOT-tu/TAG_CH2_E2_RUNTIME_RECOVERY_AND_FULL_EXPLORATION_20261130`。
