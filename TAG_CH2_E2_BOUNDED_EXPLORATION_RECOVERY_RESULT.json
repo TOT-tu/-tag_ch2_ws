@@ -1,0 +1,23 @@
+{
+  "task_id": "TAG_CH2-E2-BOUNDED-EXPLORATION-RECOVERY",
+  "status": "INCOMPLETE",
+  "recovery_implementation": "PARTIAL",
+  "recovery_online_support": "NOT_VERIFIED",
+  "full_exploration": "NOT_COMPLETED",
+  "algorithm_source_sha": "9ce511b20d969420b0602d485f0f0d2d1cde6d43",
+  "explorer_source_sha": "b6e5bab10c858f77da6c43eda9bf034821b716d4",
+  "formal_explorer_start_count": 0,
+  "tests": {
+    "T1": "NOT_IMPLEMENTED",
+    "T2": "PARTIAL",
+    "T3": "NOT_IMPLEMENTED",
+    "T4": "PARTIAL",
+    "T5": "NOT_IMPLEMENTED",
+    "T6": "BLOCKED_BEFORE_START"
+  },
+  "build": "Jazzy Debug build PASS",
+  "explorer_regression": "test_control_service_and_idle PASS after update",
+  "adapter_regression": "4 selected tests PASS",
+  "runtime_attempt": "BLOCKED_BEFORE_START",
+  "evidence_directory": "/home/robot/TAG_CH2_E2_BOUNDED_EXPLORATION_RECOVERY_20261129"
+}

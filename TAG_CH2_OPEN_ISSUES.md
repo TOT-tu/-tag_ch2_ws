@@ -129,3 +129,7 @@ C4-3-CASE-REFERENCE-AND-RISK-5（2026-11-28）：EP01 RUN3_ATTEMPT_02 M7指定Pr
 ### E2-OURS-FULL-EXPLORATION（2026-11-29）
 
 Ours 在线探索已在真实 bookstore 中完成一次正式 Start（当前算法 SHA `d73f9cb925284290ed1d84a36588cfc5c5337fc2` 的部署身份曾验证通过）。该运行取得 2 次真实路径精化、Admission、工作矩阵更新及成功 NavigateToPose 闭环，但第三次导航机会在 `PREPARATION_TIMEOUT` 后触发 `HARD_INVALIDATION`/`REDECISION_EXHAUSTED`，未取得可信探索完成事件。指标采集器随后发现并修复了 `period_s` 参数读取错误；修复后的独立恢复尝试因 benchmark 进程组残留/时钟跳变和 Nav2 readiness 不稳定未发送第二次 Explorer Start。完整探索状态仍为 `NOT_COMPLETED`，不得据此授予论文统计资格。原始证据保存在外部私有证据仓库/目录；本任务不修改算法安全规则或参数。
+
+### E2-BOUNDED-EXPLORATION-RECOVERY（2026-11-29）
+
+Explorer 已增加有界请求级恢复：可恢复的 Currency/准备失败经过 0.2 s 定时等待后重新生成正式决策，同一导航机会最多 4 次，身份异常、Action 清理未确认及未知失败仍安全阻断。Explorer 生产回归已通过更新后的有界重决策测试。真实恢复运行尚未取得有效 Start：runner 在 Bookstore 启动阶段再次出现进程组/生命周期初始化异常，已安全清理并保留原始日志；R1 初始冻结重捕获、完整恢复在线闭环及完整探索仍未验证。状态：`INCOMPLETE`。
