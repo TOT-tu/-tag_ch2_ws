@@ -1,0 +1,24 @@
+{
+  "schema": "tag_ch2_e2_b_pilot_continue_1_result_v1",
+  "task": "TAG_CH2-E2-B-PILOT-EXPERIMENTS-CONTINUE-1",
+  "status": "PARTIAL_PENDING_GPT_REVIEW",
+  "c1_deployment_identity": "PASS",
+  "c1_readiness_runtime": "BLOCKED_BEFORE_EXPLORER_START",
+  "c2_online": {
+    "BOOKSTORE-PILOT-01": "BLOCKED_BEFORE_EXPLORER_START",
+    "BOOKSTORE-PILOT-02": "NOT_RUN",
+    "BOOKSTORE-PILOT-03": "NOT_RUN"
+  },
+  "c3_d1_policy_split": "PASS",
+  "c3_d2_budget_plots": "PASS",
+  "c3_medium_problem_screen": "PASS",
+  "formal_container_start_attempts": 2,
+  "benchmark_start_count": 1,
+  "explorer_start_request_count": 0,
+  "formal_episode_count": 0,
+  "compute_path_submission_count": 0,
+  "navigate_to_pose_submission_count": 0,
+  "blocker": "Bookstore readiness reports missing odom TF; no Explorer Start was sent.",
+  "coverage_reference": "NOT_VERIFIED",
+  "formal_thesis_statistics": "NOT_AUTHORIZED"
+}

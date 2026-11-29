@@ -14,6 +14,7 @@
 | OI-08 | 统一离线策略评价器及历史M=2技术性评价已建立；该单一小案例不构成风险有效性、策略优势、足量样本或论文统计证据。正式多案例风险分析及策略/消融实验仍未完成。 | OPEN | D1/D2及论文实验阶段 | A1-A4、B3.2、D0-EVAL |
 | OI-09 | 历史动态样本中同一冻结两条`CURRENT`未出现；D-Fix-3.3-C-1现已在同一合法冻结下取得3条不同真实 `B3_CURRENT` 查询、3次接纳和3次矩阵更新，且无硬失效。严格地图同源仍由 OI-01/OI-02 跟踪。 | RESOLVED | 已完成 | B3-CLOSEOUT-2、D-Fix-1、D-Fix-3.3-C-1 |
 | OI-10 | E1原始Level 4运行条件仍未补足；E2-A已将实验模式、清理确认、指标采集与离线资格复核纳入独立入口。应用层Stop和Oracle当前状态已有生产证据接口，正式E2实验仍未启动。 | TRANSFERRED_TO_E2 | E2-B获得授权后执行受控预实验；不得将E1工程验证数据直接纳入论文统计 | TAG_CH2-E1-FINAL-RUNTIME-CLOSEOUT、TAG_CH2-E2-A-EXPERIMENT-READINESS |
+| OI-11 | E2-B继续运行中，部署revision嵌入已修复并通过Manifest；但Bookstore readiness 仍报告 `odom` TF 不存在，正式 Explorer Start 未送达。三个在线Episode尚未完成。 | OPEN | E2-B CONTINUE-1 受控恢复 | `2d00fd0`、外部 `BOOKSTORE-PILOT-01-R3` 证据 |
 
 ## C4-3 当前遗留问题（唯一状态表）
 

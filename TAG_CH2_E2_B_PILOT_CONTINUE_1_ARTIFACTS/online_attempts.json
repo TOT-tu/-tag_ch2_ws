@@ -1,0 +1,21 @@
+{
+  "algorithm": "ORIGINAL_MRTSP",
+  "blocker": "readiness failed: no odom TF; local costmap reported Invalid frame ID odom",
+  "episode_id": "BOOKSTORE-PILOT-01-R3",
+  "external_evidence_directory": "/tmp/e2b_evidence/BOOKSTORE-PILOT-01-R3",
+  "files": {
+    "benchmark.log": "5c45aa9c85a58be3e5363e44b0610a5e25eb36461e80a917bdfe48b08786036f",
+    "benchmark_process_identity.json": "60728bcc4d50599dc65a40276bb90b6bc0a432fc01db79d40ccb5794580d27e3",
+    "cleanup_stop.log": "a9d36f3816cf1d13942138a1113738dc8e26045a2c2d1e0d6b7f63fb400b83c3",
+    "control_session.log": "0cc4055b31d1b61bf7f362ec71812431a4effbd134786c9fa9650edd40c94a87",
+    "control_session_identity.json": "fd9219358efa9f0e5963dbdd375f8e133a5914aa58b5b08165668bc5cee73477",
+    "episode_request.json": "e7fb3e4d70b8d4666101a161dcd2e50fee0bdf53fdee560d00c1bbf0cfb728f4",
+    "process_cleanup_summary.txt": "881d3f6996ba6ae6025d7c3336aaf1cb326c8d75e907cd4112661d59df6bda15",
+    "runtime_stop_timeline.json": "4102c6e1ad831d673621eb6c952de2ba34ff07288ebff79df385efe1d5218b23"
+  },
+  "navigate_to_pose_submission_count": 0,
+  "reference_query_submission_count": 0,
+  "schema": "tag_ch2_e2_b_online_attempt_evidence_v1",
+  "start_request_state": "NOT_SENT",
+  "status": "BLOCKED_BEFORE_EXPLORER_START"
+}

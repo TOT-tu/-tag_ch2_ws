@@ -1,0 +1,12 @@
+{
+  "schema": "tag_ch2_e2_b_pilot_experiments_result_v1",
+  "task": "TAG_CH2-E2-B-PILOT-EXPERIMENTS",
+  "status": "PARTIAL_PENDING_GPT_REVIEW",
+  "d1": "PASS",
+  "d2": {"EP05_M2": "PASS", "EP06_M2": "PASS", "EP03_M2": "REUSED_PRIOR_EVIDENCE_NOT_RERUN"},
+  "online": {"ORIGINAL_MRTSP": "NOT_RUN", "HEURISTIC_DP_ONLINE": "NOT_RUN", "TWO_STAGE_OURS_ONLINE": "NOT_RUN"},
+  "real_ros_environment_starts": 0,
+  "real_compute_path_submissions": 0,
+  "real_navigate_to_pose_submissions": 0,
+  "formal_thesis_statistics": "NOT_AUTHORIZED"
+}
