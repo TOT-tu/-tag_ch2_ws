@@ -18,7 +18,7 @@
 
 ## 真实 ROS 运行前置规范
 
-涉及真实 Docker、ROS、Gazebo、Nav2、Explorer 或参考查询的任务，开始执行前必须读取 `TAG_CH2_ROS_RUNTIME_GUIDE.md` 及该任务对应的已验证运行入口。优先复用已验证的镜像、部署、挂载、Shell 初始化、ROS 通信和清理方式，不得忽略已解决的历史故障而重新使用未经验证的临时 Docker 命令。确需改变运行环境时，先记录与成功基准的实际差异及理由；真实运行权限、正式 episode、Action 和恢复重试次数始终以当前任务合同为准，不因指南或历史成功记录自动扩大。
+涉及真实 Docker、ROS、Gazebo、Nav2、Explorer 或参考查询的任务，开始执行前必须完整读取 `TAG_CH2_ROS_RUNTIME_GUIDE.md`（策略标记 `TAG_CH2_ROS_RUNTIME_POLICY_V2`）及该任务对应的已验证运行入口，并执行适用的 G0—G8 门禁。启动前核对历史成功环境、实际镜像/挂载/图形认证和部署身份；图形预检失败不得启动Gazebo，禁止未经授权切换渲染模式。编译容器与仿真运行容器分离；实际Explorer Start前必须完成稳定readiness和身份检查。真实运行权限、正式 episode、Action 和恢复重试次数始终以当前任务合同为准，不因历史成功或诊断性自主复测扩大。
 
 ## Git 交付
 

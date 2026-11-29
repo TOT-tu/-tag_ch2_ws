@@ -92,9 +92,11 @@ git diff --cached --check
 
 ## 真实 ROS 运行规范与历史故障复用
 
-策略标记：`TAG_CH2_ROS_RUNTIME_POLICY_V1`。
+策略标记：`TAG_CH2_ROS_RUNTIME_POLICY_V2`。
 
-真实 Docker、ROS、Gazebo、Nav2、Explorer 或参考查询任务必须先读取算法仓库的 `TAG_CH2_ROS_RUNTIME_GUIDE.md` 及当前任务对应的已验证入口，优先继承成功镜像、部署、挂载、Shell 初始化、ROS 通信和清理配置，禁止用未经验证的临时命令重复引入指南中已解决的故障。真实运行前执行适用的生产入口预检，并保留完整 readiness、Start、Stop、Action 终态和容器安全清理证据。
+真实 Docker、ROS、Gazebo、Nav2、Explorer 或参考查询任务必须先完整读取算法仓库的 `TAG_CH2_ROS_RUNTIME_GUIDE.md`（`TAG_CH2_ROS_RUNTIME_POLICY_V2`）及当前任务对应的已验证入口，并执行适用的 G0—G8 门禁。优先继承成功镜像、部署、挂载、Shell 初始化、ROS 通信和清理配置；启动前核对历史成功环境、X11/图形认证和实际部署身份，图形预检失败不得启动Gazebo，禁止未经授权切换渲染模式，编译容器与仿真运行容器必须分离。实际Start前须有稳定readiness和身份检查。保留完整 readiness、稳定复查、Start、Stop、Action 终态和容器安全清理证据。
+
+正式ROS运行交付自审还必须记录：历史成功基准与本次配置对照、适用G0—G8门禁状态、图形预检及稳定readiness证据、每次尝试的失败原因与恢复依据、实际Start/Action/清理记录。诊断性探索的自主修复和复测不得扩展为正式科研episode补跑；Start送达不明、Action状态不明或清理异常时不得重启。纯文档提交不授予任何真实运行权限。
 
 必须分别记录无仿真预检、基础设施启动尝试、Explorer Start、正式科研 episode 和参考查询次数。恢复重试只能在当前任务明确授权、上次未发送 Start 或能够排除送达、且已安全清理并形成实际诊断时执行；历史恢复策略不自动构成新授权。保存实际命令、运行源码 SHA、独立证据目录、失败诊断和恢复事实，严格区分静态预检、真实环境就绪、真实探索、Problem 获取与正式科研资格。新的成功环境或重要故障恢复经可核查证据确认后，按需更新运行指南。
 

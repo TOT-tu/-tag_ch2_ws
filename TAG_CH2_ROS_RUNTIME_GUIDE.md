@@ -1,6 +1,52 @@
 # TAG_CH2 真实 ROS 运行指南
 
-策略版本：`TAG_CH2_ROS_RUNTIME_POLICY_V1`
+策略标记：`TAG_CH2_ROS_RUNTIME_POLICY_V2`
+
+## 0. V2强制运行门禁（G0—G8）
+
+本章是本仓库唯一有效的真实ROS运行策略；原第1—6章保留历史成功配置、入口、故障经验和证据位置。用户当前任务合同决定授权、次数和科研资格；历史成功不自动授予运行或重试权限。纯诊断性探索的自主修复不得扩展为正式科研episode补跑权限。Start送达不明、Action状态不明或清理未确认时禁止重启。
+
+### G0：历史基准与配置对照
+
+开始前完整读取本指南、双仓AGENTS.md、适用入口和任务合同。优先复用已核实的E2/C4成功环境，检查原始配置和证据；缺失项标记`HISTORICAL_RUNTIME_CONFIG_PARTIAL`。生成`runtime_environment_comparison.json`（或等价记录），逐项记录历史值、本次实际值、一致性和差异理由：镜像及实际ID、runc/bridge、1GiB shm、ROS_LOCALHOST_ONLY、ROS_DOMAIN_ID、DISPLAY/Xauthority/X11 socket、LIBGL/NVIDIA/QT环境、GPU请求、工作空间、world/机器人参数。不得把历史值冒充当前值。
+
+### G1：图形与Docker预检
+
+在真实登录桌面确认DISPLAY、Xauthority、X11/Xwayland socket；用同用户`xdpyinfo`或现有显示探针验证连接，不能仅检查变量或文件存在。运行容器与编译容器分离；运行容器必须核对镜像ID、HostConfig、bridge、1GiB shm、只读Xauthority挂载、环境和用户。显示失败标记`BLOCKED_X11_ACCESS`，不得启动Gazebo、消耗Benchmark次数或执行全局`xhost +`。不得打印cookie、上传认证文件、擅自特权或改GPU驱动。
+
+### G2：ROS与部署身份
+
+每个独立Shell先`set +u`后source `/opt/ros/jazzy/setup.bash`、Benchmark overlay和当前部署overlay，再核对`ros2 pkg prefix`。冻结两仓完整40位SHA，核对安装Launch/YAML、node library、可执行文件、Manifest、实际进程和参数；Explorer revision不能只看wrapper。纯文档HEAD变化不得冒充部署源码revision。Ours任务必须回读`tag_ch2_baseline_fallback_enabled=true`及合同预算。
+
+### G3：Benchmark启动
+
+优先使用已验证的`/opt/benchmark_ws/launch.sh bookstore`及原启动顺序；每次独立尝试使用唯一run identity、独立目录和专用运行容器，启动前确认无残留Gazebo/Nav2/SLAM/Explorer/记录器/时钟源。禁止为规避显示错误擅自切换`server-only`、`QT_QPA_PLATFORM=offscreen`、`--headless-rendering`、禁用传感器、改world/URDF/SDF、替换gpu_lidar或重建镜像；只有任务合同明确授权才可评估。
+
+### G4：稳定readiness
+
+用生产readiness程序在同一单调墙钟deadline内检查进程组、机器人、`/clock`持续推进、实际LaserScan新鲜非空、SLAM ACTIVE和OccupancyGrid、map/odom/base TF、Planner/Controller/BT Navigator ACTIVE、global/local/raw Costmap新鲜非空、ComputePathToPose/NavigateToPose服务及唯一性。首次PASS后至少10秒稳定复查；失效记`READINESS_PASS_BUT_UNSTABLE`，不得覆盖原件。单次生命周期ACTIVE不等于就绪，不得静默吞stderr。
+
+### G5：Explorer与记录器
+
+稳定环境后以`autostart=false`启动唯一Explorer及算法节点，核对实际进程嵌入revision、要求revision、构建revision、参数、Control服务和记录器写入状态。保存G0—G5最小门禁记录、运行身份、预算和readiness原件。
+
+### G6：Start授权
+
+仅在G0—G5全部适用门禁通过且当前任务明确授权时发送一次Start。分别记录未发送、确认送达、拒绝和送达不明；送达不明禁止重发。实际Start、Action和科研episode次数必须按合同计数，不能用预检或合成结果替代。
+
+### G7：运行监测
+
+以`/clock`相对Start计时，并以独立单调墙钟保护。执行任务资源上限，区分正常完成、恢复耗尽、资源/时间耗尽、安全阻断和外部停止；不得把失败解释为完成，不得因结果不理想补采正式episode。
+
+### G8：停止、清理与恢复
+
+先应用层Stop，确认会话IDLE、已知Planner/Navigate Action终态和Oracle清理；再按本次PGID/PID/start_ticks终止Explorer、算法、记录器和Benchmark，核对进程消失、记录器关闭、容器删除和无冲突发布源。禁止全局`pkill`、`killall`、`docker prune`或删除共享DDS资源。异常容器不得继续新episode；清理未确认不得重试。
+
+### 故障顺序、证据与自主重试
+
+先定位首个未通过门禁，只修复一个有因果依据的环节并复查；连续两次相同系统性失败且无新依据时停止机械重试，请求用户恢复已验证桌面。诊断性探索仅在Start未送达、Action状态明确且完整清理后可按合同自主复测；正式科研episode、送达不明、Action不明、清理失败不适用。每次记录预检、容器、Benchmark、Start、episode、查询的独立计数、命令、源码/部署SHA、readiness、失败原因和清理证据。证据可上传独立私有仓库但须脱敏；Xauthority/cookie/凭据不入库。未知项保持`NOT_VERIFIED`。
+
+策略版本：`TAG_CH2_ROS_RUNTIME_POLICY_V2`
 
 本指南固化 TAG_CH2 已有真实 Docker、ROS 2、Gazebo、Nav2 与 Explorer 的可核查运行经验。它不是新的运行授权；任何真实环境启动、Explorer Start、导航/规划 Action、恢复重试和正式科研 episode 均须由当前任务合同明确授权。
 
