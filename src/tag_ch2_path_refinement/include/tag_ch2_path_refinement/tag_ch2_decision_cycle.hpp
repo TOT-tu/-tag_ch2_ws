@@ -203,6 +203,9 @@ struct DecisionCycleConfig
   SteadyDuration prepare_duration{std::chrono::seconds(30)};
   SteadyDuration cycle_duration{std::chrono::seconds(1)};
   SteadyDuration cost_max_age{std::chrono::milliseconds(500)};
+  // Explicit online degradation path.  It uses C_lower and zero physical
+  // queries, while allowing a raw-costmap-only currency change.
+  bool baseline_fallback{false};
 };
 
 struct QueryTraceEntry
@@ -309,6 +312,9 @@ struct DecisionResult
   std::size_t phase1_used{};
   std::size_t dp_solver_count{};
   std::size_t baseline_dp_count{};
+  bool baseline_output_eligible{};
+  bool baseline_raw_cost_changed{};
+  std::string baseline_rejection_reason;
   std::size_t working_dp_compute_count{};
   std::size_t sensitivity_compute_count{};
   std::size_t first_target_cache_hit_count{};

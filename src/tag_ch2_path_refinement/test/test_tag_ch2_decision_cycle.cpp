@@ -339,6 +339,41 @@ int main()
     failed_result.selection_status == DecisionSelectionStatus::NO_VALID_DECISION &&
     failed_result.submitted_q == 0U && failed_result.query_trace.size() == 1U);
 
+  // T1: explicit BASELINE_FALLBACK uses the production C_lower DP path.  A
+  // raw-Costmap-only change is retained as evidence but does not block the
+  // zero-query output; no Planner query is submitted.
+  DecisionCycleConfig baseline_config = config;
+  baseline_config.query_budget = 0U;
+  baseline_config.baseline_fallback = true;
+  SyntheticDecisionOracle baseline(t0);
+  baseline.set_initial_freeze({source, pool});
+  OracleCurrencyObservation raw_only;
+  raw_only.raw_cost_changed = true;
+  baseline.enqueue_currency(raw_only);
+  baseline.enqueue_currency(raw_only);
+  const auto baseline_result = run_decision_cycle(baseline, baseline_config, 1U);
+  assert(baseline_result.selection_status == DecisionSelectionStatus::FALLBACK_SELECTED &&
+    baseline_result.baseline_output_eligible && baseline_result.baseline_raw_cost_changed &&
+    baseline_result.submitted_q == 0U && baseline_result.baseline_dp_count == 1U &&
+    baseline_result.final_adopted_dp_matrix_kind == "BASELINE" &&
+    baseline_result.final_adopted_dp_matrix_revision &&
+    *baseline_result.final_adopted_dp_matrix_revision == 0U);
+
+  // T2 negative case: raw Costmap change combined with an epoch/identity
+  // invalidation cannot enter the baseline path.
+  SyntheticDecisionOracle baseline_blocked(t0);
+  baseline_blocked.set_initial_freeze({source, pool});
+  OracleCurrencyObservation mixed_invalid = raw_only;
+  mixed_invalid.epoch_changed = true;
+  baseline_blocked.enqueue_currency(mixed_invalid);
+  const auto baseline_blocked_result = run_decision_cycle(
+    baseline_blocked, baseline_config, 1U);
+  assert(baseline_blocked_result.selection_status == DecisionSelectionStatus::NO_VALID_DECISION &&
+    !baseline_blocked_result.baseline_output_eligible &&
+    baseline_blocked_result.baseline_rejection_reason == "BASELINE_CURRENCY_INELIGIBLE" &&
+    baseline_blocked_result.submitted_q == 0U);
+  std::cout << "T1 baseline raw-only fallback PASS; T2 mixed identity/epoch rejection PASS\n";
+
   // R6: independent small exact-K reference remains a direct check on the
   // final working matrix semantics used by the cycle tests above.
   const auto flip_source = identity(81U, 1U, 1U, 10U);

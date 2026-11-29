@@ -26,6 +26,14 @@ bool hard_response(const OracleCurrencyObservation & observation)
   return observation.hard_invalid();
 }
 
+bool raw_cost_only_change(const OracleCurrencyObservation & observation)
+{
+  return observation.raw_cost_changed && !observation.candidate_changed &&
+    !observation.epoch_changed && !observation.geometry_incompatible &&
+    !observation.endpoints_changed && !observation.parameter_changed &&
+    !observation.planner_config_changed && !observation.source_missing;
+}
+
 std::string matrix_digest(const FrozenDecisionContext & frozen, bool working)
 {
   // Deterministic FNV-1a over dimensions, row-major matrix values and the
@@ -368,6 +376,70 @@ DecisionResult run_decision_cycle(
   std::optional<FrozenDecisionContext> frozen = std::move(frozen_result.frozen);
   result.source_identity = frozen->source_identity;
   result.final_freeze_id = frozen->source_identity.freeze_id;
+
+  // BASELINE_FALLBACK is deliberately a separate production path.  It never
+  // enters query selection or the strict refinement currency gate: only a
+  // raw-Costmap-only change is tolerated.  All identity, epoch, geometry,
+  // endpoint, parameter and source failures remain hard failures.
+  if (config.baseline_fallback) {
+    const auto initial_currency = oracle.observe_currency(frozen->source_identity, oracle.now());
+    result.baseline_raw_cost_changed = initial_currency.raw_cost_changed;
+    const bool baseline_invalid = initial_currency.candidate_changed ||
+      initial_currency.epoch_changed || initial_currency.geometry_incompatible ||
+      initial_currency.endpoints_changed || initial_currency.parameter_changed ||
+      initial_currency.planner_config_changed || initial_currency.source_missing;
+    if (baseline_invalid) {
+      result.baseline_rejection_reason = "BASELINE_CURRENCY_INELIGIBLE";
+      result.terminal_stage = DecisionTerminalStage::DECISION_CURRENCY_CHECK;
+      result.stop_reason = DecisionStopReason::HARD_INVALIDATION;
+      result.selection_status = DecisionSelectionStatus::NO_VALID_DECISION;
+      return result;
+    }
+    DpBudgetExecutor baseline_executor(context);
+    const auto started = std::chrono::steady_clock::now();
+    const auto baseline = baseline_executor.solve_first_target(*frozen, false, oracle.now());
+    result.dp_compute_duration += std::chrono::steady_clock::now() - started;
+    result.final_dp_attempted = true;
+    result.final_dp_executed = baseline.status == DpExecutionStatus::COMPUTED;
+    result.final_dp_execution_status = to_string(baseline.status);
+    result.final_dp_input_matrix_revision = frozen->matrix_revision;
+    result.final_dp_input_matrix_digest = matrix_digest(*frozen, false);
+    result.final_adopted_dp_source = "BASELINE_DP_RESULT";
+    result.final_adopted_dp_matrix_kind = "BASELINE";
+    result.final_adopted_dp_matrix_revision = 0U;
+    result.final_adopted_dp_matrix_digest = matrix_digest(*frozen, false);
+    result.final_adopted_dp_candidate_mapping_digest = candidate_mapping_digest(*frozen);
+    result.final_adopted_dp_planning_horizon = frozen->horizon;
+    const auto final_currency = oracle.observe_currency(frozen->source_identity, oracle.now());
+    result.baseline_raw_cost_changed = result.baseline_raw_cost_changed ||
+      final_currency.raw_cost_changed;
+    const bool final_invalid = final_currency.candidate_changed || final_currency.epoch_changed ||
+      final_currency.geometry_incompatible || final_currency.endpoints_changed ||
+      final_currency.parameter_changed || final_currency.planner_config_changed ||
+      final_currency.source_missing;
+    if (final_invalid || !baseline.competition || !baseline.competition->has_exact_k_sequence ||
+      baseline.competition->selected_sequence.empty()) {
+      result.baseline_rejection_reason = final_invalid ?
+        "BASELINE_FINAL_CURRENCY_INELIGIBLE" : "BASELINE_NO_EXACT_K_SEQUENCE";
+      result.terminal_stage = final_invalid ?
+        DecisionTerminalStage::FINAL_OUTPUT_CURRENCY_CHECK : DecisionTerminalStage::QUERY_SELECTION;
+      result.stop_reason = final_invalid ? DecisionStopReason::HARD_INVALIDATION :
+        DecisionStopReason::NO_EXACT_K_SEQUENCE;
+      result.selection_status = DecisionSelectionStatus::NO_VALID_DECISION;
+      return result;
+    }
+    result.selected_first = baseline.competition->selected_first;
+    result.selected_sequence = baseline.competition->selected_sequence;
+    result.selection_status = DecisionSelectionStatus::FALLBACK_SELECTED;
+    result.evidence_level = DecisionEvidenceLevel::ONLINE_HEURISTIC;
+    result.baseline_output_eligible = true;
+    result.reason = "BASELINE_FALLBACK_SELECTED";
+    result.stop_reason = DecisionStopReason::COMPLETED;
+    copy_counters(result, context);
+    result.baseline_dp_count = context.baseline_dp_count;
+    return result;
+  }
+
   DpBudgetExecutor executor(context);
   QuerySelectionState selection_state;
   DecisionStopReason stop_reason = DecisionStopReason::COMPLETED;
@@ -382,6 +454,8 @@ DecisionResult run_decision_cycle(
     const auto currency = oracle.observe_currency(frozen->source_identity, now);
     if (hard_response(currency)) {
       mark_hard_invalid(*frozen, "oracle currency hard invalidation");
+      result.reason = raw_cost_only_change(currency) ?
+        "RECOVERABLE_RAW_COST_CHANGE" : "NONRECOVERABLE_CURRENCY_INVALIDATION";
       if (!perform_refreeze(oracle, context, config, frozen, result,
           DecisionTerminalStage::DECISION_CURRENCY_CHECK,
           "oracle currency hard invalidation", stop_reason)) {break;}
@@ -496,6 +570,8 @@ DecisionResult run_decision_cycle(
       trace.stop_or_failure_reason = "currency hard invalidation after query";
       result.query_trace.push_back(std::move(trace));
       mark_hard_invalid(*frozen, "oracle currency hard invalidation after query");
+      result.reason = raw_cost_only_change(response.currency) ?
+        "RECOVERABLE_RAW_COST_CHANGE" : "NONRECOVERABLE_CURRENCY_INVALIDATION";
       if (!perform_refreeze(oracle, context, config, frozen, result,
           DecisionTerminalStage::POST_QUERY_CURRENCY_CHECK,
           "oracle currency hard invalidation after query", stop_reason)) {break;}
@@ -538,17 +614,27 @@ DecisionResult run_decision_cycle(
     result.selection_status = DecisionSelectionStatus::NO_VALID_DECISION;
     result.selected_first.reset();
     result.selected_sequence.clear();
-  } else if (hard_response(oracle.observe_currency(frozen->source_identity, final_now))) {
-    // This is the first final-output currency observation that found invalidity.
+  } else {
+    const auto final_currency = oracle.observe_currency(frozen->source_identity, final_now);
+    if (hard_response(final_currency)) {
+      // This is the first final-output currency observation that found invalidity.
     result.terminal_stage = DecisionTerminalStage::FINAL_OUTPUT_CURRENCY_CHECK;
     if (frozen) {
       mark_hard_invalid(*frozen, "oracle currency hard invalidation before final output");
     }
     stop_reason = DecisionStopReason::HARD_INVALIDATION;
-    result.selection_status = DecisionSelectionStatus::NO_VALID_DECISION;
-    result.selected_first.reset();
-    result.selected_sequence.clear();
-  } else {
+    result.reason = raw_cost_only_change(final_currency) ?
+      "RECOVERABLE_RAW_COST_CHANGE" : "NONRECOVERABLE_CURRENCY_INVALIDATION";
+      result.selection_status = DecisionSelectionStatus::NO_VALID_DECISION;
+      result.selected_first.reset();
+      result.selected_sequence.clear();
+      result.stop_reason = stop_reason;
+      result.final_freeze_id = frozen->source_identity.freeze_id;
+      result.source_identity = frozen->source_identity;
+      result.final_matrix_revision = frozen->matrix_revision;
+      copy_counters(result, context);
+      return result;
+    }
     expire_with_trace(*frozen, final_now, config.cost_max_age, result, "final_cost_expired");
     const bool equal = matrices_equal(*frozen);
     const auto final_dp_started = std::chrono::steady_clock::now();

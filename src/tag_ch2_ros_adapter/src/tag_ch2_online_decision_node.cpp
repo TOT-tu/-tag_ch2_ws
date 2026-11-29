@@ -316,6 +316,7 @@ private:
     if (request.request_mode ==
       frontier_exploration_ros2::msg::TagCh2DecisionRequest::REQUEST_MODE_BASELINE_FALLBACK) {
       request_config.query_budget = 0U;
+      request_config.baseline_fallback = true;
     }
     const auto decision_id = request.decision_id;
     active_request_ = request;
@@ -377,6 +378,8 @@ private:
     message.query_cleanup_confirmed = result.has_value() &&
       result->selection_status != DecisionSelectionStatus::QUERY_CLEANUP_UNCONFIRMED &&
       oracle_->ros_idle();
+    message.baseline_fallback = request.request_mode ==
+      frontier_exploration_ros2::msg::TagCh2DecisionRequest::REQUEST_MODE_BASELINE_FALLBACK;
     if (!result) {
       message.status = frontier_exploration_ros2::msg::TagCh2DecisionResult::STATUS_NO_VALID_DECISION;
       message.reason = error.empty() ? "NO_VALID_DECISION" : error;
@@ -393,6 +396,10 @@ private:
         (result->reason.empty() ? "" : (":" + result->reason));
       message.submitted_queries = result->submitted_q;
       message.matrix_revision = result->final_matrix_revision.value_or(0U);
+      message.baseline_output_eligible = result->baseline_output_eligible;
+      message.baseline_raw_cost_changed = result->baseline_raw_cost_changed;
+      message.baseline_rejection_reason = result->baseline_rejection_reason;
+      message.recoverable_raw_cost_change = result->reason == "RECOVERABLE_RAW_COST_CHANGE";
       if (result->selected_first && active_bundle_ && active_bundle_->joint_snapshot &&
         active_bundle_->joint_snapshot->candidate_pool()) {
         const auto resolved = resolve_online_candidate(
@@ -495,6 +502,9 @@ private:
         {"request_mode", request.request_mode},
         {"baseline_fallback", request.request_mode ==
           frontier_exploration_ros2::msg::TagCh2DecisionRequest::REQUEST_MODE_BASELINE_FALLBACK},
+        {"baseline_output_eligible", result.baseline_output_eligible},
+        {"baseline_raw_cost_changed", result.baseline_raw_cost_changed},
+        {"baseline_rejection_reason", result.baseline_rejection_reason},
         {"reason", detail}, {"selected_source_index", result.selected_source_index},
         {"submitted_queries", result.submitted_queries}, {"matrix_revision", result.matrix_revision},
         {"query_cleanup_confirmed", result.query_cleanup_confirmed}};
