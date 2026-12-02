@@ -357,15 +357,17 @@ python3 "$(dirname "$0")/runtime_guards.py" capture-pid "$EXPLORER_PID" --proces
 for _ in $(seq 1 120); do
   node_count=$(timeout 10 ros2 node list 2>/dev/null | awk '$1 == "/frontier_explorer" {count++} END {print count+0}')
   online_count=$(timeout 10 ros2 node list 2>/dev/null | awk '$1 == "/tag_ch2_online_decision_node" {count++} END {print count+0}')
-  if [[ "$node_count" -eq 1 && "$online_count" -eq 1 ]]; then break; fi
+  gate_args=(--explorer-count "$node_count" --online-count "$online_count")
+  [[ "$SKIP_TAG_CH2" == true ]] && gate_args+=(--skip-tag-ch2)
+  if python3 "$(dirname "$0")/node_gate.py" "${gate_args[@]}"; then break; fi
   sleep 1
 done
 node_count=$(timeout 10 ros2 node list 2>/dev/null | awk '$1 == "/frontier_explorer" {count++} END {print count+0}')
 [[ "$node_count" -eq 1 ]] || { echo "expected exactly one /frontier_explorer, got $node_count" >&2; exit 1; }
-if [[ "$SKIP_TAG_CH2" != true ]]; then
-  online_count=$(timeout 10 ros2 node list 2>/dev/null | awk '$1 == "/tag_ch2_online_decision_node" {count++} END {print count+0}')
-  [[ "$online_count" -eq 1 ]] || { echo "expected exactly one online decision node, got $online_count" >&2; exit 1; }
-fi
+online_count=$(timeout 10 ros2 node list 2>/dev/null | awk '$1 == "/tag_ch2_online_decision_node" {count++} END {print count+0}')
+gate_args=(--explorer-count "$node_count" --online-count "$online_count")
+[[ "$SKIP_TAG_CH2" == true ]] && gate_args+=(--skip-tag-ch2)
+python3 "$(dirname "$0")/node_gate.py" "${gate_args[@]}" || { echo "node uniqueness gate failed: explorer=$node_count tag_ch2=$online_count skip=$SKIP_TAG_CH2" >&2; exit 1; }
 require_unique_frontier
 mkdir -p "$OUTPUT_DIRECTORY/metrics"
 setsid python3 "$(dirname "$0")/../e2/collect_episode_metrics.py" --output "$OUTPUT_DIRECTORY/metrics" \

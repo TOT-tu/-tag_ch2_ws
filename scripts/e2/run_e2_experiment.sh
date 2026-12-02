@@ -49,8 +49,8 @@ if [[ "$mode" == "run" || "$mode" == "readiness" ]]; then
   query_budget=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["algorithms"][sys.argv[2]]["query_budget"])' "$configuration" "$algorithm_id")
   max_candidates=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["algorithms"][sys.argv[2]]["max_candidates"])' "$configuration" "$algorithm_id")
   planning_horizon=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["algorithms"][sys.argv[2]]["planning_horizon"])' "$configuration" "$algorithm_id")
-  dp_budget=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["algorithms"][sys.argv[2]]["dp_budget"])' "$configuration" "$algorithm_id")
-  phase1_alpha=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["algorithms"][sys.argv[2]]["phase1_alpha"])' "$configuration" "$algorithm_id")
+  dp_budget=""
+  phase1_alpha=""
   params_file=""
   if [[ "$algorithm_id" == "ORIGINAL_MRTSP" ]]; then
     params_file="$(dirname "$0")/config/original_mrtsp_explorer.yaml"
@@ -63,6 +63,8 @@ if [[ "$mode" == "run" || "$mode" == "readiness" ]]; then
   if [[ "$algorithm_id" == "ORIGINAL_MRTSP" ]]; then
     args+=(--skip-tag-ch2)
   else
+    dp_budget=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["algorithms"][sys.argv[2]]["dp_budget"])' "$configuration" "$algorithm_id")
+    phase1_alpha=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["algorithms"][sys.argv[2]]["phase1_alpha"])' "$configuration" "$algorithm_id")
     args+=(--query-budget "$query_budget" --planning-horizon "$planning_horizon" --max-candidates "$max_candidates" --episode-query-budget 450 --dp-budget "$dp_budget" --phase1-alpha "$phase1_alpha")
   fi
   timeout "$wall_time_safety_limit" "$runner" "${args[@]}"

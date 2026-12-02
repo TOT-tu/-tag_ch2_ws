@@ -47,8 +47,11 @@ def main() -> int:
                 reason = "INFRASTRUCTURE_FAILURE"
                 break
         time.sleep(0.5)
+    complete = reason == "ACCEPTANCE_TARGET"
+    confidence = "CONFIRMED" if complete else "NOT_CONFIRMED"
     args.evidence_root.joinpath("runtime_stop_trigger.json").write_text(json.dumps({
-        "reason": reason, "monotonic_ns": time.monotonic_ns(),
+        "reason": reason, "episode_complete": complete, "termination_confidence": confidence,
+        "monotonic_ns": time.monotonic_ns(),
     }, indent=2) + "\n")
     print(reason)
     return 0

@@ -4,12 +4,12 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-PILOT_COMMON = {"max_candidates": 12, "planning_horizon": 4, "dp_budget": 32, "phase1_alpha": 0.4, "use_sim_time": True}
+PILOT_COMMON = {"max_candidates": 12, "planning_horizon": 4, "use_sim_time": True}
 SCENES = ("bookstore", "corridor")
 ALGORITHMS = {
     "ORIGINAL_MRTSP": {**PILOT_COMMON, "mode": "original_mrtsp", "query_budget": None},
-    "HEURISTIC_DP_ONLINE": {**PILOT_COMMON, "mode": "tag_ch2_refinement", "query_budget": 0},
-    "TWO_STAGE_OURS_ONLINE": {**PILOT_COMMON, "mode": "tag_ch2_refinement", "query_budget": 3},
+    "HEURISTIC_DP_ONLINE": {**PILOT_COMMON, "mode": "tag_ch2_refinement", "query_budget": 0, "dp_budget": 32, "phase1_alpha": 0.4},
+    "TWO_STAGE_OURS_ONLINE": {**PILOT_COMMON, "mode": "tag_ch2_refinement", "query_budget": 3, "dp_budget": 32, "phase1_alpha": 0.4},
 }
 
 def validate_config(config: dict) -> dict:
@@ -18,9 +18,14 @@ def validate_config(config: dict) -> dict:
     if tuple(config.get("scenes", SCENES)) != SCENES: raise ValueError("E2_SCENE_SET_INVALID")
     for algorithm_id, expected in ALGORITHMS.items():
         actual = config["algorithms"][algorithm_id]
-        for key in ("mode", "max_candidates", "planning_horizon", "dp_budget", "phase1_alpha"):
+        for key in ("mode", "max_candidates", "planning_horizon"):
             if actual.get(key) != expected[key]: raise ValueError(f"E2_PARAMETER_MISMATCH:{algorithm_id}:{key}")
-        if algorithm_id == "HEURISTIC_DP_ONLINE" and actual.get("query_budget") != 0: raise ValueError("HEURISTIC_QUERY_BUDGET_NOT_ZERO")
+        if actual.get("query_budget") != expected["query_budget"]: raise ValueError(f"E2_PARAMETER_MISMATCH:{algorithm_id}:query_budget")
+        if algorithm_id != "ORIGINAL_MRTSP":
+            for key in ("dp_budget", "phase1_alpha"):
+                if actual.get(key) != expected[key]: raise ValueError(f"E2_PARAMETER_MISMATCH:{algorithm_id}:{key}")
+        elif any(key in actual for key in ("dp_budget", "phase1_alpha")):
+            raise ValueError("E2_ORIGINAL_INAPPLICABLE_PARAMETER")
     return config
 
 def write_default(path: Path) -> None:

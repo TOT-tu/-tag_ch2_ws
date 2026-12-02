@@ -4,7 +4,7 @@
   "scenes": ["bookstore", "corridor"],
   "coverage_target_percent": 90.0,
   "algorithms": {
-    "ORIGINAL_MRTSP": {"mode": "original_mrtsp", "query_budget": null, "max_candidates": 12, "planning_horizon": 4, "dp_budget": 32, "phase1_alpha": 0.4, "use_sim_time": true},
+    "ORIGINAL_MRTSP": {"mode": "original_mrtsp", "query_budget": null, "max_candidates": 12, "planning_horizon": 4, "use_sim_time": true},
     "HEURISTIC_DP_ONLINE": {"mode": "tag_ch2_refinement", "query_budget": 0, "max_candidates": 12, "planning_horizon": 4, "dp_budget": 32, "phase1_alpha": 0.4, "use_sim_time": true},
     "TWO_STAGE_OURS_ONLINE": {"mode": "tag_ch2_refinement", "query_budget": 3, "max_candidates": 12, "planning_horizon": 4, "dp_budget": 32, "phase1_alpha": 0.4, "use_sim_time": true}
   },

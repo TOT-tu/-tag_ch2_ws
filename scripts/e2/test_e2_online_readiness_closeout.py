@@ -15,6 +15,15 @@ class OnlineReadinessCloseoutTests(unittest.TestCase):
         self.assertEqual(cfg['algorithms']['HEURISTIC_DP_ONLINE']['query_budget'], 0)
         self.assertEqual(cfg['algorithms']['TWO_STAGE_OURS_ONLINE']['query_budget'], 3)
 
+    def test_configuration_rejects_budget_contract_changes(self):
+        from e2_experiment_config import validate_config
+        cfg = json.loads(CONFIG.read_text())
+        for algorithm, value in [('TWO_STAGE_OURS_ONLINE', 5), ('HEURISTIC_DP_ONLINE', 1)]:
+            bad = json.loads(json.dumps(cfg)); bad['algorithms'][algorithm]['query_budget'] = value
+            with self.assertRaises(ValueError): validate_config(bad)
+        bad = json.loads(json.dumps(cfg)); bad['algorithms']['ORIGINAL_MRTSP']['query_budget'] = 0
+        with self.assertRaises(ValueError): validate_config(bad)
+
     def test_invalid_scene_rejected_before_output(self):
         with tempfile.TemporaryDirectory() as d:
             out = Path(d) / 'out'
@@ -42,5 +51,23 @@ class OnlineReadinessCloseoutTests(unittest.TestCase):
         from collect_episode_metrics import collector_status
         self.assertEqual(collector_status(0, True, 'SIGTERM'), 'NOT_MEASURED')
         self.assertEqual(collector_status(2, True, 'SIGTERM'), 'PASS')
+
+    def test_node_gate_modes(self):
+        import sys
+        sys.path.insert(0, str(ROOT / 'scripts/e1'))
+        from node_gate import node_counts_allowed
+        self.assertTrue(node_counts_allowed(True, 1, 0)); self.assertFalse(node_counts_allowed(True, 1, 1))
+        self.assertTrue(node_counts_allowed(False, 1, 1)); self.assertFalse(node_counts_allowed(False, 1, 0))
+
+    def test_episode_intervals_require_sim_boundaries(self):
+        import sys
+        sys.path.insert(0, str(ROOT / 'scripts/e2'))
+        from experiment_metrics import episode_interval_metrics
+        result = episode_interval_metrics({'start_sim_time': 10, 'frontier_end_sim_time': 25, 'return_success_sim_time': 40,
+                                           'start_distance_m': 1, 'frontier_end_distance_m': 4, 'return_success_distance_m': 6}, [])
+        self.assertEqual(result['explore_time_s'], 15); self.assertEqual(result['return_time_s'], 15)
+        self.assertEqual(result['explore_distance_m'], 3)
+        missing = episode_interval_metrics({'start_sim_time': 10}, [])
+        self.assertEqual(missing['explore_time_s'], 'NOT_MEASURED')
 
 if __name__ == '__main__': unittest.main()
