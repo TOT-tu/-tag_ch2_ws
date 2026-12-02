@@ -1,0 +1,38 @@
+{
+  "task_id": "TAG_CH2-E2-ONLINE-EXPERIMENT-READINESS-CLOSEOUT",
+  "status": "PARTIAL_READY",
+  "implementation_commit": "b151ce97dc3028a307ad1adba72cdf771fb08668",
+  "debug_build": "PASS",
+  "core_ctest": {"passed": 16, "total": 16},
+  "ros_adapter_ctest": {
+    "passed": 22,
+    "total": 24,
+    "failed": [
+      "test_tag_ch2_c4_3_c2_a_first_slot_gate_patch",
+      "test_tag_ch2_c4_3_c2_a_first_slot_gate_patch_1"
+    ],
+    "failure_reason": "missing external fixed-problem fixture"
+  },
+  "offline_special_tests": {
+    "test_e2_online_readiness_closeout": "PASS 4/4",
+    "test_e2_readiness": "PASS 2/2",
+    "test_experiment_metrics": "PASS 3/3",
+    "test_monitor_regression": "PASS 1/1"
+  },
+  "runtime": {
+    "image": "autonomous-exploration-benchmark:jazzy-harmonic",
+    "image_id": "sha256:8a4fb7bc31bc7ea81893e34e5d979acd02bf8f220ed95f17c56500242c2a1e59",
+    "ros_distribution": "jazzy",
+    "ros_domain_id": 229,
+    "readiness": "PASS",
+    "stable_recheck": "PASS",
+    "explorer_start_count": 0,
+    "compute_path_goal_count": 0,
+    "navigate_goal_count": 0,
+    "evidence_root": "/home/robot/TAG_CH2_E2_ONLINE_EXPERIMENT_READINESS_CLOSEOUT_20261202/readiness_run"
+  },
+  "source_map_association": "NOT_VERIFIED",
+  "coverage_reference": "NOT_VERIFIED",
+  "dataset_admission": "NOT_GRANTED",
+  "formal_thesis_statistics": "NOT_AUTHORIZED"
+}
