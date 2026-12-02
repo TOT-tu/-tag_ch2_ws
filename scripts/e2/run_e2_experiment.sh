@@ -5,6 +5,7 @@ algorithm_id=""
 episode_id=""
 output=""
 configuration=""
+scene="bookstore"
 source_revision=""
 deployment_manifest=""
 duration_s=600
@@ -17,6 +18,8 @@ while (($#)); do
     --episode-id) episode_id=$2; shift 2 ;;
     --output) output=$2; shift 2 ;;
     --configuration) configuration=$2; shift 2 ;;
+    --scene) scene=$2; shift 2 ;;
+    --readiness-only) mode=readiness; shift ;;
     --source-revision) source_revision=$2; shift 2 ;;
     --deployment-manifest) deployment_manifest=$2; shift 2 ;;
     --duration-s) duration_s=$2; shift 2 ;;
@@ -25,20 +28,21 @@ while (($#)); do
   esac
 done
 [[ -n "$algorithm_id" && -n "$episode_id" && -n "$output" && -n "$configuration" ]] || { echo E2_ARGUMENTS_MISSING >&2; exit 2; }
-python3 - "$mode" "$algorithm_id" "$episode_id" "$output" "$configuration" <<'PY'
+[[ "$scene" == bookstore || "$scene" == corridor ]] || { echo E2_SCENE_INVALID >&2; exit 2; }
+python3 - "$mode" "$algorithm_id" "$episode_id" "$output" "$configuration" "$scene" <<'PY'
 import json, pathlib, sys
 from scripts.e2.e2_experiment_config import ALGORITHMS, validate_config
-mode, algorithm_id, episode_id, output, config_path = sys.argv[1:]
+mode, algorithm_id, episode_id, output, config_path, scene = sys.argv[1:]
 cfg = validate_config(json.loads(pathlib.Path(config_path).read_text()))
 if algorithm_id not in ALGORITHMS:
     raise SystemExit('E2_ALGORITHM_ID_INVALID')
 root = pathlib.Path(output)
 root.mkdir(parents=True, exist_ok=False)
-payload = {'schema':'tag_ch2_e2_episode_request_v1','status':'PREFLIGHT_ONLY' if mode == 'preflight' else 'AUTHORIZED_FOR_RUN','algorithm_id':algorithm_id,'episode_id':episode_id,'configuration':cfg['algorithms'][algorithm_id],'real_ros_start_count':0,'real_action_submission_count':0}
+payload = {'schema':'tag_ch2_e2_episode_request_v1','status':('PREFLIGHT_ONLY' if mode == 'preflight' else 'READINESS_ONLY' if mode == 'readiness' else 'AUTHORIZED_FOR_RUN'),'algorithm_id':algorithm_id,'episode_id':episode_id,'scene_id':scene,'configuration':cfg['algorithms'][algorithm_id],'real_ros_start_count':0,'real_action_submission_count':0}
 (root/'episode_request.json').write_text(json.dumps(payload, indent=2, sort_keys=True)+'\n')
 print(json.dumps(payload, sort_keys=True))
 PY
-if [[ "$mode" == "run" ]]; then
+if [[ "$mode" == "run" || "$mode" == "readiness" ]]; then
   [[ -n "$source_revision" && -n "$deployment_manifest" ]] || { echo E2_DEPLOYMENT_ARGUMENTS_MISSING >&2; exit 2; }
   runner="$(dirname "$0")/../e1/run_e1_online.sh"
   algorithm_mode=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["algorithms"][sys.argv[2]]["mode"])' "$configuration" "$algorithm_id")
@@ -53,7 +57,8 @@ if [[ "$mode" == "run" ]]; then
   else
     params_file="$(dirname "$0")/config/tag_ch2_online_explorer.yaml"
   fi
-  args=(--source-revision "$source_revision" --output "$output" --deployment-manifest "$deployment_manifest" --duration-s "$duration_s" --bookstore --real-execution-authorized --mode EXPERIMENT_MODE --max-decisions 150 --max-planner-submissions 450 --max-navigate-submissions 100)
+  args=(--source-revision "$source_revision" --output "$output" --deployment-manifest "$deployment_manifest" --duration-s "$duration_s" --scene "$scene" --mode EXPERIMENT_MODE --max-decisions 150 --max-planner-submissions 450 --max-navigate-submissions 100)
+  [[ "$mode" == "run" ]] && args+=(--real-execution-authorized) || args+=(--readiness-only)
   args+=(--params-file "$params_file")
   if [[ "$algorithm_id" == "ORIGINAL_MRTSP" ]]; then
     args+=(--skip-tag-ch2)

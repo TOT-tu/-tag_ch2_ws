@@ -17,6 +17,8 @@ frontier_explorer:
     tag_ch2_candidate_export_topic: /explore/tag_ch2/frontier_batch
     tag_ch2_candidate_export_qos_depth: 10
     tag_ch2_decision_mode: original_mrtsp
+    dp_solver_candidate_limit: 12
+    dp_planning_horizon: 4
     map_qos_durability: transient_local
     map_qos_autodetect_on_startup: false
     costmap_qos_reliability: reliable

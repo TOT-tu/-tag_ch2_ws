@@ -1,0 +1,46 @@
+#!/usr/bin/env python3
+import json, subprocess, tempfile, unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+CONFIG = ROOT / 'scripts/e2/e2_pilot_configuration.json'
+RUNNER = ROOT / 'scripts/e2/run_e2_experiment.sh'
+
+class OnlineReadinessCloseoutTests(unittest.TestCase):
+    def test_all_modes_and_explicit_scene_limits(self):
+        cfg = json.loads(CONFIG.read_text())
+        self.assertEqual(cfg['scenes'], ['bookstore', 'corridor'])
+        self.assertEqual(cfg['algorithms']['ORIGINAL_MRTSP']['max_candidates'], 12)
+        self.assertEqual(cfg['algorithms']['ORIGINAL_MRTSP']['planning_horizon'], 4)
+        self.assertEqual(cfg['algorithms']['HEURISTIC_DP_ONLINE']['query_budget'], 0)
+        self.assertEqual(cfg['algorithms']['TWO_STAGE_OURS_ONLINE']['query_budget'], 3)
+
+    def test_invalid_scene_rejected_before_output(self):
+        with tempfile.TemporaryDirectory() as d:
+            out = Path(d) / 'out'
+            p = subprocess.run([str(RUNNER), '--preflight', '--algorithm-id', 'ORIGINAL_MRTSP',
+                                '--episode-id', 'invalid-scene', '--scene', 'unknown', '--output', str(out),
+                                '--configuration', str(CONFIG)], text=True, capture_output=True)
+            self.assertNotEqual(p.returncode, 0)
+            self.assertIn('E2_SCENE_INVALID', p.stderr)
+            self.assertFalse(out.exists())
+
+    def test_readiness_request_is_non_action(self):
+        with tempfile.TemporaryDirectory() as d:
+            out = Path(d) / 'out'
+            p = subprocess.run([str(RUNNER), '--preflight', '--algorithm-id', 'HEURISTIC_DP_ONLINE',
+                                '--episode-id', 'readiness-only', '--scene', 'bookstore', '--output', str(out),
+                                '--configuration', str(CONFIG)], text=True, capture_output=True)
+            self.assertEqual(p.returncode, 0, p.stderr)
+            payload = json.loads((out / 'episode_request.json').read_text())
+            self.assertEqual(payload['status'], 'PREFLIGHT_ONLY')
+            self.assertEqual(payload['real_action_submission_count'], 0)
+
+    def test_metric_status_never_passes_without_samples(self):
+        import sys
+        sys.path.insert(0, str(ROOT / 'scripts/e2'))
+        from collect_episode_metrics import collector_status
+        self.assertEqual(collector_status(0, True, 'SIGTERM'), 'NOT_MEASURED')
+        self.assertEqual(collector_status(2, True, 'SIGTERM'), 'PASS')
+
+if __name__ == '__main__': unittest.main()

@@ -7,7 +7,9 @@ SOURCE_REVISION=""
 OUTPUT_DIRECTORY=""
 DURATION_S=600
 PARAMS_FILE=""
-START_BOOKSTORE=false
+START_BENCHMARK=false
+SCENE=bookstore
+READINESS_ONLY=false
 REAL_EXECUTION_AUTHORIZED=false
 PREFLIGHT_ONLY=false
 SKIP_TAG_CH2=false
@@ -33,7 +35,9 @@ while [[ $# -gt 0 ]]; do
     --output) OUTPUT_DIRECTORY="$2"; shift 2 ;;
     --duration-s) DURATION_S="$2"; shift 2 ;;
     --params-file) PARAMS_FILE="$2"; shift 2 ;;
-    --bookstore) START_BOOKSTORE=true; shift ;;
+    --bookstore) START_BENCHMARK=true; SCENE=bookstore; shift ;;
+    --scene) SCENE="$2"; START_BENCHMARK=true; shift 2 ;;
+    --readiness-only) READINESS_ONLY=true; shift ;;
     --real-execution-authorized) REAL_EXECUTION_AUTHORIZED=true; shift ;;
     --preflight) PREFLIGHT_ONLY=true; shift ;;
     --skip-tag-ch2) SKIP_TAG_CH2=true; shift ;;
@@ -51,6 +55,7 @@ while [[ $# -gt 0 ]]; do
     *) echo "unknown argument: $1" >&2; exit 2 ;;
   esac
 done
+[[ "$SCENE" == bookstore || "$SCENE" == corridor ]] || { echo "invalid scene: $SCENE" >&2; exit 2; }
 [[ -n "$SOURCE_REVISION" && -n "$OUTPUT_DIRECTORY" && -n "$DEPLOYMENT_MANIFEST" ]] || {
   echo "usage: $0 --source-revision <explorer-source-sha> --output <dir> --deployment-manifest <path> [--real-execution-authorized] [--preflight]" >&2
   exit 2
@@ -89,7 +94,7 @@ if "$PREFLIGHT_ONLY"; then
   printf '{"preflight":"PASS","real_execution_authorized":%s}\n' "$REAL_EXECUTION_AUTHORIZED" >"$OUTPUT_DIRECTORY/preflight_result.json"
   exit 0
 fi
-if ! "$REAL_EXECUTION_AUTHORIZED"; then
+if ! "$REAL_EXECUTION_AUTHORIZED" && ! "$READINESS_ONLY"; then
   echo "formal execution requires --real-execution-authorized" >&2
   exit 1
 fi
@@ -268,8 +273,8 @@ PY
 trap cleanup EXIT INT TERM
 start_control_session
 
-if "$START_BOOKSTORE"; then
-  setsid /opt/benchmark_ws/launch.sh bookstore >"$OUTPUT_DIRECTORY/benchmark.log" 2>&1 &
+if "$START_BENCHMARK"; then
+  setsid /opt/benchmark_ws/launch.sh "$SCENE" >"$OUTPUT_DIRECTORY/benchmark.log" 2>&1 &
   BENCHMARK_PID=$!
   python3 "$(dirname "$0")/runtime_guards.py" capture-pid "$BENCHMARK_PID" --process-group \
     --output "$OUTPUT_DIRECTORY/benchmark_process_identity.json"
@@ -309,11 +314,16 @@ if "$START_BOOKSTORE"; then
   grep -Eq '^active([[:space:]]|\[)' <<<"$navigator_state"
   python3 "$(dirname "$0")/e1_runtime_readiness.py" \
     --output "$OUTPUT_DIRECTORY/environment_readiness.json" --timeout-s 180
+  # A single readiness sample is insufficient for a controlled pilot. Recheck
+  # after a real 10-second interval and retain both observations.
+  sleep 10
+  python3 "$(dirname "$0")/e1_runtime_readiness.py" \
+    --output "$OUTPUT_DIRECTORY/environment_readiness_stable.json" --timeout-s 30
 fi
 
 # The benchmark must provide only Gazebo/SLAM/Nav2.  Refuse to continue if it
 # already started an Explorer, before launching the E1-owned instance.
-if [[ "$START_BOOKSTORE" == true ]]; then
+if [[ "$START_BENCHMARK" == true ]]; then
   write_frontier_process_inventory
   nodes=$(count_frontier_nodes)
   processes=$(count_frontier_processes)
@@ -377,6 +387,13 @@ require_control_service
 if [[ "$SKIP_TAG_CH2" != true ]]; then
   timeout 10 ros2 topic info /explore/tag_ch2/decision_request >/dev/null
   timeout 10 ros2 topic info /explore/tag_ch2/decision_result >/dev/null
+fi
+if "$READINESS_ONLY"; then
+  START_REQUEST_STATE="NOT_SENT"
+  cat >"$OUTPUT_DIRECTORY/readiness_only_result.json" <<EOF
+{"schema":"tag_ch2_e2_readiness_only_v1","status":"READY_NO_START","scene":"$SCENE","explorer_start_sent":false,"action_submission_count":0}
+EOF
+  exit 0
 fi
 START_REQUEST_STATE="SEND_ATTEMPTED"
 if control_request START >"$OUTPUT_DIRECTORY/explorer_start.log" 2>&1; then
