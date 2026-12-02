@@ -1,0 +1,14 @@
+{
+  "task_id": "TAG_CH2-E2-ONLINE-EXPERIMENT-READINESS-CLOSEOUT-FIX-1",
+  "status": "PARTIAL_READY",
+  "algorithm_head": "69e502e0ecab698733ca28bdde9a5056534267a3",
+  "explorer_head": "7cbfeb61e448bb085af2dd8f31dc418bbe0f28e1",
+  "tests": {"T1": "PASS", "T2": "PASS", "T3": "PASS", "T4": "PASS_WITH_EXTERNAL_FIXTURE_GAP", "T5": "FAIL"},
+  "offline_special_tests": {"test_e2_online_readiness_closeout": "PASS 7/7", "test_e2_readiness": "PASS 2/2", "test_experiment_metrics": "PASS 3/3", "test_monitor_regression": "PASS 1/1"},
+  "t5_original_readiness": {"failures": ["TF_ODOM_TO_BASE_MISSING", "TF_MAP_TO_BASE_MISSING"], "clock_advancing": true, "slam_nav2_lifecycle": "PASS", "occupancy_costmaps": "PASS", "compute_path_to_pose_ready": true, "explorer_start_count": 0, "compute_path_goal_count": 0, "navigate_goal_count": 0, "parameter_readback": "NOT_VERIFIED", "evidence_root": "/home/robot/TAG_CH2_E2_RUNTIME_RECOVERY_AND_FULL_EXPLORATION_20261130_EVIDENCE_REPO/original_readiness_fix1"},
+  "historical_fixture_gap": "/home/robot/TAG_CH2_C1_FIXED_PROBLEM_VERIFY_20261115/.../problem_manifest.json",
+  "source_map_association": "NOT_VERIFIED",
+  "coverage_reference": "NOT_VERIFIED",
+  "dataset_admission": "NOT_GRANTED",
+  "formal_thesis_statistics": "NOT_AUTHORIZED"
+}
