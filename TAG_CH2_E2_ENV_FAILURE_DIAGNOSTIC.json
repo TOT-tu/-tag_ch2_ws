@@ -1,0 +1,70 @@
+{
+  "schema": "tag_ch2_e2_environment_failure_diagnostic_v1",
+  "task_id": "TAG_CH2-E2-BOOKSTORE-ENVIRONMENT-RECOVERY",
+  "status": "PARTIAL_READY",
+  "attempts": {
+    "benchmark_start_count_current_task": 1,
+    "additional_diagnostic_start_count_current_task": 1,
+    "explorer_start_count": 0,
+    "action_submission_count": 0,
+    "container_cleaned": true
+  },
+  "first_confirmed_failure": {
+    "event": "RVIZ_PROCESS_SIGSEGV_AND_BENCHMARK_SHUTDOWN",
+    "evidence": "/home/robot/TAG_CH2_E2_ONLINE_EXPERIMENT_READINESS_CLOSEOUT_20261202/original_readiness_fix1_valid/benchmark.log",
+    "sha256": "0d45213d085656757db94b533c2d7faf811116d4a214b5b4c79b9c81b2f8e17c",
+    "lines": [186, 318, 320, 341, 500, 502]
+  },
+  "event_order": [
+    "Gazebo starts and publishes clock/sensor bridges",
+    "Nav2 lifecycle nodes become active",
+    "RViz reports missing rviz_imu_plugin/Imu and GLSL sampler-link errors",
+    "Gazebo reports repeated 'failed to create drawable' messages",
+    "A shutdown sequence sends SIGINT to the complete launch process set",
+    "RViz is reported as exit code -11",
+    "gz_sim launch reports gazebo process finished and required process shutdown"
+  ],
+  "causality": {
+    "confirmed": [
+      "navigation_with_slam.launch.py starts RViz unconditionally by default (rviz=true)",
+      "world.launch.py passes on_exit_shutdown=true to gz_sim.launch.py",
+      "the benchmark log contains the launch shutdown marker after Gazebo exits",
+      "the runner's cleanup path terminates the benchmark process group when a pre-readiness command fails"
+    ],
+    "not_proven": [
+      "RViz SIGSEGV directly caused Gazebo to exit",
+      "the RViz plugin warning alone caused the shutdown",
+      "X11 authentication was the sole cause"
+    ],
+    "assessment": "The run is conclusively not ready, but the available log ordering does not prove RViz was the initiating failure. The shutdown may have been initiated by the runner/readiness failure and then observed by launch as Gazebo exit. RViz/Gazebo graphics faults remain the leading correlated failure family."
+  },
+  "configuration_comparison": {
+    "image": "autonomous-exploration-benchmark:jazzy-harmonic",
+    "image_id": "sha256:8a4fb7bc31bc7ea81893e34e5d979acd02bf8f220ed95f17c56500242c2a1e59",
+    "ros_domain_id": 221,
+    "ros_localhost_only": "0",
+    "display": ":0",
+    "xauthority_container_path": "/tmp/c1_xauth",
+    "qt_x11_no_mit_shm": "1",
+    "libgl_always_software": "0",
+    "historical_success_reference": "/home/robot/TAG_CH2_E2_RUNTIME_RECOVERY_AND_FULL_EXPLORATION_20261130_EVIDENCE_REPO/current_attempt/attempt_01",
+    "historical_success_readiness_sha256": "1fefe0bbf3db3c03f4ce25b80a16c84185214d75b487ee333c55fecba562cbde",
+    "difference_statement": "The invalid-domain diagnostic used ROS_DOMAIN_ID=233 and is independently confirmed invalid. The valid run used 221 and did not emit the Fast DDS domain error. No authorized evidence establishes a remaining launch-variable difference from the historical successful run."
+  },
+  "unproven_hypotheses": [
+    "GPU/GLX drawable failure or driver selection instability",
+    "RViz navigation.rviz plugin/config incompatibility",
+    "runner readiness failure initiating cleanup before the launch-level shutdown marker"
+  ],
+  "next_minimal_validation": {
+    "allowed_without_source_modification": false,
+    "reason": "The only obvious mitigation would be disabling or changing RViz/Gazebo rendering, but V2 explicitly forbids offscreen/headless/render-mode changes and the task forbids benchmark-source modification.",
+    "required_review": "Obtain authorization for a benchmark-supported existing rviz:=false launch argument or a separately reviewed runtime repair; otherwise stop before another Bookstore start."
+  },
+  "scientific_boundary": {
+    "source_map_association": "NOT_VERIFIED",
+    "coverage_reference": "NOT_VERIFIED",
+    "dataset_admission": "NOT_GRANTED",
+    "formal_thesis_statistics": "NOT_AUTHORIZED"
+  }
+}

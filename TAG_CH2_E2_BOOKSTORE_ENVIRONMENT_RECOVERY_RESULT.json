@@ -1,0 +1,41 @@
+{
+  "schema": "tag_ch2_e2_bookstore_environment_recovery_result_v1",
+  "task_id": "TAG_CH2-E2-BOOKSTORE-ENVIRONMENT-RECOVERY",
+  "status": "PARTIAL_READY",
+  "acceptance": {
+    "T1_failure_diagnosis": "PASS",
+    "T2_history_and_config_reconciliation": "PARTIAL",
+    "T3_stable_bookstore_readiness": "FAIL",
+    "T4_original_parameter_readback": "NOT_RUN",
+    "T5_offline_regression": "PASS"
+  },
+  "runtime_counts": {
+    "benchmark_starts": 1,
+    "extra_diagnostic_starts": 1,
+    "explorer_starts": 0,
+    "compute_path_actions": 0,
+    "navigate_actions": 0
+  },
+  "blocking_reason": "No stable readiness was obtained without changing the benchmark rendering/launch behavior; further retry is not authorized by the current bounded budget.",
+  "diagnostic_json": "TAG_CH2_E2_ENV_FAILURE_DIAGNOSTIC.json",
+  "external_evidence": [
+    {
+      "path": "/home/robot/TAG_CH2_E2_ONLINE_EXPERIMENT_READINESS_CLOSEOUT_20261202/original_readiness_fix1_valid/benchmark.log",
+      "type": "ORIGINAL_LOG",
+      "sha256": "0d45213d085656757db94b533c2d7faf811116d4a214b5b4c79b9c81b2f8e17c"
+    },
+    {
+      "path": "/home/robot/TAG_CH2_E2_ONLINE_EXPERIMENT_READINESS_CLOSEOUT_20261202/original_readiness_fix1/environment_readiness.json",
+      "type": "ORIGINAL_READINESS",
+      "sha256": "06c736384359e224c325f4d2391e85e0dac90d01f05cc04418bfa499dadab53f"
+    },
+    {
+      "path": "/home/robot/TAG_CH2_E2_RUNTIME_RECOVERY_AND_FULL_EXPLORATION_20261130_EVIDENCE_REPO/current_attempt/attempt_01",
+      "type": "HISTORICAL_SUCCESS_REFERENCE",
+      "readiness_sha256": "1fefe0bbf3db3c03f4ce25b80a16c84185214d75b487ee333c55fecba562cbde"
+    }
+  ],
+  "production_code_modified": false,
+  "ros_rebuilt": false,
+  "pilot_authorized": false
+}
