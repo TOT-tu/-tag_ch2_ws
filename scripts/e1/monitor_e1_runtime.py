@@ -35,6 +35,9 @@ def main() -> int:
             if args.mode == "E1_VALIDATION_MODE" and stats["longest_consecutive_strict_successes"] >= 3 and stats["refined_navigation_success_count"] >= 1:
                 reason = "ACCEPTANCE_TARGET"
                 break
+            if args.mode == "EXPERIMENT_MODE" and summary.get("episode_completion", {}).get("episode_complete") is True:
+                reason = "FRONTIER_EXHAUSTED"
+                break
             if stats["redecision_exhausted_observed"]:
                 reason = "REDECISION_EXHAUSTED"
                 break

@@ -69,5 +69,22 @@ class OnlineReadinessCloseoutTests(unittest.TestCase):
         self.assertEqual(result['explore_distance_m'], 3)
         missing = episode_interval_metrics({'start_sim_time': 10}, [])
         self.assertEqual(missing['explore_time_s'], 'NOT_MEASURED')
+        self.assertEqual(episode_interval_metrics({'episode_id_start': 'a', 'episode_id_end': 'b', 'start_sim_time': 1,
+                                                   'frontier_end_sim_time': 2, 'return_success_sim_time': 3}, [])['explore_time_s'], 'NOT_MEASURED')
+
+    def test_historical_natural_completion_requires_return_terminal(self):
+        import sys, shutil
+        sys.path.insert(0, str(ROOT / 'scripts/e1'))
+        from analyze_e1_runtime import analyze
+        historical = Path('/home/robot/TAG_CH2_E2_RUNTIME_RECOVERY_AND_FULL_EXPLORATION_20261130_EVIDENCE_REPO/current_attempt/attempt_01/explorer.log')
+        self.assertTrue(historical.is_file())
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d); shutil.copy2(historical, root / 'explorer.log')
+            result = analyze(root)['episode_completion']
+            self.assertTrue(result['start_confirmed']); self.assertTrue(result['exploration_phase_complete'])
+            self.assertTrue(result['return_success']); self.assertTrue(result['episode_complete'])
+            text = historical.read_text(); text = text.replace('Returned to start pose', 'Return completion unavailable')
+            (root / 'explorer.log').write_text(text)
+            self.assertFalse(analyze(root)['episode_completion']['episode_complete'])
 
 if __name__ == '__main__': unittest.main()

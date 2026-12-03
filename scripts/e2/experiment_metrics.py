@@ -42,8 +42,14 @@ def episode_interval_metrics(events: dict, samples: list[dict]) -> dict:
               "total_time_s": "NOT_MEASURED", "explore_distance_m": "NOT_MEASURED",
               "return_distance_m": "NOT_MEASURED", "total_distance_m": "NOT_MEASURED",
               "missing_reasons": []}
+    if events.get("episode_id_start") is not None and events.get("episode_id_end") is not None and events.get("episode_id_start") != events.get("episode_id_end"):
+        result["missing_reasons"].append("EPISODE_ID_MISMATCH")
+        return result
+    if events.get("time_domain", "sim") != "sim":
+        result["missing_reasons"].append("TIME_DOMAIN_NOT_SIM")
+        return result
     times = {key: events.get(key) for key in ("start_sim_time", "frontier_end_sim_time", "return_success_sim_time")}
-    if any(value is None or not isinstance(value, (int, float)) for value in times.values()):
+    if any(value is None or not isinstance(value, (int, float)) or not math.isfinite(float(value)) for value in times.values()):
         result["missing_reasons"].append("TRUSTED_SIM_TIME_BOUNDARY_MISSING")
         return result
     start, frontier, returned = (float(times[key]) for key in ("start_sim_time", "frontier_end_sim_time", "return_success_sim_time"))
@@ -52,7 +58,7 @@ def episode_interval_metrics(events: dict, samples: list[dict]) -> dict:
         return result
     result.update(explore_time_s=frontier-start, return_time_s=returned-frontier, total_time_s=returned-start)
     distances = {key: events.get(key) for key in ("start_distance_m", "frontier_end_distance_m", "return_success_distance_m")}
-    if all(isinstance(value, (int, float)) for value in distances.values()):
+    if all(isinstance(value, (int, float)) and math.isfinite(float(value)) for value in distances.values()):
         d0, d1, d2 = (float(distances[key]) for key in ("start_distance_m", "frontier_end_distance_m", "return_success_distance_m"))
         if d0 <= d1 <= d2:
             result.update(explore_distance_m=d1-d0, return_distance_m=d2-d1, total_distance_m=d2-d0)

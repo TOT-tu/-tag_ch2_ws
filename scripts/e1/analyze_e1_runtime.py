@@ -15,6 +15,8 @@ GOAL_RE = re.compile(
     r"dispatch_id=(\d+) NavigateToPose goal accepted goal_uuid=([0-9a-f]+)")
 TERMINAL_RE = re.compile(
     r"dispatch_id=(\d+) NavigateToPose terminal_status=(\d+) goal_uuid=(\S+)")
+RETURN_GOAL_RE = re.compile(
+    r"dispatch_id=(\d+) NavigateToPose goal accepted goal_uuid=([0-9a-f]+)")
 
 
 def atomic_json(path: Path, value: object) -> None:
@@ -25,7 +27,10 @@ def atomic_json(path: Path, value: object) -> None:
 
 
 def analyze(root: Path) -> dict:
-    log = (root / "frontier_explorer.log").read_text(errors="replace")
+    log_path = root / "frontier_explorer.log"
+    if not log_path.is_file():
+        log_path = root / "explorer.log"
+    log = log_path.read_text(errors="replace")
     dispatches: dict[int, list[dict]] = {}
     for match in DECISION_RE.finditer(log):
         session, batch, decision, opportunity, attempt, sequence, source, dispatch = match.groups()
@@ -165,10 +170,34 @@ def analyze(root: Path) -> dict:
         decision = records[0] if len(records) == 1 else None
         current = current + 1 if decision and decision["strict_navigation_closure"] else 0
         longest = max(longest, current)
+    start_confirmed = bool(re.search(r'CONTROL_STATE .*"state":"running".*"reason":"start"', log))
+    exploration_phase_complete = "No more frontiers found" in log and "Exploration finished, returning to start pose" in log
+    return_goal = re.search(r"dispatch_id=(\d+) NavigateToPose goal accepted goal_uuid=([0-9a-f]+).*\n.*Return-to-start goal accepted", log)
+    if return_goal is None:
+        return_goal = re.search(r"Exploration finished, returning to start pose.*\n.*dispatch_id=(\d+) NavigateToPose goal accepted goal_uuid=([0-9a-f]+).*\n.*Return-to-start goal accepted", log, re.S)
+    return_dispatch = None
+    return_uuid = None
+    if return_goal:
+        return_dispatch, return_uuid = int(return_goal.group(1)), return_goal.group(2)
+    return_success = bool(return_uuid and re.search(
+        rf"Returned to start pose.*\n.*dispatch_id={return_dispatch} NavigateToPose terminal_status=4 goal_uuid={return_uuid}", log))
+    episode_complete = bool(start_confirmed and exploration_phase_complete and return_success)
+    termination_reason = "FRONTIER_EXHAUSTED" if episode_complete else "NOT_CONFIRMED"
     return {
         "schema": "tag_ch2_e1_controlled_runtime_summary_v1",
         "evidence_root": str(root),
         "decisions": decisions,
+        "episode_completion": {
+            "start_confirmed": start_confirmed,
+            "exploration_phase_complete": exploration_phase_complete,
+            "return_goal_dispatch_id": return_dispatch,
+            "return_goal_uuid": return_uuid,
+            "return_success": return_success,
+            "episode_complete": episode_complete,
+            "termination_reason": termination_reason,
+            "termination_confidence": "CONFIRMED" if episode_complete else "NOT_CONFIRMED",
+            "source_file": str(log_path),
+        },
         "statistics": {
             "formal_decision_request_count": len(decision_files),
             "planner_submission_count": total_queries,
