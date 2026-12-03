@@ -1,0 +1,15 @@
+{
+  "task_id": "TAG_CH2-E2-PILOT-GATE-RECOVERY",
+  "status": "PARTIAL_READY",
+  "algorithm_head": "6258cac07e58f9683380f2b3028243b25d363880",
+  "explorer_head": "7cbfeb61e448bb085af2dd8f31dc418bbe0f28e1",
+  "tests": {"T1_episode_completion": "PASS", "T2_metric_provenance": "PASS", "T3_tf_diagnosis": "BLOCKED_IN_DIAGNOSTIC_DOMAIN", "T4_original_readiness": "FAIL", "T5_regression": "PASS_WITH_EXTERNAL_FIXTURE_GAP"},
+  "historical_completion": {"episode_complete": true, "termination_reason": "FRONTIER_EXHAUSTED", "termination_confidence": "CONFIRMED", "return_goal_dispatch_id": 9, "return_goal_uuid": "15671f7027cb414335d558581010a9d2"},
+  "original_readiness": {"status": "FAIL", "failures": ["TF_ODOM_TO_BASE_MISSING", "TF_MAP_TO_BASE_MISSING"], "parameter_readback": "NOT_VERIFIED", "explorer_start_count": 0, "planner_action_count": 0, "navigate_action_count": 0, "evidence_root": "/home/robot/TAG_CH2_E2_ONLINE_EXPERIMENT_READINESS_CLOSEOUT_20261202/original_readiness_fix1"},
+  "tf_diagnostic": {"status": "INVALID_ENVIRONMENT", "ros_domain_id": 233, "error": "Fast DDS domainId is over 232", "root_cause": "NOT_DETERMINED"},
+  "offline_special_tests": {"test_e2_online_readiness_closeout": "PASS 8/8", "test_e2_readiness": "PASS 2/2", "test_experiment_metrics": "PASS 3/3", "test_monitor_regression": "PASS 1/1"},
+  "source_map_association": "NOT_VERIFIED",
+  "coverage_reference": "NOT_VERIFIED",
+  "dataset_admission": "NOT_GRANTED",
+  "formal_thesis_statistics": "NOT_AUTHORIZED"
+}
