@@ -35,17 +35,22 @@ RUNNER_CLEANUP_ENTERED=false
 RUNNER_CLEANUP_TRIGGER="NONE"
 RUNNER_DIAGNOSTICS="${OUTPUT_DIRECTORY:-.}/runner_exit_diagnostics.jsonl"
 record_runner_event() {
-  local category="$1" rc="${2:-0}" benchmark_alive=false
-  [[ -n "$BENCHMARK_PID" ]] && kill -0 "$BENCHMARK_PID" 2>/dev/null && benchmark_alive=true
+  local category="$1" rc="${2:-0}" benchmark_pid="${BENCHMARK_PID:-}" benchmark_pgid="${BENCHMARK_PGID:-}"
+  local benchmark_pid_alive=false benchmark_pgid_alive=false
+  [[ -n "$benchmark_pid" ]] && kill -0 "$benchmark_pid" 2>/dev/null && benchmark_pid_alive=true
+  if [[ -n "$benchmark_pgid" && -f "${OUTPUT_DIRECTORY:-.}/benchmark_process_identity.json" ]]; then
+    pgrep -g "$benchmark_pgid" >/dev/null 2>&1 && benchmark_pgid_alive=true
+  fi
   python3 - "$RUNNER_DIAGNOSTICS" "$RUN_ID" "$RUNNER_STAGE" "$category" "$rc" \
-    "${BENCHMARK_PID:-}" "${BENCHMARK_PGID:-}" "$benchmark_alive" \
+    "$benchmark_pid" "$benchmark_pgid" "$benchmark_pid_alive" "$benchmark_pgid_alive" \
     "${PLANNER_STATE_RAW:-}" "${CONTROLLER_STATE_RAW:-}" "${NAVIGATOR_STATE_RAW:-}" \
     "$RUNNER_CLEANUP_ENTERED" "$RUNNER_CLEANUP_TRIGGER" <<'PY' 2>/dev/null || true
 import json, os, sys, time
-p, run_id, stage, category, rc, pid, pgid, alive, planner, controller, navigator, entered, trigger = sys.argv[1:]
-record = dict(run_id=run_id, stage=stage, monotonic_timestamp=time.monotonic(), command_category=category,
+p, run_id, stage, category, rc, pid, pgid, pid_alive, pgid_alive, planner, controller, navigator, entered, trigger = sys.argv[1:]
+record = dict(run_id=run_id, stage=stage, monotonic_timestamp=time.monotonic(), wall_timestamp_utc=time.time(), command_category=category,
               exit_code=int(rc), benchmark_pid=int(pid) if pid.isdigit() else None,
-              benchmark_pgid=int(pgid) if pgid.isdigit() else None, benchmark_alive=(alive == 'true'),
+              benchmark_pgid=int(pgid) if pgid.isdigit() else None, benchmark_alive=(pid_alive == 'true' or pgid_alive == 'true'),
+              benchmark_pid_alive=(pid_alive == 'true'), benchmark_pgid_alive=(pgid_alive == 'true'),
               planner_lifecycle_raw=planner, controller_lifecycle_raw=controller,
               navigator_lifecycle_raw=navigator, cleanup_entered=(entered == 'true'), cleanup_trigger=trigger)
 fd=os.open(p, os.O_WRONLY|os.O_CREAT|os.O_APPEND, 0o600)
@@ -239,10 +244,10 @@ require_unique_frontier() {
 
 cleanup() {
   local prior_status=$?
+  set +e
   RUNNER_CLEANUP_ENTERED=true
   [[ "$RUNNER_CLEANUP_TRIGGER" != "NONE" ]] || RUNNER_CLEANUP_TRIGGER="EXIT_STATUS_${prior_status}"
   record_runner_event cleanup_enter "$prior_status"
-  set +e
   local stop_rc=0
   : > "${OUTPUT_DIRECTORY:-.}/process_cleanup_summary.txt"
   if [[ "$START_REQUEST_STATE" != "NOT_SENT" ]]; then

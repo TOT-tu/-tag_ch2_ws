@@ -17,17 +17,16 @@ def fragment(start, end):
 WRITER = "record_runner_event() {" + fragment("record_runner_event() {", "\nwhile [[ $# -gt 0 ]]")
 GATE = "RUNNER_STAGE=\"NAV2_FINAL_LIFECYCLE_ASSERTIONS\"" + fragment(
     'RUNNER_STAGE="NAV2_FINAL_LIFECYCLE_ASSERTIONS"', '  python3 "$(dirname "$0")/e1_runtime_readiness.py"')
+REAL_CLEANUP = "cleanup() {" + fragment("cleanup() {", "\ntrap cleanup EXIT INT TERM")
 
 
 class RunnerExitDiagnostics(unittest.TestCase):
     def run_gate(self, planner, controller, navigator):
         with tempfile.TemporaryDirectory() as directory:
-            script = f'''set -eo pipefail
+            script = f'''set -euo pipefail
 OUTPUT_DIRECTORY={directory!r}
 RUNNER_DIAGNOSTICS="$OUTPUT_DIRECTORY/runner_exit_diagnostics.jsonl"
 RUN_ID=test-run
-BENCHMARK_PID=""
-BENCHMARK_PGID=""
 RUNNER_CLEANUP_ENTERED=false
 RUNNER_CLEANUP_TRIGGER=NONE
 {WRITER}
@@ -89,6 +88,27 @@ BENCHMARK_PID=99999999; BENCHMARK_PGID=""; benchmark_pgid=""
     def test_c5_no_real_ros_invocation(self):
         self.assertNotIn("ros2 ", WRITER + GATE)
         self.assertNotIn("/opt/benchmark_ws/launch.sh", WRITER + GATE)
+
+    def test_prebenchmark_failure_uses_production_cleanup_with_nounset(self):
+        with tempfile.TemporaryDirectory() as directory:
+            script = f'''set -euo pipefail
+OUTPUT_DIRECTORY={directory!r}; RUNNER_DIAGNOSTICS="$OUTPUT_DIRECTORY/runner_exit_diagnostics.jsonl"
+RUN_ID=prebenchmark; RUNNER_STAGE=CONTROL_SESSION_START
+RUNNER_CLEANUP_ENTERED=false; RUNNER_CLEANUP_TRIGGER=NONE
+START_REQUEST_STATE=NOT_SENT; CONTROL_STOP_RESULT=NOT_RUN; SKIP_TAG_CH2=true
+CONTROL_SESSION_PID=""; METRICS_PID=""
+{WRITER}
+{REAL_CLEANUP}
+trap cleanup EXIT INT TERM
+false
+'''
+            process = subprocess.run(["bash", "-c", script], capture_output=True, text=True)
+            rows = [json.loads(x) for x in (Path(directory) / "runner_exit_diagnostics.jsonl").read_text().splitlines()]
+            self.assertEqual(process.returncode, 1, process.stderr)
+            self.assertNotIn("unbound variable", process.stderr)
+            self.assertEqual(rows[-1]["exit_code"], 1)
+            self.assertIsNone(rows[-1]["benchmark_pid"])
+            self.assertIn("oracle_cleanup=NOT_APPLICABLE", (Path(directory) / "process_cleanup_summary.txt").read_text())
 
 
 if __name__ == "__main__":
