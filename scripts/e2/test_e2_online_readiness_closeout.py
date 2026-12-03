@@ -73,7 +73,7 @@ class OnlineReadinessCloseoutTests(unittest.TestCase):
                                                    'frontier_end_sim_time': 2, 'return_success_sim_time': 3}, [])['explore_time_s'], 'NOT_MEASURED')
 
     def test_historical_natural_completion_requires_return_terminal(self):
-        import sys, shutil
+        import sys, shutil, os
         sys.path.insert(0, str(ROOT / 'scripts/e1'))
         from analyze_e1_runtime import analyze
         historical = Path('/home/robot/TAG_CH2_E2_RUNTIME_RECOVERY_AND_FULL_EXPLORATION_20261130_EVIDENCE_REPO/current_attempt/attempt_01/explorer.log')
@@ -86,5 +86,20 @@ class OnlineReadinessCloseoutTests(unittest.TestCase):
             text = historical.read_text(); text = text.replace('Returned to start pose', 'Return completion unavailable')
             (root / 'explorer.log').write_text(text)
             self.assertFalse(analyze(root)['episode_completion']['episode_complete'])
+
+    def test_monitor_final_runtime_trigger_uses_experiment_completion(self):
+        import os, shutil, sys
+        historical = Path('/home/robot/TAG_CH2_E2_RUNTIME_RECOVERY_AND_FULL_EXPLORATION_20261130_EVIDENCE_REPO/current_attempt/attempt_01/explorer.log')
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d); shutil.copy2(historical, root / 'explorer.log')
+            output = root / 'summary.json'
+            p = subprocess.run([sys.executable, str(ROOT / 'scripts/e1/monitor_e1_runtime.py'), '--evidence-root', str(root),
+                                '--duration-s', '1', '--pid', str(os.getpid()), '--output', str(output), '--mode', 'EXPERIMENT_MODE'],
+                               text=True, capture_output=True)
+            self.assertEqual(p.returncode, 0, p.stderr)
+            trigger = json.loads((root / 'runtime_stop_trigger.json').read_text())
+            self.assertEqual(trigger['reason'], 'FRONTIER_EXHAUSTED')
+            self.assertTrue(trigger['episode_complete'])
+            self.assertFalse(trigger['validation_target_met'])
 
 if __name__ == '__main__': unittest.main()

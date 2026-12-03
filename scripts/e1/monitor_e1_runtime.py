@@ -50,10 +50,20 @@ def main() -> int:
                 reason = "INFRASTRUCTURE_FAILURE"
                 break
         time.sleep(0.5)
-    complete = reason == "ACCEPTANCE_TARGET"
+    validation_target_met = reason == "ACCEPTANCE_TARGET"
+    episode_summary = None
+    try:
+        episode_summary = analyze(args.evidence_root).get("episode_completion", {})
+    except (FileNotFoundError, json.JSONDecodeError, KeyError, ValueError):
+        episode_summary = {}
+    complete = bool(
+        args.mode == "EXPERIMENT_MODE" and reason == "FRONTIER_EXHAUSTED" and
+        episode_summary.get("episode_complete") is True)
     confidence = "CONFIRMED" if complete else "NOT_CONFIRMED"
     args.evidence_root.joinpath("runtime_stop_trigger.json").write_text(json.dumps({
         "reason": reason, "episode_complete": complete, "termination_confidence": confidence,
+        "validation_target_met": validation_target_met,
+        "exploration_phase_complete": episode_summary.get("exploration_phase_complete", False),
         "monotonic_ns": time.monotonic_ns(),
     }, indent=2) + "\n")
     print(reason)
