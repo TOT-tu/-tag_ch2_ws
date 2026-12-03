@@ -1,0 +1,14 @@
+{
+  "task_id": "TAG_CH2-E2-PILOT-GATE-RECOVERY-FIX-1",
+  "status": "PARTIAL_READY",
+  "algorithm_source_head": "b47a0d2ac93110252c27aada610d07225abddc17",
+  "explorer_source_head": "7cbfeb61e448bb085af2dd8f31dc418bbe0f28e1",
+  "tests": {"T1": "PASS", "T2": "PASS", "T3": "PARTIAL_NOT_VERIFIED", "T4": "FAIL_NOT_VERIFIED", "T5": "PASS_WITH_EXTERNAL_FIXTURE_GAP"},
+  "offline_tests": {"test_e2_online_readiness_closeout": "PASS 9/9", "test_e2_readiness": "PASS 2/2", "test_experiment_metrics": "PASS 3/3", "test_monitor_regression": "PASS 1/1"},
+  "runtime": {"ros_domain_id": 221, "dds_initialization": "PASS", "benchmark_start_count": 1, "explorer_start_count": 0, "compute_path_goal_count": 0, "navigate_goal_count": 0, "readiness_status": "NOT_PRODUCED", "original_parameter_readback": "NOT_VERIFIED", "original_g5": "NOT_VERIFIED", "failure_class": "PRE_READINESS_RUNNER_ABORT_RVIZ_EXIT_139"},
+  "tf_root_cause": "NOT_DETERMINED",
+  "source_map_association": "NOT_VERIFIED",
+  "coverage_reference": "NOT_VERIFIED",
+  "dataset_admission": "NOT_GRANTED",
+  "formal_thesis_statistics": "NOT_AUTHORIZED"
+}
