@@ -29,6 +29,29 @@ CONTROL_SESSION_PID=""
 CONTROL_SOCKET=""
 CONTROL_STOP_RESULT="NOT_RUN"
 METRICS_PID=""
+RUN_ID=""
+RUNNER_STAGE="INITIALIZING"
+RUNNER_CLEANUP_ENTERED=false
+RUNNER_CLEANUP_TRIGGER="NONE"
+RUNNER_DIAGNOSTICS="${OUTPUT_DIRECTORY:-.}/runner_exit_diagnostics.jsonl"
+record_runner_event() {
+  local category="$1" rc="${2:-0}" benchmark_alive=false
+  [[ -n "$BENCHMARK_PID" ]] && kill -0 "$BENCHMARK_PID" 2>/dev/null && benchmark_alive=true
+  python3 - "$RUNNER_DIAGNOSTICS" "$RUN_ID" "$RUNNER_STAGE" "$category" "$rc" \
+    "${BENCHMARK_PID:-}" "${BENCHMARK_PGID:-}" "$benchmark_alive" \
+    "${PLANNER_STATE_RAW:-}" "${CONTROLLER_STATE_RAW:-}" "${NAVIGATOR_STATE_RAW:-}" \
+    "$RUNNER_CLEANUP_ENTERED" "$RUNNER_CLEANUP_TRIGGER" <<'PY' 2>/dev/null || true
+import json, os, sys, time
+p, run_id, stage, category, rc, pid, pgid, alive, planner, controller, navigator, entered, trigger = sys.argv[1:]
+record = dict(run_id=run_id, stage=stage, monotonic_timestamp=time.monotonic(), command_category=category,
+              exit_code=int(rc), benchmark_pid=int(pid) if pid.isdigit() else None,
+              benchmark_pgid=int(pgid) if pgid.isdigit() else None, benchmark_alive=(alive == 'true'),
+              planner_lifecycle_raw=planner, controller_lifecycle_raw=controller,
+              navigator_lifecycle_raw=navigator, cleanup_entered=(entered == 'true'), cleanup_trigger=trigger)
+fd=os.open(p, os.O_WRONLY|os.O_CREAT|os.O_APPEND, 0o600)
+with os.fdopen(fd,'a') as f: f.write(json.dumps(record, sort_keys=True)+'\n')
+PY
+}
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --source-revision) SOURCE_REVISION="$2"; shift 2 ;;
@@ -55,6 +78,8 @@ while [[ $# -gt 0 ]]; do
     *) echo "unknown argument: $1" >&2; exit 2 ;;
   esac
 done
+RUN_ID="${E2_EPISODE_ID:-$(basename "${OUTPUT_DIRECTORY:-run}")}"
+RUNNER_DIAGNOSTICS="${OUTPUT_DIRECTORY:-.}/runner_exit_diagnostics.jsonl"
 [[ "$SCENE" == bookstore || "$SCENE" == corridor ]] || { echo "invalid scene: $SCENE" >&2; exit 2; }
 [[ -n "$SOURCE_REVISION" && -n "$OUTPUT_DIRECTORY" && -n "$DEPLOYMENT_MANIFEST" ]] || {
   echo "usage: $0 --source-revision <explorer-source-sha> --output <dir> --deployment-manifest <path> [--real-execution-authorized] [--preflight]" >&2
@@ -213,6 +238,10 @@ require_unique_frontier() {
 }
 
 cleanup() {
+  local prior_status=$?
+  RUNNER_CLEANUP_ENTERED=true
+  [[ "$RUNNER_CLEANUP_TRIGGER" != "NONE" ]] || RUNNER_CLEANUP_TRIGGER="EXIT_STATUS_${prior_status}"
+  record_runner_event cleanup_enter "$prior_status"
   set +e
   local stop_rc=0
   : > "${OUTPUT_DIRECTORY:-.}/process_cleanup_summary.txt"
@@ -271,27 +300,34 @@ PY
   fi
 }
 trap cleanup EXIT INT TERM
+RUNNER_STAGE="CONTROL_SESSION_START"
 start_control_session
 
 if "$START_BENCHMARK"; then
+  RUNNER_STAGE="BENCHMARK_LAUNCH"
   setsid /opt/benchmark_ws/launch.sh "$SCENE" >"$OUTPUT_DIRECTORY/benchmark.log" 2>&1 &
   BENCHMARK_PID=$!
   python3 "$(dirname "$0")/runtime_guards.py" capture-pid "$BENCHMARK_PID" --process-group \
     --output "$OUTPUT_DIRECTORY/benchmark_process_identity.json"
   benchmark_pgid=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1])).get("pgid", ""))' \
     "$OUTPUT_DIRECTORY/benchmark_process_identity.json")
+  BENCHMARK_PGID="$benchmark_pgid"
+  record_runner_event benchmark_started 0
+  RUNNER_STAGE="NAV2_LIFECYCLE_WAIT"
   readiness_deadline=$(( $(date +%s) + 180 ))
   while (( $(date +%s) < readiness_deadline )); do
     # launch.sh may hand its process group to ros2 launch and exit while the
     # benchmark children remain healthy. Treat the group as authoritative.
     if ! kill -0 "$BENCHMARK_PID" 2>/dev/null && \
        { [[ -z "$benchmark_pgid" ]] || ! pgrep -g "$benchmark_pgid" >/dev/null 2>&1; }; then
+      RUNNER_CLEANUP_TRIGGER="BENCHMARK_EXIT_BEFORE_READINESS"
+      record_runner_event benchmark_exited 1
       echo "benchmark exited before readiness" >&2
       exit 1
     fi
-    planner_state=$(timeout 2 ros2 lifecycle get /planner_server 2>/dev/null || true)
-    controller_state=$(timeout 2 ros2 lifecycle get /controller_server 2>/dev/null || true)
-    navigator_state=$(timeout 2 ros2 lifecycle get /bt_navigator 2>/dev/null || true)
+    planner_state=$(timeout 2 ros2 lifecycle get /planner_server 2>/dev/null || true); PLANNER_STATE_RAW="$planner_state"
+    controller_state=$(timeout 2 ros2 lifecycle get /controller_server 2>/dev/null || true); CONTROLLER_STATE_RAW="$controller_state"
+    navigator_state=$(timeout 2 ros2 lifecycle get /bt_navigator 2>/dev/null || true); NAVIGATOR_STATE_RAW="$navigator_state"
     if grep -Eq '^active([[:space:]]|\[)' <<<"$planner_state" && grep -Eq '^active([[:space:]]|\[)' <<<"$controller_state" && grep -Eq '^active([[:space:]]|\[)' <<<"$navigator_state"; then
       break
     fi
@@ -299,9 +335,9 @@ if "$START_BENCHMARK"; then
   done
   final_readiness_deadline=$(( $(date +%s) + 30 ))
   while (( $(date +%s) < final_readiness_deadline )); do
-    planner_state=$(timeout 3 ros2 lifecycle get /planner_server 2>/dev/null || true)
-    controller_state=$(timeout 3 ros2 lifecycle get /controller_server 2>/dev/null || true)
-    navigator_state=$(timeout 3 ros2 lifecycle get /bt_navigator 2>/dev/null || true)
+    planner_state=$(timeout 3 ros2 lifecycle get /planner_server 2>/dev/null || true); PLANNER_STATE_RAW="$planner_state"
+    controller_state=$(timeout 3 ros2 lifecycle get /controller_server 2>/dev/null || true); CONTROLLER_STATE_RAW="$controller_state"
+    navigator_state=$(timeout 3 ros2 lifecycle get /bt_navigator 2>/dev/null || true); NAVIGATOR_STATE_RAW="$navigator_state"
     if grep -Eq '^active([[:space:]]|\[)' <<<"$planner_state" && \
        grep -Eq '^active([[:space:]]|\[)' <<<"$controller_state" && \
        grep -Eq '^active([[:space:]]|\[)' <<<"$navigator_state"; then
@@ -309,9 +345,18 @@ if "$START_BENCHMARK"; then
     fi
     sleep 1
   done
-  grep -Eq '^active([[:space:]]|\[)' <<<"$planner_state"
-  grep -Eq '^active([[:space:]]|\[)' <<<"$controller_state"
-  grep -Eq '^active([[:space:]]|\[)' <<<"$navigator_state"
+  RUNNER_STAGE="NAV2_FINAL_LIFECYCLE_ASSERTIONS"
+  record_runner_event lifecycle_final_observation 0
+  RUNNER_CLEANUP_TRIGGER="LIFECYCLE_FINAL_ASSERTION"
+  for lifecycle_value in "$planner_state" "$controller_state" "$navigator_state"; do
+    if ! grep -Eq '^active([[:space:]]|\[)' <<<"$lifecycle_value"; then
+      record_runner_event lifecycle_final_failed 1
+      exit 1
+    fi
+  done
+  RUNNER_CLEANUP_TRIGGER="NONE"
+  record_runner_event lifecycle_final_pass 0
+  RUNNER_STAGE="ENVIRONMENT_READINESS"
   python3 "$(dirname "$0")/e1_runtime_readiness.py" \
     --output "$OUTPUT_DIRECTORY/environment_readiness.json" --timeout-s 180
   # A single readiness sample is insufficient for a controlled pilot. Recheck

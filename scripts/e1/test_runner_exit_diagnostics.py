@@ -1,0 +1,95 @@
+#!/usr/bin/env python3
+"""Exercise the production lifecycle gate and diagnostic writer without ROS."""
+import json
+import subprocess
+import tempfile
+import unittest
+from pathlib import Path
+
+
+SOURCE = Path(__file__).with_name("run_e1_online.sh").read_text()
+
+
+def fragment(start, end):
+    return SOURCE.split(start, 1)[1].split(end, 1)[0]
+
+
+WRITER = "record_runner_event() {" + fragment("record_runner_event() {", "\nwhile [[ $# -gt 0 ]]")
+GATE = "RUNNER_STAGE=\"NAV2_FINAL_LIFECYCLE_ASSERTIONS\"" + fragment(
+    'RUNNER_STAGE="NAV2_FINAL_LIFECYCLE_ASSERTIONS"', '  python3 "$(dirname "$0")/e1_runtime_readiness.py"')
+
+
+class RunnerExitDiagnostics(unittest.TestCase):
+    def run_gate(self, planner, controller, navigator):
+        with tempfile.TemporaryDirectory() as directory:
+            script = f'''set -eo pipefail
+OUTPUT_DIRECTORY={directory!r}
+RUNNER_DIAGNOSTICS="$OUTPUT_DIRECTORY/runner_exit_diagnostics.jsonl"
+RUN_ID=test-run
+BENCHMARK_PID=""
+BENCHMARK_PGID=""
+RUNNER_CLEANUP_ENTERED=false
+RUNNER_CLEANUP_TRIGGER=NONE
+{WRITER}
+cleanup() {{
+  local rc=$?
+  RUNNER_CLEANUP_ENTERED=true
+  record_runner_event cleanup_enter "$rc"
+}}
+trap cleanup EXIT
+planner_state={planner!r}; PLANNER_STATE_RAW="$planner_state"
+controller_state={controller!r}; CONTROLLER_STATE_RAW="$controller_state"
+navigator_state={navigator!r}; NAVIGATOR_STATE_RAW="$navigator_state"
+{GATE}
+'''
+            process = subprocess.run(["bash", "-c", script], capture_output=True, text=True)
+            rows = [json.loads(line) for line in (Path(directory) / "runner_exit_diagnostics.jsonl").read_text().splitlines()]
+            return process, rows
+
+    def test_c1_active_advances(self):
+        process, rows = self.run_gate("active [3]", "active [3]", "active [3]")
+        self.assertEqual(process.returncode, 0, process.stderr)
+        self.assertIn("lifecycle_final_pass", [x["command_category"] for x in rows])
+
+    def test_c2_inactive_empty_and_timeout_observation(self):
+        for value in ("inactive [2]", "", "timeout"):
+            with self.subTest(value=value):
+                process, rows = self.run_gate("active [3]", value, "active [3]")
+                self.assertEqual(process.returncode, 1)
+                self.assertEqual(rows[-2]["command_category"], "lifecycle_final_failed")
+                self.assertEqual(rows[-2]["controller_lifecycle_raw"], value)
+                self.assertEqual(rows[-1]["exit_code"], 1)
+
+    def test_c3_benchmark_exit_classification(self):
+        block = 'if ! kill -0 "$BENCHMARK_PID" 2>/dev/null && \\' + fragment(
+            'if ! kill -0 "$BENCHMARK_PID" 2>/dev/null && \\',
+            '    planner_state=$(timeout 2 ros2 lifecycle get /planner_server')
+        with tempfile.TemporaryDirectory() as directory:
+            script = f'''set -eo pipefail
+OUTPUT_DIRECTORY={directory!r}
+RUNNER_DIAGNOSTICS="$OUTPUT_DIRECTORY/runner_exit_diagnostics.jsonl"
+RUN_ID=test-run; RUNNER_STAGE=NAV2_LIFECYCLE_WAIT
+RUNNER_CLEANUP_ENTERED=false; RUNNER_CLEANUP_TRIGGER=NONE
+BENCHMARK_PID=99999999; BENCHMARK_PGID=""; benchmark_pgid=""
+{WRITER}
+{block}
+'''
+            result = subprocess.run(["bash", "-c", script], capture_output=True, text=True)
+            rows = [json.loads(x) for x in (Path(directory) / "runner_exit_diagnostics.jsonl").read_text().splitlines()]
+            self.assertEqual(result.returncode, 1)
+            self.assertEqual(rows[-1]["command_category"], "benchmark_exited")
+            self.assertEqual(rows[-1]["cleanup_trigger"], "BENCHMARK_EXIT_BEFORE_READINESS")
+
+    def test_c4_cleanup_preserves_failure_code(self):
+        process, rows = self.run_gate("", "active [3]", "active [3]")
+        self.assertEqual(process.returncode, 1)
+        self.assertTrue(rows[-1]["cleanup_entered"])
+        self.assertEqual(rows[-1]["cleanup_trigger"], "LIFECYCLE_FINAL_ASSERTION")
+
+    def test_c5_no_real_ros_invocation(self):
+        self.assertNotIn("ros2 ", WRITER + GATE)
+        self.assertNotIn("/opt/benchmark_ws/launch.sh", WRITER + GATE)
+
+
+if __name__ == "__main__":
+    unittest.main()

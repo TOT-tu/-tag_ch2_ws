@@ -1,0 +1,15 @@
+{
+  "task_id": "TAG_CH2-E2-BOOKSTORE-RUNNER-EXIT-CAUSE-VERIFY",
+  "status": "EXIT_CAUSE_NOT_VERIFIED_WITH_INSTRUMENTATION",
+  "classification": "EXIT_CAUSE_NOT_VERIFIED",
+  "tests": {"T1": "PASS", "T2": "PASS", "T3": "PASS_WITH_UNVERIFIED_CAUSE", "T4": "PASS", "T5": "PASS"},
+  "offline_cases": {"C1": "PASS", "C2": "PASS", "C3": "PASS", "C4": "PASS", "C5": "PASS"},
+  "command": "bash -n scripts/e1/run_e1_online.sh && python3 scripts/e1/test_runner_exit_diagnostics.py -v",
+  "benchmark_starts": 0,
+  "explorer_starts": 0,
+  "compute_path_actions": 0,
+  "navigate_actions": 0,
+  "formal_episodes": 0,
+  "raw_evidence_status": "RAW_EVIDENCE_LOCAL_ONLY_NOT_INDEPENDENTLY_VERIFIED",
+  "raw_benchmark_log_sha256": "0d45213d085656757db94b533c2d7faf811116d4a214b5b4c79b9c81b2f8e17c"
+}
