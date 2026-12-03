@@ -67,5 +67,22 @@ if [[ "$mode" == "run" || "$mode" == "readiness" ]]; then
     phase1_alpha=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["algorithms"][sys.argv[2]]["phase1_alpha"])' "$configuration" "$algorithm_id")
     args+=(--query-budget "$query_budget" --planning-horizon "$planning_horizon" --max-candidates "$max_candidates" --episode-query-budget 450 --dp-budget "$dp_budget" --phase1-alpha "$phase1_alpha")
   fi
+  set +e
   timeout "$wall_time_safety_limit" "$runner" "${args[@]}"
+  runner_exit_code=$?
+  set -e
+  python3 - "$output/runner_invocation_status.json" "$runner_exit_code" "$wall_time_safety_limit" <<'PY'
+import json, pathlib, sys, time
+path = pathlib.Path(sys.argv[1])
+code = int(sys.argv[2])
+payload = {
+    "schema": "tag_ch2_e1_runner_invocation_status_v1",
+    "runner_exit_code": code,
+    "timeout_limit_s": float(sys.argv[3]),
+    "timeout_triggered": code == 124,
+    "recorded_wall_time": time.time(),
+}
+path.write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n")
+PY
+  exit "$runner_exit_code"
 fi

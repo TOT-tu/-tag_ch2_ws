@@ -1,0 +1,25 @@
+{
+  "task_id": "TAG_CH2-E2-RUNNER-DIAGNOSTIC-SAFETY-AND-READINESS-VERIFY",
+  "status": "PARTIAL_READY_WITH_EVIDENCE",
+  "offline_tests": {"C1": "PASS", "C2": "PASS", "C3": "PASS", "C4": "PASS", "C5": "PASS", "C6": "PASS", "C7": "PASS", "C8": "PASS"},
+  "real_readiness": {
+    "benchmark_start_count": 1,
+    "explorer_start_count": 0,
+    "compute_path_action_count": 0,
+    "navigate_action_count": 0,
+    "first_readiness": "PASS",
+    "stable_readiness": "PASS",
+    "original_parameter_readback": "PASS_FROM_EXPLORER_RUNTIME_LOG"
+  },
+  "runtime": {
+    "algorithm_source_sha": "bc69a6606ce753749fdc69ae995f892d5a01dd04",
+    "explorer_source_sha": "7cbfeb61e448bb085af2dd8f31dc418bbe0f28e1",
+    "image_id": "sha256:8a4fb7bc31bc7ea81893e34e5d979acd02bf8f220ed95f17c56500242c2a1e59",
+    "ros_domain_id": 221,
+    "deployment_manifest_algorithm_sha": "bc69a6606ce753749fdc69ae995f892d5a01dd04"
+  },
+  "evidence_root": "/home/robot/TAG_CH2_E2_RUNNER_DIAGNOSTIC_SAFETY_READINESS_20261203_RUN4/run04",
+  "outer_capture_status": {"e2_exit_code": 0, "outer_exit_code": 0, "timeout_triggered": false, "runner_exit_code": null, "runner_exit_code_status": "NOT_INDEPENDENTLY_MEASURED_IN_THIS_RUN"},
+  "cleanup": "PASS",
+  "scientific_boundary": {"source_map_association": "NOT_VERIFIED", "coverage_reference": "NOT_VERIFIED", "dataset_admission": "NOT_GRANTED", "formal_thesis_statistics": "NOT_AUTHORIZED"}
+}

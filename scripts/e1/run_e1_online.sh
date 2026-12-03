@@ -84,6 +84,17 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 RUN_ID="${E2_EPISODE_ID:-$(basename "${OUTPUT_DIRECTORY:-run}")}"
+if [[ -f "${OUTPUT_DIRECTORY:-.}/episode_request.json" ]]; then
+  RUN_ID=$(python3 - "${OUTPUT_DIRECTORY}/episode_request.json" "$RUN_ID" <<'PY'
+import json, sys
+try:
+    value = json.loads(open(sys.argv[1]).read()).get("episode_id")
+    print(value or sys.argv[2])
+except (OSError, ValueError):
+    print(sys.argv[2])
+PY
+  )
+fi
 RUNNER_DIAGNOSTICS="${OUTPUT_DIRECTORY:-.}/runner_exit_diagnostics.jsonl"
 [[ "$SCENE" == bookstore || "$SCENE" == corridor ]] || { echo "invalid scene: $SCENE" >&2; exit 2; }
 [[ -n "$SOURCE_REVISION" && -n "$OUTPUT_DIRECTORY" && -n "$DEPLOYMENT_MANIFEST" ]] || {

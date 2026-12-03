@@ -64,10 +64,19 @@ def main():
             save(outer / "runner_exit_status.json", status)
             files = {}
             for path in (stdout, stderr, root / "episode" / "runner_exit_diagnostics.jsonl",
+                         root / "episode" / "runner_invocation_status.json",
                          root / "episode" / "benchmark.log", root / "episode" / "process_cleanup_summary.txt"):
                 files[str(path.relative_to(root))] = (dict(sha256=hashlib.sha256(path.read_bytes()).hexdigest(), bytes=path.stat().st_size)
                                                       if path.is_file() else {"status": "NOT_PRODUCED"})
             save(root / "evidence_manifest.json", {"run_id": args.run_id, "files": files})
+            status_path = root / "episode" / "runner_invocation_status.json"
+            if status_path.is_file():
+                try:
+                    status["runner_exit_code"] = json.loads(status_path.read_text())["runner_exit_code"]
+                    status["runner_exit_code_source"] = str(status_path.relative_to(root))
+                    save(outer / "runner_exit_status.json", status)
+                except (OSError, ValueError, KeyError):
+                    pass
     return status["outer_exit_code"]
 
 
