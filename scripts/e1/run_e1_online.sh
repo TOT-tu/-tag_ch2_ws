@@ -12,6 +12,8 @@ SCENE=bookstore
 READINESS_ONLY=false
 REAL_EXECUTION_AUTHORIZED=false
 PREFLIGHT_ONLY=false
+ENABLE_LIFECYCLE_PROBE=false
+LIFECYCLE_GATE_MODE="cli"
 SKIP_TAG_CH2=false
 MAX_DECISIONS=15
 MAX_PLANNER_SUBMISSIONS=45
@@ -153,6 +155,8 @@ while [[ $# -gt 0 ]]; do
     --readiness-only) READINESS_ONLY=true; shift ;;
     --real-execution-authorized) REAL_EXECUTION_AUTHORIZED=true; shift ;;
     --preflight) PREFLIGHT_ONLY=true; shift ;;
+    --enable-lifecycle-probe) ENABLE_LIFECYCLE_PROBE=true; shift ;;
+    --lifecycle-gate-mode) LIFECYCLE_GATE_MODE="$2"; shift 2 ;;
     --skip-tag-ch2) SKIP_TAG_CH2=true; shift ;;
     --max-decisions) MAX_DECISIONS="$2"; shift 2 ;;
     --max-planner-submissions) MAX_PLANNER_SUBMISSIONS="$2"; shift 2 ;;
@@ -168,6 +172,7 @@ while [[ $# -gt 0 ]]; do
     *) echo "unknown argument: $1" >&2; exit 2 ;;
   esac
 done
+[[ "$LIFECYCLE_GATE_MODE" == cli || "$LIFECYCLE_GATE_MODE" == persistent ]] || { echo "invalid lifecycle gate mode: $LIFECYCLE_GATE_MODE" >&2; exit 2; }
 RUN_ID="${E2_EPISODE_ID:-$(basename "${OUTPUT_DIRECTORY:-run}")}"
 if [[ -f "${OUTPUT_DIRECTORY:-.}/episode_request.json" ]]; then
   RUN_ID=$(python3 - "${OUTPUT_DIRECTORY}/episode_request.json" "$RUN_ID" <<'PY'
@@ -403,6 +408,18 @@ PY
   if [[ -n "$PERSISTENT_PROBE_PID" && -f "${OUTPUT_DIRECTORY:-.}/persistent_probe_identity.json" ]]; then
     timeout 15 python3 "$(dirname "$0")/runtime_guards.py" terminate-identity "${OUTPUT_DIRECTORY:-.}/persistent_probe_identity.json" --timeout 5 \
       >>"${OUTPUT_DIRECTORY:-.}/process_cleanup_summary.txt" 2>&1 || echo "cleanup_persistent_probe=UNCONFIRMED" >>"${OUTPUT_DIRECTORY:-.}/process_cleanup_summary.txt"
+    python3 - "${OUTPUT_DIRECTORY:-.}/persistent_probe_status.json" <<'PY' 2>/dev/null || true
+import json, pathlib, sys, time
+p = pathlib.Path(sys.argv[1])
+if p.is_file():
+    try:
+        d = json.loads(p.read_text())
+        if d.get("status") == "RUNNING":
+            d.update(status="TERMINATED_BY_SUPERVISOR", stopped_wall_time=time.time())
+            p.write_text(json.dumps(d, indent=2, sort_keys=True) + "\n")
+    except (OSError, ValueError):
+        pass
+PY
   fi
 }
 trap cleanup EXIT INT TERM
@@ -421,15 +438,31 @@ if "$START_BENCHMARK"; then
   BENCHMARK_STARTED_MONOTONIC=$(monotonic_ns)
   BENCHMARK_STARTED_WALL=$(date +%s.%N)
   record_runner_event benchmark_started 0
-  setsid python3 "$(dirname "$0")/persistent_lifecycle_probe.py" \
-    --run-id "$RUN_ID" --output "$OUTPUT_DIRECTORY/persistent_lifecycle_probe.jsonl" \
-    --status "$OUTPUT_DIRECTORY/persistent_probe_status.json" \
-    >"$OUTPUT_DIRECTORY/persistent_probe.log" 2>&1 &
-  PERSISTENT_PROBE_PID=$!
-  PERSISTENT_PROBE_IDENTITY="$OUTPUT_DIRECTORY/persistent_probe_identity.json"
-  python3 "$(dirname "$0")/runtime_guards.py" capture-pid "$PERSISTENT_PROBE_PID" --process-group \
-    --output "$PERSISTENT_PROBE_IDENTITY"
+  if "$ENABLE_LIFECYCLE_PROBE"; then
+    setsid python3 "$(dirname "$0")/persistent_lifecycle_probe.py" \
+      --run-id "$RUN_ID" --output "$OUTPUT_DIRECTORY/persistent_lifecycle_probe.jsonl" \
+      --status "$OUTPUT_DIRECTORY/persistent_probe_status.json" \
+      >"$OUTPUT_DIRECTORY/persistent_probe.log" 2>&1 &
+    PERSISTENT_PROBE_PID=$!
+    PERSISTENT_PROBE_IDENTITY="$OUTPUT_DIRECTORY/persistent_probe_identity.json"
+    python3 "$(dirname "$0")/runtime_guards.py" capture-pid "$PERSISTENT_PROBE_PID" --process-group \
+      --output "$PERSISTENT_PROBE_IDENTITY"
+  fi
   RUNNER_STAGE="NAV2_LIFECYCLE_WAIT"
+  if [[ "$LIFECYCLE_GATE_MODE" == persistent ]]; then
+    python3 "$(dirname "$0")/persistent_lifecycle_gate.py" \
+      --run-id "$RUN_ID" --output "$OUTPUT_DIRECTORY/persistent_lifecycle_gate.jsonl" \
+      --summary "$OUTPUT_DIRECTORY/persistent_lifecycle_gate_summary.json" \
+      --benchmark-pid "$BENCHMARK_PID" --benchmark-pgid "$BENCHMARK_PGID" --initial-deadline-s 180 --final-deadline-s 30 \
+      --request-timeout-s 3
+    gate_rc=$?
+    if [[ "$gate_rc" -ne 0 ]]; then
+      RUNNER_CLEANUP_TRIGGER="PERSISTENT_LIFECYCLE_GATE_FAILED"
+      exit "$gate_rc"
+    fi
+    FIRST_ALL_ACTIVE_WALL=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1])).get("first_all_active_wall_epoch_s") or "")' "$OUTPUT_DIRECTORY/persistent_lifecycle_gate_summary.json")
+    FIRST_ALL_ACTIVE_MONOTONIC=""
+  else
   readiness_deadline=$(( $(date +%s) + 180 ))
   LIFECYCLE_DEADLINE_EPOCH="$readiness_deadline"
   initial_iteration=0
@@ -459,6 +492,8 @@ if "$START_BENCHMARK"; then
     initial_iteration=$((initial_iteration + 1))
     sleep 1
   done
+  fi
+  if [[ "$LIFECYCLE_GATE_MODE" == cli ]]; then
   final_readiness_deadline=$(( $(date +%s) + 30 ))
   LIFECYCLE_DEADLINE_EPOCH="$final_readiness_deadline"
   final_iteration=0
@@ -481,6 +516,10 @@ if "$START_BENCHMARK"; then
     final_iteration=$((final_iteration + 1))
     sleep 1
   done
+  else
+    planner_state="active [3]"; controller_state="active [3]"; navigator_state="active [3]"
+    PLANNER_STATE_RAW="$planner_state"; CONTROLLER_STATE_RAW="$controller_state"; NAVIGATOR_STATE_RAW="$navigator_state"
+  fi
   python3 - "$OUTPUT_DIRECTORY/nav2_lifecycle_summary.json" "$RUN_ID" \
     "$BENCHMARK_STARTED_MONOTONIC" "$BENCHMARK_STARTED_WALL" \
     "$FIRST_ALL_ACTIVE_MONOTONIC" "$FIRST_ALL_ACTIVE_WALL" <<'PY' 2>/dev/null || true

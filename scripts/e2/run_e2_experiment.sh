@@ -10,6 +10,8 @@ source_revision=""
 deployment_manifest=""
 duration_s=600
 wall_time_safety_limit=1800
+lifecycle_gate_mode=cli
+enable_lifecycle_probe=false
 while (($#)); do
   case "$1" in
     --preflight) mode=preflight; shift ;;
@@ -24,9 +26,12 @@ while (($#)); do
     --deployment-manifest) deployment_manifest=$2; shift 2 ;;
     --duration-s) duration_s=$2; shift 2 ;;
     --wall-time-safety-limit-s) wall_time_safety_limit=$2; shift 2 ;;
+    --lifecycle-gate-mode) lifecycle_gate_mode=$2; shift 2 ;;
+    --enable-lifecycle-probe) enable_lifecycle_probe=true; shift ;;
     *) echo "unknown argument: $1" >&2; exit 2 ;;
   esac
 done
+[[ "$lifecycle_gate_mode" == cli || "$lifecycle_gate_mode" == persistent ]] || { echo E2_LIFECYCLE_GATE_MODE_INVALID >&2; exit 2; }
 [[ -n "$algorithm_id" && -n "$episode_id" && -n "$output" && -n "$configuration" ]] || { echo E2_ARGUMENTS_MISSING >&2; exit 2; }
 [[ "$scene" == bookstore || "$scene" == corridor ]] || { echo E2_SCENE_INVALID >&2; exit 2; }
 python3 - "$mode" "$algorithm_id" "$episode_id" "$output" "$configuration" "$scene" <<'PY'
@@ -57,7 +62,8 @@ if [[ "$mode" == "run" || "$mode" == "readiness" ]]; then
   else
     params_file="$(dirname "$0")/config/tag_ch2_online_explorer.yaml"
   fi
-  args=(--source-revision "$source_revision" --output "$output" --deployment-manifest "$deployment_manifest" --duration-s "$duration_s" --scene "$scene" --mode EXPERIMENT_MODE --max-decisions 150 --max-planner-submissions 450 --max-navigate-submissions 100)
+  args=(--source-revision "$source_revision" --output "$output" --deployment-manifest "$deployment_manifest" --duration-s "$duration_s" --scene "$scene" --mode EXPERIMENT_MODE --max-decisions 150 --max-planner-submissions 450 --max-navigate-submissions 100 --lifecycle-gate-mode "$lifecycle_gate_mode")
+  [[ "$enable_lifecycle_probe" == true ]] && args+=(--enable-lifecycle-probe)
   [[ "$mode" == "run" ]] && args+=(--real-execution-authorized) || args+=(--readiness-only)
   args+=(--params-file "$params_file")
   if [[ "$algorithm_id" == "ORIGINAL_MRTSP" ]]; then

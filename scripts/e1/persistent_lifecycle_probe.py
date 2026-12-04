@@ -121,6 +121,7 @@ def run_ros(args: argparse.Namespace) -> int:
         import rclpy
         from lifecycle_msgs.srv import GetState
         from rclpy.node import Node
+        from rclpy.executors import ExternalShutdownException
     except Exception as error:
         print(f"PERSISTENT_PROBE_FAILED: {type(error).__name__}: {error}", file=sys.stderr)
         return 2
@@ -146,6 +147,8 @@ def run_ros(args: argparse.Namespace) -> int:
                                   "run_id": args.run_id, "process_id": os.getpid(),
                                   "status": "RUNNING", "rmw_implementation": rmw,
                                   "started_wall_time": wall_time()}, indent=2) + "\n")
+    termination = "STOPPED_GRACEFULLY"
+    shutdown_called = False
     try:
         while time.monotonic() - started < args.duration_s:
             now = time.monotonic()
@@ -192,17 +195,34 @@ def run_ros(args: argparse.Namespace) -> int:
                     continue
                 future = client.call_async(GetState.Request())
                 pending[node_name] = (future, Pending(request_id, sent_wall, sent_mono, 0.0))
-            rclpy.spin_once(node, timeout_sec=0.1)
+            try:
+                rclpy.spin_once(node, timeout_sec=0.1)
+            except ExternalShutdownException:
+                termination = "TERMINATED_BY_SUPERVISOR"
+                break
+            except KeyboardInterrupt:
+                termination = "TERMINATED_BY_SUPERVISOR"
+                break
     except KeyboardInterrupt:
-        pass
+        termination = "TERMINATED_BY_SUPERVISOR"
+    except Exception as error:
+        termination = "PROBE_FAILED"
+        print(f"PERSISTENT_PROBE_FAILED: {type(error).__name__}: {error}", file=sys.stderr)
     finally:
         for client in clients.values():
             node.destroy_client(client)
         node.destroy_node()
-        rclpy.shutdown()
+        try:
+            if rclpy.ok():
+                rclpy.shutdown()
+                shutdown_called = True
+        except Exception as error:
+            termination = "PROBE_FAILED"
+            print(f"PERSISTENT_PROBE_SHUTDOWN_FAILED: {type(error).__name__}: {error}", file=sys.stderr)
         status.write_text(json.dumps({"schema": "tag_ch2_persistent_lifecycle_probe_status_v1",
                                       "run_id": args.run_id, "process_id": os.getpid(),
-                                      "status": "STOPPED", "rmw_implementation": rmw,
+                                      "status": termination, "rmw_implementation": rmw,
+                                      "shutdown_called": shutdown_called,
                                       "stopped_wall_time": wall_time()}, indent=2) + "\n")
     return 0
 
