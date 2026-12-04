@@ -1,0 +1,82 @@
+{
+  "task_id": "TAG_CH2-E2-BOOKSTORE-STARTUP-REPEATABILITY-DIAGNOSTIC",
+  "status": "PARTIAL_COMPLETE_WITH_EVIDENCE",
+  "algorithm_source_sha": "89e3c001be0c2ce3503bb003e30ec34df896c5c3",
+  "explorer_source_sha": "7cbfeb61e448bb085af2dd8f31dc418bbe0f28e1",
+  "image": "autonomous-exploration-benchmark:jazzy-harmonic",
+  "image_id": "sha256:8a4fb7bc31bc7ea81893e34e5d979acd02bf8f220ed95f17c56500242c2a1e59",
+  "ros_domain_id": 221,
+  "offline_tests": {
+    "test_lifecycle_query_diagnostics": "4/4 PASS",
+    "test_runner_exit_diagnostics": "7/7 PASS",
+    "test_capture_e2_runner": "3/3 PASS",
+    "shell_syntax_and_json": "PASS",
+    "debug_build": "PASS",
+    "core_ctest": "PASS",
+    "adapter_ctest": "PARTIAL: historical external fixtures missing"
+  },
+  "runs": [
+    {
+      "run_id": "BOOKSTORE-STABILITY-R01B",
+      "benchmark_started": true,
+      "readiness": "PASS",
+      "stable_readiness": "PASS",
+      "action_counts": {"explorer_start": 0, "compute_path": 0, "navigate_to_pose": 0},
+      "lifecycle_queries": 81,
+      "lifecycle_classifications": {"ACTIVE_CONFIRMED": 15, "QUERY_TIMEOUT": 59, "QUERY_NONZERO_EXIT": 7},
+      "first_all_active_elapsed_s": 194.951048121,
+      "tf": "PASS_FROM_READINESS",
+      "rviz": "CLEANUP_PHASE_CRASH(-11)",
+      "gazebo_drawable": "WARNING_NOT_CONFIRMED_ROOT_CAUSE",
+      "cleanup": "PASS"
+    },
+    {
+      "run_id": "BOOKSTORE-STABILITY-R02",
+      "benchmark_started": true,
+      "readiness": "NOT_PRODUCED",
+      "stable_readiness": "NOT_PRODUCED",
+      "action_counts": {"explorer_start": 0, "compute_path": 0, "navigate_to_pose": 0},
+      "lifecycle_queries": 27,
+      "lifecycle_classifications": {"ACTIVE_CONFIRMED": 10, "QUERY_TIMEOUT": 9, "QUERY_NONZERO_EXIT": 8},
+      "first_all_active_elapsed_s": 21.965235151,
+      "tf": "NOT_PRODUCED",
+      "rviz": "CLEAN_EXIT",
+      "gazebo_drawable": "WARNING_NOT_CONFIRMED_ROOT_CAUSE",
+      "cleanup": "PASS",
+      "failure": "FINAL_LIFECYCLE_CONFIRMATION_TIMEOUT_OR_NONZERO"
+    },
+    {
+      "run_id": "BOOKSTORE-STABILITY-R03",
+      "benchmark_started": true,
+      "readiness": "NOT_PRODUCED",
+      "stable_readiness": "NOT_PRODUCED",
+      "action_counts": {"explorer_start": 0, "compute_path": 0, "navigate_to_pose": 0},
+      "lifecycle_queries": 93,
+      "lifecycle_classifications": {"QUERY_TIMEOUT": 61, "STATE_NOT_ACTIVE": 23, "QUERY_NONZERO_EXIT": 9},
+      "first_all_active_elapsed_s": null,
+      "tf": "NOT_PRODUCED",
+      "rviz": "CLEANUP_PHASE_CRASH(-11)",
+      "gazebo_drawable": "WARNING_NOT_CONFIRMED_ROOT_CAUSE",
+      "cleanup": "PASS",
+      "failure": "NAV2_NOT_ACTIVE_AND_LIFECYCLE_QUERY_TIMEOUT"
+    }
+  ],
+  "prebenchmark_recovery_attempts": 3,
+  "benchmark_start_count": 3,
+  "explorer_start_count": 0,
+  "compute_path_action_count": 0,
+  "navigate_action_count": 0,
+  "formal_episode_count": 0,
+  "evidence_repository": {
+    "repository": "TOT-tu/TAG_CH2_E2_RUNTIME_RECOVERY_AND_FULL_EXPLORATION_20261130",
+    "commit": "a6aa0a9fd2a3a99bb9107a58dcc23c6b82da33b0",
+    "remote_readback": "VERIFIED"
+  },
+  "root_cause": "ROOT_CAUSE_NOT_DETERMINED",
+  "scientific_boundary": {
+    "source_map_association": "NOT_VERIFIED",
+    "coverage_reference": "NOT_VERIFIED",
+    "dataset_admission": "NOT_GRANTED",
+    "formal_thesis_statistics": "NOT_AUTHORIZED"
+  }
+}
