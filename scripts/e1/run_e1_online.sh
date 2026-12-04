@@ -549,8 +549,9 @@ if "$START_BENCHMARK"; then
     sleep 1
   done
   else
-    planner_state="active [3]"; controller_state="active [3]"; navigator_state="active [3]"
-    PLANNER_STATE_RAW="$planner_state"; CONTROLLER_STATE_RAW="$controller_state"; NAVIGATOR_STATE_RAW="$navigator_state"
+    # Persistent mode has already populated these fields from the validated
+    # final GetState round.  Do not synthesize CLI-compatible text here.
+    :
   fi
   python3 - "$OUTPUT_DIRECTORY/nav2_lifecycle_summary.json" "$RUN_ID" \
     "$BENCHMARK_STARTED_MONOTONIC" "$BENCHMARK_STARTED_WALL" \
