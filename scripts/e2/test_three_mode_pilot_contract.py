@@ -155,9 +155,19 @@ def main():
     calc_ok = metrics["total_time_s"] == 125 and metrics["explore_distance_m"] == 24 and metrics["return_distance_m"] == 6
     checks.append(item("EPISODE_METRIC_CALCULATION", "PASS" if calc_ok else "FAIL", "SYNTHETIC_PRODUCTION_TEST",
                        "episode_interval_metrics(production boundary schema)", "sample boundary calculation matches 125s/24m/6m"))
-    checks.append(item("EPISODE_METRIC_PROVENANCE", "NOT_VERIFIED", "NOT_VERIFIED",
-                       "audit collect_episode_metrics.py and event producers", "collector samples clock/odom but has no production Start/frontier/return event binding; no value is fabricated",
-                       "scripts/e2/collect_episode_metrics.py"))
+    boundary_test = subprocess.run(
+        [sys.executable, str(ROOT / "scripts/e2/test_episode_metric_boundary.py")],
+        text=True, capture_output=True)
+    boundary_ok = boundary_test.returncode == 0 and "Ran 3 tests" in boundary_test.stderr
+    checks.append(item("EPISODE_METRIC_PROVENANCE_OFFLINE", "PASS" if boundary_ok else "FAIL",
+                       "SYNTHETIC_PRODUCTION_TEST",
+                       "python3 scripts/e2/test_episode_metric_boundary.py",
+                       "production Explorer event schema, bounded odometry association and episode_interval_metrics are exercised",
+                       "scripts/e2/test_episode_metric_boundary.py"))
+    checks.append(item("EPISODE_METRIC_PROVENANCE_REAL", "NOT_YET_OBSERVED", "NOT_VERIFIED",
+                       "no real Bookstore run authorized in this closeout",
+                       "offline production chain is verified; real ROS transport and Bookstore provenance remain unobserved",
+                       "NOT_AVAILABLE"))
 
     zero_status = "NOT_VERIFIED"
     zero_reason = "no current C++ production test binary supplied"
@@ -180,7 +190,7 @@ def main():
     required = {c["check_id"]: c for c in checks}
     required_ids = ("CONFIGURATION_VALID", "ZERO_QUERY_DP_SEMANTICS", "ORIGINAL_MODE_SEMANTICS",
                     "MODE_SEMANTICS", "EVIDENCE_PERMISSION_PROVENANCE", "RUNTIME_FINGERPRINT_GATE",
-                    "COMPLETION_CLASSIFICATION", "EPISODE_METRIC_PROVENANCE", "FAIRNESS_CONFIGURATION",
+                    "COMPLETION_CLASSIFICATION", "EPISODE_METRIC_PROVENANCE_OFFLINE", "FAIRNESS_CONFIGURATION",
                     "RUN_IDENTITY_CONSISTENCY", "DEPLOYMENT_PREFLIGHT")
     all_pass = all(required[key]["status"] == "PASS" for key in required_ids)
     result = {"schema": "tag_ch2_e2_bookstore_three_mode_pilot_g0_closeout_v1",
@@ -188,6 +198,7 @@ def main():
               "checks": checks, "real_ros_episode": "NOT_RUN", "explorer_start_count": 0,
               "compute_path_to_pose_count": 0, "navigate_to_pose_count": 0,
               "target_coverage_stop": "DISABLED", "real_bookstore_permission_behavior": "NOT_YET_OBSERVED",
+              "episode_metric_provenance_real": "NOT_YET_OBSERVED",
               "source_sha": "CURRENT_WORKTREE"}
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(result, indent=2, sort_keys=True) + "\n")

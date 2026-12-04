@@ -630,6 +630,9 @@ if [[ "$SKIP_TAG_CH2" != true ]]; then
 fi
 setsid ros2 launch frontier_exploration_ros2 frontier_explorer.launch.py \
   params_file:="$PARAMS_FILE" use_sim_time:=true autostart:=false \
+  episode_boundary_observation_enabled:=true \
+  episode_boundary_episode_id:="${RUN_ID}" \
+  episode_boundary_event_topic:=/explore/episode_boundary_event \
   >"$OUTPUT_DIRECTORY/frontier_explorer.log" 2>&1 &
 EXPLORER_PID=$!
 python3 "$(dirname "$0")/runtime_guards.py" capture-pid "$EXPLORER_PID" --process-group \
@@ -652,10 +655,28 @@ python3 "$(dirname "$0")/node_gate.py" "${gate_args[@]}" || { echo "node uniquen
 require_unique_frontier
 mkdir -p "$OUTPUT_DIRECTORY/metrics"
 setsid python3 "$(dirname "$0")/../e2/collect_episode_metrics.py" --output "$OUTPUT_DIRECTORY/metrics" \
+  --episode-id "$RUN_ID" \
   >"$OUTPUT_DIRECTORY/metrics_collector.log" 2>&1 &
 METRICS_PID=$!
 python3 "$(dirname "$0")/runtime_guards.py" capture-pid "$METRICS_PID" --process-group \
   --output "$OUTPUT_DIRECTORY/metrics_collector_identity.json"
+collector_ready=false
+for _ in $(seq 1 30); do
+  if ! kill -0 "$METRICS_PID" 2>/dev/null; then
+    echo "METRICS_COLLECTOR_NOT_READY: process exited" >&2
+    exit 1
+  fi
+  event_info=$(timeout 5 ros2 topic info /explore/episode_boundary_event 2>/dev/null || true)
+  if grep -Eq "Subscription count: [1-9][0-9]*" <<<"$event_info"; then
+    collector_ready=true
+    break
+  fi
+  sleep 1
+done
+if [[ "$collector_ready" != true ]]; then
+  echo "METRICS_COLLECTOR_NOT_READY: episode boundary subscriber unavailable" >&2
+  exit 1
+fi
 python3 "$(dirname "$0")/runtime_guards.py" capture-process \
   --basename frontier_explorer --role explorer --manifest "$DEPLOYMENT_MANIFEST" \
   --algorithm-sha "$algorithm_revision" --explorer-sha "$actual_source_revision" \

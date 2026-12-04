@@ -74,7 +74,7 @@ if [[ "$mode" == "run" || "$mode" == "readiness" ]]; then
     args+=(--query-budget "$query_budget" --planning-horizon "$planning_horizon" --max-candidates "$max_candidates" --episode-query-budget 450 --dp-budget "$dp_budget" --phase1-alpha "$phase1_alpha")
   fi
   set +e
-  timeout "$wall_time_safety_limit" "$runner" "${args[@]}"
+  E2_EPISODE_ID="$episode_id" timeout "$wall_time_safety_limit" "$runner" "${args[@]}"
   runner_exit_code=$?
   set -e
   python3 - "$output/runner_invocation_status.json" "$runner_exit_code" "$wall_time_safety_limit" <<'PY'
