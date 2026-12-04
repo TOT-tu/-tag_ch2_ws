@@ -469,19 +469,32 @@ if "$START_BENCHMARK"; then
       record_runner_event lifecycle_gate_failed "$gate_rc"
       exit "$gate_rc"
     fi
-    FIRST_ALL_ACTIVE_WALL=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1])).get("first_all_active_wall_epoch_s") or "")' "$OUTPUT_DIRECTORY/persistent_lifecycle_gate_summary.json")
-    FIRST_ALL_ACTIVE_MONOTONIC=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1])).get("first_all_active_monotonic_ns") or "")' "$OUTPUT_DIRECTORY/persistent_lifecycle_gate_summary.json")
+    validation_output="$OUTPUT_DIRECTORY/persistent_lifecycle_gate_validation.json"
+    if python3 "$(dirname "$0")/lifecycle_gate_result.py" validate \
+      "$OUTPUT_DIRECTORY/persistent_lifecycle_gate_summary.json" --run-id "$RUN_ID" --output "$validation_output"; then
+      validation_rc=0
+    else
+      validation_rc=$?
+    fi
+    if [[ "$validation_rc" -ne 0 ]]; then
+      LIFECYCLE_GATE_RESULT="INVALID"
+      LIFECYCLE_STATE_SOURCE="PERSISTENT_GET_STATE"
+      RUNNER_CLEANUP_TRIGGER="PERSISTENT_GATE_RESULT_INVALID"
+      record_runner_event persistent_gate_result_invalid "$validation_rc"
+      exit "$validation_rc"
+    fi
+    FIRST_ALL_ACTIVE_WALL=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1])).get("first_all_active_wall_epoch_s") or "")' "$validation_output")
+    FIRST_ALL_ACTIVE_MONOTONIC=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1])).get("first_all_active_monotonic_ns") or "")' "$validation_output")
     LIFECYCLE_GATE_RESULT="PASS"
     LIFECYCLE_STATE_SOURCE="PERSISTENT_GET_STATE"
-    IFS=$'\t' read -r planner_state controller_state navigator_state < <(python3 - "$OUTPUT_DIRECTORY/persistent_lifecycle_gate_summary.json" <<'PY'
+    IFS=$'\t' read -r planner_state controller_state navigator_state < <(python3 - "$validation_output" <<'PY'
 import json, sys
 d=json.load(open(sys.argv[1]))
-rows=[r for r in d.get("rounds",[]) if r.get("phase")=="FINAL_CONFIRMATION"]
-r=rows[-1] if rows else d.get("rounds",[])[-1]
+r=d["final_round"]
 vals=[]
 for n in ("/planner_server","/controller_server","/bt_navigator"):
     x=r.get("responses",{}).get(n,{})
-    vals.append(f"GetState state_id={x.get('state_id')} label={x.get('state_label')}")
+    vals.append(f"GetState state_id={x.get('state_id')} label={x.get('state_label')} request_id={x.get('request_id')} verification_round_id={r.get('verification_round_id')}")
 print("\t".join(vals))
 PY
 )
