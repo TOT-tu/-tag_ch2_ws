@@ -1,0 +1,27 @@
+{
+  "schema": "tag_ch2_e2_lifecycle_gate_timing_exit_result_v1",
+  "status": "OFFLINE_CLOSEOUT_COMPLETE_PENDING_GPT_REVIEW",
+  "source_sha": "33a87f81dcce9763a53735b1690323078426428e",
+  "explorer_sha": "7cbfeb61e448bb085af2dd8f31dc418bbe0f28e1",
+  "timing_fix": "VERIFIED",
+  "exit_code_handling": "VERIFIED",
+  "pending_request_handling": "VERIFIED",
+  "controlled_ros_tests": "PASS",
+  "offline_tests": {
+    "timing_and_rounds": "6/6 PASS",
+    "shell_exit_codes": "1/1 PASS",
+    "runner_cleanup": "7/7 PASS",
+    "probe": "3/3 PASS",
+    "capture": "3/3 PASS",
+    "jazzy_ros_adapter_ctest": "3/3 PASS"
+  },
+  "bookstore_runs": 0,
+  "explorer_start_count": 0,
+  "action_submission_count": 0,
+  "default_lifecycle_gate_mode": "cli",
+  "evidence_repository_subdirectory": "lifecycle_gate_timing_exit_closeout_20261204",
+  "source_map_association": "NOT_VERIFIED",
+  "coverage_reference": "NOT_VERIFIED",
+  "dataset_admission": "NOT_GRANTED",
+  "formal_thesis_statistics": "NOT_AUTHORIZED"
+}
