@@ -24,5 +24,6 @@
   "navigate_to_pose_count": 0,
   "target_coverage_stop": "DISABLED",
   "real_bookstore_permission_behavior": "NOT_YET_OBSERVED",
-  "next_blocker": "production event-to-sample Episode metric provenance"
+  "next_blocker": "production event-to-sample Episode metric provenance",
+  "evidence_repo_head": "8db756b24f65e91b7b6938b543737259fae6c5c0"
 }

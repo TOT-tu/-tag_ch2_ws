@@ -28,7 +28,7 @@ This closeout corrects evidence attribution. It does not authorize a Bookstore r
 | FAIRNESS_CONFIGURATION | PASS | complete common YAML parameter matrix |
 | RUN_IDENTITY_CONSISTENCY | PASS | execution plan uses identical run/episode IDs |
 | DEPLOYMENT_PREFLIGHT | PASS | production manifest generator/validator tests |
-| G0_EVIDENCE_REMOTE_READBACK | PASS | evidence repo `a8a7895c301b633ea69cc585f7388d2b60e02692`; local/remote SHA readback recorded |
+| G0_EVIDENCE_REMOTE_READBACK | PASS | evidence repo `8db756b24f65e91b7b6938b543737259fae6c5c0`; local/remote SHA readback recorded |
 
 Because Episode metric provenance remains `NOT_VERIFIED`, the offline gate is `PARTIAL`, not `PASS` and not `COMPLETE`.
 
