@@ -28,9 +28,11 @@ class RunnerExitDiagnostics(unittest.TestCase):
     def run_gate(self, planner, controller, navigator):
         with tempfile.TemporaryDirectory() as directory:
             script = f'''set -euo pipefail
+source {str(Path(__file__).with_name("lifecycle_final_assertion.sh"))!r}
 OUTPUT_DIRECTORY={directory!r}
 RUNNER_DIAGNOSTICS="$OUTPUT_DIRECTORY/runner_exit_diagnostics.jsonl"
 RUN_ID=test-run
+LIFECYCLE_GATE_MODE=cli
 RUNNER_CLEANUP_ENTERED=false
 RUNNER_CLEANUP_TRIGGER=NONE
 {WRITER}

@@ -18,6 +18,8 @@ def validate_summary(summary_path: str | Path, run_id: str) -> dict:
         data = json.loads(path.read_text())
     except (OSError, json.JSONDecodeError) as exc:
         raise GateResultInvalid(f"SUMMARY_INVALID_JSON:{type(exc).__name__}") from exc
+    if not isinstance(data, dict):
+        raise GateResultInvalid("SUMMARY_TOP_LEVEL_NOT_OBJECT")
     if data.get("schema") != SCHEMA:
         raise GateResultInvalid("SUMMARY_SCHEMA_MISMATCH")
     if data.get("run_id") != run_id:
@@ -30,10 +32,14 @@ def validate_summary(summary_path: str | Path, run_id: str) -> dict:
     rounds = data.get("rounds")
     if not isinstance(rounds, list):
         raise GateResultInvalid("SUMMARY_ROUNDS_INVALID")
-    finals = [r for r in rounds if isinstance(r, dict) and r.get("phase") == "FINAL_CONFIRMATION" and r.get("run_id") == run_id]
+    finals = [r for r in rounds if isinstance(r, dict) and r.get("phase") == "FINAL_CONFIRMATION"]
     if not finals:
         raise GateResultInvalid("FINAL_ROUND_MISSING")
     final = finals[-1]
+    if final.get("run_id") != run_id:
+        raise GateResultInvalid("FINAL_ROUND_IDENTITY_INVALID")
+    if not isinstance(final.get("verification_round_id"), str) or not final["verification_round_id"]:
+        raise GateResultInvalid("FINAL_ROUND_IDENTITY_INVALID")
     if final.get("passed") is not True:
         raise GateResultInvalid("FINAL_ROUND_NOT_PASS")
     responses = final.get("responses")
@@ -41,7 +47,9 @@ def validate_summary(summary_path: str | Path, run_id: str) -> dict:
         raise GateResultInvalid("FINAL_ROUND_NODES_INVALID")
     for node in NODES:
         response = responses[node]
-        if not isinstance(response, dict) or response.get("ok") is not True or response.get("state_id") != 3:
+        if (not isinstance(response, dict) or response.get("ok") is not True or
+                response.get("state_id") != 3 or
+                not isinstance(response.get("request_id"), str) or not response["request_id"]):
             raise GateResultInvalid(f"FINAL_ROUND_STATE_INVALID:{node}")
     return {"schema": "tag_ch2_persistent_lifecycle_gate_result_validation_v1", "run_id": run_id,
             "mode": "persistent", "status": "PASS", "state_source": "PERSISTENT_GET_STATE",

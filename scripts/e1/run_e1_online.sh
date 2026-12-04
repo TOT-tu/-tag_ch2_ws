@@ -50,6 +50,7 @@ NAVIGATOR_STATE_RAW=""
 LIFECYCLE_GATE_RESULT="NOT_RUN"
 LIFECYCLE_STATE_SOURCE="CLI"
 monotonic_ns() { python3 -c 'import time; print(time.monotonic_ns())'; }
+source "$(dirname "$0")/lifecycle_final_assertion.sh"
 record_runner_event() {
   local category="$1" rc="${2:-0}" benchmark_pid="${BENCHMARK_PID:-}" benchmark_pgid="${BENCHMARK_PGID:-}"
   local benchmark_pid_alive=false benchmark_pgid_alive=false
@@ -487,17 +488,12 @@ if "$START_BENCHMARK"; then
     FIRST_ALL_ACTIVE_MONOTONIC=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1])).get("first_all_active_monotonic_ns") or "")' "$validation_output")
     LIFECYCLE_GATE_RESULT="PASS"
     LIFECYCLE_STATE_SOURCE="PERSISTENT_GET_STATE"
-    IFS=$'\t' read -r planner_state controller_state navigator_state < <(python3 - "$validation_output" <<'PY'
-import json, sys
-d=json.load(open(sys.argv[1]))
-r=d["final_round"]
-vals=[]
-for n in ("/planner_server","/controller_server","/bt_navigator"):
-    x=r.get("responses",{}).get(n,{})
-    vals.append(f"GetState state_id={x.get('state_id')} label={x.get('state_label')} request_id={x.get('request_id')} verification_round_id={r.get('verification_round_id')}")
-print("\t".join(vals))
-PY
-)
+    run_final_lifecycle_assertion persistent "$validation_output" || {
+      LIFECYCLE_GATE_RESULT="INVALID"
+      RUNNER_CLEANUP_TRIGGER="PERSISTENT_GATE_RESULT_INVALID"
+      record_runner_event persistent_gate_result_invalid 1
+      exit 1
+    }
   else
   readiness_deadline=$(( $(date +%s) + 180 ))
   LIFECYCLE_DEADLINE_EPOCH="$readiness_deadline"
@@ -580,12 +576,19 @@ PY
   RUNNER_STAGE="NAV2_FINAL_LIFECYCLE_ASSERTIONS"
   record_runner_event lifecycle_final_observation 0
   RUNNER_CLEANUP_TRIGGER="LIFECYCLE_FINAL_ASSERTION"
-  for lifecycle_value in "$planner_state" "$controller_state" "$navigator_state"; do
-    if ! grep -Eq '^active([[:space:]]|\[)' <<<"$lifecycle_value"; then
+  if [[ "$LIFECYCLE_GATE_MODE" == cli ]]; then
+    if ! run_final_lifecycle_assertion cli "$planner_state" "$controller_state" "$navigator_state"; then
       record_runner_event lifecycle_final_failed 1
       exit 1
     fi
-  done
+  else
+    # Persistent mode was semantically validated from the final GetState
+    # round above.  It must not be reinterpreted by the CLI text matcher.
+    run_final_lifecycle_assertion persistent "$validation_output" || {
+      record_runner_event lifecycle_final_failed 1
+      exit 1
+    }
+  fi
   RUNNER_CLEANUP_TRIGGER="NONE"
   record_runner_event lifecycle_final_pass 0
   RUNNER_STAGE="ENVIRONMENT_READINESS"

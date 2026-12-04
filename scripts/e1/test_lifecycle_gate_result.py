@@ -31,6 +31,21 @@ class GateResultTests(unittest.TestCase):
             d,p=self.write(data)
             with self.assertRaises(GateResultInvalid): validate_summary(p,"run")
             d.cleanup()
+
+    def test_non_object_and_missing_identity_rejected(self):
+        for value in ([], None, 123, "invalid"):
+            d=tempfile.TemporaryDirectory(); p=Path(d.name)/"summary.json"; p.write_text(json.dumps(value))
+            with self.assertRaises(GateResultInvalid): validate_summary(p,"run")
+            d.cleanup()
+        for key in ("request_id", "verification_round_id"):
+            data=summary()
+            if key == "request_id":
+                data["rounds"][0]["responses"]["/planner_server"][key] = None
+            else:
+                data["rounds"][0][key] = ""
+            d,p=self.write(data)
+            with self.assertRaises(GateResultInvalid): validate_summary(p,"run")
+            d.cleanup()
     def test_final_state_and_node_failures(self):
         for node,state in (("/planner_server",2),("/bt_navigator",1)):
             data=summary(); data["rounds"][0]["responses"][node]["state_id"]=state
