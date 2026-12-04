@@ -18,7 +18,7 @@
   "reference_rmw": "rmw_fastrtps_cpp",
   "historical_rmw_direct_evidence": "NOT_VERIFIED",
   "post_fix_implementation_sha": "b0e9955c35af2a7e63b0d68a46c1c456e15a70a3",
-  "evidence_repository_head": "dc248e55ebf2bd6cf874ed5598a587fb5b352082",
+  "evidence_repository_head": "81c6c40c341d395c5a09dbb2b6ac29c36e029e5a",
   "readiness_verified_implementation_sha": "ed2f7a7fff64c92649508edd111963637ec99e08",
   "source_map_association": "NOT_VERIFIED",
   "coverage_reference": "NOT_VERIFIED",
