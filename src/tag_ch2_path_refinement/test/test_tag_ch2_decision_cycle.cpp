@@ -359,6 +359,25 @@ int main()
     baseline_result.final_adopted_dp_matrix_revision &&
     *baseline_result.final_adopted_dp_matrix_revision == 0U);
 
+  // G0: a normal HEURISTIC zero-query cycle is distinct from the explicit
+  // BASELINE_FALLBACK path above.  Production DP still computes a legal
+  // selection, while no refinement query or cost update is attempted.
+  DecisionCycleConfig zero_query_config = config;
+  zero_query_config.query_budget = 0U;
+  zero_query_config.baseline_fallback = false;
+  SyntheticDecisionOracle zero_query(t0);
+  zero_query.set_initial_freeze({source, pool});
+  zero_query.enqueue_currency({});
+  zero_query.enqueue_currency({});
+  const auto zero_query_result = run_decision_cycle(zero_query, zero_query_config, 1U);
+  assert(zero_query_result.submitted_q == 0U && zero_query_result.query_trace.empty());
+  assert(zero_query_result.cost_update_trace.empty());
+  assert(zero_query_result.final_dp_attempted);
+  assert(zero_query_result.selection_status == DecisionSelectionStatus::FALLBACK_SELECTED);
+  assert(!zero_query_result.baseline_output_eligible);
+  assert(zero_query_result.final_adopted_dp_matrix_kind == "BASELINE");
+  assert(zero_query_result.reason != "BASELINE_FALLBACK_SELECTED");
+
   // T2 negative case: raw Costmap change combined with an epoch/identity
   // invalidation cannot enter the baseline path.
   SyntheticDecisionOracle baseline_blocked(t0);
