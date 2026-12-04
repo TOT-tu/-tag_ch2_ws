@@ -2,6 +2,17 @@
   "task_id": "TAG_CH2-E2-RUNNER-DIAGNOSTIC-SAFETY-AND-READINESS-VERIFY",
   "status": "PARTIAL_READY_WITH_EVIDENCE",
   "offline_tests": {"C1": "PASS", "C2": "PASS", "C3": "PASS", "C4": "PASS", "C5": "PASS", "C6": "PASS", "C7": "PASS", "C8": "PASS"},
+  "pre_pilot_offline_closeout": {
+    "status": "PARTIAL_COMPLETE",
+    "T1": "PASS",
+    "T2": "PASS",
+    "T3": "PASS",
+    "T4": "PASS",
+    "T5": "PASS",
+    "docker_ros_explorer_action_counts": 0,
+    "lifecycle_query_diagnostics": "nav2_lifecycle_queries.jsonl",
+    "lifecycle_summary": "nav2_lifecycle_summary.json"
+  },
   "real_readiness": {
     "benchmark_start_count": 1,
     "explorer_start_count": 0,
@@ -21,5 +32,18 @@
   "evidence_root": "/home/robot/TAG_CH2_E2_RUNNER_DIAGNOSTIC_SAFETY_READINESS_20261203_RUN4/run04",
   "outer_capture_status": {"e2_exit_code": 0, "outer_exit_code": 0, "timeout_triggered": false, "runner_exit_code": null, "runner_exit_code_status": "NOT_INDEPENDENTLY_MEASURED_IN_THIS_RUN"},
   "cleanup": "PASS",
+  "evidence_delivery": {
+    "status": "VERIFIED",
+    "repository": "TOT-tu/TAG_CH2_E2_RUNTIME_RECOVERY_AND_FULL_EXPLORATION_20261130",
+    "commit": "dac280b6cd178064d637a0b41ca0a625dc4b9dba",
+    "remote_readback": "VERIFIED",
+    "historical_run4_direct_exit_code": "NOT_MEASURED",
+    "docker_deletion": "NOT_INDEPENDENTLY_VERIFIED"
+  },
+  "episode_identity": {
+    "current_runner_policy": "episode_request.json episode_id, fallback output directory basename",
+    "historical_run4_jsonl_run_id": "episode",
+    "historical_evidence_rewritten": false
+  },
   "scientific_boundary": {"source_map_association": "NOT_VERIFIED", "coverage_reference": "NOT_VERIFIED", "dataset_admission": "NOT_GRANTED", "formal_thesis_statistics": "NOT_AUTHORIZED"}
 }

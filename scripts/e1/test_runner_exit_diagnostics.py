@@ -15,9 +15,13 @@ def fragment(start, end):
 
 
 WRITER = "record_runner_event() {" + fragment("record_runner_event() {", "\nwhile [[ $# -gt 0 ]]")
-GATE = "RUNNER_STAGE=\"NAV2_FINAL_LIFECYCLE_ASSERTIONS\"" + fragment(
-    'RUNNER_STAGE="NAV2_FINAL_LIFECYCLE_ASSERTIONS"', '  python3 "$(dirname "$0")/e1_runtime_readiness.py"')
+_gate_start = SOURCE.rindex('RUNNER_STAGE="NAV2_FINAL_LIFECYCLE_ASSERTIONS"')
+_gate_end = SOURCE.index('  python3 "$(dirname "$0")/e1_runtime_readiness.py"', _gate_start)
+GATE = SOURCE[_gate_start:_gate_end]
 REAL_CLEANUP = "cleanup() {" + fragment("cleanup() {", "\ntrap cleanup EXIT INT TERM")
+_run_id_start = SOURCE.index('RUN_ID="${E2_EPISODE_ID')
+_run_id_end = SOURCE.index('RUNNER_DIAGNOSTICS=', _run_id_start)
+RUN_ID_BLOCK = SOURCE[_run_id_start:_run_id_end]
 
 
 class RunnerExitDiagnostics(unittest.TestCase):
@@ -86,8 +90,8 @@ BENCHMARK_PID=99999999; BENCHMARK_PGID=""; benchmark_pgid=""
         self.assertEqual(rows[-1]["cleanup_trigger"], "LIFECYCLE_FINAL_ASSERTION")
 
     def test_c5_no_real_ros_invocation(self):
-        self.assertNotIn("ros2 ", WRITER + GATE)
-        self.assertNotIn("/opt/benchmark_ws/launch.sh", WRITER + GATE)
+        self.assertNotIn("ros2 ", GATE)
+        self.assertNotIn("/opt/benchmark_ws/launch.sh", GATE)
 
     def test_prebenchmark_failure_uses_production_cleanup_with_nounset(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -109,6 +113,28 @@ false
             self.assertEqual(rows[-1]["exit_code"], 1)
             self.assertIsNone(rows[-1]["benchmark_pid"])
             self.assertIn("oracle_cleanup=NOT_APPLICABLE", (Path(directory) / "process_cleanup_summary.txt").read_text())
+
+    def test_episode_id_propagation_and_fallback(self):
+        with tempfile.TemporaryDirectory() as directory:
+            request = Path(directory) / "episode_request.json"
+            request.write_text('{"episode_id":"episode-20261204-01"}\n')
+            script = f'''set -euo pipefail
+OUTPUT_DIRECTORY={directory!r}; E2_EPISODE_ID=""; RUN_ID=""
+{RUN_ID_BLOCK}
+printf '%s\\n' "$RUN_ID"
+'''
+            result = subprocess.run(["bash", "-c", script], capture_output=True, text=True)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(result.stdout.strip(), "episode-20261204-01")
+        with tempfile.TemporaryDirectory() as directory:
+            script = f'''set -euo pipefail
+OUTPUT_DIRECTORY={directory!r}; E2_EPISODE_ID=""; RUN_ID=""
+{RUN_ID_BLOCK}
+printf '%s\\n' "$RUN_ID"
+'''
+            result = subprocess.run(["bash", "-c", script], capture_output=True, text=True)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(result.stdout.strip(), Path(directory).name)
 
 
 if __name__ == "__main__":

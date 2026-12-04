@@ -51,3 +51,34 @@ Original Explorer 运行日志实际记录：`autostart=false`、`solver='dp'`�
 ## 4. 边界
 
 `SOURCE_MAP_ASSOCIATION=NOT_VERIFIED`；`COVERAGE_REFERENCE=NOT_VERIFIED`；`DATASET_ADMISSION=NOT_GRANTED`；`FORMAL_THESIS_STATISTICS=NOT_AUTHORIZED`。不得由 readiness 结果推导科研数据资格，也不自动进入三模式 Pilot。
+
+## 5. 2026-12-04 离线收尾勘误与证据状态补充
+
+此前“原始大型日志和运行目录尚未上传到私有证据仓库”的表述是历史报告生成时的暂态记录，不能继续作为当前证据状态。经离线核对，运行证据已上传至私有证据仓库
+`TOT-tu/TAG_CH2_E2_RUNTIME_RECOVERY_AND_FULL_EXPLORATION_20261130`，证据提交为
+`dac280b6cd178064d637a0b41ca0a625dc4b9dba`，远程 read-back 已核对；上传内容及清单中的文件 SHA 与本地原始文件一致。原历史段落保留不改，本节作为当前状态更正。
+
+本次核对未修改原始运行结果、日志或大型证据。原始 RUN4 产生于补齐 `runner_invocation_status.json` 之前，因此
+`E1_DIRECT_EXIT_CODE=NOT_MEASURED_IN_RUN4`（外层 `e2_exit_code=0`、`outer_exit_code=0` 不能替代该字段）；Docker 容器删除状态也没有独立、可追溯的删除证据，保持 `DOCKER_DELETION=NOT_INDEPENDENTLY_VERIFIED`。Episode ID 传播修复已落入当前 runner：优先读取 `episode_request.json` 的 `episode_id`，缺失或非法时回退输出目录名；历史 RUN4 的 JSONL 因此仍记录为 `episode`，不回写历史文件。
+
+当前状态仍为 `PARTIAL_READY_WITH_EVIDENCE`，不是 `READY_FOR_BOOKSTORE_PILOT`。边界保持：`SOURCE_MAP_ASSOCIATION=NOT_VERIFIED`、`COVERAGE_REFERENCE=NOT_VERIFIED`、`DATASET_ADMISSION=NOT_GRANTED`、`FORMAL_THESIS_STATISTICS=NOT_AUTHORIZED`。
+
+## 6. PRE-PILOT-OFFLINE-CLOSEOUT 离线验收矩阵
+
+本轮没有启动 Docker、Gazebo、ROS、Explorer，也没有提交 ComputePathToPose/NavigateToPose；真实运行计数均为 0。
+
+| 测试 | 实际命令/证据 | 结果 |
+|---|---|---|
+| T1 证据状态与 SHA/manifest | 私有证据仓库 `dac280b6cd178064d637a0b41ca0a625dc4b9dba` 远程 read-back、原始清单 | PASS |
+| T2 Runner 退出码与 Episode ID | `python3 scripts/e1/test_runner_exit_diagnostics.py -v`（7/7，含 `test_episode_id_propagation_and_fallback`）；历史 RUN4 保留 `NOT_MEASURED` | PASS |
+| T3 lifecycle 诊断分类 | `python3 scripts/e1/test_lifecycle_query_diagnostics.py -v`（4/4）；生产 helper 实际生成 JSONL | PASS |
+| T4 gate/cleanup/timeout 不变 | `python3 scripts/e1/test_runner_exit_diagnostics.py -v`（7/7）；`bash -n` | PASS |
+| T5 V2 指南一致性 | `TAG_CH2_ROS_RUNTIME_GUIDE.md` 静态核对，保留历史215并补充当前221、G0—G8和 RViz -11 边界 | PASS |
+
+P3 在不增加 ROS CLI 调用次数的前提下，将既有三节点查询包装为 `run_lifecycle_query`，写入
+`nav2_lifecycle_queries.jsonl`：每条记录含 phase/iteration、墙钟与单调时间、相对 Benchmark elapsed、剩余 deadline、
+有界 stdout/stderr、退出码、耗时、timeout、active 及 `ACTIVE_CONFIRMED`、`STATE_NOT_ACTIVE`、`QUERY_TIMEOUT`、
+`QUERY_NONZERO_EXIT`、`EMPTY_RESPONSE`、`MALFORMED_RESPONSE` 分类；另写 `nav2_lifecycle_summary.json` 记录 Benchmark 启动和首次三者全 Active 时间。诊断写入失败不会改变 readiness 或 cleanup 结果，180 秒初始和30秒最终期限及原 Active 正则均未改变。
+
+`E1_DIRECT_EXIT_CODE=NOT_MEASURED_IN_RUN4` 与 `DOCKER_DELETION=NOT_INDEPENDENTLY_VERIFIED` 保持真实状态。当前结论仍是
+`PARTIAL_COMPLETE`，不授予 Bookstore Pilot 或任何正式科研 episode 权限。

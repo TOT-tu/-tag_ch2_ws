@@ -34,6 +34,15 @@ RUNNER_STAGE="INITIALIZING"
 RUNNER_CLEANUP_ENTERED=false
 RUNNER_CLEANUP_TRIGGER="NONE"
 RUNNER_DIAGNOSTICS="${OUTPUT_DIRECTORY:-.}/runner_exit_diagnostics.jsonl"
+LIFECYCLE_QUERIES="${OUTPUT_DIRECTORY:-.}/nav2_lifecycle_queries.jsonl"
+BENCHMARK_STARTED_MONOTONIC=""
+BENCHMARK_STARTED_WALL=""
+FIRST_ALL_ACTIVE_MONOTONIC=""
+FIRST_ALL_ACTIVE_WALL=""
+LIFECYCLE_DEADLINE_EPOCH=""
+PLANNER_STATE_RAW=""
+CONTROLLER_STATE_RAW=""
+NAVIGATOR_STATE_RAW=""
 record_runner_event() {
   local category="$1" rc="${2:-0}" benchmark_pid="${BENCHMARK_PID:-}" benchmark_pgid="${BENCHMARK_PGID:-}"
   local benchmark_pid_alive=false benchmark_pgid_alive=false
@@ -56,6 +65,76 @@ record = dict(run_id=run_id, stage=stage, monotonic_timestamp=time.monotonic(), 
 fd=os.open(p, os.O_WRONLY|os.O_CREAT|os.O_APPEND, 0o600)
 with os.fdopen(fd,'a') as f: f.write(json.dumps(record, sort_keys=True)+'\n')
 PY
+}
+
+# Run one of the pre-existing lifecycle queries and retain bounded, structured
+# evidence.  This helper deliberately does not change the readiness regex or
+# deadline policy; diagnostic failures are non-fatal to the runner.
+record_lifecycle_query() {
+  local phase="$1" iteration="$2" node="$3" timeout_s="$4" start_ns="$5" end_ns="$6"
+  local rc="$7" timed_out="$8" active="$9" classification="${10}" stdout_file="${11}" stderr_file="${12}"
+  python3 - "$LIFECYCLE_QUERIES" "$RUN_ID" "$phase" "$iteration" "$node" "$timeout_s" \
+    "$start_ns" "$end_ns" "$rc" "$timed_out" "$active" "$classification" "$stdout_file" "$stderr_file" \
+    "${BENCHMARK_STARTED_MONOTONIC:-}" "${LIFECYCLE_DEADLINE_EPOCH:-}" <<'PY' 2>/dev/null || true
+import json, os, sys, time
+(path, run_id, phase, iteration, node, timeout_s, start_ns, end_ns, rc,
+ timed_out, active, classification, stdout_path, stderr_path, benchmark_start, deadline_epoch) = sys.argv[1:]
+def bounded(path):
+    try:
+        with open(path, errors="replace") as f:
+            return f.read(4096)
+    except OSError:
+        return ""
+def elapsed(ns):
+    try: return max(0.0, (int(ns) - int(benchmark_start)) / 1e9)
+    except (TypeError, ValueError): return None
+record = {
+    "run_id": run_id, "phase": phase, "iteration": int(iteration), "node": node,
+    "wall_timestamp_utc": time.time(), "monotonic_timestamp": time.monotonic(),
+    "query_start_monotonic_ns": int(start_ns), "query_end_monotonic_ns": int(end_ns),
+    "elapsed_since_benchmark_start_s": elapsed(end_ns),
+    "remaining_deadline_s": (max(0.0, float(deadline_epoch) - time.time()) if deadline_epoch else None),
+    "timeout_s": float(timeout_s), "exit_code": int(rc),
+    "duration_ms": max(0.0, (int(end_ns)-int(start_ns))/1e6),
+    "timed_out": timed_out == "true", "active": active == "true",
+    "classification": classification, "raw_stdout": bounded(stdout_path),
+    "raw_stderr": bounded(stderr_path),
+}
+os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
+with open(path, "a", encoding="utf-8") as f:
+    f.write(json.dumps(record, sort_keys=True) + "\n")
+PY
+}
+
+run_lifecycle_query() {
+  local node="$1" timeout_s="$2" phase="$3" iteration="$4" label="$5"
+  local start_ns end_ns rc=0 timed_out=false active=false classification raw_stdout raw_stderr
+  local stdout_file stderr_file
+  stdout_file=$(mktemp "${OUTPUT_DIRECTORY:-.}/.lifecycle_${label}_XXXXXX")
+  stderr_file=$(mktemp "${OUTPUT_DIRECTORY:-.}/.lifecycle_${label}_XXXXXX")
+  start_ns=$(date +%s%N)
+  timeout "$timeout_s" ros2 lifecycle get "$node" >"$stdout_file" 2>"$stderr_file" || rc=$?
+  end_ns=$(date +%s%N)
+  raw_stdout=$(head -c 4096 "$stdout_file" 2>/dev/null || true)
+  raw_stderr=$(head -c 4096 "$stderr_file" 2>/dev/null || true)
+  if [[ "$rc" -eq 124 ]]; then
+    timed_out=true; classification="QUERY_TIMEOUT"
+  elif [[ "$rc" -ne 0 ]]; then
+    classification="QUERY_NONZERO_EXIT"
+  elif [[ -z "$raw_stdout" ]]; then
+    classification="EMPTY_RESPONSE"
+  elif grep -Eq '^active([[:space:]]|\[)' <<<"$raw_stdout"; then
+    active=true; classification="ACTIVE_CONFIRMED"
+  elif grep -Eq '^(inactive|unconfigured|configuring|activating|deactivating|shuttingdown|finalized)([[:space:]]|\[|$)' <<<"$raw_stdout"; then
+    classification="STATE_NOT_ACTIVE"
+  else
+    classification="MALFORMED_RESPONSE"
+  fi
+  record_lifecycle_query "$phase" "$iteration" "$node" "$timeout_s" "$start_ns" "$end_ns" \
+    "$rc" "$timed_out" "$active" "$classification" "$stdout_file" "$stderr_file"
+  printf -v "${label}_state" '%s' "$raw_stdout"
+  printf -v "${label}_class" '%s' "$classification"
+  rm -f "$stdout_file" "$stderr_file"
 }
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -96,6 +175,7 @@ PY
   )
 fi
 RUNNER_DIAGNOSTICS="${OUTPUT_DIRECTORY:-.}/runner_exit_diagnostics.jsonl"
+LIFECYCLE_QUERIES="${OUTPUT_DIRECTORY:-.}/nav2_lifecycle_queries.jsonl"
 [[ "$SCENE" == bookstore || "$SCENE" == corridor ]] || { echo "invalid scene: $SCENE" >&2; exit 2; }
 [[ -n "$SOURCE_REVISION" && -n "$OUTPUT_DIRECTORY" && -n "$DEPLOYMENT_MANIFEST" ]] || {
   echo "usage: $0 --source-revision <explorer-source-sha> --output <dir> --deployment-manifest <path> [--real-execution-authorized] [--preflight]" >&2
@@ -328,9 +408,13 @@ if "$START_BENCHMARK"; then
   benchmark_pgid=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1])).get("pgid", ""))' \
     "$OUTPUT_DIRECTORY/benchmark_process_identity.json")
   BENCHMARK_PGID="$benchmark_pgid"
+  BENCHMARK_STARTED_MONOTONIC=$(date +%s%N)
+  BENCHMARK_STARTED_WALL=$(date +%s)
   record_runner_event benchmark_started 0
   RUNNER_STAGE="NAV2_LIFECYCLE_WAIT"
   readiness_deadline=$(( $(date +%s) + 180 ))
+  LIFECYCLE_DEADLINE_EPOCH="$readiness_deadline"
+  initial_iteration=0
   while (( $(date +%s) < readiness_deadline )); do
     # launch.sh may hand its process group to ros2 launch and exit while the
     # benchmark children remain healthy. Treat the group as authoritative.
@@ -341,26 +425,65 @@ if "$START_BENCHMARK"; then
       echo "benchmark exited before readiness" >&2
       exit 1
     fi
-    planner_state=$(timeout 2 ros2 lifecycle get /planner_server 2>/dev/null || true); PLANNER_STATE_RAW="$planner_state"
-    controller_state=$(timeout 2 ros2 lifecycle get /controller_server 2>/dev/null || true); CONTROLLER_STATE_RAW="$controller_state"
-    navigator_state=$(timeout 2 ros2 lifecycle get /bt_navigator 2>/dev/null || true); NAVIGATOR_STATE_RAW="$navigator_state"
+    run_lifecycle_query /planner_server 2 NAV2_INITIAL_WAIT "$initial_iteration" planner
+    run_lifecycle_query /controller_server 2 NAV2_INITIAL_WAIT "$initial_iteration" controller
+    run_lifecycle_query /bt_navigator 2 NAV2_INITIAL_WAIT "$initial_iteration" navigator
+    planner_state="$planner_state"; PLANNER_STATE_RAW="$planner_state"
+    controller_state="$controller_state"; CONTROLLER_STATE_RAW="$controller_state"
+    navigator_state="$navigator_state"; NAVIGATOR_STATE_RAW="$navigator_state"
     if grep -Eq '^active([[:space:]]|\[)' <<<"$planner_state" && grep -Eq '^active([[:space:]]|\[)' <<<"$controller_state" && grep -Eq '^active([[:space:]]|\[)' <<<"$navigator_state"; then
+      if [[ -z "$FIRST_ALL_ACTIVE_MONOTONIC" ]]; then
+        FIRST_ALL_ACTIVE_MONOTONIC=$(date +%s%N)
+        FIRST_ALL_ACTIVE_WALL=$(date +%s)
+      fi
       break
     fi
+    initial_iteration=$((initial_iteration + 1))
     sleep 1
   done
   final_readiness_deadline=$(( $(date +%s) + 30 ))
+  LIFECYCLE_DEADLINE_EPOCH="$final_readiness_deadline"
+  final_iteration=0
   while (( $(date +%s) < final_readiness_deadline )); do
-    planner_state=$(timeout 3 ros2 lifecycle get /planner_server 2>/dev/null || true); PLANNER_STATE_RAW="$planner_state"
-    controller_state=$(timeout 3 ros2 lifecycle get /controller_server 2>/dev/null || true); CONTROLLER_STATE_RAW="$controller_state"
-    navigator_state=$(timeout 3 ros2 lifecycle get /bt_navigator 2>/dev/null || true); NAVIGATOR_STATE_RAW="$navigator_state"
+    run_lifecycle_query /planner_server 3 NAV2_FINAL_CONFIRMATION "$final_iteration" planner
+    run_lifecycle_query /controller_server 3 NAV2_FINAL_CONFIRMATION "$final_iteration" controller
+    run_lifecycle_query /bt_navigator 3 NAV2_FINAL_CONFIRMATION "$final_iteration" navigator
+    planner_state="$planner_state"; PLANNER_STATE_RAW="$planner_state"
+    controller_state="$controller_state"; CONTROLLER_STATE_RAW="$controller_state"
+    navigator_state="$navigator_state"; NAVIGATOR_STATE_RAW="$navigator_state"
     if grep -Eq '^active([[:space:]]|\[)' <<<"$planner_state" && \
        grep -Eq '^active([[:space:]]|\[)' <<<"$controller_state" && \
        grep -Eq '^active([[:space:]]|\[)' <<<"$navigator_state"; then
+      if [[ -z "$FIRST_ALL_ACTIVE_MONOTONIC" ]]; then
+        FIRST_ALL_ACTIVE_MONOTONIC=$(date +%s%N)
+        FIRST_ALL_ACTIVE_WALL=$(date +%s)
+      fi
       break
     fi
+    final_iteration=$((final_iteration + 1))
     sleep 1
   done
+  python3 - "$OUTPUT_DIRECTORY/nav2_lifecycle_summary.json" "$RUN_ID" \
+    "$BENCHMARK_STARTED_MONOTONIC" "$BENCHMARK_STARTED_WALL" \
+    "$FIRST_ALL_ACTIVE_MONOTONIC" "$FIRST_ALL_ACTIVE_WALL" <<'PY' 2>/dev/null || true
+import json, sys, time
+path, run_id, started_mono, started_wall, active_mono, active_wall = sys.argv[1:]
+def val(v, integer=False):
+    if not v: return None
+    try: return int(v) if integer else float(v)
+    except ValueError: return None
+data = {
+    "schema": "tag_ch2_nav2_lifecycle_summary_v1",
+    "run_id": run_id,
+    "benchmark_started_monotonic_ns": val(started_mono, True),
+    "benchmark_started_wall_epoch_s": val(started_wall),
+    "first_all_active_monotonic_ns": val(active_mono, True),
+    "first_all_active_wall_epoch_s": val(active_wall),
+    "recorded_wall_epoch_s": time.time(),
+}
+with open(path, "w", encoding="utf-8") as f:
+    json.dump(data, f, sort_keys=True, indent=2); f.write("\n")
+PY
   RUNNER_STAGE="NAV2_FINAL_LIFECYCLE_ASSERTIONS"
   record_runner_event lifecycle_final_observation 0
   RUNNER_CLEANUP_TRIGGER="LIFECYCLE_FINAL_ASSERTION"

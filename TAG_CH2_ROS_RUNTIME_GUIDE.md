@@ -134,6 +134,23 @@ readiness使用统一180秒单调墙钟deadline，优先生产脚本`scripts/e1/
 
 本指南固化 TAG_CH2 已有真实 Docker、ROS 2、Gazebo、Nav2 与 Explorer 的可核查运行经验。它不是新的运行授权；任何真实环境启动、Explorer Start、导航/规划 Action、恢复重试和正式科研 episode 均须由当前任务合同明确授权。
 
+## 0.10 2026-12-03 成功 Readiness 配置补充（不覆盖历史值）
+
+`TAG_CH2-E2-RUNNER-DIAGNOSTIC-SAFETY-READINESS-VERIFY` 的 RUN4 是一次已保存、仅完成环境 readiness 的成功配置：镜像
+`autonomous-exploration-benchmark:jazzy-harmonic`（ID
+`sha256:8a4fb7bc31bc7ea81893e34e5d979acd02bf8f220ed95f17c56500242c2a1e59`）、Jazzy、`runc`/`bridge`、1 GiB shm、
+`ROS_LOCALHOST_ONLY=0`、`DISPLAY=:0`、只读 Xauthority、`QT_X11_NO_MITSHM=1`，当前隔离域为
+`ROS_DOMAIN_ID=221`。历史成功运行的 `ROS_DOMAIN_ID=215` 仍保留为历史值；域号必须在每次启动前按 G0 实际核对，不能机械继承或把历史值冒充当前值。
+
+该次运行使用 `/opt/benchmark_ws/launch.sh bookstore`，`autostart=false`，并确认 SLAM、Nav2 lifecycle、地图、Costmap、TF、
+规划/导航服务和稳定 readiness 均通过；未发送 Explorer Start 或任何 Action。当前标准启动链仍为：G0/G1/G2 预检 → 独立
+Bookstore Benchmark → 首次 readiness → 10 秒稳定 readiness → 唯一 Explorer（`autostart=false`）及算法节点 → 任务合同授权的
+Start。运行容器与编译容器必须分离，禁止因 RViz/X11 问题切换 `offscreen`、`server-only` 或其他渲染模式；历史中出现的
+`RViz` 退出码 `-11` 仅作为图形故障线索，必须按 G1 处理，不能据此修改仿真配置或放宽 readiness。
+
+上述成功配置只证明该次 readiness 环境，不证明历史故障的唯一原因；
+`HISTORICAL_STARTUP_ROOT_CAUSE=NOT_DETERMINED`。它不扩大 Explorer Start、规划 Action、正式 episode 或恢复重试授权。
+
 ## 1. 已验证入口及适用范围
 
 Bookstore 单 episode 固定 Problem 采集的当前权威入口为：
