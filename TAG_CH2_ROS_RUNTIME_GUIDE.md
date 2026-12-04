@@ -151,6 +151,40 @@ Start。运行容器与编译容器必须分离，禁止因 RViz/X11 问题切�
 上述成功配置只证明该次 readiness 环境，不证明历史故障的唯一原因；
 `HISTORICAL_STARTUP_ROOT_CAUSE=NOT_DETERMINED`。它不扩大 Explorer Start、规划 Action、正式 episode 或恢复重试授权。
 
+## 0.11 2026-12-04 Bookstore 重复性验证成功配置与证据冻结
+
+`TAG_CH2-E2-BOOKSTORE-READINESS-REPEATABILITY-VERIFY` 在冻结实现
+`ed2f7a7fff64c92649508edd111963637ec99e08`、Explorer runtime revision
+`7cbfeb61e448bb085af2dd8f31dc418bbe0f28e1` 下完成 R01—R03 三次独立 readiness
+运行。三次均使用镜像 `autonomous-exploration-benchmark:jazzy-harmonic`，镜像 ID
+`sha256:8a4fb7bc31bc7ea81893e34e5d979acd02bf8f220ed95f17c56500242c2a1e59`，
+`runc`、`bridge`、1 GiB shm、`ROS_DOMAIN_ID=221`、`ROS_LOCALHOST_ONLY=0`、
+`DISPLAY=:0`、只读 Xauthority、`QT_X11_NO_MITSHM=1` 和
+`LIBGL_ALWAYS_SOFTWARE=0`。固定入口为
+`capture_e2_runner.py → run_e2_experiment.sh → run_e1_online.sh`，显式使用
+`--readiness-only --lifecycle-gate-mode persistent`；Explorer `autostart=false`，
+三次均未发送 Start 或任何 Action。Persistent 合同为 INITIAL_WAIT=180 s、
+FINAL_CONFIRMATION=30 s、单轮请求超时 3 s；首次 readiness 通过后必须等待 10 s
+进行稳定复查。
+
+受控镜像查询实际得到 `rmw_fastrtps_cpp`（`source /opt/ros/jazzy/setup.bash`
+后调用 `rclpy.utilities.get_rmw_implementation_identifier()`，退出码 0）。这只
+证明当前参考镜像的 RMW；历史 R01—R03 未保存容器内直接 RMW 查询，继续标记
+`HISTORICAL_RMW_DIRECT_EVIDENCE=NOT_VERIFIED`，不得回填历史身份。
+
+正式运行前的 Pilot checklist：确认 G0—G8、Domain 无冲突、无残留 DDS/Explorer/
+Gazebo/Nav2、X11 与部署身份、输出目录所有权及 UID/GID/创建权限；确认实际 RMW
+和 runtime fingerprint 会写入证据；确认 lifecycle summary/validation、两次
+readiness、runner diagnostics、deployment manifest、runner exit status 和
+docker cleanup verification 可读、可哈希并能远程回读。root-only 或不可读日志
+不得仅凭历史 Manifest SHA 标记为已交付；发现权限问题时登记
+`PILOT_PRESTART_EVIDENCE_PERMISSION_FIX_REQUIRED`，不得用 chmod 777 或启动新
+Bookstore 掩盖缺口。已知 RViz exit code -11、Message Filter dropping message
+及 EKF 更新率警告保留为 `KNOWN_RUNTIME_WARNINGS`，不等同于根因已解决。
+
+本节是配置和证据规则冻结，不是新的运行授权；不改变 Explorer Start、Action、
+正式 episode 或 Pilot 的授权边界。
+
 ## 1. 已验证入口及适用范围
 
 Bookstore 单 episode 固定 Problem 采集的当前权威入口为：

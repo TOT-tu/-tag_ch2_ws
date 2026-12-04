@@ -102,6 +102,12 @@ git diff --cached --check
 
 本节不改变本 Skill “仅在用户授权阶段交付时使用”的触发边界，不扩大真实运行、重试、Action 或 Git 提交权限；任务开始时的强制读取由双仓 `AGENTS.md` 负责，本 Skill 仅负责运行规范复用和正式交付核查。
 
+## 真实 ROS 证据完整性与配置冻结
+
+涉及 Bookstore、Gazebo、SLAM、Nav2 或 Explorer 的正式交付，必须区分冻结运行源码身份、文档 HEAD、实际部署身份和证据仓库 HEAD。运行配置应优先复用 `TAG_CH2_ROS_RUNTIME_GUIDE.md` 中已验证配置并记录本次差异；`CONFIGURED_RMW` 不得代替现场查询得到的 `ACTUAL_RMW`，缺少直接查询证据时标记 `NOT_VERIFIED`。新镜像查询只能证明参考容器，不能回填历史运行的 RMW 身份。
+
+原始 ROS 日志在提交前必须完成可读性预检（运行用户、UID/GID、目录所有权和创建权限），并实际核对原件大小与 SHA-256；远程回读必须验证内容而非仅验证 Manifest 摘要。若原件存在但不可读，使用 `INACCESSIBLE`，不能因已有 SHA 将其标记为 `RECOVERED` 或 `PASS`；历史原始证据保持不可变，不得重跑仿真替代缺失内容。报告应分别给出 `CORE_READINESS_EVIDENCE_COMPLETE` 与 `FULL_DIAGNOSTIC_EVIDENCE_COMPLETE`，并登记未产生、不可读和远程缺失项。root-only 日志问题应登记 `PILOT_PRESTART_EVIDENCE_PERMISSION_FIX_REQUIRED`，不得批量放宽权限或借此扩大真实运行授权。
+
 ## 有界技术恢复与身份连续性
 
 策略标记：`TAG_CH2_BOUNDED_RECOVERY_POLICY_V1`。

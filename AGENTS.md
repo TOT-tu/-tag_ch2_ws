@@ -20,6 +20,8 @@
 
 涉及真实 Docker、ROS、Gazebo、Nav2、Explorer 或参考查询的任务，开始执行前必须完整读取 `TAG_CH2_ROS_RUNTIME_GUIDE.md`（策略标记 `TAG_CH2_ROS_RUNTIME_POLICY_V2`）及该任务对应的已验证运行入口，并执行适用的 G0—G8 门禁。启动前核对历史成功环境、实际镜像/挂载/图形认证和部署身份；图形预检失败不得启动Gazebo，禁止未经授权切换渲染模式。编译容器与仿真运行容器分离；实际Explorer Start前必须完成稳定readiness和身份检查。真实运行权限、正式 episode、Action 和恢复重试次数始终以当前任务合同为准，不因历史成功或诊断性自主复测扩大。
 
+Bookstore 后续真实运行必须优先复用运行指南中冻结的成功配置并记录与当前配置的差异；`CONFIGURED_RMW` 与 `ACTUAL_RMW` 必须分开，缺少当前运行直接查询时标记 `ACTUAL_RMW=NOT_VERIFIED`。真实ROS验收前必须预检证据目录所有权、运行UID/GID和创建权限，重要原始日志须可读取、SHA可核对并实际远程回读；仅有Manifest中的SHA不能代替原始内容交付。修改Runner控制流、状态来源或安全门禁时，测试必须触及真实生产入口及其下游退出/清理路径。上述规则不追溯否定历史合法运行，也不扩大Pilot、Start、Action或重试授权。
+
 ## Git 交付
 
 仅在用户授权阶段完成并要求交付时，使用 `tag-ch2-delivery` Skill；读取本文件本身不授权提交或推送。
