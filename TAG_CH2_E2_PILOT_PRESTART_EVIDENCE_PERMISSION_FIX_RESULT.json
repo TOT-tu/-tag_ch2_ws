@@ -7,7 +7,7 @@
   "runner_exit_code_preserved": true,
   "runtime_fingerprint_capture": true,
   "controlled_container_tests": "PASS",
-  "test_capture_e2_runner": "6/6 PASS",
+  "test_capture_e2_runner": "7/7 PASS",
   "test_runner_exit_diagnostics": "7/7 PASS",
   "benchmark_started": 0,
   "gazebo_started": 0,

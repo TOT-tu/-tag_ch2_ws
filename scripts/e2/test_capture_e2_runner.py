@@ -79,6 +79,18 @@ p=pathlib.Path(sys.argv[1]); p.mkdir(parents=True); (p/'runner_exit_diagnostics.
             self.assertEqual(status["e2_exit_code"], 37)
             self.assertEqual(status["evidence_capture_status"], "FAIL")
 
+    def test_required_runtime_fingerprint_blocks_when_rmw_is_unverified(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory) / "run"
+            env = dict(os.environ, RMW_IMPLEMENTATION="", PYTHONPATH="")
+            process = subprocess.run([sys.executable, str(CAPTURE), "--run-id", "fingerprint-required",
+                "--require-runtime-fingerprint", "--evidence-root", str(root), "--", sys.executable, "-c", "pass"], env=env)
+            # The host test environment has no sourced Jazzy rclpy; a formal run must block.
+            if process.returncode == 0:
+                self.skipTest("host test environment provided a valid RMW unexpectedly")
+            self.assertEqual(process.returncode, 78)
+            self.assertEqual(json.loads((root / "runtime_fingerprint_gate_failure.json").read_text())["status"], "FAIL")
+
     def test_inaccessible_file_is_classified_without_fake_sha(self):
         from capture_e2_runner import _file_record
         with tempfile.TemporaryDirectory() as directory:

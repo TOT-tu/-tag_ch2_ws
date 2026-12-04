@@ -103,6 +103,7 @@ def main():
     parser.add_argument("--run-id", required=True)
     parser.add_argument("--evidence-root", required=True, type=Path)
     parser.add_argument("--timeout-s", type=float, default=900)
+    parser.add_argument("--require-runtime-fingerprint", action="store_true")
     parser.add_argument("command", nargs=argparse.REMAINDER)
     args = parser.parse_args()
     if not args.command or args.command[0] != "--" or len(args.command) < 2:
@@ -116,8 +117,8 @@ def main():
         os.environ.setdefault("TAG_CH2_EVIDENCE_OWNER_GID", str(owner_gid))
     outer = root / "outer_capture"
     outer.mkdir()
-    save(root / "runtime_environment_fingerprint.json",
-         _runtime_fingerprint(args.run_id, root, owner_uid, owner_gid))
+    fingerprint = _runtime_fingerprint(args.run_id, root, owner_uid, owner_gid)
+    save(root / "runtime_environment_fingerprint.json", fingerprint)
     save(root / "evidence_owner_identity.json", {
         "schema": "tag_ch2_evidence_owner_identity_v1",
         "host_uid": owner_uid if owner_uid is not None else "NOT_VERIFIED",
@@ -126,6 +127,14 @@ def main():
         "container_uid": os.getuid(),
         "container_gid": os.getgid(),
     })
+    if args.require_runtime_fingerprint and fingerprint["fingerprint_capture_status"] != "PASS":
+        save(root / "runtime_fingerprint_gate_failure.json", {
+            "status": "FAIL",
+            "reason": "ACTUAL_RMW_NOT_VERIFIED",
+            "fingerprint": fingerprint,
+        })
+        _export_tree_ownership(root, owner_uid, owner_gid)
+        return 78
     stdout = outer / "runner_stdout.log"
     stderr = outer / "runner_stderr.log"
     save(outer / "invocation_manifest.json", {"run_id": args.run_id, "command": command, "timeout_s": args.timeout_s})
@@ -166,6 +175,9 @@ def main():
             if final_export_status["status"] != "PASS":
                 export_status = final_export_status
             status["evidence_capture_status"] = export_status["status"]
+            if status["evidence_capture_status"] != "PASS" and status["outer_exit_code"] == 0:
+                status["outer_exit_code"] = 78
+                status["evidence_capture_exit_code"] = 78
             save(outer / "runner_exit_status.json", status)
             files = {}
             for path in (stdout, stderr, root / "episode" / "runner_exit_diagnostics.jsonl",

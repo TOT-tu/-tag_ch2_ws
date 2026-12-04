@@ -35,7 +35,7 @@ UID/GID 1000:1000 成功读取，SHA 与 Manifest 一致，容器已自动删除
 
 通过的专项测试：
 
-- `python3 scripts/e2/test_capture_e2_runner.py`：6/6 PASS；
+- `python3 scripts/e2/test_capture_e2_runner.py`：7/7 PASS；
 - `python3 scripts/e1/test_runner_exit_diagnostics.py`：7/7 PASS；
 - `python3 -m py_compile scripts/e2/capture_e2_runner.py`：PASS；
 - `bash -n scripts/e1/run_e1_online.sh scripts/e2/run_e2_experiment.sh`：PASS；
@@ -44,7 +44,8 @@ UID/GID 1000:1000 成功读取，SHA 与 Manifest 一致，容器已自动删除
 
 反例覆盖：不可读文件分类为 `INACCESSIBLE` 且无虚假 SHA；缺失文件为
 `NOT_PRODUCED`；Runner 返回 37 且证据导出失败时仍保留 37，并标记
-`EVIDENCE_CAPTURE_FAILURE`；RMW 查询失败时为 `ACTUAL_RMW=NOT_VERIFIED`。
+`EVIDENCE_CAPTURE_FAILURE`；要求 runtime fingerprint 但 RMW 查询失败时返回 78
+并阻断；RMW 查询失败时为 `ACTUAL_RMW=NOT_VERIFIED`。
 
 ## 4. RMW 与运行指纹
 
