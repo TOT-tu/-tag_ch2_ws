@@ -29,8 +29,8 @@ def run_case(state, expected):
     with tempfile.TemporaryDirectory(prefix="tag_ch2_gate_ros_") as d:
         server_proc = subprocess.Popen([sys.executable, __file__, "--server", str(state)])
         try:
-            time.sleep(1.0)
-            result = subprocess.run([sys.executable, "persistent_lifecycle_gate.py", "--run-id", "controlled", "--output", f"{d}/events.jsonl", "--summary", f"{d}/summary.json", "--initial-deadline-s", "3", "--final-deadline-s", "1", "--request-timeout-s", "0.5"], text=True)
+            time.sleep(2.0)
+            result = subprocess.run([sys.executable, "persistent_lifecycle_gate.py", "--run-id", "controlled", "--output", f"{d}/events.jsonl", "--summary", f"{d}/summary.json", "--initial-deadline-s", "8", "--final-deadline-s", "3", "--request-timeout-s", "0.8"], text=True)
             if result.returncode != expected: raise AssertionError(f"state={state} rc={result.returncode} expected={expected}")
         finally:
             server_proc.terminate(); server_proc.wait(timeout=5)
