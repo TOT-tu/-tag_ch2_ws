@@ -13,8 +13,8 @@
   ],
   "benchmark_start_count": 3,
   "rmw_implementation": {"status":"NOT_VERIFIED","reason":"container inspect captured no RMW_IMPLEMENTATION override and no runtime RMW query was retained"},
-  "evidence_repository_commit": "7a6accb6f64cd4fc54757feb1ca30652a30e9c3d",
-  "evidence_remote_head": "7a6accb6f64cd4fc54757feb1ca30652a30e9c3d",
+  "evidence_repository_commit": "31d28962d13069a3c7d94a8ca24fab0b36cf5cdc",
+  "evidence_remote_head": "31d28962d13069a3c7d94a8ca24fab0b36cf5cdc",
   "evidence_remote_readback": "PASS",
   "interpretation": "The three frozen-config readiness runs passed their gate, readiness and cleanup checks. This is not full exploration evidence and does not establish RMW identity or algorithm/data qualification."
 }
