@@ -1,0 +1,17 @@
+{
+  "schema": "tag_ch2_e2_nav2_lifecycle_service_diagnostic_result_v1",
+  "status": "DIAGNOSTIC_COMPLETE_MECHANISM_CONFIRMED",
+  "algorithm_source_sha": "1d00ea1b10059c37b6542cc7842cbfedc7314d0d",
+  "explorer_source_sha": "7cbfeb61e448bb085af2dd8f31dc418bbe0f28e1",
+  "image_id": "sha256:8a4fb7bc31bc7ea81893e34e5d979acd02bf8f220ed95f17c56500242c2a1e59",
+  "rmw_implementation": "rmw_fastrtps_cpp",
+  "real_readiness_runs": 1,
+  "explorer_start_count": 0,
+  "action_submission_count": 0,
+  "offline_tests": {"persistent_probe": "PASS", "runner_diagnostics": "PASS", "history_analyzer": "PASS", "capture_runner": "PASS", "debug_ctest": "PASS"},
+  "cli": {"records": 78, "active_confirmed": 17, "query_timeout": 54, "query_nonzero_exit": 7},
+  "persistent": {"records": 216, "responses": 204, "service_not_available": 12, "timeouts": 0, "late_responses": 0, "active": 201, "inactive": 3},
+  "readiness": "PASS",
+  "root_cause": "CLI/discovery/request-lifetime instability and lifecycle transition incomplete mechanism confirmed; lower-level DDS/resource cause remains open",
+  "evidence_repository_subdirectory": "lifecycle_service_diagnostic_20261204"
+}
