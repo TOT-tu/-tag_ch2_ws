@@ -2,6 +2,8 @@
   "task_id": "TAG_CH2-E2-PERSISTENT-GATE-RUNNER-INTEGRATION-CLOSEOUT",
   "status": "INTEGRATION_CLOSEOUT_COMPLETE_PENDING_GPT_REVIEW",
   "algorithm_source_commit_tested": "37b83d06472072a9940673b8d0d3d2efcb377b50",
+  "final_algorithm_head": "6ce286afab9d730b3ad33652d9d8066d4ec35f0c",
+  "algorithm_remote_main": "6ce286afab9d730b3ad33652d9d8066d4ec35f0c",
   "explorer_source_commit_tested": "7cbfeb61e448bb085af2dd8f31dc418bbe0f28e1",
   "real_ros_runtime": false,
   "explorer_start_count": 0,
