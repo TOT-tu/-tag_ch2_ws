@@ -1,0 +1,362 @@
+{
+  "runs": [
+    {
+      "benchmark_started_monotonic_ns": 24200846646538,
+      "benchmark_to_first_all_active_s": 194.951048121,
+      "classification_counts": {
+        "ACTIVE_CONFIRMED": 15,
+        "QUERY_NONZERO_EXIT": 7,
+        "QUERY_TIMEOUT": 59
+      },
+      "events": [
+        {
+          "event": "gazebo_drawable_error",
+          "evidence_level": "ORIGINAL_LOG",
+          "line": 32,
+          "raw": "[gazebo-1] failed to create drawable",
+          "run_id": "BOOKSTORE-STABILITY-R01B",
+          "sim_or_wall_stamp": null,
+          "source": "/home/robot/TAG_CH2_E2_RUNTIME_RECOVERY_AND_FULL_EXPLORATION_20261130_EVIDENCE_REPO/bookstore_startup_repeatability_20261204/BOOKSTORE-STABILITY-R01B/episode/benchmark.log"
+        },
+        {
+          "event": "gazebo_drawable_error",
+          "evidence_level": "ORIGINAL_LOG",
+          "line": 33,
+          "raw": "[gazebo-1] failed to create drawable",
+          "run_id": "BOOKSTORE-STABILITY-R01B",
+          "sim_or_wall_stamp": null,
+          "source": "/home/robot/TAG_CH2_E2_RUNTIME_RECOVERY_AND_FULL_EXPLORATION_20261130_EVIDENCE_REPO/bookstore_startup_repeatability_20261204/BOOKSTORE-STABILITY-R01B/episode/benchmark.log"
+        },
+        {
+          "event": "gazebo_drawable_error",
+          "evidence_level": "ORIGINAL_LOG",
+          "line": 313,
+          "raw": "[gazebo-1] failed to create drawable",
+          "run_id": "BOOKSTORE-STABILITY-R01B",
+          "sim_or_wall_stamp": null,
+          "source": "/home/robot/TAG_CH2_E2_RUNTIME_RECOVERY_AND_FULL_EXPLORATION_20261130_EVIDENCE_REPO/bookstore_startup_repeatability_20261204/BOOKSTORE-STABILITY-R01B/episode/benchmark.log"
+        },
+        {
+          "event": "gazebo_drawable_error",
+          "evidence_level": "ORIGINAL_LOG",
+          "line": 324,
+          "raw": "[gazebo-1] failed to create drawable",
+          "run_id": "BOOKSTORE-STABILITY-R01B",
+          "sim_or_wall_stamp": null,
+          "source": "/home/robot/TAG_CH2_E2_RUNTIME_RECOVERY_AND_FULL_EXPLORATION_20261130_EVIDENCE_REPO/bookstore_startup_repeatability_20261204/BOOKSTORE-STABILITY-R01B/episode/benchmark.log"
+        },
+        {
+          "event": "lifecycle_manager_active",
+          "evidence_level": "ORIGINAL_LOG",
+          "line": 362,
+          "raw": "[lifecycle_manager-13] [INFO] [1796367935.497185414] [lifecycle_manager_navigation]: \u001b[34m\u001b[1mManaged nodes are active\u001b[0m\u001b[0m",
+          "run_id": "BOOKSTORE-STABILITY-R01B",
+          "sim_or_wall_stamp": 1796367935.4971855,
+          "source": "/home/robot/TAG_CH2_E2_RUNTIME_RECOVERY_AND_FULL_EXPLORATION_20261130_EVIDENCE_REPO/bookstore_startup_repeatability_20261204/BOOKSTORE-STABILITY-R01B/episode/benchmark.log"
+        },
+        {
+          "event": "rviz_exit_minus_11",
+          "evidence_level": "ORIGINAL_LOG",
+          "line": 493,
+          "raw": "[ERROR] [rviz2-1]: process has died [pid 613, exit code -11, cmd '/opt/ros/jazzy/lib/rviz2/rviz2 -d /opt/benchmark_ws/install/bme_ros2_navigation/share/bme_ros2_navigation/rviz/navigation.rviz --ros-args --params-file /tmp/launch_params_1183bfbh'].",
+          "run_id": "BOOKSTORE-STABILITY-R01B",
+          "sim_or_wall_stamp": null,
+          "source": "/home/robot/TAG_CH2_E2_RUNTIME_RECOVERY_AND_FULL_EXPLORATION_20261130_EVIDENCE_REPO/bookstore_startup_repeatability_20261204/BOOKSTORE-STABILITY-R01B/episode/benchmark.log"
+        }
+      ],
+      "evidence": {
+        "benchmark_log": "/home/robot/TAG_CH2_E2_RUNTIME_RECOVERY_AND_FULL_EXPLORATION_20261130_EVIDENCE_REPO/bookstore_startup_repeatability_20261204/BOOKSTORE-STABILITY-R01B/episode/benchmark.log",
+        "lifecycle_queries": "/home/robot/TAG_CH2_E2_RUNTIME_RECOVERY_AND_FULL_EXPLORATION_20261130_EVIDENCE_REPO/bookstore_startup_repeatability_20261204/BOOKSTORE-STABILITY-R01B/episode/nav2_lifecycle_queries.jsonl",
+        "summary": "/home/robot/TAG_CH2_E2_RUNTIME_RECOVERY_AND_FULL_EXPLORATION_20261130_EVIDENCE_REPO/bookstore_startup_repeatability_20261204/BOOKSTORE-STABILITY-R01B/episode/nav2_lifecycle_summary.json"
+      },
+      "first_all_active_monotonic_ns": 24395797694659,
+      "node_stats": {
+        "/bt_navigator": {
+          "classifications": {
+            "ACTIVE_CONFIRMED": 4,
+            "QUERY_NONZERO_EXIT": 2,
+            "QUERY_TIMEOUT": 21
+          },
+          "duration_ms": {
+            "max": 3248.170602,
+            "median": 2254.947932,
+            "min": 439.531779
+          },
+          "first_query_elapsed_s": 3.928659496,
+          "last_query_elapsed_s": 194.839183257,
+          "queries": 27,
+          "success_rate": 0.14814814814814814
+        },
+        "/controller_server": {
+          "classifications": {
+            "ACTIVE_CONFIRMED": 5,
+            "QUERY_NONZERO_EXIT": 3,
+            "QUERY_TIMEOUT": 19
+          },
+          "duration_ms": {
+            "max": 2260.919039,
+            "median": 2240.257386,
+            "min": 425.691108
+          },
+          "first_query_elapsed_s": 3.37744042,
+          "last_query_elapsed_s": 192.439953966,
+          "queries": 27,
+          "success_rate": 0.18518518518518517
+        },
+        "/planner_server": {
+          "classifications": {
+            "ACTIVE_CONFIRMED": 6,
+            "QUERY_NONZERO_EXIT": 2,
+            "QUERY_TIMEOUT": 19
+          },
+          "duration_ms": {
+            "max": 2300.510005,
+            "median": 2241.931244,
+            "min": 429.75382
+          },
+          "first_query_elapsed_s": 2.204926591,
+          "last_query_elapsed_s": 191.04725706,
+          "queries": 27,
+          "success_rate": 0.2222222222222222
+        }
+      },
+      "run_id": "BOOKSTORE-STABILITY-R01B"
+    },
+    {
+      "benchmark_started_monotonic_ns": 24470705151429,
+      "benchmark_to_first_all_active_s": 21.965235151,
+      "classification_counts": {
+        "ACTIVE_CONFIRMED": 10,
+        "QUERY_NONZERO_EXIT": 8,
+        "QUERY_TIMEOUT": 9
+      },
+      "events": [
+        {
+          "event": "gazebo_drawable_error",
+          "evidence_level": "ORIGINAL_LOG",
+          "line": 32,
+          "raw": "[gazebo-1] failed to create drawable",
+          "run_id": "BOOKSTORE-STABILITY-R02",
+          "sim_or_wall_stamp": null,
+          "source": "/home/robot/TAG_CH2_E2_RUNTIME_RECOVERY_AND_FULL_EXPLORATION_20261130_EVIDENCE_REPO/bookstore_startup_repeatability_20261204/BOOKSTORE-STABILITY-R02/episode/benchmark.log"
+        },
+        {
+          "event": "gazebo_drawable_error",
+          "evidence_level": "ORIGINAL_LOG",
+          "line": 33,
+          "raw": "[gazebo-1] failed to create drawable",
+          "run_id": "BOOKSTORE-STABILITY-R02",
+          "sim_or_wall_stamp": null,
+          "source": "/home/robot/TAG_CH2_E2_RUNTIME_RECOVERY_AND_FULL_EXPLORATION_20261130_EVIDENCE_REPO/bookstore_startup_repeatability_20261204/BOOKSTORE-STABILITY-R02/episode/benchmark.log"
+        },
+        {
+          "event": "gazebo_drawable_error",
+          "evidence_level": "ORIGINAL_LOG",
+          "line": 314,
+          "raw": "[gazebo-1] failed to create drawable",
+          "run_id": "BOOKSTORE-STABILITY-R02",
+          "sim_or_wall_stamp": null,
+          "source": "/home/robot/TAG_CH2_E2_RUNTIME_RECOVERY_AND_FULL_EXPLORATION_20261130_EVIDENCE_REPO/bookstore_startup_repeatability_20261204/BOOKSTORE-STABILITY-R02/episode/benchmark.log"
+        },
+        {
+          "event": "gazebo_drawable_error",
+          "evidence_level": "ORIGINAL_LOG",
+          "line": 323,
+          "raw": "[gazebo-1] failed to create drawable",
+          "run_id": "BOOKSTORE-STABILITY-R02",
+          "sim_or_wall_stamp": null,
+          "source": "/home/robot/TAG_CH2_E2_RUNTIME_RECOVERY_AND_FULL_EXPLORATION_20261130_EVIDENCE_REPO/bookstore_startup_repeatability_20261204/BOOKSTORE-STABILITY-R02/episode/benchmark.log"
+        },
+        {
+          "event": "lifecycle_manager_active",
+          "evidence_level": "ORIGINAL_LOG",
+          "line": 360,
+          "raw": "[lifecycle_manager-13] [INFO] [1796368204.144850773] [lifecycle_manager_navigation]: \u001b[34m\u001b[1mManaged nodes are active\u001b[0m\u001b[0m",
+          "run_id": "BOOKSTORE-STABILITY-R02",
+          "sim_or_wall_stamp": 1796368204.1448507,
+          "source": "/home/robot/TAG_CH2_E2_RUNTIME_RECOVERY_AND_FULL_EXPLORATION_20261130_EVIDENCE_REPO/bookstore_startup_repeatability_20261204/BOOKSTORE-STABILITY-R02/episode/benchmark.log"
+        }
+      ],
+      "evidence": {
+        "benchmark_log": "/home/robot/TAG_CH2_E2_RUNTIME_RECOVERY_AND_FULL_EXPLORATION_20261130_EVIDENCE_REPO/bookstore_startup_repeatability_20261204/BOOKSTORE-STABILITY-R02/episode/benchmark.log",
+        "lifecycle_queries": "/home/robot/TAG_CH2_E2_RUNTIME_RECOVERY_AND_FULL_EXPLORATION_20261130_EVIDENCE_REPO/bookstore_startup_repeatability_20261204/BOOKSTORE-STABILITY-R02/episode/nav2_lifecycle_queries.jsonl",
+        "summary": "/home/robot/TAG_CH2_E2_RUNTIME_RECOVERY_AND_FULL_EXPLORATION_20261130_EVIDENCE_REPO/bookstore_startup_repeatability_20261204/BOOKSTORE-STABILITY-R02/episode/nav2_lifecycle_summary.json"
+      },
+      "first_all_active_monotonic_ns": 24492670386580,
+      "node_stats": {
+        "/bt_navigator": {
+          "classifications": {
+            "ACTIVE_CONFIRMED": 4,
+            "QUERY_NONZERO_EXIT": 2,
+            "QUERY_TIMEOUT": 3
+          },
+          "duration_ms": {
+            "max": 3257.115202,
+            "median": 1297.324248,
+            "min": 434.003937
+          },
+          "first_query_elapsed_s": 2.218127467,
+          "last_query_elapsed_s": 55.029396568,
+          "queries": 9,
+          "success_rate": 0.4444444444444444
+        },
+        "/controller_server": {
+          "classifications": {
+            "ACTIVE_CONFIRMED": 3,
+            "QUERY_NONZERO_EXIT": 3,
+            "QUERY_TIMEOUT": 3
+          },
+          "duration_ms": {
+            "max": 3264.225764,
+            "median": 1438.163499,
+            "min": 408.704676
+          },
+          "first_query_elapsed_s": 1.678046027,
+          "last_query_elapsed_s": 53.628839269,
+          "queries": 9,
+          "success_rate": 0.3333333333333333
+        },
+        "/planner_server": {
+          "classifications": {
+            "ACTIVE_CONFIRMED": 3,
+            "QUERY_NONZERO_EXIT": 3,
+            "QUERY_TIMEOUT": 3
+          },
+          "duration_ms": {
+            "max": 3279.378954,
+            "median": 1325.675795,
+            "min": 417.993348
+          },
+          "first_query_elapsed_s": 1.177680618,
+          "last_query_elapsed_s": 50.258085891,
+          "queries": 9,
+          "success_rate": 0.3333333333333333
+        }
+      },
+      "run_id": "BOOKSTORE-STABILITY-R02"
+    },
+    {
+      "benchmark_started_monotonic_ns": 24578503092240,
+      "benchmark_to_first_all_active_s": null,
+      "classification_counts": {
+        "QUERY_NONZERO_EXIT": 9,
+        "QUERY_TIMEOUT": 61,
+        "STATE_NOT_ACTIVE": 23
+      },
+      "events": [
+        {
+          "event": "gazebo_drawable_error",
+          "evidence_level": "ORIGINAL_LOG",
+          "line": 32,
+          "raw": "[gazebo-1] failed to create drawable",
+          "run_id": "BOOKSTORE-STABILITY-R03",
+          "sim_or_wall_stamp": null,
+          "source": "/home/robot/TAG_CH2_E2_RUNTIME_RECOVERY_AND_FULL_EXPLORATION_20261130_EVIDENCE_REPO/bookstore_startup_repeatability_20261204/BOOKSTORE-STABILITY-R03/episode/benchmark.log"
+        },
+        {
+          "event": "gazebo_drawable_error",
+          "evidence_level": "ORIGINAL_LOG",
+          "line": 33,
+          "raw": "[gazebo-1] failed to create drawable",
+          "run_id": "BOOKSTORE-STABILITY-R03",
+          "sim_or_wall_stamp": null,
+          "source": "/home/robot/TAG_CH2_E2_RUNTIME_RECOVERY_AND_FULL_EXPLORATION_20261130_EVIDENCE_REPO/bookstore_startup_repeatability_20261204/BOOKSTORE-STABILITY-R03/episode/benchmark.log"
+        },
+        {
+          "event": "planner_change_state_response_timeout",
+          "evidence_level": "ORIGINAL_LOG",
+          "line": 237,
+          "raw": "[planner_server-5] [WARN] [1796368306.272923570] [planner_server.rclcpp]: failed to send response to /planner_server/change_state (timeout): client will not receive response, at ./src/rmw_response.cpp:153, at ./src/rcl/service.c:400",
+          "run_id": "BOOKSTORE-STABILITY-R03",
+          "sim_or_wall_stamp": 1796368306.2729235,
+          "source": "/home/robot/TAG_CH2_E2_RUNTIME_RECOVERY_AND_FULL_EXPLORATION_20261130_EVIDENCE_REPO/bookstore_startup_repeatability_20261204/BOOKSTORE-STABILITY-R03/episode/benchmark.log"
+        },
+        {
+          "event": "gazebo_drawable_error",
+          "evidence_level": "ORIGINAL_LOG",
+          "line": 242,
+          "raw": "[gazebo-1] failed to create drawable",
+          "run_id": "BOOKSTORE-STABILITY-R03",
+          "sim_or_wall_stamp": null,
+          "source": "/home/robot/TAG_CH2_E2_RUNTIME_RECOVERY_AND_FULL_EXPLORATION_20261130_EVIDENCE_REPO/bookstore_startup_repeatability_20261204/BOOKSTORE-STABILITY-R03/episode/benchmark.log"
+        },
+        {
+          "event": "gazebo_drawable_error",
+          "evidence_level": "ORIGINAL_LOG",
+          "line": 252,
+          "raw": "[gazebo-1] failed to create drawable",
+          "run_id": "BOOKSTORE-STABILITY-R03",
+          "sim_or_wall_stamp": null,
+          "source": "/home/robot/TAG_CH2_E2_RUNTIME_RECOVERY_AND_FULL_EXPLORATION_20261130_EVIDENCE_REPO/bookstore_startup_repeatability_20261204/BOOKSTORE-STABILITY-R03/episode/benchmark.log"
+        },
+        {
+          "event": "rviz_exit_minus_11",
+          "evidence_level": "ORIGINAL_LOG",
+          "line": 338,
+          "raw": "[ERROR] [rviz2-1]: process has died [pid 606, exit code -11, cmd '/opt/ros/jazzy/lib/rviz2/rviz2 -d /opt/benchmark_ws/install/bme_ros2_navigation/share/bme_ros2_navigation/rviz/navigation.rviz --ros-args --params-file /tmp/launch_params_wx80ple0'].",
+          "run_id": "BOOKSTORE-STABILITY-R03",
+          "sim_or_wall_stamp": null,
+          "source": "/home/robot/TAG_CH2_E2_RUNTIME_RECOVERY_AND_FULL_EXPLORATION_20261130_EVIDENCE_REPO/bookstore_startup_repeatability_20261204/BOOKSTORE-STABILITY-R03/episode/benchmark.log"
+        }
+      ],
+      "evidence": {
+        "benchmark_log": "/home/robot/TAG_CH2_E2_RUNTIME_RECOVERY_AND_FULL_EXPLORATION_20261130_EVIDENCE_REPO/bookstore_startup_repeatability_20261204/BOOKSTORE-STABILITY-R03/episode/benchmark.log",
+        "lifecycle_queries": "/home/robot/TAG_CH2_E2_RUNTIME_RECOVERY_AND_FULL_EXPLORATION_20261130_EVIDENCE_REPO/bookstore_startup_repeatability_20261204/BOOKSTORE-STABILITY-R03/episode/nav2_lifecycle_queries.jsonl",
+        "summary": "/home/robot/TAG_CH2_E2_RUNTIME_RECOVERY_AND_FULL_EXPLORATION_20261130_EVIDENCE_REPO/bookstore_startup_repeatability_20261204/BOOKSTORE-STABILITY-R03/episode/nav2_lifecycle_summary.json"
+      },
+      "first_all_active_monotonic_ns": null,
+      "node_stats": {
+        "/bt_navigator": {
+          "classifications": {
+            "QUERY_NONZERO_EXIT": 3,
+            "QUERY_TIMEOUT": 20,
+            "STATE_NOT_ACTIVE": 8
+          },
+          "duration_ms": {
+            "max": 3485.46569,
+            "median": 2231.922462,
+            "min": 413.252354
+          },
+          "first_query_elapsed_s": 2.262086644,
+          "last_query_elapsed_s": 218.818372196,
+          "queries": 31,
+          "success_rate": 0.0
+        },
+        "/controller_server": {
+          "classifications": {
+            "QUERY_NONZERO_EXIT": 3,
+            "QUERY_TIMEOUT": 24,
+            "STATE_NOT_ACTIVE": 4
+          },
+          "duration_ms": {
+            "max": 3246.2052,
+            "median": 2236.732649,
+            "min": 416.049909
+          },
+          "first_query_elapsed_s": 1.724253699,
+          "last_query_elapsed_s": 215.47562457,
+          "queries": 31,
+          "success_rate": 0.0
+        },
+        "/planner_server": {
+          "classifications": {
+            "QUERY_NONZERO_EXIT": 3,
+            "QUERY_TIMEOUT": 17,
+            "STATE_NOT_ACTIVE": 11
+          },
+          "duration_ms": {
+            "max": 3247.51111,
+            "median": 2235.992218,
+            "min": 417.26914
+          },
+          "first_query_elapsed_s": 1.22466443,
+          "last_query_elapsed_s": 213.860536628,
+          "queries": 31,
+          "success_rate": 0.0
+        }
+      },
+      "run_id": "BOOKSTORE-STABILITY-R03"
+    }
+  ],
+  "schema": "tag_ch2_lifecycle_historical_timeline_v1"
+}

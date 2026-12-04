@@ -29,6 +29,8 @@ CONTROL_SESSION_PID=""
 CONTROL_SOCKET=""
 CONTROL_STOP_RESULT="NOT_RUN"
 METRICS_PID=""
+PERSISTENT_PROBE_PID=""
+PERSISTENT_PROBE_IDENTITY=""
 RUN_ID=""
 RUNNER_STAGE="INITIALIZING"
 RUNNER_CLEANUP_ENTERED=false
@@ -398,6 +400,10 @@ PY
     timeout 15 python3 "$(dirname "$0")/runtime_guards.py" terminate-identity "${OUTPUT_DIRECTORY:-.}/metrics_collector_identity.json" --timeout 5 \
       >>"${OUTPUT_DIRECTORY:-.}/process_cleanup_summary.txt" 2>&1 || echo "cleanup_metrics_collector=UNCONFIRMED" >>"${OUTPUT_DIRECTORY:-.}/process_cleanup_summary.txt"
   fi
+  if [[ -n "$PERSISTENT_PROBE_PID" && -f "${OUTPUT_DIRECTORY:-.}/persistent_probe_identity.json" ]]; then
+    timeout 15 python3 "$(dirname "$0")/runtime_guards.py" terminate-identity "${OUTPUT_DIRECTORY:-.}/persistent_probe_identity.json" --timeout 5 \
+      >>"${OUTPUT_DIRECTORY:-.}/process_cleanup_summary.txt" 2>&1 || echo "cleanup_persistent_probe=UNCONFIRMED" >>"${OUTPUT_DIRECTORY:-.}/process_cleanup_summary.txt"
+  fi
 }
 trap cleanup EXIT INT TERM
 RUNNER_STAGE="CONTROL_SESSION_START"
@@ -415,6 +421,14 @@ if "$START_BENCHMARK"; then
   BENCHMARK_STARTED_MONOTONIC=$(monotonic_ns)
   BENCHMARK_STARTED_WALL=$(date +%s.%N)
   record_runner_event benchmark_started 0
+  setsid python3 "$(dirname "$0")/persistent_lifecycle_probe.py" \
+    --run-id "$RUN_ID" --output "$OUTPUT_DIRECTORY/persistent_lifecycle_probe.jsonl" \
+    --status "$OUTPUT_DIRECTORY/persistent_probe_status.json" \
+    >"$OUTPUT_DIRECTORY/persistent_probe.log" 2>&1 &
+  PERSISTENT_PROBE_PID=$!
+  PERSISTENT_PROBE_IDENTITY="$OUTPUT_DIRECTORY/persistent_probe_identity.json"
+  python3 "$(dirname "$0")/runtime_guards.py" capture-pid "$PERSISTENT_PROBE_PID" --process-group \
+    --output "$PERSISTENT_PROBE_IDENTITY"
   RUNNER_STAGE="NAV2_LIFECYCLE_WAIT"
   readiness_deadline=$(( $(date +%s) + 180 ))
   LIFECYCLE_DEADLINE_EPOCH="$readiness_deadline"

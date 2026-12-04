@@ -65,7 +65,10 @@ def main():
             files = {}
             for path in (stdout, stderr, root / "episode" / "runner_exit_diagnostics.jsonl",
                          root / "episode" / "runner_invocation_status.json",
-                         root / "episode" / "benchmark.log", root / "episode" / "process_cleanup_summary.txt"):
+                         root / "episode" / "benchmark.log", root / "episode" / "process_cleanup_summary.txt",
+                         root / "episode" / "persistent_lifecycle_probe.jsonl",
+                         root / "episode" / "persistent_probe_status.json",
+                         root / "episode" / "persistent_probe_identity.json"):
                 files[str(path.relative_to(root))] = (dict(sha256=hashlib.sha256(path.read_bytes()).hexdigest(), bytes=path.stat().st_size)
                                                       if path.is_file() else {"status": "NOT_PRODUCED"})
             save(root / "evidence_manifest.json", {"run_id": args.run_id, "files": files})
