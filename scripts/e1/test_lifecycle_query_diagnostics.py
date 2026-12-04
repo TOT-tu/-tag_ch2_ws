@@ -41,7 +41,8 @@ def run_case(stdout, rc=0, timeout=False):
             "#!/usr/bin/env bash\nset -euo pipefail\n"
             f"OUTPUT_DIRECTORY={root!s}\nRUN_ID=test-episode\n"
             f"LIFECYCLE_QUERIES={root / 'queries.jsonl'!s}\n"
-            "BENCHMARK_STARTED_MONOTONIC=$(date +%s%N)\n"
+            "monotonic_ns() { python3 -c 'import time; print(time.monotonic_ns())'; }\n"
+            "BENCHMARK_STARTED_MONOTONIC=$(monotonic_ns)\n"
             "LIFECYCLE_DEADLINE_EPOCH=$(($(date +%s)+10))\n"
             + helper_fragment()
             + "run_lifecycle_query /planner_server 2 NAV2_INITIAL_WAIT 0 planner\n"

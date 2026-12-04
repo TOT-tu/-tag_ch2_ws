@@ -43,6 +43,7 @@ LIFECYCLE_DEADLINE_EPOCH=""
 PLANNER_STATE_RAW=""
 CONTROLLER_STATE_RAW=""
 NAVIGATOR_STATE_RAW=""
+monotonic_ns() { python3 -c 'import time; print(time.monotonic_ns())'; }
 record_runner_event() {
   local category="$1" rc="${2:-0}" benchmark_pid="${BENCHMARK_PID:-}" benchmark_pgid="${BENCHMARK_PGID:-}"
   local benchmark_pid_alive=false benchmark_pgid_alive=false
@@ -71,13 +72,13 @@ PY
 # evidence.  This helper deliberately does not change the readiness regex or
 # deadline policy; diagnostic failures are non-fatal to the runner.
 record_lifecycle_query() {
-  local phase="$1" iteration="$2" node="$3" timeout_s="$4" start_ns="$5" end_ns="$6"
-  local rc="$7" timed_out="$8" active="$9" classification="${10}" stdout_file="${11}" stderr_file="${12}"
+  local phase="$1" iteration="$2" node="$3" timeout_s="$4" start_ns="$5" end_ns="$6" start_wall="$7" end_wall="$8"
+  local rc="$9" timed_out="${10}" active="${11}" classification="${12}" stdout_file="${13}" stderr_file="${14}"
   python3 - "$LIFECYCLE_QUERIES" "$RUN_ID" "$phase" "$iteration" "$node" "$timeout_s" \
-    "$start_ns" "$end_ns" "$rc" "$timed_out" "$active" "$classification" "$stdout_file" "$stderr_file" \
+    "$start_ns" "$end_ns" "$start_wall" "$end_wall" "$rc" "$timed_out" "$active" "$classification" "$stdout_file" "$stderr_file" \
     "${BENCHMARK_STARTED_MONOTONIC:-}" "${LIFECYCLE_DEADLINE_EPOCH:-}" <<'PY' 2>/dev/null || true
 import json, os, sys, time
-(path, run_id, phase, iteration, node, timeout_s, start_ns, end_ns, rc,
+(path, run_id, phase, iteration, node, timeout_s, start_ns, end_ns, start_wall, end_wall, rc,
  timed_out, active, classification, stdout_path, stderr_path, benchmark_start, deadline_epoch) = sys.argv[1:]
 def bounded(path):
     try:
@@ -92,6 +93,7 @@ record = {
     "run_id": run_id, "phase": phase, "iteration": int(iteration), "node": node,
     "wall_timestamp_utc": time.time(), "monotonic_timestamp": time.monotonic(),
     "query_start_monotonic_ns": int(start_ns), "query_end_monotonic_ns": int(end_ns),
+    "query_start_wall_epoch_s": float(start_wall), "query_end_wall_epoch_s": float(end_wall),
     "elapsed_since_benchmark_start_s": elapsed(end_ns),
     "remaining_deadline_s": (max(0.0, float(deadline_epoch) - time.time()) if deadline_epoch else None),
     "timeout_s": float(timeout_s), "exit_code": int(rc),
@@ -112,9 +114,11 @@ run_lifecycle_query() {
   local stdout_file stderr_file
   stdout_file=$(mktemp "${OUTPUT_DIRECTORY:-.}/.lifecycle_${label}_XXXXXX")
   stderr_file=$(mktemp "${OUTPUT_DIRECTORY:-.}/.lifecycle_${label}_XXXXXX")
-  start_ns=$(date +%s%N)
+  start_wall=$(date +%s.%N)
+  start_ns=$(monotonic_ns)
   timeout "$timeout_s" ros2 lifecycle get "$node" >"$stdout_file" 2>"$stderr_file" || rc=$?
-  end_ns=$(date +%s%N)
+  end_ns=$(monotonic_ns)
+  end_wall=$(date +%s.%N)
   raw_stdout=$(head -c 4096 "$stdout_file" 2>/dev/null || true)
   raw_stderr=$(head -c 4096 "$stderr_file" 2>/dev/null || true)
   if [[ "$rc" -eq 124 ]]; then
@@ -130,7 +134,7 @@ run_lifecycle_query() {
   else
     classification="MALFORMED_RESPONSE"
   fi
-  record_lifecycle_query "$phase" "$iteration" "$node" "$timeout_s" "$start_ns" "$end_ns" \
+  record_lifecycle_query "$phase" "$iteration" "$node" "$timeout_s" "$start_ns" "$end_ns" "$start_wall" "$end_wall" \
     "$rc" "$timed_out" "$active" "$classification" "$stdout_file" "$stderr_file"
   printf -v "${label}_state" '%s' "$raw_stdout"
   printf -v "${label}_class" '%s' "$classification"
@@ -408,8 +412,8 @@ if "$START_BENCHMARK"; then
   benchmark_pgid=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1])).get("pgid", ""))' \
     "$OUTPUT_DIRECTORY/benchmark_process_identity.json")
   BENCHMARK_PGID="$benchmark_pgid"
-  BENCHMARK_STARTED_MONOTONIC=$(date +%s%N)
-  BENCHMARK_STARTED_WALL=$(date +%s)
+  BENCHMARK_STARTED_MONOTONIC=$(monotonic_ns)
+  BENCHMARK_STARTED_WALL=$(date +%s.%N)
   record_runner_event benchmark_started 0
   RUNNER_STAGE="NAV2_LIFECYCLE_WAIT"
   readiness_deadline=$(( $(date +%s) + 180 ))
@@ -433,8 +437,8 @@ if "$START_BENCHMARK"; then
     navigator_state="$navigator_state"; NAVIGATOR_STATE_RAW="$navigator_state"
     if grep -Eq '^active([[:space:]]|\[)' <<<"$planner_state" && grep -Eq '^active([[:space:]]|\[)' <<<"$controller_state" && grep -Eq '^active([[:space:]]|\[)' <<<"$navigator_state"; then
       if [[ -z "$FIRST_ALL_ACTIVE_MONOTONIC" ]]; then
-        FIRST_ALL_ACTIVE_MONOTONIC=$(date +%s%N)
-        FIRST_ALL_ACTIVE_WALL=$(date +%s)
+        FIRST_ALL_ACTIVE_MONOTONIC=$(monotonic_ns)
+        FIRST_ALL_ACTIVE_WALL=$(date +%s.%N)
       fi
       break
     fi
@@ -455,8 +459,8 @@ if "$START_BENCHMARK"; then
        grep -Eq '^active([[:space:]]|\[)' <<<"$controller_state" && \
        grep -Eq '^active([[:space:]]|\[)' <<<"$navigator_state"; then
       if [[ -z "$FIRST_ALL_ACTIVE_MONOTONIC" ]]; then
-        FIRST_ALL_ACTIVE_MONOTONIC=$(date +%s%N)
-        FIRST_ALL_ACTIVE_WALL=$(date +%s)
+        FIRST_ALL_ACTIVE_MONOTONIC=$(monotonic_ns)
+        FIRST_ALL_ACTIVE_WALL=$(date +%s.%N)
       fi
       break
     fi
