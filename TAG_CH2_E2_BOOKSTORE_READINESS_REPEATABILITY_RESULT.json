@@ -1,0 +1,26 @@
+{
+  "task_id": "TAG_CH2-E2-BOOKSTORE-READINESS-REPEATABILITY-VERIFY",
+  "status": "REPEATABILITY_PARTIAL_WITH_EVIDENCE",
+  "g0_fix": "PASS",
+  "implementation_sha": "ed2f7a7fff64c92649508edd111963637ec99e08",
+  "explorer_sha": "7cbfeb61e448bb085af2dd8f31dc418bbe0f28e1",
+  "benchmark_image": "autonomous-exploration-benchmark:jazzy-harmonic",
+  "benchmark_image_id": "sha256:8a4fb7bc31bc7ea81893e34e5d979acd02bf8f220ed95f17c56500242c2a1e59",
+  "runs": {
+    "R01": {"benchmark_started": true, "gate": "PASS", "initial_readiness": "PASS", "stable_readiness": "PASS", "active_delay_s": 15.653482462, "explorer_start_count": 0, "action_submission_count": 0, "cleanup": "PASS"},
+    "R02": {"benchmark_started": true, "gate": "PASS", "initial_readiness": "PASS", "stable_readiness": "PASS", "active_delay_s": 13.476696717, "explorer_start_count": 0, "action_submission_count": 0, "cleanup": "PASS"},
+    "R03": {"benchmark_started": true, "gate": "PASS", "initial_readiness": "PASS", "stable_readiness": "PASS", "active_delay_s": 13.534358992, "explorer_start_count": 0, "action_submission_count": 0, "cleanup": "PASS"}
+  },
+  "benchmark_start_count": 3,
+  "explorer_start_count": 0,
+  "compute_path_to_pose_count": 0,
+  "navigate_to_pose_count": 0,
+  "rmw_implementation": "NOT_VERIFIED",
+  "evidence_repository_commit": "7a6accb6f64cd4fc54757feb1ca30652a30e9c3d",
+  "evidence_remote_head": "7a6accb6f64cd4fc54757feb1ca30652a30e9c3d",
+  "evidence_remote_readback": "PASS",
+  "source_map_association": "NOT_VERIFIED",
+  "coverage_reference": "NOT_VERIFIED",
+  "dataset_admission": "NOT_GRANTED",
+  "formal_thesis_statistics": "NOT_AUTHORIZED"
+}

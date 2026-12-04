@@ -1,0 +1,20 @@
+{
+  "schema": "tag_ch2_e2_bookstore_readiness_repeatability_summary_v1",
+  "status": "REPEATABILITY_PARTIAL_WITH_EVIDENCE",
+  "runs": [
+    {"run_id":"R01","episode_run_id":"E2-READINESS-R01-20261204","gate":"PASS","initial_readiness":"PASS","stable_readiness":"PASS","active_delay_s":15.653482462,"first_readiness_source":"episode/environment_readiness.json","stable_readiness_source":"episode/environment_readiness_stable.json","cleanup":"PASS","explorer_start":0,"compute_path_to_pose":0,"navigate_to_pose":0},
+    {"run_id":"R02","episode_run_id":"E2-READINESS-R02-20261204","gate":"PASS","initial_readiness":"PASS","stable_readiness":"PASS","active_delay_s":13.476696717,"first_readiness_source":"episode/environment_readiness.json","stable_readiness_source":"episode/environment_readiness_stable.json","cleanup":"PASS","explorer_start":0,"compute_path_to_pose":0,"navigate_to_pose":0},
+    {"run_id":"R03","episode_run_id":"E2-READINESS-R03-20261204","gate":"PASS","initial_readiness":"PASS","stable_readiness":"PASS","active_delay_s":13.534358992,"first_readiness_source":"episode/environment_readiness.json","stable_readiness_source":"episode/environment_readiness_stable.json","cleanup":"PASS","explorer_start":0,"compute_path_to_pose":0,"navigate_to_pose":0}
+  ],
+  "pre_benchmark_failures": [
+    "R01/pre_start_capture_path_failure.json",
+    "R01/pre_start_capture_path_failure_2.json",
+    "R01/pre_start_deployment_identity_failure.json"
+  ],
+  "benchmark_start_count": 3,
+  "rmw_implementation": {"status":"NOT_VERIFIED","reason":"container inspect captured no RMW_IMPLEMENTATION override and no runtime RMW query was retained"},
+  "evidence_repository_commit": "7a6accb6f64cd4fc54757feb1ca30652a30e9c3d",
+  "evidence_remote_head": "7a6accb6f64cd4fc54757feb1ca30652a30e9c3d",
+  "evidence_remote_readback": "PASS",
+  "interpretation": "The three frozen-config readiness runs passed their gate, readiness and cleanup checks. This is not full exploration evidence and does not establish RMW identity or algorithm/data qualification."
+}
