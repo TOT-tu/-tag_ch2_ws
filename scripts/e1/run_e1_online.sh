@@ -47,6 +47,8 @@ LIFECYCLE_DEADLINE_EPOCH=""
 PLANNER_STATE_RAW=""
 CONTROLLER_STATE_RAW=""
 NAVIGATOR_STATE_RAW=""
+LIFECYCLE_GATE_RESULT="NOT_RUN"
+LIFECYCLE_STATE_SOURCE="CLI"
 monotonic_ns() { python3 -c 'import time; print(time.monotonic_ns())'; }
 record_runner_event() {
   local category="$1" rc="${2:-0}" benchmark_pid="${BENCHMARK_PID:-}" benchmark_pgid="${BENCHMARK_PGID:-}"
@@ -58,15 +60,18 @@ record_runner_event() {
   python3 - "$RUNNER_DIAGNOSTICS" "$RUN_ID" "$RUNNER_STAGE" "$category" "$rc" \
     "$benchmark_pid" "$benchmark_pgid" "$benchmark_pid_alive" "$benchmark_pgid_alive" \
     "${PLANNER_STATE_RAW:-}" "${CONTROLLER_STATE_RAW:-}" "${NAVIGATOR_STATE_RAW:-}" \
+    "${LIFECYCLE_GATE_MODE:-cli}" "${LIFECYCLE_STATE_SOURCE:-CLI}" "${LIFECYCLE_GATE_RESULT:-NOT_RUN}" \
     "$RUNNER_CLEANUP_ENTERED" "$RUNNER_CLEANUP_TRIGGER" <<'PY' 2>/dev/null || true
 import json, os, sys, time
-p, run_id, stage, category, rc, pid, pgid, pid_alive, pgid_alive, planner, controller, navigator, entered, trigger = sys.argv[1:]
+p, run_id, stage, category, rc, pid, pgid, pid_alive, pgid_alive, planner, controller, navigator, gate_mode, state_source, gate_result, entered, trigger = sys.argv[1:]
 record = dict(run_id=run_id, stage=stage, monotonic_timestamp=time.monotonic(), wall_timestamp_utc=time.time(), command_category=category,
               exit_code=int(rc), benchmark_pid=int(pid) if pid.isdigit() else None,
               benchmark_pgid=int(pgid) if pgid.isdigit() else None, benchmark_alive=(pid_alive == 'true' or pgid_alive == 'true'),
               benchmark_pid_alive=(pid_alive == 'true'), benchmark_pgid_alive=(pgid_alive == 'true'),
               planner_lifecycle_raw=planner, controller_lifecycle_raw=controller,
-              navigator_lifecycle_raw=navigator, cleanup_entered=(entered == 'true'), cleanup_trigger=trigger)
+              navigator_lifecycle_raw=navigator, lifecycle_gate_mode=gate_mode,
+              lifecycle_state_source=state_source, lifecycle_gate_result=gate_result,
+              cleanup_entered=(entered == 'true'), cleanup_trigger=trigger)
 fd=os.open(p, os.O_WRONLY|os.O_CREAT|os.O_APPEND, 0o600)
 with os.fdopen(fd,'a') as f: f.write(json.dumps(record, sort_keys=True)+'\n')
 PY
@@ -450,18 +455,36 @@ if "$START_BENCHMARK"; then
   fi
   RUNNER_STAGE="NAV2_LIFECYCLE_WAIT"
   if [[ "$LIFECYCLE_GATE_MODE" == persistent ]]; then
-    python3 "$(dirname "$0")/persistent_lifecycle_gate.py" \
+    if python3 "$(dirname "$0")/persistent_lifecycle_gate.py" \
       --run-id "$RUN_ID" --output "$OUTPUT_DIRECTORY/persistent_lifecycle_gate.jsonl" \
       --summary "$OUTPUT_DIRECTORY/persistent_lifecycle_gate_summary.json" \
       --benchmark-pid "$BENCHMARK_PID" --benchmark-pgid "$BENCHMARK_PGID" --initial-deadline-s 180 --final-deadline-s 30 \
-      --request-timeout-s 3
-    gate_rc=$?
+      --request-timeout-s 3; then
+      gate_rc=0
+    else
+      gate_rc=$?
+    fi
     if [[ "$gate_rc" -ne 0 ]]; then
       RUNNER_CLEANUP_TRIGGER="PERSISTENT_LIFECYCLE_GATE_FAILED"
+      record_runner_event lifecycle_gate_failed "$gate_rc"
       exit "$gate_rc"
     fi
     FIRST_ALL_ACTIVE_WALL=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1])).get("first_all_active_wall_epoch_s") or "")' "$OUTPUT_DIRECTORY/persistent_lifecycle_gate_summary.json")
-    FIRST_ALL_ACTIVE_MONOTONIC=""
+    FIRST_ALL_ACTIVE_MONOTONIC=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1])).get("first_all_active_monotonic_ns") or "")' "$OUTPUT_DIRECTORY/persistent_lifecycle_gate_summary.json")
+    LIFECYCLE_GATE_RESULT="PASS"
+    LIFECYCLE_STATE_SOURCE="PERSISTENT_GET_STATE"
+    IFS=$'\t' read -r planner_state controller_state navigator_state < <(python3 - "$OUTPUT_DIRECTORY/persistent_lifecycle_gate_summary.json" <<'PY'
+import json, sys
+d=json.load(open(sys.argv[1]))
+rows=[r for r in d.get("rounds",[]) if r.get("phase")=="FINAL_CONFIRMATION"]
+r=rows[-1] if rows else d.get("rounds",[])[-1]
+vals=[]
+for n in ("/planner_server","/controller_server","/bt_navigator"):
+    x=r.get("responses",{}).get(n,{})
+    vals.append(f"GetState state_id={x.get('state_id')} label={x.get('state_label')}")
+print("\t".join(vals))
+PY
+)
   else
   readiness_deadline=$(( $(date +%s) + 180 ))
   LIFECYCLE_DEADLINE_EPOCH="$readiness_deadline"

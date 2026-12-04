@@ -11,6 +11,14 @@ NODES = {
 }
 ACTIVE = 3
 
+def make_phase_deadline(clock, limit):
+    """Return a phase-local monotonic start/deadline pair."""
+    started = clock()
+    return started, started + limit
+
+def make_request_deadline(clock, request_timeout, phase_deadline):
+    return min(clock() + request_timeout, phase_deadline)
+
 def record(path, value):
     with open(path, "a", encoding="utf-8") as f:
         f.write(json.dumps(value, sort_keys=True) + "\n")
@@ -55,8 +63,8 @@ def run_ros(args):
                "final_deadline_s": args.final_deadline_s, "request_timeout_s": args.request_timeout_s}
     rclpy.init(args=None); context = rclpy.get_default_context(); node = Node("tag_ch2_lifecycle_gate")
     clients = {n: node.create_client(GetState, srv) for n, srv in NODES.items()}
-    started = time.monotonic(); first_active = None
-    def round_query(index, phase, deadline):
+    first_active = None; first_active_mono_ns = None
+    def round_query(index, phase, phase_deadline):
         nonlocal stop
         responses = {}; futures = {}; sent = time.monotonic(); rid = str(uuid.uuid4())
         for n, client in clients.items():
@@ -67,7 +75,8 @@ def run_ros(args):
                 futures[n] = (client.call_async(GetState.Request()), rid, time.monotonic())
             except Exception as exc:
                 responses[n] = {"ok": False, "reason": "EXCEPTION", "exception": type(exc).__name__, "request_id": rid}
-        while futures and time.monotonic() - sent < min(args.request_timeout_s, deadline - (time.monotonic()-started)):
+        request_deadline = min(sent + args.request_timeout_s, phase_deadline)
+        while futures and time.monotonic() < request_deadline:
             if stop: break
             try: rclpy.spin_once(node, timeout_sec=0.05)
             except ExternalShutdownException: stop = True; break
@@ -78,16 +87,26 @@ def run_ros(args):
                 except Exception as exc:
                     responses[n] = {"ok": False, "reason": "EXCEPTION", "exception": type(exc).__name__, "request_id": request_id}
                 del futures[n]
-        for n in futures:
-            responses[n] = {"ok": False, "reason": "REQUEST_TIMEOUT", "request_id": futures[n][1]}
+        for n, (future, request_id, _sent_at) in list(futures.items()):
+            responses[n] = {"ok": False, "reason": "REQUEST_TIMEOUT", "request_id": request_id}
+            remove_pending = getattr(clients[n], "remove_pending_request", None)
+            if remove_pending is not None:
+                try:
+                    remove_pending(future)
+                except Exception:
+                    pass
+            try:
+                future.cancel()
+            except Exception:
+                pass
         passed = evaluate_round(responses)
         event = {"run_id": args.run_id, "verification_round_id": f"{phase}-{index}-{uuid.uuid4()}", "phase": phase, "index": index, "responses": responses, "passed": passed, "recorded_wall_time": time.time()}
         record(out, event); summary["rounds"].append(event)
         return passed
     try:
         for phase, limit in (("INITIAL_WAIT", args.initial_deadline_s), ("FINAL_CONFIRMATION", args.final_deadline_s)):
-            phase_start = time.monotonic(); phase_pass = False; index = 0
-            while not stop and time.monotonic() - phase_start < limit:
+            phase_start, phase_deadline = make_phase_deadline(time.monotonic, limit); phase_pass = False; index = 0
+            while not stop and time.monotonic() < phase_deadline:
                 pgid_alive = False
                 if args.benchmark_pgid:
                     for proc in Path("/proc").iterdir():
@@ -99,7 +118,11 @@ def run_ros(args):
                                 pass
                 if args.benchmark_pid and not Path(f"/proc/{args.benchmark_pid}").exists() and not pgid_alive:
                     summary["benchmark_alive"] = False; break
-                if round_query(index, phase, limit): phase_pass = True; first_active = first_active or time.time(); break
+                if round_query(index, phase, phase_deadline):
+                    phase_pass = True
+                    if first_active is None:
+                        first_active = time.time(); first_active_mono_ns = time.monotonic_ns()
+                    break
                 index += 1; time.sleep(1)
             summary.setdefault("phase_results", {})[phase] = phase_pass
             if not phase_pass or stop: summary["status"] = "FAIL"; break
@@ -107,8 +130,12 @@ def run_ros(args):
     finally:
         for c in clients.values(): node.destroy_client(c)
         node.destroy_node()
-        if context.ok(): rclpy.shutdown(context=context)
+        try:
+            if context.ok(): rclpy.shutdown(context=context)
+        except Exception:
+            summary["shutdown_error"] = True
         summary["first_all_active_wall_epoch_s"] = first_active
+        summary["first_all_active_monotonic_ns"] = first_active_mono_ns
         summary["ended_wall_time"] = time.time()
         summary["status"] = summary.get("status", "UNKNOWN_TERMINATION") if not stop else "TERMINATED_BY_SUPERVISOR"
         Path(args.summary).write_text(json.dumps(summary, indent=2, sort_keys=True) + "\n")
