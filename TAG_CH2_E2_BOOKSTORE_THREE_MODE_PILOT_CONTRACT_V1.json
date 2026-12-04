@@ -4,8 +4,11 @@
   "scope": "ENGINEERING_PILOT",
   "scene": "bookstore",
   "runtime": {
-    "explorer_source_revision": "7cbfeb61e448bb085af2dd8f31dc418bbe0f28e1",
-    "algorithm_source_revision": "653c58694e076717b0fda4826c824ed427e73bdd",
+    "explorer_source_revision": "252b2c2ffbde7c8aa7ffc479dacaefb5eaa2eb06",
+    "algorithm_source_revision": "f5d91cca60f61455ec998c614000f4957ddc4513",
+    "algorithm_tested_source_sha": "f5d91cca60f61455ec998c614000f4957ddc4513",
+    "explorer_tested_runtime_sha": "252b2c2ffbde7c8aa7ffc479dacaefb5eaa2eb06",
+    "deployment_binary_sha256": "NOT_GENERATED_FOR_OFFLINE_TASK",
     "entry_chain": ["scripts/e2/capture_e2_runner.py", "scripts/e2/run_e2_experiment.sh", "scripts/e1/run_e1_online.sh"],
     "lifecycle_gate_mode": "persistent",
     "require_runtime_fingerprint": true,

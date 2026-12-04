@@ -4,7 +4,13 @@ Status: `PILOT_CONTRACT_FROZEN_PENDING_GPT_REVIEW`. This file freezes commands; 
 
 ## Entry chain and identity
 
-The only supported chain is `capture_e2_runner.py -> run_e2_experiment.sh -> run_e1_online.sh`. Each run must use a fresh absolute evidence directory and a freshly verified deployment manifest. The runtime source revision is `7cbfeb61e448bb085af2dd8f31dc418bbe0f28e1`; an outer `--require-runtime-fingerprint` gate and E2 `--real-execution-authorized` are mandatory.
+The only supported chain is `capture_e2_runner.py -> run_e2_experiment.sh -> run_e1_online.sh`. Each run must use a fresh absolute evidence directory and a freshly verified deployment manifest. The pre-observation runtime source revision was `7cbfeb61e448bb085af2dd8f31dc418bbe0f28e1`; the episode-boundary observation implementation is a separate Explorer revision recorded in the closeout result and must be used for any future run. An outer `--require-runtime-fingerprint` gate and E2 `--real-execution-authorized` are mandatory.
+
+Each future command must preserve one identity across Capture, E2, E1,
+Explorer and Collector: `run-id == episode-id == episode_boundary_episode_id`.
+E2 exports `E2_EPISODE_ID` to E1; E1 enables the observation publisher and
+passes the same ID to `collect_episode_metrics.py`. The Collector must be ready
+and subscribed before Explorer Start is sent.
 
 The following commands are templates. Replace only the documented fresh run directory and manifest values after G0; do not reuse a prior run tree.
 

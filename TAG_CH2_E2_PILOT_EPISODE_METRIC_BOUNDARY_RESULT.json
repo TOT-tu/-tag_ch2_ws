@@ -1,0 +1,44 @@
+{
+  "task_id": "TAG_CH2-E2-PILOT-EPISODE-METRIC-BOUNDARY-CLOSEOUT",
+  "status": "EPISODE_METRIC_BOUNDARY_CLOSEOUT_COMPLETE_PENDING_GPT_REVIEW",
+  "offline_production_chain": "PASS",
+  "real_bookstore_metric_provenance": "NOT_YET_OBSERVED",
+  "checks": {
+    "SOURCE_STAMPED_EVENTS": "PASS",
+    "EPISODE_IDENTITY": "PASS",
+    "START_BOUNDARY": "PASS_OFFLINE",
+    "FRONTIER_END_BOUNDARY": "PASS_OFFLINE",
+    "RETURN_UUID_BOUNDARY": "PASS_OFFLINE",
+    "ODOMETRY_ASSOCIATION": "PASS",
+    "SIM_TIME_VALIDATION": "PASS",
+    "METRIC_CALCULATION": "PASS",
+    "PRODUCTION_END_TO_END_TEST": "PASS_OFFLINE",
+    "NEGATIVE_CASES": "PASS",
+    "ORIGINAL_BEHAVIOR_REGRESSION": "PASS",
+    "THREE_MODE_FAIRNESS": "PASS",
+    "G0_COMMANDS_UPDATED": "PASS",
+    "CONTROLLED_ROS_TEST": "NOT_RUN",
+    "REAL_BOOKSTORE_METRIC_PROVENANCE": "NOT_YET_OBSERVED"
+  },
+  "synthetic_fixture_metrics": {
+    "explore_time_s": 100.0,
+    "return_time_s": 25.0,
+    "total_time_s": 125.0,
+    "explore_distance_m": 24.0,
+    "return_distance_m": 6.0,
+    "total_distance_m": 30.0,
+    "distance_source": "odometry_accumulated_distance_m"
+  },
+  "runtime_counts": {
+    "bookstore_start": 0,
+    "gazebo_start": 0,
+    "explorer_start": 0,
+    "compute_path_to_pose": 0,
+    "navigate_to_pose": 0,
+    "formal_episode": 0
+  },
+  "algorithm_tested_source_sha": "f5d91cca60f61455ec998c614000f4957ddc4513",
+  "explorer_tested_runtime_sha": "252b2c2ffbde7c8aa7ffc479dacaefb5eaa2eb06",
+  "deployment_binary_sha256": "NOT_GENERATED_FOR_OFFLINE_TASK",
+  "evidence_repository": "pilot_episode_metric_boundary_closeout_20261204"
+}
