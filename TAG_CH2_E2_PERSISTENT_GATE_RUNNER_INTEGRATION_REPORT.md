@@ -46,7 +46,7 @@ Debug 编译数据库未发现 `-DNDEBUG` 或 `/DNDEBUG`。容器镜像 ID 为 `
 
 证据仓库提交：`424289c4d582d9a77a1dcfe8f87c3916a23aa961`，远程 `main` 已核对一致。算法实现及测试提交为 `37b83d06472072a9940673b8d0d3d2efcb377b50`；最终算法提交为 `6ce286afab9d730b3ad33652d9d8066d4ec35f0c`，`origin/main` 已核对一致。Explorer 保持 `7cbfeb61e448bb085af2dd8f31dc418bbe0f28e1`。
 
-算法仓库工作区仅保留此前用户已有的未跟踪 E1 报告/结果和其他历史运行输入文件；本轮授权文件均已提交。未修改或纳入这些文件。
+算法仓库工作区仅保留此前用户已有的两个未跟踪 E1 报告/结果文件；本轮授权文件均已提交。未修改或纳入这些文件。证据仓库另有此前未跟踪的历史诊断文件，也未修改或纳入本轮提交。
 
 本轮计数：真实仿真 0、Explorer Start 0、ComputePathToPose 0、NavigateToPose 0。`SOURCE_MAP_ASSOCIATION=NOT_VERIFIED`、`COVERAGE_REFERENCE=NOT_VERIFIED`、`DATASET_ADMISSION=NOT_GRANTED`、`FORMAL_THESIS_STATISTICS=NOT_AUTHORIZED`。
 
