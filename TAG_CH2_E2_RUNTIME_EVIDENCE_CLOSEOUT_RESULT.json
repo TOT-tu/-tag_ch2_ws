@@ -21,6 +21,9 @@
   "pilot_recommendation": "PILOT_ENVIRONMENT_CONDITIONALLY_READY",
   "pilot_prestart_permission_fix": "REQUIRED",
   "skill_runtime_activation": "UNVERIFIED",
+  "algorithm_documentation_head": "e965f3a0ce90d31a4e592c3ed3c4d7bd629971a7",
+  "explorer_documentation_head": "a5e0d1bbe9d3485ea03a37907742fbb5c52a8496",
+  "evidence_repository_head": "046140de9f4c651a96e71fd66d8256151ecd1a82",
   "source_map_association": "NOT_VERIFIED",
   "coverage_reference": "NOT_VERIFIED",
   "dataset_admission": "NOT_GRANTED"

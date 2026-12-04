@@ -30,6 +30,10 @@ python3 -c 'from rclpy.utilities import get_rmw_implementation_identifier; print
 
 实际 Skill 源路径与 active 路径 realpath 相同：`/home/robot/tag_ch2_ws/.agents/skills/tag-ch2-delivery/SKILL.md`；修改后重新读取并核对内容。`SKILL_RUNTIME_ACTIVATION=UNVERIFIED`，后续新会话需重新加载。
 
+算法文档提交：`e965f3a0ce90d31a4e592c3ed3c4d7bd629971a7`；Explorer 文档提交：`a5e0d1bbe9d3485ea03a37907742fbb5c52a8496`。Explorer runtime SHA 仍为 `7cbfeb61e448bb085af2dd8f31dc418bbe0f28e1`。证据仓库最终提交及远程 `main`：`046140de9f4c651a96e71fd66d8256151ecd1a82`。
+
+Skill source/active SHA-256（realpath 相同）均为 `17a48b34668b32e0a7575789dcb8a485eccb194fdc4eb0bfc37568c4828e637c`；策略内容已重新读取，运行时自动激活无法由当前会话机制证明，故保持 `SKILL_RUNTIME_ACTIVATION=UNVERIFIED`。
+
 ## 交付边界与结论
 
 本轮未启动 Bookstore、Gazebo、Explorer，未发送任何 Action。核心 readiness 仍有效，但完整诊断证据不完整，且历史 RMW 无直接证据。建议状态：`PILOT_ENVIRONMENT_CONDITIONALLY_READY`，前提是正式 Pilot 启动前完成证据目录权限/UID/GID预检，并直接采集实际 RMW 与 runtime fingerprint。不得将本轮文档 HEAD 冒充 Explorer runtime SHA，也不得因本轮完成自动进入 Pilot。
