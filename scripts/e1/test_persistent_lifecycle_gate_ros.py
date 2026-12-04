@@ -15,7 +15,11 @@ def server(state):
         response.current_state.label = {1: "unconfigured", 2: "inactive", 3: "active"}.get(state, "unknown")
         return response
     handles = [node.create_service(GetState, name, callback) for name in SERVICES]
-    try: rclpy.spin(node)
+    try:
+        rclpy.spin(node)
+    except Exception as exc:
+        if type(exc).__name__ != "ExternalShutdownException":
+            raise
     finally:
         for h in handles: node.destroy_service(h)
         node.destroy_node()
