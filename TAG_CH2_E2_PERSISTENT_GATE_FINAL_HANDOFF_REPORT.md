@@ -38,7 +38,7 @@ Gate进程失败分类为 `PERSISTENT_LIFECYCLE_GATE_FAILED`，Gate rc=0但Summa
 
 ## 证据、身份与交付
 
-实现及测试源码提交：`aa71a6dab575ddbdded78b11ef97c424e4259e83`。最终报告提交后，机器结果中的最终HEAD字段将与最终提交一致。
+实现及测试源码提交：`aa71a6dab575ddbdded78b11ef97c424e4259e83`。当前最终报告提交为 `388280980adda5afd5c94ba469533ba0a300ef1c`，远程 `origin/main` 已核对一致；后续仅有本勘误元数据提交时，将同步更新机器结果身份。
 
 证据目录：
 
