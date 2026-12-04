@@ -1,0 +1,37 @@
+{
+  "schema": "tag_ch2_e2_bookstore_three_mode_pilot_contract_v1",
+  "status": "PILOT_CONTRACT_FROZEN_PENDING_GPT_REVIEW",
+  "scope": "ENGINEERING_PILOT",
+  "scene": "bookstore",
+  "runtime": {
+    "explorer_source_revision": "7cbfeb61e448bb085af2dd8f31dc418bbe0f28e1",
+    "algorithm_source_revision": "653c58694e076717b0fda4826c824ed427e73bdd",
+    "entry_chain": ["scripts/e2/capture_e2_runner.py", "scripts/e2/run_e2_experiment.sh", "scripts/e1/run_e1_online.sh"],
+    "lifecycle_gate_mode": "persistent",
+    "require_runtime_fingerprint": true,
+    "real_execution_authorized_required": true,
+    "execution_performed_in_this_task": false
+  },
+  "common": {
+    "world": "bookstore",
+    "M": 12,
+    "K": 4,
+    "use_sim_time": true,
+    "candidate_limit": 12,
+    "planning_horizon": 4,
+    "alpha": 0.4,
+    "fairness": ["same_world", "same_robot", "same_slam", "same_nav2", "same_costmap", "same_sensor", "same_controller", "same_limits", "same_completion_semantics"],
+    "coverage_reference": "NOT_VERIFIED"
+  },
+  "modes": {
+    "ORIGINAL_MRTSP": {"mode": "original_mrtsp", "query_budget": null, "dp_budget": null, "solver": "dp", "tag_ch2_node": false},
+    "HEURISTIC_DP_ONLINE": {"mode": "tag_ch2_refinement", "query_budget": 0, "dp_budget": 32, "unified_cost": true, "refinement": false},
+    "TWO_STAGE_OURS_ONLINE": {"mode": "tag_ch2_refinement", "query_budget": 3, "dp_budget": 32, "unified_cost": true, "refinement": true}
+  },
+  "limits": {"starts": 3, "explorer_starts": 3, "episodes": 3, "max_decisions": 150, "max_planner_submissions": 450, "max_navigate_submissions": 100, "monitor_wall_s": 1200, "e2_wall_safety_s": 1800, "capture_timeout_s": 2100, "sim_time_hard_limit": "NOT_ENFORCED"},
+  "completion": {"required": ["start_confirmed", "no_frontiers", "return_goal_accepted", "return_uuid_terminal_succeeded", "episode_completion_confirmed", "application_stop_and_cleanup_credible"], "missing_evidence_is_not_complete": true},
+  "termination_classes": ["TARGET_COVERAGE_REACHED", "FRONTIER_EXHAUSTED", "TIME_LIMIT_REACHED", "REDECISION_EXHAUSTED", "SAFETY_BLOCKED", "RESOURCE_LIMIT_REACHED", "INFRASTRUCTURE_FAILURE", "EXTERNAL_STOP"],
+  "metrics": {"time": "trusted simulation-time boundaries only", "distance": "consistent odometry", "missing": "NOT_MEASURED", "coverage": "NOT_MEASURED until reference is verified", "wall_time": "reported separately"},
+  "admission": {"dataset_class": "ENGINEERING_PILOT", "dataset_admission": "NOT_GRANTED", "formal_thesis_statistics": "NOT_AUTHORIZED"},
+  "retry_policy": "No automatic retry; each future mode receives at most one authorized episode."
+}

@@ -1,0 +1,17 @@
+{
+  "schema": "tag_ch2_e2_bookstore_three_mode_pilot_contract_result_v1",
+  "status": "PILOT_CONTRACT_FROZEN_PENDING_GPT_REVIEW",
+  "pilot_g0_offline_acceptance": "PASS",
+  "g0_result_path": "/tmp/tag_ch2_pilot_g0.json",
+  "real_runtime_started": false,
+  "explorer_start_count": 0,
+  "planner_action_count": 0,
+  "navigate_action_count": 0,
+  "dataset_class": "ENGINEERING_PILOT",
+  "dataset_admission": "NOT_GRANTED",
+  "formal_thesis_statistics": "NOT_AUTHORIZED",
+  "coverage_status": "NOT_MEASURED",
+  "source_revision": "653c58694e076717b0fda4826c824ed427e73bdd",
+  "explorer_runtime_revision": "7cbfeb61e448bb085af2dd8f31dc418bbe0f28e1",
+  "required_checks": ["CONFIGURATION_VALID", "MODE_SEMANTICS_VERIFIED", "ENTRYPOINT_VERIFIED", "RUNTIME_FINGERPRINT_GATE_VERIFIED", "EVIDENCE_PERMISSION_VERIFIED", "FAIRNESS_CONTRACT_VERIFIED", "COMPLETION_CLASSIFICATION_VERIFIED", "METRIC_PROVENANCE_VERIFIED"]
+}
