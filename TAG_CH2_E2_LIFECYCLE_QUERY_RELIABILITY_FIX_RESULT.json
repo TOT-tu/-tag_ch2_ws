@@ -1,0 +1,23 @@
+{
+  "schema": "tag_ch2_e2_lifecycle_query_reliability_fix_result_v1",
+  "status": "FIX_VERIFIED_IN_REAL_READINESS",
+  "algorithm_source_sha": "13cae26e8ebc45e7d006f28023046ae39bdfaa66",
+  "explorer_source_sha": "7cbfeb61e448bb085af2dd8f31dc418bbe0f28e1",
+  "lifecycle_gate_mode": "persistent",
+  "diagnostic_probe_enabled": false,
+  "offline_tests": {"gate": "4/4 PASS", "probe": "3/3 PASS", "runner": "7/7 PASS", "capture": "3/3 PASS", "controlled_ros_get_state": "PASS", "jazzy_ctest": "3/3 PASS"},
+  "real_bookstore_runs": 1,
+  "persistent_gate": "PASS",
+  "environment_readiness": "PASS",
+  "environment_readiness_stable": "PASS",
+  "explorer_start_count": 0,
+  "planner_action_count": 0,
+  "navigate_action_count": 0,
+  "first_all_active_wall_epoch_s": 1796371761.1805003,
+  "cleanup": "PASS_PROCESS_TERMINATION",
+  "source_map_association": "NOT_VERIFIED",
+  "coverage_reference": "NOT_VERIFIED",
+  "dataset_admission": "NOT_GRANTED",
+  "formal_thesis_statistics": "NOT_AUTHORIZED",
+  "root_cause": "CLI discovery/request lifetime instability mechanism supported; lower-level DDS/resource root cause remains open"
+}
