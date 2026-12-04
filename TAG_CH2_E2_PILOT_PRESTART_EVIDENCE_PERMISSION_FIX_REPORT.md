@@ -60,6 +60,10 @@ NavigateToPose 均为 0。历史原始证据未修改。未来正式 Pilot 必�
 UID/GID映射、实际 RMW 和 runtime fingerprint；若关键日志仍不可读，
 `PILOT_EVIDENCE_ADMISSION=FAIL`。
 
+本轮生产修复提交：`b0e9955c35af2a7e63b0d68a46c1c456e15a70a3`，算法远程 `origin/main`
+已回读相同 SHA。受控证据仓库最终提交：`dc248e55ebf2bd6cf874ed5598a587fb5b352082`，
+远程 `origin/main` 已回读相同 SHA。Explorer 未修改。
+
 继续保持：`SOURCE_MAP_ASSOCIATION=NOT_VERIFIED`、`COVERAGE_REFERENCE=NOT_VERIFIED`、
 `DATASET_ADMISSION=NOT_GRANTED`、`FORMAL_THESIS_STATISTICS=NOT_AUTHORIZED`。
 
