@@ -12,6 +12,7 @@
     "real_execution_authorized_required": true,
     "execution_performed_in_this_task": false
   },
+  "contract_revision": "G0-CLOSEOUT-1",
   "common": {
     "world": "bookstore",
     "M": 12,
@@ -21,7 +22,8 @@
     "planning_horizon": 4,
     "alpha": 0.4,
     "fairness": ["same_world", "same_robot", "same_slam", "same_nav2", "same_costmap", "same_sensor", "same_controller", "same_limits", "same_completion_semantics"],
-    "coverage_reference": "NOT_VERIFIED"
+    "coverage_reference": "NOT_VERIFIED",
+    "target_coverage_stop": "DISABLED"
   },
   "modes": {
     "ORIGINAL_MRTSP": {"mode": "original_mrtsp", "query_budget": null, "dp_budget": null, "solver": "dp", "tag_ch2_node": false},

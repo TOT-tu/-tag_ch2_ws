@@ -1,0 +1,28 @@
+{
+  "schema": "tag_ch2_e2_bookstore_three_mode_pilot_g0_closeout_result_v1",
+  "status": "PILOT_G0_CLOSEOUT_PARTIAL_WITH_EVIDENCE",
+  "PILOT_G0_OFFLINE_ACCEPTANCE": "PARTIAL",
+  "checks": {
+    "CONFIGURATION_VALID": "PASS",
+    "ZERO_QUERY_DP_SEMANTICS": "PASS",
+    "ORIGINAL_MODE_SEMANTICS": "PASS",
+    "TWO_STAGE_MODE_CONFIGURATION": "PASS",
+    "EVIDENCE_PERMISSION_PROVENANCE": "PASS_CONTROLLED_CONTAINER_ONLY",
+    "RUNTIME_FINGERPRINT_GATE": "PASS",
+    "COMPLETION_CLASSIFICATION": "PASS_SYNTHETIC_PRODUCTION",
+    "EPISODE_METRIC_CALCULATION": "PASS_SYNTHETIC_PRODUCTION",
+    "EPISODE_METRIC_PROVENANCE": "NOT_VERIFIED",
+    "FAIRNESS_CONFIGURATION": "PASS",
+    "RUN_IDENTITY_CONSISTENCY": "PASS",
+    "DEPLOYMENT_PREFLIGHT": "PASS",
+    "G0_EVIDENCE_REMOTE_READBACK": "PASS"
+  },
+  "real_ros_episode": "NOT_RUN",
+  "benchmark_start_count": 0,
+  "explorer_start_count": 0,
+  "compute_path_to_pose_count": 0,
+  "navigate_to_pose_count": 0,
+  "target_coverage_stop": "DISABLED",
+  "real_bookstore_permission_behavior": "NOT_YET_OBSERVED",
+  "next_blocker": "production event-to-sample Episode metric provenance"
+}
