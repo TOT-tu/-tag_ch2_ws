@@ -1,0 +1,33 @@
+{
+  "task_id": "TAG_CH2-E2-PERSISTENT-GATE-RUNNER-INTEGRATION-CLOSEOUT",
+  "status": "INTEGRATION_CLOSEOUT_COMPLETE_PENDING_GPT_REVIEW",
+  "algorithm_source_commit_tested": "37b83d06472072a9940673b8d0d3d2efcb377b50",
+  "explorer_source_commit_tested": "7cbfeb61e448bb085af2dd8f31dc418bbe0f28e1",
+  "real_ros_runtime": false,
+  "explorer_start_count": 0,
+  "compute_path_action_count": 0,
+  "navigate_to_pose_count": 0,
+  "tests": {
+    "shared_summary_validator": "PASS",
+    "production_handoff_integration_harness": "PASS",
+    "invalid_summary_rejection": "PASS",
+    "persistent_lifecycle_gate_regression": "PASS",
+    "shell_exit_and_cleanup": "PASS",
+    "runner_exit_diagnostics": "PASS",
+    "jazzy_debug_build": "PASS",
+    "core_ctest": "PASS (16/16)",
+    "adapter_affected_ctest": "PASS (22/22; two unrelated historical external-evidence tests excluded)",
+    "controlled_ros_get_state_test": "PASS"
+  },
+  "full_adapter_ctest_note": "The unfiltered 24-test adapter invocation reached 22 passes and two failures because historical tests require /home/robot/TAG_CH2_C1_FIXED_PROBLEM_VERIFY_20261115/real_bookstore_resume_02/problem_2c5ed321703c1576d290413717d6f6baf66afc16bedbc63f6e9e6a51fecc7478/problem_manifest.json, which is outside this task and absent. The affected 22-test set passed.",
+  "evidence_repo": {
+    "commit": "424289c4d582d9a77a1dcfe8f87c3916a23aa961",
+    "directory": "persistent_gate_runner_integration_closeout_20261204"
+  },
+  "runtime_dependency_git_coverage": "PASS",
+  "acceptance_evidence_integrity": "PASS",
+  "source_map_association": "NOT_VERIFIED",
+  "coverage_reference": "NOT_VERIFIED",
+  "dataset_admission": "NOT_GRANTED",
+  "formal_thesis_statistics": "NOT_AUTHORIZED"
+}
