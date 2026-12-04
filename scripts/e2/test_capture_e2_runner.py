@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -52,6 +53,44 @@ class CaptureTests(unittest.TestCase):
             self.assertEqual(first["files"]["episode/benchmark.log"]["status"], "NOT_PRODUCED")
             self.assertNotEqual(first["files"]["outer_capture/runner_stdout.log"]["sha256"],
                                 second["files"]["outer_capture/runner_stdout.log"]["sha256"])
+
+    def test_runtime_fingerprint_is_generated_by_capture_entrypoint(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory) / "run"
+            process = subprocess.run([sys.executable, str(CAPTURE), "--run-id", "fingerprint",
+                "--evidence-root", str(root), "--", sys.executable, "-c", "pass"])
+            self.assertEqual(process.returncode, 0)
+            fingerprint = json.loads((root / "runtime_environment_fingerprint.json").read_text())
+            self.assertEqual(fingerprint["run_id"], "fingerprint")
+            self.assertIn("actual_rmw_implementation", fingerprint)
+            self.assertIn(fingerprint["fingerprint_capture_status"], ("PASS", "RMW_QUERY_FAILED"))
+            self.assertEqual(json.loads((root / "evidence_export_status.json").read_text())["status"], "PASS")
+
+    def test_capture_preserves_runner_exit_when_evidence_export_fails(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory) / "run"
+            env = dict(os.environ, TAG_CH2_EVIDENCE_OWNER_UID="999999", TAG_CH2_EVIDENCE_OWNER_GID="999999")
+            process = subprocess.run([sys.executable, str(CAPTURE), "--run-id", "export-failure",
+                "--evidence-root", str(root), "--", sys.executable, "-c", """import pathlib, sys
+p=pathlib.Path(sys.argv[1]); p.mkdir(parents=True); (p/'runner_exit_diagnostics.jsonl').write_text('event\\n'); sys.exit(37)
+""", str(root / "episode")], env=env)
+            self.assertEqual(process.returncode, 37)
+            status = json.loads((root / "outer_capture/runner_exit_status.json").read_text())
+            self.assertEqual(status["e2_exit_code"], 37)
+            self.assertEqual(status["evidence_capture_status"], "FAIL")
+
+    def test_inaccessible_file_is_classified_without_fake_sha(self):
+        from capture_e2_runner import _file_record
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "secret.jsonl"
+            path.write_text("event\n")
+            path.chmod(0)
+            record = _file_record(path)
+            # A non-root test process must not turn unreadable bytes into a SHA.
+            if os.access(path, os.R_OK):
+                self.skipTest("test user can read mode-000 files")
+            self.assertEqual(record["status"], "INACCESSIBLE")
+            self.assertNotIn("sha256", record)
 
 
 if __name__ == "__main__":

@@ -15,6 +15,89 @@ def save(path, value):
     temporary.replace(path)
 
 
+def _owner_from_mount(root):
+    """Use the pre-existing bind-mount owner, not the container-created run dir."""
+    env_uid = os.environ.get("TAG_CH2_EVIDENCE_OWNER_UID")
+    env_gid = os.environ.get("TAG_CH2_EVIDENCE_OWNER_GID")
+    if env_uid is not None or env_gid is not None:
+        try:
+            if env_uid is None or env_gid is None:
+                raise ValueError("both owner uid and gid are required")
+            return int(env_uid), int(env_gid), "explicit_environment"
+        except ValueError:
+            return None, None, "INVALID_ENVIRONMENT"
+    try:
+        stat = root.parent.stat()
+        return stat.st_uid, stat.st_gid, "evidence_parent_stat"
+    except OSError:
+        return None, None, "NOT_VERIFIED"
+
+
+def _export_tree_ownership(root, uid, gid):
+    """Make this run's evidence readable by its authorized host collector only."""
+    if uid is None or gid is None:
+        return {"status": "NOT_VERIFIED", "reason": "owner identity unavailable"}
+    changed = 0
+    try:
+        paths = [root] + sorted(root.rglob("*"), key=lambda p: len(p.parts))
+        for path in paths:
+            info = path.lstat()
+            if path.is_symlink():
+                return {"status": "FAIL", "reason": f"symlink refused: {path}"}
+            if info.st_uid != uid or info.st_gid != gid:
+                os.chown(path, uid, gid)
+                changed += 1
+            if path.is_file() and not (info.st_mode & 0o400):
+                os.chmod(path, info.st_mode & 0o777 | 0o400)
+        return {"status": "PASS", "uid": uid, "gid": gid, "paths_changed": changed}
+    except OSError as error:
+        return {"status": "FAIL", "uid": uid, "gid": gid,
+                "paths_changed": changed, "error_type": type(error).__name__,
+                "error": str(error)}
+
+
+def _runtime_fingerprint(run_id, root, uid, gid):
+    value = {
+        "schema": "tag_ch2_runtime_environment_fingerprint_v1",
+        "run_id": run_id,
+        "ros_distro": os.environ.get("ROS_DISTRO", "NOT_VERIFIED"),
+        "ros_domain_id": os.environ.get("ROS_DOMAIN_ID", "NOT_VERIFIED"),
+        "ros_localhost_only": os.environ.get("ROS_LOCALHOST_ONLY", "NOT_VERIFIED"),
+        "rmw_implementation_env": os.environ.get("RMW_IMPLEMENTATION", "<unset>"),
+        "image_id": os.environ.get("TAG_CH2_IMAGE_ID", "NOT_VERIFIED"),
+        "algorithm_runtime_sha": os.environ.get("TAG_CH2_ALGORITHM_RUNTIME_SHA", "NOT_VERIFIED"),
+        "explorer_runtime_sha": os.environ.get("TAG_CH2_EXPLORER_RUNTIME_SHA", "NOT_VERIFIED"),
+        "container_uid": os.getuid(),
+        "container_gid": os.getgid(),
+        "evidence_host_uid": uid if uid is not None else "NOT_VERIFIED",
+        "evidence_host_gid": gid if gid is not None else "NOT_VERIFIED",
+        "output_directory": str(root),
+    }
+    try:
+        from rclpy.utilities import get_rmw_implementation_identifier
+        value["actual_rmw_implementation"] = str(get_rmw_implementation_identifier())
+        value["fingerprint_capture_status"] = "PASS"
+    except Exception as error:
+        value["actual_rmw_implementation"] = "NOT_VERIFIED"
+        value["fingerprint_capture_status"] = "RMW_QUERY_FAILED"
+        value["rmw_query_error_type"] = type(error).__name__
+        value["rmw_query_error"] = str(error)
+    return value
+
+
+def _file_record(path):
+    if not path.is_file():
+        return {"status": "NOT_PRODUCED"}
+    try:
+        data = path.read_bytes()
+        return {"status": "PRESENT_AND_READABLE", "sha256": hashlib.sha256(data).hexdigest(),
+                "bytes": len(data)}
+    except OSError as error:
+        info = path.stat()
+        return {"status": "INACCESSIBLE", "bytes": info.st_size,
+                "error_type": type(error).__name__, "error": str(error)}
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--run-id", required=True)
@@ -27,8 +110,22 @@ def main():
     command = args.command[1:]
     root = args.evidence_root
     root.mkdir(parents=True, exist_ok=False)
+    owner_uid, owner_gid, owner_source = _owner_from_mount(root)
+    if owner_uid is not None and owner_gid is not None:
+        os.environ.setdefault("TAG_CH2_EVIDENCE_OWNER_UID", str(owner_uid))
+        os.environ.setdefault("TAG_CH2_EVIDENCE_OWNER_GID", str(owner_gid))
     outer = root / "outer_capture"
     outer.mkdir()
+    save(root / "runtime_environment_fingerprint.json",
+         _runtime_fingerprint(args.run_id, root, owner_uid, owner_gid))
+    save(root / "evidence_owner_identity.json", {
+        "schema": "tag_ch2_evidence_owner_identity_v1",
+        "host_uid": owner_uid if owner_uid is not None else "NOT_VERIFIED",
+        "host_gid": owner_gid if owner_gid is not None else "NOT_VERIFIED",
+        "owner_source": owner_source,
+        "container_uid": os.getuid(),
+        "container_gid": os.getgid(),
+    })
     stdout = outer / "runner_stdout.log"
     stderr = outer / "runner_stderr.log"
     save(outer / "invocation_manifest.json", {"run_id": args.run_id, "command": command, "timeout_s": args.timeout_s})
@@ -41,7 +138,8 @@ def main():
     process = None
     with stdout.open("wb") as out, stderr.open("wb") as err:
         try:
-            process = subprocess.Popen(command, stdout=out, stderr=err, start_new_session=True)
+            process = subprocess.Popen(command, stdout=out, stderr=err, start_new_session=True,
+                                       env=os.environ.copy())
             status["invocation_started"] = True
             try:
                 status["e2_exit_code"] = process.wait(timeout=args.timeout_s)
@@ -61,6 +159,13 @@ def main():
             status["error"] = str(error)
         finally:
             status["end_wall_time"] = time.time()
+            export_status = _export_tree_ownership(root, owner_uid, owner_gid)
+            save(root / "evidence_export_status.json", export_status)
+            # The status file itself was created after the first pass; export once more.
+            final_export_status = _export_tree_ownership(root, owner_uid, owner_gid)
+            if final_export_status["status"] != "PASS":
+                export_status = final_export_status
+            status["evidence_capture_status"] = export_status["status"]
             save(outer / "runner_exit_status.json", status)
             files = {}
             for path in (stdout, stderr, root / "episode" / "runner_exit_diagnostics.jsonl",
@@ -69,8 +174,7 @@ def main():
                          root / "episode" / "persistent_lifecycle_probe.jsonl",
                          root / "episode" / "persistent_probe_status.json",
                          root / "episode" / "persistent_probe_identity.json"):
-                files[str(path.relative_to(root))] = (dict(sha256=hashlib.sha256(path.read_bytes()).hexdigest(), bytes=path.stat().st_size)
-                                                      if path.is_file() else {"status": "NOT_PRODUCED"})
+                files[str(path.relative_to(root))] = _file_record(path)
             save(root / "evidence_manifest.json", {"run_id": args.run_id, "files": files})
             status_path = root / "episode" / "runner_invocation_status.json"
             if status_path.is_file():
@@ -80,6 +184,9 @@ def main():
                     save(outer / "runner_exit_status.json", status)
                 except (OSError, ValueError, KeyError):
                     pass
+            # All final manifest/status writes are complete; export once more so
+            # the host collector can read every file created by this run.
+            _export_tree_ownership(root, owner_uid, owner_gid)
     return status["outer_exit_code"]
 
 
