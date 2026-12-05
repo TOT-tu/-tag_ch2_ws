@@ -1,0 +1,32 @@
+{
+  "schema": "tag_ch2_e2_nav_stall_observer_bookstore_readiness_result_v1",
+  "task_id": "TAG_CH2-E2-NAV-STALL-OBSERVER-BOOKSTORE-READINESS-VERIFY",
+  "status": "INCOMPLETE",
+  "blocking_gate": "G2_DEPLOYMENT_ALGORITHM_SOURCE_MISMATCH",
+  "bookstore_started": 0,
+  "explorer_process_started": 0,
+  "explorer_start_requests": 0,
+  "navigate_to_pose_submissions": 0,
+  "compute_path_to_pose_submissions": 0,
+  "formal_episode_count": 0,
+  "automatic_retry_count": 0,
+  "container_count": 1,
+  "algorithm_head": "c56c1b22cccd1a67e84001bdb9c977631aa15c94",
+  "tested_implementation_sha": "576350282c0171e69e0ccaaaad6e5a2fcffc92ea",
+  "explorer_head": "87e32da84764c55a178aee89950564b0849d0463",
+  "deployment_manifest_algorithm_source_sha": "fc51fd52718491e12b1fa45e21930020af087b25",
+  "actual_rmw": "rmw_fastrtps_cpp",
+  "gates": {
+    "G0": "PASS",
+    "G1": "PASS_HOST_ONLY_CONTAINER_XDPYINFO_NOT_AVAILABLE",
+    "G2": "BLOCKED",
+    "G3": "NOT_RUN",
+    "G4_initial": "NOT_RUN",
+    "G4_stable": "NOT_RUN",
+    "G5": "NOT_RUN",
+    "G8": "PASS"
+  },
+  "evidence_root": "/home/robot/TAG_CH2_E2_RUNTIME_RECOVERY_AND_FULL_EXPLORATION_20261130_EVIDENCE_REPO/observer_bookstore_readiness_verify_20261206",
+  "real_ros_verified": false,
+  "next_action": "Obtain a deployment install and manifest matching the current algorithm source, then request a new bounded readiness authorization."
+}
