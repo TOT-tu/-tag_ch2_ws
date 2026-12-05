@@ -158,7 +158,7 @@ def main():
     boundary_test = subprocess.run(
         [sys.executable, str(ROOT / "scripts/e2/test_episode_metric_boundary.py")],
         text=True, capture_output=True)
-    boundary_ok = boundary_test.returncode == 0 and "Ran 3 tests" in boundary_test.stderr
+    boundary_ok = boundary_test.returncode == 0 and re.search(r"Ran \d+ tests", boundary_test.stderr) is not None
     checks.append(item("EPISODE_METRIC_PROVENANCE_OFFLINE", "PASS" if boundary_ok else "FAIL",
                        "SYNTHETIC_PRODUCTION_TEST",
                        "python3 scripts/e2/test_episode_metric_boundary.py",

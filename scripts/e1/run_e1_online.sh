@@ -656,6 +656,7 @@ require_unique_frontier
 mkdir -p "$OUTPUT_DIRECTORY/metrics"
 setsid python3 "$(dirname "$0")/../e2/collect_episode_metrics.py" --output "$OUTPUT_DIRECTORY/metrics" \
   --episode-id "$RUN_ID" \
+  --ready-file "$OUTPUT_DIRECTORY/metrics/collector_ready.json" \
   >"$OUTPUT_DIRECTORY/metrics_collector.log" 2>&1 &
 METRICS_PID=$!
 python3 "$(dirname "$0")/runtime_guards.py" capture-pid "$METRICS_PID" --process-group \
@@ -667,7 +668,20 @@ for _ in $(seq 1 30); do
     exit 1
   fi
   event_info=$(timeout 5 ros2 topic info /explore/episode_boundary_event 2>/dev/null || true)
-  if grep -Eq "Subscription count: [1-9][0-9]*" <<<"$event_info"; then
+  ready_file="$OUTPUT_DIRECTORY/metrics/collector_ready.json"
+  ready_ok=false
+  if [[ -f "$ready_file" ]]; then
+    ready_ok=$(python3 - "$ready_file" "$RUN_ID" <<'PY'
+import json, sys
+try:
+    p = json.load(open(sys.argv[1]))
+    print(str(all(p.get(k) is True for k in ("event_subscription_ready", "sim_clock_ready", "odometry_ready", "episode_identity_ready")) and p.get("ready") is True and p.get("episode_id") == sys.argv[2]).lower())
+except Exception:
+    print("false")
+PY
+)
+  fi
+  if grep -Eq "Subscription count: [1-9][0-9]*" <<<"$event_info" && [[ "$ready_ok" == true ]]; then
     collector_ready=true
     break
   fi
