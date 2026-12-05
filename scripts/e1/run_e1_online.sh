@@ -396,20 +396,32 @@ PY
       echo "oracle_cleanup=NOT_VERIFIED" >> "${OUTPUT_DIRECTORY:-.}/process_cleanup_summary.txt"
     fi
   fi
-  for identity in explorer_process_identity.json tag_ch2_process_identity.json explorer_launch_identity.json tag_ch2_launch_identity.json benchmark_process_identity.json; do
-    path="${OUTPUT_DIRECTORY:-.}/$identity"
-    [[ -f "$path" ]] || continue
-    timeout 25 python3 "$(dirname "$0")/runtime_guards.py" terminate-identity "$path" --timeout 8 \
-      >>"${OUTPUT_DIRECTORY:-.}/process_cleanup_summary.txt" 2>&1 || \
-      echo "cleanup_${identity}=UNCONFIRMED" >>"${OUTPUT_DIRECTORY:-.}/process_cleanup_summary.txt"
-  done
-  if [[ -n "$CONTROL_SESSION_PID" && -f "${OUTPUT_DIRECTORY:-.}/control_session_identity.json" ]]; then
-    timeout 15 python3 "$(dirname "$0")/runtime_guards.py" terminate-identity "${OUTPUT_DIRECTORY:-.}/control_session_identity.json" --timeout 5 \
-      >>"${OUTPUT_DIRECTORY:-.}/process_cleanup_summary.txt" 2>&1 || echo "cleanup_control_session=UNCONFIRMED" >>"${OUTPUT_DIRECTORY:-.}/process_cleanup_summary.txt"
-  fi
-  if [[ -n "$METRICS_PID" && -f "${OUTPUT_DIRECTORY:-.}/metrics_collector_identity.json" ]]; then
-    timeout 15 python3 "$(dirname "$0")/runtime_guards.py" terminate-identity "${OUTPUT_DIRECTORY:-.}/metrics_collector_identity.json" --timeout 5 \
-      >>"${OUTPUT_DIRECTORY:-.}/process_cleanup_summary.txt" 2>&1 || echo "cleanup_metrics_collector=UNCONFIRMED" >>"${OUTPUT_DIRECTORY:-.}/process_cleanup_summary.txt"
+  cleanup_identity_role() {
+    local role="$1" identity="$2" timeout_s="$3" path="${OUTPUT_DIRECTORY:-.}/$2" rc
+    if [[ ! -f "$path" ]]; then
+      echo "cleanup_${role}=CLEANUP_IDENTITY_MISSING" >>"${OUTPUT_DIRECTORY:-.}/process_cleanup_summary.txt"
+      return 0
+    fi
+    timeout "$timeout_s" python3 "$(dirname "$0")/runtime_guards.py" terminate-identity "$path" --timeout "$((timeout_s > 10 ? 8 : 5))" \
+      >>"${OUTPUT_DIRECTORY:-.}/process_cleanup_summary.txt" 2>&1
+    rc=$?
+    if [[ "$rc" -eq 0 ]]; then
+      echo "cleanup_${role}=CONFIRMED" >>"${OUTPUT_DIRECTORY:-.}/process_cleanup_summary.txt"
+    else
+      echo "cleanup_${role}=CLEANUP_UNCONFIRMED" >>"${OUTPUT_DIRECTORY:-.}/process_cleanup_summary.txt"
+    fi
+  }
+  cleanup_identity_role explorer_process explorer_process_identity.json 25
+  cleanup_identity_role explorer_launch explorer_launch_identity.json 25
+  cleanup_identity_role benchmark_process benchmark_process_identity.json 25
+  cleanup_identity_role metrics_collector metrics_collector_identity.json 15
+  cleanup_identity_role control_session control_session_identity.json 15
+  if [[ "$SKIP_TAG_CH2" == true ]]; then
+    echo "cleanup_tag_ch2_process=NOT_APPLICABLE" >>"${OUTPUT_DIRECTORY:-.}/process_cleanup_summary.txt"
+    echo "cleanup_tag_ch2_launch=NOT_APPLICABLE" >>"${OUTPUT_DIRECTORY:-.}/process_cleanup_summary.txt"
+  else
+    cleanup_identity_role tag_ch2_process tag_ch2_process_identity.json 25
+    cleanup_identity_role tag_ch2_launch tag_ch2_launch_identity.json 25
   fi
   if [[ -n "$PERSISTENT_PROBE_PID" && -f "${OUTPUT_DIRECTORY:-.}/persistent_probe_identity.json" ]]; then
     timeout 15 python3 "$(dirname "$0")/runtime_guards.py" terminate-identity "${OUTPUT_DIRECTORY:-.}/persistent_probe_identity.json" --timeout 5 \

@@ -29,7 +29,7 @@ def _exit_code(path: Path):
     return None, "RUNNER_EXIT_STATUS_MISSING"
 
 
-def parse_runner_cleanup_status(path: Path, *, skip_tag_ch2: bool = False) -> dict:
+def parse_runner_cleanup_status(path: Path, *, algorithm_id: str | None = None, skip_tag_ch2: bool = False) -> dict:
     """Parse the runner's key/value cleanup summary, never substring PASS."""
     if not path.is_file():
         return {"status": "NOT_VERIFIED", "missing_or_invalid_fields": ["cleanup_file"]}
@@ -50,6 +50,14 @@ def parse_runner_cleanup_status(path: Path, *, skip_tag_ch2: bool = False) -> di
     required = {"application_stop": "CONFIRMED", "explorer_stop_exit": "0",
                 "start_request_state": "SENT_CONFIRMED"}
     missing = [key for key, expected in required.items() if values.get(key) != expected]
+    roles = ["explorer_process", "explorer_launch", "benchmark_process", "metrics_collector", "control_session"]
+    if not skip_tag_ch2:
+        roles += ["tag_ch2_process", "tag_ch2_launch"]
+    role_status = {role: values.get("cleanup_" + role) for role in roles}
+    missing_roles = [role for role, status in role_status.items() if status is None or status == "CLEANUP_IDENTITY_MISSING"]
+    unconfirmed_roles = [role for role, status in role_status.items() if status not in ("CONFIRMED",)] if not skip_tag_ch2 else []
+    missing.extend("cleanup_role:" + role for role in missing_roles)
+    missing.extend("cleanup_unconfirmed:" + role for role in unconfirmed_roles if role not in missing_roles)
     oracle = values.get("oracle_cleanup")
     if skip_tag_ch2:
         if oracle not in (None, "NOT_APPLICABLE"):
@@ -58,7 +66,12 @@ def parse_runner_cleanup_status(path: Path, *, skip_tag_ch2: bool = False) -> di
         missing.append("oracle_cleanup")
     if unconfirmed:
         missing.append("unconfirmed_cleanup")
-    return {"status": "PASS" if not missing else "FAIL", "fields": values,
+    not_applicable = ["tag_ch2_process", "tag_ch2_launch"] if skip_tag_ch2 else []
+    confirmed_roles = [role for role, status in role_status.items() if status == "CONFIRMED"]
+    return {"status": "PASS" if not missing else "FAIL", "algorithm_id": algorithm_id,
+            "expected_cleanup_roles": roles, "confirmed_cleanup_roles": confirmed_roles,
+            "not_applicable_roles": not_applicable, "unconfirmed_cleanup_roles": unconfirmed_roles,
+            "missing_cleanup_roles": missing_roles, "fields": values,
             "terminated_process_records": terminated,
             "missing_or_invalid_fields": sorted(set(missing)), "unconfirmed": unconfirmed}
 
@@ -117,6 +130,39 @@ def validate_boundary_associations(path: Path, episode_id: str, events: list[dic
         reasons.append("BOUNDARY_ASSOCIATION_EVENT_ID_MISMATCH")
     if any(item.get("association_status") != "PASS" for item in associations):
         reasons.append("BOUNDARY_ASSOCIATION_NOT_PASS")
+    required = ("event_id", "event", "source_sim_time_ns", "left_odom_stamp_ns",
+                "right_odom_stamp_ns", "left_cumulative_distance_m", "right_cumulative_distance_m",
+                "associated_distance_m", "interpolation_ratio", "association_status")
+    distances = []
+    for item in associations:
+        if any(key not in item for key in required):
+            reasons.append("BOUNDARY_ASSOCIATION_NUMERIC_FIELDS_MISSING")
+            continue
+        try:
+            values = [float(item[key]) for key in ("left_cumulative_distance_m", "right_cumulative_distance_m", "associated_distance_m", "interpolation_ratio")]
+            stamps = [int(item[key]) for key in ("source_sim_time_ns", "left_odom_stamp_ns", "right_odom_stamp_ns")]
+            if any(not __import__('math').isfinite(value) for value in values) or any(value < 0 for value in values[:3]):
+                raise ValueError("non_finite_or_negative")
+            if not 0.0 <= values[3] <= 1.0 or stamps[1] > stamps[2]:
+                raise ValueError("range_or_stamp")
+            expected = values[0] + values[3] * (values[1] - values[0])
+            if abs(expected - values[2]) > 1e-6:
+                reasons.append("BOUNDARY_ASSOCIATION_INTERPOLATION_MISMATCH")
+            distances.append(values[2])
+        except (TypeError, ValueError, OverflowError):
+            reasons.append("BOUNDARY_ASSOCIATION_NUMERIC_INVALID")
+    if len(distances) == 3 and not (distances[0] <= distances[1] <= distances[2]):
+        reasons.append("BOUNDARY_ASSOCIATION_DISTANCE_NOT_MONOTONIC")
+    if len(distances) == 3 and metrics.get("distance_measurement_status") == "PASS":
+        expected_metrics = (distances[1] - distances[0], distances[2] - distances[1], distances[2] - distances[0])
+        actual_metrics = (metrics.get("explore_distance_m"), metrics.get("return_distance_m"), metrics.get("total_distance_m"))
+        try:
+            if any(not isinstance(value, (int, float)) or not __import__('math').isfinite(float(value)) for value in actual_metrics):
+                raise ValueError("derived_distance_invalid")
+            if any(abs(float(actual) - expected) > 1e-6 for actual, expected in zip(actual_metrics, expected_metrics)):
+                reasons.append("BOUNDARY_DERIVED_DISTANCE_MISMATCH")
+        except (TypeError, ValueError, OverflowError):
+            reasons.append("BOUNDARY_DERIVED_DISTANCE_INVALID")
     derived = metrics.get("associations")
     if isinstance(derived, list) and len(derived) == len(associations):
         for raw, item in zip(associations, derived):
@@ -160,7 +206,7 @@ def finalize_episode(root: Path, output: Path) -> dict:
     if not collector_ok:
         reasons.append("COLLECTOR_FINALIZATION_NOT_CONFIRMED")
     skip_tag_ch2 = request.get("algorithm_id") == "ORIGINAL_MRTSP"
-    cleanup_validation = parse_runner_cleanup_status(cleanup_path, skip_tag_ch2=skip_tag_ch2)
+    cleanup_validation = parse_runner_cleanup_status(cleanup_path, algorithm_id=request.get("algorithm_id"), skip_tag_ch2=skip_tag_ch2)
     cleanup_ok = cleanup_validation["status"] == "PASS"
     if not cleanup_ok:
         reasons.append("CLEANUP_NOT_CONFIRMED")
