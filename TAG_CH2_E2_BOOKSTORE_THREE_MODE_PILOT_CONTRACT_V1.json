@@ -5,8 +5,8 @@
   "scene": "bookstore",
   "runtime": {
     "explorer_source_revision": "87e32da84764c55a178aee89950564b0849d0463",
-    "algorithm_source_revision": "e1171b4783f513a16d4671eb57a6107b3afc0605",
-    "algorithm_tested_source_sha": "e1171b4783f513a16d4671eb57a6107b3afc0605",
+    "algorithm_source_revision": "86ac623d106181510c30880cb261cf87fd8622bc",
+    "algorithm_tested_source_sha": "86ac623d106181510c30880cb261cf87fd8622bc",
     "explorer_tested_runtime_sha": "87e32da84764c55a178aee89950564b0849d0463",
     "deployment_binary_sha256": "NOT_GENERATED_FOR_OFFLINE_TASK",
     "entry_chain": ["scripts/e2/capture_e2_runner.py", "scripts/e2/run_e2_experiment.sh", "scripts/e1/run_e1_online.sh"],
