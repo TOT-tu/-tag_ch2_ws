@@ -50,6 +50,10 @@ PY
 if [[ "$mode" == "run" || "$mode" == "readiness" ]]; then
   [[ -n "$source_revision" && -n "$deployment_manifest" ]] || { echo E2_DEPLOYMENT_ARGUMENTS_MISSING >&2; exit 2; }
   runner="$(dirname "$0")/../e1/run_e1_online.sh"
+  if [[ -n "${E2_RUNNER_OVERRIDE:-}" ]]; then
+    [[ "${E2_CONTROLLED_TEST:-0}" == 1 && -x "$E2_RUNNER_OVERRIDE" ]] || { echo E2_RUNNER_OVERRIDE_NOT_ALLOWED >&2; exit 2; }
+    runner="$E2_RUNNER_OVERRIDE"
+  fi
   algorithm_mode=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["algorithms"][sys.argv[2]]["mode"])' "$configuration" "$algorithm_id")
   query_budget=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["algorithms"][sys.argv[2]]["query_budget"])' "$configuration" "$algorithm_id")
   max_candidates=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["algorithms"][sys.argv[2]]["max_candidates"])' "$configuration" "$algorithm_id")
@@ -90,11 +94,20 @@ payload = {
 }
 path.write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n")
 PY
-  set +e
-  python3 "$(dirname "$0")/finalize_episode_metrics.py" \
-    --episode-root "$output" --output "$output/metrics/episode_metric_admission.json"
-  metric_finalize_exit=$?
-  set -e
+  metric_finalize_exit=0
+  if [[ "$mode" == "run" ]]; then
+    set +e
+    python3 "$(dirname "$0")/finalize_episode_metrics.py" \
+      --episode-root "$output" --output "$output/metrics/episode_metric_admission.json"
+    metric_finalize_exit=$?
+    set -e
+  else
+    metric_finalize_exit=0
+    cat >"$output/metric_finalization_status.json" <<'JSON'
+{"schema":"tag_ch2_metric_finalization_status_v1","metric_finalization_status":"NOT_APPLICABLE","metric_finalization_exit_code":null,"episode_final_admission":"NOT_APPLICABLE"}
+JSON
+  fi
+  if [[ "$mode" == "run" ]]; then
   python3 - "$output/metric_finalization_status.json" "$metric_finalize_exit" "$runner_exit_code" <<'PY'
 import json, pathlib, sys
 path = pathlib.Path(sys.argv[1])
@@ -107,6 +120,7 @@ path.write_text(json.dumps({
     "episode_final_admission": "GRANTED_SYNTHETIC_ONLY" if metric_exit == 0 and runner_exit == 0 else "NOT_GRANTED",
 }, indent=2, sort_keys=True) + "\n")
 PY
+  fi
   if [[ "$runner_exit_code" -ne 0 ]]; then
     exit "$runner_exit_code"
   fi

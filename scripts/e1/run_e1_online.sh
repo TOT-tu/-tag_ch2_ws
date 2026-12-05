@@ -671,11 +671,17 @@ for _ in $(seq 1 30); do
   ready_file="$OUTPUT_DIRECTORY/metrics/collector_ready.json"
   ready_ok=false
   if [[ -f "$ready_file" ]]; then
-    ready_ok=$(python3 - "$ready_file" "$RUN_ID" <<'PY'
-import json, sys
+    ready_ok=$(python3 - "$ready_file" "$RUN_ID" "$METRICS_PID" <<'PY'
+import json, os, sys, time
 try:
     p = json.load(open(sys.argv[1]))
-    print(str(all(p.get(k) is True for k in ("event_subscription_ready", "sim_clock_ready", "odometry_ready", "episode_identity_ready")) and p.get("ready") is True and p.get("episode_id") == sys.argv[2]).lower())
+    pid = int(sys.argv[3]); alive = False
+    try: os.kill(pid, 0); alive = True
+    except OSError: pass
+    age_ok = all(isinstance(p.get(k), int) and (time.monotonic_ns() - p[k]) <= 5_000_000_000 for k in ("last_valid_clock_receive_monotonic_ns", "last_valid_odom_receive_monotonic_ns"))
+    start_ticks = int(open(f"/proc/{pid}/stat").read().split()[21]) if alive else None
+    identity_ok = alive and p.get("pid") == pid and p.get("process_start_ticks") == start_ticks
+    print(str(identity_ok and age_ok and all(p.get(k) is True for k in ("event_subscription_ready", "sim_clock_ready", "odometry_ready", "episode_identity_ready")) and p.get("ready") is True and p.get("episode_id") == sys.argv[2]).lower())
 except Exception:
     print("false")
 PY

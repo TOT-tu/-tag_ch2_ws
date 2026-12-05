@@ -229,13 +229,17 @@ def collector_status(sample_count, shutdown_observed, close_reason):
     return 'PASS' if sample_count > 0 and shutdown_observed else 'NOT_MEASURED'
 
 class Collector(Node or object):
-    def __init__(self, out, period, episode_id, max_odom_bracket_gap_s, max_single_side_delta_s, ready_file=None, max_integration_gap_s=2.0):
+    def __init__(self, out, period, episode_id, max_odom_bracket_gap_s, max_single_side_delta_s, ready_file=None, max_integration_gap_s=2.0, max_ready_data_age_wall_s=5.0):
         super().__init__('tag_ch2_e2_metrics_collector')
         self.out = Path(out); self.period = period; self.episode_id = episode_id; self.clock = None; self.pose = None
         self.ready_file = Path(ready_file) if ready_file else self.out / 'collector_ready.json'
         self.ready_file.parent.mkdir(parents=True, exist_ok=True)
         self.ready_file.unlink(missing_ok=True)
         self.map = None; self.last_sim = None; self.last_wall = time.monotonic()
+        self.last_valid_clock_receive_monotonic = None; self.last_valid_odom_receive_monotonic = None
+        self.last_valid_clock = None; self.clock_invalid_reason = None
+        self.max_ready_data_age_wall_s = float(max_ready_data_age_wall_s)
+        self.process_start_ticks = self._process_start_ticks()
         self.rows = []; self.close_reason = 'RUNNING'; self.shutdown_observed = False
         self.boundaries = EpisodeMetricAccumulator(episode_id, max_odom_bracket_gap_s, max_single_side_delta_s, max_integration_gap_s)
         self.timer = self.create_timer(.05, self.sample)
@@ -246,22 +250,50 @@ class Collector(Node or object):
                                  QoSProfile(depth=32, reliability=ReliabilityPolicy.RELIABLE,
                                             durability=DurabilityPolicy.TRANSIENT_LOCAL))
         self.write_ready()
+    @staticmethod
+    def _process_start_ticks():
+        try:
+            return int(Path('/proc/self/stat').read_text().split()[21])
+        except (OSError, IndexError, ValueError):
+            return None
+
+    def _clock_ready(self, now):
+        return (self.last_valid_clock is not None and self.last_valid_clock > 0 and
+                self.last_valid_clock_receive_monotonic is not None and
+                now - self.last_valid_clock_receive_monotonic <= self.max_ready_data_age_wall_s)
+
+    def _odom_ready(self, now):
+        return (self.pose is not None and self.last_valid_odom_receive_monotonic is not None and
+                now - self.last_valid_odom_receive_monotonic <= self.max_ready_data_age_wall_s)
+
     def write_ready(self):
+        now = time.monotonic()
+        clock_ready = self._clock_ready(now); odom_ready = self._odom_ready(now)
         payload = {'schema': 'tag_ch2_metrics_collector_ready_v1', 'pid': __import__('os').getpid(),
+                   'process_start_ticks': self.process_start_ticks,
                    'episode_id': self.episode_id, 'event_subscription_ready': True,
-                   'sim_clock_ready': self.clock is not None, 'odometry_ready': self.pose is not None,
+                   'sim_clock_ready': clock_ready, 'odometry_ready': odom_ready,
                    'episode_identity_ready': bool(self.episode_id),
-                   'ready': self.clock is not None and self.pose is not None and bool(self.episode_id)}
-        self.ready_file.write_text(json.dumps(payload, sort_keys=True) + '\n')
+                   'last_valid_clock_receive_monotonic_ns': int(self.last_valid_clock_receive_monotonic * 1e9) if self.last_valid_clock_receive_monotonic else None,
+                   'last_valid_odom_receive_monotonic_ns': int(self.last_valid_odom_receive_monotonic * 1e9) if self.last_valid_odom_receive_monotonic else None,
+                   'ready': clock_ready and odom_ready and bool(self.episode_id)}
+        tmp = self.ready_file.with_name(self.ready_file.name + '.tmp')
+        tmp.write_text(json.dumps(payload, sort_keys=True) + '\n')
+        tmp.replace(self.ready_file)
     def on_clock(self, msg):
-        self.clock = msg.clock.sec + msg.clock.nanosec / 1e9
+        value = msg.clock.sec + msg.clock.nanosec / 1e9
+        if not math.isfinite(value) or value <= 0 or (self.last_valid_clock is not None and value < self.last_valid_clock):
+            self.clock_invalid_reason = 'CLOCK_INVALID_OR_BACKWARDS'; self.write_ready(); return
+        self.clock = value; self.last_valid_clock = value
+        self.last_valid_clock_receive_monotonic = time.monotonic()
         self.write_ready()
     def on_map(self, msg): self.map = msg
     def on_odom(self, msg):
         p = msg.pose.pose.position; cur = (float(p.x), float(p.y))
-        self.pose = cur
         stamp_ns = int(msg.header.stamp.sec) * 1_000_000_000 + int(msg.header.stamp.nanosec)
-        self.boundaries.add_odom(stamp_ns, cur[0], cur[1], msg.header.frame_id)
+        accepted = self.boundaries.add_odom(stamp_ns, cur[0], cur[1], msg.header.frame_id)
+        if accepted and stamp_ns > 0 and all(math.isfinite(v) for v in cur) and msg.header.frame_id:
+            self.pose = cur; self.last_valid_odom_receive_monotonic = time.monotonic()
         self.write_ready()
 
     def on_boundary_event(self, msg):
@@ -302,9 +334,9 @@ class Collector(Node or object):
 def main():
     p = argparse.ArgumentParser(); p.add_argument('--output', required=True); p.add_argument('--period-s', type=float, default=1.0)
     p.add_argument('--episode-id', required=True); p.add_argument('--max-odom-bracket-gap-s', type=float, default=0.50)
-    p.add_argument('--max-single-side-delta-s', type=float, default=0.25); p.add_argument('--max-integration-gap-s', type=float, default=2.0); p.add_argument('--ready-file'); a = p.parse_args()
+    p.add_argument('--max-single-side-delta-s', type=float, default=0.25); p.add_argument('--max-integration-gap-s', type=float, default=2.0); p.add_argument('--max-ready-data-age-wall-s', type=float, default=5.0); p.add_argument('--ready-file'); a = p.parse_args()
     if Node is None: raise SystemExit('RCLPY_UNAVAILABLE')
-    rclpy.init(); n = Collector(a.output, a.period_s, a.episode_id, a.max_odom_bracket_gap_s, a.max_single_side_delta_s, a.ready_file, a.max_integration_gap_s)
+    rclpy.init(); n = Collector(a.output, a.period_s, a.episode_id, a.max_odom_bracket_gap_s, a.max_single_side_delta_s, a.ready_file, a.max_integration_gap_s, a.max_ready_data_age_wall_s)
     def handle(signum, _frame): n.request_shutdown(signal.Signals(signum).name)
     signal.signal(signal.SIGINT, handle); signal.signal(signal.SIGTERM, handle)
     try: rclpy.spin(n)

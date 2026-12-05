@@ -3,6 +3,7 @@
 import json
 import sys
 import tempfile
+import math
 from pathlib import Path
 
 import rclpy
@@ -69,6 +70,13 @@ def main():
     executor = SingleThreadedExecutor(); executor.add_node(collector); executor.add_node(publisher)
     for _ in range(20):
         executor.spin_once(timeout_sec=0.05)
+    invalid_clock = Clock(); invalid_clock.clock.sec = 0; publisher.clock_pub.publish(invalid_clock)
+    invalid_odom = Odometry(); invalid_odom.header.stamp.sec = 0; invalid_odom.header.frame_id = "odom"
+    invalid_odom.pose.pose.position.x = float("nan"); publisher.odom_pub.publish(invalid_odom)
+    for _ in range(5):
+        executor.spin_once(timeout_sec=0.05)
+    pre_ready = json.loads((output / "collector_ready.json").read_text())
+    assert pre_ready["ready"] is False and pre_ready["sim_clock_ready"] is False and pre_ready["odometry_ready"] is False, pre_ready
     publisher.publish_all(lambda: executor.spin_once(timeout_sec=0.002))
     for _ in range(30):
         executor.spin_once(timeout_sec=0.05)

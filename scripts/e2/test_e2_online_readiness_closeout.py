@@ -45,6 +45,34 @@ class OnlineReadinessCloseoutTests(unittest.TestCase):
             self.assertEqual(payload['status'], 'PREFLIGHT_ONLY')
             self.assertEqual(payload['real_action_submission_count'], 0)
 
+    def test_readiness_only_executes_production_branch_without_finalizer(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d); out = root / 'out'; fake = root / 'fake_runner.sh'
+            fake.write_text('#!/usr/bin/env bash\nwhile (($#)); do if [[ "$1" == "--output" ]]; then out="$2"; shift 2; else shift; fi; done\nmkdir -p "$out"\nprintf \'{"status":"READY_NO_START","explorer_start_sent":false,"action_submission_count":0}\\n\' > "$out/readiness_only_result.json"\nexit 0\n'); fake.chmod(0o755)
+            env = dict(__import__('os').environ, E2_CONTROLLED_TEST='1', E2_RUNNER_OVERRIDE=str(fake))
+            p = subprocess.run([str(RUNNER), '--readiness-only', '--algorithm-id', 'HEURISTIC_DP_ONLINE',
+                                '--episode-id', 'readiness-production-branch', '--scene', 'bookstore', '--output', str(out),
+                                '--configuration', str(CONFIG), '--source-revision', 'test', '--deployment-manifest', 'test'],
+                               text=True, capture_output=True, env=env)
+            self.assertEqual(p.returncode, 0, p.stderr)
+            result = json.loads((out / 'readiness_only_result.json').read_text())
+            self.assertEqual(result['status'], 'READY_NO_START')
+            finalization = json.loads((out / 'metric_finalization_status.json').read_text())
+            self.assertEqual(finalization['metric_finalization_status'], 'NOT_APPLICABLE')
+            self.assertFalse((out / 'metrics' / 'episode_metric_admission.json').exists())
+
+    def test_readiness_only_preserves_runner_failure(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d); out = root / 'out'; fake = root / 'fake_runner.sh'
+            fake.write_text('#!/usr/bin/env bash\nexit 17\n'); fake.chmod(0o755)
+            env = dict(__import__('os').environ, E2_CONTROLLED_TEST='1', E2_RUNNER_OVERRIDE=str(fake))
+            p = subprocess.run([str(RUNNER), '--readiness-only', '--algorithm-id', 'HEURISTIC_DP_ONLINE',
+                                '--episode-id', 'readiness-production-failure', '--scene', 'bookstore', '--output', str(out),
+                                '--configuration', str(CONFIG), '--source-revision', 'test', '--deployment-manifest', 'test'],
+                               text=True, capture_output=True, env=env)
+            self.assertEqual(p.returncode, 17)
+            self.assertFalse((out / 'metrics' / 'episode_metric_admission.json').exists())
+
     def test_metric_status_never_passes_without_samples(self):
         import sys
         sys.path.insert(0, str(ROOT / 'scripts/e2'))
