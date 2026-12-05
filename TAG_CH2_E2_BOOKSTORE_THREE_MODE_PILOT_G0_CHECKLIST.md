@@ -13,6 +13,8 @@ This checklist is an offline gate only; all runtime actions are zero in this tas
 | Metric calculation | Production `episode_interval_metrics()` sample boundaries | PASS (synthetic production) |
 | Metric provenance (offline) | `python3 scripts/e2/test_episode_metric_boundary.py` exercises Explorer event schema, bounded odometry association and production `episode_interval_metrics()` | PASS (synthetic production) |
 | Metric provenance (real) | No Bookstore/ROS runtime is authorized in this closeout | NOT_YET_OBSERVED |
+| Controlled ROS transport | `docker run --network none ... python3 scripts/e2/test_episode_metric_ros_transport.py` | PASS (synthetic ROS2 Jazzy transport) |
+| Collector readiness | Current-episode ready file requires event subscription, `/clock`, `/odom` and identity | PASS (controlled transport) |
 | Heuristic zero-query DP | Current C++ `test_tag_ch2_decision_cycle` asserts Bq=0, no query/update, final DP attempt and non-fallback reason | PASS (synthetic production) |
 | Invalid configuration | Production `run_e2_experiment.sh --preflight --scene invalid` rejects before output | PASS |
 
@@ -27,5 +29,9 @@ python3 scripts/e2/test_three_mode_pilot_contract.py \
 
 The placeholder is an explicit input path, not evidence. The binary must be
 produced by the current Debug build before the command is run.
+
+The three future commands use Explorer runtime revision
+`76f23ce8bcf4d7bc8f604776e75c11ee5a3dd17e`; this SHA is not a historical
+Bookstore run and does not authorize execution.
 
 Additional regression commands are recorded in the closeout report. No ROS runtime, Explorer Start, planner Action, or NavigateToPose was executed.
