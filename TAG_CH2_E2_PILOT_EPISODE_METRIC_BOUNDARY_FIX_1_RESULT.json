@@ -38,7 +38,7 @@
                       "slam_start": 0, "explorer_start": 0, "compute_path_to_pose": 0,
                       "navigate_to_pose": 0, "formal_episode": 0},
   "algorithm_tested_source_sha": "854ce6a4261c31e61141a4cdeb393c2f0b263917",
-  "algorithm_final_head": "PENDING_FIX_1_DOCUMENTATION_COMMIT",
+  "algorithm_documentation_head": "c4ea8e206c6c7f634f9a6d7b41037c1f5e204d55",
   "explorer_tested_runtime_sha": "76f23ce8bcf4d7bc8f604776e75c11ee5a3dd17e",
   "deployment_binary_sha256": "NOT_GENERATED_FOR_OFFLINE_TASK",
   "real_bookstore_metric_provenance": "NOT_YET_OBSERVED",
