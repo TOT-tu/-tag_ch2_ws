@@ -740,7 +740,7 @@ if [[ "$ENABLE_NAV_STALL_OBSERVER" == true ]]; then
   observer_config="$(dirname "$0")/../e2/nav_stall_observer_config_v1.json"
   setsid python3 "$(dirname "$0")/../e2/nav_stall_observer.py" \
     --output "$observer_output" --run-id "$RUN_ID" --episode-id "$RUN_ID" \
-    --config "$observer_config" --source-revision "$actual_source_revision" \
+    --config "$observer_config" --source-revision "$algorithm_revision" \
     >"$OUTPUT_DIRECTORY/nav_stall_observer.log" 2>&1 &
   OBSERVER_PID=$!
   OBSERVER_IDENTITY="$OUTPUT_DIRECTORY/nav_stall_observer_identity.json"
