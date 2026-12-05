@@ -27,10 +27,13 @@ class OdomSample:
 class EpisodeMetricAccumulator:
     """Production event/odometry association with bounded interpolation."""
     def __init__(self, episode_id: str, max_odom_bracket_gap_s: float = 0.50,
-                 max_single_side_delta_s: float = 0.25):
+                 max_single_side_delta_s: float = 0.25, max_integration_gap_s: float = 2.0,
+                 velocity_consistency_limit_mps: float = 3.0):
         self.episode_id = episode_id
         self.max_gap_ns = int(max_odom_bracket_gap_s * 1e9)
         self.max_side_ns = int(max_single_side_delta_s * 1e9)
+        self.max_integration_gap_ns = int(max_integration_gap_s * 1e9)
+        self.velocity_consistency_limit_mps = velocity_consistency_limit_mps
         self.events = []
         self.samples = []
         self.distance = 0.0
@@ -40,6 +43,7 @@ class EpisodeMetricAccumulator:
         self.rejections = []
         self.segment_id = 0
         self.discontinuity = False
+        self.continuity_issues = []
 
     @staticmethod
     def _valid_goal_uuid(value):
@@ -53,6 +57,16 @@ class EpisodeMetricAccumulator:
             reason = "ODOMETRY_DUPLICATE_TIMESTAMP" if stamp_ns == self._last_stamp else "TIME_BACKWARDS"
             self.rejections.append({"kind": "ODOMETRY", "reason": reason, "stamp_ns": stamp_ns})
             return False
+        if self._last_stamp is not None and stamp_ns - self._last_stamp > self.max_integration_gap_ns:
+            self.rejections.append({"kind": "ODOMETRY", "reason": "ODOMETRY_GAP_EXCEEDED", "stamp_ns": stamp_ns})
+            self.continuity_issues.append({"reason": "ODOMETRY_GAP_EXCEEDED", "stamp_ns": stamp_ns})
+            self._last_pose = None
+            self._last_stamp = stamp_ns
+            self.segment_id += 1
+            self.discontinuity = True
+            self._frame_id = frame_id
+            self.samples.append(OdomSample(stamp_ns, self.distance, frame_id, self.segment_id))
+            return True
         if self._frame_id is not None and frame_id != self._frame_id:
             self.rejections.append({"kind": "ODOMETRY", "reason": "FRAME_CHANGED", "frame_id": frame_id})
             self._last_pose = None
@@ -60,8 +74,11 @@ class EpisodeMetricAccumulator:
             self.discontinuity = True
         if self._last_pose is not None:
             step = math.hypot(x - self._last_pose[0], y - self._last_pose[1])
-            if step > 50.0:
+            dt_s = (stamp_ns - self._last_stamp) / 1e9
+            velocity = step / dt_s if dt_s > 0 else float("inf")
+            if velocity > self.velocity_consistency_limit_mps:
                 self.rejections.append({"kind": "ODOMETRY", "reason": "ODOMETRY_DISCONTINUITY", "step_m": step})
+                self.continuity_issues.append({"reason": "ODOMETRY_DISCONTINUITY", "stamp_ns": stamp_ns, "velocity_mps": velocity})
                 self._last_pose = None
                 self.segment_id += 1
                 self.discontinuity = True
@@ -154,6 +171,15 @@ class EpisodeMetricAccumulator:
                           return_success_sim_time=int(event_by_name[names[2]]["sim_time_ns"]) / 1e9)
         distance_complete = not missing and all(name in by_event for name in names)
         if distance_complete:
+            segments = [next(sample.segment_id for sample in self.samples if sample.stamp_ns == record["left_odom_stamp_ns"]) for record in (by_event[n] for n in names)]
+            if len(set(segments)) != 1 or any(issue["stamp_ns"] >= int(event_by_name[names[0]]["sim_time_ns"]) and issue["stamp_ns"] <= int(event_by_name[names[2]]["sim_time_ns"]) for issue in self.continuity_issues):
+                distance_complete = False
+                result_reason = "ODOMETRY_INTERVAL_NOT_CONTINUOUS"
+            else:
+                result_reason = None
+        else:
+            result_reason = None
+        if distance_complete:
             events.update(start_distance_m=by_event[names[0]]["associated_distance_m"],
                           frontier_end_distance_m=by_event[names[1]]["associated_distance_m"],
                           return_success_distance_m=by_event[names[2]]["associated_distance_m"])
@@ -164,6 +190,8 @@ class EpisodeMetricAccumulator:
         if not distance_complete:
             result["explore_distance_m"] = result["return_distance_m"] = result["total_distance_m"] = "NOT_MEASURED"
             result["missing_reasons"].append("ODOMETRY_ASSOCIATION_INCOMPLETE")
+            if result_reason:
+                result["missing_reasons"].append(result_reason)
         result.update({"episode_id": self.episode_id, "time_domain": "sim",
                        "distance_source": "odometry_accumulated_distance_m",
                        "source_event_ids": [record["event_id"] for record in associations],
@@ -181,20 +209,27 @@ class EpisodeMetricAccumulator:
 
 def validate_completion_crosscheck(metrics: dict, analysis: dict) -> dict:
     """Cross-check a completed metric record against analyze_e1_runtime output."""
-    return_events = [event for event in metrics.get("associations", []) if event.get("event") == "RETURN_SUCCEEDED"]
-    event = return_events[0] if len(return_events) == 1 else None
-    expected_uuid = metrics.get("return_goal_uuid") if event else None
-    analyzer_uuid = analysis.get("return_goal_uuid")
-    ok = bool(analysis.get("episode_complete") is True and analyzer_uuid and expected_uuid == analyzer_uuid)
+    expected_uuid = metrics.get("return_goal_uuid")
+    completion = analysis.get("episode_completion", analysis)
+    analyzer_uuid = completion.get("return_goal_uuid")
+    analyzer_dispatch = completion.get("return_goal_dispatch_id")
+    ok = bool(completion.get("episode_complete") is True and completion.get("return_success") is True and
+              completion.get("termination_confidence") == "CONFIRMED" and expected_uuid and
+              expected_uuid.lower() == str(analyzer_uuid).lower() and
+              metrics.get("return_dispatch_id") == analyzer_dispatch and metrics.get("return_terminal_status") == 4)
     return {"status": "PASS" if ok else "RETURN_IDENTITY_MISMATCH",
             "metric_return_goal_uuid": expected_uuid, "analyzer_return_goal_uuid": analyzer_uuid,
-            "analyzer_episode_complete": analysis.get("episode_complete") is True}
+            "metric_return_dispatch_id": metrics.get("return_dispatch_id"),
+            "analyzer_return_dispatch_id": analyzer_dispatch,
+            "analyzer_episode_complete": completion.get("episode_complete") is True,
+            "analyzer_return_success": completion.get("return_success") is True,
+            "termination_confidence": completion.get("termination_confidence")}
 
 def collector_status(sample_count, shutdown_observed, close_reason):
     return 'PASS' if sample_count > 0 and shutdown_observed else 'NOT_MEASURED'
 
 class Collector(Node or object):
-    def __init__(self, out, period, episode_id, max_odom_bracket_gap_s, max_single_side_delta_s, ready_file=None):
+    def __init__(self, out, period, episode_id, max_odom_bracket_gap_s, max_single_side_delta_s, ready_file=None, max_integration_gap_s=2.0):
         super().__init__('tag_ch2_e2_metrics_collector')
         self.out = Path(out); self.period = period; self.episode_id = episode_id; self.clock = None; self.pose = None
         self.ready_file = Path(ready_file) if ready_file else self.out / 'collector_ready.json'
@@ -202,11 +237,11 @@ class Collector(Node or object):
         self.ready_file.unlink(missing_ok=True)
         self.map = None; self.last_sim = None; self.last_wall = time.monotonic()
         self.rows = []; self.close_reason = 'RUNNING'; self.shutdown_observed = False
-        self.boundaries = EpisodeMetricAccumulator(episode_id, max_odom_bracket_gap_s, max_single_side_delta_s)
+        self.boundaries = EpisodeMetricAccumulator(episode_id, max_odom_bracket_gap_s, max_single_side_delta_s, max_integration_gap_s)
         self.timer = self.create_timer(.05, self.sample)
-        self.create_subscription(Clock, '/clock', self.on_clock, 10)
+        self.create_subscription(Clock, '/clock', self.on_clock, 512)
         self.create_subscription(OccupancyGrid, '/map', self.on_map, 10)
-        self.create_subscription(Odometry, '/odom', self.on_odom, 10)
+        self.create_subscription(Odometry, '/odom', self.on_odom, 512)
         self.create_subscription(String, '/explore/episode_boundary_event', self.on_boundary_event,
                                  QoSProfile(depth=32, reliability=ReliabilityPolicy.RELIABLE,
                                             durability=DurabilityPolicy.TRANSIENT_LOCAL))
@@ -267,9 +302,9 @@ class Collector(Node or object):
 def main():
     p = argparse.ArgumentParser(); p.add_argument('--output', required=True); p.add_argument('--period-s', type=float, default=1.0)
     p.add_argument('--episode-id', required=True); p.add_argument('--max-odom-bracket-gap-s', type=float, default=0.50)
-    p.add_argument('--max-single-side-delta-s', type=float, default=0.25); p.add_argument('--ready-file'); a = p.parse_args()
+    p.add_argument('--max-single-side-delta-s', type=float, default=0.25); p.add_argument('--max-integration-gap-s', type=float, default=2.0); p.add_argument('--ready-file'); a = p.parse_args()
     if Node is None: raise SystemExit('RCLPY_UNAVAILABLE')
-    rclpy.init(); n = Collector(a.output, a.period_s, a.episode_id, a.max_odom_bracket_gap_s, a.max_single_side_delta_s, a.ready_file)
+    rclpy.init(); n = Collector(a.output, a.period_s, a.episode_id, a.max_odom_bracket_gap_s, a.max_single_side_delta_s, a.ready_file, a.max_integration_gap_s)
     def handle(signum, _frame): n.request_shutdown(signal.Signals(signum).name)
     signal.signal(signal.SIGINT, handle); signal.signal(signal.SIGTERM, handle)
     try: rclpy.spin(n)

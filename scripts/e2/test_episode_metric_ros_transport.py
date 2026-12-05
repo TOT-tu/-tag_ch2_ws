@@ -33,22 +33,26 @@ class SyntheticPublisher(Node):
         qos = QoSProfile(depth=32, reliability=ReliabilityPolicy.RELIABLE,
                          durability=DurabilityPolicy.TRANSIENT_LOCAL)
         self.event_pub = self.create_publisher(String, "/explore/episode_boundary_event", qos)
-        self.clock_pub = self.create_publisher(Clock, "/clock", 10)
-        self.odom_pub = self.create_publisher(Odometry, "/odom", 10)
+        self.clock_pub = self.create_publisher(Clock, "/clock", 512)
+        self.odom_pub = self.create_publisher(Odometry, "/odom", 512)
         self.episode = episode
         self.step = 0
 
-    def publish_all(self):
+    def publish_all(self, pump=None):
         # Samples bracket 10, 110 and 135 seconds with <=0.50 s gaps.
-        samples = [(9.75, 0.0), (10.25, 2.0), (109.75, 24.88),
-                   (110.25, 25.12), (134.75, 30.88), (135.25, 31.12)]
-        for stamp_s, x in samples:
+        def distance_at(t):
+            return 0.24 * (t - 9.75)
+        for stamp_s in (9.75, 10.25, 109.75, 110.25, 134.75, 135.25):
+            x = distance_at(stamp_s)
             stamp_ns = int(stamp_s * 1e9)
             clock = Clock(); clock.clock.sec = int(stamp_s); clock.clock.nanosec = int((stamp_s % 1) * 1e9)
             self.clock_pub.publish(clock)
             odom = Odometry(); odom.header.stamp.sec = int(stamp_s); odom.header.stamp.nanosec = int((stamp_s % 1) * 1e9)
             odom.header.frame_id = "odom"; odom.pose.pose.position.x = x
             self.odom_pub.publish(odom)
+            if pump:
+                pump()
+    def publish_events(self):
         for seq, name, stamp in ((1, "EXPLORATION_STARTED", 10), (2, "FRONTIER_EXHAUSTED", 110), (3, "RETURN_SUCCEEDED", 135)):
             message = String()
             extra = {"dispatch_id": 7, "goal_uuid": "a" * 32, "terminal_status": 4} if seq == 3 else {}
@@ -60,10 +64,15 @@ def main():
     episode = "ROS-TRANSPORT-TEST-01"
     output = Path(tempfile.mkdtemp(prefix="tag_ch2_metric_transport_"))
     rclpy.init()
-    collector = Collector(str(output), 0.01, episode, 0.50, 0.25)
+    collector = Collector(str(output), 0.01, episode, 0.50, 0.25, max_integration_gap_s=120.0)
     publisher = SyntheticPublisher(episode)
     executor = SingleThreadedExecutor(); executor.add_node(collector); executor.add_node(publisher)
-    publisher.publish_all()
+    for _ in range(20):
+        executor.spin_once(timeout_sec=0.05)
+    publisher.publish_all(lambda: executor.spin_once(timeout_sec=0.002))
+    for _ in range(30):
+        executor.spin_once(timeout_sec=0.05)
+    publisher.publish_events()
     for _ in range(30):
         executor.spin_once(timeout_sec=0.05)
     collector.shutdown_observed = True

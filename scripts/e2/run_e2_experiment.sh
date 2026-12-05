@@ -90,5 +90,25 @@ payload = {
 }
 path.write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n")
 PY
-  exit "$runner_exit_code"
+  set +e
+  python3 "$(dirname "$0")/finalize_episode_metrics.py" \
+    --episode-root "$output" --output "$output/metrics/episode_metric_admission.json"
+  metric_finalize_exit=$?
+  set -e
+  python3 - "$output/metric_finalization_status.json" "$metric_finalize_exit" "$runner_exit_code" <<'PY'
+import json, pathlib, sys
+path = pathlib.Path(sys.argv[1])
+metric_exit = int(sys.argv[2]); runner_exit = int(sys.argv[3])
+path.write_text(json.dumps({
+    "schema": "tag_ch2_metric_finalization_status_v1",
+    "metric_finalization_exit_code": metric_exit,
+    "runner_exit_code": runner_exit,
+    "metric_finalization_status": "PASS" if metric_exit == 0 else "NOT_ADMITTED",
+    "episode_final_admission": "GRANTED_SYNTHETIC_ONLY" if metric_exit == 0 and runner_exit == 0 else "NOT_GRANTED",
+}, indent=2, sort_keys=True) + "\n")
+PY
+  if [[ "$runner_exit_code" -ne 0 ]]; then
+    exit "$runner_exit_code"
+  fi
+  exit "$metric_finalize_exit"
 fi

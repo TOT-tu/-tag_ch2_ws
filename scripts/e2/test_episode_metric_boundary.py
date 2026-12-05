@@ -21,9 +21,11 @@ def event(episode, seq, name, stamp, **extra):
 class EpisodeBoundaryTests(unittest.TestCase):
     def test_complete_episode_metrics(self):
         acc = EpisodeMetricAccumulator("PILOT-METRIC-TEST-01")
-        samples = [(9.75, 0.0), (10.25, 2.0), (109.75, 24.88),
-                   (110.25, 25.12), (134.75, 30.88), (135.25, 31.12)]
-        for stamp_s, distance_m in samples:
+        def distance_at(t):
+            return 0.24 * (t - 9.75)
+        for index in range(252):
+            stamp_s = 9.75 + index * 0.5
+            distance_m = distance_at(stamp_s)
             acc.add_odom(int(stamp_s * 1_000_000_000), distance_m, 0.0, "odom")
         self.assertTrue(acc.add_event_json(event("PILOT-METRIC-TEST-01", 1, "EXPLORATION_STARTED", 10)))
         self.assertTrue(acc.add_event_json(event("PILOT-METRIC-TEST-01", 2, "FRONTIER_EXHAUSTED", 110)))
@@ -122,6 +124,19 @@ class EpisodeBoundaryTests(unittest.TestCase):
         self.assertEqual(validate_completion_crosscheck(result, {
             "episode_complete": True, "return_goal_uuid": "b" * 32
         })["status"], "RETURN_IDENTITY_MISMATCH")
+
+    def test_cross_segment_distance_is_not_admitted(self):
+        acc = EpisodeMetricAccumulator("e")
+        for stamp, x in ((9.75, 0.0), (10.25, 0.1), (10.75, 0.2),
+                         (11.25, 0.3), (11.75, 0.4)):
+            acc.add_odom(int(stamp * 1e9), x, 0.0, "odom")
+        acc.add_odom(12_250_000_000, 0.5, 0.0, "base_link")
+        acc.add_event_json(event("e", 1, "EXPLORATION_STARTED", 10))
+        acc.add_event_json(event("e", 2, "FRONTIER_EXHAUSTED", 12))
+        acc.add_event_json(event("e", 3, "RETURN_SUCCEEDED", 12.25,
+                                 dispatch_id=1, goal_uuid="a" * 32, terminal_status=4))
+        result = acc.interval_metrics()
+        self.assertEqual(result["distance_measurement_status"], "NOT_MEASURED")
 
 
 if __name__ == "__main__":
