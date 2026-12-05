@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Generate bounded synthetic observer evidence; no ROS/Nav2/Explorer endpoints."""
-import argparse,json,time
+import argparse,json,time,sys
 from pathlib import Path
+sys.path.insert(0,str(Path(__file__).parents[2]))
 from scripts.e2.nav_stall_observer import PassiveObserver
 
 def main():
