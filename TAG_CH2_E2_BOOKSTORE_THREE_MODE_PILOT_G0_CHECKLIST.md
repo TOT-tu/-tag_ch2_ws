@@ -31,7 +31,7 @@ The placeholder is an explicit input path, not evidence. The binary must be
 produced by the current Debug build before the command is run.
 
 The three future commands use Explorer runtime revision
-`76f23ce8bcf4d7bc8f604776e75c11ee5a3dd17e`; this SHA is not a historical
+`87e32da84764c55a178aee89950564b0849d0463`; this SHA is not a historical
 Bookstore run and does not authorize execution.
 
 Additional regression commands are recorded in the closeout report. No ROS runtime, Explorer Start, planner Action, or NavigateToPose was executed.
