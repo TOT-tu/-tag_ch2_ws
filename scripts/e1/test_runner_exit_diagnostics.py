@@ -116,6 +116,60 @@ false
             self.assertIsNone(rows[-1]["benchmark_pid"])
             self.assertIn("oracle_cleanup=NOT_APPLICABLE", (Path(directory) / "process_cleanup_summary.txt").read_text())
 
+    def run_cleanup_oracle_case(self, *, skip_tag_ch2, closure=None, oracle_status=None):
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory)
+            if closure is not None:
+                (output / "decision_navigation_closure_summary.json").write_text(json.dumps(closure))
+            if oracle_status is not None:
+                (output / "oracle_cleanup_status.json").write_text(json.dumps({"status": oracle_status}))
+            script = f'''set -euo pipefail
+OUTPUT_DIRECTORY={directory!r}; RUN_ID=cleanup-test
+RUNNER_DIAGNOSTICS="$OUTPUT_DIRECTORY/runner_exit_diagnostics.jsonl"
+RUNNER_CLEANUP_ENTERED=false; RUNNER_CLEANUP_TRIGGER=NONE; RUNNER_STAGE=TEST_CLEANUP
+START_REQUEST_STATE=NOT_SENT; CONTROL_STOP_RESULT=NOT_RUN
+SKIP_TAG_CH2={'true' if skip_tag_ch2 else 'false'}
+CONTROL_SESSION_PID=""; METRICS_PID=""; PERSISTENT_PROBE_PID=""
+BENCHMARK_PID=""; BENCHMARK_PGID=""; EXPLORER_PID=""; ONLINE_PID=""
+{WRITER}
+{REAL_CLEANUP}
+trap cleanup EXIT INT TERM
+exit 0
+'''
+            process = subprocess.run(["bash", "-c", script], capture_output=True, text=True)
+            return process, (output / "process_cleanup_summary.txt").read_text()
+
+    def test_original_cleanup_not_applicable_even_with_empty_closure(self):
+        process, summary = self.run_cleanup_oracle_case(skip_tag_ch2=True, closure={"decisions": []})
+        self.assertEqual(process.returncode, 0, process.stderr)
+        self.assertIn("oracle_cleanup=NOT_APPLICABLE", summary)
+        self.assertNotIn("oracle_cleanup=UNCONFIRMED", summary)
+
+    def test_original_cleanup_not_applicable_without_closure(self):
+        process, summary = self.run_cleanup_oracle_case(skip_tag_ch2=True)
+        self.assertEqual(process.returncode, 0, process.stderr)
+        self.assertIn("oracle_cleanup=NOT_APPLICABLE", summary)
+
+    def test_original_cleanup_not_applicable_with_malformed_closure(self):
+        process, summary = self.run_cleanup_oracle_case(skip_tag_ch2=True, closure={"malformed": True})
+        self.assertEqual(process.returncode, 0, process.stderr)
+        self.assertIn("oracle_cleanup=NOT_APPLICABLE", summary)
+
+    def test_tag_ch2_cleanup_confirmed_uses_oracle_status(self):
+        process, summary = self.run_cleanup_oracle_case(skip_tag_ch2=False, closure={"decisions": []}, oracle_status="ORACLE_IDLE_CONFIRMED")
+        self.assertEqual(process.returncode, 0, process.stderr)
+        self.assertIn("oracle_cleanup=CONFIRMED", summary)
+
+    def test_tag_ch2_cleanup_unconfirmed_is_preserved(self):
+        process, summary = self.run_cleanup_oracle_case(skip_tag_ch2=False, closure={"decisions": []})
+        self.assertEqual(process.returncode, 0, process.stderr)
+        self.assertIn("oracle_cleanup=UNCONFIRMED", summary)
+
+    def test_tag_ch2_cleanup_missing_evidence_is_not_verified(self):
+        process, summary = self.run_cleanup_oracle_case(skip_tag_ch2=False)
+        self.assertEqual(process.returncode, 0, process.stderr)
+        self.assertIn("oracle_cleanup=NOT_VERIFIED", summary)
+
     def test_episode_id_propagation_and_fallback(self):
         with tempfile.TemporaryDirectory() as directory:
             request = Path(directory) / "episode_request.json"

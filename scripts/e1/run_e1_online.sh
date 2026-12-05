@@ -375,7 +375,12 @@ cleanup() {
   echo "application_stop=$CONTROL_STOP_RESULT" >> "${OUTPUT_DIRECTORY:-.}/process_cleanup_summary.txt"
   echo "explorer_stop_exit=$stop_rc" >> "${OUTPUT_DIRECTORY:-.}/process_cleanup_summary.txt"
   echo "start_request_state=$START_REQUEST_STATE" >> "${OUTPUT_DIRECTORY:-.}/process_cleanup_summary.txt"
-  if [[ -f "${OUTPUT_DIRECTORY:-.}/decision_navigation_closure_summary.json" ]]; then
+  # Original mode never starts the TAG_CH2 online/oracle process.  It may
+  # still emit the common closure summary (with an empty decisions array),
+  # which must not be interpreted as an unconfirmed Oracle cleanup.
+  if [[ "$SKIP_TAG_CH2" == true ]]; then
+    echo "oracle_cleanup=NOT_APPLICABLE" >> "${OUTPUT_DIRECTORY:-.}/process_cleanup_summary.txt"
+  elif [[ -f "${OUTPUT_DIRECTORY:-.}/decision_navigation_closure_summary.json" ]]; then
     python3 - "$OUTPUT_DIRECTORY" <<'PY' >> "${OUTPUT_DIRECTORY:-.}/process_cleanup_summary.txt" 2>&1
 import json, pathlib, sys
 root = pathlib.Path(sys.argv[1])
@@ -390,11 +395,7 @@ else:
     print("oracle_cleanup=" + ("CONFIRMED" if ok else "UNCONFIRMED"))
 PY
   else
-    if [[ "$SKIP_TAG_CH2" == true ]]; then
-      echo "oracle_cleanup=NOT_APPLICABLE" >> "${OUTPUT_DIRECTORY:-.}/process_cleanup_summary.txt"
-    else
-      echo "oracle_cleanup=NOT_VERIFIED" >> "${OUTPUT_DIRECTORY:-.}/process_cleanup_summary.txt"
-    fi
+    echo "oracle_cleanup=NOT_VERIFIED" >> "${OUTPUT_DIRECTORY:-.}/process_cleanup_summary.txt"
   fi
   cleanup_identity_role() {
     local role="$1" identity="$2" timeout_s="$3" path="${OUTPUT_DIRECTORY:-.}/$2" rc
