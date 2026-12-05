@@ -2,7 +2,7 @@
   "task_id": "TAG_CH2-E2-NAV-STALL-OBSERVER-RUNTIME-INTEGRATION-CLOSEOUT",
   "status": "NAV_STALL_OBSERVER_RUNTIME_INTEGRATION_COMPLETE_PENDING_GPT_REVIEW",
   "implementation_tested_sha": "db27abb74a64e5d8883156e3d12d8842bdff6b02",
-  "final_documentation_head": "PENDING_FINAL_DOCUMENTATION_COMMIT",
+  "final_documentation_head": "aed343bc93803cb42ef9350cf5ebad19e3d49dce",
   "explorer_source_sha": "87e32da84764c55a178aee89950564b0849d0463",
   "production_rclpy_node": "PASS",
   "production_subscription_callbacks": "PASS",
