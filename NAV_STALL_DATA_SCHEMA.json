@@ -1,0 +1,10 @@
+{
+  "schema": "tag_ch2_nav_stall_observation_v1",
+  "common_fields": ["schema","run_id","episode_id","record_seq","record_type","source_node_or_component","source_topic","message_type","frame_id","header_stamp_ns","latest_clock_ns","receive_monotonic_ns","record_validity","payload"],
+  "action_fields": ["goal_uuid","dispatch_id","goal_kind","event_type"],
+  "record_types": ["CLOCK_ANCHOR","CLOCK_ANOMALY","ODOMETRY","VELOCITY","ACTION_GOAL","ACTION_STATUS","ACTION_FEEDBACK","COSTMAP_SNAPSHOT","STALL_PROXY"],
+  "limits": {"max_output_bytes":104857600,"max_costmap_bytes":41943040,"max_stall_proxy_events_per_goal":2,"max_costmap_snapshots_per_episode":16},
+  "stall_proxy_definition": "20 simulation seconds with net planar displacement below 0.2 m while a goal is active; this is not NAV2_PROGRESS_CHECKER_FAILURE",
+  "timestamp_rule": "header_stamp_ns and latest_clock_ns are separate; receive_monotonic_ns is local receipt time",
+  "invalid_semantics": ["INVALID_ORIENTATION","INVALID_NUMERIC","TIME_REGRESSION","RECORDING_TRUNCATED","ACTION_ASSOCIATION_PENDING"]
+}

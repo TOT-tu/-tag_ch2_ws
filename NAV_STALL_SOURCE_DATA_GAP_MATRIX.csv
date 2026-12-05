@@ -1,0 +1,7 @@
+source,required_fields,static_status,runtime_status,gap,allowed_claim
+goal_pose,"frame,position,quaternion,stamp",SOURCE_VERIFIED,REQUIRES_RUNTIME_VERIFICATION,"P01 retained x/y only",SPARSE_GOAL_ONLY
+goal_uuid,"dispatch_id,uuid,event",SOURCE_VERIFIED,REQUIRES_RUNTIME_VERIFICATION,"UUID starts at acceptance",PENDING_ASSOCIATION_ALLOWED
+odom,"pose,quaternion,yaw,twist,frames,stamp",SOURCE_VERIFIED,REQUIRES_RUNTIME_VERIFICATION,"no new runtime capture",SYNTHETIC_ONLY
+velocity_chain,"upstream,input,output,types,QoS,publishers",NOT_AVAILABLE,REQUIRES_RUNTIME_VERIFICATION,"remappings absent",NO_REAL_CHAIN_CLAIM
+action_feedback,"distance,time,recoveries,current_pose",SOURCE_VERIFIED,REQUIRES_RUNTIME_VERIFICATION,"no Nav2 runtime graph",NO_FEEDBACK_CLAIM
+costmap,"geometry,stamp,data,sha256",DEPLOYMENT_CONFIG_VERIFIED,REQUIRES_RUNTIME_VERIFICATION,"no observer runtime snapshot",NO_REAL_COSTMAP_CLAIM

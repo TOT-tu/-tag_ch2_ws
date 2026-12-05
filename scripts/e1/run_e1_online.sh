@@ -13,6 +13,7 @@ READINESS_ONLY=false
 REAL_EXECUTION_AUTHORIZED=false
 PREFLIGHT_ONLY=false
 ENABLE_LIFECYCLE_PROBE=false
+ENABLE_NAV_STALL_OBSERVER=false
 LIFECYCLE_GATE_MODE="cli"
 SKIP_TAG_CH2=false
 MAX_DECISIONS=15
@@ -162,6 +163,7 @@ while [[ $# -gt 0 ]]; do
     --real-execution-authorized) REAL_EXECUTION_AUTHORIZED=true; shift ;;
     --preflight) PREFLIGHT_ONLY=true; shift ;;
     --enable-lifecycle-probe) ENABLE_LIFECYCLE_PROBE=true; shift ;;
+    --enable-nav-stall-observer) ENABLE_NAV_STALL_OBSERVER=true; shift ;;
     --lifecycle-gate-mode) LIFECYCLE_GATE_MODE="$2"; shift 2 ;;
     --skip-tag-ch2) SKIP_TAG_CH2=true; shift ;;
     --max-decisions) MAX_DECISIONS="$2"; shift 2 ;;
@@ -230,6 +232,7 @@ python3 "$(dirname "$0")/runtime_guards.py" validate-manifest "$DEPLOYMENT_MANIF
   --algorithm-sha "$algorithm_revision" --explorer-sha "$actual_source_revision"
 if "$PREFLIGHT_ONLY"; then
   printf '{"preflight":"PASS","real_execution_authorized":%s}\n' "$REAL_EXECUTION_AUTHORIZED" >"$OUTPUT_DIRECTORY/preflight_result.json"
+  printf '{"schema":"tag_ch2_nav_stall_observer_request_v1","enabled":%s,"mode":"preflight","runtime_started":false}\n' "$ENABLE_NAV_STALL_OBSERVER" >"$OUTPUT_DIRECTORY/nav_stall_observer_request.json"
   exit 0
 fi
 if ! "$REAL_EXECUTION_AUTHORIZED" && ! "$READINESS_ONLY"; then

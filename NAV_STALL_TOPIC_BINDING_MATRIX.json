@@ -1,0 +1,14 @@
+{
+  "schema": "tag_ch2_nav_stall_topic_binding_v1",
+  "bindings": [
+    {"logical_source":"clock","topic":"/clock","type":"rosgraph_msgs/msg/Clock","qos":"RUNTIME_REQUIRED","publisher_identity":null,"source_status":"CONFIGURED"},
+    {"logical_source":"odometry","topic":"/odom","type":"nav_msgs/msg/Odometry","qos":"RUNTIME_REQUIRED","publisher_identity":null,"source_status":"CONFIGURED"},
+    {"logical_source":"navigate_feedback","topic":"/navigate_to_pose/_action/feedback","type":"nav2_msgs/action/NavigateToPose_Feedback","qos":"RUNTIME_REQUIRED","publisher_identity":null,"source_status":"CONFIGURED"},
+    {"logical_source":"navigate_status","topic":"/navigate_to_pose/_action/status","type":"action_msgs/msg/GoalStatusArray","qos":"RUNTIME_REQUIRED","publisher_identity":null,"source_status":"CONFIGURED"},
+    {"logical_source":"global_costmap","topic":"/global_costmap/costmap","type":"nav_msgs/msg/OccupancyGrid","qos":"reliable/depth10 per Explorer config","publisher_identity":null,"source_status":"DEPLOYMENT_CONFIG_VERIFIED"},
+    {"logical_source":"local_costmap","topic":"/local_costmap/costmap","type":"nav_msgs/msg/OccupancyGrid","qos":"reliable/depth10 inherited per Explorer config","publisher_identity":null,"source_status":"DEPLOYMENT_CONFIG_VERIFIED"},
+    {"logical_source":"upstream_velocity","topic":null,"type":"geometry_msgs/msg/Twist or TwistStamped","qos":null,"publisher_identity":null,"source_status":"REQUIRES_RUNTIME_VERIFICATION"},
+    {"logical_source":"collision_monitor_input","topic":null,"type":"geometry_msgs/msg/Twist or TwistStamped","qos":null,"publisher_identity":null,"source_status":"REQUIRES_RUNTIME_VERIFICATION"},
+    {"logical_source":"collision_monitor_output","topic":null,"type":"geometry_msgs/msg/Twist or TwistStamped","qos":null,"publisher_identity":null,"source_status":"REQUIRES_RUNTIME_VERIFICATION"}
+  ]
+}

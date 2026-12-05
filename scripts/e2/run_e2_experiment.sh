@@ -12,6 +12,7 @@ duration_s=600
 wall_time_safety_limit=1800
 lifecycle_gate_mode=cli
 enable_lifecycle_probe=false
+enable_nav_stall_observer=false
 while (($#)); do
   case "$1" in
     --preflight) mode=preflight; shift ;;
@@ -28,22 +29,23 @@ while (($#)); do
     --wall-time-safety-limit-s) wall_time_safety_limit=$2; shift 2 ;;
     --lifecycle-gate-mode) lifecycle_gate_mode=$2; shift 2 ;;
     --enable-lifecycle-probe) enable_lifecycle_probe=true; shift ;;
+    --enable-nav-stall-observer) enable_nav_stall_observer=true; shift ;;
     *) echo "unknown argument: $1" >&2; exit 2 ;;
   esac
 done
 [[ "$lifecycle_gate_mode" == cli || "$lifecycle_gate_mode" == persistent ]] || { echo E2_LIFECYCLE_GATE_MODE_INVALID >&2; exit 2; }
 [[ -n "$algorithm_id" && -n "$episode_id" && -n "$output" && -n "$configuration" ]] || { echo E2_ARGUMENTS_MISSING >&2; exit 2; }
 [[ "$scene" == bookstore || "$scene" == corridor ]] || { echo E2_SCENE_INVALID >&2; exit 2; }
-python3 - "$mode" "$algorithm_id" "$episode_id" "$output" "$configuration" "$scene" <<'PY'
+python3 - "$mode" "$algorithm_id" "$episode_id" "$output" "$configuration" "$scene" "$enable_nav_stall_observer" <<'PY'
 import json, pathlib, sys
 from scripts.e2.e2_experiment_config import ALGORITHMS, validate_config
-mode, algorithm_id, episode_id, output, config_path, scene = sys.argv[1:]
+mode, algorithm_id, episode_id, output, config_path, scene, observer_enabled = sys.argv[1:]
 cfg = validate_config(json.loads(pathlib.Path(config_path).read_text()))
 if algorithm_id not in ALGORITHMS:
     raise SystemExit('E2_ALGORITHM_ID_INVALID')
 root = pathlib.Path(output)
 root.mkdir(parents=True, exist_ok=False)
-payload = {'schema':'tag_ch2_e2_episode_request_v1','status':('PREFLIGHT_ONLY' if mode == 'preflight' else 'READINESS_ONLY' if mode == 'readiness' else 'AUTHORIZED_FOR_RUN'),'algorithm_id':algorithm_id,'episode_id':episode_id,'scene_id':scene,'configuration':cfg['algorithms'][algorithm_id],'real_ros_start_count':0,'real_action_submission_count':0}
+payload = {'schema':'tag_ch2_e2_episode_request_v1','status':('PREFLIGHT_ONLY' if mode == 'preflight' else 'READINESS_ONLY' if mode == 'readiness' else 'AUTHORIZED_FOR_RUN'),'algorithm_id':algorithm_id,'episode_id':episode_id,'scene_id':scene,'configuration':cfg['algorithms'][algorithm_id],'real_ros_start_count':0,'real_action_submission_count':0,'nav_stall_observer_enabled':observer_enabled == 'true'}
 (root/'episode_request.json').write_text(json.dumps(payload, indent=2, sort_keys=True)+'\n')
 print(json.dumps(payload, sort_keys=True))
 PY
@@ -68,6 +70,7 @@ if [[ "$mode" == "run" || "$mode" == "readiness" ]]; then
   fi
   args=(--source-revision "$source_revision" --output "$output" --deployment-manifest "$deployment_manifest" --duration-s "$duration_s" --scene "$scene" --mode EXPERIMENT_MODE --max-decisions 150 --max-planner-submissions 450 --max-navigate-submissions 100 --lifecycle-gate-mode "$lifecycle_gate_mode")
   [[ "$enable_lifecycle_probe" == true ]] && args+=(--enable-lifecycle-probe)
+  [[ "$enable_nav_stall_observer" == true ]] && args+=(--enable-nav-stall-observer)
   [[ "$mode" == "run" ]] && args+=(--real-execution-authorized) || args+=(--readiness-only)
   args+=(--params-file "$params_file")
   if [[ "$algorithm_id" == "ORIGINAL_MRTSP" ]]; then
