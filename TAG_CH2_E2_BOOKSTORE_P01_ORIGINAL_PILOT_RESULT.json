@@ -1,0 +1,53 @@
+{
+  "task_id": "TAG_CH2-E2-BOOKSTORE-P01-ORIGINAL-PILOT-RUN",
+  "status": "P01_ORIGINAL_PILOT_INCOMPLETE_WITH_EVIDENCE",
+  "acceptance_evidence_integrity": "FAIL",
+  "algorithm_source_sha": "fc51fd52718491e12b1fa45e21930020af087b25",
+  "explorer_source_sha": "87e32da84764c55a178aee89950564b0849d0463",
+  "image": "autonomous-exploration-benchmark:jazzy-harmonic",
+  "image_id": "sha256:8a4fb7bc31bc7ea81893e34e5d979acd02bf8f220ed95f17c56500242c2a1e59",
+  "ros_distro": "jazzy",
+  "actual_rmw": "rmw_fastrtps_cpp",
+  "ros_domain_id": 221,
+  "algorithm_id": "ORIGINAL_MRTSP",
+  "scene_id": "bookstore",
+  "episode_id": "E2-PILOT-P01-ORIGINAL",
+  "counts": {
+    "benchmark_start": 1,
+    "explorer_start_request": 1,
+    "explorer_start_confirmed": 1,
+    "episodes": 1,
+    "automatic_retries": 0,
+    "navigate_to_pose_submissions": 8,
+    "compute_path_to_pose_submissions": 0,
+    "planner_submissions": 0
+  },
+  "gates": {
+    "G0": "PASS",
+    "G1": "PASS",
+    "G2": "PASS",
+    "G3": "PASS",
+    "G4": "PASS",
+    "G5": "PASS",
+    "G6": "PASS",
+    "G7": "INCOMPLETE",
+    "G8": "PARTIAL_FAIL"
+  },
+  "outcome": {
+    "stop_reason": "TIME_LIMIT_REACHED",
+    "episode_complete": false,
+    "exploration_phase_complete": false,
+    "return_success": false,
+    "termination_confidence": "NOT_CONFIRMED",
+    "metric_admission_status": "NOT_ADMITTED",
+    "episode_final_admission": "NOT_GRANTED",
+    "time_measurement_status": "NOT_MEASURED",
+    "distance_measurement_status": "NOT_MEASURED",
+    "oracle_cleanup": "UNCONFIRMED"
+  },
+  "evidence_root": "/home/robot/TAG_CH2_E2_RUNTIME_RECOVERY_AND_FULL_EXPLORATION_20261130_EVIDENCE_REPO/bookstore_p01_original_pilot_20261205",
+  "real_ros_evidence": "REAL_ROS_VERIFIED",
+  "formal_dataset_admission": "NOT_GRANTED",
+  "formal_thesis_statistics": "NOT_AUTHORIZED",
+  "automatic_retry_recommendation": "DO_NOT_RETRY_PENDING_GPT_REVIEW"
+}
