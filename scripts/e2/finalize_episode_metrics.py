@@ -102,6 +102,30 @@ def validate_raw_boundary_events(path: Path, episode_id: str) -> tuple[list[dict
     return events, sorted(set(reasons))
 
 
+def validate_boundary_associations(path: Path, episode_id: str, events: list[dict], metrics: dict) -> list[str]:
+    if not path.is_file():
+        return ["BOUNDARY_ASSOCIATIONS_MISSING"]
+    try:
+        associations = json.loads(path.read_text())
+    except (OSError, ValueError):
+        return ["BOUNDARY_ASSOCIATIONS_INVALID"]
+    if not isinstance(associations, list) or len(associations) != len(events):
+        return ["BOUNDARY_ASSOCIATIONS_INCOMPLETE"]
+    reasons = []
+    expected_ids = [f"{episode_id}:{event.get('event_seq')}" for event in events]
+    if [item.get("event_id") for item in associations] != expected_ids:
+        reasons.append("BOUNDARY_ASSOCIATION_EVENT_ID_MISMATCH")
+    if any(item.get("association_status") != "PASS" for item in associations):
+        reasons.append("BOUNDARY_ASSOCIATION_NOT_PASS")
+    derived = metrics.get("associations")
+    if isinstance(derived, list) and len(derived) == len(associations):
+        for raw, item in zip(associations, derived):
+            if raw.get("event_id") != item.get("event_id") or raw.get("association_status") != item.get("association_status"):
+                reasons.append("BOUNDARY_ASSOCIATION_DERIVED_MISMATCH")
+                break
+    return sorted(set(reasons))
+
+
 def finalize_episode(root: Path, output: Path) -> dict:
     request_path = root / "episode_request.json"
     metrics_path = root / "metrics" / "episode_interval_metrics.json"
@@ -120,6 +144,8 @@ def finalize_episode(root: Path, output: Path) -> dict:
         reasons.append("EPISODE_IDENTITY_MISMATCH")
     raw_events, raw_event_reasons = validate_raw_boundary_events(events_path, episode_id)
     reasons.extend(raw_event_reasons)
+    association_reasons = validate_boundary_associations(root / "metrics" / "episode_boundary_associations.json", episode_id, raw_events, metrics)
+    reasons.extend(association_reasons)
     analysis = analyze(root) if (root / "frontier_explorer.log").is_file() or (root / "explorer.log").is_file() else {}
     completion = analysis.get("episode_completion", {})
     crosscheck = validate_completion_crosscheck(metrics, analysis)
@@ -167,7 +193,8 @@ def finalize_episode(root: Path, output: Path) -> dict:
         "cleanup_validation": {"collector_closed": collector_ok, "process_cleanup_pass": cleanup_ok,
                                 "parsed": cleanup_validation},
         "raw_boundary_event_validation": {"status": "PASS" if not raw_event_reasons else "FAIL",
-                                           "event_count": len(raw_events), "reasons": raw_event_reasons},
+                                           "event_count": len(raw_events), "reasons": raw_event_reasons,
+                                           "association_reasons": association_reasons},
         "metric_admission_status": "PASS" if admitted else "NOT_ADMITTED",
         "episode_final_admission": "PASS" if admitted else "NOT_GRANTED",
         "rejection_reasons": sorted(set(reasons)),

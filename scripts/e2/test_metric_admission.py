@@ -33,7 +33,10 @@ class MetricAdmissionTests(unittest.TestCase):
         (root / "metrics/episode_boundary_events.jsonl").write_text(''.join(json.dumps(e) + "\n" for e in events) if raw_events else "{}\n")
         metrics["source_event_ids"] = [f"{episode}:{i}" for i in (1, 2, 3)]
         (root / "metrics/episode_interval_metrics.json").write_text(json.dumps(metrics))
-        (root / "metrics/episode_boundary_associations.json").write_text("[]\n")
+        associations = [{"event_id": f"{episode}:{i}", "event": name, "association_status": "PASS"}
+                        for i, name in ((1, "EXPLORATION_STARTED"), (2, "FRONTIER_EXHAUSTED"), (3, "RETURN_SUCCEEDED"))]
+        metrics["associations"] = associations
+        (root / "metrics/episode_boundary_associations.json").write_text(json.dumps(associations) + "\n")
         (root / "metrics/collector_status.json").write_text(json.dumps({"status": "PASS", "shutdown_observed": True}))
         (root / "runner_invocation_status.json").write_text(json.dumps({"runner_exit_code": runner}))
         if cleanup:
