@@ -154,7 +154,8 @@ class NavStallObserverNode:
     def _feedback(self,m):
         fb=m.feedback; self.core.observe_feedback(None,{"distance_remaining":fb.distance_remaining,"navigation_time_ns":self.stamp(fb.navigation_time),"estimated_time_remaining_ns":self.stamp(fb.estimated_time_remaining),"number_of_recoveries":fb.number_of_recoveries},bytes(m.goal_id.uuid).hex())
     def _status(self,m):
-        for s in m.status_list:self.core.observe_status(None,str(s.status),bytes(s.goal_info.goal_id.uuid).hex())
+        names={1:"ACCEPTED",2:"EXECUTING",3:"CANCELING",4:"SUCCEEDED",5:"CANCELED",6:"ABORTED"}
+        for s in m.status_list:self.core.observe_status(None,names.get(int(s.status),"UNKNOWN"),bytes(s.goal_info.goal_id.uuid).hex())
     def write_ready(self,status):
         fresh=lambda x:x is not None and time.monotonic_ns()-x<=5_000_000_000;_atomic_json(self.ready_path,{"schema":"tag_ch2_nav_stall_observer_ready_v2","run_id":self.core.run_id,"episode_id":self.core.episode_id,"pid":os.getpid(),"process_start_ticks":self.core.process_start_ticks(),"subscriptions_created":bool(self.created),"subscription_count":len(self.created),"clock_ready":self.core.clock_valid and fresh(self.core.last_clock_receive_ns),"odometry_ready":fresh(self.core.last_odom_receive_ns),"last_valid_clock_receive_monotonic_ns":self.core.last_clock_receive_ns,"last_valid_odom_receive_monotonic_ns":self.core.last_odom_receive_ns,"ready":status=="READY","status":status,"source_revision":self.source_revision,"topics":self.created})
     def _ready(self):
