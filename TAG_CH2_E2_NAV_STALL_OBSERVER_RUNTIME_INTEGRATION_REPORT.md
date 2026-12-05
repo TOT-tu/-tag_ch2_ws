@@ -75,4 +75,4 @@ git diff --check
 
 ## 7. Git身份
 
-`IMPLEMENTATION_TESTED_SHA=3e1e22fca8783f5ab3311bcdde70fef2df984a88`；本报告及结果文件的最终文档提交 SHA 与实现 SHA 分开记录。历史未跟踪 E1 文件保持不变。
+`IMPLEMENTATION_TESTED_SHA=db27abb74a64e5d8883156e3d12d8842bdff6b02`；本报告及结果文件的最终文档提交 SHA 与实现 SHA 分开记录。历史未跟踪 E1 文件保持不变。
