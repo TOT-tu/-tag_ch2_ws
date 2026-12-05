@@ -6,6 +6,7 @@ publishes a command, sends/cancels a goal, or calls a control service.
 """
 from __future__ import annotations
 import argparse, hashlib, json, math, os, signal, time
+from collections import OrderedDict
 from pathlib import Path
 
 SCHEMA = "tag_ch2_nav_stall_observation_v2"
@@ -23,7 +24,7 @@ class PassiveObserver:
         self.run_id,self.episode_id=str(run_id),str(episode_id); self.cfg=config or {}; self.limits=self.cfg.get("limits",{}); self.sampling=self.cfg.get("sampling_hz",{})
         self.max_bytes=int(self.limits.get("max_output_bytes",100*1024*1024)); self.max_costmap_bytes=int(self.limits.get("max_costmap_bytes_per_episode",40*1024*1024)); self.max_high_rate_bytes=int(self.limits.get("max_high_rate_bytes",50*1024*1024)); self.max_metadata_bytes=int(self.limits.get("max_metadata_bytes",10*1024*1024))
         self.started_ns=now_ns or time.monotonic_ns(); self.seq=0; self.total_bytes=0; self.category_bytes={"high_rate":0,"costmap":0,"metadata":0}; self.record_counts={}; self.dropped_count=0; self.invalid_count=0; self.truncated=False; self.truncation_reasons=[]; self.costmap_truncated=False
-        self.last_clock_ns=None; self.clock_valid=False; self.last_clock_receive_ns=None; self.last_odom_receive_ns=None; self.last_odom=None; self.active_goals={}; self.terminal_goals=set(); self.snapshot_count=0; self.costmap_bytes=0; self.files={}; self.shutdown=False; self.flush_complete=False; self.last_sample={}; self.callback_samples_ms=[]; self.flush_samples_ms=[]; self.queue_max=0
+        self.last_clock_ns=None; self.clock_valid=False; self.last_clock_receive_ns=None; self.last_odom_receive_ns=None; self.last_odom=None; self.active_goals={}; self.terminal_goals=OrderedDict(); self.max_terminal_goals=256; self.snapshot_count=0; self.costmap_bytes=0; self.files={}; self.shutdown=False; self.flush_complete=False; self.last_sample={}; self.callback_samples_ms=[]; self.flush_samples_ms=[]; self.queue_max=0; self.latest_costmap=None; self.goal_snapshot_keys=set(); self.stall_snapshot_keys=set()
     @staticmethod
     def _json_safe(v):
         if isinstance(v,float) and not math.isfinite(v): return "NaN" if math.isnan(v) else ("Infinity" if v>0 else "-Infinity")
@@ -84,11 +85,18 @@ class PassiveObserver:
         if not self._allowed("velocity:"+source,stamp):self._measure(st);return True
         r=self._base("VELOCITY",source,msg.get("topic",source),msg.get("message_type","geometry_msgs/msg/Twist"),stamp_ns=stamp);r["payload"]={"linear_x":msg.get("linear_x"),"linear_y":msg.get("linear_y"),"angular_z":msg.get("angular_z"),"time_basis":"header_stamp_ns" if stamp is not None else "receive_monotonic_ns"};name={"upstream_velocity":"velocity_upstream.jsonl","collision_monitor_input":"velocity_collision_input.jsonl","collision_monitor_output":"velocity_collision_output.jsonl"}.get(source,"velocity_other.jsonl");ok=self._append(name,r,"high_rate");self._measure(st);return ok
     def _key(self,did,uuid):return f"uuid:{uuid}" if uuid else f"dispatch:{did}"
+    def _remember_terminal(self,key):
+        self.terminal_goals[key]=time.monotonic_ns(); self.terminal_goals.move_to_end(key)
+        while len(self.terminal_goals)>self.max_terminal_goals:self.terminal_goals.popitem(last=False)
     def observe_goal(self,did,goal,goal_uuid=None,event_type="GOAL_REQUEST"):
-        key=self._key(did,goal_uuid);self.terminal_goals.discard(key);self.active_goals[key]={"goal_uuid":goal_uuid,"dispatch_id":did,"start":self.last_odom,"stall_events":0,"status":"REQUESTED"};r=self._base("ACTION_GOAL","explorer",goal.get("action_name","navigate_to_pose"),"nav2_msgs/action/NavigateToPose",goal.get("frame_id","map"),goal.get("stamp_ns"));r.update(goal_uuid=goal_uuid,dispatch_id=did,goal_kind=goal.get("goal_kind","frontier"),event_type=event_type,payload=goal);return self._append("goal_dispatch_records.jsonl",r,"metadata",True)
+        key=self._key(did,goal_uuid);self.terminal_goals.pop(key,None);self.active_goals[key]={"goal_uuid":goal_uuid,"dispatch_id":did,"start":self.last_odom,"stall_events":0,"status":"REQUESTED"};r=self._base("ACTION_GOAL","explorer",goal.get("action_name","navigate_to_pose"),"nav2_msgs/action/NavigateToPose",goal.get("frame_id","map"),goal.get("stamp_ns"));r.update(goal_uuid=goal_uuid,dispatch_id=did,goal_kind=goal.get("goal_kind","frontier"),event_type=event_type,payload=goal);return self._append("goal_dispatch_records.jsonl",r,"metadata",True)
     def observe_status(self,did,status,goal_uuid=None,source="ROS_ACTION_STATUS"):
-        key=self._key(did,goal_uuid);value=str(status).upper();terminal=value in TERMINAL or any(value.endswith(s) for s in ("_SUCCEEDED","_ABORTED","_CANCELED","_CANCELLED","_REJECTED"))
-        if terminal:self.active_goals.pop(key,None);self.terminal_goals.add(key)
+        key=self._key(did,goal_uuid);value=str(status).upper();terminal=value in TERMINAL or any(value.endswith(s) for s in ("_SUCCEEDED","_ABORTED","_CANCELED","_CANCELLED","_REJECTED")); activating=value in {"ACCEPTED","EXECUTING","CANCELING","CANCELLING"}
+        if key in self.terminal_goals: activating=False
+        if terminal:self.active_goals.pop(key,None);self._remember_terminal(key)
+        elif activating and key not in self.active_goals:
+            self.active_goals[key]={"goal_uuid":goal_uuid,"dispatch_id":did,"start":self.last_odom,"stall_events":0,"status":value,"source":"ROS_ACTION_STATUS","goal_kind":"UNKNOWN","goal_pose":"NOT_RECORDED","first_observed_status":value,"first_observed_monotonic_ns":time.monotonic_ns(),"first_observed_sim_ns":self.last_clock_ns,"observation_start_validity":"VALID" if self.last_odom else "WAITING_FOR_ODOMETRY"}
+            if self.latest_costmap is not None:self.snapshot_costmap("GOAL_ACTIVE",goal_uuid=goal_uuid)
         elif key in self.active_goals:self.active_goals[key]["status"]=value
         r=self._base("ACTION_STATUS",source,"/navigate_to_pose/_action/status","action_msgs/msg/GoalStatusArray");r.update(goal_uuid=goal_uuid,dispatch_id=did,event_type=value,payload={"status":value});return self._append("navigate_status.jsonl",r,"metadata",True)
     def observe_feedback(self,did,feedback,goal_uuid=None):
@@ -97,10 +105,18 @@ class PassiveObserver:
         key=self._key(did,goal_uuid);feedback=dict(feedback)
         if key in self.terminal_goals:feedback["association_status"]="LATE_FEEDBACK_AFTER_TERMINAL"
         r=self._base("ACTION_FEEDBACK","nav2","/navigate_to_pose/_action/feedback","nav2_msgs/action/NavigateToPose_Feedback",stamp_ns=stamp);r.update(goal_uuid=goal_uuid,dispatch_id=did,event_type="FEEDBACK",payload=feedback);ok=self._append("navigate_feedback.jsonl",r,"high_rate");self._measure(st);return ok
+    def cache_costmap(self,msg):
+        data=list(msg.get("data",[])); raw=json.dumps(data,separators=(",",":"),allow_nan=False); size=len(raw.encode())
+        if size>self.max_costmap_bytes:
+            self.truncation_reasons=list(dict.fromkeys(self.truncation_reasons+["COSTMAP_CACHE_TOO_LARGE"])); return False
+        self.latest_costmap=dict(msg); self.latest_costmap["data"]=data; self.latest_costmap["receive_monotonic_ns"]=time.monotonic_ns(); self.latest_costmap["raw_size_bytes"]=size; return True
+    def snapshot_costmap(self,reason,dispatch_id=None,goal_uuid=None):
+        if self.latest_costmap is None:return False
+        return self.observe_costmap(self.latest_costmap,reason,dispatch_id,goal_uuid)
     def observe_costmap(self,msg,reason="LATEST_CACHE",dispatch_id=None,goal_uuid=None):
         data=msg.get("data",[]);raw=json.dumps(data,separators=(",",":"),allow_nan=False);size=len(raw.encode())
         if self.snapshot_count>=int(self.limits.get("max_costmap_snapshots_per_episode",16)) or self.costmap_bytes+size>self.max_costmap_bytes:self.costmap_truncated=True;self.truncation_reasons=list(dict.fromkeys(self.truncation_reasons+["COSTMAP_RECORDING_TRUNCATED"]));return False
-        self.snapshot_count+=1;self.costmap_bytes+=size;r=self._base("COSTMAP_SNAPSHOT","costmap",msg.get("topic","/local_costmap/costmap"),"nav_msgs/msg/OccupancyGrid",msg.get("frame_id",""),msg.get("header_stamp_ns"));r.update(dispatch_id=dispatch_id,goal_uuid=goal_uuid,snapshot_reason=reason,payload={"resolution":msg.get("resolution"),"width":msg.get("width"),"height":msg.get("height"),"origin_pose":msg.get("origin_pose"),"data_encoding":"int8","raw_size_bytes":size,"sha256":hashlib.sha256(raw.encode()).hexdigest(),"data":data});return self._append("costmap_snapshots/snapshot.jsonl",r,"costmap",True)
+        self.snapshot_count+=1;self.costmap_bytes+=size;r=self._base("COSTMAP_SNAPSHOT","costmap",msg.get("topic","/local_costmap/costmap"),"nav_msgs/msg/OccupancyGrid",msg.get("frame_id",""),msg.get("header_stamp_ns"));trigger_ns=time.monotonic_ns();r.update(snapshot_id=f"snapshot-{self.snapshot_count:04d}",dispatch_id=dispatch_id,goal_uuid=goal_uuid,snapshot_reason=reason,costmap_receive_monotonic_ns=msg.get("receive_monotonic_ns"),snapshot_trigger_monotonic_ns=trigger_ns,snapshot_trigger_sim_ns=self.last_clock_ns,map_age_at_trigger_ns=(trigger_ns-msg.get("receive_monotonic_ns")) if msg.get("receive_monotonic_ns") is not None else None,payload={"resolution":msg.get("resolution"),"width":msg.get("width"),"height":msg.get("height"),"origin_pose":msg.get("origin_pose"),"data_encoding":"int8","raw_size_bytes":size,"sha256":hashlib.sha256(raw.encode()).hexdigest(),"data":data});return self._append("costmap_snapshots/snapshot.jsonl",r,"costmap",True)
     def _check_stall(self):
         if not self.active_goals or not self.last_odom or self.last_clock_ns is None:return
         for key,g in list(self.active_goals.items()):
@@ -109,6 +125,8 @@ class PassiveObserver:
             elapsed=self.last_clock_ns-start[2];dist=math.hypot(self.last_odom[0]-start[0],self.last_odom[1]-start[1])
             if elapsed>=20_000_000_000 and dist<.2:
                 g["stall_events"]+=1;r=self._base("STALL_PROXY","observer","/odom","derived",stamp_ns=self.last_clock_ns);r.update(goal_uuid=g.get("goal_uuid"),dispatch_id=g.get("dispatch_id"),event_type="STALL_PROXY",payload={"window_start_sim_ns":start[2],"window_end_sim_ns":self.last_clock_ns,"window_duration_sim_ns":elapsed,"start_pose":{"x":start[0],"y":start[1]},"end_pose":{"x":self.last_odom[0],"y":self.last_odom[1]},"net_displacement_m":dist,"odometry_sample_count":2,"frame_id":start[3],"rule":"20s and <0.2m","not_nav2_progress_failure":True});self._append("stall_proxy_events.jsonl",r,"metadata",True)
+                if key not in self.stall_snapshot_keys:
+                    self.stall_snapshot_keys.add(key); self.snapshot_costmap("FIRST_STALL_PROXY",dispatch_id=g.get("dispatch_id"),goal_uuid=g.get("goal_uuid"))
     @staticmethod
     def process_start_ticks():
         try:return int(Path(f"/proc/{os.getpid()}/stat").read_text().split()[21])
@@ -124,6 +142,23 @@ class PassiveObserver:
         self.shutdown=True;st=time.perf_counter_ns();self.flush_complete=True;self.flush_samples_ms.append((time.perf_counter_ns()-st)/1e6);self.write_status("PARTIAL" if(self.truncated or self.costmap_truncated) else "PASS_SYNTHETIC");_atomic_json(self.output/"observer_shutdown.json",{"schema":"tag_ch2_nav_stall_observer_shutdown_v2","shutdown_observed":True,"flush_complete":True,"truncated":self.truncated or self.costmap_truncated,"closed_monotonic_ns":time.monotonic_ns()});_atomic_json(self.output/"observer_performance.json",self.performance());return not(self.truncated or self.costmap_truncated)
 
 def load_config(path):return json.loads(Path(path).read_text())
+def validate_config(config):
+    if not isinstance(config,dict) or not str(config.get("schema","")).startswith("tag_ch2_nav_stall_observer_config_"): raise ValueError("invalid observer config schema")
+    limits=config.get("limits",{}); sampling=config.get("sampling_hz",{}); topics=config.get("topics",{})
+    for key in ("max_output_bytes","max_costmap_bytes_per_episode","max_costmap_snapshots_per_episode"):
+        if int(limits.get(key,0))<=0: raise ValueError(f"invalid limit: {key}")
+    for key in ("odom","velocity","feedback","clock"):
+        if float(sampling.get(key,0))<=0: raise ValueError(f"invalid sampling_hz: {key}")
+    configured=[]
+    for role in ("clock","odom","local_costmap","global_costmap","upstream_velocity","collision_monitor_input","collision_monitor_output"):
+        value=topics.get(role)
+        if value is not None and not isinstance(value,str): raise ValueError(f"invalid topic: {role}")
+        if value: configured.append((value,role))
+    seen={}
+    for topic,role in configured:
+        if topic in seen and role != seen[topic]: raise ValueError(f"topic role collision: {topic}")
+        seen[topic]=role
+    return config
 
 class NavStallObserverNode:
     def __init__(self,output,run_id,episode_id,config,source_revision=""):
@@ -148,7 +183,7 @@ class NavStallObserverNode:
     def stamp(s):return int(s.sec)*1_000_000_000+int(s.nanosec)
     def _clock(self,m):self.core.observe_clock(self.stamp(m.clock));self._ready()
     def _odom(self,m):self.core.observe_odom({"topic":self.odom_topic,"message_type":"nav_msgs/msg/Odometry","frame_id":m.header.frame_id,"child_frame_id":m.child_frame_id,"header_stamp_ns":self.stamp(m.header.stamp),"position":{"x":m.pose.pose.position.x,"y":m.pose.pose.position.y,"z":m.pose.pose.position.z},"orientation":{"x":m.pose.pose.orientation.x,"y":m.pose.pose.orientation.y,"z":m.pose.pose.orientation.z,"w":m.pose.pose.orientation.w},"twist":{"linear_x":m.twist.twist.linear.x,"linear_y":m.twist.twist.linear.y,"angular_z":m.twist.twist.angular.z}});self._ready()
-    def _costmap(self,m):self.core.observe_costmap({"topic":"/local_costmap/costmap","frame_id":m.header.frame_id,"header_stamp_ns":self.stamp(m.header.stamp),"resolution":m.info.resolution,"width":m.info.width,"height":m.info.height,"origin_pose":{"x":m.info.origin.position.x,"y":m.info.origin.position.y},"data":list(m.data)})
+    def _costmap(self,m):self.core.cache_costmap({"topic":"/local_costmap/costmap","frame_id":m.header.frame_id,"header_stamp_ns":self.stamp(m.header.stamp),"resolution":m.info.resolution,"width":m.info.width,"height":m.info.height,"origin_pose":{"x":m.info.origin.position.x,"y":m.info.origin.position.y},"data":list(m.data)})
     def _twist(self,role,m):self.core.observe_velocity(role,{"topic":self.velocity_topics.get(role),"message_type":"geometry_msgs/msg/Twist","linear_x":m.linear.x,"linear_y":m.linear.y,"angular_z":m.angular.z})
     def _twist_stamped(self,role,m):self.core.observe_velocity(role,{"topic":self.velocity_topics.get(role),"message_type":"geometry_msgs/msg/TwistStamped","header_stamp_ns":self.stamp(m.header.stamp),"linear_x":m.twist.linear.x,"linear_y":m.twist.linear.y,"angular_z":m.twist.angular.z})
     def _feedback(self,m):

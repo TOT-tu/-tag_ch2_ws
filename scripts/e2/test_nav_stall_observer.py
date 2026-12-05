@@ -35,5 +35,9 @@ class ObserverTest(unittest.TestCase):
         for i in range(50): o.observe_feedback(4,{"header_stamp_ns":i*50_000_000,"distance_remaining":1})
         self.assertLessEqual(o.record_counts.get("navigate_feedback.jsonl",0),14)
         self.assertIn("dispatch:4",o.terminal_goals); self.assertNotIn("dispatch:4",o.active_goals)
+    def test_status_creates_uuid_goal_and_event_snapshots(self):
+        o=self.make(); msg={"topic":"/local_costmap/costmap","frame_id":"map","header_stamp_ns":1,"resolution":.05,"width":1,"height":1,"origin_pose":{},"data":[0]}; o.cache_costmap(msg); uuid="aa"*16; o.observe_status(None,"EXECUTING",uuid); self.assertIn("uuid:"+uuid,o.active_goals); self.assertEqual(o.record_counts.get("costmap_snapshots/snapshot.jsonl"),1); o.observe_status(None,"EXECUTING",uuid); self.assertEqual(o.record_counts.get("costmap_snapshots/snapshot.jsonl"),1); o.observe_status(None,"ABORTED",uuid); self.assertNotIn("uuid:"+uuid,o.active_goals); o.observe_status(None,"EXECUTING",uuid); self.assertNotIn("uuid:"+uuid,o.active_goals)
+    def test_costmap_cache_replaces_without_pre_goal_snapshots(self):
+        o=self.make(); msg={"topic":"/local_costmap/costmap","frame_id":"map","header_stamp_ns":1,"resolution":.05,"width":1,"height":1,"origin_pose":{},"data":[0]}; [o.cache_costmap(dict(msg,header_stamp_ns=i)) for i in range(100)]; self.assertEqual(o.snapshot_count,0); self.assertEqual(o.latest_costmap["header_stamp_ns"],99)
 
 if __name__=="__main__": unittest.main()

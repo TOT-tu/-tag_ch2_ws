@@ -14,6 +14,7 @@ REAL_EXECUTION_AUTHORIZED=false
 PREFLIGHT_ONLY=false
 ENABLE_LIFECYCLE_PROBE=false
 ENABLE_NAV_STALL_OBSERVER=false
+NAV_STALL_OBSERVER_CONFIG=""
 LIFECYCLE_GATE_MODE="cli"
 SKIP_TAG_CH2=false
 MAX_DECISIONS=15
@@ -166,6 +167,7 @@ while [[ $# -gt 0 ]]; do
     --preflight) PREFLIGHT_ONLY=true; shift ;;
     --enable-lifecycle-probe) ENABLE_LIFECYCLE_PROBE=true; shift ;;
     --enable-nav-stall-observer) ENABLE_NAV_STALL_OBSERVER=true; shift ;;
+    --nav-stall-observer-config) NAV_STALL_OBSERVER_CONFIG="$2"; shift 2 ;;
     --lifecycle-gate-mode) LIFECYCLE_GATE_MODE="$2"; shift 2 ;;
     --skip-tag-ch2) SKIP_TAG_CH2=true; shift ;;
     --max-decisions) MAX_DECISIONS="$2"; shift 2 ;;
@@ -230,6 +232,21 @@ if [[ -n "${TAG_CH2_OVERLAY:-}" && -f "$TAG_CH2_OVERLAY/install/setup.bash" ]]; 
 fi
 set -u
 mkdir -p "$OUTPUT_DIRECTORY"
+NAV_STALL_OBSERVER_CONFIG="${NAV_STALL_OBSERVER_CONFIG:-$(dirname "$0")/../e2/nav_stall_observer_config_v1.json}"
+if [[ "$ENABLE_NAV_STALL_OBSERVER" == true ]]; then
+  python3 - "$NAV_STALL_OBSERVER_CONFIG" "$OUTPUT_DIRECTORY/nav_stall_observer_effective_config.json" "$OUTPUT_DIRECTORY/nav_stall_observer_config_identity.json" <<'PY'
+import hashlib, json, pathlib, shutil, sys
+sys.path.insert(0, str(pathlib.Path(sys.argv[1]).resolve().parents[2]))
+from scripts.e2.nav_stall_observer import validate_config
+source=pathlib.Path(sys.argv[1]); effective=pathlib.Path(sys.argv[2]); identity=pathlib.Path(sys.argv[3])
+try:
+    data=json.loads(source.read_text()); validate_config(data)
+except (OSError, ValueError, json.JSONDecodeError) as exc:
+    raise SystemExit("NAV_STALL_OBSERVER_CONFIG_INVALID: " + str(exc))
+raw=source.read_bytes(); effective.write_bytes(raw)
+identity.write_text(json.dumps({"schema":"tag_ch2_nav_stall_observer_config_identity_v1","path":str(source),"sha256":hashlib.sha256(raw).hexdigest(),"config_schema":data.get("schema"),"source_revision":"working_tree"},indent=2,sort_keys=True)+"\n")
+PY
+fi
 python3 "$(dirname "$0")/runtime_guards.py" validate-manifest "$DEPLOYMENT_MANIFEST" \
   --algorithm-sha "$algorithm_revision" --explorer-sha "$actual_source_revision"
 if "$PREFLIGHT_ONLY"; then
@@ -405,16 +422,17 @@ PY
   cleanup_identity_role() {
     local role="$1" identity="$2" timeout_s="$3" path="${OUTPUT_DIRECTORY:-.}/$2" rc
     if [[ ! -f "$path" ]]; then
-      echo "cleanup_${role}=CLEANUP_IDENTITY_MISSING" >>"${OUTPUT_DIRECTORY:-.}/process_cleanup_summary.txt"
-      return 0
+      [[ "$role" == nav_stall_observer_process ]] || echo "cleanup_${role}=CLEANUP_IDENTITY_MISSING" >>"${OUTPUT_DIRECTORY:-.}/process_cleanup_summary.txt"
+      return 1
     fi
     timeout "$timeout_s" python3 "$(dirname "$0")/runtime_guards.py" terminate-identity "$path" --timeout "$((timeout_s > 10 ? 8 : 5))" \
       >>"${OUTPUT_DIRECTORY:-.}/process_cleanup_summary.txt" 2>&1
     rc=$?
     if [[ "$rc" -eq 0 ]]; then
-      echo "cleanup_${role}=CONFIRMED" >>"${OUTPUT_DIRECTORY:-.}/process_cleanup_summary.txt"
+      [[ "$role" == nav_stall_observer_process ]] || echo "cleanup_${role}=CONFIRMED" >>"${OUTPUT_DIRECTORY:-.}/process_cleanup_summary.txt"
     else
-      echo "cleanup_${role}=CLEANUP_UNCONFIRMED" >>"${OUTPUT_DIRECTORY:-.}/process_cleanup_summary.txt"
+      [[ "$role" == nav_stall_observer_process ]] || echo "cleanup_${role}=CLEANUP_UNCONFIRMED" >>"${OUTPUT_DIRECTORY:-.}/process_cleanup_summary.txt"
+      return "$rc"
     fi
   }
   cleanup_identity_role explorer_process explorer_process_identity.json 25
@@ -422,18 +440,21 @@ PY
   cleanup_identity_role benchmark_process benchmark_process_identity.json 25
   cleanup_identity_role metrics_collector metrics_collector_identity.json 15
   if [[ "$ENABLE_NAV_STALL_OBSERVER" == true ]]; then
-    cleanup_identity_role nav_stall_observer nav_stall_observer_identity.json 15
-    if [[ -f "${OUTPUT_DIRECTORY:-.}/observer_ready.json" ]]; then
-      python3 - "${OUTPUT_DIRECTORY:-.}/observer_shutdown.json" "${OUTPUT_DIRECTORY:-.}/observer_ready.json" <<'PY' >>"${OUTPUT_DIRECTORY:-.}/process_cleanup_summary.txt" 2>&1
-import json, pathlib, sys
-shutdown = pathlib.Path(sys.argv[1]); ready = pathlib.Path(sys.argv[2])
-try:
-    value = json.loads(shutdown.read_text()) if shutdown.is_file() else {}
-    print("cleanup_nav_stall_observer=" + ("CONFIRMED" if value.get("shutdown_observed") and value.get("flush_complete") else "CLEANUP_UNCONFIRMED"))
-except (OSError, ValueError):
-    print("cleanup_nav_stall_observer=CLEANUP_UNCONFIRMED")
-PY
+    observer_cleanup_output="${OUTPUT_DIRECTORY:-.}/nav_diagnostic"
+    observer_process_rc=0
+    cleanup_identity_role nav_stall_observer_process nav_stall_observer_identity.json 15 >"${OUTPUT_DIRECTORY:-.}/.observer_process_cleanup" 2>&1 || observer_process_rc=$?
+    rm -f "${OUTPUT_DIRECTORY:-.}/.observer_process_cleanup"
+    if [[ -f "$observer_cleanup_output/observer_ready.json" ]]; then
+      observer_status_json=$(python3 "$(dirname "$0")/observer_cleanup_status.py" --process-exit "$observer_process_rc" --shutdown "$observer_cleanup_output/observer_shutdown.json" --ready "$observer_cleanup_output/observer_ready.json" --run-id "$RUN_ID" 2>/dev/null || echo '{"cleanup_nav_stall_observer_process":"CLEANUP_UNCONFIRMED","nav_stall_observer_flush":"CLEANUP_UNCONFIRMED","cleanup_nav_stall_observer":"CLEANUP_UNCONFIRMED"}')
+      observer_process_state=$(python3 -c 'import json,sys; print(json.loads(sys.argv[1])["cleanup_nav_stall_observer_process"])' "$observer_status_json")
+      observer_flush_state=$(python3 -c 'import json,sys; print(json.loads(sys.argv[1])["nav_stall_observer_flush"])' "$observer_status_json")
+      observer_final_state=$(python3 -c 'import json,sys; print(json.loads(sys.argv[1])["cleanup_nav_stall_observer"])' "$observer_status_json")
+      echo "cleanup_nav_stall_observer_process=$observer_process_state" >>"${OUTPUT_DIRECTORY:-.}/process_cleanup_summary.txt"
+      echo "nav_stall_observer_flush=$observer_flush_state" >>"${OUTPUT_DIRECTORY:-.}/process_cleanup_summary.txt"
+      echo "cleanup_nav_stall_observer=$observer_final_state" >>"${OUTPUT_DIRECTORY:-.}/process_cleanup_summary.txt"
     else
+      echo "cleanup_nav_stall_observer_process=$( [[ "$observer_process_rc" -eq 0 ]] && echo CONFIRMED || echo CLEANUP_UNCONFIRMED )" >>"${OUTPUT_DIRECTORY:-.}/process_cleanup_summary.txt"
+      echo "nav_stall_observer_flush=CLEANUP_UNCONFIRMED" >>"${OUTPUT_DIRECTORY:-.}/process_cleanup_summary.txt"
       echo "cleanup_nav_stall_observer=CLEANUP_UNCONFIRMED" >>"${OUTPUT_DIRECTORY:-.}/process_cleanup_summary.txt"
     fi
   else
@@ -737,7 +758,7 @@ if [[ "$ENABLE_NAV_STALL_OBSERVER" == true ]]; then
   RUNNER_STAGE="NAV_STALL_OBSERVER_START"
   observer_output="$OUTPUT_DIRECTORY/nav_diagnostic"
   mkdir -p "$observer_output"
-  observer_config="$(dirname "$0")/../e2/nav_stall_observer_config_v1.json"
+  observer_config="$NAV_STALL_OBSERVER_CONFIG"
   setsid python3 "$(dirname "$0")/../e2/nav_stall_observer.py" \
     --output "$observer_output" --run-id "$RUN_ID" --episode-id "$RUN_ID" \
     --config "$observer_config" --source-revision "$algorithm_revision" \
