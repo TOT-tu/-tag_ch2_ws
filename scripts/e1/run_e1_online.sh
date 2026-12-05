@@ -32,6 +32,8 @@ CONTROL_SESSION_PID=""
 CONTROL_SOCKET=""
 CONTROL_STOP_RESULT="NOT_RUN"
 METRICS_PID=""
+OBSERVER_PID=""
+OBSERVER_IDENTITY=""
 PERSISTENT_PROBE_PID=""
 PERSISTENT_PROBE_IDENTITY=""
 RUN_ID=""
@@ -419,6 +421,24 @@ PY
   cleanup_identity_role explorer_launch explorer_launch_identity.json 25
   cleanup_identity_role benchmark_process benchmark_process_identity.json 25
   cleanup_identity_role metrics_collector metrics_collector_identity.json 15
+  if [[ "$ENABLE_NAV_STALL_OBSERVER" == true ]]; then
+    cleanup_identity_role nav_stall_observer nav_stall_observer_identity.json 15
+    if [[ -f "${OUTPUT_DIRECTORY:-.}/observer_ready.json" ]]; then
+      python3 - "${OUTPUT_DIRECTORY:-.}/observer_shutdown.json" "${OUTPUT_DIRECTORY:-.}/observer_ready.json" <<'PY' >>"${OUTPUT_DIRECTORY:-.}/process_cleanup_summary.txt" 2>&1
+import json, pathlib, sys
+shutdown = pathlib.Path(sys.argv[1]); ready = pathlib.Path(sys.argv[2])
+try:
+    value = json.loads(shutdown.read_text()) if shutdown.is_file() else {}
+    print("cleanup_nav_stall_observer=" + ("CONFIRMED" if value.get("shutdown_observed") and value.get("flush_complete") else "CLEANUP_UNCONFIRMED"))
+except (OSError, ValueError):
+    print("cleanup_nav_stall_observer=CLEANUP_UNCONFIRMED")
+PY
+    else
+      echo "cleanup_nav_stall_observer=CLEANUP_UNCONFIRMED" >>"${OUTPUT_DIRECTORY:-.}/process_cleanup_summary.txt"
+    fi
+  else
+    echo "cleanup_nav_stall_observer=NOT_APPLICABLE" >>"${OUTPUT_DIRECTORY:-.}/process_cleanup_summary.txt"
+  fi
   cleanup_identity_role control_session control_session_identity.json 15
   if [[ "$SKIP_TAG_CH2" == true ]]; then
     echo "cleanup_tag_ch2_process=NOT_APPLICABLE" >>"${OUTPUT_DIRECTORY:-.}/process_cleanup_summary.txt"
@@ -712,6 +732,61 @@ done
 if [[ "$collector_ready" != true ]]; then
   echo "METRICS_COLLECTOR_NOT_READY: episode boundary subscriber unavailable" >&2
   exit 1
+fi
+if [[ "$ENABLE_NAV_STALL_OBSERVER" == true ]]; then
+  RUNNER_STAGE="NAV_STALL_OBSERVER_START"
+  observer_output="$OUTPUT_DIRECTORY/nav_diagnostic"
+  mkdir -p "$observer_output"
+  observer_config="$(dirname "$0")/../e2/nav_stall_observer_config_v1.json"
+  setsid python3 "$(dirname "$0")/../e2/nav_stall_observer.py" \
+    --output "$observer_output" --run-id "$RUN_ID" --episode-id "$RUN_ID" \
+    --config "$observer_config" --source-revision "$actual_source_revision" \
+    >"$OUTPUT_DIRECTORY/nav_stall_observer.log" 2>&1 &
+  OBSERVER_PID=$!
+  OBSERVER_IDENTITY="$OUTPUT_DIRECTORY/nav_stall_observer_identity.json"
+  python3 "$(dirname "$0")/runtime_guards.py" capture-pid "$OBSERVER_PID" --process-group --output "$OBSERVER_IDENTITY"
+  observer_ready=false
+  observer_ready_deadline=$(( $(date +%s) + 30 ))
+  while (( $(date +%s) < observer_ready_deadline )); do
+    if ! kill -0 "$OBSERVER_PID" 2>/dev/null; then
+      echo "NAV_STALL_OBSERVER_NOT_READY: process exited" >&2
+      exit 1
+    fi
+    if [[ -f "$observer_output/observer_ready.json" ]]; then
+      observer_ready=$(python3 - "$observer_output/observer_ready.json" "$RUN_ID" "$OBSERVER_PID" <<'PY'
+import json, os, sys
+try:
+    p=json.load(open(sys.argv[1])); pid=int(sys.argv[3]); alive=True
+    try: os.kill(pid,0)
+    except OSError: alive=False
+    start=int(open(f"/proc/{pid}/stat").read().split()[21]) if alive else None
+    fresh=lambda k: isinstance(p.get(k),int) and __import__('time').monotonic_ns()-p[k] <= 5_000_000_000
+    ok=alive and p.get('pid')==pid and p.get('process_start_ticks')==start and p.get('run_id')==sys.argv[2] and p.get('episode_id')==sys.argv[2] and p.get('ready') is True and p.get('subscriptions_created') is True and p.get('clock_ready') is True and p.get('odometry_ready') is True and fresh('last_valid_clock_receive_monotonic_ns') and fresh('last_valid_odom_receive_monotonic_ns')
+    print(str(ok).lower())
+except Exception: print('false')
+PY
+)
+    fi
+    [[ "$observer_ready" == true ]] && break
+    sleep 1
+  done
+  if [[ "$observer_ready" != true ]]; then
+    echo "NAV_STALL_OBSERVER_NOT_READY: clock/odometry readiness timeout" >&2
+    exit 1
+  fi
+  python3 - "$OUTPUT_DIRECTORY/nav_stall_observer_runtime.json" "$OBSERVER_IDENTITY" "$observer_output/observer_ready.json" "$RUN_ID" <<'PY'
+import json, pathlib, sys
+identity=json.loads(pathlib.Path(sys.argv[2]).read_text())
+ready=json.loads(pathlib.Path(sys.argv[3]).read_text())
+pathlib.Path(sys.argv[1]).write_text(json.dumps({
+    "schema":"tag_ch2_nav_stall_observer_runtime_v2",
+    "run_id":sys.argv[4], "episode_id":sys.argv[4], "enabled":True,
+    "pid":identity.get("pid"), "process_start_ticks":identity.get("start_ticks"),
+    "process_group":identity.get("pgid"), "ready":ready.get("ready"),
+    "subscription_count":ready.get("subscription_count"), "topics":ready.get("topics"),
+    "source_revision":ready.get("source_revision"), "status":"READY"
+}, indent=2, sort_keys=True)+"\n")
+PY
 fi
 python3 "$(dirname "$0")/runtime_guards.py" capture-process \
   --basename frontier_explorer --role explorer --manifest "$DEPLOYMENT_MANIFEST" \
