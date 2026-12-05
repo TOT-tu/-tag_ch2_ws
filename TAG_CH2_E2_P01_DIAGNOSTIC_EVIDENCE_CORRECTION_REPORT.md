@@ -32,7 +32,7 @@
 
 结构化结果统一为：`ORACLE_FIX_IMPLEMENTED=true`、`ORACLE_FIX_OFFLINE_TESTED=PASS`、`ORACLE_FIX_REAL_ROS_VERIFIED=NOT_RUN`、`ROOT_PHYSICAL_CAUSE=NOT_VERIFIED`、`P01_COMPLETE=false`。
 
-最终实现测试 SHA：`3e59e32f1512e7f794f2f365dcd06ef49a129915`。实际执行并通过：
+最终实现测试 SHA：`762dc8365a0e005214cf5060fca6e3e9d1c1e016`。实际执行并通过：
 
 ```text
 python3 -m unittest scripts/e2/test_diagnose_p01_navigation.py scripts/e1/test_runner_exit_diagnostics.py scripts/e2/test_e2_online_readiness_closeout.py scripts/e2/test_metric_admission.py scripts/e1/test_runtime_guards.py scripts/e2/test_three_mode_pilot_contract.py
