@@ -51,6 +51,11 @@ per K=4 selection and `0.310 ms` per K=8 selection in the isolated Jazzy
 Debug container (bounded horizon 4, three repeated calls). These are offline
 selection timings, not Nav2 or end-to-end episode timings.
 
+An offline `PRODUCTION_RUNTIME_COMPONENT_MANIFEST.json` now records the
+Explorer, TAG_CH2 backend and external planner roles. It intentionally marks
+all runtime components as `NOT_STARTED`/`NOT_VERIFIED_IN_THIS_STAGE`; the
+manifest is not evidence of a deployed or native historical runtime.
+
 ## Joint Debug regression
 
 The current three-package source tree built successfully in the Jazzy image with

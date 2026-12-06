@@ -1,0 +1,29 @@
+{
+  "schema": "tag_ch2_production_runtime_component_manifest_v1",
+  "status": "OFFLINE_MANIFEST_ONLY",
+  "real_runtime_authorized": false,
+  "components": [
+    {
+      "id": "frontier_explorer",
+      "repository": "frontier_exploration_ros2",
+      "branch": "tag-ch2-dev",
+      "source_revision": "08a204bd8f3a000da1cde9b1198da000b1ed789c",
+      "role": "frontier search, policy selection boundary, goal lifecycle",
+      "runtime_status": "NOT_STARTED"
+    },
+    {
+      "id": "tag_ch2_online_decision",
+      "repository": "-tag_ch2_ws",
+      "branch": "main",
+      "source_revision": "d97f1cf5a09152575ba7a95db7f24d7ba5e4421b",
+      "role": "TAG_CH2 frozen decision backend, Admission, currency and DP",
+      "runtime_status": "NOT_STARTED"
+    },
+    {
+      "id": "nav2_compute_path_to_pose",
+      "role": "external planner Action",
+      "runtime_status": "NOT_VERIFIED_IN_THIS_STAGE"
+    }
+  ],
+  "evidence_boundary": "Debug build and simulated/offline tests only; no real ROS Action was submitted"
+}
