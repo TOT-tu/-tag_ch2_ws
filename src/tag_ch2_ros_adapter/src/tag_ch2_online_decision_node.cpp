@@ -2,7 +2,6 @@
 #include "tag_ch2_ros_adapter/tag_ch2_query_configuration.hpp"
 #include "tag_ch2_ros_adapter/tag_ch2_real_decision_oracle.hpp"
 #include "tag_ch2_ros_adapter/tag_ch2_real_decision_probe_support.hpp"
-#include "tag_ch2_ros_adapter/tag_ch2_goal_pose_semantics.hpp"
 
 #include <frontier_exploration_ros2/msg/tag_ch2_decision_request.hpp>
 #include <frontier_exploration_ros2/msg/tag_ch2_decision_result.hpp>
@@ -429,14 +428,13 @@ private:
           if (message_candidate != request.batch.candidates.end() && message_candidate->has_goal_point &&
             std::isfinite(message_candidate->goal_point.x) && std::isfinite(message_candidate->goal_point.y)) {
           const auto & selected = *message_candidate;
-          try {
-            message.selected_goal = make_tag_ch2_goal_pose(
-              request.robot_pose, request.batch.header.frame_id, request.batch.header.stamp,
-              selected.goal_point);
-          } catch (const std::invalid_argument &) {
-            message.status = ResultMsg::STATUS_NO_VALID_DECISION;
-            message.reason += ":INVALID_ROBOT_OR_NAV_ENDPOINT";
-          }
+            // The message retains a frozen endpoint echo for identity and
+            // freshness checks.  Explorer, not TAG_CH2, constructs the final
+            // NavigateToPose orientation and any near-target replacement.
+            message.selected_goal.header.frame_id = request.batch.header.frame_id;
+            message.selected_goal.header.stamp = request.batch.header.stamp;
+            message.selected_goal.pose.position = selected.goal_point;
+            message.selected_goal.pose.orientation.w = 1.0;
           } else {message.status = ResultMsg::STATUS_NO_VALID_DECISION; message.reason += ":INVALID_FROZEN_NAV_ENDPOINT";}
         } else {message.status = ResultMsg::STATUS_NO_VALID_DECISION; message.reason += ":SELECTED_CANDIDATE_NOT_IN_FROZEN_POOL";}
       }

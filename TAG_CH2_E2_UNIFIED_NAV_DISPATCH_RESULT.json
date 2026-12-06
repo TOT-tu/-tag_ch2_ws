@@ -1,0 +1,19 @@
+{
+  "task_id": "TAG_CH2-E2-UNIFIED-NAVIGATION-DISPATCH-REFACTOR-AND-PARITY-GATE",
+  "status": "COMPLETE_PENDING_GPT_REVIEW",
+  "acceptance_evidence_integrity": "PASS",
+  "real_ros_verified": "NOT_VERIFIED",
+  "bookstore_starts": 0,
+  "explorer_starts": 0,
+  "navigate_to_pose_submissions": 0,
+  "compute_path_to_pose_submissions": 0,
+  "tests": {
+    "test_unified_navigation_dispatch": "PASS",
+    "explorer_ctest": "9/9 PASS",
+    "ros_adapter_scoped_ctest": "22/22 PASS",
+    "tag_ch2_path_refinement_ctest": "16/16 PASS",
+    "ndebug_definitions_in_debug_test_commands": 0
+  },
+  "research_variables_changed": false,
+  "evidence_directory": "/home/robot/TAG_CH2_E2_UNIFIED_NAV_DISPATCH_REFACTOR_EVIDENCE_20261206"
+}
