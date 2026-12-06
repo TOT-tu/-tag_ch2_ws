@@ -30,8 +30,9 @@ fix binds the Escape snapshot and the affected tests were rerun.
 The verified Explorer checkpoints are `9f72ca90dbc018ace951f83fdd94ffc34df57c68`
 (Gate 4), `0388c68017d09f7dfc5c9c3e9103d9d325ca8813` (Gate 5 strategy
 labels), and `c8fa41ec3376b3ae7e80ce42f0f640f9bfef9d0c` (cancellation/late
-result isolation), and `08a204bd8f3a000da1cde9b1198da000b1ed789c` (K=4/K=8
-selection timing; remote `tag-ch2-dev` matches the latter).
+result isolation), `08a204bd8f3a000da1cde9b1198da000b1ed789c` (K=4/K=8
+selection timing), and `959ffb4a4147249786fdffb9b763c110652b8dfc` (strategy
+bridge timing; remote `tag-ch2-dev` matches the latter).
 
 ## Boundaries
 
