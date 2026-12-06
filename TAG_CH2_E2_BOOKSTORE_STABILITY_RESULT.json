@@ -2,7 +2,8 @@
   "task_id": "TAG_CH2-E2-BOOKSTORE-STABLE-EXPLORATION-RECOVERY",
   "status": "INCOMPLETE",
   "algorithm_head": "b52075c25d6a3a46af1d347359023eeb90e61060",
-  "explorer_head": "93ca500ddccece2cecc8c63e7c76195670fbee6b",
+  "explorer_runtime_source_revision": "93ca500ddccece2cecc8c63e7c76195670fbee6b",
+  "explorer_repository_head": "62cd136",
   "build": {
     "ros_distro": "jazzy",
     "build_type": "Debug",

@@ -5,7 +5,8 @@
 ## 1. 范围与身份
 
 - Algorithm HEAD：`b52075c25d6a3a46af1d347359023eeb90e61060`
-- Explorer 代码 HEAD：`93ca500ddccece2cecc8c63e7c76195670fbee6b`
+- Explorer 运行时源码基线：`93ca500ddccece2cecc8c63e7c76195670fbee6b`（运行时使用该代码 HEAD 加上已核对的配置工作树）
+- Explorer 仓库交付 HEAD：`62cd136`（共同配置随后已显式提交；不把文档提交误报为已构建二进制的代码 revision）
 - 镜像：`autonomous-exploration-benchmark:jazzy-harmonic`
 - 镜像 ID：`sha256:8a4fb7bc31bc7ea81893e34e5d979acd02bf8f220ed95f17c56500242c2a1e59`
 - 构建：Jazzy Debug；三套 CTest 分别为 10/10、16/16、24/24；测试编译命令未定义 `NDEBUG`。
