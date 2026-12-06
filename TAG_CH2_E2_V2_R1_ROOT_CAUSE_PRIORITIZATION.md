@@ -2,6 +2,23 @@
 
 状态：`PARTIAL_COMPLETE_EVIDENCE_LIMITED`
 
+## P0：手动 Original 与自动 P01 运行基线未证实同构
+
+**新增最高优先级审查项。** 实际冻结镜像的 RViz 兼容入口启动的是
+`roadmap_explorer/roadmap_exploration_server`，而 P01 启动的是部署目录中的
+`frontier_explorer`。镜像 `frontier_exploration_ros2/config.yaml` 与 P01
+YAML 还在 preemption、escape、settle 和 DP horizon 等参数上不同。因而手动
+Original 与自动 P01 不能直接视为同一基准。P01 Dispatch 4 的 preemption
+反事实因缺少候选快照和替代目标证据仍为 `NOT_VERIFIABLE`，不能据此断言
+preemption 是停滞根因。
+
+证据：`TAG_CH2_E2_MANUAL_ORIGINAL_VS_AUTOMATED_P01_PARITY_AUDIT.md`、
+`manual_vs_automated_runtime_parameter_diff.csv`、
+`P01_DISPATCH4_PREEMPTION_COUNTERFACTUAL_FEASIBILITY.md`。
+
+处置：在新的公平性合同和安全状态机测试前，不静默恢复 preemption、escape
+或 horizon=8；保留长时导航的 `ROOT_CAUSE_NOT_VERIFIED` 分类。
+
 ## P0：先补证据，不立即改算法
 
 **问题：按 Goal UUID 的控制链证据不完整。**  
