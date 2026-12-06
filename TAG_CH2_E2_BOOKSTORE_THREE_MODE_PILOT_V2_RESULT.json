@@ -1,0 +1,20 @@
+{
+  "task_id": "TAG_CH2-E2-BOOKSTORE-THREE-MODE-PILOT-V2",
+  "status": "INCOMPLETE",
+  "engineering_pilot": true,
+  "algorithm_production_sha": "51746d30933791e35bdab9fdf57a30a9759333c8",
+  "algorithm_document_head": "60d01922be529265b082a96866d27f6c236e8c5e",
+  "explorer_production_sha": "5c62a42d695e2d299880198d0218644b0c80c78e",
+  "preflight": "MANIFEST_VALID",
+  "runs": {
+    "P01_ORIGINAL": {"production_call": 1, "bookstore_start": 1, "explorer_start": 0, "navigate_to_pose": 0, "compute_path_to_pose": 0, "status": "BLOCKED_DEPLOYMENT_IDENTITY"},
+    "P02_HEURISTIC": {"production_call": 0, "status": "NOT_RUN"},
+    "P03_OURS": {"production_call": 0, "status": "NOT_RUN"}
+  },
+  "p01_readiness": "PASS",
+  "p01_failure": "RUNTIME_GUARD_FAILED_EXPLORER_EXECUTABLE_MISMATCH",
+  "p01_cleanup": "BENCHMARK_AND_RECORDERS_TERMINATED; CONTAINER_REMOVED",
+  "automatic_retry": 0,
+  "corridor_pilot_recommendation": "NO",
+  "real_ros_evidence": "P01_READINESS_ONLY; NO_EXPLORER_START_OR_ACTION"
+}
