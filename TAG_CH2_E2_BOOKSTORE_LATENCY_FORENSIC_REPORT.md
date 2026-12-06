@@ -30,6 +30,10 @@ P01 与 P03 探索时长差为 482.03 s，现有证据支持主要由两次约 3
 
 返航时序见 `return_navigation_timeline.csv`；P01 返航执行时长为 14.32 sim s（270.93–285.25），P03 为 25.17 sim s（747.28–772.45），两者 frontier exhausted 后约 0.01 s 开始执行。运行计数见 `pilot_run_count_audit.json`：P01_ORIGINAL 是有 benchmark process identity 但 `start_request_state=NOT_SENT` 的失败预启动尝试，不计为有效 Explorer episode；P01_ORIGINAL_R2、P02_HEURISTIC、P03_OURS 为三次有效 pilot 尝试。本轮取证新增 ROS/Action 次数均为 0。
 
+## 进程存活证据边界
+
+P02 的 `benchmark_process_identity.json` 只能证明 runner 记录了 benchmark 进程组身份；现有原始证据没有在四次 ABORTED 的终点提供 Fixed Map Source 和 Planner 两个具体进程的独立存活快照。日志能证明 Nav2 controller/recovery 在失败期间输出过活动记录，但不能据此证明失败时 Fixed Map Source 仍存活或 Planner 在对应终点仍存活。因此两项均记为 `NOT_VERIFIED`，未用推测补齐。
+
 ## 证据位置
 
 完整离线证据目录：
