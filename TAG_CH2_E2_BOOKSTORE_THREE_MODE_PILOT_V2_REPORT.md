@@ -16,6 +16,10 @@
 - 镜像：`autonomous-exploration-benchmark:jazzy-harmonic`，ID 为任务冻结的 `sha256:8a4fb7bc31bc7ea81893e34e5d979acd02bf8f220ed95f17c56500242c2a1e59`。
 - Debug overlay 从冻结源码构建；无仿真 Manifest 预检最终 `MANIFEST_VALID`。
 
+最终冻结源码的三包 Debug `colcon build` 通过；构建时显式设置
+`TAG_CH2_BUILD_SOURCE_REVISION_OVERRIDE=51746…` 和
+`FRONTIER_EXPLORATION_SOURCE_REVISION_OVERRIDE=5c62…`。复制构建目录到独立测试容器后，CTest 缓存了原容器 `/tmp` 绝对路径，导致该次搬运后的 CTest 为 `NOT_RUN`，不能冒充回归通过。相同 Explorer 提交的先前隔离 Debug 回归为 Explorer 9/9、Path Refinement 16/16、ROS adapter 22/22（排除两个外部历史证据测试）；本次没有源码变更，因此这些结果仅作为已有回归证据，不作为最终 overlay 的新 CTest 执行证明。
+
 ## P01 结果
 
 | 项目 | 结果 |

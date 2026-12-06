@@ -12,6 +12,8 @@
     "P03_OURS": {"production_call": 0, "status": "NOT_RUN"}
   },
   "p01_readiness": "PASS",
+  "final_debug_build": "PASS",
+  "final_overlay_ctest": "NOT_RUN_VALIDLY_DUE_TO_CTEST_ABSOLUTE_BUILD_PATHS",
   "p01_failure": "RUNTIME_GUARD_FAILED_EXPLORER_EXECUTABLE_MISMATCH",
   "p01_cleanup": "BENCHMARK_AND_RECORDERS_TERMINATED; CONTAINER_REMOVED",
   "automatic_retry": 0,
