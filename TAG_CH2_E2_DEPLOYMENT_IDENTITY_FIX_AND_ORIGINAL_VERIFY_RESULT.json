@@ -1,0 +1,28 @@
+{
+  "task_id": "TAG_CH2-E2-DEPLOYMENT-IDENTITY-FIX-AND-ORIGINAL-VERIFY",
+  "status": "COMPLETE_PENDING_GPT_REVIEW",
+  "algorithm_sha": "31ced2a2a3ad4f970608d8b53ef19e76ddea8d2a",
+  "explorer_sha": "b22ad1a905b647eac65c2733e8b9d71b92f84c39",
+  "manifest_validation": "PASS",
+  "ctest": {
+    "frontier_exploration_ros2": "10/10 PASS",
+    "tag_ch2_path_refinement": "16/16 PASS",
+    "tag_ch2_ros_adapter": "24/24 PASS",
+    "ndebug_defined": false
+  },
+  "runtime": {
+    "preflight": "PASS",
+    "bookstore_runs": 1,
+    "explorer_start_count": 1,
+    "navigate_to_pose_count": 11,
+    "compute_path_to_pose_count": 0,
+    "episode_completion": "FRONTIER_EXHAUSTED",
+    "return_success": true,
+    "cleanup": "CONFIRMED",
+    "p02_started": 0,
+    "p03_started": 0
+  },
+  "evidence_root": "/home/robot/TAG_CH2_E2_DEPLOYMENT_IDENTITY_FIX_20261207/bookstore_original_verify",
+  "runtime_dependency_git_coverage": "PASS",
+  "acceptance_evidence_integrity": "PASS"
+}
