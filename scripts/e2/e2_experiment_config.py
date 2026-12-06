@@ -4,7 +4,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-PILOT_COMMON = {"max_candidates": 12, "planning_horizon": 4, "use_sim_time": True}
+PILOT_COMMON = {"max_candidates": 12, "planning_horizon": 8, "use_sim_time": True}
 SCENES = ("bookstore", "corridor")
 ALGORITHMS = {
     "ORIGINAL_MRTSP": {**PILOT_COMMON, "mode": "original_mrtsp", "query_budget": None},
