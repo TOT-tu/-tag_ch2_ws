@@ -141,6 +141,24 @@ FullCurrencyObservation current_observation()
   return observation;
 }
 
+void test_geometry_diagnostic_records_frozen_and_current_costmap()
+{
+  auto f = fixture();
+  auto changed = cost();
+  changed.metadata.origin.position.x = 1.25;
+  changed.metadata.origin.position.y = -0.5;
+  f.maps->receive_cost(changed, 11 * kSecond);
+  const auto observed = observe_full_currency(*f.snapshot, *f.maps, *f.candidates, 9U,
+    f.planner, f.planner);
+  assert(observed.raw_cost_changed);
+  assert(observed.geometry_incompatible);
+  assert(observed.frozen_cost_geometry.has_value());
+  assert(observed.current_cost_geometry.has_value());
+  assert(observed.frozen_cost_geometry->width == 30U);
+  assert(observed.current_cost_geometry->origin_x == 1.25);
+  assert(observed.current_cost_geometry->origin_y == -0.5);
+}
+
 PlannerObservation controlled_success(const Fixture & fixture, bool stale = false)
 {
   PlannerExecutionResult execution;
@@ -218,6 +236,7 @@ PlannerObservation valid_observation()
 
 int main()
 {
+  test_geometry_diagnostic_records_frozen_and_current_costmap();
   const auto bound_fixture = fixture();
   const auto fallback_fixture = fixture(true);
   const auto fallback_before_maps = fallback_fixture.maps->observe();

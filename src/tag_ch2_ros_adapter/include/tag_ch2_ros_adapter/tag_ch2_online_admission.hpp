@@ -50,6 +50,17 @@ struct FrozenDecisionIdentity
 
 enum class FullCurrencyStatus {CURRENT, STALE, INDETERMINATE};
 
+struct CurrencyGeometryObservation
+{
+  std::string frame_id;
+  std::size_t width{};
+  std::size_t height{};
+  double resolution{};
+  double origin_x{};
+  double origin_y{};
+  double yaw{};
+};
+
 struct FullCurrencyObservation
 {
   FullCurrencyStatus status{FullCurrencyStatus::INDETERMINATE};
@@ -78,6 +89,10 @@ struct FullCurrencyObservation
   std::uint64_t after_cost_content{};
   std::uint64_t before_candidate_receive{};
   std::uint64_t after_candidate_receive{};
+  std::optional<CurrencyGeometryObservation> frozen_occupancy_geometry;
+  std::optional<CurrencyGeometryObservation> current_occupancy_geometry;
+  std::optional<CurrencyGeometryObservation> frozen_cost_geometry;
+  std::optional<CurrencyGeometryObservation> current_cost_geometry;
   std::vector<std::string> reasons;
 };
 

@@ -10,6 +10,14 @@ namespace tag_ch2::ros_adapter
 {
 namespace
 {
+CurrencyGeometryObservation geometry_observation(
+  const MapMetadata & metadata, const GridGeometry & geometry)
+{
+  return CurrencyGeometryObservation{
+    metadata.frame_id, geometry.width, geometry.height, geometry.resolution,
+    geometry.origin.x, geometry.origin.y, geometry.yaw};
+}
+
 void reason(FullCurrencyObservation & o, const char * value) {o.reasons.emplace_back(value);}
 void reason(std::vector<std::string> & values, const char * value) {values.emplace_back(value);}
 
@@ -116,6 +124,18 @@ FullCurrencyObservation observe_full_currency(
   if (!frozen_maps || !frozen_batch || !current_batch || !after_maps.occupancy || !after_maps.cost) {
     o.source_missing = true; reason(o, "source_missing");
   } else {
+    if (frozen_maps->occupancy) {
+      o.frozen_occupancy_geometry = geometry_observation(
+        frozen_maps->occupancy->metadata, frozen_maps->occupancy->grid->geometry());
+    }
+    if (frozen_maps->cost) {
+      o.frozen_cost_geometry = geometry_observation(
+        frozen_maps->cost->metadata, frozen_maps->cost->grid->geometry());
+    }
+    o.current_occupancy_geometry = geometry_observation(
+      after_maps.occupancy->metadata, after_maps.occupancy->grid->geometry());
+    o.current_cost_geometry = geometry_observation(
+      after_maps.cost->metadata, after_maps.cost->grid->geometry());
     o.occupancy_changed = frozen_maps->occupancy->content_version !=
       after_maps.occupancy->content_version;
     o.raw_cost_changed = frozen_maps->cost->content_version != after_maps.cost->content_version;

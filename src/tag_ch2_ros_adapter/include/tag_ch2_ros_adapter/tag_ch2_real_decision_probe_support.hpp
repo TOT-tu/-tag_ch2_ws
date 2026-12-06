@@ -297,6 +297,20 @@ inline const char * currency_diagnostic_event_string(RealRosCurrencyDiagnosticEv
   return "UNKNOWN";
 }
 
+inline void write_currency_geometry_json(
+  std::ostream & out, const std::optional<CurrencyGeometryObservation> & geometry)
+{
+  if (!geometry) {out << "null"; return;}
+  out << "{\"frame_id\":";
+  write_currency_json_string(out, geometry->frame_id);
+  out << ",\"width\":" << geometry->width
+    << ",\"height\":" << geometry->height
+    << ",\"resolution\":" << geometry->resolution
+    << ",\"origin_x\":" << geometry->origin_x
+    << ",\"origin_y\":" << geometry->origin_y
+    << ",\"yaw\":" << geometry->yaw << '}';
+}
+
 // This is the canonical complete currency diagnostics serialization.  It is
 // deliberately emitted without surrounding braces so production audit JSON
 // can embed it alongside the other audit fields; callers that need a complete
@@ -352,7 +366,15 @@ inline void write_currency_diagnostics_json(
         << ",\"after_cost_content\":" << full.after_cost_content
         << ",\"before_candidate_receive\":" << full.before_candidate_receive
         << ",\"after_candidate_receive\":" << full.after_candidate_receive
-        << ",\"reasons\":[";
+        << ",\"frozen_occupancy_geometry\":";
+      write_currency_geometry_json(out, full.frozen_occupancy_geometry);
+      out << ",\"current_occupancy_geometry\":";
+      write_currency_geometry_json(out, full.current_occupancy_geometry);
+      out << ",\"frozen_cost_geometry\":";
+      write_currency_geometry_json(out, full.frozen_cost_geometry);
+      out << ",\"current_cost_geometry\":";
+      write_currency_geometry_json(out, full.current_cost_geometry);
+      out << ",\"reasons\":[";
       for (std::size_t j = 0; j < full.reasons.size(); ++j) {
         if (j) {out << ',';}
         write_currency_json_string(out, full.reasons[j]);
