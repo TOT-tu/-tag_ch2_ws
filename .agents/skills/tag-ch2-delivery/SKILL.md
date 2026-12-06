@@ -94,6 +94,8 @@ git diff --cached --check
 
 策略标记：`TAG_CH2_ROS_RUNTIME_POLICY_V2`。
 
+正式ROS运行的生命周期准入规则：生产E1/E2入口必须默认使用Persistent GetState，正式Bookstore、Corridor或其它真实探索不得使用反复启动`ros2 lifecycle get`的CLI方式作为准入依据。生产入口显式收到`--lifecycle-gate-mode cli`时必须在Gazebo启动前拒绝，并输出`CLI_LIFECYCLE_GATE_FORBIDDEN_IN_PRODUCTION`；Persistent失败不得回退CLI、忽略失败或放宽Readiness。CLI仅保留给离线诊断和低层断言回归，不产生Explorer Start授权。正式交付自审应记录实际gate mode、Persistent各轮结果、最终确认、稳定复查及任何失败原因。
+
 真实 Docker、ROS、Gazebo、Nav2、Explorer 或参考查询任务必须先完整读取算法仓库的 `TAG_CH2_ROS_RUNTIME_GUIDE.md`（`TAG_CH2_ROS_RUNTIME_POLICY_V2`）及当前任务对应的已验证入口，并执行适用的 G0—G8 门禁。优先继承成功镜像、部署、挂载、Shell 初始化、ROS 通信和清理配置；启动前核对历史成功环境、X11/图形认证和实际部署身份，图形预检失败不得启动Gazebo，禁止未经授权切换渲染模式，编译容器与仿真运行容器必须分离。实际Start前须有稳定readiness和身份检查。保留完整 readiness、稳定复查、Start、Stop、Action 终态和容器安全清理证据。
 
 正式ROS运行交付自审还必须记录：历史成功基准与本次配置对照、适用G0—G8门禁状态、图形预检及稳定readiness证据、每次尝试的失败原因与恢复依据、实际Start/Action/清理记录。诊断性探索的自主修复和复测不得扩展为正式科研episode补跑；Start送达不明、Action状态不明或清理异常时不得重启。纯文档提交不授予任何真实运行权限。

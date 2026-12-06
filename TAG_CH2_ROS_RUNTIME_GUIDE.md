@@ -4,6 +4,12 @@
 
 ## 0.0 V2门禁摘要（G0—G8）
 
+### 0.0.1 生产生命周期准入（强制）
+
+TAG_CH2正式ROS运行的Nav2生命周期准入统一采用Persistent GetState机制。E1/E2生产入口默认使用`persistent`，正式Bookstore、Corridor及其它真实探索实验禁止使用反复启动`ros2 lifecycle get`的CLI方式作为生命周期准入依据。生产入口显式选择CLI必须在Gazebo启动前拒绝并输出`CLI_LIFECYCLE_GATE_FORBIDDEN_IN_PRODUCTION`；Persistent失败不得回退CLI、拼接历史ACTIVE响应或放宽Readiness条件。CLI仅可用于离线诊断和低层断言回归，不产生Explorer Start授权。
+
+历史依据（特定实验条件，不代表任何环境下必然结果）：CLI共68次查询，其中16次取得ACTIVE、52次TIMEOUT；Persistent共198次查询，198次取得ACTIVE；既有Bookstore Readiness重复验证通过。Persistent生产组件已经实现，本规则不要求重复开发。
+
 本章是本仓库唯一有效的真实ROS运行策略；原第1—6章保留历史成功配置、入口、故障经验和证据位置。用户当前任务合同决定授权、次数和科研资格；历史成功不自动授予运行或重试权限。纯诊断性探索的自主修复不得扩展为正式科研episode补跑权限。Start送达不明、Action状态不明或清理未确认时禁止重启。
 
 ### G0：历史基准与配置对照

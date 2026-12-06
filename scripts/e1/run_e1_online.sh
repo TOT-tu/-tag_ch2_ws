@@ -15,7 +15,7 @@ PREFLIGHT_ONLY=false
 ENABLE_LIFECYCLE_PROBE=false
 ENABLE_NAV_STALL_OBSERVER=false
 NAV_STALL_OBSERVER_CONFIG=""
-LIFECYCLE_GATE_MODE="cli"
+LIFECYCLE_GATE_MODE="persistent"
 SKIP_TAG_CH2=false
 MAX_DECISIONS=15
 MAX_PLANNER_SUBMISSIONS=45
@@ -185,6 +185,10 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 [[ "$LIFECYCLE_GATE_MODE" == cli || "$LIFECYCLE_GATE_MODE" == persistent ]] || { echo "invalid lifecycle gate mode: $LIFECYCLE_GATE_MODE" >&2; exit 2; }
+if [[ "$LIFECYCLE_GATE_MODE" == cli ]]; then
+  echo "CLI_LIFECYCLE_GATE_FORBIDDEN_IN_PRODUCTION: Use --lifecycle-gate-mode persistent" >&2
+  exit 2
+fi
 RUN_ID="${E2_EPISODE_ID:-$(basename "${OUTPUT_DIRECTORY:-run}")}"
 if [[ -f "${OUTPUT_DIRECTORY:-.}/episode_request.json" ]]; then
   RUN_ID=$(python3 - "${OUTPUT_DIRECTORY}/episode_request.json" "$RUN_ID" <<'PY'

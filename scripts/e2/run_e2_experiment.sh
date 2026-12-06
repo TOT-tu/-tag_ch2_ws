@@ -11,7 +11,7 @@ source_revision=""
 deployment_manifest=""
 duration_s=600
 wall_time_safety_limit=1800
-lifecycle_gate_mode=cli
+lifecycle_gate_mode=persistent
 enable_lifecycle_probe=false
 enable_nav_stall_observer=false
 nav_stall_observer_config=""
@@ -48,6 +48,10 @@ if (( ${#mode_flags[@]} == 1 )); then
   mode=${mode_flags[0]}
 fi
 [[ "$lifecycle_gate_mode" == cli || "$lifecycle_gate_mode" == persistent ]] || { echo E2_LIFECYCLE_GATE_MODE_INVALID >&2; exit 2; }
+if [[ "$lifecycle_gate_mode" == cli ]]; then
+  echo "CLI_LIFECYCLE_GATE_FORBIDDEN_IN_PRODUCTION: Use --lifecycle-gate-mode persistent" >&2
+  exit 2
+fi
 [[ -n "$algorithm_id" && -n "$episode_id" && -n "$output" && -n "$configuration" ]] || { echo E2_ARGUMENTS_MISSING >&2; exit 2; }
 if [[ "$diagnostic_only" == true ]]; then
   [[ "$algorithm_id" == ORIGINAL_MRTSP ]] || { echo E2_DIAGNOSTIC_ALGORITHM_INVALID >&2; exit 2; }
