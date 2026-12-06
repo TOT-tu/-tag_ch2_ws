@@ -1,0 +1,23 @@
+{
+  "task_id": "TAG_CH2-E2-DEPLOYMENT-MANIFEST-FIX-AND-BOOKSTORE-PILOT-V2-R1",
+  "status": "COMPLETE_PENDING_GPT_REVIEW",
+  "algorithm_source_sha": "d27b60254f8a8f9c621d53537e07da785064ab68",
+  "explorer_source_sha": "5c62a42d695e2d299880198d0218644b0c80c78e",
+  "docker_image_id": "sha256:8a4fb7bc31bc7ea81893e34e5d979acd02bf8f220ed95f17c56500242c2a1e59",
+  "deployment_preflight": "PASS",
+  "process_identity": {
+    "explorer_executable": "PASS",
+    "explorer_library_loaded": "PASS",
+    "tag_ch2_executable": "PASS"
+  },
+  "build": {"configuration": "Debug", "status": "PASS", "ndebug": "UNDEFINED", "explorer_ctest": "9/9", "path_refinement_ctest": "16/16", "ros_adapter_ctest_applicable": "22/22"},
+  "runtime_counts": {"bookstore_start": 3, "explorer_start": 3, "navigate_to_pose": 27, "compute_path_to_pose": 17, "automatic_retries": 0, "formal_episodes": 0},
+  "modes": {
+    "P01_ORIGINAL": {"status": "PASS", "run_id": "E2-PILOT-V2-R1-P01-ORIGINAL", "evidence": "P01_ORIGINAL_DOMAIN_FIX", "navigate": {"submitted": 8, "succeeded": 7, "canceled_or_failed": 1}, "frontier_exhausted": true, "return_succeeded": true, "query_budget": 0, "cleanup": "CONFIRMED"},
+    "P02_HEURISTIC": {"status": "PASS", "run_id": "E2-PILOT-V2-R1-P02-HEURISTIC", "evidence": "P02_HEURISTIC", "navigate": {"submitted": 9, "succeeded": 6, "canceled_or_failed": 3}, "frontier_exhausted": true, "return_succeeded": true, "query_budget": 0, "planner_submitted": 0, "fallback_decisions": 3, "cleanup": "CONFIRMED"},
+    "P03_OURS": {"status": "PARTIAL", "run_id": "E2-PILOT-V2-R1-P03-OURS", "evidence": "P03_OURS", "navigate": {"submitted": 10, "succeeded": 8, "canceled": 1, "failed": 1}, "frontier_exhausted": false, "return_succeeded": false, "termination": "TIME_LIMIT_REACHED", "query_budget": 3, "planner_submitted": 17, "admission_or_trusted_results": 15, "matrix_updates": 12, "cleanup": "CONFIRMED"}
+  },
+  "real_ros_evidence": "REAL_ROS_VERIFIED",
+  "paper_episode_admission": "NOT_ADMITTED",
+  "corridor_recommendation": "NO"
+}
