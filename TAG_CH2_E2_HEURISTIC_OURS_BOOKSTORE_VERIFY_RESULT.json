@@ -1,0 +1,30 @@
+{
+  "task_id": "TAG_CH2-E2-HEURISTIC-OURS-BOOKSTORE-VERIFY",
+  "status": "INCOMPLETE",
+  "algorithm_sha": "082641a12d9899bc9f602be6657a161d1ecde4f0",
+  "explorer_sha": "b22ad1a905b647eac65c2733e8b9d71b92f84c39",
+  "configuration": {
+    "heuristic": {"strategy": "heuristic_dp", "query_budget": 0, "M": 12, "K": 8, "Bdp": 32},
+    "ours": {"strategy": "two_stage_ours", "query_budget": 3, "M": 12, "K": 8, "Bdp": 32}
+  },
+  "offline": {
+    "manifest_validation": "PASS",
+    "frontier_ctest": "10/10 PASS",
+    "path_refinement_ctest": "16/16 PASS",
+    "ros_adapter_ctest": "24/24 PASS",
+    "ndebug_defined": false,
+    "heuristic_preflight": "PASS",
+    "ours_preflight": "PASS"
+  },
+  "runtime": {
+    "bookstore_attempts": 1,
+    "heuristic": {"status": "FAIL_READINESS", "explorer_start": 0, "navigate_to_pose": 0, "compute_path_to_pose": 0, "exploration": "NOT_RUN"},
+    "ours": {"status": "NOT_RUN", "reason": "shared_bookstore_startup_blocked"},
+    "original": 0,
+    "cleanup": "BENCHMARK_AND_CONTROL_CONFIRMED",
+    "automatic_retry": 0
+  },
+  "runtime_dependency_git_coverage": "PASS",
+  "acceptance_evidence_integrity": "FAIL",
+  "evidence_root": "/home/robot/TAG_CH2_E2_HEURISTIC_OURS_BOOKSTORE_VERIFY_20261207/heuristic_run_r2_capture"
+}
