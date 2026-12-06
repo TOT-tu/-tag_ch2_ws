@@ -1,0 +1,37 @@
+{
+  "task_id": "TAG_CH2-E2-NATIVE-ASYNC-PREEMPTION-PRODUCTION-INTEGRATION-FIX",
+  "status": "PARTIAL_COMPLETE_PREFLIGHT_PENDING",
+  "evidence_type": "SYNTHETIC_TEST",
+  "algorithm_baseline": "b2fd2fb7ad0c69e3321237ccb473d08ef4f463d7",
+  "explorer_baseline": "28c69d798f48b9a77842c9125c1a9a8d92f6453a",
+  "build_image": "autonomous-exploration-benchmark:jazzy-harmonic",
+  "build_container": "tagch2-e2-build-20261206",
+  "build_workspace": "/tmp/e2_pilot_build_ws",
+  "build_type": "Debug",
+  "ndebug_defined": false,
+  "tests": {
+    "explorer_ctest": {"passed": 10, "total": 10},
+    "path_refinement_ctest": {"passed": 16, "total": 16},
+    "ros_adapter_ctest": {"passed": 24, "total": 24},
+    "e2_offline_contract": "PARTIAL"
+  },
+  "required_cases": {
+    "T1_preemption_closed_loop": "PASS",
+    "T2_strategy_isolation": "PASS",
+    "T3_source_sequence_mapping": "PASS",
+    "T4_async_competition": "PASS",
+    "T5_budget_and_fallback": "PASS",
+    "T6_configuration": "PASS_OFFLINE"
+  },
+  "runtime_counts": {
+    "bookstore": 0,
+    "gazebo": 0,
+    "explorer_start": 0,
+    "navigate_to_pose": 0,
+    "compute_path_to_pose": 0,
+    "formal_episode": 0
+  },
+  "real_ros": "NOT_VERIFIED",
+  "deployment_preflight": "PENDING",
+  "source_changed_during_verification": false
+}
