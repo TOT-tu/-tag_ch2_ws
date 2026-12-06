@@ -33,6 +33,20 @@ artifacts += args.explorer_library + args.tag_ch2_library
 if any(not path.is_file() for path in artifacts):
     raise SystemExit("all deployment artifacts must exist")
 
+# The executable and node library are different deployment roles.  Do not use
+# ELF type alone here (PIE executables are also ET_DYN); use install layout and
+# executable permission as the production role contract.
+if args.explorer_executable.resolve() in {p.resolve() for p in args.explorer_library}:
+    raise SystemExit("MANIFEST_ROLE_MISMATCH: Explorer executable equals library")
+if len({p.resolve() for p in artifacts}) != len(artifacts):
+    raise SystemExit("MANIFEST_DUPLICATE_ARTIFACT")
+if not args.explorer_executable.name == "frontier_explorer":
+    raise SystemExit("MANIFEST_ROLE_MISMATCH: expected frontier_explorer executable")
+if not args.explorer_executable.stat().st_mode & 0o111:
+    raise SystemExit("MANIFEST_ROLE_MISMATCH: Explorer executable is not executable")
+if args.explorer_executable.suffix in {".so", ".dylib", ".dll"}:
+    raise SystemExit("MANIFEST_ROLE_MISMATCH: Explorer executable points to a library")
+
 
 def runtime_path(path: Path) -> str:
     if args.install_root is None:

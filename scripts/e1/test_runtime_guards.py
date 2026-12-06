@@ -22,14 +22,23 @@ class RuntimeGuardTests(unittest.TestCase):
             root = Path(directory)
             artifact = root / "artifact"
             artifact.write_bytes(b"debug artifact")
+            explorer = root / "frontier_explorer"
+            explorer.write_bytes(b"explorer")
+            explorer.chmod(0o755)
+            tag = root / "tag_ch2_online_decision_node"
+            tag.write_bytes(b"tag")
+            tag.chmod(0o755)
             manifest = root / "manifest.json"
             manifest.write_text(json.dumps({
                 "algorithm_source_sha": "a" * 40,
                 "explorer_source_sha": "b" * 40,
                 "build_configuration": "Debug",
-                "expected_explorer_executable": "frontier_explorer",
-                "expected_tag_ch2_executable": "tag_ch2_online_decision_node",
-                "critical_artifacts": [{"path": str(artifact), "sha256": sha256_file(artifact)}],
+                "expected_explorer_executable": str(explorer),
+                "expected_tag_ch2_executable": str(tag),
+                "critical_artifacts": [
+                    {"path": str(explorer), "sha256": sha256_file(explorer), "process_role": "explorer"},
+                    {"path": str(artifact), "sha256": sha256_file(artifact), "process_role": "explorer"},
+                    {"path": str(tag), "sha256": sha256_file(tag), "process_role": "tag_ch2"}],
             }))
             validate_manifest(manifest, "a" * 40, "b" * 40)
             artifact.write_bytes(b"tampered")
@@ -64,18 +73,21 @@ class RuntimeGuardTests(unittest.TestCase):
             root = Path(directory)
             artifact = root / "library.so"
             artifact.write_bytes(b"prefix revision-123 suffix")
+            explorer = root / "frontier_explorer"; explorer.write_bytes(b"e"); explorer.chmod(0o755)
+            tag = root / "tag_ch2_online_decision_node"; tag.write_bytes(b"t"); tag.chmod(0o755)
             manifest = root / "manifest.json"
             payload = {
                 "algorithm_source_sha": "a" * 40,
                 "explorer_source_sha": "b" * 40,
                 "build_configuration": "Debug",
-                "expected_explorer_executable": "/bin/true",
-                "expected_tag_ch2_executable": "/bin/true",
-                "critical_artifacts": [{
+                "expected_explorer_executable": str(explorer),
+                "expected_tag_ch2_executable": str(tag),
+                "critical_artifacts": [{"path": str(explorer), "sha256": sha256_file(explorer), "process_role": "explorer"}, {
                     "path": str(artifact),
                     "sha256": sha256_file(artifact),
+                    "process_role": "explorer",
                     "required_revision": "revision-123",
-                }],
+                }, {"path": str(tag), "sha256": sha256_file(tag), "process_role": "tag_ch2"}],
             }
             manifest.write_text(json.dumps(payload))
             validate_manifest(manifest, "a" * 40, "b" * 40)
@@ -110,12 +122,14 @@ class RuntimeGuardTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             install = root / "install"
-            explorer = install / "explorer"
-            tag = install / "tag"
+            explorer = install / "frontier_explorer"
+            tag = install / "tag_ch2_online_decision_node"
             library = install / "libexplorer.so"
             install.mkdir()
             explorer.write_bytes(b"explorer")
+            explorer.chmod(0o755)
             tag.write_bytes(b"a" * 40)
+            tag.chmod(0o755)
             library.write_bytes(b"b" * 40)
             output = root / "manifest.json"
             subprocess.run([
@@ -132,10 +146,45 @@ class RuntimeGuardTests(unittest.TestCase):
             manifest = json.loads(output.read_text())
             self.assertEqual(
                 manifest["expected_explorer_executable"],
-                "/evidence/deployment_ws/install/explorer")
+                "/evidence/deployment_ws/install/frontier_explorer")
             self.assertTrue(all(
                 item["path"].startswith("/evidence/deployment_ws/install/")
                 for item in manifest["critical_artifacts"]))
+
+    def test_manifest_generator_rejects_role_and_duplicate_errors(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            install = root / "install"
+            install.mkdir()
+            explorer = install / "frontier_explorer"
+            tag = install / "tag_ch2_online_decision_node"
+            library = install / "libfrontier_exploration_ros2_node.so"
+            for path, data in ((explorer, b"e"), (tag, b"t"), (library, b"l")):
+                path.write_bytes(data)
+            explorer.chmod(0o755)
+            tag.chmod(0o755)
+            command = ["python3", str(Path(__file__).with_name("create_deployment_manifest.py")),
+                       "--algorithm-sha", "a" * 40, "--explorer-sha", "b" * 40,
+                       "--explorer-executable", str(library), "--tag-ch2-executable", str(tag),
+                       "--explorer-library", str(library), "--output", str(root / "bad.json")]
+            result = subprocess.run(command, text=True, capture_output=True)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("MANIFEST_ROLE_MISMATCH", result.stderr)
+
+    def test_validate_manifest_rejects_duplicate_artifact(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            explorer = root / "frontier_explorer"; explorer.write_bytes(b"e"); explorer.chmod(0o755)
+            tag = root / "tag_ch2_online_decision_node"; tag.write_bytes(b"t"); tag.chmod(0o755)
+            library = root / "libfrontier_exploration_ros2_node.so"; library.write_bytes(b"l")
+            item = lambda p, role: {"path": str(p), "sha256": sha256_file(p), "process_role": role, "must_be_loaded": True}
+            payload = {"algorithm_source_sha": "a"*40, "explorer_source_sha": "b"*40,
+                       "build_configuration":"Debug", "expected_explorer_executable":str(explorer),
+                       "expected_tag_ch2_executable":str(tag),
+                       "critical_artifacts":[item(explorer,"explorer"), item(library,"explorer"), item(library,"explorer"), item(tag,"tag_ch2")]}
+            manifest = root / "manifest.json"; manifest.write_text(json.dumps(payload))
+            with self.assertRaisesRegex(ValueError, "MANIFEST_DUPLICATE_ARTIFACT"):
+                validate_manifest(manifest, "a"*40, "b"*40)
 
 
 if __name__ == "__main__":

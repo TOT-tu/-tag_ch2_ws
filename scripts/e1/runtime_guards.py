@@ -36,7 +36,27 @@ def validate_manifest(path: Path, algorithm_sha: str, explorer_sha: str) -> dict
         raise ValueError("explorer source revision mismatch")
     if data["build_configuration"] != "Debug":
         raise ValueError("deployment is not a Debug build")
-    for item in data["critical_artifacts"]:
+    artifacts = data["critical_artifacts"]
+    paths = [str(Path(item["path"]).resolve()) for item in artifacts]
+    if len(paths) != len(set(paths)):
+        raise ValueError("MANIFEST_DUPLICATE_ARTIFACT")
+    expected_explorer = Path(data["expected_explorer_executable"])
+    expected_tag = Path(data["expected_tag_ch2_executable"])
+    if expected_explorer.name != "frontier_explorer" or expected_explorer.suffix in {".so", ".dylib", ".dll"}:
+        raise ValueError("MANIFEST_ROLE_MISMATCH: Explorer executable is not frontier_explorer")
+    if not expected_explorer.is_file() or not os.access(expected_explorer, os.X_OK):
+        raise ValueError("MANIFEST_ROLE_MISMATCH: Explorer executable is not executable")
+    explorer_items = [item for item in artifacts if item.get("process_role") == "explorer"]
+    if not any(Path(item["path"]).resolve() == expected_explorer.resolve() for item in explorer_items):
+        raise ValueError("MANIFEST_ROLE_MISMATCH: Explorer executable missing from artifacts")
+    explorer_libraries = [item for item in explorer_items if Path(item["path"]).resolve() != expected_explorer.resolve()]
+    if not explorer_libraries:
+        raise ValueError("MANIFEST_ROLE_MISMATCH: Explorer library missing")
+    if any(Path(item["path"]).resolve() == expected_explorer.resolve() for item in explorer_libraries):
+        raise ValueError("MANIFEST_ROLE_MISMATCH: Explorer executable equals library")
+    if not expected_tag.is_file() or not os.access(expected_tag, os.X_OK):
+        raise ValueError("MANIFEST_ROLE_MISMATCH: TAG_CH2 executable is not executable")
+    for item in artifacts:
         artifact = Path(item["path"])
         if not artifact.is_file() or sha256_file(artifact) != item["sha256"]:
             raise ValueError(f"artifact identity mismatch: {artifact}")
