@@ -22,9 +22,13 @@ colcon build --executor sequential --packages-select frontier_exploration_ros2 \
 ctest --test-dir <workspace>/build/frontier_exploration_ros2 --output-on-failure
 ```
 
-Result: `10/10 PASS`, including the new policy bridge test. The first run had
-two Escape failures because the normal empty snapshot was passed to the policy;
-the source fix binds the Escape snapshot and the affected tests were rerun.
+Result: `10/10 PASS`, including the new policy bridge test. `NDEBUG` was not
+defined in the generated compile commands. The first run had two Escape
+failures because the normal empty snapshot was passed to the policy; the source
+fix binds the Escape snapshot and the affected tests were rerun.
+
+The verified Explorer checkpoint is commit
+`9f72ca90dbc018ace951f83fdd94ffc34df57c68` (remote `tag-ch2-dev` matches).
 
 ## Boundaries
 
