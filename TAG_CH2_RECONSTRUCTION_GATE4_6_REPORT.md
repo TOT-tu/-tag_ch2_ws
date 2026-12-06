@@ -28,8 +28,9 @@ failures because the normal empty snapshot was passed to the policy; the source
 fix binds the Escape snapshot and the affected tests were rerun.
 
 The verified Explorer checkpoints are `9f72ca90dbc018ace951f83fdd94ffc34df57c68`
-(Gate 4) and `0388c68017d09f7dfc5c9c3e9103d9d325ca8813` (Gate 5 strategy
-labels; remote `tag-ch2-dev` matches the latter).
+(Gate 4), `0388c68017d09f7dfc5c9c3e9103d9d325ca8813` (Gate 5 strategy
+labels), and `c8fa41ec3376b3ae7e80ce42f0f640f9bfef9d0c` (cancellation/late
+result isolation; remote `tag-ch2-dev` matches the latter).
 
 ## Boundaries
 
