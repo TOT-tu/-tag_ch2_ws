@@ -1,0 +1,53 @@
+{
+  "task_id": "TAG_CH2-E2-CURRENCY-FAILURE-ROOT-CAUSE-DIAGNOSIS",
+  "status": "DIAGNOSIS_COMPLETED_PENDING_GPT_REVIEW",
+  "runtime_actions_this_task": {"docker": 0, "gazebo": 0, "explorer_start": 0, "navigate_to_pose": 0, "compute_path_to_pose": 0},
+  "decision_2": {
+    "session_id": "frontier-explorer-1796580443388416398-1",
+    "batch_id": 2,
+    "freeze_id": 2,
+    "currency": {
+      "occupancy_changed": false,
+      "raw_cost_changed": true,
+      "candidate_changed": false,
+      "epoch_changed": false,
+      "geometry_incompatible": true,
+      "endpoints_changed": false,
+      "explorer_params_changed": false,
+      "local_params_changed": false,
+      "planner_config_changed": false,
+      "source_missing": false,
+      "fence_changed": false,
+      "full_currency_status": "STALE",
+      "reasons": ["raw_cost_changed", "geometry_incompatible"],
+      "frozen_cost_content": 17,
+      "current_cost_content": 18,
+      "frozen_occupancy_content": 8,
+      "current_occupancy_content": 8,
+      "epoch": 0
+    },
+    "final_dp_executed": false,
+    "final_dp_attempted": false,
+    "output_eligibility": "NOT_VERIFIED_NO_VALID_FINAL_OUTPUT"
+  },
+  "goal": {
+    "uuid": "89b65327da0ab80df4822c44e9e9990f",
+    "terminal_status": 5,
+    "cancel_reason": "NOT_VERIFIED",
+    "preemption_path_compatible": true,
+    "near_goal": "NOT_VERIFIED"
+  },
+  "recovery": {
+    "decision_1_attempt": 1,
+    "decision_2_attempt": 2,
+    "max_attempts": 2,
+    "baseline_fallback_requested": false,
+    "stop_reason": "EXPLORATION_RECOVERY_EXHAUSTED",
+    "opportunity_identity": "PARTIAL_EVIDENCE"
+  },
+  "recommendations": {
+    "方案A": "Heuristic使用与零查询DP匹配的输入有效性边界",
+    "方案B": "Ours保留严格Action Admission，在明确可恢复输入失效时重新冻结或安全转入零查询DP"
+  },
+  "evidence_root": "/home/robot/TAG_CH2_E2_PERSISTENT_GATE_HEURISTIC_VERIFY_20261207/heuristic_run"
+}
