@@ -1,0 +1,12 @@
+{
+  "task_id": "TAG_CH2-E2-BOOKSTORE-P02-P03-NAV-DECISION-LATENCY-FORENSIC",
+  "status": "PARTIAL_COMPLETE_EVIDENCE_LIMITED",
+  "analysis_type": "OFFLINE_FORENSIC",
+  "ros_actions_started_this_task": 0,
+  "evidence_root": "/home/robot/TAG_CH2_E2_RUNTIME_RECOVERY_AND_FULL_EXPLORATION_20261130_EVIDENCE_REPO/bookstore_p02_p03_nav_decision_latency_forensic_20261206",
+  "p02": {"aborted_goals": 4, "conclusion": "REPEATED_LOCAL_NAV_FAILURE_SUPPORTED", "target_geometry": "NOT_VERIFIED"},
+  "p03": {"decision_records": 11, "long_active_navigation_intervals": [308.30, 308.15], "conclusion": "NAVIGATION_EXECUTION_DOMINANT", "decision_stage_latency": "NOT_VERIFIED"},
+  "map_goal_pose_and_odom_to_map_tf": "NOT_VERIFIED",
+  "formal_paper_suitability": "NOT_YET; GPT_REVIEW_REQUIRED",
+  "acceptance_evidence_integrity": "PASS"
+}
