@@ -5,8 +5,8 @@
   "gate_2_architecture_decision": "PASS_DECISION_RECORDED",
   "gate_3_research_semantics": "PASS_BOUNDARY_RECORDED",
   "gate_4_structural_reconstruction": "PARTIAL_NATIVE_AND_TAG_POLICY_BRIDGES",
-  "gate_5_regression": "PARTIAL_OFFLINE_POLICY_AND_LIFECYCLE_TESTS_PASS",
-  "gate_6_deployment": "NOT_AUTHORIZED_REAL_RUNTIME",
+  "gate_5_regression": "PASS_OFFLINE_POLICY_LIFECYCLE_AND_JOINT_CTEST",
+  "gate_6_deployment": "PASS_OFFLINE_MANIFEST_ONLY",
   "bookstore_starts": 0,
   "explorer_starts": 0,
   "navigate_to_pose_actions": 0,
@@ -14,9 +14,8 @@
   "research_model_change": "NOT_PROPOSED",
   "blocking_items": [
     "Heuristic/Ours adapters still delegate to the existing online backend; full in-process migration is pending",
-    "active-goal cancel/terminal race matrix and K=4/K=8 performance evidence are pending",
     "real native runtime behavior and deployment remain NOT_VERIFIED"
   ],
-  "algorithm_head": "cf2f49790589af0bc0eb531afa274daa8da98090",
-  "explorer_head": "c8fa41ec3376b3ae7e80ce42f0f640f9bfef9d0c"
+  "algorithm_head": "78835401399b2b0eba54c5e85c2dfc4a99cde9dd",
+  "explorer_head": "959ffb4a4147249786fdffb9b763c110652b8dfc"
 }
