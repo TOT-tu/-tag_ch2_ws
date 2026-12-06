@@ -1,0 +1,20 @@
+{
+  "task_id": "TAG_CH2-E2-GOAL-CHECKER-MPPI-SMOOTHER-TARGETED-DIAGNOSIS",
+  "status": "COMPLETE_PENDING_GPT_REVIEW",
+  "phase_a": "PASS",
+  "phase_b": "PASS",
+  "phase_c": "NOT_RUN_STOPPED_AFTER_B",
+  "new_bookstore_starts": 0,
+  "new_explorer_starts": 0,
+  "new_navigate_to_pose": 0,
+  "new_compute_path_to_pose": 0,
+  "smoother_deadband_angular_rad_s": 0.08,
+  "smoother_component_result": "COMPONENT_MECHANISM_REPRODUCED",
+  "goal5_historical_root_cause": "NOT_VERIFIED",
+  "highest_evidence_level": "L2",
+  "controller_mppi_defect": "NOT_VERIFIED",
+  "goal_checker_condition": "NOT_VERIFIED",
+  "recommend_common_nav2_config_change": false,
+  "evidence_directory": "goal_checker_mppi_smoother_targeted_diagnosis_20261206",
+  "review_bundle": "/home/robot/TAG_CH2_TARGETED_NAV_DIAGNOSIS_REVIEW_20261206/TAG_CH2_TARGETED_NAV_DIAGNOSIS_REVIEW_BUNDLE_20261206.zip"
+}
