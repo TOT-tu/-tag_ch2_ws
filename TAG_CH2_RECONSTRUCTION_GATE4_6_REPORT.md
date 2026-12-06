@@ -50,9 +50,7 @@ covered by the policy bridge test, but are not yet authorized for a real run.
 The current three-package source tree built successfully in the Jazzy image with
 `CMAKE_BUILD_TYPE=Debug`, `BUILD_TESTING=ON` and exported compile commands.
 `tag_ch2_path_refinement` passed 16/16; `frontier_exploration_ros2` passed
-10/10; and `tag_ch2_ros_adapter` passed 22/22 when the two historical
-first-slot tests were excluded. The full adapter run is not reported as PASS:
-those two tests require the unavailable external directory
-`/home/robot/TAG_CH2_C1_FIXED_PROBLEM_VERIFY_20261115/...` and failed before
-the reconstruction code was exercised. `NDEBUG` was absent from the Debug
+10/10; and `tag_ch2_ros_adapter` passed 24/24. The adapter run mounted the
+existing historical evidence directory read-only; both first-slot tests passed
+once that required input was available. `NDEBUG` was absent from the Debug
 compile commands.
