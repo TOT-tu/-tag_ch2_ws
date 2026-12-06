@@ -58,8 +58,13 @@ if [[ "$diagnostic_only" == true ]]; then
   params_file="$diagnostic_params_file"
 elif [[ "$algorithm_id" == "ORIGINAL_MRTSP" ]]; then
   params_file="$(dirname "$0")/config/original_mrtsp_explorer.yaml"
+elif [[ "$algorithm_id" == "HEURISTIC_DP_ONLINE" ]]; then
+  params_file="$(dirname "$0")/config/tag_ch2_online_explorer_heuristic.yaml"
+elif [[ "$algorithm_id" == "TWO_STAGE_OURS_ONLINE" ]]; then
+  params_file="$(dirname "$0")/config/tag_ch2_online_explorer_ours.yaml"
 else
-  params_file="$(dirname "$0")/config/tag_ch2_online_explorer.yaml"
+  echo E2_ALGORITHM_ID_INVALID >&2
+  exit 2
 fi
 python3 - "$mode" "$algorithm_id" "$episode_id" "$output" "$configuration" "$scene" "$enable_nav_stall_observer" "$nav_stall_observer_config" "$diagnostic_only" <<'PY'
 import json, pathlib, sys
