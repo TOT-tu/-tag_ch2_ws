@@ -1,0 +1,42 @@
+{
+  "task_id": "TAG_CH2-E2-BOOKSTORE-STABLE-EXPLORATION-RECOVERY",
+  "status": "INCOMPLETE",
+  "algorithm_head": "b52075c25d6a3a46af1d347359023eeb90e61060",
+  "explorer_head": "93ca500ddccece2cecc8c63e7c76195670fbee6b",
+  "build": {
+    "ros_distro": "jazzy",
+    "build_type": "Debug",
+    "ndebug_defined_in_test_commands": false,
+    "ctest": {
+      "frontier_exploration_ros2": "10/10",
+      "tag_ch2_path_refinement": "16/16",
+      "tag_ch2_ros_adapter": "24/24"
+    }
+  },
+  "preflight": {"status": "PASS", "real_execution_authorized": false},
+  "runs": [
+    {
+      "mode": "ORIGINAL_MRTSP",
+      "run_id": "E2-STABLE-RECOVERY-P01R2FINAL-20261207",
+      "status": "FAIL",
+      "start_accepted": true,
+      "navigate_submission_count": 3,
+      "episode_complete": false,
+      "return_success": false,
+      "cleanup": "CLEANUP_UNCONFIRMED",
+      "evidence": "bookstore_stable_exploration_recovery/P01_ORIGINAL_R2FINAL/episode"
+    },
+    {"mode": "HEURISTIC", "status": "NOT_RUN"},
+    {"mode": "OURS", "status": "NOT_RUN"}
+  ],
+  "real_ros_counts": {
+    "bookstore_containers": 2,
+    "explorer_starts": 1,
+    "navigate_to_pose_submissions": 3,
+    "compute_path_to_pose_submissions": 0,
+    "formal_episodes": 0
+  },
+  "acceptance_evidence_integrity": "FAIL",
+  "runtime_dependency_git_coverage": "FAIL",
+  "next_stage": "BLOCKED_PENDING_SAFE_CLEANUP_AND_P01_ROOT_CAUSE_REVIEW"
+}
