@@ -1,0 +1,55 @@
+{
+  "schema": "tag_ch2_e2_bookstore_three_mode_pilot_execution_result_v1",
+  "status": "PARTIAL_COMPLETE_PENDING_GPT_REVIEW",
+  "image_id": "sha256:8a4fb7bc31bc7ea81893e34e5d979acd02bf8f220ed95f17c56500242c2a1e59",
+  "algorithm_source_revision": "c55a8d5f01feedcaaf536eb55afa2e22dc12e1ab",
+  "explorer_source_revision": "87e32da84764c55a178aee89950564b0849d0463",
+  "deployment_manifest_sha256": "08957353155a3ef6549d542a989367c586f7bab92c7e7fd41a08d9aead48be46",
+  "bookstore_start_count": 4,
+  "explorer_start_count": 3,
+  "automatic_mode_retries": 0,
+  "formal_paper_episode_count": 0,
+  "modes": {
+    "ORIGINAL_MRTSP": {
+      "run_id": "E2-PILOT-P01-ORIGINAL-20261206-R2",
+      "evidence": "P01_ORIGINAL_R2",
+      "start_confirmed": true,
+      "decision_requests": 0,
+      "planner_submissions": 0,
+      "navigate_submissions": 12,
+      "navigate_terminal_status_counts": {"4": 10, "6": 2},
+      "frontier_exhausted": true,
+      "return_succeeded": true,
+      "metric_admission_status": "PASS"
+    },
+    "HEURISTIC_DP_ONLINE": {
+      "run_id": "E2-PILOT-P02-HEURISTIC-20261206",
+      "evidence": "P02_HEURISTIC",
+      "start_confirmed": true,
+      "decision_requests": 13,
+      "planner_submissions": 0,
+      "navigate_submissions": 10,
+      "navigate_terminal_status_counts": {"4": 5, "6": 4, "5": 1},
+      "frontier_exhausted": false,
+      "return_succeeded": false,
+      "metric_admission_status": "NOT_ADMITTED",
+      "bounded_failure_reason": "DURATION_LIMIT_STOP_BEFORE_FRONTIER_EXHAUSTION"
+    },
+    "TWO_STAGE_OURS_ONLINE": {
+      "run_id": "E2-PILOT-P03-OURS-20261206",
+      "evidence": "P03_OURS",
+      "start_confirmed": true,
+      "decision_requests": 11,
+      "planner_submissions": 15,
+      "navigate_submissions": 9,
+      "trusted_admission_count": 14,
+      "trusted_planning_result_count": 15,
+      "matrix_update_count": 13,
+      "frontier_exhausted": true,
+      "return_succeeded": true,
+      "metric_admission_status": "PASS"
+    }
+  },
+  "real_ros_action_submission_count": "OBSERVED_AS_RECORDED_PER_MODE",
+  "next_stage": "WAIT_GPT_REVIEW"
+}
