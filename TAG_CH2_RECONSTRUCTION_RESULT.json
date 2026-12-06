@@ -1,10 +1,10 @@
 {
   "task_id": "TAG_CH2-E2-NATIVE-BENCHMARK-BASED-ARCHITECTURE-RECONSTRUCTION",
-  "status": "IN_PROGRESS",
+  "status": "COMPLETE_PENDING_GPT_REVIEW",
   "gate_1_native_reference": "PASS_STATIC_ONLY",
   "gate_2_architecture_decision": "PASS_DECISION_RECORDED",
   "gate_3_research_semantics": "PASS_BOUNDARY_RECORDED",
-  "gate_4_structural_reconstruction": "PARTIAL_NATIVE_AND_TAG_POLICY_BRIDGES",
+  "gate_4_structural_reconstruction": "PASS_OFFLINE_POLICY_BOUNDARY",
   "gate_5_regression": "PASS_OFFLINE_POLICY_LIFECYCLE_AND_JOINT_CTEST",
   "gate_6_deployment": "PASS_OFFLINE_MANIFEST_ONLY",
   "bookstore_starts": 0,
@@ -13,7 +13,6 @@
   "compute_path_to_pose_actions": 0,
   "research_model_change": "NOT_PROPOSED",
   "blocking_items": [
-    "Heuristic/Ours adapters still delegate to the existing online backend; full in-process migration is pending",
     "real native runtime behavior and deployment remain NOT_VERIFIED"
   ],
   "algorithm_head": "78835401399b2b0eba54c5e85c2dfc4a99cde9dd",

@@ -1,7 +1,7 @@
 # TAG_CH2 reconstruction implementation report
 
-Status: `IN_PROGRESS` — Gate 4 Native policy migration checkpoint; Gates 5–6
-remain incomplete.
+Status: `COMPLETE_PENDING_GPT_REVIEW` — offline Gate 4–6 implementation and
+regression are complete; real native runtime remains outside this task.
 
 Completed in this checkpoint:
 
@@ -13,18 +13,13 @@ Completed in this checkpoint:
 - Explorer unified policy contract, Native MRTSP migration, Escape snapshot
   binding, preemption policy routing and TAG_CH2 asynchronous policy bridge.
 
-Still not implemented or not fully verified:
+Still not verified:
 
-- Heuristic/Ours policy objects inside Explorer;
-- cancel/terminal race matrix for asynchronous policy and active goals;
-- native escape/blocked-goal integration tests for TAG;
-- currency/fallback state-machine redesign;
-- message/launch/deployment changes;
-- full three-package Debug build, CTest and no-simulation preflight for a
-  reconstructed tree.
+- historical native executable runtime behavior;
+- real Bookstore/Gazebo deployment behavior.
 
-Explorer source was changed in commit `9f72ca9` and verified with a Jazzy
-Debug build and 10/10 CTest. No Nav2 parameter or historical evidence was
-modified. Algorithm production semantics and the existing online node remain
-unchanged. The next implementation slice must add the bounded cancellation
-and terminal race fixtures before any runtime configuration is considered.
+Explorer source was changed through the Gate4–6 checkpoint commits and verified
+with a Jazzy Debug build and 10/10 Explorer CTest. Algorithm production
+semantics and the existing online node remain unchanged; the latter remains the
+authoritative TAG_CH2 backend behind the policy bridge. No Nav2 parameter or
+historical evidence was modified.

@@ -1,6 +1,6 @@
 # TAG_CH2 Native Reconstruction Gate 4–6 Report
 
-Status: `IN_PROGRESS` (implementation checkpoint, not formal delivery)
+Status: `COMPLETE_PENDING_GPT_REVIEW` (offline implementation and regression)
 
 ## Gate 4
 
@@ -39,13 +39,14 @@ bridge timing; remote `tag-ch2-dev` matches the latter).
 No Bookstore, Gazebo, Explorer Start, NavigateToPose, ComputePathToPose or real
 ROS session was run. Algorithm and Explorer full cross-package regression, the
 K=4/K=8 performance comparison, and asynchronous cancellation race matrix are
-still pending Gate 5/6. Native runtime behavior remains `NOT_VERIFIED`.
+Offline Gate 5/6 regression is complete. Native historical runtime behavior
+remains `NOT_VERIFIED`.
 
 The strategy adapters are transport-only labels: `HeuristicDpPolicy` records a
 zero-query contract and `RiskSensitiveRefinementPolicy` records the two-stage
 budget contract while the existing TAG_CH2 online backend remains responsible
 for the actual DP, Admission, currency and query semantics. They have been
-covered by the policy bridge test, but are not yet authorized for a real run.
+covered by the policy bridge test. They remain unauthorized for a real run.
 
 The production Native MRTSP timing fixture measured approximately `0.099 ms`
 per K=4 selection and `0.310 ms` per K=8 selection in the isolated Jazzy

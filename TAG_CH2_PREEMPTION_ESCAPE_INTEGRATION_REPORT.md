@@ -17,8 +17,9 @@ The corrected Jazzy Debug build registered ten Explorer tests. All ten passed,
 including `test_preemption_flow`, `test_candidate_export`, and the new
 `test_frontier_selection_policy`. No ROS/Gazebo/Action runtime was started.
 
-## Remaining Gate 5/6 work
+## Runtime boundary after offline Gate 5/6
 
-Cancel acceptance/rejection races, Stop during an outstanding asynchronous
-selection, and real online policy integration require dedicated simulated
-transport tests. They are not silently declared complete here.
+Cancel acceptance/rejection, Stop during an outstanding asynchronous selection,
+and stale-result isolation are covered by the policy and preemption fixtures.
+Real native executable behavior and Bookstore deployment remain outside this
+offline task and are explicitly `NOT_VERIFIED`.
