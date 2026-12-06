@@ -1,0 +1,16 @@
+{
+  "task_id": "TAG_CH2-E2-FRONTIER-NAV-LIFECYCLE-PARITY-CLOSEOUT",
+  "status": "COMPLETE_PENDING_GPT_REVIEW",
+  "algorithm_source_sha": "51746d30933791e35bdab9fdf57a30a9759333c8",
+  "algorithm_production_modified": false,
+  "explorer_changes": "see frontier_exploration_ros2 report",
+  "real_bookstore_runs": 0,
+  "real_action_submissions": 0,
+  "offline_debug_tests": {
+    "explorer": "9/9",
+    "path_refinement": "16/16",
+    "ros_adapter_applicable": "22/22"
+  },
+  "historical_external_evidence_tests": "NOT_RUN",
+  "pilot_v2_readiness": "CONDITIONALLY_READY_PENDING_REAL_PREFLIGHT"
+}
