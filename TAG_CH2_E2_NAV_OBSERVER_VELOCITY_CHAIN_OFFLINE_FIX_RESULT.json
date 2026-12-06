@@ -1,0 +1,39 @@
+{
+  "task_id": "TAG_CH2-E2-NAV-OBSERVER-VELOCITY-CHAIN-OFFLINE-FIX",
+  "status": "COMPLETE_PENDING_GPT_REVIEW",
+  "algorithm_source_sha": "253ad936a201a08b57b800ecb4915ea9ca0dbd2b",
+  "explorer_source_sha": "87e32da84764c55a178aee89950564b0849d0463",
+  "image": "autonomous-exploration-benchmark:jazzy-harmonic",
+  "image_id": "sha256:8a4fb7bc31bc7ea81893e34e5d979acd02bf8f220ed95f17c56500242c2a1e59",
+  "bookstore_start_count": 0,
+  "gazebo_start_count": 0,
+  "explorer_start_count": 0,
+  "compute_path_to_pose_count": 0,
+  "navigate_to_pose_count": 0,
+  "formal_episode_count": 0,
+  "observer_config": {
+    "path": "scripts/e2/nav_stall_observer_bookstore_velocity_v1.json",
+    "sha256": "60fff55155be6bd3b527d74a1b0163469b1a3f5d2225b610172d39e99966e444"
+  },
+  "tests": {
+    "T1_config_and_type_validation": "PASS",
+    "T2_three_channel_production_jazzy_dds": "PASS",
+    "T3_sampling_and_observer_regression": "PASS",
+    "core_ctest": "16/16 PASS",
+    "adapter_affected_ctest": "22/22 PASS",
+    "manifest_validation": "PASS",
+    "full_no_sim_preflight": "PASS"
+  },
+  "velocity_records": {
+    "upstream_velocity": {"linear_x": 0.4, "message_type": "geometry_msgs/msg/Twist", "header_stamp_ns": null},
+    "collision_monitor_input": {"linear_x": 0.3, "message_type": "geometry_msgs/msg/Twist", "header_stamp_ns": null},
+    "collision_monitor_output": {"linear_x": 0.1, "message_type": "geometry_msgs/msg/Twist", "header_stamp_ns": null}
+  },
+  "deployment_manifest_sha256": "d36c85aa7f1d7de5f0debdc9e8d1441e22959556630c81c3b2f73c4e47a21158",
+  "deployment_root": "/home/robot/TAG_CH2_E2_NAV_OBSERVER_VELOCITY_CHAIN_OFFLINE_FIX_R2/install",
+  "preflight_evidence": "/home/robot/TAG_CH2_E2_NAV_OBSERVER_VELOCITY_CHAIN_OFFLINE_FIX_R2/preflight_parent4/run",
+  "runtime_dependency_git_coverage": "PASS",
+  "acceptance_evidence_integrity": "PASS",
+  "dynamic_velocity_flow": "NOT_VERIFIED",
+  "real_navigation": "NOT_VERIFIED"
+}
