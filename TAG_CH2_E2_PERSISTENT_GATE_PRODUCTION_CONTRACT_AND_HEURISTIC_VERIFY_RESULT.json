@@ -1,0 +1,14 @@
+{
+  "task_id": "TAG_CH2-E2-PERSISTENT-GATE-PRODUCTION-CONTRACT-AND-HEURISTIC-VERIFY",
+  "status": "INCOMPLETE / EXPLORATION_FAILURE",
+  "algorithm_build_source_sha": "0f4f4fe63e62415525bf78976c936906f12ca1ca",
+  "explorer_runtime_source_sha": "b22ad1a905b647eac65c2733e8b9d71b92f84c39",
+  "persistent_gate": {"offline_contract": "PASS", "runtime_preflight": "PASS"},
+  "offline_tests": {"persistent_lifecycle": "PASS 6/6", "gate_result": "PASS 6/6", "runner_integration": "PASS 4/4", "e2_forwarding": "PASS 5/5", "production_contract": "PASS", "shell_syntax": "PASS"},
+  "build_and_ctest": {"explorer": "PASS 10/10", "path_refinement": "PASS 16/16", "ros_adapter_focused": "PASS 5/5", "historical_fixture_test": "NOT_COUNTED missing external tag_ch2_c1_producer.json"},
+  "runtime_counts": {"bookstore": 1, "explorer_start": 1, "navigate_to_pose": 1, "compute_path_to_pose": 0, "ours": 0, "original": 0, "automatic_retries": 0},
+  "heuristic": {"query_budget": 0, "decision_count": 2, "planner_query_count": 0, "first_goal_uuid": "89b65327da0ab80df4822c44e9e9990f", "first_goal_terminal_status": 5, "recovery": "EXPLORATION_RECOVERY_EXHAUSTED", "exploration_complete": false, "return_success": false, "cleanup": "CONFIRMED", "metric_finalization": "NOT_ADMITTED"},
+  "evidence_root": "/home/robot/TAG_CH2_E2_PERSISTENT_GATE_HEURISTIC_VERIFY_20261207",
+  "acceptance_evidence_integrity": "FAIL",
+  "next_step": "GPT review of post-cancel currency invalidation/recovery; no automatic retry"
+}
