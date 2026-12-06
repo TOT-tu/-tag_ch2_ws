@@ -36,14 +36,19 @@ class OnlineReadinessCloseoutTests(unittest.TestCase):
 
     def test_readiness_request_is_non_action(self):
         with tempfile.TemporaryDirectory() as d:
-            out = Path(d) / 'out'
+            root = Path(d); out = root / 'out'; fake = root / 'fake_runner.sh'
+            fake.write_text('#!/usr/bin/env bash\nwhile (($#)); do if [[ "$1" == "--output" ]]; then out="$2"; shift 2; else shift; fi; done\nprintf \'{"preflight":"PASS"}\\n\' > "$out/preflight_result.json"\nprintf \'{"runtime_started":false}\\n\' > "$out/nav_stall_observer_request.json"\n')
+            fake.chmod(0o755)
+            env = dict(__import__('os').environ, E2_CONTROLLED_TEST='1', E2_RUNNER_OVERRIDE=str(fake))
             p = subprocess.run([str(RUNNER), '--preflight', '--algorithm-id', 'HEURISTIC_DP_ONLINE',
                                 '--episode-id', 'readiness-only', '--scene', 'bookstore', '--output', str(out),
-                                '--configuration', str(CONFIG)], text=True, capture_output=True)
+                                '--configuration', str(CONFIG), '--source-revision', 'test', '--deployment-manifest', 'test'],
+                               text=True, capture_output=True, env=env)
             self.assertEqual(p.returncode, 0, p.stderr)
             payload = json.loads((out / 'episode_request.json').read_text())
             self.assertEqual(payload['status'], 'PREFLIGHT_ONLY')
             self.assertEqual(payload['real_action_submission_count'], 0)
+            self.assertEqual(json.loads((out / 'preflight_forwarding_status.json').read_text())['status'], 'PASS')
 
     def test_readiness_only_executes_production_branch_without_finalizer(self):
         with tempfile.TemporaryDirectory() as d:

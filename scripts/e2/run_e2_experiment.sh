@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 mode=preflight
+mode_flags=()
 algorithm_id=""
 episode_id=""
 output=""
@@ -16,14 +17,14 @@ enable_nav_stall_observer=false
 nav_stall_observer_config=""
 while (($#)); do
   case "$1" in
-    --preflight) mode=preflight; shift ;;
-    --real-execution-authorized) mode=run; shift ;;
+    --preflight) mode_flags+=(preflight); shift ;;
+    --real-execution-authorized) mode_flags+=(run); shift ;;
     --algorithm-id) algorithm_id=$2; shift 2 ;;
     --episode-id) episode_id=$2; shift 2 ;;
     --output) output=$2; shift 2 ;;
     --configuration) configuration=$2; shift 2 ;;
     --scene) scene=$2; shift 2 ;;
-    --readiness-only) mode=readiness; shift ;;
+    --readiness-only) mode_flags+=(readiness); shift ;;
     --source-revision) source_revision=$2; shift 2 ;;
     --deployment-manifest) deployment_manifest=$2; shift 2 ;;
     --duration-s) duration_s=$2; shift 2 ;;
@@ -35,9 +36,21 @@ while (($#)); do
     *) echo "unknown argument: $1" >&2; exit 2 ;;
   esac
 done
+if (( ${#mode_flags[@]} > 1 )); then
+  echo E2_EXECUTION_MODE_CONFLICT >&2
+  exit 2
+fi
+if (( ${#mode_flags[@]} == 1 )); then
+  mode=${mode_flags[0]}
+fi
 [[ "$lifecycle_gate_mode" == cli || "$lifecycle_gate_mode" == persistent ]] || { echo E2_LIFECYCLE_GATE_MODE_INVALID >&2; exit 2; }
 [[ -n "$algorithm_id" && -n "$episode_id" && -n "$output" && -n "$configuration" ]] || { echo E2_ARGUMENTS_MISSING >&2; exit 2; }
 [[ "$scene" == bookstore || "$scene" == corridor ]] || { echo E2_SCENE_INVALID >&2; exit 2; }
+if [[ "$algorithm_id" == "ORIGINAL_MRTSP" ]]; then
+  params_file="$(dirname "$0")/config/original_mrtsp_explorer.yaml"
+else
+  params_file="$(dirname "$0")/config/tag_ch2_online_explorer.yaml"
+fi
 python3 - "$mode" "$algorithm_id" "$episode_id" "$output" "$configuration" "$scene" "$enable_nav_stall_observer" "$nav_stall_observer_config" <<'PY'
 import json, pathlib, sys
 from scripts.e2.e2_experiment_config import ALGORITHMS, validate_config
@@ -61,7 +74,7 @@ payload = {'schema':'tag_ch2_e2_episode_request_v1','status':('PREFLIGHT_ONLY' i
 (root/'episode_request.json').write_text(json.dumps(payload, indent=2, sort_keys=True)+'\n')
 print(json.dumps(payload, sort_keys=True))
 PY
-if [[ "$mode" == "run" || "$mode" == "readiness" ]]; then
+if [[ "$mode" == "preflight" || "$mode" == "run" || "$mode" == "readiness" ]]; then
   [[ -n "$source_revision" && -n "$deployment_manifest" ]] || { echo E2_DEPLOYMENT_ARGUMENTS_MISSING >&2; exit 2; }
   runner="$(dirname "$0")/../e1/run_e1_online.sh"
   if [[ -n "${E2_RUNNER_OVERRIDE:-}" ]]; then
@@ -74,24 +87,59 @@ if [[ "$mode" == "run" || "$mode" == "readiness" ]]; then
   planning_horizon=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["algorithms"][sys.argv[2]]["planning_horizon"])' "$configuration" "$algorithm_id")
   dp_budget=""
   phase1_alpha=""
-  params_file=""
-  if [[ "$algorithm_id" == "ORIGINAL_MRTSP" ]]; then
-    params_file="$(dirname "$0")/config/original_mrtsp_explorer.yaml"
+  if [[ "$mode" == "preflight" ]]; then
+    args=(--preflight --source-revision "$source_revision" --output "$output" --deployment-manifest "$deployment_manifest" --scene "$scene" --lifecycle-gate-mode "$lifecycle_gate_mode")
   else
-    params_file="$(dirname "$0")/config/tag_ch2_online_explorer.yaml"
+    args=(--source-revision "$source_revision" --output "$output" --deployment-manifest "$deployment_manifest" --duration-s "$duration_s" --scene "$scene" --mode EXPERIMENT_MODE --max-decisions 150 --max-planner-submissions 450 --max-navigate-submissions 100 --lifecycle-gate-mode "$lifecycle_gate_mode")
   fi
-  args=(--source-revision "$source_revision" --output "$output" --deployment-manifest "$deployment_manifest" --duration-s "$duration_s" --scene "$scene" --mode EXPERIMENT_MODE --max-decisions 150 --max-planner-submissions 450 --max-navigate-submissions 100 --lifecycle-gate-mode "$lifecycle_gate_mode")
   [[ "$enable_lifecycle_probe" == true ]] && args+=(--enable-lifecycle-probe)
   [[ "$enable_nav_stall_observer" == true ]] && args+=(--enable-nav-stall-observer)
   [[ -n "$nav_stall_observer_config" ]] && args+=(--nav-stall-observer-config "$nav_stall_observer_config")
-  [[ "$mode" == "run" ]] && args+=(--real-execution-authorized) || args+=(--readiness-only)
-  args+=(--params-file "$params_file")
-  if [[ "$algorithm_id" == "ORIGINAL_MRTSP" ]]; then
-    args+=(--skip-tag-ch2)
-  else
-    dp_budget=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["algorithms"][sys.argv[2]]["dp_budget"])' "$configuration" "$algorithm_id")
-    phase1_alpha=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["algorithms"][sys.argv[2]]["phase1_alpha"])' "$configuration" "$algorithm_id")
-    args+=(--query-budget "$query_budget" --planning-horizon "$planning_horizon" --max-candidates "$max_candidates" --episode-query-budget 450 --dp-budget "$dp_budget" --phase1-alpha "$phase1_alpha")
+  if [[ "$mode" != "preflight" ]]; then
+    [[ "$mode" == "run" ]] && args+=(--real-execution-authorized) || args+=(--readiness-only)
+    args+=(--params-file "$params_file")
+    if [[ "$algorithm_id" == "ORIGINAL_MRTSP" ]]; then
+      args+=(--skip-tag-ch2)
+    else
+      dp_budget=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["algorithms"][sys.argv[2]]["dp_budget"])' "$configuration" "$algorithm_id")
+      phase1_alpha=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["algorithms"][sys.argv[2]]["phase1_alpha"])' "$configuration" "$algorithm_id")
+      args+=(--query-budget "$query_budget" --planning-horizon "$planning_horizon" --max-candidates "$max_candidates" --episode-query-budget 450 --dp-budget "$dp_budget" --phase1-alpha "$phase1_alpha")
+    fi
+  fi
+  if [[ "$mode" == "preflight" ]]; then
+    set +e
+    E2_EPISODE_ID="$episode_id" timeout "$wall_time_safety_limit" "$runner" "${args[@]}"
+    runner_exit_code=$?
+    set -e
+    python3 - "$output/runner_invocation_status.json" "$runner_exit_code" "$wall_time_safety_limit" <<'PY'
+import json, pathlib, sys, time
+path = pathlib.Path(sys.argv[1]); code = int(sys.argv[2])
+path.write_text(json.dumps({"schema":"tag_ch2_e2_runner_invocation_status_v1","runner_exit_code":code,
+    "timeout_limit_s":float(sys.argv[3]),"timeout_triggered":code == 124,"recorded_wall_time":time.time()},
+    indent=2, sort_keys=True) + "\n")
+PY
+    python3 - "$output" "$episode_id" "$runner_exit_code" <<'PY'
+import json, pathlib, sys
+root = pathlib.Path(sys.argv[1]); episode_id = sys.argv[2]; runner_code = int(sys.argv[3])
+preflight_path = root / "preflight_result.json"
+observer_path = root / "nav_stall_observer_request.json"
+preflight_status = None; runtime_started = None
+try: preflight_status = json.loads(preflight_path.read_text()).get("preflight")
+except (OSError, ValueError): pass
+try: runtime_started = json.loads(observer_path.read_text()).get("runtime_started")
+except (OSError, ValueError): pass
+try: request = json.loads((root / "episode_request.json").read_text())
+except (OSError, ValueError): request = {}
+status = "PASS" if (runner_code == 0 and preflight_status == "PASS" and runtime_started is False
+                     and request.get("episode_id") == episode_id and request.get("status") == "PREFLIGHT_ONLY") else "FAIL"
+payload = {"schema":"tag_ch2_e2_preflight_forwarding_status_v1","e2_mode":"preflight",
+    "e1_invoked":True,"e1_exit_code":runner_code,"e1_timeout":runner_code == 124,
+    "preflight_result_path":str(preflight_path),"observer_request_path":str(observer_path),
+    "preflight_result_status":preflight_status,"observer_runtime_started":runtime_started,"status":status}
+(root / "preflight_forwarding_status.json").write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n")
+if status != "PASS": raise SystemExit(runner_code if runner_code else 1)
+PY
+    exit 0
   fi
   set +e
   E2_EPISODE_ID="$episode_id" timeout "$wall_time_safety_limit" "$runner" "${args[@]}"
