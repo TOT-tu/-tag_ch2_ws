@@ -1,0 +1,24 @@
+{
+  "task_id": "TAG_CH2-E2-GOAL5-RECOVERY-FORENSIC-ANALYSIS",
+  "status": "COMPLETE_PENDING_GPT_REVIEW",
+  "run_id": "RUN-20261206-BOUNDED-NAV-DIAGNOSTIC-01",
+  "goal_uuid": "77498e928fae9b2b3e4f9d08d9c078b9",
+  "first_executing_sim_s": 69.25,
+  "first_terminal_sim_s": 161.46,
+  "first_execution_duration_s": 92.21,
+  "feedback_recovery_observations": [
+    {"number": 1, "sim_s": 96.62},
+    {"number": 3, "sim_s": 116.62},
+    {"number": 4, "sim_s": 136.8},
+    {"number": 5, "sim_s": 156.91}
+  ],
+  "failed_to_make_progress_in_goal5_window": 4,
+  "goal5_terminal_state": "SUCCEEDED",
+  "long_plateau_odom_motion": "NEAR_ZERO",
+  "final_short_motion_observed": true,
+  "recovery_types": ["RECOVERY_TYPE_NOT_VERIFIED", "RECOVERY_TYPE_NOT_VERIFIED", "RECOVERY_TYPE_NOT_VERIFIED", "spin_confirmed"],
+  "conclusion_level": "L2_MECHANISM_NARROWED",
+  "final_classification": "ROOT_CAUSE_NOT_VERIFIED",
+  "new_ros_runs": 0,
+  "zip": "/home/robot/TAG_CH2_GOAL5_FORENSIC_EXPORT_20261206/TAG_CH2_GOAL5_FORENSIC_REVIEW_BUNDLE_20261206.zip"
+}
