@@ -7,7 +7,7 @@
       "id": "frontier_explorer",
       "repository": "frontier_exploration_ros2",
       "branch": "tag-ch2-dev",
-      "source_revision": "08a204bd8f3a000da1cde9b1198da000b1ed789c",
+      "source_revision": "959ffb4a4147249786fdffb9b763c110652b8dfc",
       "role": "frontier search, policy selection boundary, goal lifecycle",
       "runtime_status": "NOT_STARTED"
     },
@@ -15,7 +15,7 @@
       "id": "tag_ch2_online_decision",
       "repository": "-tag_ch2_ws",
       "branch": "main",
-      "source_revision": "d97f1cf5a09152575ba7a95db7f24d7ba5e4421b",
+      "source_revision": "ec2d9f1d3b01bb234f9cdd20fe346305a7138f50",
       "role": "TAG_CH2 frozen decision backend, Admission, currency and DP",
       "runtime_status": "NOT_STARTED"
     },
