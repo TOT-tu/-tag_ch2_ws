@@ -44,6 +44,8 @@ def validate_manifest(path: Path, algorithm_sha: str, explorer_sha: str) -> dict
     expected_tag = Path(data["expected_tag_ch2_executable"])
     if expected_explorer.name != "frontier_explorer" or expected_explorer.suffix in {".so", ".dylib", ".dll"}:
         raise ValueError("MANIFEST_ROLE_MISMATCH: Explorer executable is not frontier_explorer")
+    if expected_explorer.parent.name != "frontier_exploration_ros2" or expected_explorer.parent.parent.name != "lib":
+        raise ValueError("MANIFEST_ROLE_MISMATCH: Explorer launch executable layout mismatch")
     if not expected_explorer.is_file() or not os.access(expected_explorer, os.X_OK):
         raise ValueError("MANIFEST_ROLE_MISMATCH: Explorer executable is not executable")
     explorer_items = [item for item in artifacts if item.get("process_role") == "explorer"]

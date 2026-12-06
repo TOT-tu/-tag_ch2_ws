@@ -22,7 +22,8 @@ class RuntimeGuardTests(unittest.TestCase):
             root = Path(directory)
             artifact = root / "artifact"
             artifact.write_bytes(b"debug artifact")
-            explorer = root / "frontier_explorer"
+            explorer = root / "lib" / "frontier_exploration_ros2" / "frontier_explorer"
+            explorer.parent.mkdir(parents=True)
             explorer.write_bytes(b"explorer")
             explorer.chmod(0o755)
             tag = root / "tag_ch2_online_decision_node"
@@ -73,7 +74,7 @@ class RuntimeGuardTests(unittest.TestCase):
             root = Path(directory)
             artifact = root / "library.so"
             artifact.write_bytes(b"prefix revision-123 suffix")
-            explorer = root / "frontier_explorer"; explorer.write_bytes(b"e"); explorer.chmod(0o755)
+            explorer = root / "lib" / "frontier_exploration_ros2" / "frontier_explorer"; explorer.parent.mkdir(parents=True); explorer.write_bytes(b"e"); explorer.chmod(0o755)
             tag = root / "tag_ch2_online_decision_node"; tag.write_bytes(b"t"); tag.chmod(0o755)
             manifest = root / "manifest.json"
             payload = {
@@ -122,10 +123,10 @@ class RuntimeGuardTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             install = root / "install"
-            explorer = install / "frontier_explorer"
+            explorer = install / "frontier_exploration_ros2" / "frontier_explorer"
             tag = install / "tag_ch2_online_decision_node"
             library = install / "libexplorer.so"
-            install.mkdir()
+            explorer.parent.mkdir(parents=True)
             explorer.write_bytes(b"explorer")
             explorer.chmod(0o755)
             tag.write_bytes(b"a" * 40)
@@ -146,7 +147,7 @@ class RuntimeGuardTests(unittest.TestCase):
             manifest = json.loads(output.read_text())
             self.assertEqual(
                 manifest["expected_explorer_executable"],
-                "/evidence/deployment_ws/install/frontier_explorer")
+                "/evidence/deployment_ws/install/frontier_exploration_ros2/frontier_explorer")
             self.assertTrue(all(
                 item["path"].startswith("/evidence/deployment_ws/install/")
                 for item in manifest["critical_artifacts"]))
@@ -174,7 +175,7 @@ class RuntimeGuardTests(unittest.TestCase):
     def test_validate_manifest_rejects_duplicate_artifact(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            explorer = root / "frontier_explorer"; explorer.write_bytes(b"e"); explorer.chmod(0o755)
+            explorer = root / "lib" / "frontier_exploration_ros2" / "frontier_explorer"; explorer.parent.mkdir(parents=True); explorer.write_bytes(b"e"); explorer.chmod(0o755)
             tag = root / "tag_ch2_online_decision_node"; tag.write_bytes(b"t"); tag.chmod(0o755)
             library = root / "libfrontier_exploration_ros2_node.so"; library.write_bytes(b"l")
             item = lambda p, role: {"path": str(p), "sha256": sha256_file(p), "process_role": role, "must_be_loaded": True}

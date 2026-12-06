@@ -42,6 +42,8 @@ if len({p.resolve() for p in artifacts}) != len(artifacts):
     raise SystemExit("MANIFEST_DUPLICATE_ARTIFACT")
 if not args.explorer_executable.name == "frontier_explorer":
     raise SystemExit("MANIFEST_ROLE_MISMATCH: expected frontier_explorer executable")
+if args.explorer_executable.parent.name != "frontier_exploration_ros2":
+    raise SystemExit("MANIFEST_ROLE_MISMATCH: Explorer executable is outside launch install layout")
 if not args.explorer_executable.stat().st_mode & 0o111:
     raise SystemExit("MANIFEST_ROLE_MISMATCH: Explorer executable is not executable")
 if args.explorer_executable.suffix in {".so", ".dylib", ".dll"}:
