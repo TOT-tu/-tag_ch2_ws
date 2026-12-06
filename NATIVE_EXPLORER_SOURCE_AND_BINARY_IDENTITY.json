@@ -1,0 +1,19 @@
+{
+  "schema": "tag_ch2_native_explorer_identity_v1",
+  "image": "autonomous-exploration-benchmark:jazzy-harmonic",
+  "image_id": "sha256:8a4fb7bc31bc7ea81893e34e5d979acd02bf8f220ed95f17c56500242c2a1e59",
+  "native_mrtsp_source_root": "/opt/benchmark_ws/exploration_packages/frontier_exploration_ros2",
+  "native_mrtsp_launch": "/opt/benchmark_ws/exploration_packages/frontier_exploration_ros2/launch/frontier_explorer.launch.py",
+  "native_config": "/opt/benchmark_ws/config/frontier_exploration_ros2/config.yaml",
+  "native_config_sha256": "1ae30c03ee908fb2310b6899e95830bc6e38b1657585e32cc5db0d7a9ba8cbea",
+  "native_launch_sha256": "4ef20b6fa28fe753630d7cf507c72d689ea6c70e999f0450d3ce99d18adc554e",
+  "native_source_git_identity": "NOT_RECOVERABLE_FROM_IMAGE_SUBMODULE_METADATA",
+  "native_installed_frontier_explorer_executable": "NOT_PRESENT_IN_IMAGE_INSTALL_PREFIX",
+  "native_installed_core_library_sha256": "8306c2daa4b59096d4ed11e3b8c238f350ee6a61f969a253cdefe8be953fd473",
+  "native_installed_node_library_sha256": "069acb705f300ce084c80dfa927f2470d7013604e69d8ef4dddd190ee122d83d",
+  "tag_ch2_explorer_repo_sha": "5c62a42d695e2d299880198d0218644b0c80c78e",
+  "tag_ch2_explorer_deployed_binary_sha256": "4072887a8ef8660a36c8f090c14a8bc34598e9ebbb3a0c984724f7dc6124ce20",
+  "tag_ch2_explorer_deployed_node_library_sha256": "5301ae3b0c9fbd36a1291f26d896cb1511ce8048856585e19a8deab05df7d0c2",
+  "tag_ch2_online_decision_binary_sha256": "c670c6df72905cc72cbc33be782a5c7472e2e6e113168cd274b132f1abbef7b7",
+  "identity_interpretation": "The image contains native source and libraries but no installed frontier_explorer executable; the P01 deployed executable is a separate overlay and must not be called the native image binary."
+}

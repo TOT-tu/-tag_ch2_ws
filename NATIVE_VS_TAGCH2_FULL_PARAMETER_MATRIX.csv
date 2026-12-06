@@ -1,0 +1,53 @@
+parameter,native_benchmark,current_explorer_default,p01_original,p02_heuristic,p03_ours,meaning,effect,unification_recommendation,classification
+use_sim_time,true,false,true,true,true,clock source,all timing and ROS callbacks,keep true for simulation,INFRASTRUCTURE
+autostart,true,true,false,false,false,start behavior,manual Start vs automatic,keep false for controlled episodes,EXPERIMENT_CONTRACT
+control_service_enabled,false,true,true,true,true,manual control API,Start/Stop authority,keep true for runner,EXPERIMENT_CONTRACT
+map_topic,/map,map,/map,/map,/map,occupancy source,candidate generation,unify,COMMON_INPUT
+costmap_topic,/global_costmap/costmap,global_costmap/costmap,/global_costmap/costmap,/global_costmap/costmap,/global_costmap/costmap,global obstacle source,goal validity,unify,COMMON_INPUT
+local_costmap_topic,/local_costmap/costmap,local_costmap/costmap,/local_costmap/costmap,/local_costmap/costmap,/local_costmap/costmap,local obstacle source,blocked goal checks,unify,COMMON_INPUT
+navigate_to_pose_action_name,navigate_to_pose,navigate_to_pose,navigate_to_pose,navigate_to_pose,navigate_to_pose,Nav2 action,goal lifecycle,unify,COMMON_INPUT
+global_frame,map,map,map,map,map,goal frame,TF and dispatch,unify,COMMON_INPUT
+robot_base_frame,base_footprint,base_footprint,base_footprint,base_footprint,base_footprint,robot frame,TF and pose,unify,COMMON_INPUT
+frontier_map_optimization_enabled,true,true,true,true,true,decision-map preprocessing,frontier topology,unify,RESEARCH_INPUT
+sigma_s,2.0,2.0,2.0,2.0,2.0,spatial bilateral filter,frontier topology,freeze common value,RESEARCH_INPUT
+sigma_r,30.0,30.0,30.0,30.0,30.0,range bilateral filter,frontier topology,freeze common value,RESEARCH_INPUT
+dilation_kernel_radius_cells,1,1,1,1,1,free-space dilation,frontier topology,freeze common value,RESEARCH_INPUT
+occ_threshold,65,50,50,50,50,blocked occupancy threshold,frontier validity,restore native only by contract,RESEARCH_INPUT
+min_frontier_size_cells,5,5,5,5,5,WFD cluster threshold,candidate pool,unify,RESEARCH_INPUT
+frontier_candidate_min_goal_distance_m,0.8,0.0,0.0,0.0,0.0,minimum candidate distance,candidate pool,restore native only by contract,RESEARCH_INPUT
+frontier_selection_min_distance,0.8,0.5,0.5,0.5,0.5,dispatch distance gate,goal validity,restore native only by contract,RESEARCH_INPUT
+frontier_visit_tolerance,0.40,0.30,0.30,0.30,0.30,visited equivalence radius,revisit suppression,restore native only by contract,RESEARCH_INPUT
+mrtsp_solver,dp,dp,dp,dp,dp,route solver,ordering,unify,RESEARCH_INPUT
+dp_solver_candidate_limit,12,15,12,12,12,candidate pool bound,DP cost and runtime,unify at 12,RESEARCH_INPUT
+dp_planning_horizon,8,10,4,4,4,finite route horizon,ordering and runtime,choose one common K after evidence,RESEARCH_VARIABLE
+weight_distance_wd,1.0,1.0,1.0,1.0,1.0,distance weight,MRTSP ordering,freeze common value,RESEARCH_MODEL
+weight_gain_ws,1.0,1.0,1.0,1.0,1.0,gain weight,MRTSP ordering,freeze common value,RESEARCH_MODEL
+max_linear_speed_vmax,0.50,0.5,0.5,0.5,0.5,lower-bound speed,route cost,freeze common value,RESEARCH_MODEL
+max_angular_speed_wmax,1.0,1.0,1.0,1.0,1.0,heading lower-bound speed,route cost,freeze common value,RESEARCH_MODEL
+sensor_effective_range_m,1.5,1.5,1.5,1.5,1.5,sensor term,route cost,freeze common value,RESEARCH_MODEL
+goal_preemption_enabled,true,false,false,false,false,active-goal replacement,navigation opportunity,gate through unified strategy,EXECUTION_POLICY
+goal_preemption_min_interval_s,2.0,2.0,2.0,2.0,2.0,preemption debounce,goal churn,unify,EXECUTION_POLICY
+goal_skip_on_blocked_goal,true,false,false,false,false,blocked-goal cancellation,stalled goal,unify after safety tests,EXECUTION_POLICY
+escape_enabled,true,false,false,false,false,relaxed minimum-distance retry,initial/recovery reachability,unify after safety tests,EXECUTION_POLICY
+post_goal_settle_enabled,false,true,true,true,true,post-success delay,throughput and map stability,unify for comparison,EXECUTION_POLICY
+post_goal_min_settle,1.50,0.80,0.80,0.80,0.80,settle duration,decision timing,freeze common value,EXPERIMENT_CONTRACT
+return_to_start_on_complete,false,true,true,true,true,completion behavior,total time,report exploration/return separately,EXPERIMENT_CONTRACT
+all_frontiers_suppressed_behavior,return_to_start,stay,stay,stay,stay,suppression terminal action,completion/fallback,decide explicitly,EXECUTION_POLICY
+frontier_suppression_enabled,false,false,false,true,true,failed-goal suppression,retry behavior,keep common unless studied,EXECUTION_POLICY
+frontier_suppression_attempt_threshold,2,3,3,3,3,failed attempt threshold,suppression timing,freeze common value,EXECUTION_POLICY
+frontier_suppression_timeout_s,90.0,90.0,90.0,90.0,90.0,suppression lifetime,retry behavior,unify,EXECUTION_POLICY
+frontier_suppression_no_progress_timeout_s,20.0,20.0,20.0,20.0,20.0,no-progress timeout,cancel behavior,unify,EXECUTION_POLICY
+frontier_suppression_progress_epsilon_m,0.25,0.05,0.05,0.05,0.05,progress threshold,cancel behavior,restore only by contract,EXECUTION_POLICY
+goal_preemption_complete_if_within_m,0.50,0.0,0.0,0.0,0.0,near-goal completion,preemption/completion,gate through safety tests,EXECUTION_POLICY
+goal_preemption_lidar_range_m,10.0,12.0,12.0,12.0,12.0,visible-gain ray range,preemption,unify after validation,EXECUTION_POLICY
+goal_preemption_lidar_fov_deg,360.0,360.0,360.0,360.0,360.0,visible-gain ray FOV,preemption,unify,EXECUTION_POLICY
+goal_preemption_lidar_ray_step_deg,1.0,1.0,1.0,1.0,1.0,ray sampling,preemption,unify,EXECUTION_POLICY
+goal_preemption_lidar_min_reveal_length_m,0.5,0.5,0.5,0.5,0.5,reveal threshold,preemption,unify,EXECUTION_POLICY
+goal_preemption_lidar_yaw_offset_deg,0.0,0.0,0.0,0.0,0.0,ray heading correction,preemption,unify,EXECUTION_POLICY
+map_qos_durability,transient_local,transient_local,transient_local,transient_local,transient_local,map delivery,initial snapshot,unify,INFRASTRUCTURE
+map_qos_autodetect_on_startup,false,false,false,false,false,map QoS probing,startup behavior,unify,INFRASTRUCTURE
+costmap_qos_reliability,reliable,reliable,reliable,reliable,reliable,costmap delivery,blocked checks,unify,INFRASTRUCTURE
+tag_ch2_decision_mode,original_mrtsp,original_mrtsp,original_mrtsp,tag_ch2_refinement,tag_ch2_refinement,selection strategy,algorithm mode,mode-specific,RESEARCH_VARIABLE
+tag_ch2_baseline_fallback_enabled,false,false,false,true,true,safety fallback,invalid query handling,mode-specific,RESEARCH_VARIABLE
+tag_ch2_max_navigate_submissions,default 10,100,100,100,100,submission bound,episode safety,freeze common limit,EXPERIMENT_CONTRACT
+tag_ch2_max_decision_requests,default 15,DEFAULT,DEFAULT,150,150,decision bound,episode safety,freeze common limit,EXPERIMENT_CONTRACT

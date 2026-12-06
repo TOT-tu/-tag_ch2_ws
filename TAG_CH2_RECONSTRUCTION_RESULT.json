@@ -1,0 +1,22 @@
+{
+  "task_id": "TAG_CH2-E2-NATIVE-BENCHMARK-BASED-ARCHITECTURE-RECONSTRUCTION",
+  "status": "IN_PROGRESS",
+  "gate_1_native_reference": "PASS_STATIC_ONLY",
+  "gate_2_architecture_decision": "PASS_DECISION_RECORDED",
+  "gate_3_research_semantics": "PASS_BOUNDARY_RECORDED",
+  "gate_4_structural_reconstruction": "NOT_STARTED",
+  "gate_5_regression": "NOT_RUN",
+  "gate_6_deployment": "NOT_RUN",
+  "bookstore_starts": 0,
+  "explorer_starts": 0,
+  "navigate_to_pose_actions": 0,
+  "compute_path_to_pose_actions": 0,
+  "research_model_change": "NOT_PROPOSED",
+  "blocking_items": [
+    "unified policy interface not implemented",
+    "preemption/escape safety regression not implemented",
+    "reconstruction Debug/CTest not run"
+  ],
+  "algorithm_head": "27551bd58ea155834377e0eed06f8e814e8dec67",
+  "explorer_head": "5c62a42d695e2d299880198d0218644b0c80c78e"
+}
