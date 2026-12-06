@@ -30,7 +30,8 @@ fix binds the Escape snapshot and the affected tests were rerun.
 The verified Explorer checkpoints are `9f72ca90dbc018ace951f83fdd94ffc34df57c68`
 (Gate 4), `0388c68017d09f7dfc5c9c3e9103d9d325ca8813` (Gate 5 strategy
 labels), and `c8fa41ec3376b3ae7e80ce42f0f640f9bfef9d0c` (cancellation/late
-result isolation; remote `tag-ch2-dev` matches the latter).
+result isolation), and `08a204bd8f3a000da1cde9b1198da000b1ed789c` (K=4/K=8
+selection timing; remote `tag-ch2-dev` matches the latter).
 
 ## Boundaries
 
@@ -44,6 +45,11 @@ zero-query contract and `RiskSensitiveRefinementPolicy` records the two-stage
 budget contract while the existing TAG_CH2 online backend remains responsible
 for the actual DP, Admission, currency and query semantics. They have been
 covered by the policy bridge test, but are not yet authorized for a real run.
+
+The production Native MRTSP timing fixture measured approximately `0.099 ms`
+per K=4 selection and `0.310 ms` per K=8 selection in the isolated Jazzy
+Debug container (bounded horizon 4, three repeated calls). These are offline
+selection timings, not Nav2 or end-to-end episode timings.
 
 ## Joint Debug regression
 
