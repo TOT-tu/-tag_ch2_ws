@@ -129,7 +129,10 @@ class ControlSession:
 
 def request(socket_path: Path, command: str) -> int:
     with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as client:
-        client.settimeout(20.0)
+        # The Explorer service may spend up to 30 s confirming an idle state
+        # after STOP. Keep the client timeout above that server-side bound so
+        # a valid STOP response cannot be misclassified as a transport timeout.
+        client.settimeout(45.0)
         client.connect(str(socket_path))
         client.sendall((command + "\n").encode())
         result = json.loads(client.recv(65536).decode())

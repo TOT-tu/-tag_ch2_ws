@@ -102,7 +102,10 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--run-id", required=True)
     parser.add_argument("--evidence-root", required=True, type=Path)
-    parser.add_argument("--timeout-s", type=float, default=900)
+    # E2's default wall-time safety limit is 1800 s. Leave enough margin for
+    # E1's bounded STOP/idle confirmation and process cleanup before the outer
+    # capture supervisor terminates the child.
+    parser.add_argument("--timeout-s", type=float, default=1950)
     parser.add_argument("--require-runtime-fingerprint", action="store_true")
     parser.add_argument("command", nargs=argparse.REMAINDER)
     args = parser.parse_args()
