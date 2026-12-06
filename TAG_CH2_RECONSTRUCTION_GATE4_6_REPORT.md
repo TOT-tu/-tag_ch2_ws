@@ -27,8 +27,9 @@ defined in the generated compile commands. The first run had two Escape
 failures because the normal empty snapshot was passed to the policy; the source
 fix binds the Escape snapshot and the affected tests were rerun.
 
-The verified Explorer checkpoint is commit
-`9f72ca90dbc018ace951f83fdd94ffc34df57c68` (remote `tag-ch2-dev` matches).
+The verified Explorer checkpoints are `9f72ca90dbc018ace951f83fdd94ffc34df57c68`
+(Gate 4) and `0388c68017d09f7dfc5c9c3e9103d9d325ca8813` (Gate 5 strategy
+labels; remote `tag-ch2-dev` matches the latter).
 
 ## Boundaries
 
@@ -36,3 +37,9 @@ No Bookstore, Gazebo, Explorer Start, NavigateToPose, ComputePathToPose or real
 ROS session was run. Algorithm and Explorer full cross-package regression, the
 K=4/K=8 performance comparison, and asynchronous cancellation race matrix are
 still pending Gate 5/6. Native runtime behavior remains `NOT_VERIFIED`.
+
+The strategy adapters are transport-only labels: `HeuristicDpPolicy` records a
+zero-query contract and `RiskSensitiveRefinementPolicy` records the two-stage
+budget contract while the existing TAG_CH2 online backend remains responsible
+for the actual DP, Admission, currency and query semantics. They have been
+covered by the policy bridge test, but are not yet authorized for a real run.
