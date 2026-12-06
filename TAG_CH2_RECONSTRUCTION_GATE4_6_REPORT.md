@@ -1,0 +1,34 @@
+# TAG_CH2 Native Reconstruction Gate 4–6 Report
+
+Status: `IN_PROGRESS` (implementation checkpoint, not formal delivery)
+
+## Gate 4
+
+Implemented the shared `IFrontierSelectionPolicy` contract and identity-bearing
+selection context in the Explorer. Native MRTSP delegates to the existing
+ordering implementation. TAG_CH2 has an asynchronous selection bridge. Normal,
+Escape and preemption selection now use the same policy boundary while the
+Explorer retains goal safety and dispatch ownership.
+
+## Tests actually run
+
+In `autonomous-exploration-benchmark:jazzy-harmonic`, with source-only mount and
+an isolated `/tmp` workspace:
+
+```text
+colcon build --executor sequential --packages-select frontier_exploration_ros2 \
+  --cmake-args -DCMAKE_BUILD_TYPE=Debug -DBUILD_TESTING=ON \
+  -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
+ctest --test-dir <workspace>/build/frontier_exploration_ros2 --output-on-failure
+```
+
+Result: `10/10 PASS`, including the new policy bridge test. The first run had
+two Escape failures because the normal empty snapshot was passed to the policy;
+the source fix binds the Escape snapshot and the affected tests were rerun.
+
+## Boundaries
+
+No Bookstore, Gazebo, Explorer Start, NavigateToPose, ComputePathToPose or real
+ROS session was run. Algorithm and Explorer full cross-package regression, the
+K=4/K=8 performance comparison, and asynchronous cancellation race matrix are
+still pending Gate 5/6. Native runtime behavior remains `NOT_VERIFIED`.

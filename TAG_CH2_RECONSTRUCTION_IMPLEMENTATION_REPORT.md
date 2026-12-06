@@ -1,7 +1,7 @@
 # TAG_CH2 reconstruction implementation report
 
-Status: `IN_PROGRESS` — Gate 1 static reference and Gate 2 architecture
-decision are complete; production reconstruction has not started.
+Status: `IN_PROGRESS` — Gate 4 Native policy migration checkpoint; Gates 5–6
+remain incomplete.
 
 Completed in this checkpoint:
 
@@ -9,18 +9,22 @@ Completed in this checkpoint:
 - native vs current/P01/P02/P03 parameter matrix;
 - module-by-module static behavior comparison;
 - architecture alternatives and target decision;
-- explicit research-model preservation boundary.
+- explicit research-model preservation boundary;
+- Explorer unified policy contract, Native MRTSP migration, Escape snapshot
+  binding, preemption policy routing and TAG_CH2 asynchronous policy bridge.
 
-Not implemented:
+Still not implemented or not fully verified:
 
-- unified strategy interface;
-- preemption routing through the active strategy;
+- Heuristic/Ours policy objects inside Explorer;
+- cancel/terminal race matrix for asynchronous policy and active goals;
 - native escape/blocked-goal integration tests for TAG;
 - currency/fallback state-machine redesign;
 - message/launch/deployment changes;
-- Debug build, CTest and no-simulation preflight for a reconstructed tree.
+- full three-package Debug build, CTest and no-simulation preflight for a
+  reconstructed tree.
 
-No production source, Explorer source, Nav2 parameter, or historical evidence
-was modified in this checkpoint. The next implementation slice must add the
-policy interface and its negative lifecycle fixtures before changing runtime
-control flow.
+Explorer source was changed in commit `9f72ca9` and verified with a Jazzy
+Debug build and 10/10 CTest. No Nav2 parameter or historical evidence was
+modified. Algorithm production semantics and the existing online node remain
+unchanged. The next implementation slice must add the bounded cancellation
+and terminal race fixtures before any runtime configuration is considered.
