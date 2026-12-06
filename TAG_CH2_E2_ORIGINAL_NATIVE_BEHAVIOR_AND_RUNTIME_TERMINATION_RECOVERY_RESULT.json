@@ -1,0 +1,22 @@
+{
+  "task_id": "TAG_CH2-E2-ORIGINAL-NATIVE-BEHAVIOR-AND-RUNTIME-TERMINATION-RECOVERY",
+  "status": "INCOMPLETE",
+  "offline_ctest": {
+    "frontier_exploration_ros2": "10/10 PASS",
+    "tag_ch2_path_refinement": "16/16 PASS",
+    "tag_ch2_ros_adapter": "24/24 PASS",
+    "ndebug_defined": false
+  },
+  "algorithm_sha": "2ba4b2d63811ffb191986afd80ab5be740085fb9",
+  "explorer_sha": "b22ad1a905b647eac65c2733e8b9d71b92f84c39",
+  "real_runtime": {
+    "bookstore_start": 0,
+    "gazebo_start": 0,
+    "explorer_start": 0,
+    "navigate_to_pose": 0,
+    "compute_path_to_pose": 0,
+    "blocker": "TAG_CH2 deployment artifact did not contain embedded algorithm revision"
+  },
+  "evidence_root": "/home/robot/TAG_CH2_E2_ORIGINAL_NATIVE_RECOVERY_20261207",
+  "runtime_dependency_git_coverage": "PASS"
+}
