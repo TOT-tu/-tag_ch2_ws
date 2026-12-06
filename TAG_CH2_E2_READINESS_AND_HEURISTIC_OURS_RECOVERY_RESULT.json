@@ -1,0 +1,47 @@
+{
+  "task_id": "TAG_CH2-E2-BENCHMARK-READINESS-RECOVERY-AND-TAG-PREEMPTION-CHECK",
+  "status": "BLOCKED / BENCHMARK_READINESS_FAILURE",
+  "algorithm_sha": "4d10051bd030b0e7d77b1e6237f902a59b0824cf",
+  "explorer_sha": "b22ad1a905b647eac65c2733e8b9d71b92f84c39",
+  "image_id": "sha256:8a4fb7bc31bc7ea81893e34e5d979acd02bf8f220ed95f17c56500242c2a1e59",
+  "preemption": {
+    "source_review": "PASS",
+    "regression_test": "TagCh2PreemptionReentersUnifiedTagDecisionAfterTrustedCancel"
+  },
+  "build": {
+    "debug": true,
+    "ndebug_defined": false,
+    "explorer_ctest": "10/10 PASS",
+    "path_refinement_ctest": "16/16 PASS",
+    "ros_adapter_ctest": "22/24 PASS",
+    "ros_adapter_failures": [
+      "test_tag_ch2_c4_3_c2_a_first_slot_gate",
+      "test_tag_ch2_c4_3_c2_a_first_slot_gate_patch_1"
+    ]
+  },
+  "preflight": {
+    "manifest": "MANIFEST_VALID",
+    "e2_to_e1_chain": "PASS",
+    "display_host_xdpyinfo": "PASS",
+    "display_container_glxinfo": "PASS"
+  },
+  "runs": {
+    "heuristic": {
+      "attempted": true,
+      "runner_exit_code": 1,
+      "first_all_active": false,
+      "planner_compute_path_submissions": 0,
+      "navigate_to_pose_submissions": 0,
+      "explorer_start": 0,
+      "cleanup": "benchmark_and_control_confirmed; node_identity_not_applicable"
+    },
+    "ours": {
+      "attempted": false,
+      "reason": "Heuristic readiness failed; task contract forbids Ours start"
+    }
+  },
+  "evidence_root": "/home/robot/TAG_CH2_E2_READINESS_HEURISTIC_OURS_RECOVERY_20261207",
+  "real_ros_action_count": 0,
+  "source_modified": false,
+  "original_evidence_modified": false
+}
