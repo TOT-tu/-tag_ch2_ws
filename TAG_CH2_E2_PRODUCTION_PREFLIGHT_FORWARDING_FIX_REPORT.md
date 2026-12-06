@@ -86,3 +86,10 @@ T2 的实际 E1 manifest 身份错误链返回非零，`preflight_forwarding_sta
 - 首次 adapter CTest 的两项失败是容器未提供历史 C1 fixture；补齐只读 fixture 后未修改源码并重跑通过，原始日志保留。
 
 本报告提交后等待 GPT 源码/证据审查，不自动进入真实 E2 运行。
+
+## Git 交付记录
+
+- 算法仓库运行源码冻结提交：`daea4ce6669bd74052175d7bdcc6d9dda7717622`
+- 算法仓库报告初始提交：`2ab81ed3c12f03ed74e40f02af094b362c3bfd4f`（最终文档元数据提交见交付回复）
+- 证据仓库提交：`a758fffc2990262cb571c42ca546395f650d27fd`
+- 两个提交均已推送对应 `origin/main`。本地工作区仅保留此前用户已有的两个未跟踪 E1 文件；本任务未修改或纳入它们。

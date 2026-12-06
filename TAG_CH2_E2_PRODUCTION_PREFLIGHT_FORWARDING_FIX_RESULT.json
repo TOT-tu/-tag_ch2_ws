@@ -32,4 +32,6 @@
   "acceptance_evidence_integrity": "PASS",
   "real_ros_verified": false,
   "next_stage": "WAIT_FOR_GPT_REVIEW"
+  ,"algorithm_repository_document_head": "2ab81ed3c12f03ed74e40f02af094b362c3bfd4f"
+  ,"evidence_repository_commit": "a758fffc2990262cb571c42ca546395f650d27fd"
 }
