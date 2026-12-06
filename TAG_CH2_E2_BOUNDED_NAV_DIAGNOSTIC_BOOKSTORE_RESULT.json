@@ -1,0 +1,20 @@
+{
+  "task_id": "TAG_CH2-E2-BOUNDED-NAV-DIAGNOSTIC-BOOKSTORE",
+  "status": "COMPLETE_PENDING_GPT_REVIEW",
+  "algorithm_runtime_sha": "80126ae0fced0f34390d799b1449b7823fe88a2d",
+  "explorer_runtime_sha": "87e32da84764c55a178aee89950564b0849d0463",
+  "bookstore_starts": 1,
+  "explorer_starts": 1,
+  "navigate_to_pose_submissions": 8,
+  "tag_ch2_compute_path_submissions": 0,
+  "formal_episode_count": 0,
+  "goal_terminal_state_counts": {"SUCCEEDED": 7, "CANCELED": 1},
+  "velocity_records": {"/cmd_vel_nav": 1477, "/cmd_vel_smoothed": 1910, "/cmd_vel": 833},
+  "odom_records": 1272,
+  "clock_records": 306,
+  "observer": {"status": "PASS", "dropped_count": 0, "truncated": false, "flush_complete": true, "shutdown_observed": true},
+  "stall_classification": "STALL_NOT_REPRODUCED",
+  "e2_metric_admission": "NOT_ADMITTED_DIAGNOSTIC_ONLY",
+  "evidence_directory": "/home/robot/TAG_CH2_E2_RUNTIME_RECOVERY_AND_FULL_EXPLORATION_20261130_EVIDENCE_REPO/bounded_nav_diagnostic_bookstore_20261206",
+  "runtime_dependency_git_coverage": "PASS"
+}
