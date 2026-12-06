@@ -1,32 +1,71 @@
 {
-  "schema": "tag_ch2_e2_nav_stall_observer_bookstore_readiness_result_v1",
+  "schema": "tag_ch2_e2_nav_stall_observer_bookstore_readiness_verify_result_v1",
   "task_id": "TAG_CH2-E2-NAV-STALL-OBSERVER-BOOKSTORE-READINESS-VERIFY",
-  "status": "INCOMPLETE",
-  "blocking_gate": "G2_DEPLOYMENT_ALGORITHM_SOURCE_MISMATCH",
-  "bookstore_started": 0,
-  "explorer_process_started": 0,
-  "explorer_start_requests": 0,
-  "navigate_to_pose_submissions": 0,
-  "compute_path_to_pose_submissions": 0,
-  "formal_episode_count": 0,
-  "automatic_retry_count": 0,
-  "container_count": 1,
-  "algorithm_head": "c56c1b22cccd1a67e84001bdb9c977631aa15c94",
-  "tested_implementation_sha": "576350282c0171e69e0ccaaaad6e5a2fcffc92ea",
-  "explorer_head": "87e32da84764c55a178aee89950564b0849d0463",
-  "deployment_manifest_algorithm_source_sha": "fc51fd52718491e12b1fa45e21930020af087b25",
-  "actual_rmw": "rmw_fastrtps_cpp",
+  "status": "COMPLETE_PENDING_GPT_REVIEW",
+  "runtime_algorithm_sha": "daea4ce6669bd74052175d7bdcc6d9dda7717622",
+  "algorithm_document_head": "d896382897d7883f69cc58c1cb58d25bcd59ce3a",
+  "explorer_sha": "87e32da84764c55a178aee89950564b0849d0463",
+  "docker_image_id": "sha256:8a4fb7bc31bc7ea81893e34e5d979acd02bf8f220ed95f17c56500242c2a1e59",
+  "ros_distro": "jazzy",
+  "ros_domain_id": 221,
+  "deployment_manifest_sha256": "57850eb1d4ad4be21c14fe4af39b3986dfc9176e2595a9f52f80b88ce48819cf",
+  "observer_config_sha256": "4827b2d9892fe187a50c94af82dcce4783ba26c2a84727277afded4f66e31645",
   "gates": {
     "G0": "PASS",
-    "G1": "PASS_HOST_ONLY_CONTAINER_XDPYINFO_NOT_AVAILABLE",
-    "G2": "BLOCKED",
-    "G3": "NOT_RUN",
-    "G4_initial": "NOT_RUN",
-    "G4_stable": "NOT_RUN",
-    "G5": "NOT_RUN",
+    "G1": "PASS_GLXINFO_RUNTIME",
+    "G2": "PASS",
+    "G3": "PASS_ONE_BOOKSTORE_START",
+    "G4": "PASS_FIRST_AND_STABLE",
+    "G5": "PASS_OBSERVER_AND_TOPIC_GRAPH",
+    "G6": "PASS_NOT_SENT",
+    "G7": "PASS_NOT_APPLICABLE",
     "G8": "PASS"
   },
-  "evidence_root": "/home/robot/TAG_CH2_E2_RUNTIME_RECOVERY_AND_FULL_EXPLORATION_20261130_EVIDENCE_REPO/observer_bookstore_readiness_verify_20261206",
-  "real_ros_verified": false,
-  "next_action": "Obtain a deployment install and manifest matching the current algorithm source, then request a new bounded readiness authorization."
+  "acceptance": {
+    "T1_deployment_identity": "PASS",
+    "T2_bookstore_readiness": "PASS",
+    "T3_observer_ready": "PASS",
+    "T4_velocity_topic_graph": "PASS_WITH_RAW_ENDPOINT_QOS",
+    "T5_cleanup_and_zero_action": "PASS"
+  },
+  "counts": {
+    "wrapper_prestart_failures": 2,
+    "bookstore_start": 1,
+    "explorer_start": 0,
+    "compute_path_to_pose": 0,
+    "navigate_to_pose": 0,
+    "formal_episode": 0
+  },
+  "observer": {
+    "ready": true,
+    "clock_ready": true,
+    "odometry_ready": true,
+    "subscription_count": 5,
+    "clock_record_count": 4,
+    "odometry_record_count": 15,
+    "dropped_count": 0,
+    "flush_complete": true
+  },
+  "readiness": {
+    "first": "PASS",
+    "stable": "PASS",
+    "lifecycle_states": {
+      "slam_toolbox": 3,
+      "planner_server": 3,
+      "controller_server": 3,
+      "bt_navigator": 3
+    },
+    "compute_path_to_pose_ready": true,
+    "navigate_to_pose_ready": true
+  },
+  "velocity_topic_graph": {
+    "status": "PASS_WITH_RAW_ENDPOINT_QOS",
+    "evidence": "RUN-20261206-OBS-READINESS-07/topic_graph/velocity_topic_graph.json",
+    "node_info_after_cleanup": "NOT_AVAILABLE",
+    "raw_topic_info_endpoint_identity": true
+  },
+  "evidence_scope": "REAL_ROS_VERIFIED for readiness, observer data and static graph; NOT_VERIFIED for navigation behavior and nonzero velocity",
+  "runtime_dependency_git_coverage": "PASS",
+  "acceptance_evidence_integrity": "PASS",
+  "evidence_repository": "nav_stall_observer_bookstore_readiness_verify_20261206"
 }
