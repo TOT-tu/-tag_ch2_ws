@@ -98,6 +98,7 @@ def main():
 
     original = yaml_values(ROOT / "scripts/e2/config/original_mrtsp_explorer.yaml")
     online = yaml_values(ROOT / "scripts/e2/config/tag_ch2_online_explorer.yaml")
+    diagnostic = yaml_values(ROOT / "scripts/e2/config/original_mrtsp_nav_diagnostic.yaml")
     common_keys = ("use_sim_time", "autostart", "control_service_enabled", "map_topic",
                    "costmap_topic", "local_costmap_topic", "navigate_to_pose_action_name",
                    "global_frame", "robot_base_frame", "frontier_map_optimization_enabled",
@@ -115,6 +116,16 @@ def main():
                        "inspect run_e2_experiment.sh entry chain", "capture -> E2 -> E1 entry chain is present"))
     checks.append(item("ORIGINAL_MODE_SEMANTICS", "PASS" if all(token in run_text for token in ("--skip-tag-ch2", "original_mrtsp")) else "FAIL",
                        "STATIC_CONFIGURATION_CHECK", "inspect run_e2_experiment.sh", "Original mode uses explicit skip-tag-ch2 path"))
+
+    budget_ok = (original.get("tag_ch2_max_navigate_submissions") == "100" and
+                 online.get("tag_ch2_max_navigate_submissions") == "100" and
+                 online.get("tag_ch2_max_decision_requests") == "150" and
+                 diagnostic.get("tag_ch2_max_navigate_submissions") == "8")
+    checks.append(item("PILOT_INTERNAL_BUDGET_CONFIGURATION", "PASS" if budget_ok else "FAIL",
+                       "PRODUCTION_CONFIGURATION_TEST",
+                       "parse three Explorer YAML parameter files",
+                       "Pilot configs explicitly match 100 NavigateToPose/150 decision contract while diagnostic config remains 8",
+                       "scripts/e2/config/{original_mrtsp_explorer,tag_ch2_online_explorer,original_mrtsp_nav_diagnostic}.yaml"))
 
     with tempfile.TemporaryDirectory() as directory:
         directory = Path(directory)

@@ -23,3 +23,4 @@ frontier_explorer:
     map_qos_durability: transient_local
     map_qos_autodetect_on_startup: false
     costmap_qos_reliability: reliable
+    tag_ch2_max_navigate_submissions: 100
