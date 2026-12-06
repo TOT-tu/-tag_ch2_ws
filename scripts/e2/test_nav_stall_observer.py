@@ -1,13 +1,23 @@
 #!/usr/bin/env python3
 import json, tempfile, unittest
 from pathlib import Path
-from scripts.e2.nav_stall_observer import PassiveObserver
+from scripts.e2.nav_stall_observer import PassiveObserver, validate_config
 
 CFG=json.loads((Path(__file__).with_name("nav_stall_observer_config_v1.json")).read_text())
 def odom(t,x=0.0):
     return {"header_stamp_ns":t,"frame_id":"odom","position":{"x":x,"y":0,"z":0},"orientation":{"x":0,"y":0,"z":0,"w":1},"twist":{"linear_x":0,"linear_y":0,"angular_z":0}}
 
 class ObserverTest(unittest.TestCase):
+    def test_bookstore_config_roles_types_and_invalid_type_rejection(self):
+        bookstore=json.loads((Path(__file__).with_name("nav_stall_observer_bookstore_velocity_v1.json")).read_text())
+        self.assertIs(validate_config(bookstore), bookstore)
+        topics=bookstore["topics"]
+        self.assertEqual((topics["upstream_velocity"], topics["collision_monitor_input"], topics["collision_monitor_output"]), ("/cmd_vel_nav", "/cmd_vel_smoothed", "/cmd_vel"))
+        self.assertEqual(len({topics["upstream_velocity"], topics["collision_monitor_input"], topics["collision_monitor_output"]}), 3)
+        bad=json.loads(json.dumps(bookstore)); bad["topic_message_types"]["collision_monitor_output"]="geometry_msgs/msg/TwistStamped"
+        with self.assertRaises(ValueError): validate_config(bad)
+        self.assertIs(validate_config(CFG), CFG)
+
     def make(self): return PassiveObserver(tempfile.mkdtemp(),"run-1","ep-1",CFG,now_ns=1_000_000_000)
     def test_valid_odom_yaw_and_invalid_orientation(self):
         o=self.make(); self.assertTrue(o.observe_clock(1_000_000_000)); self.assertTrue(o.observe_odom(odom(1_000_000_000))); bad=odom(1_100_000_000); bad["orientation"]["x"]=float("nan"); self.assertTrue(o.observe_odom(bad)); self.assertEqual(o.invalid_count,1)
@@ -15,6 +25,17 @@ class ObserverTest(unittest.TestCase):
         o=self.make(); o.observe_clock(1_000_000_000); o.observe_odom(odom(1_000_000_000)); o.observe_goal(1,{"frame_id":"map"}); o.last_clock_ns=25_000_000_000; o.observe_odom(odom(25_000_000_000,.01)); self.assertEqual(o.record_counts.get("stall_proxy_events.jsonl"),1); self.assertFalse(o.observe_clock(20_000_000_000)); self.assertFalse(o.clock_valid)
     def test_velocity_sources_not_duplicated_and_goal_status_feedback(self):
         o=self.make(); o.observe_velocity("upstream_velocity",{"topic":"/upstream","header_stamp_ns":1,"linear_x":1,"linear_y":0,"angular_z":0}); o.observe_velocity("collision_monitor_output",{"topic":"/downstream","header_stamp_ns":2,"linear_x":0,"linear_y":0,"angular_z":0}); o.observe_goal(2,{"frame_id":"map"}); o.observe_feedback(2,{"distance_remaining":.2,"header_stamp_ns":3}); o.observe_status(2,"GOAL_EXECUTING"); self.assertEqual(o.record_counts["velocity_upstream.jsonl"],1); self.assertEqual(o.record_counts["velocity_collision_output.jsonl"],1)
+
+    def test_velocity_roles_share_rate_but_sample_independently(self):
+        o=self.make()
+        for i in range(20):
+            stamp=i*20_000_000
+            o.observe_velocity("upstream_velocity",{"header_stamp_ns":stamp,"linear_x":.4,"linear_y":0,"angular_z":0})
+            o.observe_velocity("collision_monitor_input",{"header_stamp_ns":stamp,"linear_x":.3,"linear_y":0,"angular_z":0})
+            o.observe_velocity("collision_monitor_output",{"header_stamp_ns":stamp,"linear_x":.1,"linear_y":0,"angular_z":0})
+        for name in ("velocity_upstream.jsonl","velocity_collision_input.jsonl","velocity_collision_output.jsonl"):
+            self.assertGreater(o.record_counts.get(name,0),0)
+            self.assertLessEqual(o.record_counts[name],5)
     def test_costmap_limit_and_shutdown(self):
         cfg=json.loads(json.dumps(CFG)); cfg["limits"]["max_costmap_snapshots_per_episode"]=1; o=PassiveObserver(tempfile.mkdtemp(),"r","e",cfg); msg={"width":1,"height":1,"resolution":.05,"origin_pose":{},"data":[0]}; self.assertTrue(o.observe_costmap(msg)); self.assertFalse(o.observe_costmap(msg)); self.assertFalse(o.close()); self.assertTrue(json.loads((o.output/"observer_shutdown.json").read_text())["truncated"])
     def test_unknown_pose_not_claimed_and_reproducible(self):

@@ -47,7 +47,10 @@ class PassiveObserver:
         with p.open("ab") as f:f.write(raw)
         self.total_bytes+=len(raw);self.category_bytes[category]+=len(raw);self.record_counts[name]=self.record_counts.get(name,0)+1;self.files[name]={"schema":SCHEMA,"source":category,"format":"jsonl"};return True
     def _allowed(self,source,stamp=None):
-        hz=float(self.sampling.get(source,0) or 0)
+        configured = self.sampling.get(source)
+        if configured is None and source.startswith("velocity:"):
+            configured = self.sampling.get("velocity")
+        hz=float(configured or 0)
         if hz<=0:return True
         now=stamp if stamp is not None else time.monotonic_ns();prev=self.last_sample.get(source)
         if prev is not None and now>=prev and now-prev<int(1e9/hz):return False
@@ -139,7 +142,7 @@ class PassiveObserver:
         return {"schema":"tag_ch2_nav_stall_observer_performance_v2","callback_sample_count":len(vals),"callback_latency_p50_ms":pct(.5),"callback_latency_p95_ms":pct(.95),"callback_latency_p99_ms":pct(.99),"callback_latency_max_ms":max(vals) if vals else None,"flush_invocation_count":len(self.flush_samples_ms),"flush_duration_ms":max(self.flush_samples_ms) if self.flush_samples_ms else None,"queue_max":self.queue_max,"dropped_count":self.dropped_count,"real_rtf_overhead":"NOT_VERIFIED"}
     def close(self):
         if self.shutdown:return not(self.truncated or self.costmap_truncated)
-        self.shutdown=True;st=time.perf_counter_ns();self.flush_complete=True;self.flush_samples_ms.append((time.perf_counter_ns()-st)/1e6);self.write_status("PARTIAL" if(self.truncated or self.costmap_truncated) else "PASS_SYNTHETIC");_atomic_json(self.output/"observer_shutdown.json",{"schema":"tag_ch2_nav_stall_observer_shutdown_v2","shutdown_observed":True,"flush_complete":True,"truncated":self.truncated or self.costmap_truncated,"closed_monotonic_ns":time.monotonic_ns()});_atomic_json(self.output/"observer_performance.json",self.performance());return not(self.truncated or self.costmap_truncated)
+        self.shutdown=True;st=time.perf_counter_ns();self.flush_complete=True;self.flush_samples_ms.append((time.perf_counter_ns()-st)/1e6);self.write_status("PARTIAL" if(self.truncated or self.costmap_truncated) else "PASS");_atomic_json(self.output/"observer_shutdown.json",{"schema":"tag_ch2_nav_stall_observer_shutdown_v2","shutdown_observed":True,"flush_complete":True,"truncated":self.truncated or self.costmap_truncated,"closed_monotonic_ns":time.monotonic_ns()});_atomic_json(self.output/"observer_performance.json",self.performance());return not(self.truncated or self.costmap_truncated)
 
 def load_config(path):return json.loads(Path(path).read_text())
 def validate_config(config):
@@ -149,6 +152,11 @@ def validate_config(config):
         if int(limits.get(key,0))<=0: raise ValueError(f"invalid limit: {key}")
     for key in ("odom","velocity","feedback","clock"):
         if float(sampling.get(key,0))<=0: raise ValueError(f"invalid sampling_hz: {key}")
+    message_types=config.get("topic_message_types",{})
+    if not isinstance(message_types,dict): raise ValueError("invalid topic_message_types")
+    for role in ("upstream_velocity","collision_monitor_input","collision_monitor_output"):
+        if role in message_types and message_types[role] != "geometry_msgs/msg/Twist":
+            raise ValueError(f"unsupported velocity message type for {role}: {message_types[role]}")
     configured=[]
     for role in ("clock","odom","local_costmap","global_costmap","upstream_velocity","collision_monitor_input","collision_monitor_output"):
         value=topics.get(role)
@@ -174,7 +182,7 @@ class NavStallObserverNode:
         except ImportError as exc:raise RuntimeError(f"ROS production observer dependencies unavailable: {exc}") from exc
         self.rclpy=rclpy;self.node=Node("tag_ch2_nav_stall_observer");self.core=PassiveObserver(output,run_id,episode_id,config);self.source_revision=source_revision;self.ready_path=Path(output)/"observer_ready.json";self.created=[];topics=config.get("topics",{});q=QoSProfile(history=HistoryPolicy.KEEP_LAST,depth=10,reliability=ReliabilityPolicy.BEST_EFFORT,durability=DurabilityPolicy.VOLATILE)
         self.clock_topic=topics.get("clock","/clock");self.odom_topic=topics.get("odom","/odom");self.node.create_subscription(Clock,self.clock_topic,self._clock,q);self.created.append((self.clock_topic,"rosgraph_msgs/msg/Clock"));self.node.create_subscription(Odometry,self.odom_topic,self._odom,q);self.created.append((self.odom_topic,"nav_msgs/msg/Odometry"));self.node.create_subscription(OccupancyGrid,topics.get("local_costmap","/local_costmap/costmap"),self._costmap,q);self.created.append((topics.get("local_costmap","/local_costmap/costmap"),"nav_msgs/msg/OccupancyGrid"));self.node.create_subscription(GoalStatusArray,"/navigate_to_pose/_action/status",self._status,q);self.created.append(("/navigate_to_pose/_action/status","action_msgs/msg/GoalStatusArray"));self.feedback_type="nav2_msgs/action/NavigateToPose_FeedbackMessage";self.node.create_subscription(NavigateToPose_FeedbackMessage,"/navigate_to_pose/_action/feedback",self._feedback,q);self.created.append(("/navigate_to_pose/_action/feedback",self.feedback_type));self.velocity_topics={}
-        for role,typ,cls,cb in (("upstream_velocity","geometry_msgs/msg/Twist",Twist,self._twist),("collision_monitor_input","geometry_msgs/msg/Twist",Twist,self._twist),("collision_monitor_output","geometry_msgs/msg/TwistStamped",TwistStamped,self._twist_stamped)):
+        for role,typ,cls,cb in (("upstream_velocity","geometry_msgs/msg/Twist",Twist,self._twist),("collision_monitor_input","geometry_msgs/msg/Twist",Twist,self._twist),("collision_monitor_output","geometry_msgs/msg/Twist",Twist,self._twist)):
             topic=topics.get(role)
             if topic:
                 self.node.create_subscription(cls,topic,lambda m,r=role,fn=cb:fn(r,m),q);self.created.append((topic,typ));self.velocity_topics[role]=topic

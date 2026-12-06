@@ -185,6 +185,25 @@ Bookstore 掩盖缺口。已知 RViz exit code -11、Message Filter dropping mes
 本节是配置和证据规则冻结，不是新的运行授权；不改变 Explorer Start、Action、
 正式 episode 或 Pilot 的授权边界。
 
+## 0.12 2026-12-06 Observer速度链与生产运行经验
+
+本节仅记录已由 `TAG_CH2-E2-NAV-STALL-OBSERVER-BOOKSTORE-READINESS-VERIFY`
+实际证据确认的复用经验，不构成新的运行授权。
+
+- 冻结运行源码 SHA、开发文档 HEAD、二进制嵌入 revision 和 Deployment Manifest
+  必须分别记录；临时构建目录中的安装路径不能默认作为下一次运行身份。
+- E2 单独配置检查或 E1 直接 Preflight 不能替代
+  `capture_e2_runner → run_e2_experiment.sh → run_e1_online.sh` 完整生产调用链证据。
+- Capture 的 `evidence-root` 执行前必须不存在，父目录可以存在；预先创建目标根目录
+  会使入口失败，失败应保留并计数，不能用新的 run ID 掩盖。
+- `ros2 node info` 与 `ros2 topic info -v` 应在节点仍运行时采集。节点停止后的空输出
+  不能解释为运行期间没有该节点；ROS 图端点只能证明静态通信关系，不能证明动态消息流。
+- 当前 Bookstore 的 `/cmd_vel_nav`、`/cmd_vel_smoothed`、`/cmd_vel` 三个速度通道
+  均为 `geometry_msgs/msg/Twist`。无 Header 的消息使用接收单调时间，不能伪造 Header
+  时间戳；三个角色共享配置采样频率但维护独立限频状态。
+- Observer 正常关闭必须保留 shutdown、flush 和 output 状态。Docker 删除结论依据
+  实际 stop/rm 结果及删除后的检查，不能只依赖删除前的 `docker inspect`。
+
 ## 1. 已验证入口及适用范围
 
 Bookstore 单 episode 固定 Problem 采集的当前权威入口为：
