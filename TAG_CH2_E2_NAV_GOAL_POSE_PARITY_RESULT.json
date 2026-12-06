@@ -1,0 +1,14 @@
+{
+  "task_id": "TAG_CH2-E2-ORIGINAL-VS-TAGCH2-GOAL-POSE-PARITY-AUDIT-AND-FIX",
+  "status": "COMPLETE_PENDING_GPT_REVIEW",
+  "classification": "CONFIRMED_NAVIGATION_GOAL_ORIENTATION_MISMATCH",
+  "production_fix": "make_tag_ch2_goal_pose",
+  "affected_modes": ["ONLINE_SELECTED", "FALLBACK_SELECTED", "HEURISTIC", "OURS"],
+  "position_changed": false,
+  "dp_risk_query_logic_changed": false,
+  "ros_runtime_actions": {"bookstore": 0, "explorer_start": 0, "navigate_to_pose": 0, "compute_path_to_pose": 0},
+  "tests": {"goal_pose_parity": "PASS", "ros_adapter_targeted": "4/4 PASS", "explorer_targeted": "3/3 PASS", "ndebug": "UNDEFINED"},
+  "historical_goal_map_pose": "NOT_VERIFIED",
+  "historical_odom_to_map_tf": "NOT_VERIFIED",
+  "acceptance_evidence_integrity": "PASS"
+}

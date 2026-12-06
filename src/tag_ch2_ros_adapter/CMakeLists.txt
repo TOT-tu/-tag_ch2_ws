@@ -224,6 +224,11 @@ if(BUILD_TESTING)
   target_compile_options(test_tag_ch2_online_admission PRIVATE -Wall -Wextra -Wpedantic)
   target_link_libraries(test_tag_ch2_online_admission PRIVATE tag_ch2_map_adapter)
   add_test(NAME test_tag_ch2_online_admission COMMAND test_tag_ch2_online_admission)
+  add_executable(test_tag_ch2_goal_pose_parity
+    test/test_tag_ch2_goal_pose_parity.cpp)
+  target_compile_options(test_tag_ch2_goal_pose_parity PRIVATE -Wall -Wextra -Wpedantic)
+  target_link_libraries(test_tag_ch2_goal_pose_parity PRIVATE tag_ch2_map_adapter)
+  add_test(NAME test_tag_ch2_goal_pose_parity COMMAND test_tag_ch2_goal_pose_parity)
   add_executable(test_tag_ch2_decision_ros_bridge
     test/test_tag_ch2_decision_ros_bridge.cpp)
   target_compile_options(test_tag_ch2_decision_ros_bridge PRIVATE -Wall -Wextra -Wpedantic)
