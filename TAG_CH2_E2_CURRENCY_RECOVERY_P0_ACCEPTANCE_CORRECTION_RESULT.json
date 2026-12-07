@@ -29,8 +29,8 @@
   "git": {
     "algorithm_base": "f0c159d575533ba8abd67a6b998cd0e5650cb5ed",
     "explorer_base": "ff5386ef2c76db44e8c11dbc8f588d10ee87c0f9",
-    "algorithm_commit": "PENDING_COMMIT",
-    "explorer_commit": "PENDING_COMMIT",
+    "algorithm_commit": "d750a83d06463aade94d6744776bbd5cf40a69b5",
+    "explorer_commit": "d64f6aa",
     "real_run": false
   },
   "integrity": {

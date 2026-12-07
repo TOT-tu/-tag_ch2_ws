@@ -109,3 +109,5 @@ HEURISTIC_BOOKSTORE_OFFLINE_READINESS: READY
 “READY”仅表示本轮离线准入条件具备；不授予真实 Bookstore Pilot、Gazebo 或 Ours 实验授权。
 
 Skill：`/home/robot/.agents/skills/tag-ch2-delivery/SKILL.md`，SHA-256 `1f5869bfe21f08498673e081fb62416ffa93b826e05d0a3b28a773772c2007f2`。
+
+Git commits: Algorithm `d750a83d06463aade94d6744776bbd5cf40a69b5`; Explorer `d64f6aa` (branch `tag-ch2-dev`).
