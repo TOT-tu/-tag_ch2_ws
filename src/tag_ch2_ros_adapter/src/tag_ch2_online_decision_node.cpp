@@ -30,6 +30,15 @@
 namespace tag_ch2::ros_adapter
 {
 
+#ifdef TAG_CH2_ONLINE_DECISION_TEST_SEAM
+// These symbols are supplied only by the deterministic integration test
+// target.  The production target never sees this seam or its synchronization
+// state.
+std::function<void(std::size_t)> tag_ch2_test_before_currency_observation();
+std::shared_ptr<rclcpp::Node> tag_ch2_test_make_online_decision_node(
+  const rclcpp::NodeOptions & options);
+#endif
+
 namespace
 {
 bool refresh_reason(const std::string & reason)
@@ -47,8 +56,8 @@ bool refresh_reason(const std::string & reason)
 class OnlineDecisionNode final : public rclcpp::Node
 {
 public:
-  OnlineDecisionNode()
-  : Node("tag_ch2_online_decision_node")
+  explicit OnlineDecisionNode(const rclcpp::NodeOptions & options = rclcpp::NodeOptions())
+  : Node("tag_ch2_online_decision_node", options)
   {
     if (!get_parameter("use_sim_time").as_bool()) {
       throw std::invalid_argument("tag_ch2 online decision requires use_sim_time=true");
@@ -344,6 +353,9 @@ private:
     config.cleanup_wait_timeout = std::chrono::duration_cast<std::chrono::seconds>(
       std::chrono::duration<double>(oracle_cleanup_wait_seconds_));
     config.baseline_fallback = baseline_request;
+#ifdef TAG_CH2_ONLINE_DECISION_TEST_SEAM
+    config.before_currency_observation = tag_ch2_test_before_currency_observation();
+#endif
     oracle_ = std::make_shared<RealRosDecisionOracle>(std::move(config));
     active_bundle_ = *bundle.bundle;
     auto request_config = with_effective_horizon(decision_config_, *bundle.bundle);
@@ -661,6 +673,15 @@ private:
 
 }  // namespace tag_ch2::ros_adapter
 
+#ifdef TAG_CH2_ONLINE_DECISION_TEST_SEAM
+std::shared_ptr<rclcpp::Node> tag_ch2::ros_adapter::tag_ch2_test_make_online_decision_node(
+  const rclcpp::NodeOptions & options)
+{
+  return std::make_shared<tag_ch2::ros_adapter::OnlineDecisionNode>(options);
+}
+#endif
+
+#ifndef TAG_CH2_ONLINE_DECISION_TEST_SEAM
 int main(int argc, char ** argv)
 {
   rclcpp::init(argc, argv);
@@ -668,3 +689,4 @@ int main(int argc, char ** argv)
   catch (const std::exception & exc) {std::cerr << "tag_ch2_online_decision_node: " << exc.what() << std::endl; rclcpp::shutdown(); return 1;}
   rclcpp::shutdown(); return 0;
 }
+#endif

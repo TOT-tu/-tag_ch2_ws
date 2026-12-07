@@ -1,0 +1,388 @@
+#include "tag_ch2_ros_adapter/tag_ch2_frontier_batch_adapter.hpp"
+#include "frontier_exploration_ros2/frontier_explorer_node.hpp"
+#include "frontier_exploration_ros2/msg/tag_ch2_decision_request.hpp"
+#include "frontier_exploration_ros2/msg/tag_ch2_decision_result.hpp"
+#include "frontier_exploration_ros2/msg/tag_ch2_frontier_batch.hpp"
+
+#include <builtin_interfaces/msg/time.hpp>
+#include <geometry_msgs/msg/transform_stamped.hpp>
+#include <nav2_msgs/action/navigate_to_pose.hpp>
+#include <nav2_msgs/msg/costmap.hpp>
+#include <nav_msgs/msg/occupancy_grid.hpp>
+#include <rclcpp/rclcpp.hpp>
+#include <rclcpp_action/rclcpp_action.hpp>
+#include <rosgraph_msgs/msg/clock.hpp>
+#include <tf2_msgs/msg/tf_message.hpp>
+
+#include <algorithm>
+#include <chrono>
+#include <condition_variable>
+#include <cstdint>
+#include <cstdlib>
+#include <fstream>
+#include <functional>
+#include <iostream>
+#include <mutex>
+#include <stdexcept>
+#include <string>
+#include <thread>
+#include <vector>
+
+namespace tag_ch2::ros_adapter
+{
+std::shared_ptr<rclcpp::Node> tag_ch2_test_make_online_decision_node(
+  const rclcpp::NodeOptions & options);
+}
+
+namespace frontier_exploration_ros2
+{
+class FrontierExplorerNodeTestAccess
+{
+public:
+  static void arm(
+    FrontierExplorerNode & node, const msg::TagCh2FrontierBatch & batch,
+    std::uint64_t decision_id, const FrontierLike & frontier,
+    const nav_msgs::msg::OccupancyGrid & grid)
+  {
+    node.latest_tag_ch2_batch_ = batch;
+    node.latest_tag_ch2_source_indices_ = {batch.candidates.front().source_index};
+    node.core_->exploration_enabled = true;
+    node.runtime_state_ = FrontierExplorerNode::RuntimeState::RUNNING;
+    node.core_->tag_ch2_waiting_decision_ = true;
+    node.core_->tag_ch2_active_decision_id_ = decision_id;
+    node.core_->tag_ch2_pending_frontier_sequence_ = {frontier};
+    geometry_msgs::msg::Pose pose;
+    pose.position.x = 5.0; pose.position.y = 5.0; pose.orientation.w = 1.0;
+    node.core_->tag_ch2_pending_robot_pose_ = pose;
+    node.core_->map = OccupancyGrid2d(grid);
+    node.core_->decision_map = OccupancyGrid2d(grid);
+    node.core_->costmap = OccupancyGrid2d(grid);
+    node.core_->local_costmap = OccupancyGrid2d(grid);
+    node.core_->tag_ch2_navigation_opportunity_id_ = 1U;
+    node.core_->tag_ch2_decision_attempt_count_ = 1U;
+    node.core_->tag_ch2_navigation_opportunity_active_ = true;
+  }
+
+  static void enable_runtime(FrontierExplorerNode & node)
+  {
+    node.core_->exploration_enabled = true;
+    node.runtime_state_ = FrontierExplorerNode::RuntimeState::RUNNING;
+  }
+
+  static bool request(
+    FrontierExplorerNode & node, std::uint64_t decision_id,
+    const geometry_msgs::msg::Pose & pose, const FrontierSequence & sequence)
+  {
+    return node.requestTagCh2Decision(decision_id, pose, sequence);
+  }
+
+  static void try_send_next_goal(FrontierExplorerNode & node)
+  {
+    node.core_->try_send_next_goal();
+  }
+};
+}  // namespace frontier_exploration_ros2
+
+namespace
+{
+using namespace std::chrono_literals;
+using frontier_exploration_ros2::msg::TagCh2DecisionRequest;
+using frontier_exploration_ros2::msg::TagCh2DecisionResult;
+using frontier_exploration_ros2::msg::TagCh2FrontierBatch;
+constexpr char kExplorerRevision[] = "cecd7b18b7c63215dabb4aa6f70f1bc81e2e29af";
+
+struct CurrencyGate
+{
+  std::mutex mutex;
+  std::condition_variable changed;
+  std::condition_variable release;
+  bool paused{false};
+  bool released{false};
+  std::size_t target{2U};
+  std::size_t observed{};
+};
+
+CurrencyGate * g_gate = nullptr;
+
+void require(bool value, const std::string & message)
+{
+  if (!value) {throw std::runtime_error(message);}
+}
+
+nav_msgs::msg::OccupancyGrid grid_message()
+{
+  nav_msgs::msg::OccupancyGrid message;
+  message.header.frame_id = "map";
+  message.header.stamp.sec = 10;
+  message.info.width = 30; message.info.height = 30; message.info.resolution = 1.0;
+  message.info.origin.orientation.w = 1.0;
+  message.data.assign(900U, 0);
+  for (std::size_t y = 0; y < 30; ++y) {
+    for (std::size_t x = 0; x < 30; ++x) {
+      if (x == 0 || y == 0 || x == 29 || y == 29) {
+        message.data[y * 30 + x] = -1;
+      }
+    }
+  }
+  return message;
+}
+
+nav2_msgs::msg::Costmap costmap_message(std::uint8_t fill, bool changed_geometry)
+{
+  nav2_msgs::msg::Costmap message;
+  message.header.frame_id = "map"; message.header.stamp.sec = 10;
+  message.metadata.size_x = changed_geometry ? 31U : 30U;
+  message.metadata.size_y = 30U; message.metadata.resolution = 1.0;
+  message.metadata.origin.orientation.w = 1.0;
+  message.data.assign(static_cast<std::size_t>(message.metadata.size_x) * 30U, fill);
+  return message;
+}
+
+TagCh2FrontierBatch batch_message()
+{
+  TagCh2FrontierBatch batch;
+  batch.header.frame_id = "map"; batch.header.stamp.sec = 10;
+  batch.schema_version = 2U; batch.source_revision = kExplorerRevision;
+  batch.source_kind = "MAIN_FRONTIER_EXPLORER_POST_SUPPRESSION";
+  batch.session_id = "deterministic-currency-chain"; batch.batch_id = 42U;
+  batch.event_type = TagCh2FrontierBatch::EVENT_NORMAL_SELECTION;
+  batch.outcome = TagCh2FrontierBatch::OUTCOME_CANDIDATES_AVAILABLE;
+  batch.suppression_filter_executed = true;
+  batch.candidates_before_suppression = 1U; batch.candidates_after_suppression = 1U;
+  batch.map_generation = 1; batch.decision_map_generation = 1;
+  batch.costmap_generation = 1; batch.local_costmap_generation = 1;
+  batch.robot_map_cell_x = 5; batch.robot_map_cell_y = 5;
+  batch.search_min_goal_distance = 0.8;
+  batch.robot_pose.position.x = 5.0; batch.robot_pose.position.y = 5.0;
+  batch.robot_pose.orientation.w = 1.0; batch.robot_pose_stamp.sec = 10;
+  batch.robot_pose_source = "test_tf";
+  batch.parameters.schema_version = 1U;
+  batch.parameters.global_frame = "map"; batch.parameters.robot_base_frame = "base_footprint";
+  batch.parameters.fingerprint_fnv1a64 =
+    tag_ch2::ros_adapter::formal_candidate_parameter_fingerprint(batch.parameters);
+  frontier_exploration_ros2::msg::TagCh2FrontierCandidate candidate;
+  candidate.source_index = 0U; candidate.pre_suppression_source_index = 0U;
+  candidate.center_cell_x = 7; candidate.center_cell_y = 7;
+  candidate.center_point.x = 7.0; candidate.center_point.y = 7.0;
+  candidate.has_goal_point = true; candidate.goal_point.x = 7.0; candidate.goal_point.y = 7.0;
+  candidate.size = 10;
+  batch.candidates.push_back(candidate);
+  return batch;
+}
+
+frontier_exploration_ros2::FrontierLike frontier_from_batch(const TagCh2FrontierBatch & batch)
+{
+  frontier_exploration_ros2::FrontierLike frontier;
+  frontier.center_cell = {batch.candidates.front().center_cell_x, batch.candidates.front().center_cell_y};
+  frontier.goal_point = {batch.candidates.front().goal_point.x, batch.candidates.front().goal_point.y};
+  frontier.size = batch.candidates.front().size;
+  return frontier;
+}
+
+}  // namespace
+
+namespace tag_ch2::ros_adapter
+{
+std::function<void(std::size_t)> tag_ch2_test_before_currency_observation()
+{
+  return [](std::size_t observation) {
+    if (!g_gate || observation != g_gate->target) {return;}
+    std::unique_lock<std::mutex> lock(g_gate->mutex);
+    g_gate->observed = observation;
+    g_gate->paused = true;
+    g_gate->changed.notify_all();
+    require(g_gate->release.wait_for(lock, 3s, [] {return g_gate->released;}),
+      "currency gate release timed out");
+  };
+}
+}  // namespace tag_ch2::ros_adapter
+
+int main(int argc, char ** argv)
+{
+  rclcpp::init(argc, argv);
+  std::unique_ptr<rclcpp::executors::SingleThreadedExecutor> executor;
+  std::thread spin_thread;
+  try {
+    CurrencyGate gate; g_gate = &gate;
+    auto helper = std::make_shared<rclcpp::Node>("currency_chain_test_helper");
+    rclcpp::NodeOptions algorithm_options;
+    algorithm_options.parameter_overrides({
+      rclcpp::Parameter("use_sim_time", true),
+      rclcpp::Parameter("required_source_revision", std::string(kExplorerRevision)),
+      rclcpp::Parameter("run_id", 77),
+      rclcpp::Parameter("max_candidates", 12),
+      rclcpp::Parameter("planning_horizon", 2),
+      rclcpp::Parameter("query_budget", 0),
+      rclcpp::Parameter("episode_query_budget", 0),
+      rclcpp::Parameter("dp_budget", 32),
+      rclcpp::Parameter("decision_cycle_duration_s", 5.0),
+      rclcpp::Parameter("cost_max_age_s", 24.0),
+      rclcpp::Parameter("max_candidate_map_time_delta_s", 100.0),
+      rclcpp::Parameter("output_directory", std::getenv("TAG_CH2_CHAIN_EVIDENCE_DIR") ?
+        std::string(std::getenv("TAG_CH2_CHAIN_EVIDENCE_DIR")) :
+        std::string("/tmp/tag_ch2_deterministic_currency_chain")),
+    });
+    auto algorithm = tag_ch2::ros_adapter::tag_ch2_test_make_online_decision_node(
+      algorithm_options);
+    rclcpp::NodeOptions explorer_options;
+    explorer_options.parameter_overrides({
+      rclcpp::Parameter("autostart", false),
+      rclcpp::Parameter("use_sim_time", true),
+      rclcpp::Parameter("control_service_enabled", true),
+      rclcpp::Parameter("completion_event_enabled", false),
+      rclcpp::Parameter("frontier_suppression_enabled", false),
+      rclcpp::Parameter("tag_ch2_decision_mode", "tag_ch2_refinement"),
+      rclcpp::Parameter("tag_ch2_selection_strategy", "heuristic_dp"),
+      rclcpp::Parameter("tag_ch2_legacy_decision_path_enabled", false),
+      rclcpp::Parameter("tag_ch2_candidate_export_enabled", true),
+      rclcpp::Parameter("map_topic", "/map"),
+      rclcpp::Parameter("costmap_topic", "/global_costmap/costmap"),
+      rclcpp::Parameter("local_costmap_topic", "/local_costmap/costmap"),
+      rclcpp::Parameter("tag_ch2_max_decision_requests", 5),
+    });
+    auto explorer = std::make_shared<frontier_exploration_ros2::FrontierExplorerNode>(explorer_options);
+
+    std::size_t dispatches = 0U;
+    auto action_server = rclcpp_action::create_server<nav2_msgs::action::NavigateToPose>(
+      helper, "/navigate_to_pose",
+      [](const rclcpp_action::GoalUUID &, std::shared_ptr<const nav2_msgs::action::NavigateToPose::Goal>) {
+        return rclcpp_action::GoalResponse::ACCEPT_AND_EXECUTE;
+      },
+      [](std::shared_ptr<rclcpp_action::ServerGoalHandle<nav2_msgs::action::NavigateToPose>>) {
+        return rclcpp_action::CancelResponse::ACCEPT;
+      },
+      [&dispatches](std::shared_ptr<rclcpp_action::ServerGoalHandle<nav2_msgs::action::NavigateToPose> > handle) {
+        ++dispatches; handle->succeed(std::make_shared<nav2_msgs::action::NavigateToPose::Result>());
+      });
+    require(action_server != nullptr, "failed to create Fake NavigateToPose server");
+
+    auto map_pub = helper->create_publisher<nav_msgs::msg::OccupancyGrid>(
+      "/map", rclcpp::QoS(10).reliable().transient_local());
+    auto explorer_cost_pub = helper->create_publisher<nav_msgs::msg::OccupancyGrid>(
+      "/global_costmap/costmap", 10);
+    auto explorer_local_cost_pub = helper->create_publisher<nav_msgs::msg::OccupancyGrid>(
+      "/local_costmap/costmap", 10);
+    auto cost_pub = helper->create_publisher<nav2_msgs::msg::Costmap>("/global_costmap/costmap_raw", 10);
+    auto clock_pub = helper->create_publisher<rosgraph_msgs::msg::Clock>("/clock", 10);
+    auto batch_pub = helper->create_publisher<TagCh2FrontierBatch>("/explore/tag_ch2/frontier_batch", 10);
+    std::vector<TagCh2DecisionRequest> requests;
+    std::vector<TagCh2DecisionResult> results;
+    auto request_sub = helper->create_subscription<TagCh2DecisionRequest>(
+      "/explore/tag_ch2/decision_request", 10,
+      [&requests](TagCh2DecisionRequest::ConstSharedPtr message) {requests.push_back(*message);});
+    auto result_sub = helper->create_subscription<TagCh2DecisionResult>(
+      "/explore/tag_ch2/decision_result", 10,
+      [&results](TagCh2DecisionResult::ConstSharedPtr message) {results.push_back(*message);});
+    (void)request_sub; (void)result_sub;
+    auto tf_pub = helper->create_publisher<tf2_msgs::msg::TFMessage>("/tf", 10);
+
+    const auto grid = grid_message();
+    const auto initial_cost = costmap_message(10U, false);
+    const auto batch = batch_message();
+    auto clock = rosgraph_msgs::msg::Clock{}; clock.clock.sec = 10;
+    for (int i = 0; i < 20; ++i) {
+      map_pub->publish(grid); cost_pub->publish(initial_cost);
+      explorer_cost_pub->publish(grid); explorer_local_cost_pub->publish(grid);
+      batch_pub->publish(batch);
+      tf2_msgs::msg::TFMessage tf;
+      geometry_msgs::msg::TransformStamped transform;
+      transform.header.frame_id = "map"; transform.child_frame_id = "base_footprint";
+      transform.header.stamp.sec = 10; transform.transform.translation.x = 5.0;
+      transform.transform.translation.y = 5.0; transform.transform.rotation.w = 1.0;
+      tf.transforms.push_back(transform); tf_pub->publish(tf); clock_pub->publish(clock);
+      std::this_thread::sleep_for(10ms);
+    }
+    const auto frontier = frontier_from_batch(batch);
+    frontier_exploration_ros2::FrontierExplorerNodeTestAccess::arm(
+      *explorer, batch, 2U, frontier, grid);
+    executor = std::make_unique<rclcpp::executors::SingleThreadedExecutor>();
+    executor->add_node(helper); executor->add_node(algorithm); executor->add_node(explorer);
+    spin_thread = std::thread([&executor]() {executor->spin();});
+
+    frontier_exploration_ros2::FrontierExplorerNodeTestAccess::enable_runtime(*explorer);
+    require(frontier_exploration_ros2::FrontierExplorerNodeTestAccess::request(
+      *explorer, 2U, batch.robot_pose, {frontier}),
+      "production Explorer request path did not publish Decision 2");
+    const auto request_deadline = std::chrono::steady_clock::now() + 3s;
+    while (requests.empty() && std::chrono::steady_clock::now() < request_deadline) {
+      std::this_thread::sleep_for(10ms);
+    }
+    require(!requests.empty(), "production Explorer request path did not publish Decision 2");
+
+    {
+      std::unique_lock<std::mutex> lock(gate.mutex);
+      require(gate.changed.wait_for(lock, 3s, [&gate] {return gate.paused;}),
+        "Final Output currency observation was not reached deterministically");
+    }
+    cost_pub->publish(costmap_message(17U, true));
+    std::this_thread::sleep_for(150ms);
+    {
+      std::lock_guard<std::mutex> lock(gate.mutex);
+      gate.released = true;
+    }
+    gate.release.notify_all();
+
+    const auto result_deadline = std::chrono::steady_clock::now() + 5s;
+    while (results.empty() && std::chrono::steady_clock::now() < result_deadline) {
+      std::this_thread::sleep_for(10ms);
+    }
+    require(!results.empty(), "Algorithm did not publish Decision 2 Result");
+    const auto decision2 = results.front();
+    require(decision2.status == TagCh2DecisionResult::STATUS_RESTART_REQUIRED,
+      "Decision 2 did not produce RESTART_REQUIRED");
+    require(decision2.reason.find("FINAL_OUTPUT_CURRENCY_CHECK") != std::string::npos &&
+      decision2.reason.find("INPUT_REFRESH_REQUIRED") != std::string::npos,
+      "Decision 2 reason lacks final Currency refresh provenance");
+    require(decision2.baseline_fallback == false && decision2.submitted_queries == 0U,
+      "Decision 2 violated Heuristic zero-query/non-baseline semantics");
+
+    const auto chain_deadline = std::chrono::steady_clock::now() + 6s;
+    while ((requests.size() < 2U || results.size() < 2U || dispatches < 1U) &&
+      std::chrono::steady_clock::now() < chain_deadline) {
+      std::this_thread::sleep_for(10ms);
+    }
+    require(requests.size() >= 2U, "Explorer recovery did not produce Decision 3 request");
+    require(requests[1].decision_id != requests[0].decision_id &&
+      requests[1].batch_id != requests[0].batch_id,
+      "Decision 3 did not receive production-generated new identity");
+    require(results.size() >= 2U, "Algorithm did not publish Decision 3 Result");
+    require(results[1].decision_id == requests[1].decision_id &&
+      results[1].batch_id == requests[1].batch_id &&
+      results[1].submitted_queries == 0U && !results[1].baseline_fallback,
+      "Decision 3 result identity or zero-query semantics invalid");
+    require(dispatches >= 1U, "Decision 3 did not reach Fake NavigateToPose dispatch");
+
+    const std::string evidence_directory =
+      std::getenv("TAG_CH2_CHAIN_EVIDENCE_DIR") ?
+      std::string(std::getenv("TAG_CH2_CHAIN_EVIDENCE_DIR")) :
+      std::string("/tmp/tag_ch2_deterministic_currency_chain");
+    const auto decision2_id = requests.front().decision_id;
+    const auto decision3_id = requests[1].decision_id;
+    std::ifstream decision2_trace(
+      evidence_directory + "/decision_" + std::to_string(decision2_id) + "_traces.json");
+    std::ifstream decision3_trace(
+      evidence_directory + "/decision_" + std::to_string(decision3_id) + "_traces.json");
+    require(decision2_trace.good() && decision3_trace.good(),
+      "production decision trace audit files were not written");
+    const std::string trace3(
+      (std::istreambuf_iterator<char>(decision3_trace)), std::istreambuf_iterator<char>());
+    require(trace3.find("\"submitted_q\":0") != std::string::npos &&
+      trace3.find("\"final_dp_attempted\":true") != std::string::npos &&
+      (trace3.find("\"final_dp_execution_status\":\"COMPUTED\"") != std::string::npos ||
+      trace3.find("\"final_dp_execution_status\":\"CACHE_HIT\"") != std::string::npos) &&
+      trace3.find("\"final_adopted_dp_source\":\"BASELINE_DP_RESULT\"") != std::string::npos,
+      "Decision 3 production trace lacks zero-query final DP path evidence");
+
+    executor->cancel(); spin_thread.join(); executor->remove_node(explorer);
+    executor->remove_node(algorithm); executor->remove_node(helper);
+    g_gate = nullptr; rclcpp::shutdown();
+    std::cout << "PASS deterministic Currency ROS recovery chain: Decision2->Decision3->dispatch\n";
+    return 0;
+  } catch (const std::exception & error) {
+    std::cerr << "FAIL deterministic Currency ROS recovery chain: " << error.what() << '\n';
+    if (executor) {executor->cancel();}
+    if (spin_thread.joinable()) {spin_thread.join();}
+    if (rclcpp::ok()) {rclcpp::shutdown();}
+    return 1;
+  }
+}

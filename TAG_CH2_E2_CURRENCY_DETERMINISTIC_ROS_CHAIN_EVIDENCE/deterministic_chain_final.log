@@ -1,0 +1,8 @@
+Internal ctest changing into directory: /tmp/tag_ch2_currency_chain_build/build/tag_ch2_ros_adapter
+Test project /tmp/tag_ch2_currency_chain_build/build/tag_ch2_ros_adapter
+    Start 14: test_tag_ch2_deterministic_ros_chain
+1/1 Test #14: test_tag_ch2_deterministic_ros_chain ...   Passed    0.91 sec
+
+100% tests passed, 0 tests failed out of 1
+
+Total Test time (real) =   0.92 sec

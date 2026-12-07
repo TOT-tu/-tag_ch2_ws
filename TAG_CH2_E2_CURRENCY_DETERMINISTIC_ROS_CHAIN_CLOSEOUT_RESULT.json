@@ -1,0 +1,43 @@
+{
+  "task_id": "TAG_CH2-E2-CURRENCY-DETERMINISTIC-ROS-CHAIN-CLOSEOUT",
+  "status": "COMPLETE_PENDING_GPT_REVIEW",
+  "algorithm_sha": "42b9d37f31effbc5547bfdc0236155ac5d3a3cff",
+  "explorer_sha": "cecd7b18b7c63215dabb4aa6f70f1bc81e2e29af",
+  "image_id": "sha256:8a4fb7bc31bc7ea81893e34e5d979acd02bf8f220ed95f17c56500242c2a1e59",
+  "build": {"ros": "jazzy", "build_type": "Debug", "build_testing": true, "ndebug": "ABSENT"},
+  "tests": {
+    "deterministic_ros_chain": "PASS 1/1",
+    "ros_adapter_focused": "PASS 4/4",
+    "path_refinement": "PASS 16/16",
+    "explorer": "PASS 10/10",
+    "git_diff_check": "PASS"
+  },
+  "acceptance": {
+    "T1": "PASS", "T2": "PASS", "T3": "PASS", "T4": "PASS", "T5": "PASS",
+    "T6": "PASS", "T7": "PASS", "T8": "PASS", "T9": "PASS", "T10": "PASS"
+  },
+  "decision2": {
+    "status": "RESTART_REQUIRED",
+    "terminal_stage": "FINAL_OUTPUT_CURRENCY_CHECK",
+    "reason_contains": ["INPUT_REFRESH_REQUIRED", "RAW_COST_OR_GEOMETRY_CHANGED"],
+    "submitted_queries": 0,
+    "baseline_fallback": false
+  },
+  "decision3_trace": {
+    "submitted_q": 0,
+    "final_dp_attempted": true,
+    "final_dp_execution_status": "CACHE_HIT",
+    "final_adopted_dp_source": "BASELINE_DP_RESULT",
+    "evidence_scope": "same deterministic ROS run"
+  },
+  "real_ros": {
+    "gazebo": "NOT_RUN",
+    "explorer_start": 0,
+    "navigate_to_pose": 0,
+    "compute_path_to_pose": 0,
+    "formal_episode": 0
+  },
+  "runtime_dependency_git_coverage": "PASS",
+  "acceptance_evidence_integrity": "PASS",
+  "evidence_root": "TAG_CH2_E2_CURRENCY_DETERMINISTIC_ROS_CHAIN_EVIDENCE/"
+}

@@ -262,6 +262,20 @@ if(BUILD_TESTING)
   target_compile_options(test_tag_ch2_real_refreeze PRIVATE -Wall -Wextra -Wpedantic)
   target_link_libraries(test_tag_ch2_real_refreeze PRIVATE tag_ch2_map_adapter)
   add_test(NAME test_tag_ch2_real_refreeze COMMAND test_tag_ch2_real_refreeze)
+  add_executable(test_tag_ch2_deterministic_ros_chain
+    src/tag_ch2_online_decision_node.cpp
+    test/test_tag_ch2_deterministic_ros_chain.cpp)
+  target_compile_features(test_tag_ch2_deterministic_ros_chain PRIVATE cxx_std_17)
+  target_compile_options(test_tag_ch2_deterministic_ros_chain PRIVATE -Wall -Wextra -Wpedantic)
+  target_compile_definitions(test_tag_ch2_deterministic_ros_chain PRIVATE
+    TAG_CH2_ONLINE_DECISION_TEST_SEAM
+    TAG_CH2_BUILD_SOURCE_REVISION="${TAG_CH2_BUILD_SOURCE_REVISION}")
+  target_link_libraries(test_tag_ch2_deterministic_ros_chain PRIVATE
+    tag_ch2_map_adapter frontier_exploration_ros2::frontier_exploration_ros2_node)
+  ament_target_dependencies(test_tag_ch2_deterministic_ros_chain PUBLIC
+    rclcpp rclcpp_action nav_msgs nav2_msgs frontier_exploration_ros2 tf2_msgs)
+  add_test(NAME test_tag_ch2_deterministic_ros_chain
+    COMMAND test_tag_ch2_deterministic_ros_chain)
   find_package(Python3 REQUIRED COMPONENTS Interpreter)
   add_test(NAME test_tag_ch2_fixed_problem_validation COMMAND ${Python3_EXECUTABLE}
     ${CMAKE_CURRENT_SOURCE_DIR}/test/check_fixed_problem.py

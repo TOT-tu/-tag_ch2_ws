@@ -1,0 +1,16 @@
+{
+  "baseline_fallback": false,
+  "baseline_output_eligible": false,
+  "baseline_raw_cost_changed": false,
+  "baseline_rejection_reason": "",
+  "batch_id": 42,
+  "decision_id": 2,
+  "matrix_revision": 0,
+  "query_cleanup_confirmed": true,
+  "reason": "HARD_INVALIDATION:FINAL_OUTPUT_CURRENCY_CHECK:INPUT_REFRESH_REQUIRED:RAW_COST_OR_GEOMETRY_CHANGED",
+  "request_mode": 0,
+  "selected_source_index": 0,
+  "session_id": "deterministic-currency-chain",
+  "status": 4,
+  "submitted_queries": 0
+}

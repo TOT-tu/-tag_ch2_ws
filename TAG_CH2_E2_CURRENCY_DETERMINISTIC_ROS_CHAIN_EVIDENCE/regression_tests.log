@@ -1,0 +1,96 @@
+=== deterministic chain ===
+Internal ctest changing into directory: /tmp/tag_ch2_currency_chain_build/build/tag_ch2_ros_adapter
+Test project /tmp/tag_ch2_currency_chain_build/build/tag_ch2_ros_adapter
+    Start 14: test_tag_ch2_deterministic_ros_chain
+1/1 Test #14: test_tag_ch2_deterministic_ros_chain ...   Passed    0.91 sec
+
+100% tests passed, 0 tests failed out of 1
+
+Total Test time (real) =   0.91 sec
+=== adapter focused ===
+Internal ctest changing into directory: /tmp/tag_ch2_currency_chain_build/build/tag_ch2_ros_adapter
+Test project /tmp/tag_ch2_currency_chain_build/build/tag_ch2_ros_adapter
+    Start  6: test_tag_ch2_online_admission
+1/4 Test  #6: test_tag_ch2_online_admission .......   Passed    0.01 sec
+    Start  7: test_tag_ch2_decision_ros_bridge
+2/4 Test  #7: test_tag_ch2_decision_ros_bridge ....   Passed    0.01 sec
+    Start 12: test_tag_ch2_real_decision_oracle
+3/4 Test #12: test_tag_ch2_real_decision_oracle ...   Passed    0.13 sec
+    Start 13: test_tag_ch2_real_refreeze
+4/4 Test #13: test_tag_ch2_real_refreeze ..........   Passed    1.12 sec
+
+100% tests passed, 0 tests failed out of 4
+
+Total Test time (real) =   1.28 sec
+=== path refinement ===
+Internal ctest changing into directory: /tmp/tag_ch2_currency_chain_build/build/tag_ch2_path_refinement
+Test project /tmp/tag_ch2_currency_chain_build/build/tag_ch2_path_refinement
+      Start  1: test_tag_ch2_cost_model
+ 1/16 Test  #1: test_tag_ch2_cost_model ...........   Passed    0.01 sec
+      Start  2: test_tag_ch2_candidate_contract
+ 2/16 Test  #2: test_tag_ch2_candidate_contract ...   Passed    0.14 sec
+      Start  3: test_tag_ch2_competition
+ 3/16 Test  #3: test_tag_ch2_competition ..........   Passed    6.34 sec
+      Start  4: test_tag_ch2_refinement
+ 4/16 Test  #4: test_tag_ch2_refinement ...........   Passed    0.46 sec
+      Start  5: test_tag_ch2_geometry
+ 5/16 Test  #5: test_tag_ch2_geometry .............   Passed    0.01 sec
+      Start  6: test_tag_ch2_grid_geometry
+ 6/16 Test  #6: test_tag_ch2_grid_geometry ........   Passed    0.02 sec
+      Start  7: test_tag_ch2_fast_corridor
+ 7/16 Test  #7: test_tag_ch2_fast_corridor ........   Passed    0.59 sec
+      Start  8: test_tag_ch2_occupancy_features
+ 8/16 Test  #8: test_tag_ch2_occupancy_features ...   Passed    0.14 sec
+      Start  9: test_tag_ch2_cost_features
+ 9/16 Test  #9: test_tag_ch2_cost_features ........   Passed    0.05 sec
+      Start 10: test_tag_ch2_risk_features
+10/16 Test #10: test_tag_ch2_risk_features ........   Passed    0.05 sec
+      Start 11: test_tag_ch2_integration
+11/16 Test #11: test_tag_ch2_integration ..........   Passed    0.16 sec
+      Start 12: test_tag_ch2_online_decision
+12/16 Test #12: test_tag_ch2_online_decision ......   Passed    0.00 sec
+      Start 13: test_tag_ch2_query_selection
+13/16 Test #13: test_tag_ch2_query_selection ......   Passed    0.00 sec
+      Start 14: test_tag_ch2_decision_cycle
+14/16 Test #14: test_tag_ch2_decision_cycle .......   Passed    0.01 sec
+      Start 15: test_tag_ch2_offline_evaluator
+15/16 Test #15: test_tag_ch2_offline_evaluator ....   Passed    0.02 sec
+      Start 16: test_tag_ch2_cost_model_golden
+16/16 Test #16: test_tag_ch2_cost_model_golden ....   Passed    0.00 sec
+
+100% tests passed, 0 tests failed out of 16
+
+Total Test time (real) =   8.02 sec
+=== explorer ===
+Internal ctest changing into directory: /tmp/tag_ch2_currency_chain_build/build/frontier_exploration_ros2
+Test project /tmp/tag_ch2_currency_chain_build/build/frontier_exploration_ros2
+      Start  1: test_frontier_snapshot_and_search
+ 1/10 Test  #1: test_frontier_snapshot_and_search ...   Passed    0.17 sec
+      Start  2: test_unified_navigation_dispatch
+ 2/10 Test  #2: test_unified_navigation_dispatch ....   Passed    0.08 sec
+      Start  3: test_preemption_flow
+ 3/10 Test  #3: test_preemption_flow ................   Passed    0.09 sec
+      Start  4: test_qos_utils
+ 4/10 Test  #4: test_qos_utils ......................   Passed    0.21 sec
+      Start  5: test_frontier_suppression
+ 5/10 Test  #5: test_frontier_suppression ...........   Passed    0.08 sec
+      Start  6: test_decision_map_and_mrtsp
+ 6/10 Test  #6: test_decision_map_and_mrtsp .........   Passed    0.30 sec
+      Start  7: test_mrtsp_solver
+ 7/10 Test  #7: test_mrtsp_solver ...................   Passed    0.09 sec
+      Start  8: test_control_service_and_idle
+ 8/10 Test  #8: test_control_service_and_idle .......   Passed    3.98 sec
+      Start  9: test_candidate_export
+ 9/10 Test  #9: test_candidate_export ...............   Passed    0.15 sec
+      Start 10: test_frontier_selection_policy
+10/10 Test #10: test_frontier_selection_policy ......   Passed    0.08 sec
+
+100% tests passed, 0 tests failed out of 10
+
+Label Time Summary:
+gtest    =   5.24 sec*proc (10 tests)
+
+Total Test time (real) =   5.25 sec
+=== NDEBUG scan ===
+bash: line 1: rg: command not found
+NDEBUG absent from compile_commands.json
