@@ -49,5 +49,6 @@
   "preflight_evidence_root": "/home/robot/TAG_CH2_E2_HEURISTIC_BOOKSTORE_B1_RECOVERY_VERIFY_20261208_EVIDENCE_PARENT/20261208000102",
   "key_evidence_index_sha256": "2282861b275e780462bae53561c81df0c0f2b9e5b1335734af5bfa5a3c35650f",
   "report_commit_sha": "61a8801138da81776f30fb8b91047a6622789826",
-  "git_delivery": "REPORT_COMMITTED_PUSH_PENDING"
+  "pushed_commit_sha": "e7e87df4b815a14354aa947ded238efa05ba6d15",
+  "git_delivery": "PUSHED_ORIGIN_MAIN"
 }
