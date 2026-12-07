@@ -276,10 +276,14 @@ int main()
   final_stage.enqueue_currency({});
   OracleCurrencyObservation final_hard;
   final_hard.raw_cost_changed = true;
+  final_hard.geometry_incompatible = true;
   final_stage.enqueue_currency(final_hard);
   const auto final_stage_result = run_decision_cycle(final_stage, one_query, 1U);
   assert(final_stage_result.stop_reason == DecisionStopReason::HARD_INVALIDATION &&
-    final_stage_result.terminal_stage == DecisionTerminalStage::FINAL_OUTPUT_CURRENCY_CHECK);
+    final_stage_result.terminal_stage == DecisionTerminalStage::FINAL_OUTPUT_CURRENCY_CHECK &&
+    final_stage_result.selection_status == DecisionSelectionStatus::RESTART_REQUIRED &&
+    final_stage_result.reason == "INPUT_REFRESH_REQUIRED:RAW_COST_OR_GEOMETRY_CHANGED" &&
+    !final_stage_result.selected_first && final_stage_result.selected_sequence.empty());
 
   // R3: a B3_CURRENT admission in an old freeze cannot upgrade the final
   // replacement freeze's evidence level.

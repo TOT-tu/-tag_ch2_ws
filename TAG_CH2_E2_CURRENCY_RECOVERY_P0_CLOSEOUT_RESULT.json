@@ -1,0 +1,17 @@
+{
+  "task_id": "TAG_CH2-E2-CURRENCY-RECOVERY-P0-CLOSEOUT",
+  "status": "INCOMPLETE / EVIDENCE_NOT_VERIFIED",
+  "algorithm_source_base": "8fad81a9b33588ef49daab0c4b01a65a22d510db",
+  "algorithm_source_commit": "ed4c902",
+  "explorer_source_base": "1f96358bad2f001c8de59924c0df4abc0fd58bd2",
+  "explorer_source_commit": "230a4b3",
+  "build": {"image": "autonomous-exploration-benchmark:jazzy-harmonic", "ros_distro": "jazzy", "build_type": "Debug", "ndebug_defined": false, "isolated_workspace": "/tmp/tagch2_p0_ws"},
+  "tests": {
+    "path_refinement": {"command": "ctest --test-dir /tmp/tagch2_p0_ws/build/tag_ch2_path_refinement --output-on-failure", "passed": 16, "total": 16},
+    "explorer": {"command": "ctest --test-dir /tmp/tagch2_p0_ws/build/frontier_exploration_ros2 --output-on-failure", "passed": 10, "total": 10},
+    "ros_adapter_affected": {"command": "ctest --test-dir /tmp/tagch2_p0_ws/build/tag_ch2_ros_adapter -R test_tag_ch2_online_admission|test_tag_ch2_real_decision_oracle|test_tag_ch2_decision_ros_bridge --output-on-failure", "passed": 3, "total": 3},
+    "ros_adapter_full": {"passed": 22, "total": 24, "failed": ["test_tag_ch2_c4_3_c2_a_first_slot_gate_patch", "test_tag_ch2_c4_3_c2_a_first_slot_gate_patch_1"], "failure": "external historical problem_manifest.json missing"}
+  },
+  "acceptance": {"G1": "PASS", "G2": "PASS", "G3": "PASS", "G4": "PASS", "G5": "PASS", "G6": "NOT_VERIFIED", "G7": "NOT_VERIFIED", "G8": "NOT_VERIFIED", "G9": "PASS", "G10": "PASS", "G11": "PASS", "G12": "PASS"},
+  "real_runtime_counts": {"bookstore": 0, "gazebo": 0, "explorer_start": 0, "navigate_to_pose": 0, "compute_path_to_pose": 0}
+}

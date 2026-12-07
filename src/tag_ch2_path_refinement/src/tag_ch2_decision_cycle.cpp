@@ -26,22 +26,13 @@ bool hard_response(const OracleCurrencyObservation & observation)
   return observation.hard_invalid();
 }
 
-bool raw_cost_only_change(const OracleCurrencyObservation & observation)
-{
-  return (observation.raw_cost_changed || observation.geometry_incompatible) &&
-    !observation.occupancy_changed &&
-    !observation.candidate_changed &&
-    !observation.epoch_changed && !observation.geometry_incompatible &&
-    !observation.endpoints_changed && !observation.parameter_changed &&
-    !observation.planner_config_changed && !observation.source_missing;
-}
-
 // A changing rolling Costmap invalidates the frozen decision, but is safe to
 // recover only when no identity, endpoint, parameter or source contract was
 // violated.  The old matrix/result must never be reused in this case.
 bool input_refresh_eligible(const OracleCurrencyObservation & observation)
 {
-  return observation.raw_cost_changed && !observation.occupancy_changed &&
+  return (observation.raw_cost_changed || observation.geometry_incompatible) &&
+    !observation.occupancy_changed &&
     !observation.candidate_changed && !observation.epoch_changed &&
     !observation.endpoints_changed && !observation.parameter_changed &&
     !observation.planner_config_changed && !observation.source_missing;
@@ -554,7 +545,7 @@ DecisionResult run_decision_cycle(
     if (!response.query_submitted) {
       result.baseline_raw_cost_changed = result.baseline_raw_cost_changed ||
         response.currency.raw_cost_changed;
-      if (hard_response(response.currency) && raw_cost_only_change(response.currency)) {
+      if (hard_response(response.currency) && input_refresh_eligible(response.currency)) {
         result.reason = "RECOVERABLE_RAW_COST_CHANGE";
       }
       std::string response_reason;
@@ -672,9 +663,13 @@ DecisionResult run_decision_cycle(
       mark_hard_invalid(*frozen, "oracle currency hard invalidation before final output");
     }
     stop_reason = DecisionStopReason::HARD_INVALIDATION;
-    result.reason = raw_cost_only_change(final_currency) ?
-      "RECOVERABLE_RAW_COST_CHANGE" : "NONRECOVERABLE_CURRENCY_INVALIDATION";
+    if (input_refresh_eligible(final_currency)) {
+      result.reason = "INPUT_REFRESH_REQUIRED:RAW_COST_OR_GEOMETRY_CHANGED";
+      result.selection_status = DecisionSelectionStatus::RESTART_REQUIRED;
+    } else {
+      result.reason = "NONRECOVERABLE_CURRENCY_INVALIDATION";
       result.selection_status = DecisionSelectionStatus::NO_VALID_DECISION;
+    }
       result.selected_first.reset();
       result.selected_sequence.clear();
       result.stop_reason = stop_reason;
