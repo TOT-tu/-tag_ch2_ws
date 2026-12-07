@@ -1,0 +1,48 @@
+{
+  "task": "TAG_CH2-E2-HEURISTIC-BOOKSTORE-B0-DEPLOYMENT-PREFLIGHT",
+  "status": "COMPLETE_PENDING_GPT_REVIEW",
+  "algorithm_source_sha": "b23e2bb377f5574ac4cc849f8bb7830254e36744",
+  "explorer_source_sha": "cecd7b18b7c63215dabb4aa6f70f1bc81e2e29af",
+  "docker_image": "autonomous-exploration-benchmark:jazzy-harmonic",
+  "docker_image_id": "sha256:8a4fb7bc31bc7ea81893e34e5d979acd02bf8f220ed95f17c56500242c2a1e59",
+  "ros_distro": "jazzy",
+  "actual_rmw": "rmw_fastrtps_cpp",
+  "build": {
+    "type": "Debug",
+    "testing": true,
+    "packages": {
+      "frontier_exploration_ros2": "PASS",
+      "tag_ch2_path_refinement": "PASS",
+      "tag_ch2_ros_adapter": "PASS"
+    },
+    "ctest": {
+      "frontier_exploration_ros2": "10/10 PASS",
+      "tag_ch2_path_refinement": "16/16 PASS",
+      "tag_ch2_ros_adapter": "25/25 PASS"
+    },
+    "production_test_seam": "NOT_ENABLED",
+    "production_ndebug": "NOT_DEFINED"
+  },
+  "deployment_manifest": "PASS",
+  "heuristic_config": {
+    "status": "CONFIG_STATIC_VERIFIED",
+    "runtime_parameter_readback": "NOT_RUN_BY_CONTRACT"
+  },
+  "preflight": {
+    "capture_e2_e1": "PASS",
+    "e1_invoked": true,
+    "e1_exit_code": 0,
+    "preflight_result": "PASS",
+    "episode_status": "PREFLIGHT_ONLY",
+    "runtime_started": false,
+    "explorer_start_count": 0,
+    "navigate_to_pose_submissions": 0,
+    "compute_path_to_pose_submissions": 0,
+    "formal_episode_count": 0
+  },
+  "real_bookstore": "NOT_RUN_BY_CONTRACT",
+  "evidence_root": "/home/robot/TAG_CH2_E2_HEURISTIC_BOOKSTORE_B0_20261207_EVIDENCE",
+  "runtime_dependency_git_coverage": "PASS",
+  "acceptance_evidence_integrity": "PASS",
+  "next_stage": "B1 requires a new contract and fresh G0-G8/runtime parameter readback; no automatic transition"
+}
