@@ -1,0 +1,57 @@
+{
+  "task": "TAG_CH2-E2-NAV-PREEMPTION-AND-CURRENCY-LIVENESS-REDESIGN-P0",
+  "status": "INCOMPLETE",
+  "preemption_root_cause": "PARTIALLY_CONFIRMED",
+  "unnecessary_preemption_guard": "PASS",
+  "blocked_goal_safety": "PASS",
+  "near_goal_completion": "PASS",
+  "trusted_terminal": "PASS",
+  "no_legacy_selection_bypass": "PASS",
+  "original_regression": "PASS",
+  "currency_production_unchanged": "PASS",
+  "jazzy_debug_regression": "PARTIAL",
+  "heuristic_bookstore_offline_readiness": "NOT_READY",
+  "acceptance_evidence_integrity": "FAIL",
+  "runtime_dependency_git_coverage": "PASS",
+  "real_runtime_executed": false,
+  "source_identity": {
+    "algorithm_source_sha": "e559d1315d3efda8fa829c8d9629a80fba5f0b05",
+    "algorithm_runtime_source_sha": "746373ee894d331b1417b70f4b69819c727fd647",
+    "explorer_base_sha": "c6ddb1b594bf92793f451ccc876302fcaf796623",
+    "explorer_worktree_diff_sha256": "c1dd10eaeebea3eaaefcd602831c33390b5d961d7c5ecf7ea260b0306339ef05",
+    "tested_build": "Jazzy container autonomous-exploration-benchmark:jazzy-harmonic, Debug, BUILD_TESTING=ON",
+    "tested_build_sha": "c6ddb1b594bf92793f451ccc876302fcaf796623+dirty-diff-c1dd10eaeebea3eaaefcd602831c33390b5d961d7c5ecf7ea260b0306339ef05",
+    "report_commit_sha": "TO_BE_FILLED_AFTER_COMMIT",
+    "evidence_sha256": {
+      "timeline_csv": "5a438f3015865a040f74de6e58f67c4e86a53e9d7a4cf031df8fa083ab287e7e",
+      "currency_assessment": "bf5cc56a84e13878c14f9fd72a87de247219299b42f6e66315e53165c430ebcb",
+      "report": "3275d5872ef607f2776a02f9b97970690e2baed9ea8f234d8ad5a76da947bddd"
+    }
+  },
+  "tests": {
+    "explorer_preemption_flow": {"status": "PASS", "observed": "38/38"},
+    "explorer_control_service_and_idle": {"status": "PASS", "observed": "39/39"},
+    "explorer_candidate_export": {"status": "PASS", "observed": "7/7"},
+    "explorer_unified_navigation_dispatch": {"status": "PASS", "observed": "5/5"},
+    "tag_ch2_deterministic_ros_chain": {"status": "FAIL", "observed": "REQUEST_IDENTITY_OR_SINGLE_INFLIGHT_GATE; final production result assertion failed"},
+    "tag_ch2_two_consecutive_currency_recovery": {"status": "FAIL", "observed": "REQUEST_IDENTITY_OR_SINGLE_INFLIGHT_GATE; second observation not reached"},
+    "debug_build": {"status": "PASS", "observed": "three packages built in Jazzy container; CMAKE_BUILD_TYPE=Debug"},
+    "ndebug": {"status": "PASS", "observed": "Debug cache; release-only cache entries are not the active configuration"}
+  },
+  "real_evidence": {
+    "root": "/home/robot/TAG_CH2_E2_HEURISTIC_BOOKSTORE_POST_FIX_VERIFY_RUN_20261208/episode",
+    "decision_requests": 11,
+    "final_results": 9,
+    "navigate_submissions": 3,
+    "navigate_terminals": {"CANCELED": 3, "SUCCEEDED": 0, "ABORTED": 0},
+    "planner_queries": 0,
+    "explicit_cancel_reason_in_original_log": false,
+    "goal_positions_verified": false,
+    "robot_travel_distance_verified": false
+  },
+  "remaining": [
+    "Resolve and re-run the failing cross-repository deterministic Currency chain in a separately reviewed task",
+    "Do not run real Bookstore/Gazebo/Explorer Start in this task",
+    "Fill report_commit_sha only after the authorized commits are created"
+  ]
+}
