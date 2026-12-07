@@ -71,3 +71,9 @@ ctest --test-dir /tmp/tagch2_ros_chain/frontier_exploration_ros2/build/frontier_
 ## 遗留事项
 
 需要后续在同一隔离 ROS 运行中接入 Algorithm 节点的正式 `run_decision_cycle()`/`TagCh2DecisionResult` 发布，并让恢复计时器重新进入 Explorer 生产候选流程、形成新的 Batch/Request/Decision 3。完成前不得把本报告状态升级为 COMPLETE，也不得进入真实 Pilot。
+
+## Git交付
+
+- Algorithm commit：`86a66293cf21e8b9af74248a7fddd43b7b367647`（本报告及小型结构化证据；远程 `origin/main` 已推送）。
+- Explorer commit：`cecd7b18b7c63215dabb4aa6f70f1bc81e2e29af`（ROS桥接测试；远程 `origin/tag-ch2-dev` 已推送）。
+- 两仓均保留用户已有未跟踪 E1 文件；未纳入本轮提交。
