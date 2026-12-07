@@ -87,3 +87,7 @@ Capture→E2→E1 Preflight：`PASS`；`e1_invoked=true`；`runtime_started=fals
 `RUNTIME_DEPENDENCY_GIT_COVERAGE: PASS`
 
 `ACCEPTANCE_EVIDENCE_INTEGRITY: PASS`（针对本轮已声明的失败诊断证据；完整成功项保持失败/部分状态）
+
+报告提交 SHA：`53ab36a508b6424c2293b1dd4cae1adb889cdbad`
+
+正式运行 `evidence_manifest.json` SHA-256：`7dfb848d234e68f646dc19f64c3ade113999443a71c202fab2ed1fb8539736df`
