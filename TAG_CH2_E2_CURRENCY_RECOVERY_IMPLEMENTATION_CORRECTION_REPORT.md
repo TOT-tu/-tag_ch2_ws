@@ -4,7 +4,7 @@
 
 ## 修改内容
 
-Algorithm最终本地提交：`73bf2cd`（完整SHA在交付回复中）；Explorer最终本地提交：`1f96358`（完整SHA在交付回复中）。
+Algorithm最终提交：`8b25c8e07427745aa7c785a5b3cec3eccb26a844`；Explorer最终提交：`1f96358bad2f001c8de59924c0df4abc0fd58bd2`。两仓已成功推送并完成远程回读。
 
 Algorithm：
 
@@ -63,3 +63,5 @@ T1—T9完整端到端矩阵尚未全部实现：当前只有输入失效/状态
 `RUNTIME_DEPENDENCY_GIT_COVERAGE: PASS`
 
 `ACCEPTANCE_EVIDENCE_INTEGRITY: FAIL`：强制T1—T9闭环尚未全部具备当前源码对应的实际断言，不能标记离线修复完成，也不得进入真实运行。
+
+Git交付：Algorithm `origin/main=8b25c8e07427745aa7c785a5b3cec3eccb26a844`；Explorer `origin/tag-ch2-dev=1f96358bad2f001c8de59924c0df4abc0fd58bd2`。
