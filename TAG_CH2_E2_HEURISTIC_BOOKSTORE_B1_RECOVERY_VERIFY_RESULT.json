@@ -47,5 +47,7 @@
   "successful_runtime_reference_generated": false,
   "evidence_root": "/home/robot/TAG_CH2_E2_HEURISTIC_BOOKSTORE_B1_RECOVERY_VERIFY_20261208_EVIDENCE_PARENT/20261208000201",
   "preflight_evidence_root": "/home/robot/TAG_CH2_E2_HEURISTIC_BOOKSTORE_B1_RECOVERY_VERIFY_20261208_EVIDENCE_PARENT/20261208000102",
-  "git_delivery": "PENDING_REPORT_COMMIT_AND_PUSH"
+  "key_evidence_index_sha256": "2282861b275e780462bae53561c81df0c0f2b9e5b1335734af5bfa5a3c35650f",
+  "report_commit_sha": "61a8801138da81776f30fb8b91047a6622789826",
+  "git_delivery": "REPORT_COMMITTED_PUSH_PENDING"
 }
