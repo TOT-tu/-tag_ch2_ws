@@ -89,7 +89,10 @@ using namespace std::chrono_literals;
 using frontier_exploration_ros2::msg::TagCh2DecisionRequest;
 using frontier_exploration_ros2::msg::TagCh2DecisionResult;
 using frontier_exploration_ros2::msg::TagCh2FrontierBatch;
-constexpr char kExplorerRevision[] = "cecd7b18b7c63215dabb4aa6f70f1bc81e2e29af";
+#ifndef TAG_CH2_EXPECTED_EXPLORER_SOURCE_REVISION
+#define TAG_CH2_EXPECTED_EXPLORER_SOURCE_REVISION ""
+#endif
+constexpr char kExplorerRevision[] = TAG_CH2_EXPECTED_EXPLORER_SOURCE_REVISION;
 constexpr std::uint64_t kInitialDecisionId = 100U;
 
 struct CurrencyGate

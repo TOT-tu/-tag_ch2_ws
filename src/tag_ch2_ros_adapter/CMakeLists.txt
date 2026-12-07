@@ -2,6 +2,8 @@ cmake_minimum_required(VERSION 3.16)
 project(tag_ch2_ros_adapter VERSION 0.1.0 LANGUAGES CXX)
 set(TAG_CH2_BUILD_SOURCE_REVISION_OVERRIDE "" CACHE STRING
   "Explicit Git revision embedded in the TAG_CH2 deployment identity")
+set(TAG_CH2_EXPECTED_EXPLORER_SOURCE_REVISION "" CACHE STRING
+  "Explorer Git revision used by deterministic ROS identity tests")
 if(TAG_CH2_BUILD_SOURCE_REVISION_OVERRIDE)
   set(TAG_CH2_BUILD_SOURCE_REVISION "${TAG_CH2_BUILD_SOURCE_REVISION_OVERRIDE}")
 else()
@@ -269,6 +271,7 @@ if(BUILD_TESTING)
   target_compile_options(test_tag_ch2_deterministic_ros_chain PRIVATE -Wall -Wextra -Wpedantic)
   target_compile_definitions(test_tag_ch2_deterministic_ros_chain PRIVATE
     TAG_CH2_ONLINE_DECISION_TEST_SEAM
+    TAG_CH2_EXPECTED_EXPLORER_SOURCE_REVISION="${TAG_CH2_EXPECTED_EXPLORER_SOURCE_REVISION}"
     TAG_CH2_BUILD_SOURCE_REVISION="${TAG_CH2_BUILD_SOURCE_REVISION}")
   target_link_libraries(test_tag_ch2_deterministic_ros_chain PRIVATE
     tag_ch2_map_adapter frontier_exploration_ros2::frontier_exploration_ros2_node)

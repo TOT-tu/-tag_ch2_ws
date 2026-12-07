@@ -1,0 +1,42 @@
+{
+  "schema": "tag_ch2_e2_heuristic_initial_freeze_nonrefresh_result_v1",
+  "status": "PARTIAL / ROOT_CAUSE_NOT_FULLY_VERIFIED",
+  "real_runtime_run": false,
+  "episode_ids": [
+    "20261208000201",
+    "20261207211423"
+  ],
+  "algorithm_runtime_current": "976fca0a36a6dc6cd9690be37d7413c8bc7ac750",
+  "explorer_runtime_current": "d64f6aa5ca7367c389d67b7187360ec72375b604",
+  "root_cause": "Stage-qualified recoverable Currency reason was rejected by prefix-only Result/Explorer classifiers, causing valid typed refresh results to enter non-refresh counting.",
+  "fixes": [
+    "Boundary-aware exact reason-token recognition in Algorithm ROS Result mapping.",
+    "Boundary-aware exact reason-token recognition in Explorer subscription mapping.",
+    "Runner regex accepts ROS parenthesized marker and rejects negative prefix.",
+    "Deterministic test Explorer revision comes from build contract instead of stale hardcoded SHA."
+  ],
+  "unchanged": [
+    "max_refreezes=0",
+    "nonrefresh limit=2",
+    "input refresh budget/timer",
+    "typed recoverable field gate",
+    "identity and cleanup gates",
+    "Currency/DP/unified cost/risk/preemption/navigation parameters"
+  ],
+  "tests": {
+    "python_e1": "11/11 PASS",
+    "decision_cycle": "PASS",
+    "targeted_ros_adapter": "5/5 PASS",
+    "deterministic_ros_chain": "PASS",
+    "real_bookstore": "NOT_RUN_BY_CONTRACT",
+    "duplicate_result_replay": "NOT_IMPLEMENTED",
+    "old_result_replay": "NOT_IMPLEMENTED",
+    "real_e1_cleanup": "NOT_RUN_BY_CONTRACT",
+    "offline_controlled_cleanup": "27/27 PASS"
+  },
+  "caveats": [
+    "Real episodes do not persist final recoverable_raw_cost_change; it is NOT_VERIFIED.",
+    "Local-region Currency remains design-only.",
+    "Post-fix real Bookstore behavior is not claimed."
+  ]
+}

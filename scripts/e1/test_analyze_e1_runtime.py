@@ -111,6 +111,22 @@ class RuntimeAnalysisTests(unittest.TestCase):
                 summary["episode_completion"]["termination_reason"],
                 "EXPLORATION_RECOVERY_EXHAUSTED")
 
+    def test_parenthesized_recovery_exhaustion_marker_is_observed(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            root.joinpath("frontier_explorer.log").write_text(
+                "warn (EXPLORATION_RECOVERY_EXHAUSTED:NONREFRESH_FAILURE_LIMIT)\n")
+            summary = analyze(root)
+            self.assertTrue(summary["statistics"]["recovery_exhausted_observed"])
+
+    def test_recovery_marker_with_negative_prefix_is_not_observed(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            root.joinpath("frontier_explorer.log").write_text(
+                "NOT_EXPLORATION_RECOVERY_EXHAUSTED:diagnostic\n")
+            summary = analyze(root)
+            self.assertFalse(summary["statistics"]["recovery_exhausted_observed"])
+
     def test_legacy_redecision_exhaustion_remains_compatible(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

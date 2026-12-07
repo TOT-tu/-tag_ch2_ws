@@ -183,7 +183,7 @@ def analyze(root: Path) -> dict:
         rf"Returned to start pose.*\n.*dispatch_id={return_dispatch} NavigateToPose terminal_status=4 goal_uuid={return_uuid}", log))
     episode_complete = bool(start_confirmed and exploration_phase_complete and return_success)
     recovery_exhausted_observed = bool(re.search(
-        r"(?:^|[\s:])EXPLORATION_RECOVERY_EXHAUSTED(?:$|[:\s])", log))
+        r"(?:^|[\s:(])EXPLORATION_RECOVERY_EXHAUSTED(?:$|[:\s)])", log))
     legacy_redecision_exhausted_observed = bool(re.search(
         r"(?:^|[\s:])REDECISION_EXHAUSTED(?:$|[:\s])", log))
     termination_reason = "FRONTIER_EXHAUSTED" if episode_complete else (
