@@ -2,9 +2,9 @@
 
 ## 状态
 
-`PARTIAL / END_TO_END_EVIDENCE_INCOMPLETE`
+`BLOCKED / SPECIFIC_TECHNICAL_CAUSE_IDENTIFIED`
 
-本轮补齐了隔离 ROS 消息桥接中 Explorer 生产接收回调、恢复计时器和目标派发的实际证据；但 Algorithm 的生产 `run_decision_cycle()` 结果发布与 Explorer 的生产候选重新生成尚未在同一次 ROS 测试运行中串联，因此不将 G6—G8 宣称为完整闭环。
+本轮进行了真实生产节点的隔离 ROS 尝试：Explorer 生产路径生成 Candidate Batch/Request，Algorithm 在线节点订阅请求并发布 Result，Explorer 正式订阅接收并完成 Fake Goal 派发。但无法使受控 Costmap 变化稳定地落在 Algorithm 的 Final Output Currency 检查窗口内，因此没有产生合同要求的 `RESTART_REQUIRED → input refresh → Decision 3` 主链。按照本轮指令停止继续扩展，不将部分结果宣称为 COMPLETE。
 
 ## 实际修改
 
@@ -14,6 +14,8 @@
   - 通过正式 `/explore/tag_ch2/decision_result` publisher 和 `FrontierExplorerNode` subscription 验证 `ONLINE_SELECTED` 接收、`send_selected_frontier_goal()` 及 Fake NavigateToPose dispatch。
   - 通过实际 `STATUS_RESTART_REQUIRED` 消息验证输入刷新恢复定时器、`baseline_fallback=false` 和旧 Decision 结果隔离。
 - Algorithm：新增本报告、结构化结果和小型 JSONL 事件摘要；未修改生产算法源码。
+
+本轮未修改生产算法或 Explorer 生产代码；仅复核并运行既有生产节点，保留上一轮已提交的 Explorer 测试。
 
 ## ROS桥接测试证据
 
@@ -48,6 +50,21 @@ ctest --test-dir /tmp/tagch2_ros_chain/frontier_exploration_ros2/build/frontier_
 | G8 ROS Result→Explorer Dispatch | `PASS` | 本轮正式 Result topic、Explorer subscription、身份检查及 Fake dispatch 测试 |
 | G6—G8 同一连续因果链 | `NOT_VERIFIED` | 缺少 Algorithm 生产 ROS Result publisher 与生产候选生成的同一运行桥接 |
 
+## 本轮生产节点尝试与具体阻塞
+
+在 Jazzy 隔离容器中同时启动 `frontier_explorer` 与 `tag_ch2_online_decision_node`，使用 Fake `/map`、`/global_costmap/costmap`、`/global_costmap/costmap_raw`、TF 及 Fake NavigateToPose Action。观察到：
+
+- Explorer 日志实际产生 Batch 2/3、Decision Request 1/2；
+- Algorithm 实际接收正式 Request 并发布正式 `TagCh2DecisionResult`；
+- Explorer 正式订阅接收 Result，并进入 `send_selected_frontier_goal()`，产生 Fake dispatch；
+- 但 Algorithm 结果为 `FALLBACK_SELECTED`，原因为 `QUERY_BUDGET_EXHAUSTED:QUERY_SELECTION:no legal unattempted edge on current sequence`，没有出现 `RESTART_REQUIRED`；
+- 受控 raw Costmap 内容/几何变化未被稳定观测为 Final Output Currency 的新硬失效，因而没有进入恢复计时器后新的生产 Decision 3；
+- 首次 Python Fake Action 的直接 `canceled()` 调用还暴露了 rclpy Action 状态转换约束，后续由 Explorer 记录为可信终态，但这不是本轮生产算法缺陷证据。
+
+阻塞位置：`tag_ch2_online_decision_node.cpp::process_request()`/`run_decision_cycle()` 的异步准备与决策窗口，以及测试侧 Costmap 更新相对初始/最终 currency 观察的时序。当前没有生产测试钩子可以在 Final Output 检查前确定性暂停并提交新 Costmap；继续重复发送消息不能证明变化被生产观察消费。
+
+需要后续最小修复范围：仅增加隔离测试可控的生产时序注入点或等价确定性测试接口，使 Costmap 17→18 且几何不兼容发生在同一 `run_decision_cycle()` 的 Final Output Currency 观察之前；不得放宽身份、时效或 Currency 门禁。当前没有足够证据修改生产算法本身。
+
 ## 安全边界
 
 - 旧目标重复派发：0。
@@ -66,11 +83,11 @@ ctest --test-dir /tmp/tagch2_ros_chain/frontier_exploration_ros2/build/frontier_
 
 `RUNTIME_DEPENDENCY_GIT_COVERAGE: PASS`：本轮新增测试修改位于 Explorer 仓库并随其提交；Algorithm 报告、结果和小型事件摘要位于本仓库。ROS Jazzy 镜像为外部依赖，身份为 `sha256:8a4fb7bc31bc7ea81893e34e5d979acd02bf8f220ed95f17c56500242c2a1e59`。
 
-`ACCEPTANCE_EVIDENCE_INTEGRITY: FAIL`：由于同一运行的 G6—G8 连续跨仓链仍未完成，不能标记 `COMPLETE_PENDING_GPT_REVIEW`。
+`ACCEPTANCE_EVIDENCE_INTEGRITY: FAIL`：同一运行的 G6—G8 连续跨仓链仍未完成，且 Decision 2 的生产 Final Output Currency 失效没有被触发；不能标记 `COMPLETE_PENDING_GPT_REVIEW`。
 
 ## 遗留事项
 
-需要后续在同一隔离 ROS 运行中接入 Algorithm 节点的正式 `run_decision_cycle()`/`TagCh2DecisionResult` 发布，并让恢复计时器重新进入 Explorer 生产候选流程、形成新的 Batch/Request/Decision 3。完成前不得把本报告状态升级为 COMPLETE，也不得进入真实 Pilot。
+需要 GPT 审查是否授权增加最小确定性时序注入点。完成前不得把本报告状态升级为 COMPLETE，也不得进入真实 Pilot。
 
 ## Git交付
 

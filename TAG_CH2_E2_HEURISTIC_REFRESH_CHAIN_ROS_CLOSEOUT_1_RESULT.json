@@ -1,11 +1,11 @@
 {
   "task_id": "TAG_CH2-E2-HEURISTIC-REFRESH-CHAIN-ROS-CLOSEOUT-1",
-  "status": "PARTIAL / END_TO_END_EVIDENCE_INCOMPLETE",
+  "status": "BLOCKED / SPECIFIC_TECHNICAL_CAUSE_IDENTIFIED",
   "evidence_scope": "OFFLINE_ROS_SYNTHETIC",
-  "g6_new_candidate_batch": "NOT_VERIFIED_IN_SAME_ROS_CHAIN",
-  "g7_new_joint_input_and_zero_query_dp": "PASS_SEPARATE_PRODUCTION_TEST",
-  "g8_ros_result_subscription_to_dispatch": "PASS",
-  "same_run_algorithm_result_publisher_to_explorer_subscription": "NOT_VERIFIED",
+  "g6_new_candidate_batch": "OBSERVED_PRODUCTION_BATCHES_BUT_NO_REFRESH_DECISION3",
+  "g7_new_joint_input_and_zero_query_dp": "BLOCKED_BY_NO_RESTART_REQUIRED",
+  "g8_ros_result_subscription_to_dispatch": "OBSERVED_FALLBACK_RESULT_DISPATCH",
+  "same_run_algorithm_result_publisher_to_explorer_subscription": "OBSERVED_BUT_NOT_THE_REQUIRED_REFRESH_CHAIN",
   "explorer_test": {
     "command": "test_control_service_and_idle --gtest_filter=FrontierControlNodeTests.RosDecisionBridgePublishesRequestReceivesResultAndRefreshes",
     "result": "PASS",
@@ -43,6 +43,17 @@
     "identity_mismatch_dispatch": 0,
     "real_navigation_actions": 0
   },
-  "remaining_gap": "Decision 2 was delivered through the production Explorer ROS subscription, but the Algorithm production run_decision_cycle() result publisher and a production candidate-generated Decision 3 request were not executed in the same ROS test run. G6-G8 therefore cannot be promoted to COMPLETE.",
+  "production_node_attempt": {
+    "candidate_batches_observed": [2, 3],
+    "decision_requests_observed": [1, 2],
+    "algorithm_results": [
+      {"batch_id": 1, "decision_id": 1, "status": "FALLBACK_SELECTED", "reason": "QUERY_BUDGET_EXHAUSTED:QUERY_SELECTION:no legal unattempted edge on current sequence"},
+      {"batch_id": 2, "decision_id": 2, "status": "FALLBACK_SELECTED", "reason": "QUERY_BUDGET_EXHAUSTED:QUERY_SELECTION:no legal unattempted edge on current sequence"}
+    ],
+    "restart_required_observed": false,
+    "refresh_decision3_observed": false
+  },
+  "blocking_cause": "The controlled raw Costmap/geometry mutation was not deterministically consumed between the production initial and final currency observations. No test hook exists to pause run_decision_cycle at that boundary; repeated asynchronous publishes cannot prove final-currency observation.",
+  "remaining_gap": "A minimal deterministic production test timing hook or equivalent controlled boundary is required before the mandated Decision2 RESTART_REQUIRED and Decision3 refresh chain can be verified.",
   "runtime_counts": {"bookstore": 0, "gazebo": 0, "explorer_start": 0, "navigate_to_pose": 0, "compute_path_to_pose": 0}
 }
