@@ -312,8 +312,10 @@ private:
       initial_currency.full.status == FullCurrencyStatus::CURRENT;
     if (!initial_eligible) {
       const bool refreshable =
-        (initial_currency.full.raw_cost_changed || initial_currency.full.geometry_incompatible) &&
-        !initial_currency.full.occupancy_changed &&
+        (initial_currency.full.occupancy_changed || initial_currency.full.raw_cost_changed ||
+        initial_currency.full.geometry_incompatible) &&
+        (!initial_currency.full.geometry_incompatible ||
+        initial_currency.decision.geometry_reentry_compatible) &&
         !initial_currency.full.candidate_changed &&
         !initial_currency.full.epoch_changed &&
         !initial_currency.full.endpoints_changed &&
@@ -322,7 +324,7 @@ private:
         !initial_currency.full.planner_config_changed &&
         !initial_currency.full.source_missing;
       preparation_failure_reason_ = refreshable ?
-        "INITIAL_CURRENCY_INPUT_REFRESH_REQUIRED:RAW_COST_OR_GEOMETRY_CHANGED" :
+        "INITIAL_CURRENCY_INPUT_REFRESH_REQUIRED:FORMAL_MAP_OR_COST_CHANGE" :
         "NONRECOVERABLE_CURRENCY_INVALIDATION";
       if (std::chrono::steady_clock::now() - preparation_started_ < decision_config_.prepare_duration) {
         return;

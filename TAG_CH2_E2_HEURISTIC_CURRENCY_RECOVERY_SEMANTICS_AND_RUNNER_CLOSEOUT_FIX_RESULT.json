@@ -1,0 +1,27 @@
+{
+  "task_id": "TAG_CH2-E2-HEURISTIC-CURRENCY-RECOVERY-SEMANTICS-AND-RUNNER-CLOSEOUT-FIX",
+  "status": "COMPLETE_PENDING_GPT_REVIEW",
+  "real_bookstore_gazebo_explorer_run": false,
+  "max_refreezes": 0,
+  "input_refresh_budget": {"max_consecutive_failures": 6, "max_wall_time_s": 8.0, "clock": "steady_monotonic"},
+  "required_scoped_tests": {
+    "path_refinement_ctest": {"status": "PASS", "passed": 16, "failed": 0},
+    "ros_adapter_task_special_ctest": {"status": "PASS", "passed": 5, "failed": 0},
+    "e1_targeted_unittest": {"status": "PASS", "passed": 23, "failed": 0},
+    "debug_no_ndebug": "PASS"
+  },
+  "full_regression_notes": {
+    "ros_adapter_ctest": {"status": "PARTIAL", "passed": 23, "failed": 2, "reason": "pre-existing external C4.3 fixture manifest missing"},
+    "e1_full_discovery": {"status": "PARTIAL", "passed": 55, "errors": 3, "reason": "pre-existing cwd/import and ROS Python count_services API environment mismatch"}
+  },
+  "evidence": {
+    "deterministic_chain": "Decision2 RESTART_REQUIRED -> fresh batch/Decision3 -> zero-query final DP trace -> Fake NavigateToPose dispatch",
+    "e1_closeout": "exact recovery event writes episode_complete=false; Stop/Cleanup executes; runner returns failure"
+  },
+  "git_delivery": {
+    "algorithm_repository": "/home/robot/tag_ch2_ws",
+    "explorer_repository": "/home/robot/frontier_exploration_ros2",
+    "separate_commits_and_pushes": true,
+    "force_push": false
+  }
+}

@@ -41,6 +41,7 @@ RUN_ID=""
 RUNNER_STAGE="INITIALIZING"
 RUNNER_CLEANUP_ENTERED=false
 RUNNER_CLEANUP_TRIGGER="NONE"
+MONITOR_TERMINATION_REASON="NOT_RUN"
 RUNNER_DIAGNOSTICS="${OUTPUT_DIRECTORY:-.}/runner_exit_diagnostics.jsonl"
 LIFECYCLE_QUERIES="${OUTPUT_DIRECTORY:-.}/nav2_lifecycle_queries.jsonl"
 BENCHMARK_STARTED_MONOTONIC=""
@@ -386,8 +387,8 @@ cleanup() {
   : > "${OUTPUT_DIRECTORY:-.}/process_cleanup_summary.txt"
   if [[ "$START_REQUEST_STATE" != "NOT_SENT" ]]; then
     if [[ "$CONTROL_STOP_RESULT" == "NOT_RUN" ]]; then
-      if [[ -n "$CONTROL_SOCKET" && -S "$CONTROL_SOCKET" ]]; then
-        python3 "$(dirname "$0")/e1_control_session.py" --socket "$CONTROL_SOCKET" STOP >"${OUTPUT_DIRECTORY:-.}/cleanup_stop.log" 2>&1 || stop_rc=$?
+      if [[ -n "$CONTROL_SOCKET" ]]; then
+        control_request STOP >"${OUTPUT_DIRECTORY:-.}/cleanup_stop.log" 2>&1 || stop_rc=$?
         [[ "$stop_rc" -eq 0 ]] && CONTROL_STOP_RESULT="CONFIRMED" || CONTROL_STOP_RESULT="APPLICATION_STOP_UNCONFIRMED"
       else
         CONTROL_STOP_RESULT="APPLICATION_STOP_UNCONFIRMED"
@@ -401,6 +402,10 @@ cleanup() {
   echo "application_stop=$CONTROL_STOP_RESULT" >> "${OUTPUT_DIRECTORY:-.}/process_cleanup_summary.txt"
   echo "explorer_stop_exit=$stop_rc" >> "${OUTPUT_DIRECTORY:-.}/process_cleanup_summary.txt"
   echo "start_request_state=$START_REQUEST_STATE" >> "${OUTPUT_DIRECTORY:-.}/process_cleanup_summary.txt"
+  if [[ "${MONITOR_TERMINATION_REASON:-NOT_RUN}" != "NOT_RUN" ]]; then
+    echo "exploration_complete=false" >> "${OUTPUT_DIRECTORY:-.}/process_cleanup_summary.txt"
+    echo "exploration_termination=${MONITOR_TERMINATION_REASON:-NOT_RUN}" >> "${OUTPUT_DIRECTORY:-.}/process_cleanup_summary.txt"
+  fi
   # Original mode never starts the TAG_CH2 online/oracle process.  It may
   # still emit the common closure summary (with an empty decisions array),
   # which must not be interpreted as an unconfirmed Oracle cleanup.
@@ -848,10 +853,26 @@ python3 "$(dirname "$0")/monitor_e1_runtime.py" \
   --max-planner-submissions "$MAX_PLANNER_SUBMISSIONS" --max-navigate-submissions "$MAX_NAVIGATE_SUBMISSIONS" \
   --output "$OUTPUT_DIRECTORY/decision_navigation_closure_summary.json" \
   >"$OUTPUT_DIRECTORY/runtime_monitor.log" 2>&1 || true
+MONITOR_TERMINATION_REASON=$(python3 - "$OUTPUT_DIRECTORY/runtime_stop_trigger.json" <<'PY'
+import json, sys
+try:
+    print(json.load(open(sys.argv[1])).get("reason", "NOT_VERIFIED"))
+except (OSError, ValueError):
+    print("NOT_VERIFIED")
+PY
+)
+if [[ "$MONITOR_TERMINATION_REASON" == "EXPLORATION_RECOVERY_EXHAUSTED" ||
+      "$MONITOR_TERMINATION_REASON" == "REDECISION_EXHAUSTED" ]]; then
+  RUNNER_CLEANUP_TRIGGER="$MONITOR_TERMINATION_REASON"
+fi
 if [[ "$START_REQUEST_STATE" == "SENT_CONFIRMED" ]]; then
   if control_request STOP >"$OUTPUT_DIRECTORY/cleanup_stop.log" 2>&1; then
     CONTROL_STOP_RESULT="CONFIRMED"
   else
     CONTROL_STOP_RESULT="APPLICATION_STOP_UNCONFIRMED"
   fi
+fi
+if [[ "$RUNNER_CLEANUP_TRIGGER" == "EXPLORATION_RECOVERY_EXHAUSTED" ||
+      "$RUNNER_CLEANUP_TRIGGER" == "REDECISION_EXHAUSTED" ]]; then
+  exit 2
 fi

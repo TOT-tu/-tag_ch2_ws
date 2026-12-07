@@ -31,8 +31,11 @@ bool hard_response(const OracleCurrencyObservation & observation)
 // violated.  The old matrix/result must never be reused in this case.
 bool input_refresh_eligible(const OracleCurrencyObservation & observation)
 {
-  return (observation.raw_cost_changed || observation.geometry_incompatible) &&
-    !observation.occupancy_changed &&
+  const bool formal_map_or_cost_change = observation.occupancy_changed ||
+    observation.raw_cost_changed || observation.geometry_incompatible;
+  const bool geometry_safe = !observation.geometry_incompatible ||
+    observation.geometry_reentry_compatible;
+  return formal_map_or_cost_change && geometry_safe &&
     !observation.candidate_changed && !observation.epoch_changed &&
     !observation.endpoints_changed && !observation.parameter_changed &&
     !observation.planner_config_changed && !observation.source_missing;
@@ -463,7 +466,7 @@ DecisionResult run_decision_cycle(
     if (hard_response(currency)) {
       mark_hard_invalid(*frozen, "oracle currency hard invalidation");
       result.reason = input_refresh_eligible(currency) ?
-        "INPUT_REFRESH_REQUIRED:RAW_COST_OR_GEOMETRY_CHANGED" :
+        "INPUT_REFRESH_REQUIRED:FORMAL_MAP_OR_COST_CHANGE" :
         "NONRECOVERABLE_CURRENCY_INVALIDATION";
       if (!perform_refreeze(oracle, context, config, frozen, result,
           DecisionTerminalStage::DECISION_CURRENCY_CHECK,
@@ -592,7 +595,7 @@ DecisionResult run_decision_cycle(
       result.query_trace.push_back(std::move(trace));
       mark_hard_invalid(*frozen, "oracle currency hard invalidation after query");
       result.reason = input_refresh_eligible(response.currency) ?
-        "INPUT_REFRESH_REQUIRED:RAW_COST_OR_GEOMETRY_CHANGED" :
+        "INPUT_REFRESH_REQUIRED:FORMAL_MAP_OR_COST_CHANGE" :
         "NONRECOVERABLE_CURRENCY_INVALIDATION";
       if (!perform_refreeze(oracle, context, config, frozen, result,
           DecisionTerminalStage::POST_QUERY_CURRENCY_CHECK,
@@ -664,7 +667,7 @@ DecisionResult run_decision_cycle(
     }
     stop_reason = DecisionStopReason::HARD_INVALIDATION;
     if (input_refresh_eligible(final_currency)) {
-      result.reason = "INPUT_REFRESH_REQUIRED:RAW_COST_OR_GEOMETRY_CHANGED";
+      result.reason = "INPUT_REFRESH_REQUIRED:FORMAL_MAP_OR_COST_CHANGE";
       result.selection_status = DecisionSelectionStatus::RESTART_REQUIRED;
     } else {
       result.reason = "NONRECOVERABLE_CURRENCY_INVALIDATION";

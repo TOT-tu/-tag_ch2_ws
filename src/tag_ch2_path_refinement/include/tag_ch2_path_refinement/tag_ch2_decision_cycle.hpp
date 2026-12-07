@@ -80,6 +80,7 @@ struct OracleCurrencyObservation
   bool candidate_changed{};
   bool epoch_changed{};
   bool geometry_incompatible{};
+  bool geometry_reentry_compatible{};
   bool endpoints_changed{};
   bool parameter_changed{};
   bool planner_config_changed{};

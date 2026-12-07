@@ -246,11 +246,38 @@ int main()
     final_invalid_result.terminal_stage == DecisionTerminalStage::DECISION_CURRENCY_CHECK &&
     final_invalid_result.submitted_q == 0U &&
     final_invalid_result.selection_status == DecisionSelectionStatus::RESTART_REQUIRED &&
-    final_invalid_result.reason == "INPUT_REFRESH_REQUIRED:RAW_COST_OR_GEOMETRY_CHANGED" &&
+    final_invalid_result.reason == "INPUT_REFRESH_REQUIRED:FORMAL_MAP_OR_COST_CHANGE" &&
     !final_invalid_result.selected_first && final_invalid_result.selected_sequence.empty());
   assert(!final_invalid_result.final_dp_executed &&
     !final_invalid_result.final_dp_input_matrix_revision &&
     !final_invalid_result.final_dp_input_matrix_digest);
+
+  // A1/A2: occupancy and rolling-window geometry changes invalidate the old
+  // result but qualify only for a fresh-input re-entry when geometry identity
+  // remains compatible.  The old selection is never retained.
+  SyntheticDecisionOracle rolling_map(t0);
+  rolling_map.set_initial_freeze({source, pool});
+  OracleCurrencyObservation rolling_currency;
+  rolling_currency.occupancy_changed = true;
+  rolling_currency.geometry_incompatible = true;
+  rolling_currency.geometry_reentry_compatible = true;
+  rolling_map.enqueue_currency(rolling_currency);
+  const auto rolling_result = run_decision_cycle(rolling_map, one_query, 1U);
+  assert(rolling_result.selection_status == DecisionSelectionStatus::RESTART_REQUIRED &&
+    rolling_result.reason == "INPUT_REFRESH_REQUIRED:FORMAL_MAP_OR_COST_CHANGE" &&
+    !rolling_result.selected_first && rolling_result.selected_sequence.empty());
+
+  // A7/A8: an unqualified geometry change remains a hard non-recoverable
+  // invalidation; the new re-entry category is not a substring-based bypass.
+  SyntheticDecisionOracle unsafe_geometry(t0);
+  unsafe_geometry.set_initial_freeze({source, pool});
+  OracleCurrencyObservation unsafe_currency = rolling_currency;
+  unsafe_currency.geometry_reentry_compatible = false;
+  unsafe_geometry.enqueue_currency(unsafe_currency);
+  const auto unsafe_result = run_decision_cycle(unsafe_geometry, one_query, 1U);
+  assert(unsafe_result.selection_status == DecisionSelectionStatus::NO_VALID_DECISION &&
+    unsafe_result.reason == "NONRECOVERABLE_CURRENCY_INVALIDATION" &&
+    !unsafe_result.selected_first && unsafe_result.selected_sequence.empty());
 
   // D1: a hard currency result attached to a completed query is attributed to
   // the post-query check and is not overwritten by final output handling.
@@ -277,12 +304,13 @@ int main()
   OracleCurrencyObservation final_hard;
   final_hard.raw_cost_changed = true;
   final_hard.geometry_incompatible = true;
+  final_hard.geometry_reentry_compatible = true;
   final_stage.enqueue_currency(final_hard);
   const auto final_stage_result = run_decision_cycle(final_stage, one_query, 1U);
   assert(final_stage_result.stop_reason == DecisionStopReason::HARD_INVALIDATION &&
     final_stage_result.terminal_stage == DecisionTerminalStage::FINAL_OUTPUT_CURRENCY_CHECK &&
     final_stage_result.selection_status == DecisionSelectionStatus::RESTART_REQUIRED &&
-    final_stage_result.reason == "INPUT_REFRESH_REQUIRED:RAW_COST_OR_GEOMETRY_CHANGED" &&
+    final_stage_result.reason == "INPUT_REFRESH_REQUIRED:FORMAL_MAP_OR_COST_CHANGE" &&
     !final_stage_result.selected_first && final_stage_result.selected_sequence.empty());
 
   // P0 G7: two successive zero-query decisions must build and solve against

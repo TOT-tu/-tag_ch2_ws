@@ -21,6 +21,18 @@ bool valid_planner(const PlannerConfigurationIdentity & value)
     !value.configuration_source.empty() && value.configuration_version != 0U;
 }
 
+bool geometry_reentry_compatible(const FullCurrencyObservation & observation) noexcept
+{
+  const auto compatible = [](const auto & frozen, const auto & current) {
+      return frozen.has_value() && current.has_value() &&
+        frozen->frame_id == current->frame_id &&
+        frozen->resolution == current->resolution && frozen->yaw == current->yaw;
+    };
+  return compatible(observation.frozen_occupancy_geometry,
+      observation.current_occupancy_geometry) &&
+    compatible(observation.frozen_cost_geometry, observation.current_cost_geometry);
+}
+
 bool same_point(const Point2d & left, const Point2d & right)
 {
   return left.x == right.x && left.y == right.y;
@@ -179,6 +191,8 @@ RosCurrencyBridgeResult convert_full_currency(const FullCurrencyObservation & ob
   result.decision.candidate_changed = observation.candidate_changed;
   result.decision.epoch_changed = observation.epoch_changed;
   result.decision.geometry_incompatible = observation.geometry_incompatible;
+  result.decision.geometry_reentry_compatible =
+    !observation.geometry_incompatible || geometry_reentry_compatible(observation);
   result.decision.endpoints_changed = observation.endpoints_changed;
   result.decision.parameter_changed = observation.explorer_params_changed ||
     observation.local_params_changed;

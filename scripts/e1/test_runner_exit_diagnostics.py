@@ -192,6 +192,47 @@ printf '%s\\n' "$RUN_ID"
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertEqual(result.stdout.strip(), Path(directory).name)
 
+    def test_recovery_monitor_feeds_production_cleanup_and_failure_exit(self):
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory)
+            (output / "frontier_explorer.log").write_text(
+                "EXPLORATION_RECOVERY_EXHAUSTED:INPUT_REFRESH_COUNT_LIMIT\n")
+            monitor = str(Path(__file__).with_name("monitor_e1_runtime.py"))
+            script = f'''set -euo pipefail
+OUTPUT_DIRECTORY={directory!r}; RUN_ID=recovery-closeout
+RUNNER_DIAGNOSTICS="$OUTPUT_DIRECTORY/runner_exit_diagnostics.jsonl"
+RUNNER_CLEANUP_ENTERED=false; RUNNER_CLEANUP_TRIGGER=NONE; RUNNER_STAGE=MONITOR
+START_REQUEST_STATE=SENT_CONFIRMED; CONTROL_STOP_RESULT=NOT_RUN; CONTROL_SOCKET="fake-control-socket"
+SKIP_TAG_CH2=true; ENABLE_NAV_STALL_OBSERVER=false
+CONTROL_SESSION_PID=""; METRICS_PID=""; PERSISTENT_PROBE_PID=""
+BENCHMARK_PID=""; BENCHMARK_PGID=""; EXPLORER_PID=""; ONLINE_PID=""
+MONITOR_TERMINATION_REASON=NOT_RUN
+{WRITER}
+control_request() {{
+  printf 'fake STOP accepted\\n'
+  return 0
+}}
+{REAL_CLEANUP}
+trap cleanup EXIT
+python3 {monitor!r} --evidence-root "$OUTPUT_DIRECTORY" --duration-s 0.01 \\
+  --pid $$ --output "$OUTPUT_DIRECTORY/decision_navigation_closure_summary.json" >/dev/null
+MONITOR_TERMINATION_REASON=$(python3 - "$OUTPUT_DIRECTORY/runtime_stop_trigger.json" <<'PY'
+import json, sys
+print(json.load(open(sys.argv[1]))["reason"])
+PY
+)
+RUNNER_CLEANUP_TRIGGER="$MONITOR_TERMINATION_REASON"
+exit 2
+'''
+            result = subprocess.run(["bash", "-c", script], capture_output=True, text=True)
+            self.assertEqual(result.returncode, 2, result.stderr)
+            summary = (output / "process_cleanup_summary.txt").read_text()
+            self.assertIn("application_stop=CONFIRMED", summary, result.stderr)
+            self.assertIn("exploration_complete=false", summary)
+            self.assertIn("exploration_termination=EXPLORATION_RECOVERY_EXHAUSTED", summary)
+            self.assertIn("oracle_cleanup=NOT_APPLICABLE", summary)
+            self.assertIn("fake STOP accepted", (output / "cleanup_stop.log").read_text())
+
 
 if __name__ == "__main__":
     unittest.main()

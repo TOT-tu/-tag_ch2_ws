@@ -182,7 +182,13 @@ def analyze(root: Path) -> dict:
     return_success = bool(return_uuid and re.search(
         rf"Returned to start pose.*\n.*dispatch_id={return_dispatch} NavigateToPose terminal_status=4 goal_uuid={return_uuid}", log))
     episode_complete = bool(start_confirmed and exploration_phase_complete and return_success)
-    termination_reason = "FRONTIER_EXHAUSTED" if episode_complete else "NOT_CONFIRMED"
+    recovery_exhausted_observed = bool(re.search(
+        r"(?:^|[\s:])EXPLORATION_RECOVERY_EXHAUSTED(?:$|[:\s])", log))
+    legacy_redecision_exhausted_observed = bool(re.search(
+        r"(?:^|[\s:])REDECISION_EXHAUSTED(?:$|[:\s])", log))
+    termination_reason = "FRONTIER_EXHAUSTED" if episode_complete else (
+        "EXPLORATION_RECOVERY_EXHAUSTED" if recovery_exhausted_observed else
+        "REDECISION_EXHAUSTED" if legacy_redecision_exhausted_observed else "NOT_CONFIRMED")
     return {
         "schema": "tag_ch2_e1_controlled_runtime_summary_v1",
         "evidence_root": str(root),
@@ -214,7 +220,8 @@ def analyze(root: Path) -> dict:
             "refined_navigation_success_count": sum(
                 item["refined_navigation_closure"] for item in decisions),
             "longest_consecutive_strict_successes": longest,
-            "redecision_exhausted_observed": "REDECISION_EXHAUSTED" in log,
+            "recovery_exhausted_observed": recovery_exhausted_observed,
+            "redecision_exhausted_observed": legacy_redecision_exhausted_observed,
         },
     }
 

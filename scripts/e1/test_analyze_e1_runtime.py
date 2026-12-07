@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
 import json
+import os
+import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -94,6 +97,46 @@ class RuntimeAnalysisTests(unittest.TestCase):
             decision = analyze(root)["decisions"][0]
             self.assertTrue(decision["strict_navigation_closure"])
             self.assertFalse(decision["refined_navigation_closure"])
+
+    def test_recovery_exhaustion_events_are_exact_and_not_broad_recovery_match(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            root.joinpath("frontier_explorer.log").write_text(
+                "EXPLORATION_RECOVERY_EXHAUSTED:INPUT_REFRESH_COUNT_LIMIT\n"
+                "ordinary RECOVERY diagnostic\n")
+            summary = analyze(root)
+            self.assertTrue(summary["statistics"]["recovery_exhausted_observed"])
+            self.assertFalse(summary["statistics"]["redecision_exhausted_observed"])
+            self.assertEqual(
+                summary["episode_completion"]["termination_reason"],
+                "EXPLORATION_RECOVERY_EXHAUSTED")
+
+    def test_legacy_redecision_exhaustion_remains_compatible(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            root.joinpath("frontier_explorer.log").write_text(
+                "REDECISION_EXHAUSTED\nordinary RECOVERY diagnostic\n")
+            summary = analyze(root)
+            self.assertFalse(summary["statistics"]["recovery_exhausted_observed"])
+            self.assertTrue(summary["statistics"]["redecision_exhausted_observed"])
+            self.assertEqual(
+                summary["episode_completion"]["termination_reason"],
+                "REDECISION_EXHAUSTED")
+
+    def test_monitor_writes_failed_terminal_trigger_for_recovery_exhaustion(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            root.joinpath("frontier_explorer.log").write_text(
+                "EXPLORATION_RECOVERY_EXHAUSTED:INPUT_REFRESH_WALL_TIME_LIMIT\n")
+            output = root / "closure.json"
+            command = [sys.executable, str(Path(__file__).with_name("monitor_e1_runtime.py")),
+                       "--evidence-root", str(root), "--duration-s", "0.01",
+                       "--pid", str(os.getpid()), "--output", str(output)]
+            result = subprocess.run(command, text=True, capture_output=True)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            trigger = json.loads((root / "runtime_stop_trigger.json").read_text())
+            self.assertEqual(trigger["reason"], "EXPLORATION_RECOVERY_EXHAUSTED")
+            self.assertFalse(trigger["episode_complete"])
 
 
 if __name__ == "__main__":

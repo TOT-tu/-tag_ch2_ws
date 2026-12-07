@@ -38,7 +38,10 @@ def main() -> int:
             if args.mode == "EXPERIMENT_MODE" and summary.get("episode_completion", {}).get("episode_complete") is True:
                 reason = "FRONTIER_EXHAUSTED"
                 break
-            if stats["redecision_exhausted_observed"]:
+            if stats.get("recovery_exhausted_observed"):
+                reason = "EXPLORATION_RECOVERY_EXHAUSTED"
+                break
+            if stats.get("redecision_exhausted_observed"):
                 reason = "REDECISION_EXHAUSTED"
                 break
             if stats["formal_decision_request_count"] >= args.max_decisions or stats["planner_submission_count"] >= args.max_planner_submissions or stats["navigate_submission_count"] >= args.max_navigate_submissions:
@@ -61,7 +64,8 @@ def main() -> int:
         episode_summary.get("episode_complete") is True)
     confidence = "CONFIRMED" if complete else "NOT_CONFIRMED"
     args.evidence_root.joinpath("runtime_stop_trigger.json").write_text(json.dumps({
-        "reason": reason, "episode_complete": complete, "termination_confidence": confidence,
+        "reason": reason, "termination_event": reason,
+        "episode_complete": complete, "termination_confidence": confidence,
         "validation_target_met": validation_target_met,
         "exploration_phase_complete": episode_summary.get("exploration_phase_complete", False),
         "monotonic_ns": time.monotonic_ns(),
