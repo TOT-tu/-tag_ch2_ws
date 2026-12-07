@@ -22,6 +22,7 @@ enum class InitialFreezeFailureKind
 {
   PREPARATION_TIMEOUT,
   RECOVERABLE_RAW_COST_CHANGE,
+  RECOVERABLE_FORMAL_MAP_CHANGE,
   NONRECOVERABLE_CURRENCY_INVALIDATION,
   UNKNOWN_FAILURE
 };
@@ -146,6 +147,11 @@ public:
     initial_.reset();
     initial_.emplace(std::move(input));
   }
+  void set_initial_failure(InitialFreezeFailure failure)
+  {
+    initial_.reset();
+    initial_failure_ = std::move(failure);
+  }
   void enqueue_refreeze(DecisionFreezeInput input) {refreezes_.push_back(std::move(input));}
   void enqueue_currency(OracleCurrencyObservation event) {currency_events_.push_back(event);}
   void enqueue_query(OracleQueryResponse response) {query_events_.push_back(std::move(response));}
@@ -154,6 +160,7 @@ public:
 
   SteadyTimePoint now() const override {return now_;}
   std::optional<DecisionFreezeInput> acquire_initial_freeze() override;
+  InitialFreezeFailure initial_freeze_failure() const override {return initial_failure_;}
   RefreezeAcquireResult acquire_refreeze(
     const FrozenSourceIdentity &, SteadyTimePoint) override;
   RefreezeActivationResult activate_refreeze(
@@ -168,6 +175,7 @@ public:
 private:
   SteadyTimePoint now_;
   std::optional<DecisionFreezeInput> initial_;
+  InitialFreezeFailure initial_failure_{};
   std::deque<DecisionFreezeInput> refreezes_;
   std::optional<FrozenSourceIdentity> pending_refreeze_identity_;
   std::deque<OracleCurrencyObservation> currency_events_;

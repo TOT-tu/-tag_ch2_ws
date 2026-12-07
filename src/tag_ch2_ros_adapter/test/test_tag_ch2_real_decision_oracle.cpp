@@ -427,6 +427,47 @@ int main()
         InitialFreezeFailureKind::RECOVERABLE_RAW_COST_CHANGE,
         "raw-only refinement freeze failure did not preserve recovery qualification");
     });
+    test("O3_initial_occupancy_change_is_formal_refresh", []() {
+      Fixture fixture;
+      fixture.maps->receive_occupancy(occupancy(42), 10 * kSecond, Clock::now());
+      const auto oracle = make_oracle(fixture,
+        std::make_shared<FakeTransport>(FakeTransport::Mode::SUCCESS));
+      require(!oracle->acquire_initial_freeze().has_value() &&
+        oracle->initial_freeze_failure().kind == InitialFreezeFailureKind::RECOVERABLE_FORMAL_MAP_CHANGE &&
+        oracle->initial_freeze_failure().reason == "INPUT_REFRESH_REQUIRED:FORMAL_MAP_OR_COST_CHANGE",
+        "legal occupancy change was not classified as formal input refresh");
+      const auto records = oracle->currency_diagnostics();
+      require(!records.empty() && records.back().fresh_input_reentry_eligible &&
+        records.back().initial_freeze_failure_kind == "RECOVERABLE_FORMAL_MAP_CHANGE",
+        "occupancy refresh classification was not retained in diagnostic evidence");
+    });
+    test("O4_initial_rolling_geometry_is_formal_refresh", []() {
+      Fixture fixture;
+      auto changed = costmap(79U);
+      changed.metadata.size_x = 31U;
+      changed.metadata.origin.position.x = 1.0;
+      changed.data.assign(31U * 30U, 79U);
+      fixture.maps->receive_cost(changed, 10 * kSecond, Clock::now());
+      const auto oracle = make_oracle(fixture,
+        std::make_shared<FakeTransport>(FakeTransport::Mode::SUCCESS));
+      require(!oracle->acquire_initial_freeze().has_value() &&
+        oracle->initial_freeze_failure().kind == InitialFreezeFailureKind::RECOVERABLE_FORMAL_MAP_CHANGE,
+        "compatible rolling geometry was not classified as formal input refresh");
+    });
+    test("O5_initial_joint_map_cost_change_is_formal_refresh", []() {
+      Fixture fixture;
+      fixture.maps->receive_occupancy(occupancy(43), 10 * kSecond, Clock::now());
+      auto changed = costmap(80U);
+      changed.metadata.size_x = 31U;
+      changed.metadata.origin.position.x = 1.0;
+      changed.data.assign(31U * 30U, 80U);
+      fixture.maps->receive_cost(changed, 10 * kSecond, Clock::now());
+      const auto oracle = make_oracle(fixture,
+        std::make_shared<FakeTransport>(FakeTransport::Mode::SUCCESS));
+      require(!oracle->acquire_initial_freeze().has_value() &&
+        oracle->initial_freeze_failure().kind == InitialFreezeFailureKind::RECOVERABLE_FORMAL_MAP_CHANGE,
+        "joint map/cost change was not classified as formal input refresh");
+    });
     test("T3_version_fence_is_indeterminate", []() {
       Fixture fixture;
       const auto before_maps = fixture.maps->observe();
@@ -675,7 +716,7 @@ int main()
     std::cerr << "FAIL after " << passed << " cases: " << error.what() << '\n';
     return 1;
   }
-  require(passed == 25U, "not all RealRosDecisionOracle cases ran");
-  std::cout << "RealRosDecisionOracle tests passed: 25/25\n";
+  require(passed == 28U, "not all RealRosDecisionOracle cases ran");
+  std::cout << "RealRosDecisionOracle tests passed: 28/28\n";
   return 0;
 }

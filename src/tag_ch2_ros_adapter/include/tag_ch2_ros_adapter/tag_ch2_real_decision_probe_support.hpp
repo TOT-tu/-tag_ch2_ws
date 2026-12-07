@@ -342,6 +342,12 @@ inline void write_currency_diagnostics_json(
     }
     out << ",\"decision_hard_invalid\":"
       << (item.decision.hard_invalid() ? "true" : "false");
+    out << ",\"fresh_input_reentry_eligible\":"
+      << (item.fresh_input_reentry_eligible ? "true" : "false")
+      << ",\"recovery_classification\":";
+    write_currency_json_string(out, item.recovery_classification);
+    out << ",\"initial_freeze_failure_kind\":";
+    write_currency_json_string(out, item.initial_freeze_failure_kind);
     if (item.full) {
       const auto & full = *item.full;
       out << ",\"occupancy_changed\":" << (full.occupancy_changed ? "true" : "false")

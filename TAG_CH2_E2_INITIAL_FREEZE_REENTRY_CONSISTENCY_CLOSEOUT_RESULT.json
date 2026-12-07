@@ -1,0 +1,39 @@
+{
+  "task": "TAG_CH2-E2-INITIAL-FREEZE-REENTRY-CONSISTENCY-CLOSEOUT",
+  "date": "2026-12-08",
+  "status": "COMPLETE",
+  "acceptance_evidence_integrity": "PASS",
+  "runtime_dependency_git_coverage": "PASS",
+  "real_bookstore_run": false,
+  "real_explorer_start": false,
+  "real_nav2_action": false,
+  "local_region_currency_implemented": false,
+  "algorithm_baseline_sha": "df369430bd06cd4c77c5cff63c70e3b2f70f0960",
+  "explorer_sha": "c06497eeaf681c5df32f2964df2465e3d3dcfb79",
+  "docker_image": "autonomous-exploration-benchmark:jazzy-harmonic",
+  "docker_image_id": "sha256:8a4fb7bc31bc7ea81893e34e5d979acd02bf8f220ed95f17c56500242c2a1e59",
+  "test_results": {
+    "tag_ch2_ros_adapter_targeted": "3/3 PASS",
+    "tag_ch2_path_refinement_decision_cycle": "1/1 PASS",
+    "frontier_exploration_control_and_idle": "1/1 PASS",
+    "previous_adapter_regression": "5/5 PASS",
+    "ndebug_defined": false
+  },
+  "acceptance": {
+    "shared_fresh_input_reentry": "PASS",
+    "initial_freeze_failure_mapping": "PASS",
+    "ros_typed_refresh_and_audit": "PASS",
+    "initial_window_ros_chain": "PASS",
+    "rolling_geometry_positive_and_negative": "PASS",
+    "baseline_fallback_unchanged": "PASS",
+    "duplicate_late_result_safety": "PASS",
+    "local_currency": "NOT_IMPLEMENTED_BY_SCOPE"
+  },
+  "evidence_scope": "SYNTHETIC_TEST",
+  "skill_source": "/home/robot/.agents/skills/tag-ch2-delivery/SKILL.md",
+  "skill_sha256": "1f5869bfe21f08498673e081fb62416ffa93b826e05d0a3b28a773772c2007f",
+  "reports": [
+    "TAG_CH2_E2_INITIAL_FREEZE_REENTRY_CONSISTENCY_CLOSEOUT_REPORT.md",
+    "TAG_CH2_E2_INITIAL_FREEZE_REENTRY_CONSISTENCY_CLOSEOUT_RESULT.json"
+  ]
+}

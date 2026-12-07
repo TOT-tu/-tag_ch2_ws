@@ -91,6 +91,27 @@ int main()
   const auto pool = make_pool();
   const auto source = identity();
 
+  // Initial freeze recovery must be represented as a restartable result while
+  // invalid/nonrecoverable failures remain non-restartable.
+  SyntheticDecisionOracle initial_formal_failure(t0);
+  initial_formal_failure.set_initial_failure({
+      InitialFreezeFailureKind::RECOVERABLE_FORMAL_MAP_CHANGE,
+      "INPUT_REFRESH_REQUIRED:FORMAL_MAP_OR_COST_CHANGE"});
+  const auto initial_formal_result = run_decision_cycle(initial_formal_failure,
+    DecisionCycleConfig{}, 1U);
+  assert(initial_formal_result.selection_status == DecisionSelectionStatus::RESTART_REQUIRED &&
+    initial_formal_result.stop_reason == DecisionStopReason::HARD_INVALIDATION &&
+    initial_formal_result.terminal_stage == DecisionTerminalStage::INITIAL_FREEZE_ACQUIRE &&
+    !initial_formal_result.selected_first && initial_formal_result.selected_sequence.empty() &&
+    initial_formal_result.submitted_q == 0U);
+  SyntheticDecisionOracle initial_bad_failure(t0);
+  initial_bad_failure.set_initial_failure({
+      InitialFreezeFailureKind::NONRECOVERABLE_CURRENCY_INVALIDATION,
+      "NONRECOVERABLE_CURRENCY_INVALIDATION"});
+  const auto initial_bad_result = run_decision_cycle(initial_bad_failure,
+    DecisionCycleConfig{}, 1U);
+  assert(initial_bad_result.selection_status != DecisionSelectionStatus::RESTART_REQUIRED);
+
   // A: an actual cycle admits e01, changes C_work, flips the first target,
   // and submits a second-phase query for the newly optimal sequence.
   DecisionCycleConfig flip_config;

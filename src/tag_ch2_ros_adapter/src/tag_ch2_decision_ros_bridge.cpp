@@ -207,6 +207,20 @@ RosCurrencyBridgeResult convert_full_currency(const FullCurrencyObservation & ob
   return result;
 }
 
+bool fresh_input_reentry_eligible(const FullCurrencyObservation & observation) noexcept
+{
+  const bool formal_map_or_cost_change = observation.occupancy_changed ||
+    observation.raw_cost_changed || observation.geometry_incompatible;
+  const bool geometry_safe = !observation.geometry_incompatible ||
+    geometry_reentry_compatible(observation);
+  return observation.status == FullCurrencyStatus::STALE && formal_map_or_cost_change &&
+    geometry_safe && !observation.result_invalid && !observation.fence_changed &&
+    !observation.epoch_changed && !observation.candidate_changed &&
+    !observation.endpoints_changed && !observation.explorer_params_changed &&
+    !observation.local_params_changed && !observation.planner_config_changed &&
+    !observation.source_missing;
+}
+
 bool baseline_currency_eligible(const FullCurrencyObservation & observation) noexcept
 {
   return observation.status != FullCurrencyStatus::INDETERMINATE &&

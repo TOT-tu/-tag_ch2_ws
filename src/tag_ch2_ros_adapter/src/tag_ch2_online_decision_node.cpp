@@ -35,6 +35,7 @@ namespace tag_ch2::ros_adapter
 // target.  The production target never sees this seam or its synchronization
 // state.
 std::function<void(std::size_t)> tag_ch2_test_before_currency_observation();
+std::function<void()> tag_ch2_test_before_initial_freeze();
 std::shared_ptr<rclcpp::Node> tag_ch2_test_make_online_decision_node(
   const rclcpp::NodeOptions & options);
 #endif
@@ -326,20 +327,8 @@ private:
       baseline_currency_eligible(initial_currency.full) :
       initial_currency.full.status == FullCurrencyStatus::CURRENT;
     if (!initial_eligible) {
-      const bool refreshable =
-        (initial_currency.full.occupancy_changed || initial_currency.full.raw_cost_changed ||
-        initial_currency.full.geometry_incompatible) &&
-        initial_currency.full.status != FullCurrencyStatus::INDETERMINATE &&
-        !initial_currency.full.fence_changed &&
-        (!initial_currency.full.geometry_incompatible ||
-        initial_currency.decision.geometry_reentry_compatible) &&
-        !initial_currency.full.candidate_changed &&
-        !initial_currency.full.epoch_changed &&
-        !initial_currency.full.endpoints_changed &&
-        !initial_currency.full.explorer_params_changed &&
-        !initial_currency.full.local_params_changed &&
-        !initial_currency.full.planner_config_changed &&
-        !initial_currency.full.source_missing;
+      const bool refreshable = !baseline_request &&
+        fresh_input_reentry_eligible(initial_currency.full);
       preparation_failure_reason_ = refreshable ?
         "INITIAL_CURRENCY_INPUT_REFRESH_REQUIRED:FORMAL_MAP_OR_COST_CHANGE" :
         "NONRECOVERABLE_CURRENCY_INVALIDATION";
@@ -374,6 +363,7 @@ private:
     config.baseline_fallback = baseline_request;
 #ifdef TAG_CH2_ONLINE_DECISION_TEST_SEAM
     config.before_currency_observation = tag_ch2_test_before_currency_observation();
+    config.before_initial_freeze = tag_ch2_test_before_initial_freeze();
 #endif
     oracle_ = std::make_shared<RealRosDecisionOracle>(std::move(config));
     active_bundle_ = *bundle.bundle;
@@ -577,7 +567,8 @@ private:
         {"baseline_rejection_reason", result.baseline_rejection_reason},
         {"reason", detail}, {"selected_source_index", result.selected_source_index},
         {"submitted_queries", result.submitted_queries}, {"matrix_revision", result.matrix_revision},
-        {"query_cleanup_confirmed", result.query_cleanup_confirmed}};
+        {"query_cleanup_confirmed", result.query_cleanup_confirmed},
+        {"recoverable_raw_cost_change", result.recoverable_raw_cost_change}};
       std::ofstream out(path);
       out << audit.dump(2) << '\n';
     } catch (const std::exception & error) {

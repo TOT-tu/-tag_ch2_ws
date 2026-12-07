@@ -44,6 +44,9 @@ struct RealRosDecisionOracleConfig
   // each explicit decision currency observation and must not drive the Action
   // executor. Production leaves it empty.
   std::function<void(std::size_t)> before_currency_observation;
+  // Optional deterministic test seam called immediately before the initial
+  // freeze is acquired. Production leaves it empty.
+  std::function<void()> before_initial_freeze;
   // Optional deterministic test seam called once per actual joint-snapshot
   // build attempt. It is empty in production deployments.
   std::function<void(std::uint64_t)> refreeze_attempt_observer;
@@ -80,6 +83,9 @@ struct RealRosCurrencyDiagnostic
   std::uint64_t batch_id{};
   std::uint64_t decision_id{};
   std::uint64_t freeze_id{};
+  bool fresh_input_reentry_eligible{};
+  std::string recovery_classification{"NOT_APPLICABLE"};
+  std::string initial_freeze_failure_kind{"NOT_APPLICABLE"};
 };
 
 class RealRosDecisionOracle final : public DecisionOracle

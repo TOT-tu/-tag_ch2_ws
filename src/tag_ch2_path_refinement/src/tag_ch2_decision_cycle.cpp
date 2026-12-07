@@ -266,6 +266,9 @@ bool perform_refreeze(
 
 std::optional<DecisionFreezeInput> SyntheticDecisionOracle::acquire_initial_freeze()
 {
+  if (initial_failure_.kind != InitialFreezeFailureKind::UNKNOWN_FAILURE) {
+    return std::nullopt;
+  }
   auto result = std::move(initial_);
   initial_.reset();
   return result;
@@ -367,6 +370,13 @@ DecisionResult run_decision_cycle(
     result.stop_reason = failure.kind == InitialFreezeFailureKind::PREPARATION_TIMEOUT ?
       DecisionStopReason::PREPARATION_TIMEOUT : DecisionStopReason::HARD_INVALIDATION;
     result.reason = failure.reason;
+    if (failure.kind == InitialFreezeFailureKind::RECOVERABLE_RAW_COST_CHANGE ||
+      failure.kind == InitialFreezeFailureKind::RECOVERABLE_FORMAL_MAP_CHANGE) {
+      result.selection_status = DecisionSelectionStatus::RESTART_REQUIRED;
+      result.selected_first.reset();
+      result.selected_sequence.clear();
+      result.submitted_q = 0U;
+    }
     return result;
   }
   auto context = make_decision_context(

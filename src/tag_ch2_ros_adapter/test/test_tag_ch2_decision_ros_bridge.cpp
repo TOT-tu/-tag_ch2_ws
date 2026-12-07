@@ -300,6 +300,51 @@ int main()
         !converted.risk_observation_usable && converted.decision.source_missing,
         "indeterminate fence was interpreted as CURRENT");
     });
+    test("T9_fresh_reentry_occupancy_change", []() {
+      FullCurrencyObservation observation;
+      observation.status = FullCurrencyStatus::STALE;
+      observation.occupancy_changed = true;
+      require(fresh_input_reentry_eligible(observation),
+        "legal occupancy change was not eligible for fresh input re-entry");
+    });
+    test("T10_fresh_reentry_rolling_geometry", []() {
+      FullCurrencyObservation observation;
+      observation.status = FullCurrencyStatus::STALE;
+      observation.geometry_incompatible = true;
+      observation.frozen_occupancy_geometry = CurrencyGeometryObservation{"map", 30U, 30U, 1.0, 0.0, 0.0, 0.0};
+      observation.current_occupancy_geometry = CurrencyGeometryObservation{"map", 31U, 30U, 1.0, 1.0, 0.0, 0.0};
+      observation.frozen_cost_geometry = observation.frozen_occupancy_geometry;
+      observation.current_cost_geometry = observation.current_occupancy_geometry;
+      require(fresh_input_reentry_eligible(observation),
+        "compatible rolling geometry was not eligible for fresh input re-entry");
+    });
+    test("T11_fresh_reentry_joint_map_cost_change", []() {
+      FullCurrencyObservation observation;
+      observation.status = FullCurrencyStatus::STALE;
+      observation.occupancy_changed = true;
+      observation.raw_cost_changed = true;
+      require(fresh_input_reentry_eligible(observation),
+        "legal joint map/cost change was not eligible for fresh input re-entry");
+    });
+    test("T12_fresh_reentry_geometry_identity_rejected", []() {
+      FullCurrencyObservation observation;
+      observation.status = FullCurrencyStatus::STALE;
+      observation.geometry_incompatible = true;
+      observation.frozen_occupancy_geometry = CurrencyGeometryObservation{"map", 30U, 30U, 1.0, 0.0, 0.0, 0.0};
+      observation.current_occupancy_geometry = CurrencyGeometryObservation{"odom", 31U, 30U, 1.0, 1.0, 0.0, 0.0};
+      observation.frozen_cost_geometry = observation.frozen_occupancy_geometry;
+      observation.current_cost_geometry = observation.current_occupancy_geometry;
+      require(!fresh_input_reentry_eligible(observation),
+        "incompatible frame was accepted for fresh input re-entry");
+    });
+    test("T13_fresh_reentry_fence_rejected", []() {
+      FullCurrencyObservation observation;
+      observation.status = FullCurrencyStatus::STALE;
+      observation.occupancy_changed = true;
+      observation.fence_changed = true;
+      require(!fresh_input_reentry_eligible(observation),
+        "fenced observation was accepted for fresh input re-entry");
+    });
     test("T9_effective_horizon_clamped", []() {
       const auto fixture = make_fixture(2U, 5U);
       require(fixture.bundle.configured_horizon == 5U &&
@@ -338,7 +383,7 @@ int main()
     std::cerr << "FAIL after " << passed << " cases: " << error.what() << '\n';
     return 1;
   }
-  require(passed == 11U, "not all D-Fix-3.1 bridge cases ran");
-  std::cout << "D-Fix-3.1 bridge tests passed: " << passed << "/11\n";
+  require(passed == 16U, "not all D-Fix-3.1 bridge cases ran");
+  std::cout << "D-Fix-3.1 bridge tests passed: " << passed << "/16\n";
   return 0;
 }

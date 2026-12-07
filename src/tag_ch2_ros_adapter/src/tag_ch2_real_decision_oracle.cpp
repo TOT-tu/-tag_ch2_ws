@@ -137,22 +137,49 @@ SteadyTimePoint RealRosDecisionOracle::now() const
 
 std::optional<DecisionFreezeInput> RealRosDecisionOracle::acquire_initial_freeze()
 {
+  if (config_.before_initial_freeze) {
+    config_.before_initial_freeze();
+  }
   std::lock_guard<std::mutex> lock(data_mutex_);
   const auto observed = observe_full_currency_locked();
   const auto converted = convert_full_currency(observed).decision;
   record_currency_locked(RealRosCurrencyDiagnosticEvent::INITIAL_FREEZE_CURRENCY, observed, converted);
+  if (!currency_diagnostics_.empty()) {
+    auto & diagnostic = currency_diagnostics_.back();
+    diagnostic.fresh_input_reentry_eligible = fresh_input_reentry_eligible(observed);
+    diagnostic.recovery_classification = diagnostic.fresh_input_reentry_eligible ?
+      "INPUT_REFRESH" : "NONREFRESH";
+  }
   if (initial_freeze_consumed_ ||
     (!config_.baseline_fallback && observed.status != FullCurrencyStatus::CURRENT) ||
     (config_.baseline_fallback && !baseline_currency_eligible(observed))) {
     if (initial_freeze_consumed_) {
       initial_freeze_failure_ = {InitialFreezeFailureKind::UNKNOWN_FAILURE,
         "UNKNOWN_FAILURE:INITIAL_FREEZE_ALREADY_CONSUMED"};
-    } else if (observed.raw_cost_changed && baseline_currency_eligible(observed)) {
-      initial_freeze_failure_ = {InitialFreezeFailureKind::RECOVERABLE_RAW_COST_CHANGE,
-        "RECOVERABLE_RAW_COST_CHANGE"};
+    } else if (!config_.baseline_fallback && fresh_input_reentry_eligible(observed)) {
+      const bool raw_cost_only = observed.raw_cost_changed && !observed.occupancy_changed &&
+        !observed.geometry_incompatible;
+      initial_freeze_failure_ = {raw_cost_only ? InitialFreezeFailureKind::RECOVERABLE_RAW_COST_CHANGE :
+        InitialFreezeFailureKind::RECOVERABLE_FORMAL_MAP_CHANGE,
+        raw_cost_only ? "RECOVERABLE_RAW_COST_CHANGE" :
+        "INPUT_REFRESH_REQUIRED:FORMAL_MAP_OR_COST_CHANGE"};
     } else {
       initial_freeze_failure_ = {InitialFreezeFailureKind::NONRECOVERABLE_CURRENCY_INVALIDATION,
         "NONRECOVERABLE_CURRENCY_INVALIDATION"};
+    }
+    if (!currency_diagnostics_.empty()) {
+      auto & diagnostic = currency_diagnostics_.back();
+      switch (initial_freeze_failure_.kind) {
+        case InitialFreezeFailureKind::RECOVERABLE_RAW_COST_CHANGE:
+          diagnostic.initial_freeze_failure_kind = "RECOVERABLE_RAW_COST_CHANGE"; break;
+        case InitialFreezeFailureKind::RECOVERABLE_FORMAL_MAP_CHANGE:
+          diagnostic.initial_freeze_failure_kind = "RECOVERABLE_FORMAL_MAP_CHANGE"; break;
+        case InitialFreezeFailureKind::NONRECOVERABLE_CURRENCY_INVALIDATION:
+          diagnostic.initial_freeze_failure_kind = "NONRECOVERABLE_CURRENCY_INVALIDATION"; break;
+        case InitialFreezeFailureKind::PREPARATION_TIMEOUT:
+          diagnostic.initial_freeze_failure_kind = "PREPARATION_TIMEOUT"; break;
+        default: diagnostic.initial_freeze_failure_kind = "UNKNOWN_FAILURE"; break;
+      }
     }
     return std::nullopt;
   }

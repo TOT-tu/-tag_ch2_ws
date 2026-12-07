@@ -22,6 +22,7 @@
 #include <fstream>
 #include <functional>
 #include <iostream>
+#include <limits>
 #include <mutex>
 #include <stdexcept>
 #include <string>
@@ -102,7 +103,10 @@ struct CurrencyGate
   std::condition_variable release;
   std::size_t pause_count{};
   bool release_requested{false};
-  std::size_t target{2U};
+  std::size_t target{std::numeric_limits<std::size_t>::max()};
+  bool initial_freeze_requested{false};
+  bool initial_freeze_release_requested{false};
+  bool initial_freeze_gate_consumed{false};
 };
 
 struct RosObservations
@@ -205,6 +209,22 @@ std::function<void(std::size_t)> tag_ch2_test_before_currency_observation()
     require(g_gate->release.wait_for(lock, 3s, [] {return g_gate->release_requested;}),
       "currency gate release timed out");
     g_gate->release_requested = false;
+  };
+}
+
+std::function<void()> tag_ch2_test_before_initial_freeze()
+{
+  return [] {
+    if (!g_gate) {return;}
+    std::unique_lock<std::mutex> lock(g_gate->mutex);
+    if (g_gate->initial_freeze_gate_consumed) {return;}
+    g_gate->initial_freeze_gate_consumed = true;
+    g_gate->initial_freeze_requested = true;
+    g_gate->changed.notify_all();
+    require(g_gate->release.wait_for(lock, 3s, [] {
+      return g_gate->initial_freeze_release_requested;
+    }), "initial freeze gate release timed out");
+    g_gate->initial_freeze_release_requested = false;
   };
 }
 
@@ -345,18 +365,14 @@ int main(int argc, char ** argv)
 
     {
       std::unique_lock<std::mutex> lock(gate.mutex);
-      require(gate.changed.wait_for(lock, 3s, [&gate] {return gate.pause_count >= 1U;}),
-        "Final Output currency observation was not reached deterministically");
+      require(gate.changed.wait_for(lock, 3s, [&gate] {return gate.initial_freeze_requested;}),
+        "Initial freeze acquisition was not reached deterministically");
     }
     cost_pub->publish(costmap_message(17U, true));
-    // The production oracle's currency observation is held by the gate; give
-    // the ROS subscription a bounded window to consume the update before the
-    // worker is released.  The resulting RESTART_REQUIRED and trace are the
-    // authoritative receipt evidence.
     std::this_thread::sleep_for(150ms);
     {
       std::lock_guard<std::mutex> lock(gate.mutex);
-      gate.release_requested = true;
+      gate.initial_freeze_release_requested = true;
     }
     gate.release.notify_all();
 
@@ -384,41 +400,13 @@ int main(int argc, char ** argv)
       decision2 = *it;
     }
     require(decision2.status == TagCh2DecisionResult::STATUS_RESTART_REQUIRED,
-      "Decision 2 did not produce RESTART_REQUIRED: decision_id=" +
+      "Initial freeze did not produce RESTART_REQUIRED: decision_id=" +
       std::to_string(decision2.decision_id) + " status=" + std::to_string(decision2.status));
-    require(decision2.reason.find("FINAL_OUTPUT_CURRENCY_CHECK") != std::string::npos &&
+    require(decision2.reason.find("INITIAL_FREEZE_ACQUIRE") != std::string::npos &&
       decision2.reason.find("INPUT_REFRESH_REQUIRED") != std::string::npos,
-      "Decision 2 reason lacks final Currency refresh provenance");
+      "Initial freeze reason lacks Currency refresh provenance");
     require(decision2.baseline_fallback == false && decision2.submitted_queries == 0U,
-      "Decision 2 violated Heuristic zero-query/non-baseline semantics");
-
-    const auto second_gate_deadline = std::chrono::steady_clock::now() + 6s;
-    while (true) {
-      std::size_t request_count;
-      {
-        std::lock_guard<std::mutex> lock(observations.mutex);
-        request_count = observations.requests.size();
-      }
-      std::size_t pause_count;
-      {
-        std::lock_guard<std::mutex> lock(gate.mutex);
-        pause_count = gate.pause_count;
-      }
-      if (request_count >= 2U && pause_count >= 2U) {break;}
-      if (std::chrono::steady_clock::now() >= second_gate_deadline) {break;}
-      std::this_thread::sleep_for(10ms);
-    }
-    {
-      std::lock_guard<std::mutex> lock(gate.mutex);
-      require(gate.pause_count >= 2U, "Second Decision did not reach Currency observation");
-    }
-    cost_pub->publish(costmap_message(23U, false));
-    std::this_thread::sleep_for(150ms);
-    {
-      std::lock_guard<std::mutex> lock(gate.mutex);
-      gate.release_requested = true;
-    }
-    gate.release.notify_all();
+      "Initial freeze violated Heuristic zero-query/non-baseline semantics");
 
     const auto chain_deadline = std::chrono::steady_clock::now() + 8s;
     while (true) {
@@ -431,7 +419,7 @@ int main(int argc, char ** argv)
         result_count = observations.results.size();
         dispatch_count = observations.dispatches;
       }
-      if (request_count >= 3U && result_count >= 3U && dispatch_count >= 1U) {break;}
+      if (request_count >= 2U && result_count >= 2U && dispatch_count >= 1U) {break;}
       if (std::chrono::steady_clock::now() >= chain_deadline) {break;}
       std::this_thread::sleep_for(10ms);
     }
@@ -444,34 +432,38 @@ int main(int argc, char ** argv)
       results = observations.results;
       dispatches = observations.dispatches;
     }
-    require(requests.size() >= 3U, "Two-refresh recovery did not produce Decision 4 request");
-    require(results.size() >= 3U, "Algorithm did not publish all three production results");
-    require(requests[1].decision_id != requests[0].decision_id && requests[1].batch_id != requests[0].batch_id &&
-      requests[2].decision_id != requests[1].decision_id && requests[2].batch_id != requests[1].batch_id,
-      "Recovery Decisions did not receive production-generated new identities");
-    require(results[1].status == TagCh2DecisionResult::STATUS_RESTART_REQUIRED &&
-      results[1].recoverable_raw_cost_change && !results[1].baseline_fallback,
-      "Second Currency invalidation was not a production RESTART_REQUIRED refresh");
-    require(results[2].decision_id == requests[2].decision_id &&
-      results[2].batch_id == requests[2].batch_id && results[2].submitted_queries == 0U &&
-      !results[2].baseline_fallback &&
-      (results[2].status == TagCh2DecisionResult::STATUS_ONLINE_SELECTED ||
-      results[2].status == TagCh2DecisionResult::STATUS_FALLBACK_SELECTED),
-      "Third production Decision result identity or zero-query semantics invalid");
-    require(dispatches >= 1U, "Third production Decision did not reach Fake NavigateToPose dispatch");
+    require(requests.size() >= 2U, "Initial refresh did not produce a new Decision request");
+    require(results.size() >= 2U, "Algorithm did not publish both initial-refresh results");
+    require(requests[1].decision_id != requests[0].decision_id && requests[1].batch_id != requests[0].batch_id,
+      "Initial refresh did not receive production-generated new identities");
+    require(results[1].decision_id == requests[1].decision_id &&
+      results[1].batch_id == requests[1].batch_id && results[1].submitted_queries == 0U &&
+      !results[1].baseline_fallback &&
+      (results[1].status == TagCh2DecisionResult::STATUS_ONLINE_SELECTED ||
+      results[1].status == TagCh2DecisionResult::STATUS_FALLBACK_SELECTED),
+      "Refreshed production Decision result identity or zero-query semantics invalid");
+    require(dispatches >= 1U, "Refreshed production Decision did not reach Fake NavigateToPose dispatch");
 
     const std::string evidence_directory =
       std::getenv("TAG_CH2_CHAIN_EVIDENCE_DIR") ?
       std::string(std::getenv("TAG_CH2_CHAIN_EVIDENCE_DIR")) :
       std::string("/tmp/tag_ch2_deterministic_currency_chain");
     const auto decision2_id = requests.front().decision_id;
-    const auto decision3_id = requests[2].decision_id;
+    const auto decision3_id = requests[1].decision_id;
     std::ifstream decision2_trace(
       evidence_directory + "/decision_" + std::to_string(decision2_id) + "_traces.json");
     std::ifstream decision3_trace(
       evidence_directory + "/decision_" + std::to_string(decision3_id) + "_traces.json");
+    std::ifstream decision2_audit(
+      evidence_directory + "/decision_" + std::to_string(decision2_id) + ".json");
     require(decision2_trace.good() && decision3_trace.good(),
       "production decision trace audit files were not written");
+    require(decision2_audit.good(), "production Decision 2 Result audit was not written");
+    const std::string audit2(
+      (std::istreambuf_iterator<char>(decision2_audit)), std::istreambuf_iterator<char>());
+    require(audit2.find("\"recoverable_raw_cost_change\": true") != std::string::npos ||
+      audit2.find("\"recoverable_raw_cost_change\":true") != std::string::npos,
+      "final ROS typed refresh flag was not persisted in the production audit");
     const std::string trace3(
       (std::istreambuf_iterator<char>(decision3_trace)), std::istreambuf_iterator<char>());
     require(trace3.find("\"submitted_q\":0") != std::string::npos &&
@@ -484,7 +476,7 @@ int main(int argc, char ** argv)
     executor->cancel(); spin_thread.join(); executor->remove_node(explorer);
     executor->remove_node(algorithm); executor->remove_node(helper);
     g_gate = nullptr; rclcpp::shutdown();
-    std::cout << "PASS deterministic Currency ROS recovery chain: Decision2->Decision3->dispatch\n";
+    std::cout << "PASS deterministic initial-freeze Currency recovery chain: refresh->dispatch\n";
     return 0;
   } catch (const std::exception & error) {
     std::cerr << "FAIL deterministic Currency ROS recovery chain: " << error.what() << '\n';
