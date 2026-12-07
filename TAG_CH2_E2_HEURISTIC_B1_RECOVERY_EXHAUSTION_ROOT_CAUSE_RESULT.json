@@ -1,0 +1,76 @@
+{
+  "schema": "tag_ch2_e2_heuristic_b1_recovery_exhaustion_root_cause_result_v1",
+  "task": "TAG_CH2-E2-HEURISTIC-B1-RECOVERY-EXHAUSTION-ROOT-CAUSE-DIAGNOSIS",
+  "status": "DIAGNOSIS_COMPLETED_PENDING_GPT_REVIEW",
+  "run_id": "20261207211423",
+  "episode_id": "20261207211423",
+  "algorithm_source_sha": "b23e2bb377f5574ac4cc849f8bb7830254e36744",
+  "explorer_source_sha": "3f598f89939748bc0351e417650d4c86bccd659b",
+  "report_commit_sha": "PENDING_CURRENT_TASK_DELIVERY",
+  "evidence_root": "/home/robot/TAG_CH2_E2_EPISODE_ID_TYPE_FIX_AND_HEURISTIC_B1_RECOVERY_EVIDENCE_V2/runs/20261207211423",
+  "timeline_csv": "TAG_CH2_E2_HEURISTIC_B1_EVENT_TIMELINE.csv",
+  "confirmed_root_causes": [
+    "D3/D5/D6 hard Currency invalidations during the frozen decision path",
+    "D5 and D6 consecutive recovery failures reached Explorer max_attempts=2"
+  ],
+  "decision_summary": [
+    {"decision_id": 1, "batch_id": 1, "attempt_id": 1, "status": 2, "reason": "QUERY_BUDGET_EXHAUSTED:QUERY_SELECTION:no legal unattempted edge on current sequence", "currency": "CURRENT", "submitted_queries": 0, "dispatch_id": 1, "goal_uuid": "d9bcea3d3f66a28794a777a275321900", "terminal_status": 5, "observability": "OBSERVED"},
+    {"decision_id": 2, "batch_id": 2, "attempt_id": 2, "status": 2, "reason": "QUERY_BUDGET_EXHAUSTED:QUERY_SELECTION:no legal unattempted edge on current sequence", "currency": "CURRENT", "submitted_queries": 0, "dispatch_id": 2, "goal_uuid": "f833e622eeca6a1fdc2a798f2ae3b232", "terminal_status": 5, "observability": "OBSERVED"},
+    {"decision_id": 3, "batch_id": 3, "attempt_id": 3, "status": 3, "reason": "HARD_INVALIDATION:FINAL_OUTPUT_CURRENCY_CHECK:NONRECOVERABLE_CURRENCY_INVALIDATION", "currency": "STALE", "currency_changes": ["occupancy_changed", "geometry_incompatible"], "submitted_queries": 0, "dispatch_id": null, "recovery_count_derived": 1, "observability": "DERIVED_ATTEMPT_ID"},
+    {"decision_id": 4, "batch_id": 4, "attempt_id": 4, "status": 2, "reason": "QUERY_BUDGET_EXHAUSTED:QUERY_SELECTION:no legal unattempted edge on current sequence", "currency": "CURRENT", "submitted_queries": 0, "dispatch_id": 3, "goal_uuid": "0f59164f87ba55bfef16d26aa8ba1648", "terminal_status": 5, "recovery_count_reset_derived": true, "observability": "OBSERVED"},
+    {"decision_id": 5, "batch_id": 5, "attempt_id": 5, "status": 3, "reason": "HARD_INVALIDATION:DECISION_CURRENCY_CHECK:NONRECOVERABLE_CURRENCY_INVALIDATION", "currency": "STALE", "currency_changes": ["occupancy_changed", "raw_cost_changed", "geometry_incompatible"], "submitted_queries": 0, "dispatch_id": null, "recovery_count_derived": 1, "observability": "DERIVED_ATTEMPT_ID"},
+    {"decision_id": 6, "batch_id": 6, "attempt_id": 6, "status": 4, "reason": "HARD_INVALIDATION:DECISION_CURRENCY_CHECK:INPUT_REFRESH_REQUIRED:RAW_COST_OR_GEOMETRY_CHANGED", "currency": "STALE", "currency_changes": ["raw_cost_changed"], "submitted_queries": 0, "dispatch_id": null, "recovery_count_derived": 2, "refreeze": "MAX_REFREEZES_REACHED", "observability": "DERIVED_ATTEMPT_ID"
+    }
+  ],
+  "currency_observations": {
+    "D3": {"steady_offset_ns": 21101177, "occupancy_geometry": "213x257@(-1.69588,-1.31049) -> 226x257@(-2.08694,-1.31049)", "cost_geometry": "unchanged", "raw_cost_changed": false, "occupancy_changed": true, "geometry_incompatible": true, "epoch_changed": false, "candidate_changed": false},
+    "D5": {"steady_offset_ns": 22389717, "occupancy_geometry": "309x295@(-6.17456,-1.31049) -> 312x298@(-6.32045,-1.31049)", "cost_geometry": "309x295@(-6.17456,-1.31049) -> 311x298@(-6.28636,-1.31049)", "raw_cost_changed": true, "occupancy_changed": true, "geometry_incompatible": true, "epoch_changed": false, "candidate_changed": false},
+    "D6": {"steady_offset_ns": 18752386, "occupancy_geometry": "unchanged 312x298", "cost_geometry": "unchanged 312x298", "raw_cost_changed": true, "occupancy_changed": false, "geometry_incompatible": false, "epoch_changed": false, "candidate_changed": false}
+  },
+  "navigation": {
+    "submission_count": 3,
+    "planner_submission_count": 0,
+    "terminal_statuses": [5, 5, 5],
+    "cancel_source": "EXPLORER_CLIENT_CANCEL_OBSERVED",
+    "exact_cancel_reason": "NOT_VERIFIED",
+    "preemption": "POSSIBLE_CONTRIBUTOR"
+  },
+  "recovery": {
+    "explorer_max_attempts": 2,
+    "baseline_fallback_enabled": true,
+    "online_max_refreezes": 0,
+    "timer_configured_ms": 200,
+    "timer_callback_timestamp": "NOT_VERIFIED",
+    "final_stop": "EXPLORATION_RECOVERY_EXHAUSTED"
+  },
+  "cleanup": {
+    "oracle": "ORACLE_IDLE_CONFIRMED",
+    "host_and_container_residual_check": "PASS",
+    "application_stop": "NOT_VERIFIED",
+    "e1_cleanup_summary": "NOT_PRODUCED",
+    "outer_capture_exit_status": "NOT_PRODUCED",
+    "runner_diagnostics": "INACCESSIBLE_ROOT_ONLY"
+  },
+  "classification": {
+    "currency_hard_invalidation": "ROOT_CAUSE_CONFIRMED",
+    "recovery_bound": "CONTRIBUTING_FACTOR_CONFIRMED",
+    "currency_over_sensitivity": "HYPOTHESIS_SUPPORTED",
+    "200ms_insufficient": "NOT_VERIFIED",
+    "preemption_as_direct_cause": "NOT_VERIFIED",
+    "input_refresh_without_new_freeze": "ROOT_CAUSE_CONFIRMED",
+    "identity_mismatch": "EXCLUDED_BY_EVIDENCE",
+    "nav2_or_action_uncertainty": "EXCLUDED_BY_EVIDENCE",
+    "e1_cleanup_missed_by_external_stop": "CONTRIBUTING_FACTOR_CONFIRMED"
+  },
+  "screenshot_alignment": "SCREENSHOT_RUNTIME_ALIGNMENT_NOT_VERIFIED",
+  "recommendations": [
+    "Make terminal Explorer recovery exhaustion a first-class E1 monitor stop event and preserve normal STOP/cleanup before the outer deadline.",
+    "Define and test a valid input-refresh/refreeze handoff before changing the recovery count.",
+    "Persist exact Explorer cancel reason, dispatch ID, and preemption flag in runtime audit evidence."
+  ],
+  "runtime_dependency_git_coverage": "PASS",
+  "acceptance_evidence_integrity": "PASS",
+  "formal_paper_episode": false,
+  "new_bookstore_run": false,
+  "source_changes": false
+}
