@@ -1,0 +1,48 @@
+{
+  "task_id": "TAG_CH2-E2-HEURISTIC-REFRESH-CHAIN-ROS-CLOSEOUT-1",
+  "status": "PARTIAL / END_TO_END_EVIDENCE_INCOMPLETE",
+  "evidence_scope": "OFFLINE_ROS_SYNTHETIC",
+  "g6_new_candidate_batch": "NOT_VERIFIED_IN_SAME_ROS_CHAIN",
+  "g7_new_joint_input_and_zero_query_dp": "PASS_SEPARATE_PRODUCTION_TEST",
+  "g8_ros_result_subscription_to_dispatch": "PASS",
+  "same_run_algorithm_result_publisher_to_explorer_subscription": "NOT_VERIFIED",
+  "explorer_test": {
+    "command": "test_control_service_and_idle --gtest_filter=FrontierControlNodeTests.RosDecisionBridgePublishesRequestReceivesResultAndRefreshes",
+    "result": "PASS",
+    "tests": 1,
+    "failed": 0,
+    "assertions": [
+      "production TagCh2DecisionRequest publisher delivered session/batch/decision/source mapping",
+      "production TagCh2DecisionResult subscription accepted ONLINE_SELECTED and fake dispatch occurred",
+      "STATUS_RESTART_REQUIRED armed and cleared the bounded recovery timer",
+      "baseline fallback remained false",
+      "stale Decision 1 result did not create a second dispatch"
+    ]
+  },
+  "explorer_regression": {
+    "command": "ctest --test-dir /tmp/tagch2_ros_chain/frontier_exploration_ros2/build/frontier_exploration_ros2 -R test_control_service_and_idle --output-on-failure",
+    "result": "PASS",
+    "passed": 1,
+    "failed": 0,
+    "binary_gtests": 37
+  },
+  "separate_algorithm_evidence": {
+    "test": "test_tag_ch2_decision_cycle P0 G7",
+    "result": "PASS",
+    "decision_ids": [101, 102],
+    "candidate_batch_ids": [17, 18],
+    "costmap_content_versions": [5, 6],
+    "submitted_compute_path_queries": 0
+  },
+  "safety_assertions": {
+    "old_goal_repeated_dispatch": 0,
+    "baseline_fallback_requests": 0,
+    "heuristic_compute_path_to_pose": 0,
+    "new_fake_goal_dispatch_in_ros_bridge_test": 1,
+    "stale_result_dispatch": 0,
+    "identity_mismatch_dispatch": 0,
+    "real_navigation_actions": 0
+  },
+  "remaining_gap": "Decision 2 was delivered through the production Explorer ROS subscription, but the Algorithm production run_decision_cycle() result publisher and a production candidate-generated Decision 3 request were not executed in the same ROS test run. G6-G8 therefore cannot be promoted to COMPLETE.",
+  "runtime_counts": {"bookstore": 0, "gazebo": 0, "explorer_start": 0, "navigate_to_pose": 0, "compute_path_to_pose": 0}
+}
