@@ -1,0 +1,111 @@
+{
+  "schema": "tag_ch2_e2_episode_id_type_fix_and_heuristic_b1_recovery_result_v1",
+  "task": "TAG_CH2-E2-EPISODE-ID-TYPE-FIX-AND-HEURISTIC-B1-RECOVERY",
+  "status": "INCOMPLETE / CLEANUP_UNCONFIRMED",
+  "algorithm_source_sha": "b23e2bb377f5574ac4cc849f8bb7830254e36744",
+  "explorer_source_sha": "3f598f89939748bc0351e417650d4c86bccd659b",
+  "explorer_fix_commit_pushed": true,
+  "image": "autonomous-exploration-benchmark:jazzy-harmonic",
+  "image_id": "sha256:8a4fb7bc31bc7ea81893e34e5d979acd02bf8f220ed95f17c56500242c2a1e59",
+  "configured_rmw": "rmw_fastrtps_cpp",
+  "actual_rmw": "rmw_fastrtps_cpp",
+  "deployment_manifest": {
+    "path": "/home/robot/TAG_CH2_E2_EPISODE_ID_TYPE_FIX_AND_HEURISTIC_B1_RECOVERY_EVIDENCE_V2/manifest/tag_ch2_e2_heuristic_b1_recovery_manifest.json",
+    "sha256": "585a5b07a3b1fa33ed5333d74894b41523ed2fc2559ea8edf2c6bcda44ecc74f",
+    "validation": "PASS"
+  },
+  "no_gazebo_parameter_test": {
+    "status": "PASS",
+    "ids": ["20261207203854", "E2-HEURISTIC-001", "000123", "true", "false", "123.45"],
+    "exact_string_contents": true,
+    "other_types_preserved": true,
+    "explorer_ctest": "11/11 PASS"
+  },
+  "regression": {
+    "algorithm_ctest": "16/16 PASS",
+    "adapter_ctest": "22/25 PASS; 3 retained failures",
+    "explorer_ctest": "11/11 PASS",
+    "manifest": "PASS",
+    "fresh_preflight_run_id": "20261207211156",
+    "fresh_preflight": "PASS"
+  },
+  "attempts": [
+    {
+      "run_id": "20261207211132",
+      "kind": "PREFLIGHT",
+      "bookstore_start_count": 0,
+      "explorer_start_count": 0,
+      "navigate_submission_count": 0,
+      "planner_submission_count": 0,
+      "status": "FAIL",
+      "root_cause": "source checkout missing .git",
+      "fix_applied": "mounted read-only Explorer Git checkout",
+      "retry_eligibility": "RETRIED_AFTER_DIAGNOSIS"
+    },
+    {
+      "run_id": "20261207211306",
+      "kind": "PRESTART_CAPTURE",
+      "bookstore_start_count": 0,
+      "explorer_start_count": 0,
+      "navigate_submission_count": 0,
+      "planner_submission_count": 0,
+      "status": "FAIL",
+      "root_cause": "capture evidence root already existed due reservation placement",
+      "fix_applied": "fresh Run ID with reservation outside capture root",
+      "retry_eligibility": "RETRIED_AFTER_DIAGNOSIS"
+    },
+    {
+      "run_id": "20261207211423",
+      "episode_id": "20261207211423",
+      "kind": "REAL_HEURISTIC_BOOKSTORE_PILOT",
+      "bookstore_start_count": 1,
+      "explorer_start_count": 1,
+      "navigate_submission_count": 3,
+      "planner_submission_count": 0,
+      "persistent_readiness": "PASS",
+      "stable_readiness": "PASS",
+      "start_response": "accepted=true",
+      "decision_count": 6,
+      "natural_frontier_exhaustion": false,
+      "return_to_start": "NOT_DISPATCHED",
+      "oracle_cleanup": "ORACLE_IDLE_CONFIRMED",
+      "action_terminals_trusted": true,
+      "application_cleanup_summary": "NOT_PRODUCED",
+      "host_and_container_residual_check": "PASS",
+      "status": "INCOMPLETE / CLEANUP_UNCONFIRMED",
+      "root_cause": "currency invalidation followed by bounded exploration recovery exhaustion",
+      "fix_applied": "none after Start; no quality retry",
+      "retry_eligibility": "STOPPED_BY_CLEANUP_UNCONFIRMED"
+    }
+  ],
+  "acceptance": {
+    "T1": "PASS",
+    "T2": "PASS",
+    "T3": "PASS",
+    "T4": "PARTIAL",
+    "T5": "PASS",
+    "T6": "PASS",
+    "T7": "PASS",
+    "T8": "PASS",
+    "T9": "PARTIAL",
+    "T10": "FAIL",
+    "T11": "INCOMPLETE",
+    "T12": "PASS",
+    "T13": "NOT_APPLICABLE"
+  },
+  "successful_runtime_reference": "NOT_CREATED",
+  "runtime_dependency_git_coverage": "PASS",
+  "acceptance_evidence_integrity": "FAIL",
+  "skill": {
+    "source_path": "/home/robot/.agents/skills/tag-ch2-delivery/SKILL.md",
+    "active_path": "/home/robot/.agents/skills/tag-ch2-delivery/SKILL.md",
+    "source_sha256": "1f5869bfe21f08498673e081fb62416ffa93b826e05d0a3b28a773772c2007f2",
+    "active_sha256": "1f5869bfe21f08498673e081fb62416ffa93b826e05d0a3b28a773772c2007f2",
+    "policy_marker_found": "PASS",
+    "content_match": "PASS",
+    "runtime_activation": "VERIFIED_BY_READ"
+  },
+  "formal_paper_episode": false,
+  "ours_pilot": false,
+  "evidence_root": "/home/robot/TAG_CH2_E2_EPISODE_ID_TYPE_FIX_AND_HEURISTIC_B1_RECOVERY_EVIDENCE_V2"
+}
