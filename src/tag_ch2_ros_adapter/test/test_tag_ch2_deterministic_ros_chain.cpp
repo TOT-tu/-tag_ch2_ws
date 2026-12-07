@@ -90,16 +90,24 @@ using frontier_exploration_ros2::msg::TagCh2DecisionRequest;
 using frontier_exploration_ros2::msg::TagCh2DecisionResult;
 using frontier_exploration_ros2::msg::TagCh2FrontierBatch;
 constexpr char kExplorerRevision[] = "cecd7b18b7c63215dabb4aa6f70f1bc81e2e29af";
+constexpr std::uint64_t kInitialDecisionId = 100U;
 
 struct CurrencyGate
 {
   std::mutex mutex;
   std::condition_variable changed;
   std::condition_variable release;
-  bool paused{false};
-  bool released{false};
+  std::size_t pause_count{};
+  bool release_requested{false};
   std::size_t target{2U};
-  std::size_t observed{};
+};
+
+struct RosObservations
+{
+  std::mutex mutex;
+  std::vector<TagCh2DecisionRequest> requests;
+  std::vector<TagCh2DecisionResult> results;
+  std::size_t dispatches{};
 };
 
 CurrencyGate * g_gate = nullptr;
@@ -188,13 +196,15 @@ std::function<void(std::size_t)> tag_ch2_test_before_currency_observation()
   return [](std::size_t observation) {
     if (!g_gate || observation != g_gate->target) {return;}
     std::unique_lock<std::mutex> lock(g_gate->mutex);
-    g_gate->observed = observation;
-    g_gate->paused = true;
+    if (g_gate->pause_count >= 2U) {return;}
+    ++g_gate->pause_count;
     g_gate->changed.notify_all();
-    require(g_gate->release.wait_for(lock, 3s, [] {return g_gate->released;}),
+    require(g_gate->release.wait_for(lock, 3s, [] {return g_gate->release_requested;}),
       "currency gate release timed out");
+    g_gate->release_requested = false;
   };
 }
+
 }  // namespace tag_ch2::ros_adapter
 
 int main(int argc, char ** argv)
@@ -242,7 +252,7 @@ int main(int argc, char ** argv)
     });
     auto explorer = std::make_shared<frontier_exploration_ros2::FrontierExplorerNode>(explorer_options);
 
-    std::size_t dispatches = 0U;
+    RosObservations observations;
     auto action_server = rclcpp_action::create_server<nav2_msgs::action::NavigateToPose>(
       helper, "/navigate_to_pose",
       [](const rclcpp_action::GoalUUID &, std::shared_ptr<const nav2_msgs::action::NavigateToPose::Goal>) {
@@ -251,8 +261,12 @@ int main(int argc, char ** argv)
       [](std::shared_ptr<rclcpp_action::ServerGoalHandle<nav2_msgs::action::NavigateToPose>>) {
         return rclcpp_action::CancelResponse::ACCEPT;
       },
-      [&dispatches](std::shared_ptr<rclcpp_action::ServerGoalHandle<nav2_msgs::action::NavigateToPose> > handle) {
-        ++dispatches; handle->succeed(std::make_shared<nav2_msgs::action::NavigateToPose::Result>());
+      [&observations](std::shared_ptr<rclcpp_action::ServerGoalHandle<nav2_msgs::action::NavigateToPose> > handle) {
+        {
+          std::lock_guard<std::mutex> lock(observations.mutex);
+          ++observations.dispatches;
+        }
+        handle->succeed(std::make_shared<nav2_msgs::action::NavigateToPose::Result>());
       });
     require(action_server != nullptr, "failed to create Fake NavigateToPose server");
 
@@ -265,14 +279,18 @@ int main(int argc, char ** argv)
     auto cost_pub = helper->create_publisher<nav2_msgs::msg::Costmap>("/global_costmap/costmap_raw", 10);
     auto clock_pub = helper->create_publisher<rosgraph_msgs::msg::Clock>("/clock", 10);
     auto batch_pub = helper->create_publisher<TagCh2FrontierBatch>("/explore/tag_ch2/frontier_batch", 10);
-    std::vector<TagCh2DecisionRequest> requests;
-    std::vector<TagCh2DecisionResult> results;
     auto request_sub = helper->create_subscription<TagCh2DecisionRequest>(
       "/explore/tag_ch2/decision_request", 10,
-      [&requests](TagCh2DecisionRequest::ConstSharedPtr message) {requests.push_back(*message);});
+      [&observations](TagCh2DecisionRequest::ConstSharedPtr message) {
+        std::lock_guard<std::mutex> lock(observations.mutex);
+        observations.requests.push_back(*message);
+      });
     auto result_sub = helper->create_subscription<TagCh2DecisionResult>(
       "/explore/tag_ch2/decision_result", 10,
-      [&results](TagCh2DecisionResult::ConstSharedPtr message) {results.push_back(*message);});
+      [&observations](TagCh2DecisionResult::ConstSharedPtr message) {
+        std::lock_guard<std::mutex> lock(observations.mutex);
+        observations.results.push_back(*message);
+      });
     (void)request_sub; (void)result_sub;
     auto tf_pub = helper->create_publisher<tf2_msgs::msg::TFMessage>("/tf", 10);
 
@@ -294,70 +312,157 @@ int main(int argc, char ** argv)
     }
     const auto frontier = frontier_from_batch(batch);
     frontier_exploration_ros2::FrontierExplorerNodeTestAccess::arm(
-      *explorer, batch, 2U, frontier, grid);
+      *explorer, batch, kInitialDecisionId, frontier, grid);
     executor = std::make_unique<rclcpp::executors::SingleThreadedExecutor>();
     executor->add_node(helper); executor->add_node(algorithm); executor->add_node(explorer);
-    spin_thread = std::thread([&executor]() {executor->spin();});
-
     frontier_exploration_ros2::FrontierExplorerNodeTestAccess::enable_runtime(*explorer);
     require(frontier_exploration_ros2::FrontierExplorerNodeTestAccess::request(
-      *explorer, 2U, batch.robot_pose, {frontier}),
+      *explorer, kInitialDecisionId, batch.robot_pose, {frontier}),
       "production Explorer request path did not publish Decision 2");
+    spin_thread = std::thread([&executor]() {executor->spin();});
     const auto request_deadline = std::chrono::steady_clock::now() + 3s;
-    while (requests.empty() && std::chrono::steady_clock::now() < request_deadline) {
+    while (true) {
+      bool ready;
+      {
+        std::lock_guard<std::mutex> lock(observations.mutex);
+        ready = std::any_of(observations.requests.begin(), observations.requests.end(),
+          [](const auto & request) {return request.decision_id == kInitialDecisionId;});
+      }
+      if (ready || std::chrono::steady_clock::now() >= request_deadline) {break;}
       std::this_thread::sleep_for(10ms);
     }
-    require(!requests.empty(), "production Explorer request path did not publish Decision 2");
+    TagCh2DecisionRequest request2;
+    {
+      std::lock_guard<std::mutex> lock(observations.mutex);
+      const auto it = std::find_if(observations.requests.begin(), observations.requests.end(),
+          [](const auto & request) {return request.decision_id == kInitialDecisionId;});
+      require(it != observations.requests.end(), "production Explorer request path did not publish Decision 2");
+      request2 = *it;
+    }
 
     {
       std::unique_lock<std::mutex> lock(gate.mutex);
-      require(gate.changed.wait_for(lock, 3s, [&gate] {return gate.paused;}),
+      require(gate.changed.wait_for(lock, 3s, [&gate] {return gate.pause_count >= 1U;}),
         "Final Output currency observation was not reached deterministically");
     }
     cost_pub->publish(costmap_message(17U, true));
+    // The production oracle's currency observation is held by the gate; give
+    // the ROS subscription a bounded window to consume the update before the
+    // worker is released.  The resulting RESTART_REQUIRED and trace are the
+    // authoritative receipt evidence.
     std::this_thread::sleep_for(150ms);
     {
       std::lock_guard<std::mutex> lock(gate.mutex);
-      gate.released = true;
+      gate.release_requested = true;
     }
     gate.release.notify_all();
 
     const auto result_deadline = std::chrono::steady_clock::now() + 5s;
-    while (results.empty() && std::chrono::steady_clock::now() < result_deadline) {
+    while (true) {
+      bool ready = false;
+      {
+        std::lock_guard<std::mutex> lock(observations.mutex);
+        ready = std::any_of(observations.results.begin(), observations.results.end(),
+          [&request2](const auto & result) {
+            return result.decision_id == request2.decision_id && result.batch_id == request2.batch_id;
+          });
+      }
+      if (ready || std::chrono::steady_clock::now() >= result_deadline) {break;}
       std::this_thread::sleep_for(10ms);
     }
-    require(!results.empty(), "Algorithm did not publish Decision 2 Result");
-    const auto decision2 = results.front();
+    TagCh2DecisionResult decision2;
+    {
+      std::lock_guard<std::mutex> lock(observations.mutex);
+      const auto it = std::find_if(observations.results.begin(), observations.results.end(),
+        [&request2](const auto & result) {
+          return result.decision_id == request2.decision_id && result.batch_id == request2.batch_id;
+        });
+      require(it != observations.results.end(), "Algorithm did not publish Decision 2 Result");
+      decision2 = *it;
+    }
     require(decision2.status == TagCh2DecisionResult::STATUS_RESTART_REQUIRED,
-      "Decision 2 did not produce RESTART_REQUIRED");
+      "Decision 2 did not produce RESTART_REQUIRED: decision_id=" +
+      std::to_string(decision2.decision_id) + " status=" + std::to_string(decision2.status));
     require(decision2.reason.find("FINAL_OUTPUT_CURRENCY_CHECK") != std::string::npos &&
       decision2.reason.find("INPUT_REFRESH_REQUIRED") != std::string::npos,
       "Decision 2 reason lacks final Currency refresh provenance");
     require(decision2.baseline_fallback == false && decision2.submitted_queries == 0U,
       "Decision 2 violated Heuristic zero-query/non-baseline semantics");
 
-    const auto chain_deadline = std::chrono::steady_clock::now() + 6s;
-    while ((requests.size() < 2U || results.size() < 2U || dispatches < 1U) &&
-      std::chrono::steady_clock::now() < chain_deadline) {
+    const auto second_gate_deadline = std::chrono::steady_clock::now() + 6s;
+    while (true) {
+      std::size_t request_count;
+      {
+        std::lock_guard<std::mutex> lock(observations.mutex);
+        request_count = observations.requests.size();
+      }
+      std::size_t pause_count;
+      {
+        std::lock_guard<std::mutex> lock(gate.mutex);
+        pause_count = gate.pause_count;
+      }
+      if (request_count >= 2U && pause_count >= 2U) {break;}
+      if (std::chrono::steady_clock::now() >= second_gate_deadline) {break;}
       std::this_thread::sleep_for(10ms);
     }
-    require(requests.size() >= 2U, "Explorer recovery did not produce Decision 3 request");
-    require(requests[1].decision_id != requests[0].decision_id &&
-      requests[1].batch_id != requests[0].batch_id,
-      "Decision 3 did not receive production-generated new identity");
-    require(results.size() >= 2U, "Algorithm did not publish Decision 3 Result");
-    require(results[1].decision_id == requests[1].decision_id &&
-      results[1].batch_id == requests[1].batch_id &&
-      results[1].submitted_queries == 0U && !results[1].baseline_fallback,
-      "Decision 3 result identity or zero-query semantics invalid");
-    require(dispatches >= 1U, "Decision 3 did not reach Fake NavigateToPose dispatch");
+    {
+      std::lock_guard<std::mutex> lock(gate.mutex);
+      require(gate.pause_count >= 2U, "Second Decision did not reach Currency observation");
+    }
+    cost_pub->publish(costmap_message(23U, false));
+    std::this_thread::sleep_for(150ms);
+    {
+      std::lock_guard<std::mutex> lock(gate.mutex);
+      gate.release_requested = true;
+    }
+    gate.release.notify_all();
+
+    const auto chain_deadline = std::chrono::steady_clock::now() + 8s;
+    while (true) {
+      std::size_t request_count;
+      std::size_t result_count;
+      std::size_t dispatch_count;
+      {
+        std::lock_guard<std::mutex> lock(observations.mutex);
+        request_count = observations.requests.size();
+        result_count = observations.results.size();
+        dispatch_count = observations.dispatches;
+      }
+      if (request_count >= 3U && result_count >= 3U && dispatch_count >= 1U) {break;}
+      if (std::chrono::steady_clock::now() >= chain_deadline) {break;}
+      std::this_thread::sleep_for(10ms);
+    }
+    std::vector<TagCh2DecisionRequest> requests;
+    std::vector<TagCh2DecisionResult> results;
+    std::size_t dispatches;
+    {
+      std::lock_guard<std::mutex> lock(observations.mutex);
+      requests = observations.requests;
+      results = observations.results;
+      dispatches = observations.dispatches;
+    }
+    require(requests.size() >= 3U, "Two-refresh recovery did not produce Decision 4 request");
+    require(results.size() >= 3U, "Algorithm did not publish all three production results");
+    require(requests[1].decision_id != requests[0].decision_id && requests[1].batch_id != requests[0].batch_id &&
+      requests[2].decision_id != requests[1].decision_id && requests[2].batch_id != requests[1].batch_id,
+      "Recovery Decisions did not receive production-generated new identities");
+    require(results[1].status == TagCh2DecisionResult::STATUS_RESTART_REQUIRED &&
+      results[1].recoverable_raw_cost_change && !results[1].baseline_fallback,
+      "Second Currency invalidation was not a production RESTART_REQUIRED refresh");
+    require(results[2].decision_id == requests[2].decision_id &&
+      results[2].batch_id == requests[2].batch_id && results[2].submitted_queries == 0U &&
+      !results[2].baseline_fallback &&
+      (results[2].status == TagCh2DecisionResult::STATUS_ONLINE_SELECTED ||
+      results[2].status == TagCh2DecisionResult::STATUS_FALLBACK_SELECTED),
+      "Third production Decision result identity or zero-query semantics invalid");
+    require(dispatches >= 1U, "Third production Decision did not reach Fake NavigateToPose dispatch");
 
     const std::string evidence_directory =
       std::getenv("TAG_CH2_CHAIN_EVIDENCE_DIR") ?
       std::string(std::getenv("TAG_CH2_CHAIN_EVIDENCE_DIR")) :
       std::string("/tmp/tag_ch2_deterministic_currency_chain");
     const auto decision2_id = requests.front().decision_id;
-    const auto decision3_id = requests[1].decision_id;
+    const auto decision3_id = requests[2].decision_id;
     std::ifstream decision2_trace(
       evidence_directory + "/decision_" + std::to_string(decision2_id) + "_traces.json");
     std::ifstream decision3_trace(

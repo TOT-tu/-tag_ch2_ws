@@ -314,6 +314,8 @@ private:
       const bool refreshable =
         (initial_currency.full.occupancy_changed || initial_currency.full.raw_cost_changed ||
         initial_currency.full.geometry_incompatible) &&
+        initial_currency.full.status != FullCurrencyStatus::INDETERMINATE &&
+        !initial_currency.full.fence_changed &&
         (!initial_currency.full.geometry_incompatible ||
         initial_currency.decision.geometry_reentry_compatible) &&
         !initial_currency.full.candidate_changed &&

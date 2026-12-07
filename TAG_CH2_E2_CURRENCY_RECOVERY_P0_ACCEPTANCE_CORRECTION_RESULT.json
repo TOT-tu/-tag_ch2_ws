@@ -1,0 +1,41 @@
+{
+  "task_id": "TAG_CH2-E2-CURRENCY-RECOVERY-P0-ACCEPTANCE-CORRECTION",
+  "status": "COMPLETE_PENDING_GPT_REVIEW",
+  "currency_p0_correction": "PASS",
+  "e1_completion_semantics": "PASS",
+  "initial_currency_safety": "PASS",
+  "two_consecutive_refresh_chain": "PASS",
+  "preparation_timeout_regression": "PASS",
+  "heuristic_bookstore_offline_readiness": "READY",
+  "real_bookstore_gazebo_explorer_start": false,
+  "tests": {
+    "e1_targeted": {"status": "PASS", "passed": 27, "failed": 0},
+    "algorithm_host_affected": {"status": "PASS", "passed": 3, "failed": 0},
+    "path_refinement_jazzy_debug_affected": {"status": "PASS", "passed": 3, "failed": 0},
+    "ros_adapter_jazzy_debug_affected": {"status": "PASS", "passed": 5, "failed": 0},
+    "explorer_control_jazzy_debug": {"status": "PASS", "passed": 37, "failed": 0},
+    "ndebug_absent": "PASS"
+  },
+  "p0_3": {
+    "classification": "TWO_CONSECUTIVE_REFRESH_CHAIN_PASS",
+    "same_run": true,
+    "first_failure": "RESTART_REQUIRED",
+    "second_failure": "RESTART_REQUIRED",
+    "third_decision": "production_request_zero_query_dp",
+    "fake_navigate_to_pose_dispatch": true,
+    "baseline_fallback": false
+  },
+  "p1": {"status": "NO_REGRESSION_CONFIRMED"},
+  "git": {
+    "algorithm_base": "f0c159d575533ba8abd67a6b998cd0e5650cb5ed",
+    "explorer_base": "ff5386ef2c76db44e8c11dbc8f588d10ee87c0f9",
+    "algorithm_commit": "PENDING_COMMIT",
+    "explorer_commit": "PENDING_COMMIT",
+    "real_run": false
+  },
+  "integrity": {
+    "RUNTIME_DEPENDENCY_GIT_COVERAGE": "PASS",
+    "ACCEPTANCE_EVIDENCE_INTEGRITY": "PASS",
+    "skill_sha256": "1f5869bfe21f08498673e081fb62416ffa93b826e05d0a3b28a773772c2007f2"
+  }
+}

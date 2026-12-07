@@ -170,6 +170,64 @@ exit 0
         self.assertEqual(process.returncode, 0, process.stderr)
         self.assertIn("oracle_cleanup=NOT_VERIFIED", summary)
 
+    def run_completion_cleanup_case(self, *, reason, trigger, closure, expected, exit_code=0):
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory)
+            (output / "runtime_stop_trigger.json").write_text(json.dumps(trigger))
+            if closure is not None:
+                (output / "decision_navigation_closure_summary.json").write_text(json.dumps(closure))
+            script = f'''set -euo pipefail
+OUTPUT_DIRECTORY={directory!r}; RUN_ID=completion-test
+RUNNER_DIAGNOSTICS="$OUTPUT_DIRECTORY/runner_exit_diagnostics.jsonl"
+RUNNER_CLEANUP_ENTERED=false; RUNNER_CLEANUP_TRIGGER=NONE; RUNNER_STAGE=MONITOR
+START_REQUEST_STATE=SENT_CONFIRMED; CONTROL_STOP_RESULT=NOT_RUN; CONTROL_SOCKET=fake-control
+SKIP_TAG_CH2=true; CONTROL_SESSION_PID=""; METRICS_PID=""; PERSISTENT_PROBE_PID=""
+BENCHMARK_PID=""; BENCHMARK_PGID=""; EXPLORER_PID=""; ONLINE_PID=""
+MONITOR_TERMINATION_REASON={reason!r}
+{WRITER}
+control_request() {{ printf 'fake STOP accepted\\n'; return 0; }}
+{REAL_CLEANUP}
+trap cleanup EXIT
+exit {exit_code}
+'''
+            result = subprocess.run(["bash", "-c", script], capture_output=True, text=True)
+            summary = (output / "process_cleanup_summary.txt").read_text()
+            self.assertEqual(result.returncode, exit_code, result.stderr)
+            self.assertIn(f"exploration_complete={expected}", summary)
+            self.assertEqual(summary.count("exploration_complete="), 1)
+            self.assertIn(f"exploration_termination={reason}", summary)
+            return summary
+
+    def test_natural_completion_requires_confirmed_monitor_and_closure(self):
+        closure = {"episode_completion": {
+            "episode_complete": True, "termination_confidence": "CONFIRMED"}}
+        trigger = {"reason": "FRONTIER_EXHAUSTED", "episode_complete": True,
+                   "termination_confidence": "CONFIRMED"}
+        summary = self.run_completion_cleanup_case(
+            reason="FRONTIER_EXHAUSTED", trigger=trigger, closure=closure, expected="true")
+        self.assertIn("application_stop=CONFIRMED", summary)
+
+    def test_frontier_exhaustion_without_completion_evidence_is_not_verified(self):
+        trigger = {"reason": "FRONTIER_EXHAUSTED", "episode_complete": True,
+                   "termination_confidence": "CONFIRMED"}
+        self.run_completion_cleanup_case(
+            reason="FRONTIER_EXHAUSTED", trigger=trigger, closure=None, expected="NOT_VERIFIED")
+
+    def test_timeout_and_recovery_completion_are_false(self):
+        for reason in ("TIME_LIMIT_REACHED", "GLOBAL_BUDGET", "REDECISION_EXHAUSTED"):
+            with self.subTest(reason=reason):
+                self.run_completion_cleanup_case(
+                    reason=reason,
+                    trigger={"reason": reason, "episode_complete": False,
+                             "termination_confidence": "NOT_CONFIRMED"},
+                    closure={"episode_completion": {"episode_complete": False}},
+                    expected="false", exit_code=2 if reason == "REDECISION_EXHAUSTED" else 0)
+
+    def test_missing_or_malformed_monitor_result_is_not_verified(self):
+        self.run_completion_cleanup_case(
+            reason="NOT_VERIFIED", trigger={"broken": True}, closure={"broken": True},
+            expected="NOT_VERIFIED")
+
     def test_episode_id_propagation_and_fallback(self):
         with tempfile.TemporaryDirectory() as directory:
             request = Path(directory) / "episode_request.json"

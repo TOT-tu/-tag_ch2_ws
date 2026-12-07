@@ -402,10 +402,48 @@ cleanup() {
   echo "application_stop=$CONTROL_STOP_RESULT" >> "${OUTPUT_DIRECTORY:-.}/process_cleanup_summary.txt"
   echo "explorer_stop_exit=$stop_rc" >> "${OUTPUT_DIRECTORY:-.}/process_cleanup_summary.txt"
   echo "start_request_state=$START_REQUEST_STATE" >> "${OUTPUT_DIRECTORY:-.}/process_cleanup_summary.txt"
-  if [[ "${MONITOR_TERMINATION_REASON:-NOT_RUN}" != "NOT_RUN" ]]; then
-    echo "exploration_complete=false" >> "${OUTPUT_DIRECTORY:-.}/process_cleanup_summary.txt"
-    echo "exploration_termination=${MONITOR_TERMINATION_REASON:-NOT_RUN}" >> "${OUTPUT_DIRECTORY:-.}/process_cleanup_summary.txt"
-  fi
+  python3 - "$OUTPUT_DIRECTORY" "${MONITOR_TERMINATION_REASON:-NOT_RUN}" \
+    >> "${OUTPUT_DIRECTORY:-.}/process_cleanup_summary.txt" 2>&1 <<'PY'
+import json
+import pathlib
+import sys
+
+root = pathlib.Path(sys.argv[1])
+monitor_reason = sys.argv[2]
+trigger_path = root / "runtime_stop_trigger.json"
+closure_path = root / "decision_navigation_closure_summary.json"
+
+trigger = {}
+closure = {}
+try:
+    trigger = json.loads(trigger_path.read_text())
+except (OSError, json.JSONDecodeError):
+    pass
+try:
+    closure = json.loads(closure_path.read_text())
+except (OSError, json.JSONDecodeError):
+    pass
+
+reason = trigger.get("reason") or monitor_reason or "NOT_VERIFIED"
+episode_complete = trigger.get("episode_complete")
+confidence = trigger.get("termination_confidence")
+episode = closure.get("episode_completion", {})
+closure_complete = episode.get("episode_complete") is True
+closure_confidence = episode.get("termination_confidence") == "CONFIRMED"
+
+if reason == "FRONTIER_EXHAUSTED":
+    complete = "true" if episode_complete is True and confidence == "CONFIRMED" and closure_complete and closure_confidence else "NOT_VERIFIED"
+elif reason in {
+    "EXPLORATION_RECOVERY_EXHAUSTED", "REDECISION_EXHAUSTED",
+    "TIME_LIMIT_REACHED", "GLOBAL_BUDGET",
+}:
+    complete = "false"
+else:
+    complete = "NOT_VERIFIED"
+
+print("exploration_complete=" + complete)
+print("exploration_termination=" + reason)
+PY
   # Original mode never starts the TAG_CH2 online/oracle process.  It may
   # still emit the common closure summary (with an empty decisions array),
   # which must not be interpreted as an unconfirmed Oracle cleanup.
