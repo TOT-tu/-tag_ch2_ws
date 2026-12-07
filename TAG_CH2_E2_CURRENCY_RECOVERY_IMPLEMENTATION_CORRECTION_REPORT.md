@@ -4,6 +4,8 @@
 
 ## 修改内容
 
+Algorithm最终本地提交：`73bf2cd`（完整SHA在交付回复中）；Explorer最终本地提交：`1f96358`（完整SHA在交付回复中）。
+
 Algorithm：
 
 - `tag_ch2_decision_cycle.cpp` 将仅在无身份/端点/参数/来源异常时的 Costmap 内容或几何变化标记为类型化 `INPUT_REFRESH_REQUIRED`；旧冻结结果不再继续输出。
