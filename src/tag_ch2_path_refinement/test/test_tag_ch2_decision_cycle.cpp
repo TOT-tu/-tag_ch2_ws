@@ -285,6 +285,43 @@ int main()
     final_stage_result.reason == "INPUT_REFRESH_REQUIRED:RAW_COST_OR_GEOMETRY_CHANGED" &&
     !final_stage_result.selected_first && final_stage_result.selected_sequence.empty());
 
+  // P0 G7: two successive zero-query decisions must build and solve against
+  // distinct frozen input identities.  Equal matrix values are allowed; the
+  // source identity, DP input digest and decision result must still be new.
+  const auto chain_source_1 = identity(90U, 17U, 101U, 501U);
+  auto chain_source_2 = identity(90U, 18U, 102U, 502U);
+  chain_source_2.cost_content_version = 6U;
+  const auto chain_pool_1 = make_pool(90U, 17U);
+  const auto chain_pool_2 = make_pool(90U, 18U);
+  DecisionCycleConfig heuristic_zero_query = flip_config;
+  heuristic_zero_query.query_budget = 0U;
+  heuristic_zero_query.horizon = 2U;
+  heuristic_zero_query.dp_budget = 8U;
+  SyntheticDecisionOracle chain_1(t0);
+  chain_1.set_initial_freeze({chain_source_1, chain_pool_1});
+  chain_1.enqueue_currency({});
+  chain_1.enqueue_currency({});
+  const auto chain_result_1 = run_decision_cycle(chain_1, heuristic_zero_query, 101U);
+  SyntheticDecisionOracle chain_2(t0);
+  chain_2.set_initial_freeze({chain_source_2, chain_pool_2});
+  chain_2.enqueue_currency({});
+  chain_2.enqueue_currency({});
+  const auto chain_result_2 = run_decision_cycle(chain_2, heuristic_zero_query, 102U);
+  std::cout << "chain: status1=" << static_cast<int>(chain_result_1.selection_status)
+    << " status2=" << static_cast<int>(chain_result_2.selection_status)
+    << " dp1=" << chain_result_1.final_dp_attempted << " dp2=" << chain_result_2.final_dp_attempted
+    << " bdp1=" << chain_result_1.baseline_dp_count << " bdp2=" << chain_result_2.baseline_dp_count
+    << " reason1=" << chain_result_1.reason << " reason2=" << chain_result_2.reason
+    << " selected1=" << chain_result_1.selected_first.has_value()
+    << " selected2=" << chain_result_2.selected_first.has_value() << '\n';
+  assert(chain_result_1.submitted_q == 0U && chain_result_2.submitted_q == 0U &&
+    chain_result_1.baseline_dp_count == 1U && chain_result_2.baseline_dp_count == 1U &&
+    chain_result_1.source_identity.candidate_batch_id !=
+    chain_result_2.source_identity.candidate_batch_id &&
+    chain_result_1.source_identity.cost_content_version !=
+    chain_result_2.source_identity.cost_content_version &&
+    chain_result_1.selected_first && chain_result_2.selected_first);
+
   // R3: a B3_CURRENT admission in an old freeze cannot upgrade the final
   // replacement freeze's evidence level.
   SyntheticDecisionOracle refrozen(t0);

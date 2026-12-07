@@ -1,0 +1,24 @@
+{
+  "task_id": "TAG_CH2-E2-HEURISTIC-REFRESH-CHAIN-VERIFICATION",
+  "status": "INCOMPLETE / EVIDENCE_NOT_VERIFIED",
+  "G6_new_candidate_batch": "PASS",
+  "G7_new_joint_input_and_zero_query_dp": "PASS",
+  "G8_ros_result_to_explorer_dispatch": "PARTIAL",
+  "evidence_scope": "OFFLINE_VERIFICATION_ONLY",
+  "tests": {
+    "path_refinement": {"command": "ctest --test-dir /tmp/tagch2_chain_ws/build/tag_ch2_path_refinement --output-on-failure", "passed": 16, "total": 16},
+    "explorer": {"command": "ctest --test-dir /tmp/tagch2_chain_ws/build/frontier_exploration_ros2 --output-on-failure", "passed": 10, "total": 10},
+    "ros_adapter_affected": {"passed": 3, "total": 3}
+  },
+  "chain_observations": {
+    "algorithm_decision_ids": [101, 102],
+    "algorithm_candidate_batch_ids": [17, 18],
+    "algorithm_cost_versions": [5, 6],
+    "algorithm_compute_path_submissions": 0,
+    "explorer_dispatch_count": 2,
+    "explorer_dispatch_goal_kind": "tag_ch2_refinement",
+    "baseline_fallback_requests": 0
+  },
+  "real_runtime_counts": {"bookstore": 0, "gazebo": 0, "explorer_start": 0, "navigate_to_pose": 0, "compute_path_to_pose": 0},
+  "remaining_gap": "No single-process ROS publisher/subscriber bridge from Algorithm result to Explorer receiveTagCh2DecisionResult was executed."
+}
