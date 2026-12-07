@@ -30,6 +30,16 @@
 namespace tag_ch2::ros_adapter
 {
 
+namespace
+{
+bool refresh_reason(const std::string & reason)
+{
+  return reason.rfind("INPUT_REFRESH_REQUIRED:", 0) == 0 ||
+    reason.rfind("RECOVERABLE_RAW_COST_CHANGE", 0) == 0 ||
+    reason.rfind("INITIAL_CURRENCY_INPUT_REFRESH_REQUIRED:", 0) == 0;
+}
+}
+
 #ifndef TAG_CH2_BUILD_SOURCE_REVISION
 #define TAG_CH2_BUILD_SOURCE_REVISION "UNKNOWN"
 #endif
@@ -292,14 +302,26 @@ private:
       baseline_currency_eligible(initial_currency.full) :
       initial_currency.full.status == FullCurrencyStatus::CURRENT;
     if (!initial_eligible) {
-      preparation_failure_reason_ = initial_currency.full.raw_cost_changed &&
-        baseline_currency_eligible(initial_currency.full) ?
-        "RECOVERABLE_RAW_COST_CHANGE" : "NONRECOVERABLE_CURRENCY_INVALIDATION";
+      const bool refreshable =
+        (initial_currency.full.raw_cost_changed || initial_currency.full.geometry_incompatible) &&
+        !initial_currency.full.occupancy_changed &&
+        !initial_currency.full.candidate_changed &&
+        !initial_currency.full.epoch_changed &&
+        !initial_currency.full.endpoints_changed &&
+        !initial_currency.full.explorer_params_changed &&
+        !initial_currency.full.local_params_changed &&
+        !initial_currency.full.planner_config_changed &&
+        !initial_currency.full.source_missing;
+      preparation_failure_reason_ = refreshable ?
+        "INITIAL_CURRENCY_INPUT_REFRESH_REQUIRED:RAW_COST_OR_GEOMETRY_CHANGED" :
+        "NONRECOVERABLE_CURRENCY_INVALIDATION";
       if (std::chrono::steady_clock::now() - preparation_started_ < decision_config_.prepare_duration) {
         return;
       }
       pending_request_.reset();
-      publish_terminal(request, frontier_exploration_ros2::msg::TagCh2DecisionResult::STATUS_NO_VALID_DECISION,
+      publish_terminal(request, refresh_reason(preparation_failure_reason_) ?
+        frontier_exploration_ros2::msg::TagCh2DecisionResult::STATUS_RESTART_REQUIRED :
+        frontier_exploration_ros2::msg::TagCh2DecisionResult::STATUS_NO_VALID_DECISION,
         preparation_failure_reason_);
       return;
     }
@@ -411,7 +433,7 @@ private:
       message.baseline_output_eligible = result->baseline_output_eligible;
       message.baseline_raw_cost_changed = result->baseline_raw_cost_changed;
       message.baseline_rejection_reason = result->baseline_rejection_reason;
-      message.recoverable_raw_cost_change = result->reason == "RECOVERABLE_RAW_COST_CHANGE";
+      message.recoverable_raw_cost_change = refresh_reason(result->reason);
       if (result->selected_first && active_bundle_ && active_bundle_->joint_snapshot &&
         active_bundle_->joint_snapshot->candidate_pool()) {
         const auto resolved = resolve_online_candidate(
@@ -463,7 +485,7 @@ private:
     message.status = status; message.reason = reason; message.query_cleanup_confirmed = oracle_ ? oracle_->ros_idle() : true;
     message.baseline_fallback = request.request_mode ==
       frontier_exploration_ros2::msg::TagCh2DecisionRequest::REQUEST_MODE_BASELINE_FALLBACK;
-    message.recoverable_raw_cost_change = reason == "RECOVERABLE_RAW_COST_CHANGE";
+    message.recoverable_raw_cost_change = refresh_reason(reason);
     result_pub_->publish(message);
     if (pending_request_ && pending_request_->decision_id == request.decision_id) {
       pending_request_.reset();

@@ -28,9 +28,21 @@ bool hard_response(const OracleCurrencyObservation & observation)
 
 bool raw_cost_only_change(const OracleCurrencyObservation & observation)
 {
-  return observation.raw_cost_changed && !observation.occupancy_changed &&
+  return (observation.raw_cost_changed || observation.geometry_incompatible) &&
+    !observation.occupancy_changed &&
     !observation.candidate_changed &&
     !observation.epoch_changed && !observation.geometry_incompatible &&
+    !observation.endpoints_changed && !observation.parameter_changed &&
+    !observation.planner_config_changed && !observation.source_missing;
+}
+
+// A changing rolling Costmap invalidates the frozen decision, but is safe to
+// recover only when no identity, endpoint, parameter or source contract was
+// violated.  The old matrix/result must never be reused in this case.
+bool input_refresh_eligible(const OracleCurrencyObservation & observation)
+{
+  return observation.raw_cost_changed && !observation.occupancy_changed &&
+    !observation.candidate_changed && !observation.epoch_changed &&
     !observation.endpoints_changed && !observation.parameter_changed &&
     !observation.planner_config_changed && !observation.source_missing;
 }
@@ -459,11 +471,17 @@ DecisionResult run_decision_cycle(
     const auto currency = oracle.observe_currency(frozen->source_identity, now);
     if (hard_response(currency)) {
       mark_hard_invalid(*frozen, "oracle currency hard invalidation");
-      result.reason = raw_cost_only_change(currency) ?
-        "RECOVERABLE_RAW_COST_CHANGE" : "NONRECOVERABLE_CURRENCY_INVALIDATION";
+      result.reason = input_refresh_eligible(currency) ?
+        "INPUT_REFRESH_REQUIRED:RAW_COST_OR_GEOMETRY_CHANGED" :
+        "NONRECOVERABLE_CURRENCY_INVALIDATION";
       if (!perform_refreeze(oracle, context, config, frozen, result,
           DecisionTerminalStage::DECISION_CURRENCY_CHECK,
-          "oracle currency hard invalidation", stop_reason)) {break;}
+          "oracle currency hard invalidation", stop_reason)) {
+        if (!input_refresh_eligible(currency)) {
+          result.selection_status = DecisionSelectionStatus::NO_VALID_DECISION;
+        }
+        break;
+      }
       continue;
     }
 
@@ -582,11 +600,17 @@ DecisionResult run_decision_cycle(
       trace.stop_or_failure_reason = "currency hard invalidation after query";
       result.query_trace.push_back(std::move(trace));
       mark_hard_invalid(*frozen, "oracle currency hard invalidation after query");
-      result.reason = raw_cost_only_change(response.currency) ?
-        "RECOVERABLE_RAW_COST_CHANGE" : "NONRECOVERABLE_CURRENCY_INVALIDATION";
+      result.reason = input_refresh_eligible(response.currency) ?
+        "INPUT_REFRESH_REQUIRED:RAW_COST_OR_GEOMETRY_CHANGED" :
+        "NONRECOVERABLE_CURRENCY_INVALIDATION";
       if (!perform_refreeze(oracle, context, config, frozen, result,
           DecisionTerminalStage::POST_QUERY_CURRENCY_CHECK,
-          "oracle currency hard invalidation after query", stop_reason)) {break;}
+          "oracle currency hard invalidation after query", stop_reason)) {
+        if (!input_refresh_eligible(response.currency)) {
+          result.selection_status = DecisionSelectionStatus::NO_VALID_DECISION;
+        }
+        break;
+      }
       continue;
     }
 
@@ -620,6 +644,19 @@ DecisionResult run_decision_cycle(
     result.selection_status = DecisionSelectionStatus::NO_VALID_DECISION;
     result.selected_first.reset();
     result.selected_sequence.clear();
+  } else if (result.selection_status == DecisionSelectionStatus::RESTART_REQUIRED) {
+    // Preserve the typed recovery result.  A final-output safety check must
+    // not overwrite the earlier input-refresh provenance with NO_VALID_DECISION.
+    result.stop_reason = stop_reason;
+    result.selected_first.reset();
+    result.selected_sequence.clear();
+    if (frozen) {
+      result.final_freeze_id = frozen->source_identity.freeze_id;
+      result.source_identity = frozen->source_identity;
+      result.final_matrix_revision = frozen->matrix_revision;
+    }
+    copy_counters(result, context);
+    return result;
   } else if (!frozen || frozen->hard_invalidated) {
     // A prior stage already found the invalidation; retain its provenance.
     stop_reason = DecisionStopReason::HARD_INVALIDATION;

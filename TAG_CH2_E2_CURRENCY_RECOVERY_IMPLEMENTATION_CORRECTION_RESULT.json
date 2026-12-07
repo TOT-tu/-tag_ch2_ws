@@ -1,0 +1,31 @@
+{
+  "task_id": "TAG_CH2-E2-CURRENCY-RECOVERY-IMPLEMENTATION-CORRECTION",
+  "status": "INCOMPLETE",
+  "reason": "IMPLEMENTATION_GAP",
+  "algorithm_base_commit": "ca3d9cf603a7d11bf80385bccbc39fb1711dcb5b",
+  "explorer_base_commit": "5e8a3ea46c7869b8b62d08c21ee7996f2342357d",
+  "debug_build": "PASS",
+  "ndebug_defined": false,
+  "path_refinement_ctest": "16/16 PASS",
+  "explorer_ctest": "10/10 PASS",
+  "adapter_ctest": "22/24 PASS; 2 historical external evidence fixtures missing",
+  "focused_tests": {
+    "test_tag_ch2_decision_cycle": "PASS",
+    "test_tag_ch2_online_admission": "PASS",
+    "test_tag_ch2_real_decision_oracle": "PASS",
+    "test_preemption_flow": "PASS",
+    "test_control_service_and_idle": "PASS",
+    "test_capture_e2_runner": "7/7 PASS"
+  },
+  "t1_t9_matrix": "PARTIAL",
+  "new_joint_snapshot_and_cross_process_dispatch": "NOT_VERIFIED",
+  "real_exploration": false,
+  "bookstore": 0,
+  "corridor": 0,
+  "explorer_start": 0,
+  "navigate_to_pose": 0,
+  "compute_path_to_pose": 0,
+  "runtime_dependency_git_coverage": "PASS",
+  "acceptance_evidence_integrity": "FAIL",
+  "evidence_root": "/home/robot/TAG_CH2_E2_CURRENCY_RECOVERY_FIX_20261207"
+}

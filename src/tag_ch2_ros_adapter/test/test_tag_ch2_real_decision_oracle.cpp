@@ -589,7 +589,7 @@ int main()
       mutate = [&] {oracle->ros_receive_cost(costmap(91U), 10 * kSecond, Clock::now());};
       const auto result = run_with_ros(oracle, multi_cycle_config());
       require(transport->send_count == 1U && result.submitted_q == 1U &&
-        result.cost_update_trace.empty() && result.selection_status == DecisionSelectionStatus::NO_VALID_DECISION,
+        result.cost_update_trace.empty() && result.selection_status == DecisionSelectionStatus::RESTART_REQUIRED,
         "STALE/hard-invalidated result was incorrectly admitted or refunded");
       cases.push_back({"A4-S", true, result.submitted_q, result.cost_update_trace.size(), false});
     });

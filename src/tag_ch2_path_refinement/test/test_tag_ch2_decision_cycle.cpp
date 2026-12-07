@@ -245,7 +245,8 @@ int main()
   assert(final_invalid_result.stop_reason == DecisionStopReason::HARD_INVALIDATION &&
     final_invalid_result.terminal_stage == DecisionTerminalStage::DECISION_CURRENCY_CHECK &&
     final_invalid_result.submitted_q == 0U &&
-    final_invalid_result.selection_status == DecisionSelectionStatus::NO_VALID_DECISION &&
+    final_invalid_result.selection_status == DecisionSelectionStatus::RESTART_REQUIRED &&
+    final_invalid_result.reason == "INPUT_REFRESH_REQUIRED:RAW_COST_OR_GEOMETRY_CHANGED" &&
     !final_invalid_result.selected_first && final_invalid_result.selected_sequence.empty());
   assert(!final_invalid_result.final_dp_executed &&
     !final_invalid_result.final_dp_input_matrix_revision &&
