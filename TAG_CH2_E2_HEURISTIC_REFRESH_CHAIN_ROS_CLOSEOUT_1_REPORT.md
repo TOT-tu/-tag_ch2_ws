@@ -74,6 +74,6 @@ ctest --test-dir /tmp/tagch2_ros_chain/frontier_exploration_ros2/build/frontier_
 
 ## Git交付
 
-- Algorithm commit：`86a66293cf21e8b9af74248a7fddd43b7b367647`（本报告及小型结构化证据；远程 `origin/main` 已推送）。
+- Algorithm implementation/evidence commit：`86a66293cf21e8b9af74248a7fddd43b7b367647`；本报告追加勘误 commit：`d121be2`（远程 `origin/main` 已推送）。
 - Explorer commit：`cecd7b18b7c63215dabb4aa6f70f1bc81e2e29af`（ROS桥接测试；远程 `origin/tag-ch2-dev` 已推送）。
 - 两仓均保留用户已有未跟踪 E1 文件；未纳入本轮提交。
