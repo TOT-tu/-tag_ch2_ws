@@ -21,7 +21,7 @@
     "explorer_worktree_diff_sha256": "c1dd10eaeebea3eaaefcd602831c33390b5d961d7c5ecf7ea260b0306339ef05",
     "tested_build": "Jazzy container autonomous-exploration-benchmark:jazzy-harmonic, Debug, BUILD_TESTING=ON",
     "tested_build_sha": "c6ddb1b594bf92793f451ccc876302fcaf796623+dirty-diff-c1dd10eaeebea3eaaefcd602831c33390b5d961d7c5ecf7ea260b0306339ef05",
-    "report_commit_sha": "d6a1454",
+    "report_commit_sha": "d6a1454248b10533739378dce1377be5cd2366ac",
     "evidence_sha256": {
       "timeline_csv": "5a438f3015865a040f74de6e58f67c4e86a53e9d7a4cf031df8fa083ab287e7e",
       "currency_assessment": "bf5cc56a84e13878c14f9fd72a87de247219299b42f6e66315e53165c430ebcb",
