@@ -6,7 +6,7 @@
   "episode_id": "20261207211423",
   "algorithm_source_sha": "b23e2bb377f5574ac4cc849f8bb7830254e36744",
   "explorer_source_sha": "3f598f89939748bc0351e417650d4c86bccd659b",
-  "report_commit_sha": "PENDING_CURRENT_TASK_DELIVERY",
+  "report_commit_sha": "73cb66599c6171ff788ac8f251ddc80f170a4357",
   "evidence_root": "/home/robot/TAG_CH2_E2_EPISODE_ID_TYPE_FIX_AND_HEURISTIC_B1_RECOVERY_EVIDENCE_V2/runs/20261207211423",
   "timeline_csv": "TAG_CH2_E2_HEURISTIC_B1_EVENT_TIMELINE.csv",
   "confirmed_root_causes": [
