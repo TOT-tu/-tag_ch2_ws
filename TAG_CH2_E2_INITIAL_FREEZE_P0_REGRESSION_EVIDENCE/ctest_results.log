@@ -1,0 +1,6 @@
+EVIDENCE_TYPE=STRUCTURED_TEST_RESULT
+TASK=TAG_CH2-E2-INITIAL-FREEZE-P0-REGRESSION-CLOSEOUT
+EXIT_CODE=0
+RESULT=adapter targeted 4/4; decision cycle 1/1; Explorer control and idle 1/1
+NDEBUG=NOT_DEFINED
+NOTE=This is a structured result, not an original CTest log.

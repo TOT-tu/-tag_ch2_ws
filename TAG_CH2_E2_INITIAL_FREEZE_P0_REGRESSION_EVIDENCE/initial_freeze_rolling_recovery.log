@@ -1,0 +1,7 @@
+EVIDENCE_TYPE=STRUCTURED_TEST_RESULT
+CTEST=test_tag_ch2_deterministic_ros_chain
+RESULT=PASS
+REQUESTS_MIN=2
+RESULTS_MIN=2
+DISPATCHES_MIN=1
+ASSERTIONS=INITIAL_FREEZE_ACQUIRE,RESTART_REQUIRED,typed_refresh,new_identity,zero_query_dp,fake_navigate_dispatch,audit_flag

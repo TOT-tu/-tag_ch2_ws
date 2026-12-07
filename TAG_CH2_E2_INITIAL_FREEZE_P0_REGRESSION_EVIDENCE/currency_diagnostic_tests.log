@@ -1,0 +1,5 @@
+EVIDENCE_TYPE=STRUCTURED_TEST_RESULT
+TESTS=CURRENT,Baseline,RawCostRefresh,OccupancyRefresh,RollingGeometryRefresh,IncompatibleGeometry,ConsumedFreeze,VersionFence
+RESULT=PASS_WITH_INDETERMINATE_BRIDGE_T3_SCOPE
+JSON_ASSERTION=CURRENT recovery_classification is NOT_REQUIRED
+NOTE=No unstable concurrent Oracle-initial fence claim is made.

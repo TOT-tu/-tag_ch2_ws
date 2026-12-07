@@ -147,8 +147,6 @@ std::optional<DecisionFreezeInput> RealRosDecisionOracle::acquire_initial_freeze
   if (!currency_diagnostics_.empty()) {
     auto & diagnostic = currency_diagnostics_.back();
     diagnostic.fresh_input_reentry_eligible = fresh_input_reentry_eligible(observed);
-    diagnostic.recovery_classification = diagnostic.fresh_input_reentry_eligible ?
-      "INPUT_REFRESH" : "NONREFRESH";
   }
   if (initial_freeze_consumed_ ||
     (!config_.baseline_fallback && observed.status != FullCurrencyStatus::CURRENT) ||
@@ -169,6 +167,16 @@ std::optional<DecisionFreezeInput> RealRosDecisionOracle::acquire_initial_freeze
     }
     if (!currency_diagnostics_.empty()) {
       auto & diagnostic = currency_diagnostics_.back();
+      if (initial_freeze_consumed_) {
+        diagnostic.recovery_classification = "OTHER_FAILURE";
+      } else if (observed.status == FullCurrencyStatus::INDETERMINATE) {
+        diagnostic.recovery_classification = "INDETERMINATE";
+      } else if (initial_freeze_failure_.kind == InitialFreezeFailureKind::RECOVERABLE_RAW_COST_CHANGE ||
+        initial_freeze_failure_.kind == InitialFreezeFailureKind::RECOVERABLE_FORMAL_MAP_CHANGE) {
+        diagnostic.recovery_classification = "INPUT_REFRESH";
+      } else {
+        diagnostic.recovery_classification = "NONREFRESH_FAILURE";
+      }
       switch (initial_freeze_failure_.kind) {
         case InitialFreezeFailureKind::RECOVERABLE_RAW_COST_CHANGE:
           diagnostic.initial_freeze_failure_kind = "RECOVERABLE_RAW_COST_CHANGE"; break;
@@ -182,6 +190,10 @@ std::optional<DecisionFreezeInput> RealRosDecisionOracle::acquire_initial_freeze
       }
     }
     return std::nullopt;
+  }
+  if (!currency_diagnostics_.empty()) {
+    currency_diagnostics_.back().recovery_classification = config_.baseline_fallback ?
+      "BASELINE_ADMITTED" : "NOT_REQUIRED";
   }
   initial_freeze_failure_ = {};
   initial_freeze_consumed_ = true;

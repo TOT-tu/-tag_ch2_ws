@@ -1,0 +1,7 @@
+EVIDENCE_TYPE=STRUCTURED_TEST_RESULT
+CTEST=test_tag_ch2_two_consecutive_currency_recovery
+RESULT=PASS
+REQUESTS_MIN=3
+RESULTS_MIN=3
+DISPATCHES_MIN=1
+ASSERTIONS=two_production_currency_failures,new_batch_and_decision_identities,zero_query_final_dp,non_baseline,fake_navigate_dispatch

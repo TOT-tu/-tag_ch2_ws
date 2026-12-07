@@ -406,6 +406,9 @@ int main()
         "/compute_path_to_pose", {}, true);
       require(raw_oracle->acquire_initial_freeze().has_value(),
         "baseline mode rejected a raw Costmap-only initial change");
+      require(!raw_oracle->currency_diagnostics().empty() &&
+        raw_oracle->currency_diagnostics().back().recovery_classification == "BASELINE_ADMITTED",
+        "baseline admission was misclassified as input refresh");
 
       Fixture occupancy_fixture;
       occupancy_fixture.maps->receive_occupancy(occupancy(42), 10 * kSecond, Clock::now());
@@ -426,6 +429,9 @@ int main()
         refinement_raw_oracle->initial_freeze_failure().kind ==
         InitialFreezeFailureKind::RECOVERABLE_RAW_COST_CHANGE,
         "raw-only refinement freeze failure did not preserve recovery qualification");
+      require(!refinement_raw_oracle->currency_diagnostics().empty() &&
+        refinement_raw_oracle->currency_diagnostics().back().recovery_classification == "INPUT_REFRESH",
+        "raw-only refresh failure was not classified as input refresh");
     });
     test("O3_initial_occupancy_change_is_formal_refresh", []() {
       Fixture fixture;
@@ -438,7 +444,8 @@ int main()
         "legal occupancy change was not classified as formal input refresh");
       const auto records = oracle->currency_diagnostics();
       require(!records.empty() && records.back().fresh_input_reentry_eligible &&
-        records.back().initial_freeze_failure_kind == "RECOVERABLE_FORMAL_MAP_CHANGE",
+        records.back().initial_freeze_failure_kind == "RECOVERABLE_FORMAL_MAP_CHANGE" &&
+        records.back().recovery_classification == "INPUT_REFRESH",
         "occupancy refresh classification was not retained in diagnostic evidence");
     });
     test("O4_initial_rolling_geometry_is_formal_refresh", []() {
@@ -451,7 +458,8 @@ int main()
       const auto oracle = make_oracle(fixture,
         std::make_shared<FakeTransport>(FakeTransport::Mode::SUCCESS));
       require(!oracle->acquire_initial_freeze().has_value() &&
-        oracle->initial_freeze_failure().kind == InitialFreezeFailureKind::RECOVERABLE_FORMAL_MAP_CHANGE,
+        oracle->initial_freeze_failure().kind == InitialFreezeFailureKind::RECOVERABLE_FORMAL_MAP_CHANGE &&
+        oracle->currency_diagnostics().back().recovery_classification == "INPUT_REFRESH",
         "compatible rolling geometry was not classified as formal input refresh");
     });
     test("O5_initial_joint_map_cost_change_is_formal_refresh", []() {
@@ -465,8 +473,32 @@ int main()
       const auto oracle = make_oracle(fixture,
         std::make_shared<FakeTransport>(FakeTransport::Mode::SUCCESS));
       require(!oracle->acquire_initial_freeze().has_value() &&
-        oracle->initial_freeze_failure().kind == InitialFreezeFailureKind::RECOVERABLE_FORMAL_MAP_CHANGE,
+        oracle->initial_freeze_failure().kind == InitialFreezeFailureKind::RECOVERABLE_FORMAL_MAP_CHANGE &&
+        oracle->currency_diagnostics().back().recovery_classification == "INPUT_REFRESH",
         "joint map/cost change was not classified as formal input refresh");
+    });
+    test("C6_incompatible_geometry_is_nonrefresh_failure", []() {
+      Fixture fixture;
+      auto changed = costmap(81U);
+      changed.header.frame_id = "odom";
+      changed.metadata.size_x = 31U;
+      changed.data.assign(31U * 30U, 81U);
+      fixture.maps->receive_cost(changed, 10 * kSecond, Clock::now());
+      const auto oracle = make_oracle(fixture,
+        std::make_shared<FakeTransport>(FakeTransport::Mode::SUCCESS));
+      require(!oracle->acquire_initial_freeze().has_value() &&
+        oracle->initial_freeze_failure().kind == InitialFreezeFailureKind::NONRECOVERABLE_CURRENCY_INVALIDATION &&
+        oracle->currency_diagnostics().back().recovery_classification == "NONREFRESH_FAILURE",
+        "incompatible geometry was not classified as nonrefresh failure");
+    });
+    test("C9_consumed_freeze_is_other_failure", []() {
+      Fixture fixture;
+      const auto oracle = make_oracle(fixture,
+        std::make_shared<FakeTransport>(FakeTransport::Mode::SUCCESS));
+      require(oracle->acquire_initial_freeze().has_value(), "initial freeze missing");
+      require(!oracle->acquire_initial_freeze().has_value() &&
+        oracle->currency_diagnostics().back().recovery_classification == "OTHER_FAILURE",
+        "consumed initial freeze was not labeled as other failure");
     });
     test("T3_version_fence_is_indeterminate", []() {
       Fixture fixture;
@@ -516,7 +548,10 @@ int main()
         oracle->currency_diagnostics_truncated(), oracle->dropped_currency_observation_count());
       write_json_file("tag_ch2_e1_current.json", json);
       require(records.size() == 1U && records.front().full &&
-        records.front().full->status == FullCurrencyStatus::CURRENT,
+        records.front().full->status == FullCurrencyStatus::CURRENT &&
+        !records.front().fresh_input_reentry_eligible &&
+        records.front().recovery_classification == "NOT_REQUIRED" &&
+        json.find("\"recovery_classification\":\"NOT_REQUIRED\"") != std::string::npos,
         "CURRENT diagnostic was not captured before JSON serialization");
 
       oracle->ros_receive_cost(costmap(99U), 10 * kSecond, Clock::now());
@@ -716,7 +751,7 @@ int main()
     std::cerr << "FAIL after " << passed << " cases: " << error.what() << '\n';
     return 1;
   }
-  require(passed == 28U, "not all RealRosDecisionOracle cases ran");
-  std::cout << "RealRosDecisionOracle tests passed: 28/28\n";
+  require(passed == 30U, "not all RealRosDecisionOracle cases ran");
+  std::cout << "RealRosDecisionOracle tests passed: 30/30\n";
   return 0;
 }

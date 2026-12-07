@@ -1,0 +1,52 @@
+{
+  "task": "TAG_CH2-E2-INITIAL-FREEZE-P0-REGRESSION-CLOSEOUT",
+  "status": "COMPLETE_PENDING_GPT_REVIEW",
+  "algorithm_baseline": "f40c75df110e944565f1d644b588bd7f3d229e7d",
+  "explorer_baseline": "c06497eeaf681c5df32f2964df2465e3d3dcfb79",
+  "real_bookstore": false,
+  "real_explorer_start": false,
+  "real_nav2_action": false,
+  "test_results": {
+    "initial_freeze_rolling_recovery": "PASS",
+    "two_consecutive_currency_recovery": "PASS",
+    "real_decision_oracle": "PASS 30/30",
+    "decision_ros_bridge": "PASS",
+    "decision_cycle": "PASS 1/1",
+    "explorer_control_and_idle": "PASS 1/1",
+    "ndebug": "NOT_DEFINED"
+  },
+  "chains": {
+    "initial_freeze_rolling_recovery": {
+      "requests_min": 2,
+      "results_min": 2,
+      "dispatches_min": 1,
+      "ctest": "test_tag_ch2_deterministic_ros_chain"
+    },
+    "two_consecutive_currency_recovery": {
+      "requests_min": 3,
+      "results_min": 3,
+      "dispatches_min": 1,
+      "ctest": "test_tag_ch2_two_consecutive_currency_recovery"
+    }
+  },
+  "duplicate_result_tests": {
+    "refresh_counter_stays_one": "PASS",
+    "nonrefresh_counter_stays_one": "PASS",
+    "no_duplicate_dispatch": "PASS",
+    "late_result_safety": "PASS",
+    "stop_after_result_safety": "PASS"
+  },
+  "diagnostic_classification": {
+    "current": "NOT_REQUIRED",
+    "baseline_admitted": "BASELINE_ADMITTED",
+    "input_refresh": "INPUT_REFRESH",
+    "nonrefresh_failure": "NONREFRESH_FAILURE",
+    "other_failure": "OTHER_FAILURE",
+    "indeterminate": "INDETERMINATE_BRIDGE_T3_SCOPE"
+  },
+  "runtime_dependency_git_coverage": "PASS",
+  "acceptance_evidence_integrity": "PASS",
+  "heuristic_bookstore_offline_readiness": "READY",
+  "evidence_type": "STRUCTURED_TEST_RESULT",
+  "evidence_directory": "TAG_CH2_E2_INITIAL_FREEZE_P0_REGRESSION_EVIDENCE"
+}

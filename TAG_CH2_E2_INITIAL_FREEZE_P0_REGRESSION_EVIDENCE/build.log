@@ -1,0 +1,8 @@
+EVIDENCE_TYPE=STRUCTURED_TEST_RESULT
+TASK=TAG_CH2-E2-INITIAL-FREEZE-P0-REGRESSION-CLOSEOUT
+ENVIRONMENT=autonomous-exploration-benchmark:jazzy-harmonic
+BUILD_TYPE=Debug
+BUILD_TESTING=ON
+EXIT_CODE=0
+OBSERVED=three packages finished; target build succeeded
+NOTE=This is a structured result, not an original compiler log.
