@@ -37,6 +37,11 @@ std::string sha256(const std::vector<std::uint8_t> & bytes)
   return out.str();
 }
 
+std::string sha256_text(const std::string & value)
+{
+  return sha256(std::vector<std::uint8_t>(value.begin(), value.end()));
+}
+
 void append_u64(std::vector<std::uint8_t> & bytes, std::uint64_t value)
 {
   for (unsigned i = 0; i < 8; ++i) {bytes.push_back(static_cast<std::uint8_t>(value >> (i * 8U)));}
@@ -72,17 +77,26 @@ std::vector<std::uint8_t> serialize_cost(const std::shared_ptr<const CostRecord>
   return bytes;
 }
 
-std::size_t pair_size(const RawCostmapPairObserverRequest & request)
+std::size_t cost_size_estimate(const std::shared_ptr<const CostRecord> & record)
 {
-  const auto frozen = serialize_cost(request.frozen_cost);
-  const auto current = serialize_cost(request.current_cost);
-  return frozen.size() + current.size();
+  if (!record || !record->grid) {return 0U;}
+  constexpr std::size_t kHeaderBytes = 19U + 8U * 6U + 8U * 4U + 8U;
+  return kHeaderBytes + record->grid->cell_count();
+}
+
+std::size_t pair_size_estimate(const RawCostmapPairObserverRequest & request)
+{
+  return cost_size_estimate(request.frozen_cost) + cost_size_estimate(request.current_cost);
 }
 }  // namespace
 
 struct RawCostmapPairObserver::Impl
 {
-  struct Item {RawCostmapPairObserverRequest request; std::size_t reserved_bytes{};};
+  struct Item {
+    RawCostmapPairObserverRequest request;
+    std::size_t reserved_bytes{};
+    std::size_t event_sequence{};
+  };
   std::filesystem::path directory;
   const std::size_t max_record_bytes;
   const std::size_t max_episode_bytes;
@@ -94,15 +108,20 @@ struct RawCostmapPairObserver::Impl
   std::size_t active_writes{};
   RawCostmapPairObserverStats stats;
   std::size_t reserved_episode_bytes{};
+  std::size_t next_event_sequence{};
+  std::shared_ptr<RawCostmapPairObserverEpisodeBudget> episode_budget;
   bool stopping{};
   std::thread worker;
 
   Impl(std::filesystem::path path, std::size_t record_limit, std::size_t episode_limit,
-    std::size_t queue_limit)
+    std::size_t queue_limit, std::shared_ptr<RawCostmapPairObserverEpisodeBudget> budget)
   : directory(std::move(path)), max_record_bytes(record_limit), max_episode_bytes(episode_limit),
-    max_queue_records(queue_limit), worker([this] {run();})
+    max_queue_records(queue_limit), episode_budget(std::move(budget)), worker([this] {run();})
   {
     std::filesystem::create_directories(directory);
+    if (!episode_budget) {
+      episode_budget = std::make_shared<RawCostmapPairObserverEpisodeBudget>(max_episode_bytes);
+    }
   }
 
   ~Impl()
@@ -123,7 +142,8 @@ struct RawCostmapPairObserver::Impl
         std::unique_lock<std::mutex> lock(mutex);
         changed.wait(lock, [this] {return stopping || !queue.empty();});
         if (queue.empty() && stopping) {return;}
-        item = std::move(queue.front()); queue.pop(); --stats.queued; ++active_writes;
+        item = std::move(queue.front()); queue.pop(); --stats.queued;
+        stats.outstanding_bytes -= item.reserved_bytes; ++active_writes;
       }
       write(item);
       {
@@ -139,13 +159,10 @@ struct RawCostmapPairObserver::Impl
     const auto & r = item.request;
     const auto frozen = serialize_cost(r.frozen_cost);
     const auto current = serialize_cost(r.current_cost);
-    const auto sequence = stats.written + stats.dropped_queue_full + stats.dropped_record_limit +
-      stats.dropped_episode_limit + 1U;
-    // The node may create one observer per decision. Include the decision/freeze
-    // identity so a later observer cannot overwrite an earlier pair on disk.
-    const auto stem = "currency_invalidation_" + std::to_string(sequence) +
-      "_d" + std::to_string(r.decision_id) + "_f" + std::to_string(r.freeze_id) +
-      "_b" + std::to_string(r.batch_id);
+    const auto stem = "currency_invalidation_r" + std::to_string(r.run_id) +
+      "_s" + sha256_text(r.session_id).substr(0, 16) +
+      "_d" + std::to_string(r.decision_id) + "_b" + std::to_string(r.batch_id) +
+      "_f" + std::to_string(r.freeze_id) + "_o" + std::to_string(item.event_sequence);
     std::string pair_path;
     std::string frozen_hash;
     std::string current_hash;
@@ -159,10 +176,28 @@ struct RawCostmapPairObserver::Impl
       std::vector<std::uint8_t> combined; combined.reserve(frozen.size() + current.size());
       combined.insert(combined.end(), frozen.begin(), frozen.end());
       combined.insert(combined.end(), current.begin(), current.end());
-      pair_path = (directory / (stem + ".bin")).string();
-      std::ofstream out(pair_path, std::ios::binary); out.write(
-        reinterpret_cast<const char *>(combined.data()), static_cast<std::streamsize>(combined.size()));
-      if (out.good()) {capture_status = "COMPLETE"; bytes = combined.size();}
+      const auto final_path = directory / (stem + ".bin");
+      const auto temp_path = directory / (stem + ".bin.tmp." + std::to_string(item.event_sequence));
+      if (std::filesystem::exists(final_path)) {
+        std::lock_guard<std::mutex> lock(mutex); ++stats.filename_conflicts;
+        capture_status = "WRITE_CONFLICT";
+      } else {
+        std::ofstream out(temp_path, std::ios::binary | std::ios::trunc);
+        out.write(reinterpret_cast<const char *>(combined.data()), static_cast<std::streamsize>(combined.size()));
+        out.flush(); out.close();
+        std::error_code ec;
+        const bool length_ok = std::filesystem::is_regular_file(temp_path, ec) &&
+          std::filesystem::file_size(temp_path, ec) == combined.size();
+        if (out.good() && length_ok && !std::filesystem::exists(final_path)) {
+          std::filesystem::rename(temp_path, final_path, ec);
+          if (!ec) {capture_status = "COMPLETE"; bytes = combined.size(); pair_path = final_path.string();}
+        }
+        if (capture_status != "COMPLETE") {
+          std::filesystem::remove(temp_path, ec);
+          std::lock_guard<std::mutex> lock(mutex); ++stats.dropped_write_failure;
+          capture_status = "WRITE_FAILED";
+        }
+      }
       frozen_hash = sha256(frozen); current_hash = sha256(current);
     } else if (!r.frozen_cost || !r.current_cost) {
       capture_status = "FROZEN_PAIR_NOT_AVAILABLE";
@@ -176,8 +211,24 @@ struct RawCostmapPairObserver::Impl
       stats.written_bytes += bytes;
       stats.write_time += elapsed;
     }
-    std::ofstream event(directory / (stem + ".json"));
-    event << "{\"event\":\"TAG_CH2_CURRENCY_INVALIDATION_EVENT\",\"run_id\":" << r.run_id
+    RawCostmapPairObserverStats snapshot;
+    {
+      std::lock_guard<std::mutex> lock(mutex); snapshot = stats;
+    }
+    const auto write_geometry = [](std::ostringstream & out, const char * name,
+      const std::shared_ptr<const CostRecord> & record) {
+        out << ",\"" << name << "\":{";
+        if (record && record->grid) {
+          const auto & g = record->grid->geometry();
+          out << "\"frame_id\":\"" << json_escape(record->metadata.frame_id)
+            << "\",\"width\":" << g.width << ",\"height\":" << g.height
+            << ",\"resolution\":" << g.resolution << ",\"origin_x\":" << g.origin.x
+            << ",\"origin_y\":" << g.origin.y << ",\"origin_yaw\":" << g.yaw;
+        }
+        out << '}';
+      };
+    std::ostringstream event_text;
+    event_text << "{\"event\":\"TAG_CH2_CURRENCY_INVALIDATION_EVENT\",\"run_id\":" << r.run_id
       << ",\"session_id\":\"" << json_escape(r.session_id) << "\",\"decision_id\":" << r.decision_id
       << ",\"batch_id\":" << r.batch_id << ",\"freeze_id\":" << r.freeze_id
       << ",\"map_epoch\":" << r.map_epoch << ",\"frozen_content_version\":"
@@ -189,26 +240,49 @@ struct RawCostmapPairObserver::Impl
       << (r.geometry_incompatible ? "true" : "false") << ",\"planner_query_count\":"
       << r.planner_query_count << ",\"planner_query_elapsed_ns\":"
       << std::chrono::duration_cast<std::chrono::nanoseconds>(r.planner_query_elapsed).count()
+      << ",\"encoding\":\"TAG_CH2_RAW_COST_V1_CONCATENATED\""
       << ",\"pair_capture_status\":\"" << capture_status << "\",\"pair_evidence_path\":\""
       << json_escape(pair_path) << "\",\"frozen_cost_sha256\":\"" << frozen_hash
       << "\",\"current_cost_sha256\":\"" << current_hash << "\",\"pair_bytes\":" << bytes
-      << ",\"diagnostic_queue_length\":" << stats.queued << ",\"write_elapsed_ns\":"
+      << ",\"diagnostic_queue_length\":" << snapshot.queued << ",\"write_elapsed_ns\":"
       << std::chrono::duration_cast<std::chrono::nanoseconds>(elapsed).count()
-      << ",\"dropped_count\":" << (stats.dropped_queue_full + stats.dropped_record_limit +
-      stats.dropped_episode_limit) << "}\n";
+      << ",\"dropped_count\":" << (snapshot.dropped_queue_full + snapshot.dropped_record_limit +
+      snapshot.dropped_episode_limit + snapshot.dropped_write_failure);
+    write_geometry(event_text, "frozen_geometry", r.frozen_cost);
+    write_geometry(event_text, "current_geometry", r.current_cost);
+    event_text << "}\n";
+    const auto event_path = directory / (stem + ".json");
+    const auto event_temp = directory / (stem + ".json.tmp." + std::to_string(item.event_sequence));
+    std::ofstream event(event_temp, std::ios::binary | std::ios::trunc);
+    event << event_text.str(); event.flush(); event.close();
+    std::error_code ec;
+    if (event.good() && !std::filesystem::exists(event_path)) {
+      std::filesystem::rename(event_temp, event_path, ec);
+    }
+    if (ec || std::filesystem::exists(event_temp)) {
+      std::filesystem::remove(event_temp, ec);
+      std::lock_guard<std::mutex> lock(mutex); ++stats.dropped_write_failure;
+    }
   }
 
   bool enqueue(RawCostmapPairObserverRequest request)
   {
-    const auto bytes = pair_size(request);
+    const auto bytes = pair_size_estimate(request);
     std::lock_guard<std::mutex> lock(mutex);
     if (queue.size() >= max_queue_records) {++stats.dropped_queue_full; return false;}
     if (bytes > max_record_bytes) {++stats.dropped_record_limit; return false;}
-    if (reserved_episode_bytes + bytes > max_episode_bytes) {++stats.dropped_episode_limit; return false;}
+    {
+      std::lock_guard<std::mutex> budget_lock(episode_budget->mutex);
+      if (episode_budget->reserved_bytes + bytes > episode_budget->max_bytes) {
+        ++stats.dropped_episode_limit; return false;
+      }
+      episode_budget->reserved_bytes += bytes;
+      stats.reserved_bytes = episode_budget->reserved_bytes;
+    }
     if (!request.frozen_cost || !request.current_cost) {++stats.dropped_missing_pair;}
-    reserved_episode_bytes += bytes; ++stats.accepted; ++stats.queued;
+    ++stats.accepted; ++stats.queued; stats.outstanding_bytes += bytes;
     stats.queue_high_watermark = std::max(stats.queue_high_watermark, stats.queued);
-    queue.push({std::move(request), bytes}); changed.notify_one(); return true;
+    queue.push({std::move(request), bytes, ++next_event_sequence}); changed.notify_one(); return true;
   }
 
   void flush()
@@ -219,9 +293,10 @@ struct RawCostmapPairObserver::Impl
 };
 
 RawCostmapPairObserver::RawCostmapPairObserver(std::filesystem::path output_directory,
-  std::size_t max_record_bytes, std::size_t max_episode_bytes, std::size_t max_queue_records)
+  std::size_t max_record_bytes, std::size_t max_episode_bytes, std::size_t max_queue_records,
+  std::shared_ptr<RawCostmapPairObserverEpisodeBudget> episode_budget)
 : impl_(std::make_unique<Impl>(std::move(output_directory), max_record_bytes,
-    max_episode_bytes, max_queue_records)) {}
+    max_episode_bytes, max_queue_records, std::move(episode_budget))) {}
 
 RawCostmapPairObserver::~RawCostmapPairObserver() = default;
 bool RawCostmapPairObserver::enqueue(RawCostmapPairObserverRequest request) {return impl_->enqueue(std::move(request));}

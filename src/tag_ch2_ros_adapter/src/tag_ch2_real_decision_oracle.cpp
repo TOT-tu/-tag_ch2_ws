@@ -404,9 +404,10 @@ OracleCurrencyObservation RealRosDecisionOracle::observe_currency(
     record_currency_locked(RealRosCurrencyDiagnosticEvent::CURRENCY_IDENTITY_MISMATCH, std::nullopt, mismatch);
     return mismatch;
   }
-  const auto bridge = observe_bridge_currency_locked();
+  const auto full = observe_full_currency_locked();
+  const auto bridge = convert_full_currency(full);
   record_currency_locked(RealRosCurrencyDiagnosticEvent::DECISION_CURRENCY_OBSERVATION,
-    bridge.full, bridge.decision);
+    full, bridge.decision);
   return bridge.decision;
 }
 
@@ -414,8 +415,6 @@ void RealRosDecisionOracle::record_currency_locked(RealRosCurrencyDiagnosticEven
   std::optional<FullCurrencyObservation> full, const OracleCurrencyObservation & decision)
 {
   if (config_.raw_costmap_pair_observer && full && decision.hard_invalid()) {
-    const auto frozen_maps = active_bundle_.joint_snapshot ? active_bundle_.joint_snapshot->maps() : nullptr;
-    const auto current_maps = config_.maps->observe();
     RawCostmapPairObserverRequest request;
     const auto & identity = active_bundle_.source_identity;
     request.run_id = identity.run_id; request.session_id = identity.candidate_session_id;
@@ -444,11 +443,9 @@ void RealRosDecisionOracle::record_currency_locked(RealRosCurrencyDiagnosticEven
           *diagnostic.execution.submitted_at;
       }
     }
-    request.frozen_cost = frozen_maps ? frozen_maps->cost : nullptr;
-    request.current_cost = current_maps.cost;
-    if (!request.frozen_cost || !request.current_cost) {
-      request.frozen_content_version = frozen_maps ? frozen_maps->cost->content_version : 0U;
-    }
+    request.frozen_cost = full->frozen_cost_record;
+    request.current_cost = full->current_cost_record;
+    if (!request.frozen_cost) {request.frozen_content_version = 0U;}
     config_.raw_costmap_pair_observer->enqueue(std::move(request));
   }
   auto make_record = [this, event, full, decision]() mutable {

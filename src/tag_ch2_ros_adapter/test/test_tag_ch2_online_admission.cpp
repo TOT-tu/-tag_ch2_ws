@@ -151,6 +151,9 @@ void test_geometry_diagnostic_records_frozen_and_current_costmap()
   const auto observed = observe_full_currency(*f.snapshot, *f.maps, *f.candidates, 9U,
     f.planner, f.planner);
   assert(observed.raw_cost_changed);
+  assert(observed.frozen_cost_record && observed.current_cost_record);
+  assert(observed.frozen_cost_record->content_version != observed.current_cost_record->content_version);
+  assert(observed.current_cost_record->content_version == observed.after_cost_content);
   assert(observed.geometry_incompatible);
   assert(observed.frozen_cost_geometry.has_value());
   assert(observed.current_cost_geometry.has_value());

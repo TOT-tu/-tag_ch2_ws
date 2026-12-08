@@ -6,6 +6,7 @@
 #include <cstdint>
 #include <filesystem>
 #include <memory>
+#include <mutex>
 #include <string>
 
 namespace tag_ch2::ros_adapter
@@ -46,6 +47,21 @@ struct RawCostmapPairObserverStats
   std::size_t queued{};
   std::size_t written_bytes{};
   std::chrono::steady_clock::duration write_time{};
+  std::size_t dropped_write_failure{};
+  std::size_t filename_conflicts{};
+  std::size_t reserved_bytes{};
+  std::size_t outstanding_bytes{};
+};
+
+// Shared across observer instances belonging to one episode. This preserves
+// the episode payload budget even when the production node rebuilds an
+// observer for a new Decision.
+struct RawCostmapPairObserverEpisodeBudget
+{
+  explicit RawCostmapPairObserverEpisodeBudget(std::size_t limit) : max_bytes(limit) {}
+  const std::size_t max_bytes;
+  mutable std::mutex mutex;
+  std::size_t reserved_bytes{};
 };
 
 // Bounded asynchronous diagnostic sink. It owns no Currency truth and never
@@ -58,7 +74,8 @@ public:
     std::filesystem::path output_directory,
     std::size_t max_record_bytes = 256U * 1024U,
     std::size_t max_episode_bytes = 2U * 1024U * 1024U,
-    std::size_t max_queue_records = 8U);
+    std::size_t max_queue_records = 8U,
+    std::shared_ptr<RawCostmapPairObserverEpisodeBudget> episode_budget = nullptr);
   ~RawCostmapPairObserver();
 
   RawCostmapPairObserver(const RawCostmapPairObserver &) = delete;

@@ -124,6 +124,8 @@ FullCurrencyObservation observe_full_currency(
   if (!frozen_maps || !frozen_batch || !current_batch || !after_maps.occupancy || !after_maps.cost) {
     o.source_missing = true; reason(o, "source_missing");
   } else {
+    o.frozen_cost_record = frozen_maps->cost;
+    o.current_cost_record = after_maps.cost;
     if (frozen_maps->occupancy) {
       o.frozen_occupancy_geometry = geometry_observation(
         frozen_maps->occupancy->metadata, frozen_maps->occupancy->grid->geometry());

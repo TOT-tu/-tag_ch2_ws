@@ -370,8 +370,13 @@ private:
       std::chrono::duration<double>(oracle_cleanup_wait_seconds_));
     config.baseline_fallback = baseline_request;
     if (raw_costmap_pair_observability_enabled_ && !output_directory_.empty()) {
-      config.raw_costmap_pair_observer = std::make_shared<RawCostmapPairObserver>(
-        std::filesystem::path(output_directory_) / "raw_costmap_pairs");
+      if (!raw_costmap_pair_observer_) {
+        raw_costmap_pair_budget_ = std::make_shared<RawCostmapPairObserverEpisodeBudget>(2U * 1024U * 1024U);
+        raw_costmap_pair_observer_ = std::make_shared<RawCostmapPairObserver>(
+          std::filesystem::path(output_directory_) / "raw_costmap_pairs", 256U * 1024U,
+          2U * 1024U * 1024U, 8U, raw_costmap_pair_budget_);
+      }
+      config.raw_costmap_pair_observer = raw_costmap_pair_observer_;
     }
 #ifdef TAG_CH2_ONLINE_DECISION_TEST_SEAM
     config.before_currency_observation = tag_ch2_test_before_currency_observation();
@@ -662,7 +667,12 @@ private:
         << ",\"dropped_record_limit\":" << pair_stats.dropped_record_limit
         << ",\"dropped_episode_limit\":" << pair_stats.dropped_episode_limit
         << ",\"dropped_missing_pair\":" << pair_stats.dropped_missing_pair
+        << ",\"dropped_write_failure\":" << pair_stats.dropped_write_failure
+        << ",\"filename_conflicts\":" << pair_stats.filename_conflicts
         << ",\"queue_high_watermark\":" << pair_stats.queue_high_watermark
+        << ",\"queued\":" << pair_stats.queued
+        << ",\"reserved_bytes\":" << pair_stats.reserved_bytes
+        << ",\"outstanding_bytes\":" << pair_stats.outstanding_bytes
         << ",\"written_bytes\":" << pair_stats.written_bytes
         << ",\"write_time_ns\":"
         << std::chrono::duration_cast<std::chrono::nanoseconds>(pair_stats.write_time).count() << '}';
@@ -686,6 +696,8 @@ private:
   std::uint64_t run_id_{1U}, snapshot_id_{0U}, pool_id_{0U}, freeze_id_{0U};
   SteadyDuration risk_max_age_{}; FastCorridorWorkspace workspace_;
   std::shared_ptr<MapSnapshotStore> maps_; std::shared_ptr<FrontierBatchStore> candidates_;
+  std::shared_ptr<RawCostmapPairObserverEpisodeBudget> raw_costmap_pair_budget_;
+  std::shared_ptr<RawCostmapPairObserver> raw_costmap_pair_observer_;
   std::shared_ptr<RealRosDecisionOracle> oracle_; std::thread worker_; std::mutex mutex_;
   rclcpp::JumpHandler::SharedPtr jump_handler_;
   std::atomic<bool> worker_done_{false};

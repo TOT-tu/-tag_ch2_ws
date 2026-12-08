@@ -1,6 +1,7 @@
 #include "tag_ch2_ros_adapter/tag_ch2_raw_costmap_pair_observer.hpp"
 
 #include <chrono>
+#include <algorithm>
 #include <filesystem>
 #include <fstream>
 #include <iostream>
@@ -63,8 +64,16 @@ int main()
     const auto stats = observer.stats();
     require(stats.accepted == 1 && stats.written == 1 && stats.written_bytes > 0,
       "valid pair was not written");
-    require(std::filesystem::exists(root / "currency_invalidation_1_d3_f5_b4.bin"), "pair payload missing");
-    std::ifstream event(root / "currency_invalidation_1_d3_f5_b4.json");
+    std::size_t bin_count = 0U, json_count = 0U;
+    for (const auto & entry : std::filesystem::directory_iterator(root)) {
+      if (entry.path().extension() == ".bin") {++bin_count;}
+      if (entry.path().extension() == ".json") {++json_count;}
+    }
+    require(bin_count == 1U && json_count == 1U, "pair payload identity files missing");
+    const auto event_path = *std::find_if(
+      std::filesystem::directory_iterator(root), std::filesystem::directory_iterator{},
+      [](const auto & entry) {return entry.path().extension() == ".json";});
+    std::ifstream event(event_path.path());
     const std::string event_text((std::istreambuf_iterator<char>(event)), {});
     require(event_text.find("TAG_CH2_CURRENCY_INVALIDATION_EVENT") != std::string::npos,
       "invalidation event missing");
@@ -75,10 +84,69 @@ int main()
     mismatch.freeze_id = 99; mismatch.frozen_content_version = 999;
     require(observer.enqueue(mismatch), "mismatch event was rejected before classification");
     observer.flush();
-    std::ifstream mismatch_event(root / "currency_invalidation_2_d3_f99_b4.json");
+    const auto mismatch_path = *std::find_if(
+      std::filesystem::directory_iterator(root), std::filesystem::directory_iterator{},
+      [](const auto & entry) {return entry.path().extension() == ".json" &&
+        entry.path().filename().string().find("_f99_") != std::string::npos;});
+    std::ifstream mismatch_event(mismatch_path.path());
     const std::string mismatch_text((std::istreambuf_iterator<char>(mismatch_event)), {});
     require(mismatch_text.find("FROZEN_PAIR_IDENTITY_MISMATCH") != std::string::npos,
       "mismatched freeze identity formed a valid pair");
+
+    RawCostmapPairObserver collision(root, 4096, 2U * 1024U * 1024U, 2);
+    require(collision.enqueue(request), "collision probe was rejected before worker check");
+    collision.flush();
+    require(collision.stats().filename_conflicts >= 1U,
+      "existing event identity was silently overwritten");
+
+    const auto shared_root = root / "shared_episode";
+    auto budget = std::make_shared<RawCostmapPairObserverEpisodeBudget>(500);
+    RawCostmapPairObserver first(shared_root, 4096, 500, 4, budget);
+    RawCostmapPairObserver second(shared_root, 4096, 500, 4, budget);
+    auto first_request = request; first_request.batch_id = 40;
+    auto second_request = request; second_request.batch_id = 41;
+    require(first.enqueue(first_request), "first observer did not reserve episode bytes");
+    require(second.enqueue(second_request), "recreated observer did not preserve episode budget");
+    first.flush(); second.flush();
+    const auto before_third = second.stats();
+    require(!second.enqueue(request), "episode budget reset across observer recreation");
+    require(second.stats().dropped_episode_limit == before_third.dropped_episode_limit + 1,
+      "episode-level budget drop was not recorded");
+
+    const auto concurrent_root = root / "concurrent";
+    RawCostmapPairObserver concurrent(concurrent_root, 4096, 2U * 1024U * 1024U, 32);
+    std::vector<std::thread> producers;
+    for (std::size_t t = 0; t < 4; ++t) {
+      producers.emplace_back([&concurrent, request, t]() mutable {
+        for (std::size_t i = 0; i < 4; ++i) {
+          request.decision_id = t + 1U; request.batch_id = t * 10U + i;
+          concurrent.enqueue(request);
+        }
+      });
+    }
+    for (auto & producer : producers) {producer.join();}
+    concurrent.flush();
+    const auto concurrent_stats = concurrent.stats();
+    require(concurrent_stats.accepted == 16U && concurrent_stats.written == 16U,
+      "concurrent observer writes lost or duplicated events");
+
+    RawCostmapPairObserver performance(root / "performance", 4096, 2U * 1024U * 1024U, 64);
+    std::vector<long long> enqueue_us;
+    enqueue_us.reserve(40);
+    for (std::size_t i = 0; i < 40; ++i) {
+      auto perf_request = request; perf_request.decision_id = 100 + i; perf_request.batch_id = i;
+      const auto started = std::chrono::steady_clock::now();
+      require(performance.enqueue(std::move(perf_request)), "performance enqueue unexpectedly dropped");
+      enqueue_us.push_back(std::chrono::duration_cast<std::chrono::microseconds>(
+        std::chrono::steady_clock::now() - started).count());
+    }
+    performance.flush();
+    std::sort(enqueue_us.begin(), enqueue_us.end());
+    std::cout << "PERF enqueue_samples=" << enqueue_us.size()
+      << " median_us=" << enqueue_us[enqueue_us.size() / 2]
+      << " p95_us=" << enqueue_us[(enqueue_us.size() * 95U) / 100U]
+      << " max_us=" << enqueue_us.back()
+      << " worker_written=" << performance.stats().written << '\n';
 
     RawCostmapPairObserver bounded(root / "bounded", 8, 8, 1);
     require(!bounded.enqueue(request), "oversized pair bypassed record limit");

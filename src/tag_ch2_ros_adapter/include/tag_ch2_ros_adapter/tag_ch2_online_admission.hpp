@@ -93,6 +93,10 @@ struct FullCurrencyObservation
   std::optional<CurrencyGeometryObservation> current_occupancy_geometry;
   std::optional<CurrencyGeometryObservation> frozen_cost_geometry;
   std::optional<CurrencyGeometryObservation> current_cost_geometry;
+  // Exact immutable records used by this currency observation. Diagnostic
+  // consumers may retain these references but must not re-read MapSnapshotStore.
+  std::shared_ptr<const CostRecord> frozen_cost_record;
+  std::shared_ptr<const CostRecord> current_cost_record;
   std::vector<std::string> reasons;
 };
 
