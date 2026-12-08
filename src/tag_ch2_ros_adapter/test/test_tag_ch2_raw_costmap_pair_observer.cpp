@@ -245,7 +245,15 @@ int main()
       << " median_us=" << enqueue_us[enqueue_us.size() / 2]
       << " p95_us=" << enqueue_us[(enqueue_us.size() * 95U) / 100U]
       << " max_us=" << enqueue_us.back()
-      << " worker_written=" << performance.stats().written << '\n';
+      << " worker_written=" << performance.stats().written
+      << " worker_write_time_ns=" << performance.stats().write_time.count()
+      << " queue_high_watermark=" << performance.stats().queue_high_watermark
+      << " written_bytes=" << performance.stats().written_bytes
+      << " reserved_bytes=" << performance.stats().reserved_bytes
+      << " dropped_queue_full=" << performance.stats().dropped_queue_full
+      << " dropped_record_limit=" << performance.stats().dropped_record_limit
+      << " dropped_episode_limit=" << performance.stats().dropped_episode_limit
+      << " dropped_write_failure=" << performance.stats().dropped_write_failure << '\n';
 
     RawCostmapPairObserver bounded(root / "bounded", 8, 8, 1);
     require(!bounded.enqueue(request), "oversized pair bypassed record limit");
