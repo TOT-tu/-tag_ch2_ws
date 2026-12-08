@@ -100,7 +100,7 @@ int main()
 
     // A-T1/A-T2/A-T4/A-T7: repeated preparation observations retain event
     // metadata but reserve the immutable payload only once.
-    RawCostmapPairObserver repeated(root / "repeated_preparation", 4096, 300, 8);
+    RawCostmapPairObserver repeated(root / "repeated_preparation", 4096, 300, 64);
     for (std::size_t i = 0; i < 32U; ++i) {
       auto repeated_request = request;
       repeated_request.decision_id = 20U;
