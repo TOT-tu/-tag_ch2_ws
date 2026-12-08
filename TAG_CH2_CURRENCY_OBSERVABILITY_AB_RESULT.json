@@ -1,0 +1,10 @@
+{
+  "task": "TAG_CH2-E2-STOP-EVENT-IDENTITY-CORRECTION-AND-BOUNDED-CURRENCY-OBSERVABILITY-P0",
+  "evidence_type": "SYNTHETIC_TEST",
+  "status": "PASS",
+  "enabled_run": {"path": "/tmp/tag_ch2_p0_ab_a2", "exit_code": 0, "currency_record_count": 4},
+  "disabled_run": {"path": "/tmp/tag_ch2_p0_ab_b2", "exit_code": 0, "currency_record_count": 0},
+  "semantic_decision_equivalence": true,
+  "compared_fields": ["decision_status", "admission_and_recovery", "matrix_revision", "query_trace", "navigation_dispatch", "oracle_cleanup"],
+  "real_bookstore_run": "NOT_RUN"
+}

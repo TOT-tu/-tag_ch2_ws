@@ -258,6 +258,9 @@ int main(int argc, char ** argv)
       rclcpp::Parameter("output_directory", std::getenv("TAG_CH2_CHAIN_EVIDENCE_DIR") ?
         std::string(std::getenv("TAG_CH2_CHAIN_EVIDENCE_DIR")) :
         std::string("/tmp/tag_ch2_deterministic_currency_chain")),
+      rclcpp::Parameter("currency_observability_enabled",
+        !(std::getenv("TAG_CH2_CURRENCY_OBSERVABILITY_ENABLED") != nullptr &&
+        std::string(std::getenv("TAG_CH2_CURRENCY_OBSERVABILITY_ENABLED")) == "0")),
     });
     auto algorithm = tag_ch2::ros_adapter::tag_ch2_test_make_online_decision_node(
       algorithm_options);

@@ -84,6 +84,11 @@ public:
       declare_parameter<std::string>("planner_id", "GridBased"),
       declare_parameter<bool>("planner_use_start", true), "online", "tag_ch2_online_parameters", 1U};
     output_directory_ = declare_parameter<std::string>("output_directory", "");
+    // Read-only audit switch for deterministic A/B equivalence checks.  It
+    // controls serialization only; Currency qualification and decision state
+    // are always computed identically.
+    currency_observability_enabled_ = declare_parameter<bool>(
+      "currency_observability_enabled", true);
     QueryConfigurationValues values;
     values.max_candidates = static_cast<std::size_t>(declare_parameter<std::int64_t>("max_candidates", 12));
     values.sensor_range_m = declare_parameter("sensor_range_m", 1.5);
@@ -634,9 +639,12 @@ private:
         write_currency_json_string(out, diagnostics[i].execution.reason); out << '}';
       }
       out << "],";
-      const auto currency = oracle ? oracle->currency_diagnostics() : std::vector<RealRosCurrencyDiagnostic>{};
+      const auto currency = currency_observability_enabled_ && oracle ?
+        oracle->currency_diagnostics() : std::vector<RealRosCurrencyDiagnostic>{};
       const bool truncated = oracle && oracle->currency_diagnostics_truncated();
       const auto dropped = oracle ? oracle->dropped_currency_observation_count() : 0U;
+      out << "\"currency_observability_enabled\":"
+        << (currency_observability_enabled_ ? "true" : "false") << ',';
       write_currency_diagnostics_json(out, currency, truncated, dropped);
       out << "}\n";
     } catch (const std::exception & error) {
@@ -645,6 +653,7 @@ private:
   }
 
   std::string source_revision_; std::string output_directory_; PlannerConfigurationIdentity planner_;
+  bool currency_observability_enabled_{true};
   FrontierBatchAdapterConfig candidate_adapter_config_;
   double server_wait_seconds_{5.0}, query_seconds_{10.0}, cleanup_seconds_{5.0};
   double oracle_query_wait_seconds_{16.0}, oracle_cleanup_wait_seconds_{6.0};

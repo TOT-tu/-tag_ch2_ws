@@ -3,5 +3,5 @@ initial_freeze,existing snapshot metadata,recorded at INITIAL_FREEZE_CURRENCY,PA
 pre_submit,existing FullCurrencyObservation,recorded at PRE_SUBMIT_CURRENCY,PASS
 identity_mismatch,invalid source identity,recorded as mismatch without mutation,PASS
 truncation,more than 32 records,oldest bounded records dropped and flagged,PASS
-ab_equivalence,observability enabled/disabled,decision and admission outputs equal,NOT_RUN
+ab_equivalence,production deterministic ROS chain enabled vs disabled,decision/admission/recovery/matrix/navigation/cleanup equal,PASS
 oversized_payload,metadata-only serializer,no map payload emitted,PASS
