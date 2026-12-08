@@ -15,6 +15,7 @@ PREFLIGHT_ONLY=false
 ENABLE_LIFECYCLE_PROBE=false
 ENABLE_NAV_STALL_OBSERVER=false
 NAV_STALL_OBSERVER_CONFIG=""
+ENABLE_RAW_COSTMAP_PAIR_OBSERVABILITY=false
 LIFECYCLE_GATE_MODE="persistent"
 SKIP_TAG_CH2=false
 MAX_DECISIONS=15
@@ -171,6 +172,7 @@ while [[ $# -gt 0 ]]; do
     --enable-lifecycle-probe) ENABLE_LIFECYCLE_PROBE=true; shift ;;
     --enable-nav-stall-observer) ENABLE_NAV_STALL_OBSERVER=true; shift ;;
     --nav-stall-observer-config) NAV_STALL_OBSERVER_CONFIG="$2"; shift 2 ;;
+    --enable-raw-costmap-pair-observability) ENABLE_RAW_COSTMAP_PAIR_OBSERVABILITY=true; shift ;;
     --lifecycle-gate-mode) LIFECYCLE_GATE_MODE="$2"; shift 2 ;;
     --skip-tag-ch2) SKIP_TAG_CH2=true; shift ;;
     --max-decisions) MAX_DECISIONS="$2"; shift 2 ;;
@@ -767,6 +769,7 @@ fi
 
 if [[ "$SKIP_TAG_CH2" != true ]]; then
   launch_args=(required_source_revision:="$SOURCE_REVISION" output_directory:="$OUTPUT_DIRECTORY")
+  [[ "$ENABLE_RAW_COSTMAP_PAIR_OBSERVABILITY" == true ]] && launch_args+=(raw_costmap_pair_observability_enabled:=true)
   [[ -n "$QUERY_BUDGET_OVERRIDE" ]] && launch_args+=(query_budget:="$QUERY_BUDGET_OVERRIDE")
   [[ -n "$PLANNING_HORIZON_OVERRIDE" ]] && launch_args+=(planning_horizon:="$PLANNING_HORIZON_OVERRIDE")
   [[ -n "$MAX_CANDIDATES_OVERRIDE" ]] && launch_args+=(max_candidates:="$MAX_CANDIDATES_OVERRIDE")

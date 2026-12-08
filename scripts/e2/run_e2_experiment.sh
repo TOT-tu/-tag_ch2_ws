@@ -15,6 +15,7 @@ lifecycle_gate_mode=persistent
 enable_lifecycle_probe=false
 enable_nav_stall_observer=false
 nav_stall_observer_config=""
+enable_raw_costmap_pair_observability=false
 diagnostic_only=false
 diagnostic_params_file=""
 while (($#)); do
@@ -35,6 +36,7 @@ while (($#)); do
     --enable-lifecycle-probe) enable_lifecycle_probe=true; shift ;;
     --enable-nav-stall-observer) enable_nav_stall_observer=true; shift ;;
     --nav-stall-observer-config) nav_stall_observer_config=$2; shift 2 ;;
+    --enable-raw-costmap-pair-observability) enable_raw_costmap_pair_observability=true; shift ;;
     --diagnostic-only) diagnostic_only=true; shift ;;
     --diagnostic-params-file) diagnostic_params_file=$2; shift 2 ;;
     *) echo "unknown argument: $1" >&2; exit 2 ;;
@@ -116,6 +118,7 @@ if [[ "$mode" == "preflight" || "$mode" == "run" || "$mode" == "readiness" ]]; t
   [[ "$enable_lifecycle_probe" == true ]] && args+=(--enable-lifecycle-probe)
   [[ "$enable_nav_stall_observer" == true ]] && args+=(--enable-nav-stall-observer)
   [[ -n "$nav_stall_observer_config" ]] && args+=(--nav-stall-observer-config "$nav_stall_observer_config")
+  [[ "$enable_raw_costmap_pair_observability" == true ]] && args+=(--enable-raw-costmap-pair-observability)
   [[ "$algorithm_id" == "ORIGINAL_MRTSP" ]] && args+=(--skip-tag-ch2)
   if [[ "$mode" != "preflight" ]]; then
     [[ "$mode" == "run" ]] && args+=(--real-execution-authorized) || args+=(--readiness-only)

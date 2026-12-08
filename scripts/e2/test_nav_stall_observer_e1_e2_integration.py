@@ -26,4 +26,13 @@ class E1E2ObserverIntegrationTest(unittest.TestCase):
    p=subprocess.run(cmd,cwd=ROOT,env=env,capture_output=True,text=True); self.assertEqual(p.returncode,0,p.stderr)
    args=(out/'fake_runner_args.txt').read_text(); self.assertIn('--max-navigate-submissions 8',args); self.assertIn('--params-file '+str(ROOT/'scripts/e2/config/original_mrtsp_nav_diagnostic.yaml'),args)
    request=json.loads((out/'episode_request.json').read_text()); self.assertEqual(request['execution_class'],'DIAGNOSTIC_ONLY'); self.assertEqual(request['formal_episode_admission'],'NOT_ADMITTED')
+ def test_ours_raw_costmap_observer_flag_reaches_e1(self):
+  with tempfile.TemporaryDirectory() as d:
+   d=Path(d); out=d/'episode'; fake=d/'fake_runner.sh'
+   fake.write_text('#!/usr/bin/env bash\nset -eu\nout=""\nfor ((i=1;i<=$#;i++)); do if [[ "${!i}" == --output ]]; then j=$((i+1)); out="${!j}"; fi; done\nprintf "%s\\n" "$*" > "$out/fake_runner_args.txt"\nexit 0\n')
+   fake.chmod(fake.stat().st_mode | stat.S_IXUSR)
+   env=os.environ.copy(); env.update({'E2_RUNNER_OVERRIDE':str(fake),'E2_CONTROLLED_TEST':'1'})
+   cmd=['bash',str(ROOT/'scripts/e2/run_e2_experiment.sh'),'--readiness-only','--algorithm-id','TWO_STAGE_OURS_ONLINE','--episode-id','raw-pair-forwarding','--output',str(out),'--configuration',str(ROOT/'scripts/e2/e2_pilot_configuration.json'),'--source-revision','explorer-sha','--deployment-manifest','manifest.json','--enable-raw-costmap-pair-observability']
+   p=subprocess.run(cmd,cwd=ROOT,env=env,capture_output=True,text=True); self.assertEqual(p.returncode,0,p.stderr)
+   self.assertIn('--enable-raw-costmap-pair-observability',(out/'fake_runner_args.txt').read_text())
 if __name__=="__main__":unittest.main()
