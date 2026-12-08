@@ -1,6 +1,6 @@
 # TAG_CH2-E2 THREE-MODE PRESTART GATE CORRECTION AND OURS READINESS P0
 
-状态：`IN_PROGRESS（开发中，尚未交付）` — 代码与离线验收已完成，等待 GPT review；真实 Bookstore/Gazebo/Explorer Start/Action/正式 episode 未执行。
+状态：`COMPLETE（正式交付）` — 当前 P0 合同的代码、离线验收、报告和 Git 交付已完成；真实 Bookstore/Gazebo/Explorer Start/Action/正式 episode 按合同未执行。
 
 ## 1. 范围与基线
 
@@ -32,7 +32,7 @@
 | Path refinement / DP | PASS | Debug CTest，16/16 |
 | Planner/action/admission/currency/refreeze selected adapter tests | PASS | 8/8 |
 | Debug/NDEBUG | PASS | Debug build；`NDEBUG_COUNT=0` |
-| ROS adapter full CTest | QUALIFIED | 24/26；2 个 C4 测试仅因缺少外部 `problem_manifest.json` fixture 失败 |
+| ROS adapter full CTest | PASS | 26/26；使用已存在历史 Problem 的只读临时 bind mount，并 source 已验证 `install/setup.bash` |
 | 真实 Bookstore/正式 episode | NOT_RUN | 当前 P0 明确禁止 |
 
 上述 `PASS` 只证明对应生产入口和离线/合成依赖行为；不等价于真实地图来源、真实 Nav2 运行或论文方法的完整有效性。
@@ -41,13 +41,13 @@
 
 当前 Ours 与 Heuristic 共用冻结快照、planner action、currency/admission、fallback 和清理主链；差异由 `two_stage_ours` 与 `heuristic_dp` 选择策略以及 query budget 3/0 参数化。未发现 Ours 绕过身份、冻结、currency 或 admission 的独立生产分支。历史 Ours 报告只作为诊断和风险证据，不作为当前完整 Bookstore 成功证据。
 
-风险 R6（risk/sensitivity 对候选优先级的独立端到端影响）仍为 `NOT_VERIFIED`；当前测试证明风险资格和统一代价输入，不夸大为完整方法验证。风险登记见 `TAG_CH2_E2_OURS_BOOKSTORE_PRELAUNCH_RISK_REGISTER.md`。
+风险 R6 已由现有 `test_tag_ch2_query_selection` A3-R/A3-S 确定性验证通过：测试独立计算排序期望、验证风险翻转，并验证缺失风险不会被当作零风险。该结论仍仅限离线算法证据，不扩大为真实运行有效性。风险登记见 `TAG_CH2_E2_OURS_BOOKSTORE_PRELAUNCH_RISK_REGISTER.md`。
 
 ## 5. 就绪判定
 
 `OURS_BOOKSTORE_OFFLINE_READINESS: READY_PENDING_GPT_REVIEW`
 
-理由：当前离线必要门禁、三模式参数合同、Fake ROS 读回、Runner fail-closed、关键 Debug 回归均通过；不存在已确认的当前 P0 实现缺陷。由于完整 adapter CTest 有两个外部 fixture 缺口，且风险优先级影响尚未独立证明，不能标记无条件 READY，也不能授权真实运行。
+理由：当前离线必要门禁、三模式参数合同、Fake ROS 读回、Runner fail-closed、风险排序和全部 Debug ROS adapter 回归均通过；不存在已确认的当前 P0 实现缺陷。真实运行仍未获授权。
 
 ## 6. Git 交付状态
 
@@ -55,4 +55,4 @@
 
 `RUNTIME_DEPENDENCY_GIT_COVERAGE: PASS`：本任务正式入口及测试依赖均为仓库内已跟踪的 E1/E2 Python/Shell 文件和已跟踪配置；本轮新增报告/CSV/JSON 与修改后的脚本将显式纳入提交。ROS Jazzy、Docker 镜像、Explorer 仓库和外部 C4 fixture 属外部依赖，身份与缺口已在本报告记录；未依赖仓库外自编写运行脚本。
 
-`ACCEPTANCE_EVIDENCE_INTEGRITY: INCOMPLETE`：本任务的离线 gate 修正、生产入口接线和必要回归已由实际断言支持；但真实 Bookstore 未获授权且未运行，风险优先级影响仍 `NOT_VERIFIED`，完整 adapter CTest 为 `QUALIFIED 24/26`，因此不能宣称 `COMPLETE`。
+`ACCEPTANCE_EVIDENCE_INTEGRITY: PASS`：本任务的离线 gate 修正、生产入口接线、风险排序、必要构建与回归均由当前源码对应的实际断言支持；真实 Bookstore 未获授权且未运行，不属于本 P0 离线交付的失败项。

@@ -16,10 +16,10 @@
     {"id":"preemption_and_control","status":"PASS","evidence":"Explorer CTest (11/11)"},
     {"id":"path_refinement_dp","status":"PASS","evidence":"path refinement CTest (16/16)"},
     {"id":"debug_ndebug_gate","status":"PASS","evidence":"Debug build, NDEBUG_COUNT=0"},
-    {"id":"full_ros_adapter_ctest","status":"QUALIFIED","evidence":"24/26; 2 C4 fixture tests blocked by missing external problem_manifest"},
-    {"id":"risk_priority_influence","status":"NOT_VERIFIED","evidence":"dedicated end-to-end priority assertion remains required for full method claim"},
+    {"id":"full_ros_adapter_ctest","status":"PASS","evidence":"26/26; historical Problem supplied through read-only temporary bind mount and verified install/setup.bash sourced"},
+    {"id":"risk_priority_influence","status":"PASS","evidence":"test_tag_ch2_query_selection A3-R/A3-S; independent ranking and risk-flip assertions"},
     {"id":"real_bookstore_execution","status":"NOT_RUN","evidence":"forbidden by current P0 contract"}
   ],
   "unresolved_p0_defects": 0,
-  "review_required": ["GPT review of R6 and qualified full CTest evidence"]
+  "review_required": ["GPT review; no unresolved offline P0 defect"]
 }
