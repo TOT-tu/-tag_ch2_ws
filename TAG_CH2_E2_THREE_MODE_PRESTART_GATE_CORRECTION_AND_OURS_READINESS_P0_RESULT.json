@@ -20,5 +20,5 @@
     "report": "TAG_CH2_E2_THREE_MODE_PRESTART_GATE_CORRECTION_AND_OURS_READINESS_P0_REPORT.md"
   },
   "forbidden_actions_performed": false,
-  "git_delivery": "COMMITTED_PENDING_PUSH"
+  "git_delivery": "COMMITTED_AND_PUSHED"
 }

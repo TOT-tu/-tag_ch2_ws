@@ -51,7 +51,7 @@
 
 ## 6. Git 交付状态
 
-当前检查点已提交，待推送；最终 SHA 以交付命令核对结果为准。用户原有未跟踪文件已保留，未纳入本次提交。
+当前检查点已提交并推送到 `origin/main`；用户原有未跟踪文件已保留，未纳入本次提交。
 
 `RUNTIME_DEPENDENCY_GIT_COVERAGE: PASS`：本任务正式入口及测试依赖均为仓库内已跟踪的 E1/E2 Python/Shell 文件和已跟踪配置；本轮新增报告/CSV/JSON 与修改后的脚本将显式纳入提交。ROS Jazzy、Docker 镜像、Explorer 仓库和外部 C4 fixture 属外部依赖，身份与缺口已在本报告记录；未依赖仓库外自编写运行脚本。
 
