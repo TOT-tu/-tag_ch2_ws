@@ -1,0 +1,23 @@
+{
+  "task": "TAG_CH2-E2-OURS-PREPARATION-OBSERVABILITY-GATE-AND-BOOKSTORE-DIAGNOSTIC-PILOT",
+  "algorithm_source_sha": "ec1fdc5b560655d30dd93b86606d6e67dd9273bf",
+  "input_identity": "deterministic_ros_chain_same_grid_same_batch",
+  "observer_enabled": {
+    "semantic_summary": [
+      {"status": 4, "reason": "HARD_INVALIDATION:INITIAL_FREEZE_ACQUIRE:INPUT_REFRESH_REQUIRED:FORMAL_MAP_OR_COST_CHANGE", "submitted_queries": 0, "baseline_fallback": false, "recoverable_raw_cost_change": true, "matrix_revision": 0, "selected_source_index": 0},
+      {"status": 2, "reason": "QUERY_BUDGET_EXHAUSTED:QUERY_SELECTION:no legal unattempted edge on current sequence", "submitted_queries": 0, "baseline_fallback": false, "recoverable_raw_cost_change": false, "matrix_revision": 0, "selected_source_index": 0}
+    ],
+    "dispatches": 1,
+    "diagnostic_files": 7
+  },
+  "observer_disabled": {
+    "semantic_summary": [
+      {"status": 4, "reason": "HARD_INVALIDATION:INITIAL_FREEZE_ACQUIRE:INPUT_REFRESH_REQUIRED:FORMAL_MAP_OR_COST_CHANGE", "submitted_queries": 0, "baseline_fallback": false, "recoverable_raw_cost_change": true, "matrix_revision": 0, "selected_source_index": 0},
+      {"status": 2, "reason": "QUERY_BUDGET_EXHAUSTED:QUERY_SELECTION:no legal unattempted edge on current sequence", "submitted_queries": 0, "baseline_fallback": false, "recoverable_raw_cost_change": false, "matrix_revision": 0, "selected_source_index": 0}
+    ],
+    "dispatches": 1,
+    "diagnostic_files": 5
+  },
+  "semantic_diff_count": 0,
+  "allowed_differences": ["observer event files", "pair files", "diagnostic timestamps/counters"]
+}

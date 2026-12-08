@@ -1,0 +1,6 @@
+scope,limit_bytes,observed_reserved_bytes,observed_written_bytes,reused_payloads,dropped_records,status,evidence
+single_record,262144,246,246,0,0,PASS,observer CTest
+episode,repeated_same_payload,246,246,31,0,PASS,observer CTest
+queue,64 in repeated test,246,246,31,0,PASS,observer CTest
+episode_boundary,250-byte boundary fixture,246,246,1,1,PASS,observer CTest
+production_node,2097152,not directly exposed in synthetic summary,not directly exposed,verified by shared budget implementation,not observed,PASS,source plus observer CTest

@@ -1,0 +1,19 @@
+test_id,production_entrypoint,scenario,status,actual_assertion,evidence
+A-T1,RawCostmapPairObserver,one valid initial pair,PASS,one complete BIN plus JSON with hashes,observer CTest
+A-T2,RawCostmapPairObserver,same decision and unchanged payload,PASS,31 payload reuses and one byte reservation,observer CTest
+A-T3,RawCostmapPairObserver,same decision different content version,PASS,A-B-A versions remain distinct,observer CTest
+A-T4,RawCostmapPairObserver,repeated preparation until bounded limit,PASS,events remain bounded by queue/episode guards,observer CTest
+A-T5,OnlineDecisionNode->Explorer,six production recovery failures,PASS,six INPUT_REFRESH_REQUIRED results,deterministic ROS CTest #17
+A-T6,OnlineDecisionNode->Explorer,six consecutive Input Refresh,PASS,stop at INPUT_REFRESH_COUNT_LIMIT with zero later dispatch,deterministic ROS CTest #17
+A-T7,RawCostmapPairObserver,same first/terminal payload,PASS,event metadata retained while payload reused,observer CTest
+A-T8,RawCostmapPairObserver,different first/terminal payload,PASS,version/content difference is preserved,observer CTest
+A-T9,RawCostmapPairObserver,episode capacity,PASS,new payload is rejected and counted,observer CTest
+A-T10,RawCostmapPairObserver,queue full,PASS,QUEUE_FULL counted without decision callback,observer CTest
+A-T11,RawCostmapPairObserver,missing Frozen record,PASS,FROZEN_PAIR_NOT_AVAILABLE event,observer CTest
+A-T12,RawCostmapPairObserver,missing Current record,PASS,FROZEN_PAIR_NOT_AVAILABLE event,observer CTest
+A-T13,RawCostmapPairObserver,geometry incompatible,PASS,geometry flag retained and no same-grid claim,observer CTest
+A-T14,RawCostmapPairObserver,map A-B-A,PASS,content versions and payload identities distinct,observer CTest
+A-T15,RawCostmapPairObserver,same run different decisions,PASS,events do not overwrite,observer CTest
+A-T16,RawCostmapPairObserver,different runs same decision id,PASS,run_id scopes filename identity,observer CTest
+A-T17,OnlineDecisionNode->Explorer,Observer ON/OFF same input,PASS,SEMANTIC_DIFF_COUNT=0,final A/B logs
+A-T18,RawCostmapPairObserver,event persistence faults,PASS,OPEN/WRITE/FLUSH/CLOSE failures isolated from pair write,observer CTest

@@ -1,0 +1,33 @@
+{
+  "task": "TAG_CH2-E2-OURS-PREPARATION-OBSERVABILITY-GATE-AND-BOOKSTORE-DIAGNOSTIC-PILOT",
+  "stage_a_status": "PASS",
+  "stage_b_status": "NOT_RUN",
+  "preparation_observability_gate": "PASS",
+  "algorithm_source_sha": "ec1fdc5b560655d30dd93b86606d6e67dd9273bf",
+  "explorer_source_sha": "ec26b870c93dc75aa5c8e33da1f51a1a8bfa81e5",
+  "image_digest": "sha256:8a4fb7bc31bc7ea81893e34e5d979acd02bf8f220ed95f17c56500242c2a1e59",
+  "build": {"type": "Debug", "ndebug_defined": false},
+  "tests": {
+    "observer": "PASS",
+    "deterministic_ros_chain": "PASS",
+    "six_consecutive_input_refresh": "PASS",
+    "observer_ab_semantic_diff_count": 0,
+    "ros_adapter": "28/28 PASS",
+    "path_refinement": "16/16 PASS",
+    "explorer": "11/11 PASS"
+  },
+  "performance": {
+    "enqueue_samples": 40,
+    "enqueue_median_us": 3,
+    "enqueue_p95_us": 12,
+    "enqueue_max_us": 35,
+    "worker_write_time_ns_total": 1030773,
+    "queue_high_watermark": 39,
+    "written_bytes": 246,
+    "reserved_bytes": 246,
+    "dropped_records": 0
+  },
+  "real_bookstore": {"start_confirmed": 0, "formal_episode": 0, "status": "NOT_RUN"},
+  "runtime_dependency_git_coverage": "PASS",
+  "acceptance_evidence_integrity": "PASS_STAGE_A_SCOPE"
+}
