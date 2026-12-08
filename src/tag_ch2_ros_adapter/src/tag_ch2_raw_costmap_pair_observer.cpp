@@ -110,13 +110,16 @@ struct RawCostmapPairObserver::Impl
   std::size_t reserved_episode_bytes{};
   std::size_t next_event_sequence{};
   std::shared_ptr<RawCostmapPairObserverEpisodeBudget> episode_budget;
+  const RawCostmapPairObserverEventFailureInjection event_failure_injection;
   bool stopping{};
   std::thread worker;
 
   Impl(std::filesystem::path path, std::size_t record_limit, std::size_t episode_limit,
-    std::size_t queue_limit, std::shared_ptr<RawCostmapPairObserverEpisodeBudget> budget)
+    std::size_t queue_limit, std::shared_ptr<RawCostmapPairObserverEpisodeBudget> budget,
+    RawCostmapPairObserverEventFailureInjection failure_injection)
   : directory(std::move(path)), max_record_bytes(record_limit), max_episode_bytes(episode_limit),
-    max_queue_records(queue_limit), episode_budget(std::move(budget)), worker([this] {run();})
+    max_queue_records(queue_limit), episode_budget(std::move(budget)),
+    event_failure_injection(failure_injection), worker([this] {run();})
   {
     std::filesystem::create_directories(directory);
     if (!episode_budget) {
@@ -268,15 +271,32 @@ struct RawCostmapPairObserver::Impl
     const auto event_path = directory / (stem + ".json");
     const auto event_temp = directory / (stem + ".json.tmp." + std::to_string(item.event_sequence));
     std::string event_write_status = "EVENT_TEMP_OPEN_FAILED";
+    if (event_failure_injection == RawCostmapPairObserverEventFailureInjection::OPEN) {
+      std::error_code injection_ec;
+      std::filesystem::create_directory(event_temp, injection_ec);
+    }
     std::ofstream event(event_temp, std::ios::binary | std::ios::trunc);
     const bool event_open_ok = event.is_open();
     if (event_open_ok) {
       event << event_serialized;
+      if (event_failure_injection == RawCostmapPairObserverEventFailureInjection::WRITE) {
+        event.setstate(std::ios::badbit);
+      }
       if (!event.good()) {event_write_status = "EVENT_WRITE_FAILED";}
       event.flush();
-      if (!event.good()) {event_write_status = "EVENT_FLUSH_FAILED";}
+      if (event_failure_injection == RawCostmapPairObserverEventFailureInjection::FLUSH) {
+        event.setstate(std::ios::badbit);
+      }
+      if (event_write_status == "EVENT_TEMP_OPEN_FAILED" && !event.good()) {
+        event_write_status = "EVENT_FLUSH_FAILED";
+      }
+      if (event_failure_injection == RawCostmapPairObserverEventFailureInjection::CLOSE) {
+        event.setstate(std::ios::failbit);
+      }
       event.close();
-      if (!event.good()) {event_write_status = "EVENT_CLOSE_FAILED";}
+      if (event_write_status == "EVENT_TEMP_OPEN_FAILED" && !event.good()) {
+        event_write_status = "EVENT_CLOSE_FAILED";
+      }
     }
     std::error_code ec;
     if (event_open_ok && event_write_status == "EVENT_TEMP_OPEN_FAILED") {
@@ -332,9 +352,10 @@ struct RawCostmapPairObserver::Impl
 
 RawCostmapPairObserver::RawCostmapPairObserver(std::filesystem::path output_directory,
   std::size_t max_record_bytes, std::size_t max_episode_bytes, std::size_t max_queue_records,
-  std::shared_ptr<RawCostmapPairObserverEpisodeBudget> episode_budget)
+  std::shared_ptr<RawCostmapPairObserverEpisodeBudget> episode_budget,
+  RawCostmapPairObserverEventFailureInjection event_failure_injection)
 : impl_(std::make_unique<Impl>(std::move(output_directory), max_record_bytes,
-    max_episode_bytes, max_queue_records, std::move(episode_budget))) {}
+    max_episode_bytes, max_queue_records, std::move(episode_budget), event_failure_injection)) {}
 
 RawCostmapPairObserver::~RawCostmapPairObserver() = default;
 bool RawCostmapPairObserver::enqueue(RawCostmapPairObserverRequest request) {return impl_->enqueue(std::move(request));}

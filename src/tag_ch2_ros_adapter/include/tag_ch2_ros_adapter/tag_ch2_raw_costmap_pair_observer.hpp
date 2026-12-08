@@ -69,6 +69,15 @@ struct RawCostmapPairObserverEpisodeBudget
   std::size_t reserved_bytes{};
 };
 
+enum class RawCostmapPairObserverEventFailureInjection
+{
+  NONE,
+  OPEN,
+  WRITE,
+  FLUSH,
+  CLOSE
+};
+
 // Bounded asynchronous diagnostic sink. It owns no Currency truth and never
 // changes a decision result; it only retains immutable CostRecord payloads
 // observed at the Currency gate and writes complete pair files off-thread.
@@ -80,7 +89,9 @@ public:
     std::size_t max_record_bytes = 256U * 1024U,
     std::size_t max_episode_bytes = 2U * 1024U * 1024U,
     std::size_t max_queue_records = 8U,
-    std::shared_ptr<RawCostmapPairObserverEpisodeBudget> episode_budget = nullptr);
+    std::shared_ptr<RawCostmapPairObserverEpisodeBudget> episode_budget = nullptr,
+    RawCostmapPairObserverEventFailureInjection event_failure_injection =
+    RawCostmapPairObserverEventFailureInjection::NONE);
   ~RawCostmapPairObserver();
 
   RawCostmapPairObserver(const RawCostmapPairObserver &) = delete;

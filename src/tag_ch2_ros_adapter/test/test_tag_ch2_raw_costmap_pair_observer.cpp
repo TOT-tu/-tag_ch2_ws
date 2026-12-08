@@ -32,6 +32,11 @@ void require(bool condition, const char * message)
 {
   if (!condition) {throw std::runtime_error(message);}
 }
+
+void require(bool condition, const std::string & message)
+{
+  if (!condition) {throw std::runtime_error(message);}
+}
 }
 
 int main()
@@ -100,6 +105,29 @@ int main()
       "existing event identity was silently overwritten");
     require(collision.stats().event_write_failure >= 1U,
       "existing event target did not surface an event persistence failure");
+
+    const std::vector<std::pair<RawCostmapPairObserverEventFailureInjection, const char *>> failures = {
+      {RawCostmapPairObserverEventFailureInjection::OPEN, "open"},
+      {RawCostmapPairObserverEventFailureInjection::WRITE, "write"},
+      {RawCostmapPairObserverEventFailureInjection::FLUSH, "flush"},
+      {RawCostmapPairObserverEventFailureInjection::CLOSE, "close"}};
+    for (const auto & failure : failures) {
+      const auto failure_root = root / (std::string("event_failure_") + failure.second);
+      RawCostmapPairObserver fault_observer(failure_root, 4096, 2U * 1024U * 1024U, 2,
+        nullptr, failure.first);
+      require(fault_observer.enqueue(request), "fault-injection request was rejected");
+      fault_observer.flush();
+      const auto fault_stats = fault_observer.stats();
+      require(fault_stats.written_bytes > 0U && fault_stats.event_write_failure == 1U,
+        "event failure was not surfaced for injected " + std::string(failure.second));
+      require(fault_stats.pair_write_failure == 0U,
+        "pair write was incorrectly classified for injected event " + std::string(failure.second));
+      require(std::filesystem::exists(failure_root /
+        "currency_invalidation_r7_s3f3af1ecebbd1410_d3_b4_f5_o1.bin"),
+        "pair payload was not retained when event write failed");
+      require(std::filesystem::directory_iterator(failure_root) != std::filesystem::directory_iterator{},
+        "event failure directory unexpectedly empty");
+    }
 
     const auto shared_root = root / "shared_episode";
     auto budget = std::make_shared<RawCostmapPairObserverEpisodeBudget>(500);
