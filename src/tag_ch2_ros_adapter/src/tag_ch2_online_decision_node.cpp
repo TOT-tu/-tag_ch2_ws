@@ -25,6 +25,8 @@
 #include <memory>
 #include <mutex>
 #include <optional>
+#include <set>
+#include <sstream>
 #include <string>
 #include <thread>
 
@@ -37,6 +39,7 @@ namespace tag_ch2::ros_adapter
 // state.
 std::function<void(std::size_t)> tag_ch2_test_before_currency_observation();
 std::function<void()> tag_ch2_test_before_initial_freeze();
+std::function<void(const std::shared_ptr<MapSnapshotStore> &)> tag_ch2_test_before_initial_currency_observation();
 std::shared_ptr<rclcpp::Node> tag_ch2_test_make_online_decision_node(
   const rclcpp::NodeOptions & options);
 #endif
@@ -250,6 +253,11 @@ private:
     std::lock_guard<std::mutex> lock(mutex_);
     if (preparation_started_ != SteadyTimePoint{} &&
       std::chrono::steady_clock::now() - preparation_started_ >= decision_config_.prepare_duration) {
+      if (last_initial_currency_ && last_initial_identity_ &&
+        last_initial_identity_->decision_id == request.decision_id) {
+        record_initial_currency_observation(request, *last_initial_identity_, *last_initial_currency_,
+          "TERMINAL_PREPARATION_TIMEOUT");
+      }
       pending_request_.reset();
       publish_terminal(request, frontier_exploration_ros2::msg::TagCh2DecisionResult::STATUS_NO_VALID_DECISION,
         preparation_failure_reason_.empty() ? "PREPARATION_TIMEOUT" : preparation_failure_reason_);
@@ -327,6 +335,13 @@ private:
       publish_terminal(request, frontier_exploration_ros2::msg::TagCh2DecisionResult::STATUS_NO_VALID_DECISION, bundle.reason);
       return;
     }
+    ensure_raw_costmap_pair_observer();
+#ifdef TAG_CH2_ONLINE_DECISION_TEST_SEAM
+    if (std::getenv("TAG_CH2_INITIAL_CURRENCY_TEST_SEAM") != nullptr &&
+      std::string(std::getenv("TAG_CH2_INITIAL_CURRENCY_TEST_SEAM")) == "1") {
+      tag_ch2_test_before_initial_currency_observation()(maps_);
+    }
+#endif
     const auto initial_currency = observe_ros_decision_currency(
       *bundle.bundle, *maps_, *candidates_, configuration_.local_parameter_version, planner_);
     const bool baseline_request = request.request_mode ==
@@ -335,6 +350,11 @@ private:
       baseline_currency_eligible(initial_currency.full) :
       initial_currency.full.status == FullCurrencyStatus::CURRENT;
     if (!initial_eligible) {
+      last_initial_currency_ = initial_currency.full;
+      last_initial_identity_ = bundle.bundle->source_identity;
+      record_initial_currency_observation(request, bundle.bundle->source_identity, initial_currency.full,
+        (std::chrono::steady_clock::now() - preparation_started_ < decision_config_.prepare_duration) ?
+        "PREPARATION_RETRY" : "TERMINAL_INITIAL_CURRENCY_FAILURE");
       const bool refreshable = !baseline_request &&
         fresh_input_reentry_eligible(initial_currency.full);
       preparation_failure_reason_ = refreshable ?
@@ -369,15 +389,7 @@ private:
     config.cleanup_wait_timeout = std::chrono::duration_cast<std::chrono::seconds>(
       std::chrono::duration<double>(oracle_cleanup_wait_seconds_));
     config.baseline_fallback = baseline_request;
-    if (raw_costmap_pair_observability_enabled_ && !output_directory_.empty()) {
-      if (!raw_costmap_pair_observer_) {
-        raw_costmap_pair_budget_ = std::make_shared<RawCostmapPairObserverEpisodeBudget>(2U * 1024U * 1024U);
-        raw_costmap_pair_observer_ = std::make_shared<RawCostmapPairObserver>(
-          std::filesystem::path(output_directory_) / "raw_costmap_pairs", 256U * 1024U,
-          2U * 1024U * 1024U, 8U, raw_costmap_pair_budget_);
-      }
-      config.raw_costmap_pair_observer = raw_costmap_pair_observer_;
-    }
+    config.raw_costmap_pair_observer = raw_costmap_pair_observer_;
 #ifdef TAG_CH2_ONLINE_DECISION_TEST_SEAM
     config.before_currency_observation = tag_ch2_test_before_currency_observation();
     config.before_initial_freeze = tag_ch2_test_before_initial_freeze();
@@ -409,6 +421,53 @@ private:
       worker_error_ = std::move(error);
       worker_done_.store(true);
     });
+  }
+
+  void ensure_raw_costmap_pair_observer()
+  {
+    if (!raw_costmap_pair_observability_enabled_ || output_directory_.empty() || raw_costmap_pair_observer_) {
+      return;
+    }
+    raw_costmap_pair_budget_ = std::make_shared<RawCostmapPairObserverEpisodeBudget>(2U * 1024U * 1024U);
+    raw_costmap_pair_observer_ = std::make_shared<RawCostmapPairObserver>(
+      std::filesystem::path(output_directory_) / "raw_costmap_pairs", 256U * 1024U,
+      2U * 1024U * 1024U, 8U, raw_costmap_pair_budget_);
+  }
+
+  void record_initial_currency_observation(
+    const frontier_exploration_ros2::msg::TagCh2DecisionRequest & request,
+    const FrozenSourceIdentity & identity, const FullCurrencyObservation & full,
+    const std::string & terminal_status)
+  {
+    if (!raw_costmap_pair_observer_ || (!full.source_missing && !full.raw_cost_changed &&
+      !full.occupancy_changed && !full.geometry_incompatible && !full.epoch_changed &&
+      !full.candidate_changed && !full.endpoints_changed && !full.explorer_params_changed &&
+      !full.local_params_changed && !full.planner_config_changed && !full.fence_changed)) {
+      return;
+    }
+    std::ostringstream key;
+    key << identity.decision_id << ':' << identity.freeze_id << ':' << full.before_epoch << ':' <<
+      full.before_cost_content << ':' << full.after_cost_content << ':' << terminal_status;
+    const auto inserted = initial_currency_observation_keys_.insert(key.str()).second;
+    if (!inserted) {return;}
+    RawCostmapPairObserverRequest diagnostic;
+    diagnostic.run_id = identity.run_id; diagnostic.session_id = identity.candidate_session_id;
+    diagnostic.decision_id = request.decision_id; diagnostic.batch_id = request.batch_id;
+    diagnostic.freeze_id = identity.freeze_id; diagnostic.map_epoch = full.after_epoch;
+    diagnostic.frozen_content_version = identity.cost_content_version;
+    diagnostic.current_content_version = full.after_cost_content;
+    diagnostic.observation_stage = "INITIAL_CURRENCY_" + terminal_status;
+    diagnostic.currency_status = full.status; diagnostic.raw_cost_changed = full.raw_cost_changed;
+    diagnostic.occupancy_changed = full.occupancy_changed;
+    diagnostic.geometry_incompatible = full.geometry_incompatible;
+    diagnostic.freeze_steady_time = preparation_started_;
+    diagnostic.invalidation_steady_time = std::chrono::steady_clock::now();
+    diagnostic.check_attempt_sequence = preparation_attempts_;
+    diagnostic.terminal_result_status = terminal_status;
+    diagnostic.deduplication_reason = "UNIQUE_IDENTITY_VERSION_STAGE";
+    diagnostic.frozen_cost = full.frozen_cost_record;
+    diagnostic.current_cost = full.current_cost_record;
+    raw_costmap_pair_observer_->enqueue(std::move(diagnostic));
   }
 
   void ros_timer_tick()
@@ -668,6 +727,8 @@ private:
         << ",\"dropped_episode_limit\":" << pair_stats.dropped_episode_limit
         << ",\"dropped_missing_pair\":" << pair_stats.dropped_missing_pair
         << ",\"dropped_write_failure\":" << pair_stats.dropped_write_failure
+        << ",\"pair_write_failure\":" << pair_stats.pair_write_failure
+        << ",\"event_write_failure\":" << pair_stats.event_write_failure
         << ",\"filename_conflicts\":" << pair_stats.filename_conflicts
         << ",\"queue_high_watermark\":" << pair_stats.queue_high_watermark
         << ",\"queued\":" << pair_stats.queued
@@ -708,6 +769,9 @@ private:
   SteadyTimePoint preparation_started_{};
   std::uint64_t preparation_attempts_{0U};
   std::string preparation_failure_reason_;
+  std::optional<FullCurrencyObservation> last_initial_currency_;
+  std::optional<FrozenSourceIdentity> last_initial_identity_;
+  std::set<std::string> initial_currency_observation_keys_;
   std::chrono::steady_clock::time_point decision_started_{};
   std::optional<frontier_exploration_ros2::msg::TagCh2FrontierBatch> active_batch_;
   std::optional<DecisionResult> worker_result_;

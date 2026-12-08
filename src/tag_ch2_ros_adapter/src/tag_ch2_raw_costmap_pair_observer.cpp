@@ -183,18 +183,28 @@ struct RawCostmapPairObserver::Impl
         capture_status = "WRITE_CONFLICT";
       } else {
         std::ofstream out(temp_path, std::ios::binary | std::ios::trunc);
-        out.write(reinterpret_cast<const char *>(combined.data()), static_cast<std::streamsize>(combined.size()));
-        out.flush(); out.close();
+        const bool open_ok = out.is_open();
+        if (open_ok) {
+          out.write(reinterpret_cast<const char *>(combined.data()), static_cast<std::streamsize>(combined.size()));
+          out.flush(); out.close();
+        }
         std::error_code ec;
         const bool length_ok = std::filesystem::is_regular_file(temp_path, ec) &&
           std::filesystem::file_size(temp_path, ec) == combined.size();
-        if (out.good() && length_ok && !std::filesystem::exists(final_path)) {
-          std::filesystem::rename(temp_path, final_path, ec);
-          if (!ec) {capture_status = "COMPLETE"; bytes = combined.size(); pair_path = final_path.string();}
+        if (open_ok && out.good() && length_ok) {
+          std::filesystem::create_hard_link(temp_path, final_path, ec);
+          if (!ec) {
+            std::filesystem::remove(temp_path, ec);
+            capture_status = "COMPLETE"; bytes = combined.size(); pair_path = final_path.string();
+          } else if (std::filesystem::exists(final_path)) {
+            std::lock_guard<std::mutex> lock(mutex); ++stats.filename_conflicts;
+            capture_status = "WRITE_CONFLICT";
+          }
         }
         if (capture_status != "COMPLETE") {
           std::filesystem::remove(temp_path, ec);
-          std::lock_guard<std::mutex> lock(mutex); ++stats.dropped_write_failure;
+          std::lock_guard<std::mutex> lock(mutex);
+          ++stats.dropped_write_failure; ++stats.pair_write_failure;
           capture_status = "WRITE_FAILED";
         }
       }
@@ -240,6 +250,9 @@ struct RawCostmapPairObserver::Impl
       << (r.geometry_incompatible ? "true" : "false") << ",\"planner_query_count\":"
       << r.planner_query_count << ",\"planner_query_elapsed_ns\":"
       << std::chrono::duration_cast<std::chrono::nanoseconds>(r.planner_query_elapsed).count()
+      << ",\"check_attempt_sequence\":" << r.check_attempt_sequence
+      << ",\"terminal_result_status\":\"" << json_escape(r.terminal_result_status)
+      << "\",\"deduplication_reason\":\"" << json_escape(r.deduplication_reason) << "\""
       << ",\"encoding\":\"TAG_CH2_RAW_COST_V1_CONCATENATED\""
       << ",\"pair_capture_status\":\"" << capture_status << "\",\"pair_evidence_path\":\""
       << json_escape(pair_path) << "\",\"frozen_cost_sha256\":\"" << frozen_hash
@@ -250,18 +263,43 @@ struct RawCostmapPairObserver::Impl
       snapshot.dropped_episode_limit + snapshot.dropped_write_failure);
     write_geometry(event_text, "frozen_geometry", r.frozen_cost);
     write_geometry(event_text, "current_geometry", r.current_cost);
-    event_text << "}\n";
+    event_text << ",\"event_write_status\":\"EVENT_COMPLETE\"}\n";
+    const auto event_serialized = event_text.str();
     const auto event_path = directory / (stem + ".json");
     const auto event_temp = directory / (stem + ".json.tmp." + std::to_string(item.event_sequence));
+    std::string event_write_status = "EVENT_TEMP_OPEN_FAILED";
     std::ofstream event(event_temp, std::ios::binary | std::ios::trunc);
-    event << event_text.str(); event.flush(); event.close();
-    std::error_code ec;
-    if (event.good() && !std::filesystem::exists(event_path)) {
-      std::filesystem::rename(event_temp, event_path, ec);
+    const bool event_open_ok = event.is_open();
+    if (event_open_ok) {
+      event << event_serialized;
+      if (!event.good()) {event_write_status = "EVENT_WRITE_FAILED";}
+      event.flush();
+      if (!event.good()) {event_write_status = "EVENT_FLUSH_FAILED";}
+      event.close();
+      if (!event.good()) {event_write_status = "EVENT_CLOSE_FAILED";}
     }
-    if (ec || std::filesystem::exists(event_temp)) {
+    std::error_code ec;
+    if (event_open_ok && event_write_status == "EVENT_TEMP_OPEN_FAILED") {
+      if (!std::filesystem::is_regular_file(event_temp, ec)) {
+        event_write_status = "EVENT_LENGTH_MISMATCH";
+      } else if (std::filesystem::file_size(event_temp, ec) != event_serialized.size()) {
+        event_write_status = "EVENT_LENGTH_MISMATCH";
+      } else {
+        std::filesystem::create_hard_link(event_temp, event_path, ec);
+        if (!ec) {
+          std::filesystem::remove(event_temp, ec);
+          event_write_status = "EVENT_COMPLETE";
+        } else if (std::filesystem::exists(event_path)) {
+          event_write_status = "EVENT_TARGET_CONFLICT";
+        } else {
+          event_write_status = "EVENT_RENAME_FAILED";
+        }
+      }
+    }
+    if (event_write_status != "EVENT_COMPLETE") {
       std::filesystem::remove(event_temp, ec);
-      std::lock_guard<std::mutex> lock(mutex); ++stats.dropped_write_failure;
+      std::lock_guard<std::mutex> lock(mutex);
+      ++stats.dropped_write_failure; ++stats.event_write_failure;
     }
   }
 

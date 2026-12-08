@@ -31,6 +31,9 @@ struct RawCostmapPairObserverRequest
   std::chrono::steady_clock::time_point invalidation_steady_time{};
   std::size_t planner_query_count{};
   std::chrono::steady_clock::duration planner_query_elapsed{};
+  std::size_t check_attempt_sequence{};
+  std::string terminal_result_status;
+  std::string deduplication_reason;
   std::shared_ptr<const CostRecord> frozen_cost;
   std::shared_ptr<const CostRecord> current_cost;
 };
@@ -48,6 +51,8 @@ struct RawCostmapPairObserverStats
   std::size_t written_bytes{};
   std::chrono::steady_clock::duration write_time{};
   std::size_t dropped_write_failure{};
+  std::size_t pair_write_failure{};
+  std::size_t event_write_failure{};
   std::size_t filename_conflicts{};
   std::size_t reserved_bytes{};
   std::size_t outstanding_bytes{};

@@ -1,4 +1,5 @@
 #include "tag_ch2_ros_adapter/tag_ch2_frontier_batch_adapter.hpp"
+#include "tag_ch2_ros_adapter/tag_ch2_map_snapshot.hpp"
 #include "frontier_exploration_ros2/frontier_explorer_node.hpp"
 #include "frontier_exploration_ros2/msg/tag_ch2_decision_request.hpp"
 #include "frontier_exploration_ros2/msg/tag_ch2_decision_result.hpp"
@@ -20,6 +21,7 @@
 #include <cstdint>
 #include <cstdlib>
 #include <fstream>
+#include <filesystem>
 #include <functional>
 #include <iostream>
 #include <limits>
@@ -230,6 +232,22 @@ std::function<void()> tag_ch2_test_before_initial_freeze()
   };
 }
 
+std::function<void(const std::shared_ptr<MapSnapshotStore> &)> tag_ch2_test_before_initial_currency_observation()
+{
+  return [](const std::shared_ptr<MapSnapshotStore> & maps) {
+    if (!g_gate || !g_gate->initial_freeze_enabled || g_gate->initial_freeze_gate_consumed) {return;}
+    maps->receive_cost(costmap_message(17U, false), 10000000000LL);
+    std::unique_lock<std::mutex> lock(g_gate->mutex);
+    g_gate->initial_freeze_gate_consumed = true;
+    g_gate->initial_freeze_requested = true;
+    g_gate->changed.notify_all();
+    require(g_gate->release.wait_for(lock, 3s, [] {
+      return g_gate->initial_freeze_release_requested;
+    }), "initial Currency gate release timed out");
+    g_gate->initial_freeze_release_requested = false;
+  };
+}
+
 }  // namespace tag_ch2::ros_adapter
 
 int main(int argc, char ** argv)
@@ -239,6 +257,8 @@ int main(int argc, char ** argv)
   std::thread spin_thread;
   try {
     const bool two_consecutive = argc > 1 && std::string(argv[1]) == "--two-consecutive";
+    const bool initial_node_currency = std::getenv("TAG_CH2_INITIAL_CURRENCY_TEST_SEAM") != nullptr &&
+      std::string(std::getenv("TAG_CH2_INITIAL_CURRENCY_TEST_SEAM")) == "1";
     CurrencyGate gate; gate.target = two_consecutive ? 2U : std::numeric_limits<std::size_t>::max();
     gate.initial_freeze_enabled = !two_consecutive; g_gate = &gate;
     auto helper = std::make_shared<rclcpp::Node>("currency_chain_test_helper");
@@ -386,7 +406,7 @@ int main(int argc, char ** argv)
       std::unique_lock<std::mutex> lock(gate.mutex);
       require(gate.changed.wait_for(lock, 3s, [&gate] {return gate.initial_freeze_requested;}),
         "Initial freeze acquisition was not reached deterministically");
-      cost_pub->publish(costmap_message(17U, true));
+      cost_pub->publish(costmap_message(17U, !initial_node_currency));
       std::this_thread::sleep_for(150ms);
       gate.initial_freeze_release_requested = true;
       lock.unlock();
@@ -416,14 +436,16 @@ int main(int argc, char ** argv)
       require(it != observations.results.end(), "Algorithm did not publish Decision 2 Result");
       decision2 = *it;
     }
-    require(decision2.status == TagCh2DecisionResult::STATUS_RESTART_REQUIRED,
-      "Initial freeze did not produce RESTART_REQUIRED: decision_id=" +
-      std::to_string(decision2.decision_id) + " status=" + std::to_string(decision2.status));
-    require(decision2.reason.find(two_consecutive ? "FINAL_OUTPUT_CURRENCY_CHECK" : "INITIAL_FREEZE_ACQUIRE") !=
-      std::string::npos && decision2.reason.find("INPUT_REFRESH_REQUIRED") != std::string::npos,
-      "Currency refresh reason lacks expected stage provenance");
-    require(decision2.baseline_fallback == false && decision2.submitted_queries == 0U,
-      "Currency refresh violated Heuristic zero-query/non-baseline semantics");
+    if (!initial_node_currency) {
+      require(decision2.status == TagCh2DecisionResult::STATUS_RESTART_REQUIRED,
+        "Initial freeze did not produce RESTART_REQUIRED: decision_id=" +
+        std::to_string(decision2.decision_id) + " status=" + std::to_string(decision2.status));
+      require(decision2.reason.find(two_consecutive ? "FINAL_OUTPUT_CURRENCY_CHECK" : "INITIAL_FREEZE_ACQUIRE") !=
+        std::string::npos && decision2.reason.find("INPUT_REFRESH_REQUIRED") != std::string::npos,
+        "Currency refresh reason lacks expected stage provenance");
+      require(decision2.baseline_fallback == false && decision2.submitted_queries == 0U,
+        "Currency refresh violated Heuristic zero-query/non-baseline semantics");
+    }
 
     if (two_consecutive) {
       std::unique_lock<std::mutex> lock(gate.mutex);
@@ -447,8 +469,10 @@ int main(int argc, char ** argv)
         result_count = observations.results.size();
         dispatch_count = observations.dispatches;
       }
-      const auto required_count = two_consecutive ? 3U : 2U;
-      if (request_count >= required_count && result_count >= required_count && dispatch_count >= 1U) {break;}
+      const auto required_count = initial_node_currency ? 1U : (two_consecutive ? 3U : 2U);
+      const auto required_dispatches = initial_node_currency ? 0U : 1U;
+      if (request_count >= required_count && result_count >= required_count &&
+        dispatch_count >= required_dispatches) {break;}
       if (std::chrono::steady_clock::now() >= chain_deadline) {break;}
       std::this_thread::sleep_for(10ms);
     }
@@ -461,11 +485,13 @@ int main(int argc, char ** argv)
       results = observations.results;
       dispatches = observations.dispatches;
     }
-    const auto required_count = two_consecutive ? 3U : 2U;
+    const auto required_count = initial_node_currency ? 1U : (two_consecutive ? 3U : 2U);
     require(requests.size() >= required_count, "Currency recovery did not produce all expected Decision requests");
     require(results.size() >= required_count, "Algorithm did not publish all expected production results");
-    require(requests[1].decision_id != requests[0].decision_id && requests[1].batch_id != requests[0].batch_id,
-      "First recovery did not receive production-generated new identities");
+    if (!initial_node_currency) {
+      require(requests[1].decision_id != requests[0].decision_id && requests[1].batch_id != requests[0].batch_id,
+        "First recovery did not receive production-generated new identities");
+    }
     if (two_consecutive) {
       require(requests[2].decision_id != requests[1].decision_id && requests[2].batch_id != requests[1].batch_id,
         "Second recovery did not receive production-generated new identities");
@@ -473,7 +499,7 @@ int main(int argc, char ** argv)
         results[1].recoverable_raw_cost_change && !results[1].baseline_fallback,
         "Second Currency invalidation was not a production RESTART_REQUIRED refresh");
     }
-    const auto successful_request_index = two_consecutive ? 2U : 1U;
+    const auto successful_request_index = initial_node_currency ? 0U : (two_consecutive ? 2U : 1U);
     require(results[successful_request_index].decision_id == requests[successful_request_index].decision_id &&
       results[successful_request_index].batch_id == requests[successful_request_index].batch_id &&
       results[successful_request_index].submitted_queries == 0U &&
@@ -481,7 +507,9 @@ int main(int argc, char ** argv)
       (results[successful_request_index].status == TagCh2DecisionResult::STATUS_ONLINE_SELECTED ||
       results[successful_request_index].status == TagCh2DecisionResult::STATUS_FALLBACK_SELECTED),
       "Final production Decision result identity or zero-query semantics invalid");
-    require(dispatches >= 1U, "Final production Decision did not reach Fake NavigateToPose dispatch");
+    if (!initial_node_currency) {
+      require(dispatches >= 1U, "Final production Decision did not reach Fake NavigateToPose dispatch");
+    }
 
     const std::string evidence_directory =
       std::getenv("TAG_CH2_CHAIN_EVIDENCE_DIR") ?
@@ -500,9 +528,11 @@ int main(int argc, char ** argv)
     require(decision2_audit.good(), "production Decision 2 Result audit was not written");
     const std::string audit2(
       (std::istreambuf_iterator<char>(decision2_audit)), std::istreambuf_iterator<char>());
-    require(audit2.find("\"recoverable_raw_cost_change\": true") != std::string::npos ||
-      audit2.find("\"recoverable_raw_cost_change\":true") != std::string::npos,
-      "final ROS typed refresh flag was not persisted in the production audit");
+    if (!initial_node_currency) {
+      require(audit2.find("\"recoverable_raw_cost_change\": true") != std::string::npos ||
+        audit2.find("\"recoverable_raw_cost_change\":true") != std::string::npos,
+        "final ROS typed refresh flag was not persisted in the production audit");
+    }
     const std::string trace3(
       (std::istreambuf_iterator<char>(decision3_trace)), std::istreambuf_iterator<char>());
     require(trace3.find("\"submitted_q\":0") != std::string::npos &&
@@ -511,6 +541,28 @@ int main(int argc, char ** argv)
       trace3.find("\"final_dp_execution_status\":\"CACHE_HIT\"") != std::string::npos) &&
       trace3.find("\"final_adopted_dp_source\":\"BASELINE_DP_RESULT\"") != std::string::npos,
       "Final production trace lacks zero-query final DP path evidence");
+
+    if (std::getenv("TAG_CH2_RAW_COSTMAP_PAIR_OBSERVABILITY_ENABLED") != nullptr &&
+      std::string(std::getenv("TAG_CH2_RAW_COSTMAP_PAIR_OBSERVABILITY_ENABLED")) == "1") {
+      const auto pair_directory = std::filesystem::path(evidence_directory) / "raw_costmap_pairs";
+      bool initial_event_seen = false;
+      bool initial_pair_complete = false;
+      for (const auto & entry : std::filesystem::directory_iterator(pair_directory)) {
+        if (entry.path().extension() != ".json") {continue;}
+        std::ifstream event(entry.path());
+        const std::string text((std::istreambuf_iterator<char>(event)), {});
+        if (text.find("\"currency_stage\":\"INITIAL_CURRENCY_") != std::string::npos) {
+          initial_event_seen = true;
+          initial_pair_complete = text.find("\"pair_capture_status\":\"COMPLETE\"") != std::string::npos;
+          require(text.find("\"check_attempt_sequence\":") != std::string::npos,
+            "initial Currency event omitted preparation attempt identity");
+          require(text.find("\"terminal_result_status\":") != std::string::npos,
+            "initial Currency event omitted terminal/retry classification");
+        }
+      }
+      require(initial_event_seen, "Oracle-free initial Currency invalidation was not observed");
+      require(initial_pair_complete, "initial Currency invalidation did not preserve a complete pair");
+    }
 
     executor->cancel(); spin_thread.join(); executor->remove_node(explorer);
     executor->remove_node(algorithm); executor->remove_node(helper);

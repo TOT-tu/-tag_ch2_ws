@@ -98,6 +98,8 @@ int main()
     collision.flush();
     require(collision.stats().filename_conflicts >= 1U,
       "existing event identity was silently overwritten");
+    require(collision.stats().event_write_failure >= 1U,
+      "existing event target did not surface an event persistence failure");
 
     const auto shared_root = root / "shared_episode";
     auto budget = std::make_shared<RawCostmapPairObserverEpisodeBudget>(500);
