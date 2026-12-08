@@ -23,6 +23,8 @@
     "ndebug": "NOT_DEFINED_IN_ACTIVE_FLAGS",
     "expected_and_embedded_revision_A": "c6ddb1b594bf92793f451ccc876302fcaf796623",
     "expected_and_embedded_revision_B": "afb52e1cac7e3374589ba6c2ae09d2201c6feade",
+    "tested_build_sha_A": "a1799065e7bf1b9dc1ddbe332ff2657afbf0c706+c6ddb1b594bf92793f451ccc876302fcaf796623",
+    "tested_build_sha_B": "a1799065e7bf1b9dc1ddbe332ff2657afbf0c706+afb52e1cac7e3374589ba6c2ae09d2201c6feade",
     "ros_domain_A": 231,
     "ros_domain_B": 230
   },
@@ -69,6 +71,9 @@
     "A_isolated_ctest_sha256": "6b495d419e7213f916d49fffe01b8ebbf1323ade51c357bc8a2f516cfe005d56",
     "B_isolated_ctest_sha256": "877dabf6a511c0b86a138eb8b3edf7549aa64bff6dac6c960b1c4ee9d4c5ea06",
     "B_regression_log_sha256": "45141846a878cbf23737c16ad26948ece8c954373422d5ea0a71b616aa5f4568"
+    ,"identity_diagnostic_csv_sha256": "3eb85cf9490f95830c0e4f7395d8ec31e1fcb4a9e573df89a574b4a5a6e2eb51"
+    ,"ab_comparison_sha256": "c23162f821983322324e6fcaaa91a6452db94914788f08661dcb4957c6291098"
+    ,"report_sha256": "d20a515ed0239b3df3b7c24bef426e49094d660440221a0fc60106370a1e7ad4"
   },
   "production_changes": [],
   "report_commit_sha": "b39c554736e5a17c82d409b22dba85d48daaab7a"
