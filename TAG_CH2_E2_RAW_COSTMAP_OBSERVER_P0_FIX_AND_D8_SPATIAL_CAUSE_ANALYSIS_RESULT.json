@@ -1,0 +1,20 @@
+{
+  "schema": "tag_ch2_e2_raw_costmap_observer_p0_fix_and_d8_spatial_cause_analysis_v1",
+  "status": "INCOMPLETE_EXTERNAL_FIXTURE_GAP_AND_D8_DECISION_RELEVANCE_UNVERIFIED",
+  "algorithm_commit": "c696f7deb39ff4b6eb10b5beb60e68c120a6a7be",
+  "explorer_commit": "ec26b870c93dc75aa5c8e33da1f51a1a8bfa81e5",
+  "real_bookstore_started": false,
+  "real_gazebo_started": false,
+  "real_explorer_start_count": 0,
+  "real_action_count": 0,
+  "formal_episode_count": 0,
+  "build": {"image_id": "sha256:8a4fb7bc31bc7ea81893e34e5d979acd02bf8f220ed95f17c56500242c2a1e59", "type": "Debug", "ndebug_defined": false},
+  "tests": {"tag_ch2_ros_adapter": "25/27 PASS; 2 existing C4 tests failed because external real_bookstore_resume_02 fixture is absent", "tag_ch2_path_refinement": "16/16 PASS", "frontier_exploration_ros2": "11/11 PASS", "tsan": "NOT_RUN"},
+  "observer": {"status": "PASS_WITH_LIMITATION", "enqueue_median_us": 1, "enqueue_p95_us": 11, "enqueue_max_us": 21, "concurrent_pressure": "4 threads x 4 events PASS", "ab_semantics": "PASS", "ab_pair_files": {"enabled": 1, "disabled": 0}},
+  "d8": {"status": "SPATIAL_CHANGE_CONFIRMED", "decision_relevance": "NOT_VERIFIED", "run_id": "E2-OURS-SPATIAL-PILOT-20261208-01", "decision_id": 8, "batch_id": 11, "freeze_id": 8, "frozen_version": 38, "current_version": 39, "payload_sha256": "62a4d3f996f0d512ac237159cbb32458b96b7e881ffc26e349588363fdbe11ac", "changed_cells": 98, "total_cells": 92976, "changed_ratio": 0.0010540354500086044, "known_path_overlap": "NOT_VERIFIED"},
+  "evidence_files": ["TAG_CH2_RAW_COSTMAP_OBSERVER_CONCURRENCY_AUDIT.md", "TAG_CH2_RAW_COSTMAP_OBSERVER_MULTI_DECISION_TEST.csv", "TAG_CH2_RAW_COSTMAP_OBSERVER_AB_RESULT.json", "TAG_CH2_RAW_COSTMAP_OBSERVER_PERFORMANCE_AUDIT.csv", "TAG_CH2_D8_RAW_COSTMAP_CELL_CHANGE.csv", "TAG_CH2_D8_RAW_COSTMAP_SPATIAL_ANALYSIS.md", "TAG_CH2_D8_RAW_COSTMAP_SPATIAL_EVIDENCE.json", "TAG_CH2_HEURISTIC_OURS_CURRENCY_LIVENESS_COMPARISON.csv", "TAG_CH2_HEURISTIC_OURS_CURRENCY_MECHANISM_AUDIT.md", "TAG_CH2_OURS_NEXT_DIAGNOSTIC_PILOT_READINESS.md"],
+  "notes": ["No new Bookstore/Gazebo/Explorer/Action/formal episode was started by this task.", "Historical D8 was read-only and used pre-fix observer evidence.", "This is not evidence of algorithmic superiority or a complete real post-fix pilot."]
+  ,"runtime_dependency_git_coverage": "PASS",
+  "acceptance_evidence_integrity": "FAIL",
+  "blocking_items": ["Two existing Algorithm ROS adapter C4 fixture tests fail because expected root-level problem_manifest.json is absent from the external fixture layout.", "TSan not run.", "Historical D8 has no same-identity path/corridor so decision relevance remains unverified."]
+}

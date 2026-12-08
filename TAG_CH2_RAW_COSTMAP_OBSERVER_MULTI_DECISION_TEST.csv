@@ -1,0 +1,6 @@
+case,observers,events,expected_result,actual_result,status
+same_decision_multiple_events,1,2,2 unique identities,no overwrite,pass
+observer_recreation_shared_episode_budget,2,3rd drop after shared 500-byte budget,drop_episode_limit=1,pass
+same_identity_recreated_observer,2,1 existing target,filename_conflicts>=1,no silent overwrite,pass
+concurrent_writers,1,4 threads x 4,16 accepted and written,16/16,pass
+different_run_session_identity,1,synthetic deterministic identity,filename includes run/session digest,implemented_not_separately_asserted,partial

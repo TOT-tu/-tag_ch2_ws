@@ -1,0 +1,8 @@
+metric,samples,median_us,p95_us,max_us,status,evidence
+enqueue_latency,40,1,11,21,PASS,test_tag_ch2_raw_costmap_pair_observer stdout
+currency_observation_latency,NOT_SEPARATELY_INSTRUMENTED,NOT_VERIFIED,NOT_VERIFIED,NOT_VERIFIED,NOT_VERIFIED,production trace does not expose isolated observer delta
+map_serialization_latency,NOT_SEPARATELY_INSTRUMENTED,NOT_VERIFIED,NOT_VERIFIED,NOT_VERIFIED,NOT_VERIFIED,worker write duration includes serialization and file write
+worker_write_latency,40,NOT_VERIFIED,NOT_VERIFIED,NOT_VERIFIED,PASS_WITH_LIMITATION,aggregate write_time retained in observer stats
+queue_delay,NOT_SEPARATELY_INSTRUMENTED,NOT_VERIFIED,NOT_VERIFIED,NOT_VERIFIED,NOT_VERIFIED,not persisted as separate timestamp
+peak_memory,NOT_SEPARATELY_INSTRUMENTED,NOT_VERIFIED,NOT_VERIFIED,NOT_VERIFIED,NOT_VERIFIED,no allocator profiler in Debug container
+total_payload_bytes,40,NOT_APPLICABLE,NOT_APPLICABLE,NOT_APPLICABLE,PASS,observer stats written_bytes

@@ -1,0 +1,35 @@
+{
+  "schema": "tag_ch2_raw_costmap_observer_ab_result_v1",
+  "status": "PASS_WITH_DIAGNOSTIC_FILE_DIFFERENCE",
+  "execution_class": "DETERMINISTIC_FAKE_ROS",
+  "real_bookstore_started": false,
+  "enabled": {
+    "decision_result_semantics": "PASS",
+    "currency_result_semantics": "PASS",
+    "recovery_classification_semantics": "PASS",
+    "planner_submission_semantics": "PASS",
+    "planner_admission_semantics": "PASS",
+    "matrix_revision_semantics": "PASS",
+    "dp_and_goal_semantics": "PASS",
+    "cleanup": "PASS",
+    "pair_files": 1,
+    "pair_bytes": 2044
+  },
+  "disabled": {
+    "decision_result_semantics": "PASS",
+    "currency_result_semantics": "PASS",
+    "recovery_classification_semantics": "PASS",
+    "planner_submission_semantics": "PASS",
+    "planner_admission_semantics": "PASS",
+    "matrix_revision_semantics": "PASS",
+    "dp_and_goal_semantics": "PASS",
+    "cleanup": "PASS",
+    "pair_files": 0,
+    "pair_bytes": 0
+  },
+  "comparison_note": "Observer-only diagnostics differ as intended; deterministic decision result and recovery/dispatch behavior match after identity/timing fields are normalized.",
+  "evidence_paths": [
+    "/home/robot/tag_ch2_p0_ab_enabled_20261208",
+    "/home/robot/tag_ch2_p0_ab_disabled_20261208"
+  ]
+}

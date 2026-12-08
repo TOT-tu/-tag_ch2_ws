@@ -1,0 +1,29 @@
+{
+  "schema": "tag_ch2_d8_raw_costmap_spatial_evidence_v1",
+  "status": "SPATIAL_CHANGE_CONFIRMED",
+  "decision_relevance": "DECISION_RELEVANCE_NOT_VERIFIED",
+  "run_id": "E2-OURS-SPATIAL-PILOT-20261208-01",
+  "decision_id": 8,
+  "batch_id": 11,
+  "freeze_id": 8,
+  "frozen_content_version": 38,
+  "current_content_version": 39,
+  "map_epoch": 0,
+  "payload_bytes": 186166,
+  "payload_sha256": "62a4d3f996f0d512ac237159cbb32458b96b7e881ffc26e349588363fdbe11ac",
+  "event_sha256": "1b0cbe1e6b91b0f799a5c6ed473abb75d080704d33977e91a5238bcca02eeef2",
+  "geometry": {"frame_id": "map", "width": 312, "height": 298, "resolution": 0.05000000074505806, "origin_x": -6.341889383359777, "origin_y": -1.3128435135093137, "origin_yaw": 0.0},
+  "changed_cell_count": 98,
+  "changed_cell_ratio": 0.0010540354500086044,
+  "changed_bbox_cells": [93, 106, 172, 139],
+  "changed_bbox_world_m": [-1.6918893140693774, 3.9871565654668406, 2.2581107447902093, 5.637156590053756],
+  "delta_min": -56,
+  "delta_max": 56,
+  "unknown_involved_changes": {"255_to_253": 4},
+  "known_path_overlap": "NOT_VERIFIED",
+  "visualizations": {
+    "frozen": "/home/robot/TAG_CH2_E2_OURS_BOOKSTORE_CURRENCY_SPATIAL_DIAGNOSTIC_PILOT_20261208/pilot_01/episode/raw_costmap_pairs/visualizations/frozen_raw_costmap.png",
+    "current": "/home/robot/TAG_CH2_E2_OURS_BOOKSTORE_CURRENCY_SPATIAL_DIAGNOSTIC_PILOT_20261208/pilot_01/episode/raw_costmap_pairs/visualizations/current_raw_costmap.png",
+    "difference": "/home/robot/TAG_CH2_E2_OURS_BOOKSTORE_CURRENCY_SPATIAL_DIAGNOSTIC_PILOT_20261208/pilot_01/episode/raw_costmap_pairs/visualizations/change_distribution.png"
+  }
+}
