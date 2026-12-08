@@ -1,0 +1,14 @@
+{
+  "schema": "tag_ch2_real_cpp_parameter_readback_result_v1",
+  "status": "PASS",
+  "source_revision": "db45581382f2b6b29732f5d1fac92ff76339cd8d",
+  "root_cause_confirmed": true,
+  "max_refreezes_declared": false,
+  "batch_original_requested": 32,
+  "batch_original_returned": 0,
+  "batch_without_max_requested": 31,
+  "batch_without_max_returned": 31,
+  "remaining_individual_requested": 31,
+  "remaining_individual_correct": 31,
+  "evidence": "/home/robot/TAG_CH2_E2_PRESTART_PARAMETER_RECOVERY_EVIDENCE/p0a_02/TAG_CH2_REAL_CPP_PARAMETER_READBACK_TEST_RESULT.json"
+}

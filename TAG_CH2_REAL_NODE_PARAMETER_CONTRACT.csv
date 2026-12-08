@@ -1,0 +1,5 @@
+case,request,expected,actual,status,evidence
+single_max_refreezes,max_refreezes,undeclared/0-return,undeclared;0,PASS,/home/robot/TAG_CH2_E2_PRESTART_PARAMETER_RECOVERY_EVIDENCE/p0a_02/production_node.log
+batch_original_32,32 declared names,0 returned,0 returned,PASS,/home/robot/TAG_CH2_E2_PRESTART_PARAMETER_RECOVERY_EVIDENCE/p0a_02/production_node.log
+batch_without_max,31 declared names,31 returned,31 returned,PASS,/home/robot/TAG_CH2_E2_PRESTART_PARAMETER_RECOVERY_EVIDENCE/p0a_02/direct_node.log
+remaining_individual,31 names one-by-one,31 correct,31 correct,PASS,/home/robot/TAG_CH2_E2_PRESTART_PARAMETER_RECOVERY_EVIDENCE/p0a_02/TAG_CH2_REAL_CPP_PARAMETER_READBACK_TEST_RESULT.json
