@@ -1,0 +1,8 @@
+case,production_path,input,expected,status
+before_first_goal,Explorer->Analyzer,run_id valid; session NOT_APPLICABLE,verified stop event,PASS
+matching_candidate,Explorer->Analyzer,run_id and candidate session valid,verified stop event,PASS
+wrong_run_id,Analyzer,--run-id differs from event,discard event,PASS
+missing_run_id,Analyzer,missing/NOT_AVAILABLE run identity,discard event,PASS
+not_available_session,Analyzer,session_id NOT_AVAILABLE,discard event,PASS
+wrong_session,Analyzer,candidate session not corroborated,discard event,PASS
+malformed_source,Analyzer,wrong component/function,discard event,PASS

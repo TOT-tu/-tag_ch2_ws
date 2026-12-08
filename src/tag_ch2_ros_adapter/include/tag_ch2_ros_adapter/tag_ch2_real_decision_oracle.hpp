@@ -88,6 +88,13 @@ struct RealRosCurrencyDiagnostic
   std::string initial_freeze_failure_kind{"NOT_APPLICABLE"};
 };
 
+// The diagnostic ring is metadata-only: Currency continues to consume the
+// existing snapshot/version/geometry structures.  These limits make the
+// observation contract auditable without introducing a second map truth.
+constexpr std::size_t kCurrencyObservationMaxRecords = 32U;
+constexpr std::size_t kCurrencyObservationMaxRecordBytes = 256U * 1024U;
+constexpr std::size_t kCurrencyObservationMaxEpisodeBytes = 2U * 1024U * 1024U;
+
 class RealRosDecisionOracle final : public DecisionOracle
 {
 public:

@@ -273,7 +273,7 @@ control_request() {{
 {REAL_CLEANUP}
 trap cleanup EXIT
 python3 {monitor!r} --evidence-root "$OUTPUT_DIRECTORY" --duration-s 0.01 \\
-  --pid $$ --output "$OUTPUT_DIRECTORY/decision_navigation_closure_summary.json" >/dev/null
+  --pid $$ --run-id "$RUN_ID" --output "$OUTPUT_DIRECTORY/decision_navigation_closure_summary.json" >/dev/null
 MONITOR_TERMINATION_REASON=$(python3 - "$OUTPUT_DIRECTORY/runtime_stop_trigger.json" <<'PY'
 import json, sys
 print(json.load(open(sys.argv[1]))["reason"])

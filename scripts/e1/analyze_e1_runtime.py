@@ -22,6 +22,7 @@ STRUCTURED_STOP_RE = re.compile(
     r"event_name=(?P<event_name>\S+)\s+"
     r"reason=\"(?P<reason>(?:\\.|[^\"])*)\"\s+"
     r"reason_category=(?P<category>\S+)\s+"
+    r"run_id=\"(?P<run_id>[^\"]*)\"\s+"
     r"session_id=\"(?P<session>[^\"]*)\"\s+"
     r"monotonic_timestamp_ns=(?P<timestamp>\d+)\s+"
     r"source_component=(?P<component>\S+)\s+"
@@ -35,9 +36,19 @@ def atomic_json(path: Path, value: object) -> None:
     temporary.replace(path)
 
 
-def parse_structured_stop_events(log: str, expected_sessions: set[str]) -> list[dict]:
-    """Parse complete current-run Explorer stop events only."""
+def parse_structured_stop_events(
+    log: str, expected_run_id: str | None, expected_sessions: set[str] | None = None
+) -> list[dict]:
+    """Parse stop events with an independently supplied Runner identity.
+
+    Candidate-session records are only corroboration.  A DECISION_ACCEPTED line
+    is never required for a valid stop event because stopping can happen before
+    the first decision.
+    """
     events = []
+    if not expected_run_id:
+        return events
+    expected_sessions = expected_sessions or set()
     for match in STRUCTURED_STOP_RE.finditer(log):
         values = match.groupdict()
         if values["event_name"] != "EXPLORATION_SESSION_STOP_REQUESTED":
@@ -48,12 +59,17 @@ def parse_structured_stop_events(log: str, expected_sessions: set[str]) -> list[
             continue
         if not values["reason"] or int(values["timestamp"]) <= 0:
             continue
-        if values["session"] != "NOT_AVAILABLE" and values["session"] not in expected_sessions:
+        if values["run_id"] in {"", "NOT_AVAILABLE"} or values["run_id"] != expected_run_id:
+            continue
+        if values["session"] == "NOT_AVAILABLE":
+            continue
+        if values["session"] != "NOT_APPLICABLE" and expected_sessions and values["session"] not in expected_sessions:
             continue
         events.append({
             "event_name": values["event_name"],
             "reason": bytes(values["reason"], "utf-8").decode("unicode_escape"),
             "reason_category": values["category"],
+            "run_id": values["run_id"],
             "session_id": values["session"],
             "monotonic_timestamp_ns": int(values["timestamp"]),
             "source_component": values["component"],
@@ -62,7 +78,7 @@ def parse_structured_stop_events(log: str, expected_sessions: set[str]) -> list[
     return events
 
 
-def analyze(root: Path) -> dict:
+def analyze(root: Path, expected_run_id: str | None = None) -> dict:
     log_path = root / "frontier_explorer.log"
     if not log_path.is_file():
         log_path = root / "explorer.log"
@@ -89,7 +105,7 @@ def analyze(root: Path) -> dict:
             "event": "TERMINAL", "navigate_terminal_status": int(status), "terminal_goal_uuid": uuid})
 
     expected_sessions = {match.group(1) for match in DECISION_RE.finditer(log)}
-    structured_stop_events = parse_structured_stop_events(log, expected_sessions)
+    structured_stop_events = parse_structured_stop_events(log, expected_run_id, expected_sessions)
     structured_stop_event = structured_stop_events[-1] if structured_stop_events else None
 
     decisions = []
@@ -253,6 +269,12 @@ def analyze(root: Path) -> dict:
             "explorer_stop_category": structured_stop_event["reason_category"] if structured_stop_event else (
                 "RECOVERY_BUDGET_EXHAUSTED" if legacy_recovery_exhausted_observed else None),
             "explorer_stop_timestamp": structured_stop_event["monotonic_timestamp_ns"] if structured_stop_event else None,
+            "expected_run_id": expected_run_id,
+            "observed_run_id": structured_stop_event["run_id"] if structured_stop_event else None,
+            "run_identity_verified": structured_stop_event is not None and expected_run_id is not None,
+            "candidate_session_status": (
+                "NOT_APPLICABLE" if structured_stop_event and structured_stop_event["session_id"] == "NOT_APPLICABLE"
+                else "VERIFIED" if structured_stop_event else "NOT_VERIFIED"),
             "explorer_stop_evidence_path": str(log_path) if structured_stop_event else None,
             "explorer_stop_confidence": "STRUCTURED_EVENT" if structured_stop_event else (
                 "LEGACY_LOG_EVIDENCE" if legacy_recovery_exhausted_observed else None),
@@ -280,6 +302,9 @@ def analyze(root: Path) -> dict:
             "explorer_stop_reason": structured_stop_event["reason"] if structured_stop_event else None,
             "explorer_stop_category": structured_stop_event["reason_category"] if structured_stop_event else None,
             "explorer_stop_timestamp": structured_stop_event["monotonic_timestamp_ns"] if structured_stop_event else None,
+            "expected_run_id": expected_run_id,
+            "observed_run_id": structured_stop_event["run_id"] if structured_stop_event else None,
+            "run_identity_verified": structured_stop_event is not None and expected_run_id is not None,
             "explorer_stop_confidence": "STRUCTURED_EVENT" if structured_stop_event else None,
         },
     }
@@ -289,8 +314,9 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--evidence-root", required=True, type=Path)
     parser.add_argument("--output", required=True, type=Path)
+    parser.add_argument("--run-id", required=True)
     args = parser.parse_args()
-    summary = analyze(args.evidence_root.resolve())
+    summary = analyze(args.evidence_root.resolve(), expected_run_id=args.run_id)
     atomic_json(args.output, summary)
     print(json.dumps(summary["statistics"], sort_keys=True))
     return 0

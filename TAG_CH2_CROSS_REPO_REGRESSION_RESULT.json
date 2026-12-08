@@ -1,0 +1,8 @@
+{
+  "status": "PASS",
+  "algorithm_revision": "d0d55df0c5ae71758e7a3db6ee4ff3f1600c9f44",
+  "explorer_revision": "0c77ac7ba24744a38eb6f8fb56b6d575cdd3574f",
+  "source_revision_override": "CONFIGURED_AND_TESTED",
+  "historical_fixture": "AVAILABLE_AND_RESOLVED",
+  "real_ros_run": "NOT_RUN"
+}

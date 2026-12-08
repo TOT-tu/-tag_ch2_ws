@@ -428,7 +428,7 @@ void RealRosDecisionOracle::record_currency_locked(RealRosCurrencyDiagnosticEven
   const bool first_hard_invalid = full && decision.hard_invalid() &&
     std::none_of(currency_diagnostics_.begin(), currency_diagnostics_.end(),
       [](const auto & item) {return item.full && item.decision.hard_invalid();});
-  if (currency_diagnostics_.size() >= 32U) {
+  if (currency_diagnostics_.size() >= kCurrencyObservationMaxRecords) {
     currency_diagnostics_truncated_ = true; ++dropped_currency_observation_count_;
     if (!first_hard_invalid) {return;}
     const auto victim = std::find_if(currency_diagnostics_.begin(), currency_diagnostics_.end(),

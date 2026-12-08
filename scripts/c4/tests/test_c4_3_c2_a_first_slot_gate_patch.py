@@ -13,7 +13,8 @@ from c4_3_run_pilot_capture import (orchestrate_slots,batch_manifest,validate_re
 from c4_3_validate_pilot_freeze import validate
 from run_c4_1_c1_real_capture import navigation_readiness_failures
 
-PROBLEM=Path("/home/robot/TAG_CH2_C1_FIXED_PROBLEM_VERIFY_20261115/real_bookstore_resume_02/problem_2c5ed321703c1576d290413717d6f6baf66afc16bedbc63f6e9e6a51fecc7478")
+PROBLEM_ROOT=Path("/home/robot/TAG_CH2_C1_FIXED_PROBLEM_VERIFY_20261115/real_bookstore_resume_02")
+PROBLEM=next(PROBLEM_ROOT.glob("problem_*/"), PROBLEM_ROOT)
 REV="37db975e0ec26cba504a194b0d5dad2a22d6d012"
 def check(v,m):
     if not v: raise AssertionError(m)

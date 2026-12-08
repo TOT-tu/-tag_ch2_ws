@@ -13,7 +13,8 @@ from c4_3_validate_pilot_freeze import validate
 from run_c4_1_c1_real_capture import clock_progresses
 
 REV = "37db975e0ec26cba504a194b0d5dad2a22d6d012"
-PROBLEM = Path("/home/robot/TAG_CH2_C1_FIXED_PROBLEM_VERIFY_20261115/real_bookstore_resume_02")
+PROBLEM_ROOT = Path("/home/robot/TAG_CH2_C1_FIXED_PROBLEM_VERIFY_20261115/real_bookstore_resume_02")
+PROBLEM = next(PROBLEM_ROOT.glob("problem_*/"), PROBLEM_ROOT)
 
 def save(path, value):
     path = Path(path); path.parent.mkdir(parents=True, exist_ok=True)
@@ -45,7 +46,7 @@ def make_attempt(root, protocol, config, slot, episode, *, explorer_ok=True,
                  include_overall=True, summary=None, cleanup=None, container_cleanup=None):
     slot_root = Path(root) / slot; attempt = slot_root / "attempt"
     (attempt / "c1_export").mkdir(parents=True); (attempt / "runtime").mkdir()
-    src = next(PROBLEM.glob("problem_*/")); problem = attempt / "problem"; shutil.copytree(src, problem)
+    src = PROBLEM; problem = attempt / "problem"; shutil.copytree(src, problem)
     pid = json.loads((problem / "problem_manifest.json").read_text())["problem_id"]
     event = {"session_id":"session-"+slot, "batch_id":"batch-"+slot, "candidate_count":2,
              "capture_status":"CURRENT_FROZEN", "directory":str(problem),

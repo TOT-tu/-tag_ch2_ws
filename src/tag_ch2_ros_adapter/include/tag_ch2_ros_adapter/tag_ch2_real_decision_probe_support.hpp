@@ -390,7 +390,11 @@ inline void write_currency_diagnostics_json(
     out << '}';
   }
   out << "],\"currency_diagnostics_truncated\":" << (truncated ? "true" : "false")
-    << ",\"dropped_currency_observation_count\":" << dropped;
+    << ",\"dropped_currency_observation_count\":" << dropped
+    << ",\"currency_observability_bounds\":{\"max_record_bytes\":"
+    << kCurrencyObservationMaxRecordBytes
+    << ",\"max_episode_bytes\":" << kCurrencyObservationMaxEpisodeBytes
+    << ",\"payload_mode\":\"METADATA_ONLY\",\"payload_truncated\":false}";
 }
 
 inline std::string serialize_currency_diagnostics_json(

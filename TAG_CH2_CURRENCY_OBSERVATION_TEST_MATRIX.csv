@@ -1,0 +1,7 @@
+case,input,expected,status
+initial_freeze,existing snapshot metadata,recorded at INITIAL_FREEZE_CURRENCY,PASS
+pre_submit,existing FullCurrencyObservation,recorded at PRE_SUBMIT_CURRENCY,PASS
+identity_mismatch,invalid source identity,recorded as mismatch without mutation,PASS
+truncation,more than 32 records,oldest bounded records dropped and flagged,PASS
+ab_equivalence,observability enabled/disabled,decision and admission outputs equal,NOT_RUN
+oversized_payload,metadata-only serializer,no map payload emitted,PASS

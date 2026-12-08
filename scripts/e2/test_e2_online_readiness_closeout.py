@@ -126,7 +126,7 @@ class OnlineReadinessCloseoutTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             root = Path(d); shutil.copy2(historical, root / 'explorer.log')
             output = root / 'summary.json'
-            p = subprocess.run([sys.executable, str(ROOT / 'scripts/e1/monitor_e1_runtime.py'), '--evidence-root', str(root),
+            p = subprocess.run([sys.executable, str(ROOT / 'scripts/e1/monitor_e1_runtime.py'), '--evidence-root', str(root), '--run-id', 'e2-test-run',
                                 '--duration-s', '1', '--pid', str(os.getpid()), '--output', str(output), '--mode', 'EXPERIMENT_MODE'],
                                text=True, capture_output=True)
             self.assertEqual(p.returncode, 0, p.stderr)

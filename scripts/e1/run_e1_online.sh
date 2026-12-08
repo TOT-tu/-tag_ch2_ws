@@ -938,6 +938,7 @@ else
 fi
 python3 "$(dirname "$0")/monitor_e1_runtime.py" \
   --evidence-root "$OUTPUT_DIRECTORY" --duration-s "$DURATION_S" --pid "$EXPLORER_PID" \
+  --run-id "$RUN_ID" \
   --mode "$RUN_MODE" --max-decisions "$MAX_DECISIONS" \
   --max-planner-submissions "$MAX_PLANNER_SUBMISSIONS" --max-navigate-submissions "$MAX_NAVIGATE_SUBMISSIONS" \
   --output "$OUTPUT_DIRECTORY/decision_navigation_closure_summary.json" \

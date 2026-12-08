@@ -20,6 +20,7 @@ def main() -> int:
     parser.add_argument("--max-planner-submissions", type=int, default=45)
     parser.add_argument("--max-navigate-submissions", type=int, default=10)
     parser.add_argument("--mode", choices=("E1_VALIDATION_MODE", "EXPERIMENT_MODE"), default="E1_VALIDATION_MODE")
+    parser.add_argument("--run-id", required=True)
     args = parser.parse_args()
     deadline = time.monotonic() + args.duration_s
     reason = "TIME_LIMIT_REACHED"
@@ -32,7 +33,7 @@ def main() -> int:
             reason = "EXPLORER_PROCESS_EXITED"
             break
         try:
-            summary = analyze(args.evidence_root)
+            summary = analyze(args.evidence_root, expected_run_id=args.run_id)
             args.output.write_text(json.dumps(summary, indent=2, sort_keys=True) + "\n")
             stats = summary["statistics"]
             if args.mode == "E1_VALIDATION_MODE" and stats["longest_consecutive_strict_successes"] >= 3 and stats["refined_navigation_success_count"] >= 1:
@@ -72,7 +73,7 @@ def main() -> int:
     validation_target_met = reason == "ACCEPTANCE_TARGET"
     episode_summary = None
     try:
-        episode_summary = analyze(args.evidence_root).get("episode_completion", {})
+        episode_summary = analyze(args.evidence_root, expected_run_id=args.run_id).get("episode_completion", {})
     except (FileNotFoundError, json.JSONDecodeError, KeyError, ValueError):
         episode_summary = {}
     if explorer_stop_reason is None:
@@ -94,6 +95,9 @@ def main() -> int:
         "explorer_stop_event_observed": explorer_stop_event_observed,
         "explorer_stop_confidence": explorer_stop_confidence,
         "explorer_stop_event_evidence_path": episode_summary.get("explorer_stop_evidence_path"),
+        "expected_run_id": args.run_id,
+        "observed_run_id": episode_summary.get("observed_run_id"),
+        "run_identity_verified": episode_summary.get("run_identity_verified", False),
         "monotonic_ns": time.monotonic_ns(),
     }, indent=2) + "\n")
     print(reason)

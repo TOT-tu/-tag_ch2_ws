@@ -147,7 +147,7 @@ class RuntimeAnalysisTests(unittest.TestCase):
             output = root / "closure.json"
             command = [sys.executable, str(Path(__file__).with_name("monitor_e1_runtime.py")),
                        "--evidence-root", str(root), "--duration-s", "0.01",
-                       "--pid", str(os.getpid()), "--output", str(output)]
+                       "--pid", str(os.getpid()), "--output", str(output), "--run-id", "run-1"]
             result = subprocess.run(command, text=True, capture_output=True)
             self.assertEqual(result.returncode, 0, result.stderr)
             trigger = json.loads((root / "runtime_stop_trigger.json").read_text())
@@ -163,17 +163,42 @@ class RuntimeAnalysisTests(unittest.TestCase):
                     "EXPLORATION_SESSION_STOP_REQUESTED "
                     "event_name=EXPLORATION_SESSION_STOP_REQUESTED "
                     "reason=\"EXPLORATION_RECOVERY_EXHAUSTED:INPUT_REFRESH_COUNT_LIMIT\" "
-                    "reason_category=RECOVERY_BUDGET_EXHAUSTED session_id=\"s\" "
+                    "reason_category=RECOVERY_BUDGET_EXHAUSTED run_id=\"run-1\" session_id=\"s\" "
                     "monotonic_timestamp_ns=12345 source_component=frontier_explorer_core "
                     "source_function=FrontierExplorerCore::stop_exploration_session "
                     "navigation_opportunity_id=4 decision_id=9 candidate_batch_id=13 "
                     "input_refresh_failure_count=6 nonrefresh_failure_count=0\n")
-            summary = analyze(root)
+            summary = analyze(root, expected_run_id="run-1")
             self.assertTrue(summary["statistics"]["explorer_stop_event_observed"])
             self.assertEqual(
                 summary["episode_completion"]["explorer_stop_reason"],
                 "EXPLORATION_RECOVERY_EXHAUSTED:INPUT_REFRESH_COUNT_LIMIT")
             self.assertEqual(summary["episode_completion"]["explorer_stop_confidence"], "STRUCTURED_EVENT")
+
+    def test_stop_identity_is_independent_of_decision_acceptance(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            root.joinpath("frontier_explorer.log").write_text(
+                "EXPLORATION_SESSION_STOP_REQUESTED event_name=EXPLORATION_SESSION_STOP_REQUESTED "
+                "reason=\"USER_STOP\" reason_category=USER_OR_CONTROL_STOP "
+                "run_id=\"run-before-first-goal\" session_id=\"NOT_APPLICABLE\" "
+                "monotonic_timestamp_ns=12345 source_component=frontier_explorer_core "
+                "source_function=FrontierExplorerCore::stop_exploration_session\n")
+            summary = analyze(root, expected_run_id="run-before-first-goal")
+            self.assertTrue(summary["statistics"]["explorer_stop_event_observed"])
+            self.assertTrue(summary["episode_completion"]["run_identity_verified"])
+
+    def test_wrong_run_id_and_missing_identity_fail_closed(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            root.joinpath("frontier_explorer.log").write_text(
+                "EXPLORATION_SESSION_STOP_REQUESTED event_name=EXPLORATION_SESSION_STOP_REQUESTED "
+                "reason=\"USER_STOP\" reason_category=USER_OR_CONTROL_STOP "
+                "run_id=\"other-run\" session_id=\"NOT_APPLICABLE\" "
+                "monotonic_timestamp_ns=12345 source_component=frontier_explorer_core "
+                "source_function=FrontierExplorerCore::stop_exploration_session\n")
+            self.assertFalse(analyze(root, expected_run_id="expected-run")["statistics"]["explorer_stop_event_observed"])
+            self.assertFalse(analyze(root)["statistics"]["explorer_stop_event_observed"])
 
     def test_structured_stop_event_with_wrong_session_is_rejected(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -182,7 +207,7 @@ class RuntimeAnalysisTests(unittest.TestCase):
             root.joinpath("frontier_explorer.log").write_text(
                 "EXPLORATION_SESSION_STOP_REQUESTED event_name=EXPLORATION_SESSION_STOP_REQUESTED "
                 "reason=\"EXPLORATION_RECOVERY_EXHAUSTED:INPUT_REFRESH_COUNT_LIMIT\" "
-                "reason_category=RECOVERY_BUDGET_EXHAUSTED session_id=\"wrong\" "
+                "reason_category=RECOVERY_BUDGET_EXHAUSTED run_id=\"run-1\" session_id=\"wrong\" "
                 "monotonic_timestamp_ns=12345 source_component=frontier_explorer_core "
                 "source_function=FrontierExplorerCore::stop_exploration_session\n")
             summary = analyze(root)
@@ -195,7 +220,7 @@ class RuntimeAnalysisTests(unittest.TestCase):
             root.joinpath("frontier_explorer.log").write_text(
                 "EXPLORATION_SESSION_STOP_REQUESTED event_name=EXPLORATION_SESSION_STOP_REQUESTED "
                 "reason=\"EXPLORATION_RECOVERY_EXHAUSTED:INPUT_REFRESH_COUNT_LIMIT\" "
-                "reason_category=RECOVERY_BUDGET_EXHAUSTED session_id=\"NOT_AVAILABLE\" "
+                "reason_category=RECOVERY_BUDGET_EXHAUSTED run_id=\"run-1\" session_id=\"NOT_AVAILABLE\" "
                 "monotonic_timestamp_ns=12345 source_component=other_component "
                 "source_function=FrontierExplorerCore::stop_exploration_session\n")
             summary = analyze(root)
@@ -207,13 +232,13 @@ class RuntimeAnalysisTests(unittest.TestCase):
             root.joinpath("frontier_explorer.log").write_text(
                 "EXPLORATION_SESSION_STOP_REQUESTED event_name=EXPLORATION_SESSION_STOP_REQUESTED "
                 "reason=\"EXPLORATION_RECOVERY_EXHAUSTED:INPUT_REFRESH_COUNT_LIMIT\" "
-                "reason_category=RECOVERY_BUDGET_EXHAUSTED session_id=\"NOT_AVAILABLE\" "
+                "reason_category=RECOVERY_BUDGET_EXHAUSTED run_id=\"run-1\" session_id=\"NOT_APPLICABLE\" "
                 "monotonic_timestamp_ns=12345 source_component=frontier_explorer_core "
                 "source_function=FrontierExplorerCore::stop_exploration_session\n")
             output = root / "closure.json"
             command = [sys.executable, str(Path(__file__).with_name("monitor_e1_runtime.py")),
                        "--evidence-root", str(root), "--duration-s", "10",
-                       "--pid", str(os.getpid()), "--output", str(output)]
+                       "--pid", str(os.getpid()), "--output", str(output), "--run-id", "run-1"]
             result = subprocess.run(command, text=True, capture_output=True)
             self.assertEqual(result.returncode, 0, result.stderr)
             trigger = json.loads((root / "runtime_stop_trigger.json").read_text())

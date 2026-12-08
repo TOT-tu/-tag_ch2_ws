@@ -1,0 +1,15 @@
+{
+  "task": "TAG_CH2-E2-STOP-EVENT-IDENTITY-CORRECTION-AND-BOUNDED-CURRENCY-OBSERVABILITY-P0",
+  "overall_status": "INCOMPLETE",
+  "stop_event_identity": "PASS",
+  "cross_repo_regression": "PASS",
+  "currency_observability": "PARTIAL_AB_NOT_RUN",
+  "real_bookstore_run": "NOT_AUTHORIZED",
+  "python_tests": {"status": "PASS", "passed": 17},
+  "production_chain": {"status": "PASS", "producer_analyzer_monitor": "PASS",
+    "evidence_root": "/tmp/tag_ch2_p0_chain_evidence"},
+  "isolated_jazzy_ctest": {"explorer": "11/11", "adapter": "26/26",
+    "fixture_mount": "READ_ONLY"},
+  "algorithm_base": "d0d55df0c5ae71758e7a3db6ee4ff3f1600c9f44",
+  "explorer_base": "0c77ac7ba24744a38eb6f8fb56b6d575cdd3574f"
+}
