@@ -130,16 +130,21 @@ int main()
     }
 
     const auto shared_root = root / "shared_episode";
-    auto budget = std::make_shared<RawCostmapPairObserverEpisodeBudget>(500);
-    RawCostmapPairObserver first(shared_root, 4096, 500, 4, budget);
-    RawCostmapPairObserver second(shared_root, 4096, 500, 4, budget);
+    auto budget = std::make_shared<RawCostmapPairObserverEpisodeBudget>(250);
+    RawCostmapPairObserver first(shared_root, 4096, 250, 4, budget);
+    RawCostmapPairObserver second(shared_root, 4096, 250, 4, budget);
     auto first_request = request; first_request.batch_id = 40;
     auto second_request = request; second_request.batch_id = 41;
     require(first.enqueue(first_request), "first observer did not reserve episode bytes");
     require(second.enqueue(second_request), "recreated observer did not preserve episode budget");
     first.flush(); second.flush();
+    require(second.stats().payload_reused == 1U,
+      "identical payload was not reused across observer recreation");
     const auto before_third = second.stats();
-    require(!second.enqueue(request), "episode budget reset across observer recreation");
+    auto different_payload = request;
+    different_payload.current_cost = a_again;
+    different_payload.current_content_version = a_again->content_version;
+    require(!second.enqueue(different_payload), "episode budget reset across observer recreation");
     require(second.stats().dropped_episode_limit == before_third.dropped_episode_limit + 1,
       "episode-level budget drop was not recorded");
 

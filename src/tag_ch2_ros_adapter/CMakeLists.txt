@@ -303,6 +303,10 @@ if(BUILD_TESTING)
     rclcpp rclcpp_action nav_msgs nav2_msgs frontier_exploration_ros2 tf2_msgs)
   add_test(NAME test_tag_ch2_two_consecutive_currency_recovery
     COMMAND test_tag_ch2_two_consecutive_currency_recovery --two-consecutive)
+  add_test(NAME test_tag_ch2_six_consecutive_currency_recovery
+    COMMAND test_tag_ch2_two_consecutive_currency_recovery --six-consecutive)
+  set_tests_properties(test_tag_ch2_six_consecutive_currency_recovery PROPERTIES
+    ENVIRONMENT "TAG_CH2_RAW_COSTMAP_PAIR_OBSERVABILITY_ENABLED=1;TAG_CH2_CHAIN_EVIDENCE_DIR=/tmp/tag_ch2_six_consecutive_currency_recovery")
   find_package(Python3 REQUIRED COMPONENTS Interpreter)
   add_test(NAME test_tag_ch2_fixed_problem_validation COMMAND ${Python3_EXECUTABLE}
     ${CMAKE_CURRENT_SOURCE_DIR}/test/check_fixed_problem.py

@@ -88,6 +88,35 @@ std::size_t pair_size_estimate(const RawCostmapPairObserverRequest & request)
 {
   return cost_size_estimate(request.frozen_cost) + cost_size_estimate(request.current_cost);
 }
+
+std::string payload_identity(const RawCostmapPairObserverRequest & request)
+{
+  if (!request.frozen_cost || !request.current_cost || !request.frozen_cost->grid ||
+    !request.current_cost->grid)
+  {
+    return {};
+  }
+  if (request.frozen_cost->epoch != request.map_epoch ||
+    request.current_cost->epoch != request.map_epoch ||
+    request.frozen_cost->content_version != request.frozen_content_version ||
+    request.current_cost->content_version != request.current_content_version)
+  {
+    return {};
+  }
+  const auto & frozen_geometry = request.frozen_cost->grid->geometry();
+  const auto & current_geometry = request.current_cost->grid->geometry();
+  std::ostringstream key;
+  key << request.frozen_cost->epoch << ':' << request.frozen_cost->content_version << ':'
+    << request.current_cost->epoch << ':' << request.current_cost->content_version << ':'
+    << frozen_geometry.width << ':' << frozen_geometry.height << ':' <<
+    current_geometry.width << ':' << current_geometry.height << ':' <<
+    frozen_geometry.resolution << ':' << current_geometry.resolution << ':' <<
+    frozen_geometry.origin.x << ':' << frozen_geometry.origin.y << ':' <<
+    current_geometry.origin.x << ':' << current_geometry.origin.y << ':' <<
+    frozen_geometry.yaw << ':' << current_geometry.yaw << ':' <<
+    request.frozen_cost->metadata.frame_id << ':' << request.current_cost->metadata.frame_id;
+  return key.str();
+}
 }  // namespace
 
 struct RawCostmapPairObserver::Impl
@@ -96,6 +125,8 @@ struct RawCostmapPairObserver::Impl
     RawCostmapPairObserverRequest request;
     std::size_t reserved_bytes{};
     std::size_t event_sequence{};
+    std::filesystem::path pair_path;
+    bool payload_reused{};
   };
   std::filesystem::path directory;
   const std::size_t max_record_bytes;
@@ -166,7 +197,7 @@ struct RawCostmapPairObserver::Impl
       "_s" + sha256_text(r.session_id).substr(0, 16) +
       "_d" + std::to_string(r.decision_id) + "_b" + std::to_string(r.batch_id) +
       "_f" + std::to_string(r.freeze_id) + "_o" + std::to_string(item.event_sequence);
-    std::string pair_path;
+    std::string pair_path = item.pair_path.empty() ? std::string{} : item.pair_path.string();
     std::string frozen_hash;
     std::string current_hash;
     std::string capture_status = "FROZEN_PAIR_NOT_AVAILABLE";
@@ -175,11 +206,20 @@ struct RawCostmapPairObserver::Impl
       r.frozen_cost->epoch == r.current_cost->epoch && r.frozen_cost->epoch == r.map_epoch &&
       r.frozen_cost->content_version == r.frozen_content_version &&
       r.current_cost->content_version == r.current_content_version;
-    if (!frozen.empty() && !current.empty() && identity_ok) {
+    if (item.payload_reused) {
+      if (std::filesystem::is_regular_file(item.pair_path)) {
+        capture_status = "COMPLETE";
+        bytes = 0U;
+      } else {
+        capture_status = "PAYLOAD_REUSE_UNAVAILABLE";
+        pair_path.clear();
+      }
+      frozen_hash = sha256(frozen); current_hash = sha256(current);
+    } else if (!frozen.empty() && !current.empty() && identity_ok) {
       std::vector<std::uint8_t> combined; combined.reserve(frozen.size() + current.size());
       combined.insert(combined.end(), frozen.begin(), frozen.end());
       combined.insert(combined.end(), current.begin(), current.end());
-      const auto final_path = directory / (stem + ".bin");
+      const auto final_path = item.pair_path.empty() ? directory / (stem + ".bin") : item.pair_path;
       const auto temp_path = directory / (stem + ".bin.tmp." + std::to_string(item.event_sequence));
       if (std::filesystem::exists(final_path)) {
         std::lock_guard<std::mutex> lock(mutex); ++stats.filename_conflicts;
@@ -258,7 +298,9 @@ struct RawCostmapPairObserver::Impl
       << "\",\"deduplication_reason\":\"" << json_escape(r.deduplication_reason) << "\""
       << ",\"encoding\":\"TAG_CH2_RAW_COST_V1_CONCATENATED\""
       << ",\"pair_capture_status\":\"" << capture_status << "\",\"pair_evidence_path\":\""
-      << json_escape(pair_path) << "\",\"frozen_cost_sha256\":\"" << frozen_hash
+      << json_escape(pair_path) << "\",\"payload_reused\":"
+      << (item.payload_reused ? "true" : "false") << ",\"pair_drop_reason\":\""
+      << (capture_status == "COMPLETE" ? "" : capture_status) << "\",\"frozen_cost_sha256\":\"" << frozen_hash
       << "\",\"current_cost_sha256\":\"" << current_hash << "\",\"pair_bytes\":" << bytes
       << ",\"diagnostic_queue_length\":" << snapshot.queued << ",\"write_elapsed_ns\":"
       << std::chrono::duration_cast<std::chrono::nanoseconds>(elapsed).count()
@@ -326,21 +368,40 @@ struct RawCostmapPairObserver::Impl
   bool enqueue(RawCostmapPairObserverRequest request)
   {
     const auto bytes = pair_size_estimate(request);
+    const auto key = payload_identity(request);
     std::lock_guard<std::mutex> lock(mutex);
     if (queue.size() >= max_queue_records) {++stats.dropped_queue_full; return false;}
     if (bytes > max_record_bytes) {++stats.dropped_record_limit; return false;}
+    const auto event_sequence = next_event_sequence + 1U;
+    const auto budget_key = directory.string() + "\n" + key;
+    std::filesystem::path pair_path;
+    bool payload_reused = false;
     {
       std::lock_guard<std::mutex> budget_lock(episode_budget->mutex);
-      if (episode_budget->reserved_bytes + bytes > episode_budget->max_bytes) {
+      const auto existing = !key.empty() ? episode_budget->payload_paths.find(budget_key) :
+        episode_budget->payload_paths.end();
+      if (existing != episode_budget->payload_paths.end()) {
+        pair_path = existing->second;
+        payload_reused = true;
+        ++stats.payload_reused;
+      } else if (episode_budget->reserved_bytes + bytes > episode_budget->max_bytes) {
         ++stats.dropped_episode_limit; return false;
+      } else if (!key.empty()) {
+        const auto stem = "currency_invalidation_r" + std::to_string(request.run_id) +
+          "_s" + sha256_text(request.session_id).substr(0, 16) +
+          "_d" + std::to_string(request.decision_id) + "_b" + std::to_string(request.batch_id) +
+          "_f" + std::to_string(request.freeze_id) + "_o" + std::to_string(event_sequence);
+        pair_path = directory / (stem + ".bin");
+        episode_budget->payload_paths.emplace(budget_key, pair_path);
+        episode_budget->reserved_bytes += bytes;
       }
-      episode_budget->reserved_bytes += bytes;
       stats.reserved_bytes = episode_budget->reserved_bytes;
     }
     if (!request.frozen_cost || !request.current_cost) {++stats.dropped_missing_pair;}
     ++stats.accepted; ++stats.queued; stats.outstanding_bytes += bytes;
     stats.queue_high_watermark = std::max(stats.queue_high_watermark, stats.queued);
-    queue.push({std::move(request), bytes, ++next_event_sequence}); changed.notify_one(); return true;
+    queue.push({std::move(request), payload_reused ? 0U : bytes, ++next_event_sequence,
+      std::move(pair_path), payload_reused}); changed.notify_one(); return true;
   }
 
   void flush()

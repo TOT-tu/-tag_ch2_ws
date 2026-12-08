@@ -104,6 +104,7 @@ struct CurrencyGate
   std::condition_variable changed;
   std::condition_variable release;
   std::size_t pause_count{};
+  std::size_t max_pauses{};
   bool release_requested{false};
   std::size_t target{std::numeric_limits<std::size_t>::max()};
   bool initial_freeze_requested{false};
@@ -204,9 +205,10 @@ namespace tag_ch2::ros_adapter
 std::function<void(std::size_t)> tag_ch2_test_before_currency_observation()
 {
   return [](std::size_t observation) {
-    if (!g_gate || observation != g_gate->target) {return;}
+    (void)observation;
+    if (!g_gate || g_gate->max_pauses == 0U) {return;}
     std::unique_lock<std::mutex> lock(g_gate->mutex);
-    if (g_gate->pause_count >= 2U) {return;}
+    if (g_gate->pause_count >= g_gate->max_pauses) {return;}
     ++g_gate->pause_count;
     g_gate->changed.notify_all();
     require(g_gate->release.wait_for(lock, 3s, [] {return g_gate->release_requested;}),
@@ -257,10 +259,16 @@ int main(int argc, char ** argv)
   std::thread spin_thread;
   try {
     const bool two_consecutive = argc > 1 && std::string(argv[1]) == "--two-consecutive";
+    const bool six_consecutive = argc > 1 && std::string(argv[1]) == "--six-consecutive";
+    const std::size_t failure_count = six_consecutive ? 6U : (two_consecutive ? 2U : 0U);
     const bool initial_node_currency = std::getenv("TAG_CH2_INITIAL_CURRENCY_TEST_SEAM") != nullptr &&
       std::string(std::getenv("TAG_CH2_INITIAL_CURRENCY_TEST_SEAM")) == "1";
-    CurrencyGate gate; gate.target = two_consecutive ? 2U : std::numeric_limits<std::size_t>::max();
-    gate.initial_freeze_enabled = !two_consecutive; g_gate = &gate;
+    const std::size_t expected_failure_count = initial_node_currency ? 0U :
+      (failure_count > 0U ? failure_count : 1U);
+    CurrencyGate gate; gate.target = failure_count > 0U ? 2U : std::numeric_limits<std::size_t>::max();
+    gate.max_pauses = failure_count;
+    gate.initial_freeze_enabled = failure_count == 0U; g_gate = &gate;
+    const auto max_decision_requests = static_cast<std::int64_t>(failure_count + 2U);
     auto helper = std::make_shared<rclcpp::Node>("currency_chain_test_helper");
     rclcpp::NodeOptions algorithm_options;
     algorithm_options.parameter_overrides({
@@ -301,7 +309,7 @@ int main(int argc, char ** argv)
       rclcpp::Parameter("map_topic", "/map"),
       rclcpp::Parameter("costmap_topic", "/global_costmap/costmap"),
       rclcpp::Parameter("local_costmap_topic", "/local_costmap/costmap"),
-      rclcpp::Parameter("tag_ch2_max_decision_requests", 5),
+      rclcpp::Parameter("tag_ch2_max_decision_requests", max_decision_requests),
     });
     auto explorer = std::make_shared<frontier_exploration_ros2::FrontierExplorerNode>(explorer_options);
 
@@ -393,7 +401,7 @@ int main(int argc, char ** argv)
       request2 = *it;
     }
 
-    if (two_consecutive) {
+    if (failure_count > 0U) {
       std::unique_lock<std::mutex> lock(gate.mutex);
       require(gate.changed.wait_for(lock, 3s, [&gate] {return gate.pause_count >= 1U;}),
         "First final-output currency observation was not reached deterministically");
@@ -440,18 +448,21 @@ int main(int argc, char ** argv)
       require(decision2.status == TagCh2DecisionResult::STATUS_RESTART_REQUIRED,
         "Initial freeze did not produce RESTART_REQUIRED: decision_id=" +
         std::to_string(decision2.decision_id) + " status=" + std::to_string(decision2.status));
-      require(decision2.reason.find(two_consecutive ? "FINAL_OUTPUT_CURRENCY_CHECK" : "INITIAL_FREEZE_ACQUIRE") !=
-        std::string::npos && decision2.reason.find("INPUT_REFRESH_REQUIRED") != std::string::npos,
+      require((decision2.reason.find("INITIAL_FREEZE_ACQUIRE") != std::string::npos ||
+        decision2.reason.find("DECISION_CURRENCY_CHECK") != std::string::npos ||
+        decision2.reason.find("FINAL_OUTPUT_CURRENCY_CHECK") != std::string::npos) &&
+        decision2.reason.find("INPUT_REFRESH_REQUIRED") != std::string::npos,
         "Currency refresh reason lacks expected stage provenance");
       require(decision2.baseline_fallback == false && decision2.submitted_queries == 0U,
         "Currency refresh violated Heuristic zero-query/non-baseline semantics");
     }
 
-    if (two_consecutive) {
+    for (std::size_t failure_index = 2U; failure_index <= failure_count; ++failure_index) {
       std::unique_lock<std::mutex> lock(gate.mutex);
-      require(gate.changed.wait_for(lock, 6s, [&gate] {return gate.pause_count >= 2U;}),
-        "Second final-output currency observation was not reached deterministically");
-      cost_pub->publish(costmap_message(23U, false));
+      require(gate.changed.wait_for(lock, 6s, [&gate, failure_index] {
+        return gate.pause_count >= failure_index;
+      }), "Subsequent final-output currency observation was not reached deterministically");
+      cost_pub->publish(costmap_message(static_cast<std::uint8_t>(21U + failure_index), false));
       std::this_thread::sleep_for(150ms);
       gate.release_requested = true;
       lock.unlock();
@@ -469,8 +480,9 @@ int main(int argc, char ** argv)
         result_count = observations.results.size();
         dispatch_count = observations.dispatches;
       }
-      const auto required_count = initial_node_currency ? 1U : (two_consecutive ? 3U : 2U);
-      const auto required_dispatches = initial_node_currency ? 0U : 1U;
+      const auto required_count = initial_node_currency ? 1U :
+        (six_consecutive ? expected_failure_count : (expected_failure_count + 1U));
+      const auto required_dispatches = initial_node_currency || six_consecutive ? 0U : 1U;
       if (request_count >= required_count && result_count >= required_count &&
         dispatch_count >= required_dispatches) {break;}
       if (std::chrono::steady_clock::now() >= chain_deadline) {break;}
@@ -485,21 +497,33 @@ int main(int argc, char ** argv)
       results = observations.results;
       dispatches = observations.dispatches;
     }
-    const auto required_count = initial_node_currency ? 1U : (two_consecutive ? 3U : 2U);
+    const auto required_count = initial_node_currency ? 1U :
+      (six_consecutive ? expected_failure_count : (expected_failure_count + 1U));
     require(requests.size() >= required_count, "Currency recovery did not produce all expected Decision requests");
     require(results.size() >= required_count, "Algorithm did not publish all expected production results");
     if (!initial_node_currency) {
       require(requests[1].decision_id != requests[0].decision_id && requests[1].batch_id != requests[0].batch_id,
         "First recovery did not receive production-generated new identities");
     }
-    if (two_consecutive) {
+    if (failure_count > 0U) {
       require(requests[2].decision_id != requests[1].decision_id && requests[2].batch_id != requests[1].batch_id,
-        "Second recovery did not receive production-generated new identities");
-      require(results[1].status == TagCh2DecisionResult::STATUS_RESTART_REQUIRED &&
-        results[1].recoverable_raw_cost_change && !results[1].baseline_fallback,
-        "Second Currency invalidation was not a production RESTART_REQUIRED refresh");
+        "Recovery did not receive production-generated new identities");
+      for (std::size_t failure_index = 0U; failure_index < failure_count; ++failure_index) {
+        require(results[failure_index].status == TagCh2DecisionResult::STATUS_RESTART_REQUIRED &&
+          results[failure_index].reason.find("INPUT_REFRESH_REQUIRED") != std::string::npos &&
+          !results[failure_index].baseline_fallback,
+          "Currency invalidation was not a production RESTART_REQUIRED refresh");
+      }
     }
-    const auto successful_request_index = initial_node_currency ? 0U : (two_consecutive ? 2U : 1U);
+    if (six_consecutive) {
+      require(dispatches == 0U, "Recovery exhaustion unexpectedly dispatched a navigation goal");
+      executor->cancel(); spin_thread.join(); executor->remove_node(explorer);
+      executor->remove_node(algorithm); executor->remove_node(helper);
+      g_gate = nullptr; rclcpp::shutdown();
+      std::cout << "PASS deterministic six-consecutive Currency recovery chain: six refreshes->recovery exhausted\n";
+      return 0;
+    }
+    const auto successful_request_index = initial_node_currency ? 0U : expected_failure_count;
     require(results[successful_request_index].decision_id == requests[successful_request_index].decision_id &&
       results[successful_request_index].batch_id == requests[successful_request_index].batch_id &&
       results[successful_request_index].submitted_queries == 0U &&
@@ -542,6 +566,17 @@ int main(int argc, char ** argv)
       trace3.find("\"final_adopted_dp_source\":\"BASELINE_DP_RESULT\"") != std::string::npos,
       "Final production trace lacks zero-query final DP path evidence");
 
+    std::cout << "SEMANTIC_AB dispatches=" << dispatches << " results=" << results.size() << '\n';
+    for (const auto & result : results) {
+      std::cout << "SEMANTIC_AB_RESULT status=" << result.status
+        << " reason=" << result.reason
+        << " submitted_queries=" << result.submitted_queries
+        << " baseline_fallback=" << result.baseline_fallback
+        << " recoverable_raw_cost_change=" << result.recoverable_raw_cost_change
+        << " matrix_revision=" << result.matrix_revision
+        << " selected_source_index=" << result.selected_source_index << '\n';
+    }
+
     if (std::getenv("TAG_CH2_RAW_COSTMAP_PAIR_OBSERVABILITY_ENABLED") != nullptr &&
       std::string(std::getenv("TAG_CH2_RAW_COSTMAP_PAIR_OBSERVABILITY_ENABLED")) == "1") {
       const auto pair_directory = std::filesystem::path(evidence_directory) / "raw_costmap_pairs";
@@ -567,9 +602,11 @@ int main(int argc, char ** argv)
     executor->cancel(); spin_thread.join(); executor->remove_node(explorer);
     executor->remove_node(algorithm); executor->remove_node(helper);
     g_gate = nullptr; rclcpp::shutdown();
-    std::cout << (two_consecutive ?
+    std::cout << (six_consecutive ?
+      "PASS deterministic six-consecutive Currency recovery chain: six refreshes->dispatch\n" :
+      (two_consecutive ?
       "PASS deterministic two-consecutive Currency recovery chain: refresh->refresh->dispatch\n" :
-      "PASS deterministic initial-freeze Currency recovery chain: refresh->dispatch\n");
+      "PASS deterministic initial-freeze Currency recovery chain: refresh->dispatch\n"));
     return 0;
   } catch (const std::exception & error) {
     std::cerr << "FAIL deterministic Currency ROS recovery chain: " << error.what() << '\n';

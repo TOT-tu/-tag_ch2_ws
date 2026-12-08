@@ -8,6 +8,7 @@
 #include <memory>
 #include <mutex>
 #include <string>
+#include <unordered_map>
 
 namespace tag_ch2::ros_adapter
 {
@@ -56,6 +57,7 @@ struct RawCostmapPairObserverStats
   std::size_t filename_conflicts{};
   std::size_t reserved_bytes{};
   std::size_t outstanding_bytes{};
+  std::size_t payload_reused{};
 };
 
 // Shared across observer instances belonging to one episode. This preserves
@@ -67,6 +69,10 @@ struct RawCostmapPairObserverEpisodeBudget
   const std::size_t max_bytes;
   mutable std::mutex mutex;
   std::size_t reserved_bytes{};
+  // A payload identity is shared across observer instances in one episode.
+  // The first accepted event owns the bounded bytes; later events retain
+  // their event metadata and reference the immutable payload path.
+  std::unordered_map<std::string, std::filesystem::path> payload_paths;
 };
 
 enum class RawCostmapPairObserverEventFailureInjection
