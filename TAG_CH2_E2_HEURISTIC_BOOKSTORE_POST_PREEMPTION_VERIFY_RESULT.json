@@ -128,11 +128,11 @@
     },
     {
       "confidence": "HIGH",
-      "evidence_path": "external evidence_manifest.json; repository status",
-      "missing_evidence": "Git commit/push",
-      "observed_value": "Raw evidence readable and hashed externally; current derived deliverables not yet committed/pushed",
+      "evidence_path": "external evidence_manifest.json; repository status; commit d5939155980972db12dd0d5665514de03783e00d",
+      "missing_evidence": "None",
+      "observed_value": "Raw evidence readable and hashed externally; derived deliverables committed and origin/main verified at the same revision",
       "requirement_id": "D7",
-      "status": "PARTIAL"
+      "status": "PASS"
     },
     {
       "confidence": "HIGH",

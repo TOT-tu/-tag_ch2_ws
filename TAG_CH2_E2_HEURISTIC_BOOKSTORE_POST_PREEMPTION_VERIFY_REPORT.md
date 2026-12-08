@@ -50,12 +50,12 @@ Observer 记录了 Action status/feedback、Odometry、三段速度链和 9 个 
 | D1..D8 | PASS_WITH_QUALIFICATIONS |
 | ACCEPTANCE_EVIDENCE_INTEGRITY | FAIL_FOR_FULL_TASK_COMPLETION |
 
-`RUNTIME_DEPENDENCY_GIT_COVERAGE: PASS_WITH_REPORT_AND_DIAGNOSTIC_EVIDENCE_PENDING_COMMIT`
+`RUNTIME_DEPENDENCY_GIT_COVERAGE: PASS_WITH_REPORT_AND_DIAGNOSTIC_EVIDENCE_COMMITTED_AND_PUSHED`；提交：`d5939155980972db12dd0d5665514de03783e00d`，远端 `origin/main` 已核对一致。
 
 下一步：不补跑本轮运行；先把参数回读改为 Start 前阻塞门禁并完成离线/受控测试，未来真实运行须由新合同授权。
 
 ## 逐项验收字段
 
-机器可读的 `acceptance_matrix` 位于同名 Result JSON。关键未完成项：G2/G5 的 Start 前参数回读时序未证实；G7 的目标 pose 与部分请求/结果墙钟字段未由生产证据持久化；D7 在提交前保持 PARTIAL。
+机器可读的 `acceptance_matrix` 位于同名 Result JSON。关键未完成项：G2/G5 的 Start 前参数回读时序未证实；G7 的目标 pose 与部分请求/结果墙钟字段未由生产证据持久化；D7 已随本次证据提交并推送。
 
 `FULL_EXPLORATION_COMPLETED=true` 描述真实运行结果；不改变任务级 `INCOMPLETE` 状态。
