@@ -1,0 +1,5 @@
+TASK=TAG_CH2-E2-PRESTART-PARAMETER-GATE-AND-SUCCESS-RUNTIME-REFERENCE-CLOSEOUT
+EVIDENCE_TYPE=VERBATIM_EXCERPT
+COMMAND=docker ROS_DOMAIN_ID=231: python3 scripts/e1/test_prestart_parameter_gate_ros.py PrestartParameterGateRosTest.test_original_does_not_require_online_node -v
+RESULT=PASS; exit_code=0
+ASSERTION=Original formal parameter readback passes without requiring /tag_ch2_online_decision_node.

@@ -1,0 +1,5 @@
+TASK=TAG_CH2-E2-PRESTART-PARAMETER-GATE-AND-SUCCESS-RUNTIME-REFERENCE-CLOSEOUT
+EVIDENCE_TYPE=VERBATIM_EXCERPT
+COMMAND=docker ROS_DOMAIN_ID=230: bash scripts/e2/run_e2_experiment.sh --preflight --algorithm-id HEURISTIC_DP_ONLINE --lifecycle-gate-mode persistent
+RESULT=PASS; e1_invoked=true; e1_exit_code=0; preflight_result_status=PASS; observer_runtime_started=false; real_ros_start_count=0; real_action_submission_count=0
+ASSERTION=Current modified E2->E1 production chain reaches E1 and preserves preflight-only behavior.

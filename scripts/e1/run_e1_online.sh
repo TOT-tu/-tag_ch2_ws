@@ -54,6 +54,7 @@ CONTROLLER_STATE_RAW=""
 NAVIGATOR_STATE_RAW=""
 LIFECYCLE_GATE_RESULT="NOT_RUN"
 LIFECYCLE_STATE_SOURCE="CLI"
+PRESTART_PARAMETER_GATE_STATUS="NOT_RUN"
 monotonic_ns() { python3 -c 'import time; print(time.monotonic_ns())'; }
 source "$(dirname "$0")/lifecycle_final_assertion.sh"
 record_runner_event() {
@@ -293,6 +294,61 @@ require_control_service() {
     --node /frontier_explorer \
     --timeout 12 \
     --output "$OUTPUT_DIRECTORY/control_service_identity.json"
+}
+
+write_prestart_gate_audit() {
+  local gate_status="$1" start_attempted_ns="$2" audit_path="$OUTPUT_DIRECTORY/prestart_start_gate_audit.json"
+  python3 - "$audit_path" "$OUTPUT_DIRECTORY/prestart_parameter_readback.json" "$RUN_ID" \
+    "$gate_status" "$start_attempted_ns" <<'PY'
+import hashlib, json, pathlib, sys
+audit, readback, run_id, gate_status, start_attempted = sys.argv[1:]
+path = pathlib.Path(readback)
+digest = hashlib.sha256(path.read_bytes()).hexdigest() if path.exists() else None
+payload = {}
+if path.exists():
+    try: payload = json.loads(path.read_text())
+    except (OSError, ValueError): pass
+completed = payload.get("readback_completed_monotonic_ns")
+attempted = int(start_attempted) if start_attempted not in {"", "None", "null"} else None
+payload = {
+    "schema": "tag_ch2_prestart_start_gate_audit_v1",
+    "run_id": run_id,
+    "readback_result_path": str(path),
+    "readback_result_sha256": digest,
+    "readback_completed_monotonic_ns": completed,
+    "start_attempted_monotonic_ns": attempted,
+    "readback_preceded_start": bool(completed is not None and attempted is not None and int(completed) < attempted),
+    "gate_status": gate_status,
+    "start_authorized": gate_status == "PASS" and completed is not None and attempted is not None and int(completed) < attempted,
+}
+pathlib.Path(audit).write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n")
+PY
+}
+
+run_prestart_parameter_gate() {
+  local parameter_mode="HEURISTIC_DP_ONLINE"
+  [[ "$SKIP_TAG_CH2" == true ]] && parameter_mode="ORIGINAL_MRTSP"
+  local gate_output="$OUTPUT_DIRECTORY/prestart_parameter_readback.json"
+  local gate_rc=0
+  python3 "$(dirname "$0")/prestart_parameter_gate.py" \
+    --mode "$parameter_mode" \
+    --explorer-yaml "$PARAMS_FILE" \
+    --e2-configuration "$(dirname "$0")/../e2/e2_pilot_configuration.json" \
+    --source-revision "$SOURCE_REVISION" \
+    --run-id "$RUN_ID" \
+    --output-directory "$OUTPUT_DIRECTORY" \
+    --output "$gate_output" \
+    --timeout-s 15 >"$OUTPUT_DIRECTORY/prestart_parameter_gate.log" 2>&1 || gate_rc=$?
+  if [[ "$gate_rc" -eq 0 ]]; then
+    PRESTART_PARAMETER_GATE_STATUS="PASS"
+    local start_audit_ns
+    start_audit_ns=$(monotonic_ns)
+    write_prestart_gate_audit "PASS" "$start_audit_ns"
+  else
+    PRESTART_PARAMETER_GATE_STATUS="FAIL"
+    write_prestart_gate_audit "FAIL" ""
+  fi
+  [[ "$gate_rc" -eq 0 ]]
 }
 
 count_frontier_nodes() {
@@ -870,6 +926,10 @@ require_control_service
 if [[ "$SKIP_TAG_CH2" != true ]]; then
   timeout 10 ros2 topic info /explore/tag_ch2/decision_request >/dev/null
   timeout 10 ros2 topic info /explore/tag_ch2/decision_result >/dev/null
+fi
+if ! run_prestart_parameter_gate; then
+  echo "PRESTART_PARAMETER_GATE_FAILED: Explorer Start is forbidden" >&2
+  exit 1
 fi
 if "$READINESS_ONLY"; then
   START_REQUEST_STATE="NOT_SENT"

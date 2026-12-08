@@ -1,0 +1,5 @@
+TASK=TAG_CH2-E2-PRESTART-PARAMETER-GATE-AND-SUCCESS-RUNTIME-REFERENCE-CLOSEOUT
+EVIDENCE_TYPE=VERBATIM_EXCERPT
+COMMAND=PYTHONPATH=scripts/e1 python3 -m unittest -v scripts.e1.test_prestart_parameter_gate scripts.e1.test_runner_prestart_gate_integration
+RESULT=6 tests, OK; exit_code=0
+ASSERTIONS=Original/Heuristic expected sets; bool/integer/double/string comparison; missing/type/value rejection; PASS START count=1; FAIL START count=0; monotonic audit.

@@ -11,7 +11,7 @@ class OnlineReadinessCloseoutTests(unittest.TestCase):
         cfg = json.loads(CONFIG.read_text())
         self.assertEqual(cfg['scenes'], ['bookstore', 'corridor'])
         self.assertEqual(cfg['algorithms']['ORIGINAL_MRTSP']['max_candidates'], 12)
-        self.assertEqual(cfg['algorithms']['ORIGINAL_MRTSP']['planning_horizon'], 4)
+        self.assertEqual(cfg['algorithms']['ORIGINAL_MRTSP']['planning_horizon'], 8)
         self.assertEqual(cfg['algorithms']['HEURISTIC_DP_ONLINE']['query_budget'], 0)
         self.assertEqual(cfg['algorithms']['TWO_STAGE_OURS_ONLINE']['query_budget'], 3)
 

@@ -40,6 +40,17 @@ TAG_CH2正式ROS运行的Nav2生命周期准入统一采用Persistent GetState�
 
 仅在G0—G5全部适用门禁通过且当前任务明确授权时发送一次Start。分别记录未发送、确认送达、拒绝和送达不明；送达不明禁止重发。实际Start、Action和科研episode次数必须按合同计数，不能用预检或合成结果替代。
 
+E1正式入口在发送 `control_request START` 前必须调用
+`scripts/e1/prestart_parameter_gate.py`。该门禁从运行中的正式 ROS 参数服务读取
+`/frontier_explorer`，并在 Heuristic 模式同时读取
+`/tag_ch2_online_decision_node`；它逐项核对类型、值、节点身份、当前 Run ID、源码
+revision 和算法模式。结果写入 `prestart_parameter_readback.json`，并由同一宿主机单调
+时钟写入 `prestart_start_gate_audit.json`。只有 `readback_completed_monotonic_ns <
+start_attempted_monotonic_ns` 且全部项目 PASS 时才允许唯一 Start；缺失、类型错误、值不符、
+服务超时、节点身份错误或旧证据均阻止 Start，并进入原有清理路径。Original 模式不要求
+TAG_CH2 在线节点，记为 `NOT_APPLICABLE`；Preflight 不要求运行参数回读，Readiness-only
+在已启动节点上执行回读但永不发送 Start。
+
 ### G7：运行监测
 
 以`/clock`相对Start计时，并以独立单调墙钟保护。执行任务资源上限，区分正常完成、恢复耗尽、资源/时间耗尽、安全阻断和外部停止；不得把失败解释为完成，不得因结果不理想补采正式episode。

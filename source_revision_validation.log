@@ -1,0 +1,5 @@
+TASK=TAG_CH2-E2-PRESTART-PARAMETER-GATE-AND-SUCCESS-RUNTIME-REFERENCE-CLOSEOUT
+EVIDENCE_TYPE=VERBATIM_EXCERPT
+COMMAND=git rev-parse HEAD; git -C /home/robot/frontier_exploration_ros2 rev-parse HEAD; bash -n scripts/e1/run_e1_online.sh; python3 -m py_compile scripts/e1/prestart_parameter_gate.py
+RESULT=Algorithm baseline 0279e05c82134edcf024a27b09da42f5d3f467ea; Explorer afb52e1cac7e3374589ba6c2ae09d2201c6feade; syntax/compile PASS
+ASSERTION=Explorer production repository has no tracked changes; this task modifies only Algorithm-side Runner/tests/docs/references.
