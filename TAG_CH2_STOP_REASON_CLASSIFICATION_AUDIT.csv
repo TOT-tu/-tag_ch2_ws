@@ -1,0 +1,19 @@
+id,production_reason,expected_category,actual_test,evidence,status
+S1,Stopping exploration,USER_OR_CONTROL_STOP,production C++ exact reason,test_control_service_and_idle,PASS
+S2,Stopping exploration and shutting down the node,USER_OR_CONTROL_STOP,production C++ exact reason,test_control_service_and_idle,PASS
+S3,USER_STOP,USER_OR_CONTROL_STOP,production C++ exact reason,test_control_service_and_idle,PASS
+S4,CONTROL_STOP,USER_OR_CONTROL_STOP,production C++ exact reason,test_control_service_and_idle,PASS
+S5,Frontier exploration initialized in cold idle mode,INITIALIZATION,production C++ exact reason,test_control_service_and_idle,PASS
+S6,EXPLORATION_RECOVERY_EXHAUSTED:INPUT_REFRESH_COUNT_LIMIT,RECOVERY_BUDGET_EXHAUSTED,production C++ exact reason,test_control_service_and_idle,PASS
+S7,EXPLORATION_RECOVERY_EXHAUSTED:INPUT_REFRESH_WALL_TIME_LIMIT,RECOVERY_BUDGET_EXHAUSTED,production C++ exact reason,test_control_service_and_idle,PASS
+S8,EXPLORATION_RECOVERY_EXHAUSTED:NONREFRESH_FAILURE_LIMIT,RECOVERY_BUDGET_EXHAUSTED,production C++ exact reason,test_control_service_and_idle,PASS
+S9,SAFETY_BLOCKED_QUERY_CLEANUP_UNCONFIRMED,SAFETY_BLOCKED,production C++ exact reason,test_control_service_and_idle,PASS
+S10,ACTION_SUBMISSION_UNCERTAIN,ACTION_SUBMISSION_UNCERTAIN,production C++ exact reason,test_control_service_and_idle,PASS
+S11,BASELINE_FALLBACK_FAILED,BASELINE_FALLBACK_FAILURE,production C++ exact reason,test_control_service_and_idle,PASS
+S12,unknown stop reason,OTHER_STOP,production C++ exact reason,test_control_service_and_idle,PASS
+S13,normal Stop with valid Run ID,USER_OR_CONTROL_STOP,Analyzer current-run parse,test_analyze_e1_runtime,PASS
+S14,recovery Stop followed by cleanup Stop,RECOVERY_BUDGET_EXHAUSTED,primary/latest test,test_analyze_e1_runtime,PASS
+S15,wrong Run ID,NOT_CURRENT_RUN,Analyzer fail-closed test,test_analyze_e1_runtime,PASS
+S16,old Episode mixed with current Run,NOT_CURRENT_RUN,Run filtering test,test_analyze_e1_runtime,PASS
+S17,first-goal recovery Stop,RECOVERY_BUDGET_EXHAUSTED,Run-only identity test,test_analyze_e1_runtime,PASS
+S18,successful exploration normal Stop,USER_OR_CONTROL_STOP,completion path remains separate,static review,NOT_RUN

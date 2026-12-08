@@ -1,0 +1,37 @@
+{
+  "status": "PASS",
+  "evidence_type": "SYNTHETIC_TEST",
+  "A_source_identity": {
+    "algorithm_sha": "3848bcc2fccbc73bc3b8fc09aa2f0664d1f5ea2a",
+    "explorer_sha": "ec26b870c93dc75aa5c8e33da1f51a1a8bfa81e5",
+    "build_source_sha": "3848bcc2fccbc73bc3b8fc09aa2f0664d1f5ea2a",
+    "embedded_explorer_revision": "ec26b870c93dc75aa5c8e33da1f51a1a8bfa81e5",
+    "observability_enabled": true
+  },
+  "B_source_identity": {
+    "algorithm_sha": "3848bcc2fccbc73bc3b8fc09aa2f0664d1f5ea2a",
+    "explorer_sha": "ec26b870c93dc75aa5c8e33da1f51a1a8bfa81e5",
+    "build_source_sha": "3848bcc2fccbc73bc3b8fc09aa2f0664d1f5ea2a",
+    "embedded_explorer_revision": "ec26b870c93dc75aa5c8e33da1f51a1a8bfa81e5",
+    "observability_enabled": false
+  },
+  "input_identity_equal": true,
+  "compared_fields": ["decision_status", "decision_reason", "currency_result", "recovery_result", "planner_submission_count", "planner_terminal_status", "planner_admission", "matrix_revision", "matrix_digest", "final_dp_status", "final_selected_goal", "navigation_dispatch", "oracle_cleanup"],
+  "excluded_observation_fields": ["currency_diagnostics", "observation_timestamps", "session_id_timestamps", "log_paths"],
+  "field_diff_count": 0,
+  "semantic_equivalence": true,
+  "currency_record_count": {"A": 4, "B": 0},
+  "raw_evidence_paths": {"A": "/home/robot/tag_ch2_stop_class_ab_final_a", "B": "/home/robot/tag_ch2_stop_class_ab_final_b"},
+  "raw_evidence_hashes": {
+    "A/decision_1.json": "4b523cbbaf452291eb950f0734397f20404e870ca984e5a3fad6dd6590d3fc61",
+    "A/decision_100.json": "0eb87d4262164048ba7f9fb18bf44ed7b0a10a2cd0484d5ce870bcc2e0c3a474",
+    "A/decision_1_traces.json": "5d6b22d2a3b181f13763323f1bc281a1f0419eb5a2a2e3554d59ac02ca89a7c6",
+    "A/decision_100_traces.json": "ffb0374eba6fe89964c5e5bd6b8c7ae1556aef42aa734ae70457c7747497cb21",
+    "A/oracle_cleanup_status.json": "4e9891a858b74872786a429fb3544a075d0db41d4caeb32d717235f05b1c0d72",
+    "B/decision_1.json": "e6e247a80e42b89e7f64904e6304e21165653f85e8fcbfa7c5f0de406c73cfbf",
+    "B/decision_100.json": "0eb87d4262164048ba7f9fb18bf44ed7b0a10a2cd0484d5ce870bcc2e0c3a474",
+    "B/decision_1_traces.json": "d71dd2c960264698de1bd77f42f3274df394b0aab7563e9876763bd40ab8f14f",
+    "B/decision_100_traces.json": "2fe99d59caf5d5b01753d4bdb6fe6102d051f3de5b7dadeee2c00425f982c309",
+    "B/oracle_cleanup_status.json": "4e9891a858b74872786a429fb3544a075d0db41d4caeb32d717235f05b1c0d72"
+  }
+}

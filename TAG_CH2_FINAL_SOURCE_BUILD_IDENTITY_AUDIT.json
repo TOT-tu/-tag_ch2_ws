@@ -1,0 +1,18 @@
+{
+  "algorithm_production_sha": "3848bcc2fccbc73bc3b8fc09aa2f0664d1f5ea2a",
+  "explorer_production_sha": "ec26b870c93dc75aa5c8e33da1f51a1a8bfa81e5",
+  "build_root": "/home/robot/tag_ch2_stop_class_build_final_20261208",
+  "build_environment": "autonomous-exploration-benchmark:jazzy-harmonic",
+  "build_type": "Debug",
+  "ndebug_defined": false,
+  "algorithm_build_source_revision": "3848bcc2fccbc73bc3b8fc09aa2f0664d1f5ea2a",
+  "explorer_embedded_revision": "ec26b870c93dc75aa5c8e33da1f51a1a8bfa81e5",
+  "algorithm_expected_explorer_revision": "ec26b870c93dc75aa5c8e33da1f51a1a8bfa81e5",
+  "runtime_log_identity_verified": true,
+  "runtime_identity_evidence": [
+    "/home/robot/tag_ch2_stop_class_ab_final_a",
+    "/home/robot/tag_ch2_stop_class_ab_final_b"
+  ],
+  "old_binary_used_for_final_regression": false,
+  "source_revision_short_sha_attempt_rejected": true
+}

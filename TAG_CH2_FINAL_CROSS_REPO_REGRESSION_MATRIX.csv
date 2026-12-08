@@ -1,0 +1,8 @@
+test_suite,test_name,test_environment,source_revision,result,duration,evidence_path
+Explorer CTest,all 11 tests,Jazzy Debug isolated Docker,ec26b870c93dc75aa5c8e33da1f51a1a8bfa81e5,PASS,49.62s,/home/robot/tag_ch2_stop_class_build_final_20261208
+Path refinement CTest,all 16 tests,Jazzy Debug isolated Docker,3848bcc2fccbc73bc3b8fc09aa2f0664d1f5ea2a,PASS,8.45s,/home/robot/tag_ch2_stop_class_build_final_20261208
+ROS adapter CTest,all 26 tests plus read-only fixture,Jazzy Debug isolated Docker,3848bcc2fccbc73bc3b8fc09aa2f0664d1f5ea2a,PASS,9.48s,/home/robot/tag_ch2_stop_class_build_final_20261208
+Stop classification filtered C++,Jazzy Debug isolated Docker,ec26b870c93dc75aa5c8e33da1f51a1a8bfa81e5,PASS,0.00s,/home/robot/tag_ch2_stop_class_build_final_20261208
+Python Analyzer group,20 tests,host Python 3.10,3848bcc2fccbc73bc3b8fc09aa2f0664d1f5ea2a,PASS,0.16s,scripts/e1/test_analyze_e1_runtime.py
+Python Runner group,18 tests,host Python 3.10,3848bcc2fccbc73bc3b8fc09aa2f0664d1f5ea2a,PASS,1.60s,scripts/e1/test_runner_exit_diagnostics.py
+C4 historical fixture scripts,2 scripts,Jazzy Debug isolated Docker with read-only fixture,3848bcc2fccbc73bc3b8fc09aa2f0664d1f5ea2a,PASS,0.87s,scripts/c4/tests
