@@ -1,0 +1,10 @@
+event,decision_id,source_clock,timestamp,clock_anchor,alignment_method,elapsed_from_refresh_start,uncertainty,usable_for_budget_verification
+first input-refresh result,D4,steady,NOT_EXPORTED,none,no production steady timestamp in archive,NOT_VERIFIED,high,false
+D4 refreeze trace,D4,steady,58250559299090,trace field,raw steady timestamp from algorithm trace,NOT_VERIFIED,low,not the first refresh start
+D5 input-refresh result,D5,steady,NOT_EXPORTED,none,no production steady timestamp in archive,NOT_VERIFIED,high,false
+D6 input-refresh result,D6,steady,NOT_EXPORTED,none,no production steady timestamp in archive,NOT_VERIFIED,high,false
+D7 input-refresh result,D7,steady,NOT_EXPORTED,none,no production steady timestamp in archive,NOT_VERIFIED,high,false
+D8 refreeze trace,D8,steady,58254807848562,trace field,raw steady timestamp from algorithm trace,NOT_VERIFIED,low,not sufficient for full budget
+D9 refreeze trace,D9,steady,58255559201037,trace field,raw steady timestamp from algorithm trace,NOT_VERIFIED,low,not sufficient for first-refresh elapsed budget
+D9 result, D9,ROS sim/log wall,1796725880.158774198,episode clock anchors,wall/sim alignment only; not steady_now_ns,NOT_VERIFIED,high,false
+wall budget conclusion,all,steady,NOT_VERIFIED,none,steady start and result timestamps absent,NOT_VERIFIED,high,false
