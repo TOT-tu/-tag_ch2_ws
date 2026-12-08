@@ -1,0 +1,22 @@
+{
+  "schema": "tag_ch2_e2_ours_bookstore_diagnostic_pilot_result_v1",
+  "status": "INCOMPLETE",
+  "stage_a_status": "PASS",
+  "stage_b_status": "NOT_COMPLETED",
+  "formal_run_id": "TAG_CH2-E2-OURS-PREPARATION-DIAGNOSTIC-PILOT-74001",
+  "real_ros_start_count": 0,
+  "explorer_start": "NOT_SENT",
+  "exploration_status": "NOT_RUN",
+  "ours_method_participation": "NOT_RUN",
+  "diagnostic_evidence_status": "NOT_RUN",
+  "environment_attempts": 3,
+  "first_stop_reason": "E1_PRESTART_TOPIC_CHECK_NONZERO_BEFORE_PARAMETER_GATE",
+  "raw_evidence_root": "/home/robot/TAG_CH2_E2_OURS_PREPARATION_DIAGNOSTIC_PILOT_74001_ATTEMPTS",
+  "deployment_manifest": "/home/robot/TAG_CH2_E2_OURS_PREPARATION_DIAGNOSTIC_PILOT_74001_DEPLOYMENT/deployment_manifest.json",
+  "algorithm_production_sha": "ec1fdc5b560655d30dd93b86606d6e67dd9273bf",
+  "algorithm_build_sha": "b677ad670760696f9f9641e0f8d8b106b3e145fd",
+  "explorer_source_sha": "ec26b870c93dc75aa5c8e33da1f51a1a8bfa81e5",
+  "image_digest": "sha256:8a4fb7bc31bc7ea81893e34e5d979acd02bf8f220ed95f17c56500242c2a1e59",
+  "decision_currency_planner_navigation": "NOT_RUN",
+  "cleanup": "CONFIRMED_FOR_ALL_STARTED_PROCESSES"
+}

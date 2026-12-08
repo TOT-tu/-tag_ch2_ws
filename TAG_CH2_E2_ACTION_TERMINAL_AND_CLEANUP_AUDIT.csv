@@ -1,0 +1,6 @@
+stage,status,evidence
+Preflight,PASS,runner exit 0 and no runtime started
+Readiness-01,PASS_CLEANUP,application stop not applicable; benchmark/explorer/algorithm/metrics/control cleanup confirmed
+Readiness-02,PASS_CLEANUP,application stop not applicable; cleanup completed after explicit container stop
+Readiness-03,PASS_CLEANUP,application stop not applicable; all started process identities terminated
+Formal Start,NOT_SENT,no Action terminal state exists

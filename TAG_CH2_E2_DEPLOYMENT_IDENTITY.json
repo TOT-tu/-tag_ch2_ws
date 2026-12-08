@@ -1,0 +1,14 @@
+{
+  "schema": "tag_ch2_e2_deployment_identity_v1",
+  "algorithm_production_sha": "ec1fdc5b560655d30dd93b86606d6e67dd9273bf",
+  "algorithm_build_sha": "b677ad670760696f9f9641e0f8d8b106b3e145fd",
+  "algorithm_checkout_sha": "b677ad670760696f9f9641e0f8d8b106b3e145fd",
+  "explorer_source_sha": "ec26b870c93dc75aa5c8e33da1f51a1a8bfa81e5",
+  "explorer_embedded_revision": "ec26b870c93dc75aa5c8e33da1f51a1a8bfa81e5",
+  "build_configuration": "Debug",
+  "image_digest": "sha256:8a4fb7bc31bc7ea81893e34e5d979acd02bf8f220ed95f17c56500242c2a1e59",
+  "formal_run_id": "TAG_CH2-E2-OURS-PREPARATION-DIAGNOSTIC-PILOT-74001",
+  "manifest_path_external": "/home/robot/TAG_CH2_E2_OURS_PREPARATION_DIAGNOSTIC_PILOT_74001_DEPLOYMENT/deployment_manifest.json",
+  "manifest_sha256": "fb5c0e999af458eed710d9646c8c0e02267a7cee41abeb03fb7e1f5563a6f725",
+  "runtime_identity_status": "PRESTART_VERIFIED; NO_START_PROCESS_CAPTURE"
+}

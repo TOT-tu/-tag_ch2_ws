@@ -1,0 +1,6 @@
+{
+  "status": "NOT_RUN",
+  "reason": "Stage B did not pass parameter gate and did not send Explorer Start",
+  "stage_a_observer_status": "PASS",
+  "real_ros_spatial_evidence": "NOT_VERIFIED"
+}
