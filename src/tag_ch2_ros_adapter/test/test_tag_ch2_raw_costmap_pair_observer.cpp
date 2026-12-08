@@ -98,6 +98,70 @@ int main()
     require(mismatch_text.find("FROZEN_PAIR_IDENTITY_MISMATCH") != std::string::npos,
       "mismatched freeze identity formed a valid pair");
 
+    // A-T1/A-T2/A-T4/A-T7: repeated preparation observations retain event
+    // metadata but reserve the immutable payload only once.
+    RawCostmapPairObserver repeated(root / "repeated_preparation", 4096, 250, 8);
+    for (std::size_t i = 0; i < 32U; ++i) {
+      auto repeated_request = request;
+      repeated_request.decision_id = 20U;
+      repeated_request.freeze_id = 100U + i;
+      repeated_request.observation_stage = i == 0U ? "PREPARATION_RETRY" : "TERMINAL_RETRY";
+      require(repeated.enqueue(std::move(repeated_request)), "repeated preparation event was rejected");
+    }
+    repeated.flush();
+    const auto repeated_stats = repeated.stats();
+    require(repeated_stats.accepted == 32U && repeated_stats.written == 32U,
+      "repeated preparation events were not retained as metadata");
+    require(repeated_stats.payload_reused == 31U && repeated_stats.written_bytes > 0U &&
+      repeated_stats.dropped_episode_limit == 0U,
+      "repeated preparation exhausted the bounded payload budget");
+
+    // A-T10: a full queue rejects only the diagnostic record and never
+    // changes any decision state (the observer has no decision callback).
+    RawCostmapPairObserver full_queue(root / "queue_full", 4096, 8192, 0);
+    require(!full_queue.enqueue(request) && full_queue.stats().dropped_queue_full == 1U,
+      "full observer queue was not explicitly accounted");
+
+    // A-T11/A-T12: missing records remain traceable as events and cannot form
+    // a fabricated pair.
+    RawCostmapPairObserver missing(root / "missing_records", 4096, 8192, 4);
+    auto missing_frozen = request; missing_frozen.decision_id = 44U; missing_frozen.frozen_cost.reset();
+    require(missing.enqueue(std::move(missing_frozen)), "missing Frozen event was rejected");
+    auto missing_current = request; missing_current.decision_id = 45U; missing_current.current_cost.reset();
+    require(missing.enqueue(std::move(missing_current)), "missing Current event was rejected");
+    missing.flush();
+    require(missing.stats().dropped_missing_pair == 2U,
+      "missing Frozen/Current records were not counted");
+    for (const auto & entry : std::filesystem::directory_iterator(root / "missing_records")) {
+      if (entry.path().extension() != ".json") {continue;}
+      std::ifstream event(entry.path());
+      const std::string text((std::istreambuf_iterator<char>(event)), {});
+      require(text.find("FROZEN_PAIR_NOT_AVAILABLE") != std::string::npos,
+        "missing record event did not preserve its drop reason");
+    }
+
+    // A-T13: an incompatible geometry is retained with qualification data;
+    // it is never silently treated as a valid same-grid comparison.
+    const auto incompatible = receive(store, costmap(11, 2.0));
+    RawCostmapPairObserver geometry(root / "geometry", 4096, 8192, 4);
+    auto geometry_request = request;
+    geometry_request.decision_id = 46U;
+    geometry_request.current_cost = incompatible;
+    geometry_request.current_content_version = incompatible->content_version;
+    geometry_request.geometry_incompatible = true;
+    require(geometry.enqueue(std::move(geometry_request)), "geometry event was rejected");
+    geometry.flush();
+    require(geometry.stats().written == 1U,
+      "geometry-incompatible event was not retained");
+
+    // A-T16: the same decision identity is scoped by run_id and cannot
+    // overwrite a prior run's payload.
+    auto other_run = request; other_run.run_id = 8U; other_run.decision_id = 3U;
+    require(collision.enqueue(std::move(other_run)), "different-run event was rejected");
+    collision.flush();
+    require(collision.stats().filename_conflicts >= 1U && collision.stats().written == 2U,
+      "same decision in another run did not preserve the existing identity");
+
     RawCostmapPairObserver collision(root, 4096, 2U * 1024U * 1024U, 2);
     require(collision.enqueue(request), "collision probe was rejected before worker check");
     collision.flush();
