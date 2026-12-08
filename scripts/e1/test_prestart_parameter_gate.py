@@ -110,6 +110,17 @@ class PrestartParameterGateTest(unittest.TestCase):
                 "all_required_parameters_verified": True,
                 "all_required_parameter_results_present": True,
                 "all_expected_names_present": True,
+                "parameter_spec_count": 76,
+                "parameter_results": {
+                    "/frontier_explorer": [{
+                        "name": f"explorer_{i}", "expected_type": "integer", "actual_type": "integer",
+                        "expected_value": i, "actual_value": i, "status": "PASS", "reason": "MATCH",
+                    } for i in range(44)],
+                    "/tag_ch2_online_decision_node": [{
+                        "name": f"online_{i}", "expected_type": "integer", "actual_type": "integer",
+                        "expected_value": i, "actual_value": i, "status": "PASS", "reason": "MATCH",
+                    } for i in range(32)],
+                },
                 "readback_completed_monotonic_ns": time.monotonic_ns() - 1000000,
             }))
             self.assertEqual(validate_readback_and_write_audit(
@@ -121,6 +132,25 @@ class PrestartParameterGateTest(unittest.TestCase):
             audit.write_text(json.dumps(payload))
             self.assertEqual(validate_start_gate_audit(
                 audit, readback, "RUN-1", "TWO_STAGE_OURS_ONLINE", "a" * 40), 1)
+
+    def test_readback_summary_cannot_replace_parameter_details(self):
+        import time
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            readback = root / "readback.json"
+            audit = root / "audit.json"
+            readback.write_text(json.dumps({
+                "schema": "tag_ch2_prestart_parameter_readback_v1",
+                "run_id": "RUN-1", "algorithm_id": "TWO_STAGE_OURS_ONLINE",
+                "explorer_source_sha": "a" * 40, "status": "PASS",
+                "all_required_parameters_verified": True,
+                "all_required_parameter_results_present": True,
+                "all_expected_names_present": True, "parameter_spec_count": 1,
+                "parameter_results": {"/frontier_explorer": [{"name": "only_summary"}]},
+                "readback_completed_monotonic_ns": time.monotonic_ns() - 1000000,
+            }))
+            self.assertEqual(validate_readback_and_write_audit(
+                readback, audit, "RUN-1", "TWO_STAGE_OURS_ONLINE", "a" * 40, 0), 1)
 
 
 if __name__ == "__main__":

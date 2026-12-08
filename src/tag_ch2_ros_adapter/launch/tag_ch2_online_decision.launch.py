@@ -36,7 +36,6 @@ def generate_launch_description():
                 "episode_query_budget": ParameterValue(LaunchConfiguration("episode_query_budget"), value_type=int),
                 "dp_budget": ParameterValue(LaunchConfiguration("dp_budget"), value_type=int),
                 "phase1_alpha": ParameterValue(LaunchConfiguration("phase1_alpha"), value_type=float),
-                "max_refreezes": 0,
                 "distance_weight": 1.0,
                 "sensor_range_m": 1.5,
                 "gain_exponent": 1.0,

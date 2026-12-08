@@ -142,7 +142,6 @@ def expected_parameters(
         "episode_query_budget": 450,
         "dp_budget": contract["dp_budget"],
         "phase1_alpha": contract["phase1_alpha"],
-        "max_refreezes": 0,
         "distance_weight": 1.0,
         "sensor_range_m": 1.5,
         "gain_exponent": 1.0,
@@ -283,6 +282,52 @@ def validate_readback_and_write_audit(readback_path: pathlib.Path, audit_path: p
         errors.append("READBACK_NOT_VERIFIED")
     if payload.get("all_required_parameter_results_present") is not True or payload.get("all_expected_names_present") is not True:
         errors.append("READBACK_RESULTS_INCOMPLETE")
+    parameter_results = payload.get("parameter_results")
+    expected_nodes = {"/frontier_explorer"}
+    if algorithm_id != "ORIGINAL_MRTSP":
+        expected_nodes.add("/tag_ch2_online_decision_node")
+    if not isinstance(parameter_results, dict) or set(parameter_results) != expected_nodes:
+        errors.append("READBACK_NODE_SET_INVALID")
+    flat_results: list[dict[str, Any]] = []
+    names: list[str] = []
+    if isinstance(parameter_results, dict):
+        for node_name, results in parameter_results.items():
+            if not isinstance(results, list) or not results:
+                errors.append(f"READBACK_PARAMETER_RESULTS_INVALID:{node_name}")
+                continue
+            for result in results:
+                if not isinstance(result, dict):
+                    errors.append(f"READBACK_PARAMETER_ENTRY_INVALID:{node_name}")
+                    continue
+                required_fields = {
+                    "name", "expected_type", "actual_type", "expected_value",
+                    "actual_value", "status", "reason",
+                }
+                if not required_fields.issubset(result):
+                    errors.append(f"READBACK_PARAMETER_FIELDS_INCOMPLETE:{node_name}")
+                    continue
+                flat_results.append(result)
+                names.append(f"{node_name}:{result['name']}")
+                if result["status"] != "PASS" or result["reason"] != "MATCH":
+                    errors.append(f"READBACK_PARAMETER_NOT_PASS:{node_name}:{result['name']}")
+                if result["actual_type"] != result["expected_type"]:
+                    errors.append(f"READBACK_PARAMETER_TYPE_MISMATCH:{node_name}:{result['name']}")
+                elif result["expected_type"] == "double":
+                    try:
+                        if abs(float(result["actual_value"]) - float(result["expected_value"])) > 1.0e-9:
+                            errors.append(f"READBACK_PARAMETER_VALUE_MISMATCH:{node_name}:{result['name']}")
+                    except (TypeError, ValueError):
+                        errors.append(f"READBACK_PARAMETER_VALUE_INVALID:{node_name}:{result['name']}")
+                elif result["actual_value"] != result["expected_value"]:
+                    errors.append(f"READBACK_PARAMETER_VALUE_MISMATCH:{node_name}:{result['name']}")
+    if len(names) != len(set(names)):
+        errors.append("READBACK_PARAMETER_NAMES_DUPLICATED")
+    if payload.get("parameter_spec_count") != len(flat_results):
+        errors.append("READBACK_PARAMETER_SPEC_COUNT_MISMATCH")
+    if payload.get("parameter_spec_count", 0) <= 0:
+        errors.append("READBACK_PARAMETER_SPEC_COUNT_INVALID")
+    if not flat_results:
+        errors.append("READBACK_PARAMETER_RESULTS_EMPTY")
     completed = payload.get("readback_completed_monotonic_ns")
     authorized = time.monotonic_ns() if not errors else None
     attempted = time.monotonic_ns() if authorized is not None else None
@@ -341,12 +386,12 @@ def validate_start_gate_audit(audit_path: pathlib.Path, readback_path: pathlib.P
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--mode", required=True, choices=list(MODE_CONTRACTS))
-    parser.add_argument("--explorer-yaml", required=True, type=pathlib.Path)
-    parser.add_argument("--e2-configuration", required=True, type=pathlib.Path)
+    parser.add_argument("--explorer-yaml", type=pathlib.Path)
+    parser.add_argument("--e2-configuration", type=pathlib.Path)
     parser.add_argument("--source-revision", required=True)
     parser.add_argument("--run-id", required=True)
-    parser.add_argument("--output-directory", required=True)
-    parser.add_argument("--output", required=True, type=pathlib.Path)
+    parser.add_argument("--output-directory")
+    parser.add_argument("--output", type=pathlib.Path)
     parser.add_argument("--timeout-s", type=float, default=15.0)
     parser.add_argument("--validate-readback", action="store_true")
     parser.add_argument("--validate-audit", action="store_true")
@@ -364,6 +409,15 @@ def main() -> int:
             raise SystemExit("VALIDATION_OUTPUTS_REQUIRED")
         return validate_start_gate_audit(args.audit, args.readback, args.run_id, args.mode,
                                          args.source_revision)
+    required = {
+        "--explorer-yaml": args.explorer_yaml,
+        "--e2-configuration": args.e2_configuration,
+        "--output-directory": args.output_directory,
+        "--output": args.output,
+    }
+    missing = [name for name, value in required.items() if value is None]
+    if missing:
+        raise SystemExit("NORMAL_READBACK_ARGUMENTS_REQUIRED:" + ",".join(missing))
     expected = None
     try:
         expected = expected_parameters(args.mode, args.explorer_yaml, args.e2_configuration,
