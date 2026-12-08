@@ -1,0 +1,25 @@
+{
+  "schema": "tag_ch2_e2_ours_offline_readiness_matrix_v1",
+  "algorithm_id": "TWO_STAGE_OURS_ONLINE",
+  "source_revision": "9b2cfc3e65400c4d06b47c556c5d7409cad45c47",
+  "explorer_source_revision": "afb52e1cac7e3374589ba6c2ae09d2201c6feade",
+  "real_ros_start_count": 0,
+  "formal_episode_count": 0,
+  "overall": "READY_PENDING_GPT_REVIEW",
+  "checks": [
+    {"id":"three_mode_parameter_contract","status":"PASS","evidence":"TAG_CH2_E2_THREE_MODE_PARAMETER_CONTRACT_AUDIT.csv"},
+    {"id":"e1_to_e2_algorithm_identity","status":"PASS","evidence":"scripts/e1/test_runner_prestart_gate_integration.py; scripts/e2/test_preflight_forwarding.py"},
+    {"id":"prestart_audit_integrity","status":"PASS","evidence":"scripts/e1/test_prestart_parameter_gate.py; scripts/e1/run_e1_online.sh"},
+    {"id":"isolated_fake_ros_readback","status":"PASS","evidence":"scripts/e1/test_prestart_parameter_gate_ros.py (3/3)"},
+    {"id":"planner_action_and_admission","status":"PASS","evidence":"selected ROS adapter CTest (8/8)"},
+    {"id":"currency_and_refreeze","status":"PASS","evidence":"selected ROS adapter CTest (8/8); deterministic chain regression"},
+    {"id":"preemption_and_control","status":"PASS","evidence":"Explorer CTest (11/11)"},
+    {"id":"path_refinement_dp","status":"PASS","evidence":"path refinement CTest (16/16)"},
+    {"id":"debug_ndebug_gate","status":"PASS","evidence":"Debug build, NDEBUG_COUNT=0"},
+    {"id":"full_ros_adapter_ctest","status":"QUALIFIED","evidence":"24/26; 2 C4 fixture tests blocked by missing external problem_manifest"},
+    {"id":"risk_priority_influence","status":"NOT_VERIFIED","evidence":"dedicated end-to-end priority assertion remains required for full method claim"},
+    {"id":"real_bookstore_execution","status":"NOT_RUN","evidence":"forbidden by current P0 contract"}
+  ],
+  "unresolved_p0_defects": 0,
+  "review_required": ["GPT review of R6 and qualified full CTest evidence"]
+}

@@ -27,48 +27,56 @@ def node_from_specs(name, specs):
 
 
 class PrestartParameterGateRosTest(unittest.TestCase):
-    @classmethod
-    def setUpClass(cls):
+    def run_gate(self, mode):
         rclpy.init()
-        cls.expected = expected_parameters(
-            "HEURISTIC_DP_ONLINE",
-            ROOT / "scripts/e2/config/tag_ch2_online_explorer_heuristic.yaml",
+        expected = expected_parameters(
+            mode,
+            ROOT / "scripts/e2/config" / {
+                "ORIGINAL_MRTSP": "original_mrtsp_explorer.yaml",
+                "HEURISTIC_DP_ONLINE": "tag_ch2_online_explorer_heuristic.yaml",
+                "TWO_STAGE_OURS_ONLINE": "tag_ch2_online_explorer_ours.yaml",
+            }[mode],
             ROOT / "scripts/e2/e2_pilot_configuration.json",
             REVISION, "ROS-GATE-1", "/tmp/ROS-GATE-1")
-        cls.nodes = [node_from_specs("frontier_explorer", cls.expected["/frontier_explorer"]),
-                     node_from_specs("tag_ch2_online_decision_node", cls.expected["/tag_ch2_online_decision_node"])]
-        cls.executor = MultiThreadedExecutor()
-        for node in cls.nodes:
-            cls.executor.add_node(node)
-        cls.thread = threading.Thread(target=cls.executor.spin, daemon=True)
-        cls.thread.start()
+        nodes = [node_from_specs("frontier_explorer", expected["/frontier_explorer"])]
+        if mode != "ORIGINAL_MRTSP":
+            nodes.append(node_from_specs("tag_ch2_online_decision_node", expected["/tag_ch2_online_decision_node"]))
+        executor = MultiThreadedExecutor()
+        for node in nodes:
+            executor.add_node(node)
+        thread = threading.Thread(target=executor.spin, daemon=True)
+        thread.start()
         time.sleep(1.0)
-
-    @classmethod
-    def tearDownClass(cls):
-        cls.executor.shutdown()
-        cls.thread.join(timeout=5)
-        for node in cls.nodes:
-            node.destroy_node()
-        rclpy.shutdown()
-
-    def run_gate(self, mode):
         with tempfile.TemporaryDirectory(prefix="tag_ch2_prestart_ros_gate_") as directory:
             output_path = pathlib.Path(directory) / "readback.json"
             result = subprocess.run([
                 "python3", str(ROOT / "scripts/e1/prestart_parameter_gate.py"),
                 "--mode", mode,
-                "--explorer-yaml", str(ROOT / "scripts/e2/config" / "tag_ch2_online_explorer_heuristic.yaml"),
+                "--explorer-yaml", str(ROOT / "scripts/e2/config" / {
+                    "ORIGINAL_MRTSP": "original_mrtsp_explorer.yaml",
+                    "HEURISTIC_DP_ONLINE": "tag_ch2_online_explorer_heuristic.yaml",
+                    "TWO_STAGE_OURS_ONLINE": "tag_ch2_online_explorer_ours.yaml",
+                }[mode]),
                 "--e2-configuration", str(ROOT / "scripts/e2/e2_pilot_configuration.json"),
                 "--source-revision", REVISION, "--run-id", "ROS-GATE-1",
                 "--output-directory", "/tmp/ROS-GATE-1", "--output", str(output_path),
                 "--timeout-s", "5"], capture_output=True, text=True,
                 env={**__import__("os").environ, "ROS_DOMAIN_ID": __import__("os").environ.get("ROS_DOMAIN_ID", "247")})
+            result.readback = output_path.read_text() if output_path.exists() else "NO_READBACK"
             result.readback = output_path.read_text()
-            return result
+        executor.shutdown()
+        thread.join(timeout=5)
+        for node in nodes:
+            node.destroy_node()
+        rclpy.shutdown()
+        return result
 
     def test_heuristic_formal_ros_readback_passes(self):
         result = self.run_gate("HEURISTIC_DP_ONLINE")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr + result.readback)
+
+    def test_ours_formal_ros_readback_passes(self):
+        result = self.run_gate("TWO_STAGE_OURS_ONLINE")
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr + result.readback)
 
     def test_original_does_not_require_online_node(self):

@@ -107,7 +107,7 @@ if [[ "$mode" == "preflight" || "$mode" == "run" || "$mode" == "readiness" ]]; t
   dp_budget=""
   phase1_alpha=""
   if [[ "$mode" == "preflight" ]]; then
-    args=(--preflight --source-revision "$source_revision" --output "$output" --deployment-manifest "$deployment_manifest" --scene "$scene" --lifecycle-gate-mode "$lifecycle_gate_mode")
+    args=(--preflight --source-revision "$source_revision" --output "$output" --deployment-manifest "$deployment_manifest" --scene "$scene" --lifecycle-gate-mode "$lifecycle_gate_mode" --algorithm-id "$algorithm_id")
   else
     max_navigate_submissions=100
     [[ "$diagnostic_only" == true ]] && max_navigate_submissions=8
@@ -116,12 +116,11 @@ if [[ "$mode" == "preflight" || "$mode" == "run" || "$mode" == "readiness" ]]; t
   [[ "$enable_lifecycle_probe" == true ]] && args+=(--enable-lifecycle-probe)
   [[ "$enable_nav_stall_observer" == true ]] && args+=(--enable-nav-stall-observer)
   [[ -n "$nav_stall_observer_config" ]] && args+=(--nav-stall-observer-config "$nav_stall_observer_config")
+  [[ "$algorithm_id" == "ORIGINAL_MRTSP" ]] && args+=(--skip-tag-ch2)
   if [[ "$mode" != "preflight" ]]; then
     [[ "$mode" == "run" ]] && args+=(--real-execution-authorized) || args+=(--readiness-only)
-    args+=(--params-file "$params_file")
-    if [[ "$algorithm_id" == "ORIGINAL_MRTSP" ]]; then
-      args+=(--skip-tag-ch2)
-    else
+    args+=(--params-file "$params_file" --algorithm-id "$algorithm_id")
+    if [[ "$algorithm_id" != "ORIGINAL_MRTSP" ]]; then
       dp_budget=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["algorithms"][sys.argv[2]]["dp_budget"])' "$configuration" "$algorithm_id")
       phase1_alpha=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["algorithms"][sys.argv[2]]["phase1_alpha"])' "$configuration" "$algorithm_id")
       args+=(--query-budget "$query_budget" --planning-horizon "$planning_horizon" --max-candidates "$max_candidates" --episode-query-budget 450 --dp-budget "$dp_budget" --phase1-alpha "$phase1_alpha")

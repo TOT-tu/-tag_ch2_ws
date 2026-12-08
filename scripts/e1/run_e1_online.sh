@@ -21,6 +21,7 @@ MAX_DECISIONS=15
 MAX_PLANNER_SUBMISSIONS=45
 MAX_NAVIGATE_SUBMISSIONS=10
 RUN_MODE="E1_VALIDATION_MODE"
+ALGORITHM_ID=""
 QUERY_BUDGET_OVERRIDE=""
 PLANNING_HORIZON_OVERRIDE=""
 MAX_CANDIDATES_OVERRIDE=""
@@ -176,6 +177,7 @@ while [[ $# -gt 0 ]]; do
     --max-planner-submissions) MAX_PLANNER_SUBMISSIONS="$2"; shift 2 ;;
     --max-navigate-submissions) MAX_NAVIGATE_SUBMISSIONS="$2"; shift 2 ;;
     --mode) RUN_MODE="$2"; shift 2 ;;
+    --algorithm-id) ALGORITHM_ID="$2"; shift 2 ;;
     --query-budget) QUERY_BUDGET_OVERRIDE="$2"; shift 2 ;;
     --planning-horizon) PLANNING_HORIZON_OVERRIDE="$2"; shift 2 ;;
     --max-candidates) MAX_CANDIDATES_OVERRIDE="$2"; shift 2 ;;
@@ -206,6 +208,18 @@ fi
 RUNNER_DIAGNOSTICS="${OUTPUT_DIRECTORY:-.}/runner_exit_diagnostics.jsonl"
 LIFECYCLE_QUERIES="${OUTPUT_DIRECTORY:-.}/nav2_lifecycle_queries.jsonl"
 [[ "$SCENE" == bookstore || "$SCENE" == corridor ]] || { echo "invalid scene: $SCENE" >&2; exit 2; }
+[[ "$ALGORITHM_ID" == ORIGINAL_MRTSP || "$ALGORITHM_ID" == HEURISTIC_DP_ONLINE || "$ALGORITHM_ID" == TWO_STAGE_OURS_ONLINE ]] || {
+  echo "UNKNOWN_ALGORITHM: --algorithm-id is required and must be a supported production mode" >&2
+  exit 2
+}
+if [[ "$ALGORITHM_ID" == ORIGINAL_MRTSP && "$SKIP_TAG_CH2" != true ]]; then
+  echo "ALGORITHM_ID_SKIP_TAG_CH2_MISMATCH: Original requires --skip-tag-ch2" >&2
+  exit 2
+fi
+if [[ "$ALGORITHM_ID" != ORIGINAL_MRTSP && "$SKIP_TAG_CH2" == true ]]; then
+  echo "ALGORITHM_ID_SKIP_TAG_CH2_MISMATCH: online modes cannot use --skip-tag-ch2" >&2
+  exit 2
+fi
 [[ -n "$SOURCE_REVISION" && -n "$OUTPUT_DIRECTORY" && -n "$DEPLOYMENT_MANIFEST" ]] || {
   echo "usage: $0 --source-revision <explorer-source-sha> --output <dir> --deployment-manifest <path> [--real-execution-authorized] [--preflight]" >&2
   exit 2
@@ -296,38 +310,8 @@ require_control_service() {
     --output "$OUTPUT_DIRECTORY/control_service_identity.json"
 }
 
-write_prestart_gate_audit() {
-  local gate_status="$1" start_attempted_ns="$2" audit_path="$OUTPUT_DIRECTORY/prestart_start_gate_audit.json"
-  python3 - "$audit_path" "$OUTPUT_DIRECTORY/prestart_parameter_readback.json" "$RUN_ID" \
-    "$gate_status" "$start_attempted_ns" <<'PY'
-import hashlib, json, pathlib, sys
-audit, readback, run_id, gate_status, start_attempted = sys.argv[1:]
-path = pathlib.Path(readback)
-digest = hashlib.sha256(path.read_bytes()).hexdigest() if path.exists() else None
-payload = {}
-if path.exists():
-    try: payload = json.loads(path.read_text())
-    except (OSError, ValueError): pass
-completed = payload.get("readback_completed_monotonic_ns")
-attempted = int(start_attempted) if start_attempted not in {"", "None", "null"} else None
-payload = {
-    "schema": "tag_ch2_prestart_start_gate_audit_v1",
-    "run_id": run_id,
-    "readback_result_path": str(path),
-    "readback_result_sha256": digest,
-    "readback_completed_monotonic_ns": completed,
-    "start_attempted_monotonic_ns": attempted,
-    "readback_preceded_start": bool(completed is not None and attempted is not None and int(completed) < attempted),
-    "gate_status": gate_status,
-    "start_authorized": gate_status == "PASS" and completed is not None and attempted is not None and int(completed) < attempted,
-}
-pathlib.Path(audit).write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n")
-PY
-}
-
 run_prestart_parameter_gate() {
-  local parameter_mode="HEURISTIC_DP_ONLINE"
-  [[ "$SKIP_TAG_CH2" == true ]] && parameter_mode="ORIGINAL_MRTSP"
+  local parameter_mode="$ALGORITHM_ID"
   local gate_output="$OUTPUT_DIRECTORY/prestart_parameter_readback.json"
   local gate_rc=0
   python3 "$(dirname "$0")/prestart_parameter_gate.py" \
@@ -339,16 +323,23 @@ run_prestart_parameter_gate() {
     --output-directory "$OUTPUT_DIRECTORY" \
     --output "$gate_output" \
     --timeout-s 15 >"$OUTPUT_DIRECTORY/prestart_parameter_gate.log" 2>&1 || gate_rc=$?
-  if [[ "$gate_rc" -eq 0 ]]; then
-    PRESTART_PARAMETER_GATE_STATUS="PASS"
-    local start_audit_ns
-    start_audit_ns=$(monotonic_ns)
-    write_prestart_gate_audit "PASS" "$start_audit_ns"
-  else
-    PRESTART_PARAMETER_GATE_STATUS="FAIL"
-    write_prestart_gate_audit "FAIL" ""
-  fi
-  [[ "$gate_rc" -eq 0 ]]
+  python3 "$(dirname "$0")/prestart_parameter_gate.py" \
+    --validate-readback --mode "$parameter_mode" \
+    --source-revision "$SOURCE_REVISION" --run-id "$RUN_ID" \
+    --readback "$gate_output" --audit "$OUTPUT_DIRECTORY/prestart_start_gate_audit.json" \
+    --gate-exit-code "$gate_rc" >>"$OUTPUT_DIRECTORY/prestart_parameter_gate.log" 2>&1 || gate_rc=1
+  python3 "$(dirname "$0")/prestart_parameter_gate.py" \
+    --validate-audit --mode "$parameter_mode" \
+    --source-revision "$SOURCE_REVISION" --run-id "$RUN_ID" \
+    --readback "$gate_output" --audit "$OUTPUT_DIRECTORY/prestart_start_gate_audit.json" \
+    >>"$OUTPUT_DIRECTORY/prestart_parameter_gate.log" 2>&1 || gate_rc=1
+  PRESTART_PARAMETER_GATE_STATUS="$(python3 - "$OUTPUT_DIRECTORY/prestart_start_gate_audit.json" <<'PY'
+import json, sys
+try: print(json.load(open(sys.argv[1])).get("gate_status", "FAIL"))
+except (OSError, ValueError): print("FAIL")
+PY
+)"
+  [[ "$gate_rc" -eq 0 && "$PRESTART_PARAMETER_GATE_STATUS" == PASS ]]
 }
 
 count_frontier_nodes() {

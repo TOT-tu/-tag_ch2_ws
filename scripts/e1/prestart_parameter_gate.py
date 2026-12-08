@@ -7,12 +7,11 @@ also injectable so the isolated tests exercise the same gate decisions.
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 import pathlib
 import time
 from dataclasses import dataclass
-from typing import Any, Callable, Iterable
+from typing import Any, Iterable
 
 import yaml
 
@@ -22,6 +21,40 @@ class ExpectedParameter:
     name: str
     ros_type: str
     value: Any
+
+
+MODE_CONTRACTS: dict[str, dict[str, Any]] = {
+    "ORIGINAL_MRTSP": {
+        "decision_mode": "original_mrtsp", "selection_strategy": "MRTSP_DP",
+        "query_budget": None, "max_candidates": 12, "planning_horizon": 8,
+        "dp_budget": "MRTSP_CONFIG", "phase1_alpha": None,
+        "tag_ch2_candidate_export_enabled": False,
+        "tag_ch2_baseline_fallback_enabled": None,
+        "tag_ch2_legacy_decision_path_enabled": False,
+    },
+    "HEURISTIC_DP_ONLINE": {
+        "decision_mode": "tag_ch2_refinement", "selection_strategy": "heuristic_dp",
+        "query_budget": 0, "max_candidates": 12, "planning_horizon": 8,
+        "dp_budget": 32, "phase1_alpha": 0.4,
+        "tag_ch2_candidate_export_enabled": True,
+        "tag_ch2_baseline_fallback_enabled": True,
+        "tag_ch2_legacy_decision_path_enabled": False,
+    },
+    "TWO_STAGE_OURS_ONLINE": {
+        "decision_mode": "tag_ch2_refinement", "selection_strategy": "two_stage_ours",
+        "query_budget": 3, "max_candidates": 12, "planning_horizon": 8,
+        "dp_budget": 32, "phase1_alpha": 0.4,
+        "tag_ch2_candidate_export_enabled": True,
+        "tag_ch2_baseline_fallback_enabled": True,
+        "tag_ch2_legacy_decision_path_enabled": False,
+    },
+}
+
+COMMON_EXPLORER_CONTRACT = {
+    "use_sim_time": True, "autostart": False, "control_service_enabled": True,
+    "goal_preemption_enabled": True, "goal_skip_on_blocked_goal": True,
+    "escape_enabled": True, "return_to_start_on_complete": True,
+}
 
 
 def _spec(name: str, value: Any) -> ExpectedParameter:
@@ -52,9 +85,38 @@ def expected_parameters(
     output_directory: str,
 ) -> dict[str, list[ExpectedParameter]]:
     """Build expected values from the production YAML, E2 contract and launch overrides."""
-    if mode not in {"ORIGINAL_MRTSP", "HEURISTIC_DP_ONLINE"}:
+    if mode not in MODE_CONTRACTS:
         raise ValueError(f"unsupported algorithm mode: {mode}")
     explorer = _yaml_parameters(explorer_yaml)
+    contract = MODE_CONTRACTS[mode]
+    config = json.loads(e2_configuration.read_text(encoding="utf-8"))
+    algorithm = config["algorithms"][mode]
+    for key in ("mode", "max_candidates", "planning_horizon", "query_budget"):
+        expected = contract["decision_mode"] if key == "mode" else contract[key]
+        if algorithm.get(key) != expected:
+            raise ValueError(f"E2_ALGORITHM_CONTRACT_MISMATCH:{mode}:{key}")
+    required_yaml = dict(COMMON_EXPLORER_CONTRACT)
+    required_yaml.update({
+        "tag_ch2_decision_mode": contract["decision_mode"],
+        "tag_ch2_candidate_export_enabled": contract["tag_ch2_candidate_export_enabled"],
+        "tag_ch2_legacy_decision_path_enabled": contract["tag_ch2_legacy_decision_path_enabled"],
+        "dp_planning_horizon": contract["planning_horizon"],
+    })
+    if mode != "ORIGINAL_MRTSP":
+        required_yaml["tag_ch2_selection_strategy"] = contract["selection_strategy"]
+        required_yaml["tag_ch2_baseline_fallback_enabled"] = contract["tag_ch2_baseline_fallback_enabled"]
+        required_yaml["tag_ch2_input_refresh_max_consecutive_failures"] = 6
+        required_yaml["tag_ch2_input_refresh_max_wall_time_s"] = 8.0
+    for name, expected in required_yaml.items():
+        if name in explorer and explorer[name] != expected:
+            raise ValueError(f"EXPLORER_YAML_MODE_CONTRACT_MISMATCH:{mode}:{name}")
+    for name, expected in COMMON_EXPLORER_CONTRACT.items():
+        if name not in explorer:
+            explorer[name] = expected
+    if mode != "ORIGINAL_MRTSP" and "tag_ch2_selection_strategy" not in explorer:
+        explorer["tag_ch2_selection_strategy"] = contract["selection_strategy"]
+    if "tag_ch2_legacy_decision_path_enabled" not in explorer:
+        explorer["tag_ch2_legacy_decision_path_enabled"] = False
     explorer.update({
         "use_sim_time": True,
         "autostart": False,
@@ -66,8 +128,6 @@ def expected_parameters(
     if mode == "ORIGINAL_MRTSP":
         return result
 
-    config = json.loads(e2_configuration.read_text(encoding="utf-8"))
-    algorithm = config["algorithms"][mode]
     algorithm_values: dict[str, Any] = {
         "use_sim_time": True,
         "run_id": 1,
@@ -78,10 +138,10 @@ def expected_parameters(
         "planner_use_start": True,
         "max_candidates": algorithm["max_candidates"],
         "planning_horizon": algorithm["planning_horizon"],
-        "query_budget": algorithm["query_budget"],
+        "query_budget": contract["query_budget"],
         "episode_query_budget": 450,
-        "dp_budget": algorithm["dp_budget"],
-        "phase1_alpha": algorithm["phase1_alpha"],
+        "dp_budget": contract["dp_budget"],
+        "phase1_alpha": contract["phase1_alpha"],
         "max_refreezes": 0,
         "distance_weight": 1.0,
         "sensor_range_m": 1.5,
@@ -135,6 +195,13 @@ def compare_parameters(
     return results
 
 
+def validate_parameter_response(requested_names: list[str], returned_values: list[Any]) -> None:
+    if not requested_names or len(requested_names) != len(set(requested_names)):
+        raise ValueError("PARAMETER_REQUEST_INVALID")
+    if len(returned_values) != len(requested_names):
+        raise ValueError(f"PARAMETER_RESPONSE_INCOMPLETE:requested={len(requested_names)}:returned={len(returned_values)}")
+
+
 def _parameter_value(value: Any) -> tuple[str, Any]:
     type_id = int(value.type)
     if type_id == 1:
@@ -162,6 +229,8 @@ def read_from_ros(node_name: str, expected: dict[str, list[ExpectedParameter]], 
             "node_identities": sorted(required_nodes),
         }
         for target, group in expected.items():
+            names = [item.name for item in group]
+            validate_parameter_response(names, names)
             client = AsyncParameterClient(node, target)
             if not client.wait_for_services(timeout_sec=timeout_s):
                 raise TimeoutError(f"NODE_IDENTITY_OR_PARAMETER_SERVICE_TIMEOUT:{target}")
@@ -170,10 +239,16 @@ def read_from_ros(node_name: str, expected: dict[str, list[ExpectedParameter]], 
             if not future.done() or future.exception() is not None:
                 raise TimeoutError(f"PARAMETER_READ_TIMEOUT:{target}")
             values = future.result().values
+            validate_parameter_response(names, values)
             actual = {item.name: _parameter_value(value) for item, value in zip(group, values)}
-            payload["parameter_results"][target] = compare_parameters(group, actual)
+            results = compare_parameters(group, actual)
+            if len(results) != len(group) or {entry["name"] for entry in results} != set(names):
+                raise ValueError(f"PARAMETER_RESPONSE_INCOMPLETE:{target}")
+            payload["parameter_results"][target] = results
         flat = [entry for values in payload["parameter_results"].values() for entry in values]
-        payload["all_required_parameters_verified"] = all(entry["status"] == "PASS" for entry in flat)
+        payload["all_required_parameter_results_present"] = bool(flat) and len(flat) == sum(len(group) for group in expected.values())
+        payload["all_expected_names_present"] = payload["all_required_parameter_results_present"]
+        payload["all_required_parameters_verified"] = bool(flat) and payload["all_required_parameter_results_present"] and all(entry["status"] == "PASS" for entry in flat)
         payload["status"] = "PASS" if payload["all_required_parameters_verified"] else "FAIL"
         payload["readback_started_monotonic_ns"] = started
         payload["readback_completed_monotonic_ns"] = time.monotonic_ns()
@@ -182,9 +257,90 @@ def read_from_ros(node_name: str, expected: dict[str, list[ExpectedParameter]], 
         node.destroy_node()
 
 
+def validate_readback_and_write_audit(readback_path: pathlib.Path, audit_path: pathlib.Path,
+                                      run_id: str, algorithm_id: str, source_revision: str,
+                                      gate_exit_code: int) -> int:
+    import hashlib
+    digest = None
+    payload: dict[str, Any] = {}
+    errors: list[str] = []
+    try:
+        raw = readback_path.read_bytes()
+        digest = hashlib.sha256(raw).hexdigest()
+        payload = json.loads(raw)
+        if not isinstance(payload, dict):
+            raise ValueError("READBACK_NOT_OBJECT")
+    except Exception as exc:  # noqa: BLE001
+        errors.append(f"READBACK_INVALID:{type(exc).__name__}:{exc}")
+    if gate_exit_code != 0:
+        errors.append(f"GATE_EXIT_CODE:{gate_exit_code}")
+    for key, expected in (("schema", "tag_ch2_prestart_parameter_readback_v1"),
+                          ("run_id", run_id), ("algorithm_id", algorithm_id),
+                          ("explorer_source_sha", source_revision), ("status", "PASS")):
+        if payload.get(key) != expected:
+            errors.append(f"READBACK_FIELD_MISMATCH:{key}")
+    if payload.get("all_required_parameters_verified") is not True:
+        errors.append("READBACK_NOT_VERIFIED")
+    if payload.get("all_required_parameter_results_present") is not True or payload.get("all_expected_names_present") is not True:
+        errors.append("READBACK_RESULTS_INCOMPLETE")
+    completed = payload.get("readback_completed_monotonic_ns")
+    authorized = time.monotonic_ns() if not errors else None
+    attempted = time.monotonic_ns() if authorized is not None else None
+    authorized_ok = bool(authorized is not None and attempted is not None and isinstance(completed, int) and completed < authorized <= attempted)
+    if not authorized_ok:
+        errors.append("START_TIME_ORDER_INVALID")
+    audit = {
+        "schema": "tag_ch2_prestart_start_gate_audit_v2",
+        "run_id": run_id, "algorithm_id": algorithm_id, "explorer_source_sha": source_revision,
+        "readback_result_path": str(readback_path), "readback_result_sha256": digest,
+        "readback_completed_monotonic_ns": completed,
+        "start_authorized_monotonic_ns": authorized,
+        "start_attempted_monotonic_ns": attempted,
+        "readback_preceded_authorization": bool(isinstance(completed, int) and authorized is not None and completed < authorized),
+        "authorization_preceded_start": bool(authorized is not None and attempted is not None and authorized <= attempted),
+        "readback_preceded_start": authorized_ok,
+        "parameter_gate_exit_code": gate_exit_code,
+        "gate_status": "PASS" if not errors else "FAIL",
+        "start_authorized": authorized_ok and not errors,
+        "validation_errors": errors,
+    }
+    audit_path.parent.mkdir(parents=True, exist_ok=True)
+    audit_path.write_text(json.dumps(audit, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    return 0 if audit["start_authorized"] else 1
+
+
+def validate_start_gate_audit(audit_path: pathlib.Path, readback_path: pathlib.Path,
+                              run_id: str, algorithm_id: str, source_revision: str) -> int:
+    import hashlib
+    errors: list[str] = []
+    try:
+        audit = json.loads(audit_path.read_text(encoding="utf-8"))
+        readback_digest = hashlib.sha256(readback_path.read_bytes()).hexdigest()
+    except Exception as exc:  # noqa: BLE001
+        return 1
+    if not isinstance(audit, dict):
+        return 1
+    for key, expected in (("schema", "tag_ch2_prestart_start_gate_audit_v2"),
+                          ("run_id", run_id), ("algorithm_id", algorithm_id),
+                          ("explorer_source_sha", source_revision),
+                          ("readback_result_sha256", readback_digest),
+                          ("gate_status", "PASS"), ("start_authorized", True)):
+        if audit.get(key) != expected:
+            errors.append(f"AUDIT_FIELD_MISMATCH:{key}")
+    completed = audit.get("readback_completed_monotonic_ns")
+    authorized = audit.get("start_authorized_monotonic_ns")
+    attempted = audit.get("start_attempted_monotonic_ns")
+    if not (isinstance(completed, int) and isinstance(authorized, int) and isinstance(attempted, int)
+            and completed < authorized <= attempted):
+        errors.append("AUDIT_TIME_ORDER_INVALID")
+    if audit.get("readback_preceded_start") is not True:
+        errors.append("AUDIT_READBACK_PRECEDENCE_INVALID")
+    return 0 if not errors else 1
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--mode", required=True, choices=["ORIGINAL_MRTSP", "HEURISTIC_DP_ONLINE"])
+    parser.add_argument("--mode", required=True, choices=list(MODE_CONTRACTS))
     parser.add_argument("--explorer-yaml", required=True, type=pathlib.Path)
     parser.add_argument("--e2-configuration", required=True, type=pathlib.Path)
     parser.add_argument("--source-revision", required=True)
@@ -192,10 +348,26 @@ def main() -> int:
     parser.add_argument("--output-directory", required=True)
     parser.add_argument("--output", required=True, type=pathlib.Path)
     parser.add_argument("--timeout-s", type=float, default=15.0)
+    parser.add_argument("--validate-readback", action="store_true")
+    parser.add_argument("--validate-audit", action="store_true")
+    parser.add_argument("--readback", type=pathlib.Path)
+    parser.add_argument("--audit", type=pathlib.Path)
+    parser.add_argument("--gate-exit-code", type=int, default=0)
     args = parser.parse_args()
-    expected = expected_parameters(args.mode, args.explorer_yaml, args.e2_configuration,
-                                   args.source_revision, args.run_id, args.output_directory)
+    if args.validate_readback:
+        if args.readback is None or args.audit is None:
+            raise SystemExit("VALIDATION_OUTPUTS_REQUIRED")
+        return validate_readback_and_write_audit(args.readback, args.audit, args.run_id, args.mode,
+                                                 args.source_revision, args.gate_exit_code)
+    if args.validate_audit:
+        if args.readback is None or args.audit is None:
+            raise SystemExit("VALIDATION_OUTPUTS_REQUIRED")
+        return validate_start_gate_audit(args.audit, args.readback, args.run_id, args.mode,
+                                         args.source_revision)
+    expected = None
     try:
+        expected = expected_parameters(args.mode, args.explorer_yaml, args.e2_configuration,
+                                       args.source_revision, args.run_id, args.output_directory)
         import rclpy
         rclpy.init()
         try:
@@ -209,7 +381,7 @@ def main() -> int:
             "error": f"{type(exc).__name__}:{exc}",
             "readback_started_monotonic_ns": time.monotonic_ns(),
             "readback_completed_monotonic_ns": time.monotonic_ns(),
-            "node_identities": sorted(expected),
+            "node_identities": sorted(expected or {}),
         }
         status = "FAIL"
     payload.update({
@@ -217,7 +389,7 @@ def main() -> int:
         "run_id": args.run_id,
         "algorithm_id": args.mode,
         "explorer_source_sha": args.source_revision,
-        "parameter_spec_count": sum(len(group) for group in expected.values()),
+        "parameter_spec_count": sum(len(group) for group in (expected or {}).values()),
     })
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n", encoding="utf-8")

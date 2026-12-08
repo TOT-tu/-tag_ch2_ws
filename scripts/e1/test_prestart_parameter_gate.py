@@ -4,17 +4,25 @@ import pathlib
 import tempfile
 import unittest
 
-from prestart_parameter_gate import compare_parameters, expected_parameters
+from prestart_parameter_gate import (MODE_CONTRACTS, compare_parameters, expected_parameters,
+                                     validate_parameter_response, validate_readback_and_write_audit,
+                                     validate_start_gate_audit)
 
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 
 
 class PrestartParameterGateTest(unittest.TestCase):
-    def specs(self, mode):
+    def specs(self, mode, yaml_name=None):
+        if yaml_name is None:
+            yaml_name = {
+                "ORIGINAL_MRTSP": "original_mrtsp_explorer.yaml",
+                "HEURISTIC_DP_ONLINE": "tag_ch2_online_explorer_heuristic.yaml",
+                "TWO_STAGE_OURS_ONLINE": "tag_ch2_online_explorer_ours.yaml",
+            }[mode]
         return expected_parameters(
             mode,
-            ROOT / "scripts/e2/config" / ("original_mrtsp_explorer.yaml" if mode == "ORIGINAL_MRTSP" else "tag_ch2_online_explorer_heuristic.yaml"),
+            ROOT / "scripts/e2/config" / yaml_name,
             ROOT / "scripts/e2/e2_pilot_configuration.json",
             "a" * 40,
             "RUN-1",
@@ -37,6 +45,33 @@ class PrestartParameterGateTest(unittest.TestCase):
         self.assertTrue(all(item["status"] == "PASS" for item in result))
         self.assertEqual(next(item.value for item in flat if item.name == "query_budget"), 0)
 
+    def test_ours_all_parameters_match_and_query_budget_three(self):
+        expected = self.specs("TWO_STAGE_OURS_ONLINE")
+        flat = [item for group in expected.values() for item in group]
+        result = compare_parameters(flat, self.actual(flat))
+        self.assertTrue(all(item["status"] == "PASS" for item in result))
+        self.assertEqual(next(item.value for item in flat if item.name == "query_budget"), 3)
+        self.assertEqual(next(item.value for item in expected["/frontier_explorer"] if item.name == "tag_ch2_selection_strategy"), "two_stage_ours")
+
+    def test_mode_contract_rejects_cross_loaded_yaml_and_unknown_mode(self):
+        with self.assertRaisesRegex(ValueError, "MODE_CONTRACT_MISMATCH"):
+            self.specs("TWO_STAGE_OURS_ONLINE", "tag_ch2_online_explorer_heuristic.yaml")
+        with self.assertRaisesRegex(ValueError, "MODE_CONTRACT_MISMATCH"):
+            self.specs("HEURISTIC_DP_ONLINE", "tag_ch2_online_explorer_ours.yaml")
+        with self.assertRaises(ValueError):
+            expected_parameters("UNKNOWN_ALGORITHM", ROOT / "scripts/e2/config/original_mrtsp_explorer.yaml",
+                                ROOT / "scripts/e2/e2_pilot_configuration.json", "a" * 40, "RUN", "/tmp/RUN")
+
+    def test_mode_contract_rejects_wrong_budget_and_strategy(self):
+        with tempfile.TemporaryDirectory() as directory:
+            config = pathlib.Path(directory) / "config.json"
+            payload = json.loads((ROOT / "scripts/e2/e2_pilot_configuration.json").read_text())
+            payload["algorithms"]["TWO_STAGE_OURS_ONLINE"]["query_budget"] = 0
+            config.write_text(json.dumps(payload))
+            with self.assertRaisesRegex(ValueError, "ALGORITHM_CONTRACT_MISMATCH"):
+                expected_parameters("TWO_STAGE_OURS_ONLINE", ROOT / "scripts/e2/config/tag_ch2_online_explorer_ours.yaml",
+                                    config, "a" * 40, "RUN", "/tmp/RUN")
+
     def test_negative_values_types_missing_and_timeout_inputs_reject(self):
         expected = self.specs("HEURISTIC_DP_ONLINE")
         flat = [item for group in expected.values() for item in group]
@@ -48,6 +83,12 @@ class PrestartParameterGateTest(unittest.TestCase):
         del actual["query_budget"]
         self.assertEqual(next(x for x in compare_parameters(flat, actual) if x["name"] == "query_budget")["reason"], "MISSING")
 
+    def test_incomplete_parameter_response_is_rejected(self):
+        with self.assertRaisesRegex(ValueError, "PARAMETER_RESPONSE_INCOMPLETE"):
+            validate_parameter_response(["a", "b"], [1])
+        with self.assertRaisesRegex(ValueError, "PARAMETER_REQUEST_INVALID"):
+            validate_parameter_response([], [])
+
     def test_float_tolerance_and_exact_integer_bool_string(self):
         expected = self.specs("ORIGINAL_MRTSP")["/frontier_explorer"]
         actual = self.actual(expected)
@@ -55,6 +96,31 @@ class PrestartParameterGateTest(unittest.TestCase):
         self.assertTrue(all(x["status"] == "PASS" for x in compare_parameters(expected, actual)))
         actual["goal_preemption_complete_if_within_m"] = ("double", 0.5001)
         self.assertEqual(next(x for x in compare_parameters(expected, actual) if x["name"] == "goal_preemption_complete_if_within_m")["status"], "FAIL")
+
+    def test_readback_audit_is_hash_and_timing_bound(self):
+        import time
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            readback = root / "readback.json"
+            audit = root / "audit.json"
+            readback.write_text(json.dumps({
+                "schema": "tag_ch2_prestart_parameter_readback_v1",
+                "run_id": "RUN-1", "algorithm_id": "TWO_STAGE_OURS_ONLINE",
+                "explorer_source_sha": "a" * 40, "status": "PASS",
+                "all_required_parameters_verified": True,
+                "all_required_parameter_results_present": True,
+                "all_expected_names_present": True,
+                "readback_completed_monotonic_ns": time.monotonic_ns() - 1000000,
+            }))
+            self.assertEqual(validate_readback_and_write_audit(
+                readback, audit, "RUN-1", "TWO_STAGE_OURS_ONLINE", "a" * 40, 0), 0)
+            self.assertEqual(validate_start_gate_audit(
+                audit, readback, "RUN-1", "TWO_STAGE_OURS_ONLINE", "a" * 40), 0)
+            payload = json.loads(audit.read_text())
+            payload["readback_result_sha256"] = "tampered"
+            audit.write_text(json.dumps(payload))
+            self.assertEqual(validate_start_gate_audit(
+                audit, readback, "RUN-1", "TWO_STAGE_OURS_ONLINE", "a" * 40), 1)
 
 
 if __name__ == "__main__":

@@ -1,0 +1,27 @@
+algorithm_id,parameter_name,contract_value,yaml_value,launch_value,runtime_readback_value,parameter_type,status,evidence_path
+ORIGINAL_MRTSP,tag_ch2_decision_mode,original_mrtsp,original_mrtsp,skip-tag-ch2,isolated_fake_ros_PASS,string,PASS,scripts/e1/prestart_parameter_gate.py
+ORIGINAL_MRTSP,tag_ch2_selection_strategy,MRTSP_DP,MRTSP_DP,skip-tag-ch2,NOT_APPLICABLE,string,PASS,scripts/e2/config/original_mrtsp_explorer.yaml
+ORIGINAL_MRTSP,max_candidates,12,12,NOT_APPLICABLE,NOT_APPLICABLE,integer,PASS,scripts/e2/e2_pilot_configuration.json
+ORIGINAL_MRTSP,planning_horizon,8,8,NOT_APPLICABLE,NOT_APPLICABLE,integer,PASS,scripts/e2/e2_pilot_configuration.json
+ORIGINAL_MRTSP,tag_ch2_candidate_export_enabled,false,false,NOT_APPLICABLE,isolated_fake_ros_PASS,bool,PASS,scripts/e1/test_prestart_parameter_gate_ros.py
+HEURISTIC_DP_ONLINE,tag_ch2_decision_mode,tag_ch2_refinement,tag_ch2_refinement,--algorithm-id HEURISTIC_DP_ONLINE,isolated_fake_ros_PASS,string,PASS,scripts/e1/prestart_parameter_gate.py
+HEURISTIC_DP_ONLINE,tag_ch2_selection_strategy,heuristic_dp,heuristic_dp,--algorithm-id HEURISTIC_DP_ONLINE,isolated_fake_ros_PASS,string,PASS,scripts/e1/test_prestart_parameter_gate_ros.py
+HEURISTIC_DP_ONLINE,query_budget,0,0,--query-budget 0,isolated_fake_ros_PASS,integer,PASS,scripts/e2/e2_pilot_configuration.json
+HEURISTIC_DP_ONLINE,max_candidates,12,12,--max-candidates 12,isolated_fake_ros_PASS,integer,PASS,scripts/e1/prestart_parameter_gate.py
+HEURISTIC_DP_ONLINE,planning_horizon,8,8,--planning-horizon 8,isolated_fake_ros_PASS,integer,PASS,scripts/e1/prestart_parameter_gate.py
+HEURISTIC_DP_ONLINE,dp_budget,32,32,--dp-budget 32,isolated_fake_ros_PASS,integer,PASS,scripts/e1/prestart_parameter_gate.py
+HEURISTIC_DP_ONLINE,phase1_alpha,0.4,0.4,--phase1-alpha 0.4,isolated_fake_ros_PASS,double,PASS,scripts/e1/prestart_parameter_gate.py
+TWO_STAGE_OURS_ONLINE,tag_ch2_decision_mode,tag_ch2_refinement,tag_ch2_refinement,--algorithm-id TWO_STAGE_OURS_ONLINE,isolated_fake_ros_PASS,string,PASS,scripts/e1/prestart_parameter_gate.py
+TWO_STAGE_OURS_ONLINE,tag_ch2_selection_strategy,two_stage_ours,two_stage_ours,--algorithm-id TWO_STAGE_OURS_ONLINE,isolated_fake_ros_PASS,string,PASS,scripts/e1/test_prestart_parameter_gate_ros.py
+TWO_STAGE_OURS_ONLINE,query_budget,3,3,--query-budget 3,isolated_fake_ros_PASS,integer,PASS,scripts/e1/prestart_parameter_gate.py
+TWO_STAGE_OURS_ONLINE,max_candidates,12,12,--max-candidates 12,isolated_fake_ros_PASS,integer,PASS,scripts/e1/prestart_parameter_gate.py
+TWO_STAGE_OURS_ONLINE,planning_horizon,8,8,--planning-horizon 8,isolated_fake_ros_PASS,integer,PASS,scripts/e1/prestart_parameter_gate.py
+TWO_STAGE_OURS_ONLINE,dp_budget,32,32,--dp-budget 32,isolated_fake_ros_PASS,integer,PASS,scripts/e1/prestart_parameter_gate.py
+TWO_STAGE_OURS_ONLINE,phase1_alpha,0.4,0.4,--phase1-alpha 0.4,isolated_fake_ros_PASS,double,PASS,scripts/e1/prestart_parameter_gate.py
+ALL_MODES,use_sim_time,true,true,launch default,isolated_fake_ros_PASS,bool,PASS,scripts/e1/test_prestart_parameter_gate_ros.py
+ALL_MODES,autostart,false,false,launch default,isolated_fake_ros_PASS,bool,PASS,scripts/e1/test_prestart_parameter_gate_ros.py
+ALL_MODES,control_service_enabled,true,true,launch default,isolated_fake_ros_PASS,bool,PASS,scripts/e1/test_prestart_parameter_gate_ros.py
+ALL_MODES,goal_preemption_enabled,true,true,launch default,isolated_fake_ros_PASS,bool,PASS,scripts/e1/test_prestart_parameter_gate_ros.py
+ALL_MODES,goal_skip_on_blocked_goal,true,true,launch default,isolated_fake_ros_PASS,bool,PASS,scripts/e1/test_prestart_parameter_gate_ros.py
+ALL_MODES,escape_enabled,true,true,launch default,isolated_fake_ros_PASS,bool,PASS,scripts/e1/test_prestart_parameter_gate_ros.py
+ALL_MODES,return_to_start_on_complete,true,true,launch default,isolated_fake_ros_PASS,bool,PASS,scripts/e1/test_prestart_parameter_gate_ros.py
