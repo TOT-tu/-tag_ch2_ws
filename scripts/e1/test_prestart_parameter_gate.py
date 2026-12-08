@@ -53,6 +53,17 @@ class PrestartParameterGateTest(unittest.TestCase):
         self.assertEqual(next(item.value for item in flat if item.name == "query_budget"), 3)
         self.assertEqual(next(item.value for item in expected["/frontier_explorer"] if item.name == "tag_ch2_selection_strategy"), "two_stage_ours")
 
+    def test_ours_raw_costmap_observability_is_explicitly_read_back(self):
+        expected = expected_parameters(
+            "TWO_STAGE_OURS_ONLINE",
+            ROOT / "scripts/e2/config/tag_ch2_online_explorer_ours.yaml",
+            ROOT / "scripts/e2/e2_pilot_configuration.json",
+            "a" * 40, "RUN-RAW", "/tmp/RUN-RAW", True,
+        )
+        item = next(item for item in expected["/tag_ch2_online_decision_node"]
+                    if item.name == "raw_costmap_pair_observability_enabled")
+        self.assertEqual((item.ros_type, item.value), ("bool", True))
+
     def test_mode_contract_rejects_cross_loaded_yaml_and_unknown_mode(self):
         with self.assertRaisesRegex(ValueError, "MODE_CONTRACT_MISMATCH"):
             self.specs("TWO_STAGE_OURS_ONLINE", "tag_ch2_online_explorer_heuristic.yaml")

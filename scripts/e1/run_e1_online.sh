@@ -324,6 +324,7 @@ run_prestart_parameter_gate() {
     --run-id "$RUN_ID" \
     --output-directory "$OUTPUT_DIRECTORY" \
     --output "$gate_output" \
+    $([[ "$ENABLE_RAW_COSTMAP_PAIR_OBSERVABILITY" == true ]] && echo --raw-costmap-pair-observability) \
     --timeout-s 15 >"$OUTPUT_DIRECTORY/prestart_parameter_gate.log" 2>&1 || gate_rc=$?
   python3 "$(dirname "$0")/prestart_parameter_gate.py" \
     --validate-readback --mode "$parameter_mode" \
