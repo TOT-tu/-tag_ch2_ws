@@ -63,8 +63,8 @@ int main()
     const auto stats = observer.stats();
     require(stats.accepted == 1 && stats.written == 1 && stats.written_bytes > 0,
       "valid pair was not written");
-    require(std::filesystem::exists(root / "currency_invalidation_1.bin"), "pair payload missing");
-    std::ifstream event(root / "currency_invalidation_1.json");
+    require(std::filesystem::exists(root / "currency_invalidation_1_d3_f5_b4.bin"), "pair payload missing");
+    std::ifstream event(root / "currency_invalidation_1_d3_f5_b4.json");
     const std::string event_text((std::istreambuf_iterator<char>(event)), {});
     require(event_text.find("TAG_CH2_CURRENCY_INVALIDATION_EVENT") != std::string::npos,
       "invalidation event missing");
@@ -75,7 +75,7 @@ int main()
     mismatch.freeze_id = 99; mismatch.frozen_content_version = 999;
     require(observer.enqueue(mismatch), "mismatch event was rejected before classification");
     observer.flush();
-    std::ifstream mismatch_event(root / "currency_invalidation_2.json");
+    std::ifstream mismatch_event(root / "currency_invalidation_2_d3_f99_b4.json");
     const std::string mismatch_text((std::istreambuf_iterator<char>(mismatch_event)), {});
     require(mismatch_text.find("FROZEN_PAIR_IDENTITY_MISMATCH") != std::string::npos,
       "mismatched freeze identity formed a valid pair");

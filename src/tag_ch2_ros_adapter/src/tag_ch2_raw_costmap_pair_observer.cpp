@@ -141,7 +141,11 @@ struct RawCostmapPairObserver::Impl
     const auto current = serialize_cost(r.current_cost);
     const auto sequence = stats.written + stats.dropped_queue_full + stats.dropped_record_limit +
       stats.dropped_episode_limit + 1U;
-    const auto stem = "currency_invalidation_" + std::to_string(sequence);
+    // The node may create one observer per decision. Include the decision/freeze
+    // identity so a later observer cannot overwrite an earlier pair on disk.
+    const auto stem = "currency_invalidation_" + std::to_string(sequence) +
+      "_d" + std::to_string(r.decision_id) + "_f" + std::to_string(r.freeze_id) +
+      "_b" + std::to_string(r.batch_id);
     std::string pair_path;
     std::string frozen_hash;
     std::string current_hash;
