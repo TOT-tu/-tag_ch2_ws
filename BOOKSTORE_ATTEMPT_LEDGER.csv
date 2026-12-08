@@ -1,0 +1,10 @@
+attempt_id,kind,status,start_confirmed,environment_started,explorer_start_count,stop_cleanup,notes
+G0-01,preflight,FAIL,false,false,0,not_applicable,symlink install artifact outside runtime install root
+G0-02,preflight,NOT_RUN,false,false,0,not_applicable,capture wrapper argument rejected before runner
+G0-03,preflight,NOT_RUN,false,false,0,not_applicable,evidence root pre-created; capture wrapper refused reuse
+G0-04,preflight,NOT_RUN,false,false,0,not_applicable,runtime fingerprint failed because PYTHONPATH hid ROS rclpy
+G0-05,preflight,FAIL,false,false,0,not_applicable,child runner import path missing scripts package
+G0-06,preflight,PASS,false,false,0,not_applicable,Manifest and no-Gazebo preflight passed
+READINESS-01,readiness,PASS,false,true,0,CONFIRMED,initial readiness passed; diagnostic parameter was not yet in gate readback
+READINESS-02,readiness,PASS,false,true,0,CONFIRMED,raw observer parameter read back true; Persistent gate PASS; READY_NO_START
+PILOT-01,real_pilot,RECOVERY_EXHAUSTED,true,true,1,CONFIRMED,structured EXPLORATION_RECOVERY_EXHAUSTED:INPUT_REFRESH_COUNT_LIMIT

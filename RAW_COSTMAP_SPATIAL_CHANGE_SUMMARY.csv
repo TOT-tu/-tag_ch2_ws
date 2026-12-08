@@ -1,0 +1,2 @@
+pair_file,frozen_geometry,current_geometry,geometry_equal,changed_cell_count,changed_cell_bbox_xy,spatial_evidence_status
+currency_invalidation_1.bin,"312x298@0.050000,origin=(-6.341889,-1.312844),frame=map","312x298@0.050000,origin=(-6.341889,-1.312844),frame=map",true,98,"x=93..172,y=106..139",SPATIAL_RAW_PAIR_VERIFIED

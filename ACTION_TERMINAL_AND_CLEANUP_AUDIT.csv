@@ -1,0 +1,8 @@
+item,status,evidence
+Explorer Start,SENT_CONFIRMED,pilot_01/episode/explorer_start.log
+NavigateToPose goals,PARTIAL,2 submitted; both canceled; no success
+ComputePathToPose,PARTIAL,6 trusted admissions; 2 pre-submit rejections
+Explorer stop,CONFIRMED,pilot_01/episode/runtime_stop_trigger.json
+Application stop,CONFIRMED,pilot_01/episode/process_cleanup_summary.txt
+Process cleanup,CONFIRMED,pilot_01/episode/process_cleanup_summary.txt
+Nav observer flush,CONFIRMED,pilot_01/episode/nav_diagnostic/observer_status.json

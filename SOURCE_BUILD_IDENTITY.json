@@ -1,0 +1,16 @@
+{
+  "schema": "tag_ch2_e2_ours_bookstore_currency_spatial_source_identity_v1",
+  "task": "TAG_CH2-E2-OURS-BOOKSTORE-CURRENCY-SPATIAL-DIAGNOSTIC-PILOT",
+  "actual_pilot_algorithm_sha": "8e87eee31f2216167ba43609c637153f64c65b3f",
+  "latest_algorithm_sha_after_observer_identity_fix": "25bb89c96aaf2c2ffd0f0305589a3fd06bc5af1c",
+  "explorer_sha": "ec26b870c93dc75aa5c8e33da1f51a1a8bfa81e5",
+  "branch": "main",
+  "build_type": "Debug",
+  "container_image": "autonomous-exploration-benchmark:jazzy-harmonic",
+  "container_image_id": "sha256:8a4fb7bc31bc7ea81893e34e5d979acd02bf8f220ed95f17c56500242c2a1e59",
+  "actual_rmw": "rmw_fastrtps_cpp",
+  "pilot_manifest": "/home/robot/TAG_CH2_E2_OURS_BOOKSTORE_CURRENCY_SPATIAL_DIAGNOSTIC_PILOT_20261208/deployment_manifest.json",
+  "pilot_evidence": "/home/robot/TAG_CH2_E2_OURS_BOOKSTORE_CURRENCY_SPATIAL_DIAGNOSTIC_PILOT_20261208/pilot_01",
+  "latest_fix_build": "Debug build completed; raw observer and deterministic ROS-chain tests PASS",
+  "large_raw_evidence_retained_outside_repository": true
+}

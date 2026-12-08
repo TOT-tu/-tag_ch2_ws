@@ -1,0 +1,9 @@
+decision_id,phase1_queries,phase2_queries,planner_submitted,planner_admitted,planner_rejected,final_dp,final_matrix_kind,final_matrix_revision,navigate_goal,terminal_or_reason
+1,2,1,3,3,0,false,WORKING,2,1,CANCELED
+2,2,1,3,3,0,false,WORKING,3,2,CANCELED
+3,0,0,0,0,0,false,NONE,,NONE,HARD_INVALIDATION
+4,0,0,0,0,1,false,NONE,,NONE,ACTION_FAILURE
+5,0,0,0,0,0,false,NONE,,NONE,HARD_INVALIDATION
+6,0,0,0,0,0,false,NONE,,NONE,HARD_INVALIDATION
+7,0,0,0,0,1,false,NONE,,NONE,ACTION_FAILURE
+8,0,0,0,0,0,false,NONE,,NONE,HARD_INVALIDATION

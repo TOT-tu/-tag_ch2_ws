@@ -1,0 +1,2 @@
+run_id,start_confirmed,frontier_exhausted,return_succeeded,stop_event,stop_reason,termination_confidence,cleanup_status,formal_episode_status,ours_method_participation
+E2-OURS-SPATIAL-PILOT-20261208-01,true,false,false,EXPLORATION_SESSION_STOP_REQUESTED,EXPLORATION_RECOVERY_EXHAUSTED:INPUT_REFRESH_COUNT_LIMIT,STRUCTURED_EVENT,true,INCOMPLETE,true

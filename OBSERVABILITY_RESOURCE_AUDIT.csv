@@ -1,0 +1,5 @@
+component,status,bytes_or_count,drop_count,source
+Currency metadata observation,PASS,decision traces present,0,pilot_01/episode/decision_*_traces.json
+Raw costmap pair observer,PARTIAL,1 complete pair file,0,one pair overwritten across per-decision observer instances
+Nav stall observer,PASS,319338 bytes; 4357 callbacks,0,pilot_01/episode/nav_diagnostic/observer_status.json
+Evidence capture,PASS,manifest and SHA readable,0,pilot_01/evidence_manifest.json

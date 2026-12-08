@@ -1,0 +1,23 @@
+{
+  "schema": "tag_ch2_e2_ours_bookstore_currency_spatial_diagnostic_pilot_result_v1",
+  "task": "TAG_CH2-E2-OURS-BOOKSTORE-CURRENCY-SPATIAL-DIAGNOSTIC-PILOT",
+  "status": "INCOMPLETE / OBSERVABILITY_NOT_QUALIFIED",
+  "pilot_status": "CURRENCY_RECOVERY_EXHAUSTED_WITH_PARTIAL_SPATIAL_EVIDENCE",
+  "ours_method_participation": true,
+  "formal_paper_episode_count": 0,
+  "environment_attempts": 3,
+  "confirmed_explorer_starts": 1,
+  "start_before_failure_attempts": 1,
+  "frontier_exhausted": false,
+  "return_succeeded": false,
+  "stop": "EXPLORATION_RECOVERY_EXHAUSTED:INPUT_REFRESH_COUNT_LIMIT",
+  "cleanup": "CONFIRMED",
+  "phase1_phase2_evidence": "PASS: D1/D2 each had 2 Phase 1 and 1 Phase 2 query",
+  "risk_sensitivity_priority_evidence": "PASS: Phase 2 selection basis RISK_SENSITIVITY with valid risk and sensitivity traces",
+  "working_matrix_evidence": "PASS: D1 final WORKING revision 2; D2 final WORKING revision 3",
+  "raw_costmap_spatial_evidence": "PARTIAL: one complete pair, 98 changed cells, same geometry",
+  "qualification_blocker": "observer was recreated per decision and reused currency_invalidation_1 filenames; cross-decision pair timeline was overwritten",
+  "post_pilot_fix_sha": "25bb89c96aaf2c2ffd0f0305589a3fd06bc5af1c",
+  "post_pilot_fix_real_ros_verified": false,
+  "evidence_root": "/home/robot/TAG_CH2_E2_OURS_BOOKSTORE_CURRENCY_SPATIAL_DIAGNOSTIC_PILOT_20261208/pilot_01"
+}

@@ -1,0 +1,9 @@
+decision_id,batch_id,freeze_id,event,status,raw_cost_changed,geometry_incompatible,recovery_classification,initial_failure_kind,planner_queries,pair_capture_status
+1,1,1,decision_observation,CURRENT,false,false,NOT_APPLICABLE,NOT_APPLICABLE,3,NOT_TRIGGERED
+2,3,2,decision_observation,CURRENT,false,false,NOT_APPLICABLE,NOT_APPLICABLE,3,NOT_TRIGGERED
+3,6,3,initial_freeze,STALE,true,true,INPUT_REFRESH,RECOVERABLE_FORMAL_MAP_CHANGE,0,accepted_async
+4,7,4,pre_submit,STALE,true,false,NOT_APPLICABLE,NOT_APPLICABLE,0,accepted_async
+5,8,5,decision_observation,STALE,true,false,NOT_APPLICABLE,NOT_APPLICABLE,0,accepted_async
+6,9,6,decision_observation,STALE,true,false,NOT_APPLICABLE,NOT_APPLICABLE,0,accepted_async
+7,10,7,pre_submit,STALE,true,false,NOT_APPLICABLE,NOT_APPLICABLE,0,accepted_async
+8,11,8,decision_observation,STALE,true,false,NOT_APPLICABLE,NOT_APPLICABLE,0,accepted_async
