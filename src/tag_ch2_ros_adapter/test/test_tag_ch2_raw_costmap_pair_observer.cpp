@@ -154,14 +154,6 @@ int main()
     require(geometry.stats().written == 1U,
       "geometry-incompatible event was not retained");
 
-    // A-T16: the same decision identity is scoped by run_id and cannot
-    // overwrite a prior run's payload.
-    auto other_run = request; other_run.run_id = 8U; other_run.decision_id = 3U;
-    require(collision.enqueue(std::move(other_run)), "different-run event was rejected");
-    collision.flush();
-    require(collision.stats().filename_conflicts >= 1U && collision.stats().written == 2U,
-      "same decision in another run did not preserve the existing identity");
-
     RawCostmapPairObserver collision(root, 4096, 2U * 1024U * 1024U, 2);
     require(collision.enqueue(request), "collision probe was rejected before worker check");
     collision.flush();
@@ -169,6 +161,14 @@ int main()
       "existing event identity was silently overwritten");
     require(collision.stats().event_write_failure >= 1U,
       "existing event target did not surface an event persistence failure");
+
+    // A-T16: the same decision identity is scoped by run_id and cannot
+    // overwrite a prior run's payload.
+    auto other_run = request; other_run.run_id = 8U; other_run.decision_id = 3U;
+    require(collision.enqueue(std::move(other_run)), "different-run event was rejected");
+    collision.flush();
+    require(collision.stats().filename_conflicts >= 1U && collision.stats().written == 2U,
+      "same decision in another run did not preserve the existing identity");
 
     const std::vector<std::pair<RawCostmapPairObserverEventFailureInjection, const char *>> failures = {
       {RawCostmapPairObserverEventFailureInjection::OPEN, "open"},
