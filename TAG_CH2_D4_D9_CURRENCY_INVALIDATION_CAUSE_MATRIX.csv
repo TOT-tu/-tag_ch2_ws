@@ -1,0 +1,9 @@
+decision_id,freeze_id,batch_id,currency_stage,failure_reason,raw_cost_changed,occupancy_changed,candidate_changed,epoch_changed,geometry_incompatible,source_identity_changed,query_submitted,query_completed,planner_admission,matrix_updated,final_dp_attempted,freeze_start_time,invalidation_time,decision_elapsed_time,input_refresh_eligible,evidence_level
+2,2,3,POST_QUERY_CURRENCY_CHECK,POST_QUERY_CURRENCY_CHECK:INPUT_REFRESH_REQUIRED,NOT_RECORDED,NOT_RECORDED,NOT_RECORDED,NOT_RECORDED,NOT_RECORDED,NOT_RECORDED,2,1,partial,YES,NO,freeze-relative offsets present,NOT_RECORDED,NOT_VERIFIED,true,PARTIALLY_IDENTIFIED
+3,3,4,DECISION_CURRENCY_OBSERVATION,occupancy_changed observed in trace,true,false,false,false,false,false,3,3,accepted,YES,YES,148900883,151746631,2845748,false,PARTIALLY_IDENTIFIED
+4,4,8,DECISION_CURRENCY_CHECK,occupancy_changed + raw_cost_changed,true,true,false,false,false,false,0,0,none,NO,NO,0,25096909,NOT_APPLICABLE,true,DIRECT_TRACE
+5,5,9,PRE_SUBMIT_CURRENCY,raw_cost_changed after Phase 2,true,false,false,false,false,false,2,2,accepted before later stale,YES,NO,0,818491492,NOT_VERIFIED,true,DIRECT_TRACE
+6,6,10,INITIAL_FREEZE_CURRENCY,raw_cost_changed,true,false,false,false,false,false,0,0,none,NO,NO,0,21871216,21871216,true,DIRECT_TRACE
+7,7,11,PRE_SUBMIT_CURRENCY,raw_cost_changed after Phase 1,true,false,false,false,false,false,1,1,accepted before stale,NO,NO,0,448436634,NOT_VERIFIED,true,DIRECT_TRACE
+8,8,12,DECISION_CURRENCY_OBSERVATION,raw_cost_changed,true,false,false,false,false,false,0,0,none,NO,NO,0,18231705,18231705,true,DIRECT_TRACE
+9,9,13,DECISION_CURRENCY_OBSERVATION,raw_cost_changed,true,false,false,false,false,false,0,0,none,NO,NO,0,17492138,17492138,true,DIRECT_TRACE

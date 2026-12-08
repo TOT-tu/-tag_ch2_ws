@@ -154,6 +154,73 @@ class RuntimeAnalysisTests(unittest.TestCase):
             self.assertEqual(trigger["reason"], "EXPLORATION_RECOVERY_EXHAUSTED")
             self.assertFalse(trigger["episode_complete"])
 
+    def test_structured_stop_event_requires_current_session_and_preserves_reason(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            self.write_decision(root)
+            with root.joinpath("frontier_explorer.log").open("a") as stream:
+                stream.write(
+                    "EXPLORATION_SESSION_STOP_REQUESTED "
+                    "event_name=EXPLORATION_SESSION_STOP_REQUESTED "
+                    "reason=\"EXPLORATION_RECOVERY_EXHAUSTED:INPUT_REFRESH_COUNT_LIMIT\" "
+                    "reason_category=RECOVERY_BUDGET_EXHAUSTED session_id=\"s\" "
+                    "monotonic_timestamp_ns=12345 source_component=frontier_explorer_core "
+                    "source_function=FrontierExplorerCore::stop_exploration_session "
+                    "navigation_opportunity_id=4 decision_id=9 candidate_batch_id=13 "
+                    "input_refresh_failure_count=6 nonrefresh_failure_count=0\n")
+            summary = analyze(root)
+            self.assertTrue(summary["statistics"]["explorer_stop_event_observed"])
+            self.assertEqual(
+                summary["episode_completion"]["explorer_stop_reason"],
+                "EXPLORATION_RECOVERY_EXHAUSTED:INPUT_REFRESH_COUNT_LIMIT")
+            self.assertEqual(summary["episode_completion"]["explorer_stop_confidence"], "STRUCTURED_EVENT")
+
+    def test_structured_stop_event_with_wrong_session_is_rejected(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            self.write_decision(root)
+            root.joinpath("frontier_explorer.log").write_text(
+                "EXPLORATION_SESSION_STOP_REQUESTED event_name=EXPLORATION_SESSION_STOP_REQUESTED "
+                "reason=\"EXPLORATION_RECOVERY_EXHAUSTED:INPUT_REFRESH_COUNT_LIMIT\" "
+                "reason_category=RECOVERY_BUDGET_EXHAUSTED session_id=\"wrong\" "
+                "monotonic_timestamp_ns=12345 source_component=frontier_explorer_core "
+                "source_function=FrontierExplorerCore::stop_exploration_session\n")
+            summary = analyze(root)
+            self.assertFalse(summary["statistics"]["explorer_stop_event_observed"])
+            self.assertFalse(summary["statistics"]["recovery_exhausted_observed"])
+
+    def test_structured_stop_event_malformed_source_is_rejected(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            root.joinpath("frontier_explorer.log").write_text(
+                "EXPLORATION_SESSION_STOP_REQUESTED event_name=EXPLORATION_SESSION_STOP_REQUESTED "
+                "reason=\"EXPLORATION_RECOVERY_EXHAUSTED:INPUT_REFRESH_COUNT_LIMIT\" "
+                "reason_category=RECOVERY_BUDGET_EXHAUSTED session_id=\"NOT_AVAILABLE\" "
+                "monotonic_timestamp_ns=12345 source_component=other_component "
+                "source_function=FrontierExplorerCore::stop_exploration_session\n")
+            summary = analyze(root)
+            self.assertFalse(summary["statistics"]["explorer_stop_event_observed"])
+
+    def test_monitor_ends_on_structured_stop_event_and_records_provenance(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            root.joinpath("frontier_explorer.log").write_text(
+                "EXPLORATION_SESSION_STOP_REQUESTED event_name=EXPLORATION_SESSION_STOP_REQUESTED "
+                "reason=\"EXPLORATION_RECOVERY_EXHAUSTED:INPUT_REFRESH_COUNT_LIMIT\" "
+                "reason_category=RECOVERY_BUDGET_EXHAUSTED session_id=\"NOT_AVAILABLE\" "
+                "monotonic_timestamp_ns=12345 source_component=frontier_explorer_core "
+                "source_function=FrontierExplorerCore::stop_exploration_session\n")
+            output = root / "closure.json"
+            command = [sys.executable, str(Path(__file__).with_name("monitor_e1_runtime.py")),
+                       "--evidence-root", str(root), "--duration-s", "10",
+                       "--pid", str(os.getpid()), "--output", str(output)]
+            result = subprocess.run(command, text=True, capture_output=True)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            trigger = json.loads((root / "runtime_stop_trigger.json").read_text())
+            self.assertEqual(trigger["reason"], "EXPLORATION_RECOVERY_EXHAUSTED")
+            self.assertTrue(trigger["explorer_stop_event_observed"])
+            self.assertEqual(trigger["explorer_stop_confidence"], "STRUCTURED_EVENT")
+
 
 if __name__ == "__main__":
     unittest.main()

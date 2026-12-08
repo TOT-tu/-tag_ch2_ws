@@ -1,0 +1,21 @@
+test_id,scenario,production_entrypoint,input,expected_assertion,status,evidence_scope,evidence_path
+A-T1,sixth Input Refresh,receiveTagCh2DecisionResult,synthetic typed recoverable result #6,COUNT_LIMIT structured event and Analyzer recovery stop,PASS,SYNTHETIC_TEST,scripts/e1/test_analyze_e1_runtime.py
+A-T2,fewer than six,receiveTagCh2DecisionResult,synthetic count 1-5,no recovery exhausted event,PASS,SYNTHETIC_TEST,scripts/e1/test_analyze_e1_runtime.py
+A-T3,8 second steady budget,tag_ch2_input_refresh_budget_exhausted,existing deterministic core budget test,WALL_TIME_LIMIT remains distinct,PASS,SYNTHETIC_TEST,test_control_service_and_idle.cpp existing
+A-T4,wall budget not exhausted,tag_ch2_input_refresh_budget_exhausted,steady elapsed below 8s,no wall limit,PASS,SYNTHETIC_TEST,test_control_service_and_idle.cpp existing
+A-T5,two Non-refresh,try_send_next_goal,synthetic branch,NONREFRESH_FAILURE_LIMIT source path retained,NOT_RUN,STATIC_REVIEW,stop entrypoint audit
+A-T6,baseline fallback failure,receiveTagCh2DecisionResult,typed fallback failure,BASELINE_FALLBACK_FAILED preserved,NOT_RUN,STATIC_REVIEW,stop entrypoint audit
+A-T7,query cleanup unsafe,receiveTagCh2DecisionResult,cleanup=false,SAFETY_BLOCKED preserved,NOT_RUN,STATIC_REVIEW,stop entrypoint audit
+A-T8,action uncertain,dispatch_goal_request,submission uncertain,existing safety stop preserved,NOT_RUN,STATIC_REVIEW,stop entrypoint audit
+A-T9,user Stop,requestStopExplorationRuntime,control stop,not recovery category,NOT_RUN,STATIC_REVIEW,stop entrypoint audit
+A-T10,initialization, startExplorationRuntime,cold idle,not recovery category,NOT_RUN,STATIC_REVIEW,stop entrypoint audit
+A-T11,natural exploration complete,handle_exploration_complete,frontier exhausted,not recovery event,NOT_RUN,STATIC_REVIEW,stop entrypoint audit
+A-T12,Return-to-Start success,get_result_callback,return success,completion remains separate,NOT_RUN,STATIC_REVIEW,stop entrypoint audit
+A-T13,repeated Stop,stop_exploration_session,duplicate request,stable event/state semantics,NOT_RUN,STATIC_REVIEW,source review
+A-T14,malformed structured event,Analyzer,missing source/timestamp,parser rejects,PASS,SYNTHETIC_TEST,scripts/e1/test_analyze_e1_runtime.py
+A-T15,wrong Run/Session,Analyzer,wrong session_id,parser rejects,PASS,SYNTHETIC_TEST,scripts/e1/test_analyze_e1_runtime.py
+A-T16,only Decision failure logs,Analyzer,ordinary failure text,no stop inference,PASS,SYNTHETIC_TEST,scripts/e1/test_analyze_e1_runtime.py
+A-T17,valid structured stop,Monitor,valid recovery event,early termination and reason fields,PASS,SYNTHETIC_TEST,scripts/e1/test_analyze_e1_runtime.py
+A-T18,cleanup after early stop,run_e1_online.sh and cleanup,static contract,cleanup remains downstream,NOT_RUN,STATIC_REVIEW,runner source
+A-T19,no stop event,Monitor,ordinary log and deadline,TIME_LIMIT only; no invented stop,PASS,SYNTHETIC_TEST,scripts/e1/test_analyze_e1_runtime.py existing
+A-T20,Original/Heuristic paths,Explorer stop event,normal path,not altered by event-only patch,NOT_RUN,STATIC_REVIEW,code diff

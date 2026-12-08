@@ -23,6 +23,9 @@ def main() -> int:
     args = parser.parse_args()
     deadline = time.monotonic() + args.duration_s
     reason = "TIME_LIMIT_REACHED"
+    explorer_stop_reason = None
+    explorer_stop_event_observed = False
+    explorer_stop_confidence = None
     parse_errors = 0
     while time.monotonic() < deadline:
         if not Path(f"/proc/{args.pid}").exists():
@@ -40,10 +43,23 @@ def main() -> int:
                 break
             if stats.get("recovery_exhausted_observed"):
                 reason = "EXPLORATION_RECOVERY_EXHAUSTED"
+                explorer_stop_reason = summary.get("episode_completion", {}).get(
+                    "explorer_stop_reason") or "EXPLORATION_RECOVERY_EXHAUSTED"
+                explorer_stop_event_observed = bool(stats.get("explorer_stop_event_observed"))
+                explorer_stop_confidence = summary.get("episode_completion", {}).get(
+                    "explorer_stop_confidence") or "LEGACY_LOG_EVIDENCE"
                 break
             if stats.get("redecision_exhausted_observed"):
                 reason = "REDECISION_EXHAUSTED"
                 break
+            if stats.get("explorer_stop_event_observed"):
+                category = stats.get("explorer_stop_category")
+                if category not in {"USER_OR_CONTROL_STOP", "INITIALIZATION", "NATURAL_EXPLORATION_COMPLETION"}:
+                    explorer_stop_reason = stats.get("explorer_stop_reason")
+                    explorer_stop_event_observed = True
+                    explorer_stop_confidence = stats.get("explorer_stop_confidence")
+                    reason = explorer_stop_reason or "EXPLORER_STOP_REQUESTED"
+                    break
             if stats["formal_decision_request_count"] >= args.max_decisions or stats["planner_submission_count"] >= args.max_planner_submissions or stats["navigate_submission_count"] >= args.max_navigate_submissions:
                 reason = "GLOBAL_BUDGET"
                 break
@@ -59,6 +75,12 @@ def main() -> int:
         episode_summary = analyze(args.evidence_root).get("episode_completion", {})
     except (FileNotFoundError, json.JSONDecodeError, KeyError, ValueError):
         episode_summary = {}
+    if explorer_stop_reason is None:
+        explorer_stop_reason = episode_summary.get("explorer_stop_reason")
+    if not explorer_stop_event_observed:
+        explorer_stop_event_observed = bool(episode_summary.get("explorer_stop_event_observed"))
+    if explorer_stop_confidence is None:
+        explorer_stop_confidence = episode_summary.get("explorer_stop_confidence")
     complete = bool(
         args.mode == "EXPERIMENT_MODE" and reason == "FRONTIER_EXHAUSTED" and
         episode_summary.get("episode_complete") is True)
@@ -68,6 +90,10 @@ def main() -> int:
         "episode_complete": complete, "termination_confidence": confidence,
         "validation_target_met": validation_target_met,
         "exploration_phase_complete": episode_summary.get("exploration_phase_complete", False),
+        "explorer_stop_reason": explorer_stop_reason,
+        "explorer_stop_event_observed": explorer_stop_event_observed,
+        "explorer_stop_confidence": explorer_stop_confidence,
+        "explorer_stop_event_evidence_path": episode_summary.get("explorer_stop_evidence_path"),
         "monotonic_ns": time.monotonic_ns(),
     }, indent=2) + "\n")
     print(reason)

@@ -1,0 +1,14 @@
+artifact,source_path,file_exists,content_available,metadata_available,timestamp_available,identity_verified,sufficient_for_comparison,missing_fields
+OccupancyGrid raw,/home/robot/TAG_CH2_E2_PRESTART_PARAMETER_RECOVERY_EVIDENCE/continuation_episode_01/episode,NO,NO,NO,NO,NO,NO,full /map message archive and late snapshots
+Raw Costmap full history,episode/nav_diagnostic/costmap_snapshots/snapshot.jsonl,PARTIAL,YES for 2 local snapshots,YES,YES,YES for those snapshots only,NO for D4-D9,global/raw topic and late snapshots absent
+Global Costmap,episode/nav_diagnostic,NO,NO,NO,NO,NO,NO,topic archive absent
+Costmap metadata,episode/nav_diagnostic/costmap_snapshots/snapshot.jsonl,PARTIAL,YES for two local records,YES,YES,YES for two records,NO for D4-D9,no late metadata
+Map hash/version,decision traces,PARTIAL,version counters in Currency diagnostics,PARTIAL steady offsets,YES per decision,NO spatial content mapping,full map hashes absent
+Freeze identity,decision_4..9_traces.json,YES,YES,YES,YES relative steady offsets,YES,YES for logical identity,absolute cross-event time absent
+Candidate batch,decision_4..9_traces.json,YES,YES,YES,PARTIAL,YES,PARTIAL,full candidate geometry archive not separately retained
+C_lower,decision traces,PARTIAL,digests/revisions and query trace,PARTIAL,YES per trace,NO,NO,full matrix content absent
+C_work,decision traces,PARTIAL,digests/revisions and adopted kind,PARTIAL,YES per trace,NO,NO,full matrix content absent
+Planner results,decision traces,YES,YES for query status/admission/timing offsets,YES,YES relative freeze,YES,PARTIAL,not full ROS action payload/path
+Currency audit,decision traces,YES,YES,YES,YES relative steady offset,YES,PARTIAL,raw spatial diff absent
+ROS message archive,episode,NO,NO,NO,NO,NO,NO,original map/costmap/candidate topics absent
+Clock,nav_diagnostic/observer_clock_anchors.jsonl,YES,YES,YES,YES,YES,PARTIAL,not equivalent to all producer steady timestamps

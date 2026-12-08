@@ -17,6 +17,15 @@ TERMINAL_RE = re.compile(
     r"dispatch_id=(\d+) NavigateToPose terminal_status=(\d+) goal_uuid=(\S+)")
 RETURN_GOAL_RE = re.compile(
     r"dispatch_id=(\d+) NavigateToPose goal accepted goal_uuid=([0-9a-f]+)")
+STRUCTURED_STOP_RE = re.compile(
+    r"EXPLORATION_SESSION_STOP_REQUESTED\s+"
+    r"event_name=(?P<event_name>\S+)\s+"
+    r"reason=\"(?P<reason>(?:\\.|[^\"])*)\"\s+"
+    r"reason_category=(?P<category>\S+)\s+"
+    r"session_id=\"(?P<session>[^\"]*)\"\s+"
+    r"monotonic_timestamp_ns=(?P<timestamp>\d+)\s+"
+    r"source_component=(?P<component>\S+)\s+"
+    r"source_function=(?P<function>\S+)")
 
 
 def atomic_json(path: Path, value: object) -> None:
@@ -24,6 +33,33 @@ def atomic_json(path: Path, value: object) -> None:
     temporary.write_text(
         json.dumps(value, indent=2, sort_keys=True, allow_nan=False) + "\n")
     temporary.replace(path)
+
+
+def parse_structured_stop_events(log: str, expected_sessions: set[str]) -> list[dict]:
+    """Parse complete current-run Explorer stop events only."""
+    events = []
+    for match in STRUCTURED_STOP_RE.finditer(log):
+        values = match.groupdict()
+        if values["event_name"] != "EXPLORATION_SESSION_STOP_REQUESTED":
+            continue
+        if values["component"] != "frontier_explorer_core":
+            continue
+        if values["function"] != "FrontierExplorerCore::stop_exploration_session":
+            continue
+        if not values["reason"] or int(values["timestamp"]) <= 0:
+            continue
+        if values["session"] != "NOT_AVAILABLE" and values["session"] not in expected_sessions:
+            continue
+        events.append({
+            "event_name": values["event_name"],
+            "reason": bytes(values["reason"], "utf-8").decode("unicode_escape"),
+            "reason_category": values["category"],
+            "session_id": values["session"],
+            "monotonic_timestamp_ns": int(values["timestamp"]),
+            "source_component": values["component"],
+            "source_function": values["function"],
+        })
+    return events
 
 
 def analyze(root: Path) -> dict:
@@ -51,6 +87,10 @@ def analyze(root: Path) -> dict:
         dispatch, status, uuid = match.groups()
         dispatches.setdefault(int(dispatch), []).append({
             "event": "TERMINAL", "navigate_terminal_status": int(status), "terminal_goal_uuid": uuid})
+
+    expected_sessions = {match.group(1) for match in DECISION_RE.finditer(log)}
+    structured_stop_events = parse_structured_stop_events(log, expected_sessions)
+    structured_stop_event = structured_stop_events[-1] if structured_stop_events else None
 
     decisions = []
     decision_files = sorted(
@@ -182,10 +222,15 @@ def analyze(root: Path) -> dict:
     return_success = bool(return_uuid and re.search(
         rf"Returned to start pose.*\n.*dispatch_id={return_dispatch} NavigateToPose terminal_status=4 goal_uuid={return_uuid}", log))
     episode_complete = bool(start_confirmed and exploration_phase_complete and return_success)
-    recovery_exhausted_observed = bool(re.search(
+    legacy_recovery_exhausted_observed = bool(re.search(
         r"(?:^|[\s:(])EXPLORATION_RECOVERY_EXHAUSTED(?:$|[:\s)])", log))
     legacy_redecision_exhausted_observed = bool(re.search(
         r"(?:^|[\s:])REDECISION_EXHAUSTED(?:$|[:\s])", log))
+    structured_recovery_exhausted = bool(
+        structured_stop_event and
+        structured_stop_event["reason_category"] == "RECOVERY_BUDGET_EXHAUSTED" and
+        structured_stop_event["reason"].startswith("EXPLORATION_RECOVERY_EXHAUSTED:"))
+    recovery_exhausted_observed = legacy_recovery_exhausted_observed or structured_recovery_exhausted
     termination_reason = "FRONTIER_EXHAUSTED" if episode_complete else (
         "EXPLORATION_RECOVERY_EXHAUSTED" if recovery_exhausted_observed else
         "REDECISION_EXHAUSTED" if legacy_redecision_exhausted_observed else "NOT_CONFIRMED")
@@ -202,6 +247,15 @@ def analyze(root: Path) -> dict:
             "episode_complete": episode_complete,
             "termination_reason": termination_reason,
             "termination_confidence": "CONFIRMED" if episode_complete else "NOT_CONFIRMED",
+            "explorer_stop_event_observed": structured_stop_event is not None,
+            "explorer_stop_reason": structured_stop_event["reason"] if structured_stop_event else (
+                "EXPLORATION_RECOVERY_EXHAUSTED" if legacy_recovery_exhausted_observed else None),
+            "explorer_stop_category": structured_stop_event["reason_category"] if structured_stop_event else (
+                "RECOVERY_BUDGET_EXHAUSTED" if legacy_recovery_exhausted_observed else None),
+            "explorer_stop_timestamp": structured_stop_event["monotonic_timestamp_ns"] if structured_stop_event else None,
+            "explorer_stop_evidence_path": str(log_path) if structured_stop_event else None,
+            "explorer_stop_confidence": "STRUCTURED_EVENT" if structured_stop_event else (
+                "LEGACY_LOG_EVIDENCE" if legacy_recovery_exhausted_observed else None),
             "source_file": str(log_path),
         },
         "statistics": {
@@ -222,6 +276,11 @@ def analyze(root: Path) -> dict:
             "longest_consecutive_strict_successes": longest,
             "recovery_exhausted_observed": recovery_exhausted_observed,
             "redecision_exhausted_observed": legacy_redecision_exhausted_observed,
+            "explorer_stop_event_observed": structured_stop_event is not None,
+            "explorer_stop_reason": structured_stop_event["reason"] if structured_stop_event else None,
+            "explorer_stop_category": structured_stop_event["reason_category"] if structured_stop_event else None,
+            "explorer_stop_timestamp": structured_stop_event["monotonic_timestamp_ns"] if structured_stop_event else None,
+            "explorer_stop_confidence": "STRUCTURED_EVENT" if structured_stop_event else None,
         },
     }
 
