@@ -1,0 +1,198 @@
+{
+  "acceptance": {
+    "ACCEPTANCE_EVIDENCE_INTEGRITY": "FAIL_FOR_FULL_TASK_COMPLETION",
+    "CORE_READINESS_EVIDENCE_COMPLETE": true,
+    "FULL_DIAGNOSTIC_EVIDENCE_COMPLETE": true,
+    "G2_PRESTART_PARAMETER_READBACK": "NOT_VERIFIED"
+  },
+  "acceptance_matrix": [
+    {
+      "confidence": "HIGH",
+      "evidence_path": "TAG_CH2_E2_HEURISTIC_BOOKSTORE_POST_PREEMPTION_VERIFY_RUNTIME_ENVIRONMENT_COMPARISON.json; external formal runtime fingerprint",
+      "missing_evidence": "",
+      "observed_value": "Frozen dual SHA, image, domain 222 preflight occupancy, no residual runtime",
+      "requirement_id": "G0",
+      "status": "PASS"
+    },
+    {
+      "confidence": "HIGH",
+      "evidence_path": "external formal environment_readiness.json and outer runtime fingerprint",
+      "missing_evidence": "Container glxinfo not separately retained in this run",
+      "observed_value": "Host xdpyinfo PASS; formal bridge/1GiB-shm/Xauthority configuration",
+      "requirement_id": "G1",
+      "status": "PASS"
+    },
+    {
+      "confidence": "MEDIUM",
+      "evidence_path": "external formal parameter_readback/; deployment manifest; build CMakeCache",
+      "missing_evidence": "Start-preceding parameter-readback ordering",
+      "observed_value": "Debug/embedded SHA/Manifest PASS; ROS parameter values matched, but complete readback was recorded after Start",
+      "requirement_id": "G2",
+      "status": "PARTIAL"
+    },
+    {
+      "confidence": "HIGH",
+      "evidence_path": "external benchmark_process_identity.json; process_cleanup_summary.txt",
+      "missing_evidence": "",
+      "observed_value": "Exactly one Bookstore container started and exited cleanly",
+      "requirement_id": "G3",
+      "status": "PASS"
+    },
+    {
+      "confidence": "HIGH",
+      "evidence_path": "external persistent_lifecycle_gate_validation.json; environment_readiness.json; environment_readiness_stable.json",
+      "missing_evidence": "",
+      "observed_value": "Persistent lifecycle, readiness and stable readiness all passed",
+      "requirement_id": "G4",
+      "status": "PASS"
+    },
+    {
+      "confidence": "HIGH",
+      "evidence_path": "external process identities; metrics/collector_ready.json; nav_diagnostic/observer_ready.json",
+      "missing_evidence": "Strict pre-Start parameter gate timing",
+      "observed_value": "Unique Explorer, Algorithm, Collector and Observer ready; parameter timing caveat remains",
+      "requirement_id": "G5",
+      "status": "PARTIAL"
+    },
+    {
+      "confidence": "HIGH",
+      "evidence_path": "external explorer_start.log; runtime_stop_timeline.json",
+      "missing_evidence": "",
+      "observed_value": "One Start response accepted=true; no resend",
+      "requirement_id": "G6",
+      "status": "PASS"
+    },
+    {
+      "confidence": "HIGH",
+      "evidence_path": "five CSVs in repository; external raw logs/Observer/Metrics",
+      "missing_evidence": "Production target pose fields and exact request/result wall timestamps",
+      "observed_value": "Goal, preemption, idle, Currency, unified and Observer evidence generated; target pose fields absent",
+      "requirement_id": "G7",
+      "status": "PARTIAL"
+    },
+    {
+      "confidence": "HIGH",
+      "evidence_path": "external process_cleanup_summary.txt; oracle_cleanup_status.json; nav_diagnostic/observer_shutdown.json; outer_capture/runner_exit_status.json",
+      "missing_evidence": "",
+      "observed_value": "Application Stop, Oracle, process identities, container exit and Observer flush confirmed",
+      "requirement_id": "G8",
+      "status": "PASS"
+    },
+    {
+      "confidence": "HIGH",
+      "evidence_path": "TAG_CH2_HEURISTIC_NAVIGATION_GOAL_LIFECYCLE.csv; PREEMPTION_EVENT_TIMELINE.csv",
+      "missing_evidence": "Goal target pose is NOT_RECORDED",
+      "observed_value": "All 8 Frontier cancellations classified from exact Explorer preemption logs; Return succeeded",
+      "requirement_id": "D1",
+      "status": "PASS_WITH_QUALIFICATIONS"
+    },
+    {
+      "confidence": "HIGH",
+      "evidence_path": "TAG_CH2_HEURISTIC_CURRENCY_DECISION_TIMELINE.csv; external decision_*_traces.json",
+      "missing_evidence": "Request/result wall timestamps not persisted",
+      "observed_value": "13 Decision traces linked to batch/freeze/status and dispatch where present",
+      "requirement_id": "D2",
+      "status": "PASS"
+    },
+    {
+      "confidence": "HIGH",
+      "evidence_path": "TAG_CH2_HEURISTIC_NAVIGATION_IDLE_INTERVALS.csv; Observer status/feedback",
+      "missing_evidence": "Per-interval refresh counts not time-aligned",
+      "observed_value": "Idle intervals explicitly measured; no interval incorrectly called ROBOT_STALLED",
+      "requirement_id": "D3",
+      "status": "PASS_WITH_QUALIFICATIONS"
+    },
+    {
+      "confidence": "HIGH",
+      "evidence_path": "external nav_diagnostic/*.jsonl and observer_status/performance",
+      "missing_evidence": "No Progress Checker failure asserted from STALL_PROXY alone",
+      "observed_value": "Active goals have Feedback, Odometry, velocity chain and costmap snapshot evidence",
+      "requirement_id": "D4",
+      "status": "PASS_WITH_QUALIFICATIONS"
+    },
+    {
+      "confidence": "HIGH",
+      "evidence_path": "unified timeline; currency timeline; frontier_explorer.log; decision traces",
+      "missing_evidence": "Counterfactual continuation without cancellation",
+      "observed_value": "Preemption and Currency sequences are separated; no independent Currency liveness block observed",
+      "requirement_id": "D5",
+      "status": "PASS_WITH_QUALIFICATIONS"
+    },
+    {
+      "confidence": "HIGH",
+      "evidence_path": "dual git status/diff; frozen SHA and build manifest",
+      "missing_evidence": "",
+      "observed_value": "No production algorithm, navigation, parameter or Benchmark behavior modified",
+      "requirement_id": "D6",
+      "status": "PASS"
+    },
+    {
+      "confidence": "HIGH",
+      "evidence_path": "external evidence_manifest.json; repository status",
+      "missing_evidence": "Git commit/push",
+      "observed_value": "Raw evidence readable and hashed externally; current derived deliverables not yet committed/pushed",
+      "requirement_id": "D7",
+      "status": "PARTIAL"
+    },
+    {
+      "confidence": "HIGH",
+      "evidence_path": "report.md; failure classification.md; result.json",
+      "missing_evidence": "Future Start-gate sequencing verification",
+      "observed_value": "Decision matrix identifies nonblocking preemption/Currency events and the next gate repair",
+      "requirement_id": "D8",
+      "status": "PASS_WITH_QUALIFICATIONS"
+    }
+  ],
+  "application_stop_confirmed": true,
+  "classification": {
+    "decision_liveness_failure": "NONE_OBSERVED",
+    "direct_motion_stop_event": "PREEMPTION_CANCEL_ACCEPTED for individual frontier goals; later goals continued",
+    "final_termination_reason": "FRONTIER_EXHAUSTED -> RETURN_SUCCEEDED",
+    "first_causal_event": "Explorer preemption evaluation/cancel of frontier goals; exact target-level counterfactual not verified",
+    "primary_failure_classification": "NO_EXPLORATION_BLOCKING_FAILURE_OBSERVED",
+    "supporting_evidence": [
+      "episode/frontier_explorer.log",
+      "episode/decision_navigation_closure_summary.json",
+      "episode/metrics/episode_metric_admission.json",
+      "episode/nav_diagnostic/observer_status.json"
+    ],
+    "unverified_alternative_explanations": [
+      "pre-start parameter readback completion ordering",
+      "exact goal target pose fields were not logged",
+      "counterfactual continuation without cancellation"
+    ]
+  },
+  "frontier_exhausted": true,
+  "full_exploration_completed": true,
+  "observer_status": {
+    "dropped_count": 0,
+    "flush_complete": true,
+    "invalid_message_count": 0,
+    "status": "PASS",
+    "truncated": false
+  },
+  "oracle_cleanup_confirmed": true,
+  "process_cleanup_confirmed": true,
+  "return_to_start_succeeded": true,
+  "run_id": "TAG_CH2-E2-HEURISTIC-BOOKSTORE-POST-PREEMPTION-20261208-01",
+  "schema": "tag_ch2_e2_heuristic_bookstore_post_preemption_verify_result_v1",
+  "statistics": {
+    "decision_requests": 13,
+    "decision_results": 13,
+    "explore_distance_m": 32.20895081295693,
+    "final_currency_failure": 0,
+    "frontier_canceled": 8,
+    "initial_freeze_failure": 0,
+    "input_refresh_eligible": 2,
+    "navigate_to_pose": 9,
+    "nonrefresh_failure": 3,
+    "planner_queries": 0,
+    "preemption_cancel_accepted": 8,
+    "preemption_skipped": 13,
+    "return_succeeded": 1,
+    "return_time_s": 19.75,
+    "total_distance_m": 44.615839746433366
+  },
+  "task": "TAG_CH2-E2-HEURISTIC-BOOKSTORE-POST-PREEMPTION-VERIFY",
+  "task_status": "INCOMPLETE / PRESTART_PARAMETER_READBACK_TIMING_NOT_VERIFIED"
+}

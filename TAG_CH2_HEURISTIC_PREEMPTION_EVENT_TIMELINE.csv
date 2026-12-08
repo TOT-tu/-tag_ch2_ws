@@ -1,0 +1,30 @@
+timestamp,dispatch_id,session_id,navigation_opportunity_id,goal_kind,map_generation,event_type,cancel_reason,candidate_batch_id,evidence_file,evidence_line
+1796714582.6959758,1,frontier-explorer-1796714560267104065-1,1,tag_ch2_refinement,20,PREEMPTION_SKIPPED_NO_STABLE_REPLACEMENT,,NOT_ASSIGNED,episode/frontier_explorer.log,24
+1796714584.6235983,1,frontier-explorer-1796714560267104065-1,1,tag_ch2_refinement,NOT_AVAILABLE,PREEMPTION_EVALUATED,"active frontier considered complete by goal_preemption_complete_if_within_m (distance=0.42 m, threshold=0.50 m)",NOT_ASSIGNED,episode/frontier_explorer.log,25
+1796714584.6248744,1,frontier-explorer-1796714560267104065-1,1,tag_ch2_refinement,NOT_AVAILABLE,PREEMPTION_CANCEL_ACCEPTED,,NOT_ASSIGNED,episode/frontier_explorer.log,26
+1796714592.746089,2,frontier-explorer-1796714560267104065-1,2,tag_ch2_refinement,53,PREEMPTION_SKIPPED_NO_STABLE_REPLACEMENT,,NOT_ASSIGNED,episode/frontier_explorer.log,36
+1796714597.789727,2,frontier-explorer-1796714560267104065-1,2,tag_ch2_refinement,70,PREEMPTION_SKIPPED_NO_STABLE_REPLACEMENT,,NOT_ASSIGNED,episode/frontier_explorer.log,37
+1796714601.62396,2,frontier-explorer-1796714560267104065-1,2,tag_ch2_refinement,NOT_AVAILABLE,PREEMPTION_EVALUATED,"active frontier considered complete by goal_preemption_complete_if_within_m (distance=0.37 m, threshold=0.50 m)",NOT_ASSIGNED,episode/frontier_explorer.log,38
+1796714601.6255522,2,frontier-explorer-1796714560267104065-1,2,tag_ch2_refinement,NOT_AVAILABLE,PREEMPTION_CANCEL_ACCEPTED,,NOT_ASSIGNED,episode/frontier_explorer.log,39
+1796714610.8024724,3,frontier-explorer-1796714560267104065-1,3,tag_ch2_refinement,113,PREEMPTION_SKIPPED_NO_STABLE_REPLACEMENT,,NOT_ASSIGNED,episode/frontier_explorer.log,52
+1796714614.623692,3,frontier-explorer-1796714560267104065-1,3,tag_ch2_refinement,NOT_AVAILABLE,PREEMPTION_EVALUATED,"active frontier considered complete by goal_preemption_complete_if_within_m (distance=0.28 m, threshold=0.50 m)",NOT_ASSIGNED,episode/frontier_explorer.log,53
+1796714614.6252387,3,frontier-explorer-1796714560267104065-1,3,tag_ch2_refinement,NOT_AVAILABLE,PREEMPTION_CANCEL_ACCEPTED,,NOT_ASSIGNED,episode/frontier_explorer.log,54
+1796714627.8292842,4,frontier-explorer-1796714560267104065-1,4,tag_ch2_refinement,170,PREEMPTION_SKIPPED_NO_STABLE_REPLACEMENT,,NOT_ASSIGNED,episode/frontier_explorer.log,61
+1796714630.623437,4,frontier-explorer-1796714560267104065-1,4,tag_ch2_refinement,NOT_AVAILABLE,PREEMPTION_EVALUATED,"active frontier considered complete by goal_preemption_complete_if_within_m (distance=0.38 m, threshold=0.50 m)",NOT_ASSIGNED,episode/frontier_explorer.log,62
+1796714630.6245296,4,frontier-explorer-1796714560267104065-1,4,tag_ch2_refinement,NOT_AVAILABLE,PREEMPTION_CANCEL_ACCEPTED,,NOT_ASSIGNED,episode/frontier_explorer.log,63
+1796714636.7800443,5,frontier-explorer-1796714560267104065-1,5,tag_ch2_refinement,200,PREEMPTION_SKIPPED_ACTIVE_GOAL_VALID,,NOT_ASSIGNED,episode/frontier_explorer.log,76
+1796714639.7668002,5,frontier-explorer-1796714560267104065-1,5,tag_ch2_refinement,210,PREEMPTION_SKIPPED_ACTIVE_GOAL_VALID,,NOT_ASSIGNED,episode/frontier_explorer.log,77
+1796714643.7636971,5,frontier-explorer-1796714560267104065-1,5,tag_ch2_refinement,223,PREEMPTION_SKIPPED_NO_STABLE_REPLACEMENT,,NOT_ASSIGNED,episode/frontier_explorer.log,78
+1796714644.6238084,5,frontier-explorer-1796714560267104065-1,5,tag_ch2_refinement,NOT_AVAILABLE,PREEMPTION_EVALUATED,"active frontier considered complete by goal_preemption_complete_if_within_m (distance=0.40 m, threshold=0.50 m)",NOT_ASSIGNED,episode/frontier_explorer.log,79
+1796714644.6295047,5,frontier-explorer-1796714560267104065-1,5,tag_ch2_refinement,NOT_AVAILABLE,PREEMPTION_CANCEL_ACCEPTED,,NOT_ASSIGNED,episode/frontier_explorer.log,80
+1796714649.7701757,6,frontier-explorer-1796714560267104065-1,6,tag_ch2_refinement,243,PREEMPTION_SKIPPED_ACTIVE_GOAL_VALID,,NOT_ASSIGNED,episode/frontier_explorer.log,87
+1796714653.7626562,6,frontier-explorer-1796714560267104065-1,6,tag_ch2_refinement,257,PREEMPTION_SKIPPED_ACTIVE_GOAL_VALID,,NOT_ASSIGNED,episode/frontier_explorer.log,88
+1796714657.7678845,6,frontier-explorer-1796714560267104065-1,6,tag_ch2_refinement,270,PREEMPTION_SKIPPED_NO_STABLE_REPLACEMENT,,NOT_ASSIGNED,episode/frontier_explorer.log,89
+1796714658.623544,6,frontier-explorer-1796714560267104065-1,6,tag_ch2_refinement,NOT_AVAILABLE,PREEMPTION_EVALUATED,"active frontier considered complete by goal_preemption_complete_if_within_m (distance=0.34 m, threshold=0.50 m)",NOT_ASSIGNED,episode/frontier_explorer.log,90
+1796714658.6243927,6,frontier-explorer-1796714560267104065-1,6,tag_ch2_refinement,NOT_AVAILABLE,PREEMPTION_CANCEL_ACCEPTED,,NOT_ASSIGNED,episode/frontier_explorer.log,91
+1796714665.7685378,7,frontier-explorer-1796714560267104065-1,7,tag_ch2_refinement,297,PREEMPTION_SKIPPED_NO_STABLE_REPLACEMENT,,NOT_ASSIGNED,episode/frontier_explorer.log,98
+1796714671.7687309,7,frontier-explorer-1796714560267104065-1,7,tag_ch2_refinement,317,PREEMPTION_SKIPPED_NO_STABLE_REPLACEMENT,,NOT_ASSIGNED,episode/frontier_explorer.log,99
+1796714674.623464,7,frontier-explorer-1796714560267104065-1,7,tag_ch2_refinement,NOT_AVAILABLE,PREEMPTION_EVALUATED,"active frontier considered complete by goal_preemption_complete_if_within_m (distance=0.28 m, threshold=0.50 m)",NOT_ASSIGNED,episode/frontier_explorer.log,100
+1796714674.6282349,7,frontier-explorer-1796714560267104065-1,7,tag_ch2_refinement,NOT_AVAILABLE,PREEMPTION_CANCEL_ACCEPTED,,NOT_ASSIGNED,episode/frontier_explorer.log,101
+1796714677.0899324,8,frontier-explorer-1796714560267104065-1,8,tag_ch2_refinement,NOT_AVAILABLE,PREEMPTION_EVALUATED,Current frontier target is blocked in global costmap (cost=96),NOT_ASSIGNED,episode/frontier_explorer.log,108
+1796714677.0911777,8,frontier-explorer-1796714560267104065-1,8,tag_ch2_refinement,NOT_AVAILABLE,PREEMPTION_CANCEL_ACCEPTED,,NOT_ASSIGNED,episode/frontier_explorer.log,109

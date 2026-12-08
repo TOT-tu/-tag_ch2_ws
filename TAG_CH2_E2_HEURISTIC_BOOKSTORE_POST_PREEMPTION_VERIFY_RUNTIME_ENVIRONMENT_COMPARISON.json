@@ -1,0 +1,39 @@
+{
+  "schema": "tag_ch2_runtime_environment_comparison_v1",
+  "task": "TAG_CH2-E2-HEURISTIC-BOOKSTORE-POST-PREEMPTION-VERIFY",
+  "historical_success_baseline": {
+    "image": "autonomous-exploration-benchmark:jazzy-harmonic",
+    "image_id": "sha256:8a4fb7bc31bc7ea81893e34e5d979acd02bf8f220ed95f17c56500242c2a1e59",
+    "runtime": "runc",
+    "network": "bridge",
+    "shm_bytes": 1073741824,
+    "ros_localhost_only": "0",
+    "ros_domain_id": "215 or 221 in historical runs; not reused mechanically",
+    "display": ":0",
+    "xauthority": "/run/user/1000/gdm/Xauthority -> /tmp/c1_xauth:ro",
+    "qt_x11_no_mitshm": "1",
+    "libgl_always_software": "0",
+    "gpu_acceleration": "NOT_VERIFIED"
+  },
+  "current_observed": {
+    "image": "autonomous-exploration-benchmark:jazzy-harmonic",
+    "image_id": "sha256:8a4fb7bc31bc7ea81893e34e5d979acd02bf8f220ed95f17c56500242c2a1e59",
+    "runtime": "runc (configured historical baseline; live container inspect reserved for formal run)",
+    "network": "bridge (formal run configuration)",
+    "shm_bytes": 1073741824,
+    "ros_localhost_only": "0",
+    "ros_domain_id": 222,
+    "domain_probe": "PASS: zero nodes, unknown /clock, zero action endpoints",
+    "display": ":0",
+    "host_xdpyinfo": "PASS",
+    "xauthority": "/run/user/1000/gdm/Xauthority, mode 0700, read-only formal mount",
+    "x11_socket": "/tmp/.X11-unix present; formal container mount required",
+    "qt_x11_no_mitshm": "1",
+    "libgl_always_software": "0",
+    "rmw": "rmw_fastrtps_cpp from formal container fingerprint/preflight",
+    "world_robot": "benchmark bookstore defaults; no override",
+    "runtime_process_scan": "PASS: no Gazebo/Nav2/Explorer/Algorithm/collector/observer process",
+    "configuration_difference": "isolated ROS_DOMAIN_ID=222; frozen current SHA and new Debug deployment"
+  },
+  "status": "G0_READY_PENDING_FORMAL_CONTAINER_INSPECT"
+}
