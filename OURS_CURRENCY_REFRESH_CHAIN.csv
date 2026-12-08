@@ -1,0 +1,2 @@
+run_id,decision_id,currency_initial,currency_invalidated,refresh_attempts,refresh_success,consecutive_failures,final_currency,reason,status
+TAG_CH2-E2-OURS-BOOKSTORE-POST-RECOVERY-20261208,0,NOT_REACHED,NOT_REACHED,0,NOT_REACHED,0,NOT_REACHED,PRESTART_GATE_FAILED,NOT_REACHED

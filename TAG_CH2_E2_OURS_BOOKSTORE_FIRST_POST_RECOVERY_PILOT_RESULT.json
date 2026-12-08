@@ -1,0 +1,23 @@
+{
+  "schema": "tag_ch2_e2_ours_bookstore_first_post_recovery_pilot_result_v1",
+  "status": "INCOMPLETE_PRESTART_GATE_FAILED",
+  "run_id": "TAG_CH2-E2-OURS-BOOKSTORE-POST-RECOVERY-20261208",
+  "algorithm_sha": "4410617a17cc5000278f8c666653bfee5423fe79",
+  "explorer_sha": "afb52e1cac7e3374589ba6c2ae09d2201c6feade",
+  "algorithm_id": "TWO_STAGE_OURS_ONLINE",
+  "configuration": {"max_candidates": 12, "planning_horizon": 8, "query_budget": 3, "dp_budget": 32, "phase1_alpha": 0.4},
+  "image_id": "sha256:8a4fb7bc31bc7ea81893e34e5d979acd02bf8f220ed95f17c56500242c2a1e59",
+  "ros_distro": "jazzy",
+  "actual_rmw": "rmw_fastrtps_cpp",
+  "ros_domain_id": 231,
+  "preflight": {"status": "PASS", "e1_invoked": true, "runtime_started": false},
+  "readiness": {"persistent_get_state": "PASS", "stable_recheck_10s": "PASS", "map_tf_costmap_actions": "PASS", "cleanup": "PASS"},
+  "start": {"attempted": false, "confirmed": false, "count": 0},
+  "actions": {"compute_path_to_pose": 0, "navigate_to_pose": 0},
+  "method": {"ours_method_participation": "NOT_REACHED", "phase1": "NOT_REACHED", "phase2": "NOT_REACHED", "risk_sensitivity": "NOT_REACHED", "method_superiority": "NOT_EVALUATED"},
+  "first_causal_event": "PRESTART_PARAMETER_READBACK_FAIL_PARAMETER_RESPONSE_INCOMPLETE",
+  "direct_stop_reason": "PRESTART_PARAMETER_GATE_FAILED",
+  "validation_followup_fault": "validate-readback/validate-audit invocations omitted argparse-required parameters",
+  "evidence_root": "/home/robot/TAG_CH2_E2_OURS_BOOKSTORE_POST_RECOVERY_EVIDENCE/",
+  "raw_logs_repository": "EXTERNAL_ONLY"
+}
