@@ -1,0 +1,12 @@
+seq,sim_time_s,event,component,evidence,causal_role
+1,31.01,EXPLORATION_STARTED,Explorer,frontier_explorer.log,episode start
+2,32.50,Goal1 accepted,Nav2/Explorer,status and log,first navigation target
+3,36.53,Goal1 CANCELED,Nav2,status,normal near-goal preemption terminal
+4,37.05,Goal2 accepted,Nav2/Explorer,status and log,second navigation target formed
+5,46.28,Goal2 last feedback,Nav2,feedback,near goal with motion history
+6,46.41,Goal2 CANCELED,Nav2,status and log,normal near-goal cancellation
+7,about 47-51,D4-D9 requests and failures,Algorithm/Explorer,logs and decision JSON,continuous Currency/recovery churn
+8,about 51.1,D9 refresh failure,Algorithm,decision9 and log,last observed decision failure
+9,after D9,no Goal3,Explorer,closure summary and absence of later dispatch,decision/scheduling liveness failure
+10,1043.4,TIME_LIMIT_REACHED,Runner,stop trigger and odom,episode incomplete; no return
+11,1043.4,cleanup confirmed,Runner,cleanup summary,resources released

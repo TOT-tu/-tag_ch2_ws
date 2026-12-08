@@ -1,0 +1,16 @@
+item,path,role,integrity_or_status,notes
+episode_root,/home/robot/TAG_CH2_E2_PRESTART_PARAMETER_RECOVERY_EVIDENCE/continuation_episode_01,authoritative source,PRESENT,Run TAG_CH2-E2-OURS-PILOT-CONTINUATION-20261208-01
+algorithm_manifest,/home/robot/TAG_CH2_E2_OURS_PILOT_CONTINUATION_BUILD_20261208/deployment_manifest.json,identity,PASS,algorithm db45581382f2b6b29732f5d1fac92ff76339cd8d Debug
+explorer_log,episode/frontier_explorer.log,causal log,PRESENT,contains two goal dispatches and nine decision requests
+navigate_status,episode/nav_diagnostic/navigate_status.jsonl,Nav2 status,PRESENT,9 records; Goal2 terminal CANCELED at sim 46.41
+navigate_feedback,episode/nav_diagnostic/navigate_feedback.jsonl,Nav2 feedback,PRESENT,96 records; Goal2 last distance 0.177 m at sim 46.28
+odom,episode/nav_diagnostic/odom_pose.jsonl,motion evidence,PRESENT,8483 records through sim 1043.4
+velocity_streams,episode/nav_diagnostic/velocity_*.jsonl,motion evidence,PRESENT,nonzero motion during goals and valid zero at end
+costmap,episode/nav_diagnostic/costmap_snapshots/snapshot.jsonl,costmap evidence,PARTIAL,only sim 32.5 and 37.05; no late-window coverage
+observer_clock,episode/nav_diagnostic/observer_clock_anchors.jsonl,timebase,PRESENT,sim/wall anchors through timeout
+stall_proxy_events,episode/nav_diagnostic/stall_proxy_events.jsonl,stall classifier,MISSING,not present; no synthetic stall claim
+decision_json,episode/decision_1..9.json,decision outcomes,PRESENT,all nine decisions archived
+decision_traces,episode/decision_1..9_traces.json,query/currency traces,PRESENT,phase/query/matrix evidence archived
+closure_summary,episode/decision_navigation_closure_summary.json,aggregate closure,PRESENT,2 Navigate submissions; 9 decisions; no return
+stop_cleanup,episode/runtime_stop_trigger.json and process_cleanup_summary.txt,termination,PASS,timeout stop and cleanup confirmed
+screenshot,not supplied,requested screenshot identity,NOT_VERIFIED,no screenshot file or identity tuple in archive

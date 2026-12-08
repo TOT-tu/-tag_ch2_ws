@@ -1,0 +1,10 @@
+anchor,wall_time,sim_time_s,source,confidence,notes
+episode_start,1796725851.728,31.01,frontier_explorer.log,HIGH,EXPLORATION_STARTED
+goal1_accept,1796725853.719,32.50,navigate_status/frontier_explorer.log,HIGH,Goal1 accepted
+goal1_cancel,1796725860.495,39.28,frontier_explorer.log,MEDIUM,near-goal preemption decision; status terminal sim 36.53 is authoritative for action stream
+goal2_accept,1796725861.534,37.05,navigate_status/frontier_explorer.log,HIGH,Goal2 accepted
+goal2_last_feedback,unknown,46.28,navigate_feedback.jsonl,HIGH,distance 0.177 m
+goal2_terminal,unknown,46.41,navigate_status.jsonl,HIGH,Goal2 CANCELED; normal near-goal cancellation
+decision9,1796725880.158,about 51.1,frontier_explorer.log,MEDIUM,wall-to-sim mapping approximate from episode anchors
+hypothetical_screenshot,unknown,59.35,contract only,NOT_VERIFIED,not associated with screenshot identity
+timeout,unknown,1043.4,observer/odom,MEDIUM,episode ran to time limit; exact wall timestamp not needed for causal ordering

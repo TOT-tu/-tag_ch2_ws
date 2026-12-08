@@ -1,0 +1,10 @@
+decision,stage,raw_cost,occupancy,input_refresh,working_matrix,planner_admission,source_evidence,meaning
+1,final,not flagged,not flagged,no,rev2,accepted,trace,baseline/working DP selected goal
+2,post-query,changed,changed,yes,rev1,none,trace and log,query result invalidated
+3,final,not flagged,not flagged,no,rev3,accepted,trace,phase2 accepted; working matrix used
+4,decision check,changed,changed,yes,none,none,trace,refreeze limit reached
+5,action completion,changed,not stated,yes by recoverable semantics,rev2,one accepted then stale,trace,action failure after query participation
+6,initial freeze,changed,not stated,yes,none,none,trace,initial currency stale
+7,action completion,changed,not stated,yes by recoverable semantics,rev1,phase1 accepted,trace,nonrefresh recovery path
+8,decision check,changed,changed,yes,none,none,trace,refreeze limit reached
+9,decision check,changed,changed,yes,none,none,trace,final failure before any new goal

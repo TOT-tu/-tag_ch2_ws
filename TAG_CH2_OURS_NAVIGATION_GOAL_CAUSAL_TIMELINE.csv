@@ -1,0 +1,10 @@
+goal,phase,event,sim_time_s,evidence,interpretation
+1,dispatch,accepted,32.50,navigate_status,Nav2 accepted Goal1
+1,execute,nonzero motion,32.50-36.5,velocity and odom,not a no-motion stall
+1,preemption,near-goal cancel accepted,about 36.5-39.3,navigate_status plus explorer log,CANCELED is expected preemption/near-goal completion
+1,terminal, CANCELED,36.53,navigate_status,terminal trusted from current-goal record
+2,dispatch,accepted,37.05,navigate_status/explorer log,Goal2 was dispatched after Goal1 cancellation
+2,execute,nonzero motion,37.05-46.28,feedback velocity odom,active execution with recoveries=0
+2,preemption,near-goal cancel accepted,about 46.4,explorer log,within 0.50 m threshold; not direct failure evidence
+2,terminal,CANCELED,46.41,navigate_status,normal near-goal cancellation
+2,post, no later goal,46.41-timeout,closure summary and log,decision activity continued but no third NavigateToPose

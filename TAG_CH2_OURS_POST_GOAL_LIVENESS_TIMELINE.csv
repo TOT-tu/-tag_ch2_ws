@@ -1,0 +1,8 @@
+interval,observed_state,positive_evidence,missing_or_uncertain,assessment
+Goal2-terminal-to-D4,decision reentry,Decision4 request and trace,internal timer/state not logged,post-terminal scheduling did occur
+D4-to-D5,Currency recovery,Decision5 request,exact refresh timer callback not logged,refresh/reentry path active
+D5-to-D6,recovery/reentry,Decision6 request,nonrefresh path has no explicit scheduler call in source,subsequent map/scheduler callback enabled reentry
+D6-to-D7,recovery/reentry,Decision7 request,internal waiting flag not exported,not permanently stuck yet
+D7-to-D8,recovery/reentry,Decision8 request,exact trigger not logged,continued liveness but no goal
+D8-to-D9,recovery/reentry,Decision9 request,exact trigger not logged,continued liveness but no goal
+D9-to-timeout,no new goal / no new decision,odom and clock continue; no Goal3, no final Explorer state export,blocked substate cannot be uniquely identified,decision/scheduling liveness failure
