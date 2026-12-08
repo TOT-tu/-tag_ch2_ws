@@ -35,6 +35,7 @@ find_package(Threads REQUIRED)
 find_package(nlohmann_json REQUIRED)
 find_package(ament_index_cpp REQUIRED)
 find_package(std_srvs REQUIRED)
+find_package(OpenSSL REQUIRED)
 
 option(TAG_CH2_BUILD_REAL_FRONTIER_PROBE
   "Build the passive B2.2.2 probe against an audited frontier_exploration_ros2 source tree" OFF)
@@ -58,12 +59,13 @@ add_library(tag_ch2_map_adapter
   src/tag_ch2_action_evidence.cpp
   src/tag_ch2_graph_confirmation.cpp
   src/tag_ch2_real_decision_oracle.cpp
+  src/tag_ch2_raw_costmap_pair_observer.cpp
   src/tag_ch2_decision_ros_bridge.cpp)
 target_compile_features(tag_ch2_map_adapter PUBLIC cxx_std_17)
 target_compile_options(tag_ch2_map_adapter PRIVATE -Wall -Wextra -Wpedantic)
 target_include_directories(tag_ch2_map_adapter PUBLIC
   $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include> $<INSTALL_INTERFACE:include>)
-target_link_libraries(tag_ch2_map_adapter PUBLIC tag_ch2::tag_ch2_core Threads::Threads)
+target_link_libraries(tag_ch2_map_adapter PUBLIC tag_ch2::tag_ch2_core Threads::Threads OpenSSL::Crypto)
 ament_target_dependencies(tag_ch2_map_adapter PUBLIC
   frontier_exploration_ros2 nav_msgs nav2_msgs rclcpp_action)
 
@@ -201,6 +203,12 @@ if(BUILD_TESTING)
   target_compile_options(test_tag_ch2_map_snapshot PRIVATE -Wall -Wextra -Wpedantic)
   target_link_libraries(test_tag_ch2_map_snapshot PRIVATE tag_ch2_map_adapter)
   add_test(NAME test_tag_ch2_map_snapshot COMMAND test_tag_ch2_map_snapshot)
+  add_executable(test_tag_ch2_raw_costmap_pair_observer
+    test/test_tag_ch2_raw_costmap_pair_observer.cpp)
+  target_compile_options(test_tag_ch2_raw_costmap_pair_observer PRIVATE -Wall -Wextra -Wpedantic)
+  target_link_libraries(test_tag_ch2_raw_costmap_pair_observer PRIVATE tag_ch2_map_adapter)
+  add_test(NAME test_tag_ch2_raw_costmap_pair_observer
+    COMMAND test_tag_ch2_raw_costmap_pair_observer)
   add_executable(test_tag_ch2_joint_snapshot test/test_tag_ch2_joint_snapshot.cpp)
   target_compile_options(test_tag_ch2_joint_snapshot PRIVATE -Wall -Wextra -Wpedantic)
   target_link_libraries(test_tag_ch2_joint_snapshot PRIVATE tag_ch2_map_adapter)

@@ -9,6 +9,7 @@ def generate_launch_description():
     return LaunchDescription([
         DeclareLaunchArgument("required_source_revision", default_value=""),
         DeclareLaunchArgument("output_directory", default_value=""),
+        DeclareLaunchArgument("raw_costmap_pair_observability_enabled", default_value="false"),
         DeclareLaunchArgument("run_id", default_value="1"),
         DeclareLaunchArgument("max_candidates", default_value="12"),
         DeclareLaunchArgument("planning_horizon", default_value="4"),
@@ -27,6 +28,8 @@ def generate_launch_description():
                 "run_id": ParameterValue(LaunchConfiguration("run_id"), value_type=int),
                 "required_source_revision": LaunchConfiguration("required_source_revision"),
                 "output_directory": LaunchConfiguration("output_directory"),
+                "raw_costmap_pair_observability_enabled": ParameterValue(
+                    LaunchConfiguration("raw_costmap_pair_observability_enabled"), value_type=bool),
                 "planner_action_name": "/compute_path_to_pose",
                 "planner_id": "GridBased",
                 "planner_use_start": True,

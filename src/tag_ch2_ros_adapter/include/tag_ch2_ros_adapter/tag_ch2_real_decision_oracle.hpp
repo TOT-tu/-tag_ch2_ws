@@ -2,6 +2,7 @@
 
 #include "tag_ch2_ros_adapter/tag_ch2_decision_ros_bridge.hpp"
 #include "tag_ch2_ros_adapter/tag_ch2_planner_action_executor.hpp"
+#include "tag_ch2_ros_adapter/tag_ch2_raw_costmap_pair_observer.hpp"
 
 #include <chrono>
 #include <condition_variable>
@@ -37,6 +38,7 @@ struct RealRosDecisionOracleConfig
   std::chrono::steady_clock::duration query_wait_timeout{std::chrono::seconds(5)};
   std::chrono::steady_clock::duration cleanup_wait_timeout{std::chrono::seconds(5)};
   bool baseline_fallback{};
+  std::shared_ptr<RawCostmapPairObserver> raw_costmap_pair_observer;
   // Deterministic integration-test seam.  It runs on the ROS context after
   // at_complete is captured and before the decision worker is notified.
   std::function<void()> before_result_delivery;
@@ -128,6 +130,7 @@ public:
   std::vector<RealRosCurrencyDiagnostic> currency_diagnostics() const;
   bool currency_diagnostics_truncated() const;
   std::uint64_t dropped_currency_observation_count() const;
+  RawCostmapPairObserverStats raw_costmap_pair_observer_stats() const;
 
   // ROS-context-only data ingress.  Store access from the decision worker is
   // protected by the same data mutex used here.

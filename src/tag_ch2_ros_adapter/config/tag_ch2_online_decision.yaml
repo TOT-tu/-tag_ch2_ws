@@ -4,6 +4,8 @@ tag_ch2_online_decision_node:
     run_id: 1
     required_source_revision: ""
     output_directory: ""
+    currency_observability_enabled: true
+    raw_costmap_pair_observability_enabled: false
     planner_action_name: /compute_path_to_pose
     planner_id: GridBased
     planner_use_start: true

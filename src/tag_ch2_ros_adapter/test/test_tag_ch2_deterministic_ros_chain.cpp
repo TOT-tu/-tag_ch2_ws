@@ -261,6 +261,9 @@ int main(int argc, char ** argv)
       rclcpp::Parameter("currency_observability_enabled",
         !(std::getenv("TAG_CH2_CURRENCY_OBSERVABILITY_ENABLED") != nullptr &&
         std::string(std::getenv("TAG_CH2_CURRENCY_OBSERVABILITY_ENABLED")) == "0")),
+      rclcpp::Parameter("raw_costmap_pair_observability_enabled",
+        std::getenv("TAG_CH2_RAW_COSTMAP_PAIR_OBSERVABILITY_ENABLED") != nullptr &&
+        std::string(std::getenv("TAG_CH2_RAW_COSTMAP_PAIR_OBSERVABILITY_ENABLED")) == "1"),
     });
     auto algorithm = tag_ch2::ros_adapter::tag_ch2_test_make_online_decision_node(
       algorithm_options);

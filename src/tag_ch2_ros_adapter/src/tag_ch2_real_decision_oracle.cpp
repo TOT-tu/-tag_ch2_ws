@@ -413,6 +413,44 @@ OracleCurrencyObservation RealRosDecisionOracle::observe_currency(
 void RealRosDecisionOracle::record_currency_locked(RealRosCurrencyDiagnosticEvent event,
   std::optional<FullCurrencyObservation> full, const OracleCurrencyObservation & decision)
 {
+  if (config_.raw_costmap_pair_observer && full && decision.hard_invalid()) {
+    const auto frozen_maps = active_bundle_.joint_snapshot ? active_bundle_.joint_snapshot->maps() : nullptr;
+    const auto current_maps = config_.maps->observe();
+    RawCostmapPairObserverRequest request;
+    const auto & identity = active_bundle_.source_identity;
+    request.run_id = identity.run_id; request.session_id = identity.candidate_session_id;
+    request.decision_id = identity.decision_id; request.batch_id = identity.candidate_batch_id;
+    request.freeze_id = identity.freeze_id; request.map_epoch = full->after_epoch;
+    request.frozen_content_version = identity.cost_content_version;
+    request.current_content_version = full->after_cost_content;
+    request.observation_stage = [&] {
+        switch (event) {
+          case RealRosCurrencyDiagnosticEvent::INITIAL_FREEZE_CURRENCY: return std::string("INITIAL_FREEZE");
+          case RealRosCurrencyDiagnosticEvent::DECISION_CURRENCY_OBSERVATION: return std::string("DECISION");
+          case RealRosCurrencyDiagnosticEvent::PRE_SUBMIT_CURRENCY: return std::string("PRE_SUBMIT");
+          case RealRosCurrencyDiagnosticEvent::CURRENCY_IDENTITY_MISMATCH: return std::string("IDENTITY_MISMATCH");
+        }
+        return std::string("UNKNOWN");
+      }();
+    request.currency_status = full->status; request.raw_cost_changed = full->raw_cost_changed;
+    request.occupancy_changed = full->occupancy_changed;
+    request.geometry_incompatible = full->geometry_incompatible;
+    request.freeze_steady_time = config_.initial_bundle.frozen_at;
+    request.invalidation_steady_time = std::chrono::steady_clock::now();
+    request.planner_query_count = diagnostics_.size();
+    for (const auto & diagnostic : diagnostics_) {
+      if (diagnostic.execution.submitted_at && diagnostic.execution.terminal_at) {
+        request.planner_query_elapsed += *diagnostic.execution.terminal_at -
+          *diagnostic.execution.submitted_at;
+      }
+    }
+    request.frozen_cost = frozen_maps ? frozen_maps->cost : nullptr;
+    request.current_cost = current_maps.cost;
+    if (!request.frozen_cost || !request.current_cost) {
+      request.frozen_content_version = frozen_maps ? frozen_maps->cost->content_version : 0U;
+    }
+    config_.raw_costmap_pair_observer->enqueue(std::move(request));
+  }
   auto make_record = [this, event, full, decision]() mutable {
       RealRosCurrencyDiagnostic item{
         next_currency_observation_++, event,
@@ -445,6 +483,13 @@ bool RealRosDecisionOracle::currency_diagnostics_truncated() const
 
 std::uint64_t RealRosDecisionOracle::dropped_currency_observation_count() const
 { std::lock_guard<std::mutex> lock(data_mutex_); return dropped_currency_observation_count_; }
+
+RawCostmapPairObserverStats RealRosDecisionOracle::raw_costmap_pair_observer_stats() const
+{
+  std::lock_guard<std::mutex> lock(data_mutex_);
+  return config_.raw_costmap_pair_observer ? config_.raw_costmap_pair_observer->stats() :
+    RawCostmapPairObserverStats{};
+}
 
 std::uint64_t RealRosDecisionOracle::refreeze_build_attempt_count() const
 { std::lock_guard<std::mutex> lock(data_mutex_); return refreeze_build_attempts_; }

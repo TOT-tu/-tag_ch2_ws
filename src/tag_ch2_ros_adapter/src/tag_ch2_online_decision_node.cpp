@@ -1,6 +1,7 @@
 #include "tag_ch2_ros_adapter/tag_ch2_decision_ros_bridge.hpp"
 #include "tag_ch2_ros_adapter/tag_ch2_query_configuration.hpp"
 #include "tag_ch2_ros_adapter/tag_ch2_real_decision_oracle.hpp"
+#include "tag_ch2_ros_adapter/tag_ch2_raw_costmap_pair_observer.hpp"
 #include "tag_ch2_ros_adapter/tag_ch2_real_decision_probe_support.hpp"
 
 #include <frontier_exploration_ros2/msg/tag_ch2_decision_request.hpp>
@@ -89,6 +90,8 @@ public:
     // are always computed identically.
     currency_observability_enabled_ = declare_parameter<bool>(
       "currency_observability_enabled", true);
+    raw_costmap_pair_observability_enabled_ = declare_parameter<bool>(
+      "raw_costmap_pair_observability_enabled", false);
     QueryConfigurationValues values;
     values.max_candidates = static_cast<std::size_t>(declare_parameter<std::int64_t>("max_candidates", 12));
     values.sensor_range_m = declare_parameter("sensor_range_m", 1.5);
@@ -366,6 +369,10 @@ private:
     config.cleanup_wait_timeout = std::chrono::duration_cast<std::chrono::seconds>(
       std::chrono::duration<double>(oracle_cleanup_wait_seconds_));
     config.baseline_fallback = baseline_request;
+    if (raw_costmap_pair_observability_enabled_ && !output_directory_.empty()) {
+      config.raw_costmap_pair_observer = std::make_shared<RawCostmapPairObserver>(
+        std::filesystem::path(output_directory_) / "raw_costmap_pairs");
+    }
 #ifdef TAG_CH2_ONLINE_DECISION_TEST_SEAM
     config.before_currency_observation = tag_ch2_test_before_currency_observation();
     config.before_initial_freeze = tag_ch2_test_before_initial_freeze();
@@ -646,6 +653,19 @@ private:
       out << "\"currency_observability_enabled\":"
         << (currency_observability_enabled_ ? "true" : "false") << ',';
       write_currency_diagnostics_json(out, currency, truncated, dropped);
+      const auto pair_stats = oracle ? oracle->raw_costmap_pair_observer_stats() :
+        RawCostmapPairObserverStats{};
+      out << ",\"raw_costmap_pair_observer\":{"
+        << "\"accepted\":" << pair_stats.accepted
+        << ",\"written\":" << pair_stats.written
+        << ",\"dropped_queue_full\":" << pair_stats.dropped_queue_full
+        << ",\"dropped_record_limit\":" << pair_stats.dropped_record_limit
+        << ",\"dropped_episode_limit\":" << pair_stats.dropped_episode_limit
+        << ",\"dropped_missing_pair\":" << pair_stats.dropped_missing_pair
+        << ",\"queue_high_watermark\":" << pair_stats.queue_high_watermark
+        << ",\"written_bytes\":" << pair_stats.written_bytes
+        << ",\"write_time_ns\":"
+        << std::chrono::duration_cast<std::chrono::nanoseconds>(pair_stats.write_time).count() << '}';
       out << "}\n";
     } catch (const std::exception & error) {
       RCLCPP_ERROR(get_logger(), "Failed to write TAG_CH2 trace audit: %s", error.what());
@@ -654,6 +674,7 @@ private:
 
   std::string source_revision_; std::string output_directory_; PlannerConfigurationIdentity planner_;
   bool currency_observability_enabled_{true};
+  bool raw_costmap_pair_observability_enabled_{false};
   FrontierBatchAdapterConfig candidate_adapter_config_;
   double server_wait_seconds_{5.0}, query_seconds_{10.0}, cleanup_seconds_{5.0};
   double oracle_query_wait_seconds_{16.0}, oracle_cleanup_wait_seconds_{6.0};
