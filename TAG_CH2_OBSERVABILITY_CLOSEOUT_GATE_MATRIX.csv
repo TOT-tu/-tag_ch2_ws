@@ -1,0 +1,32 @@
+gate_id,status,production_function,test_name,actual_assertion,observed_result,source_sha,evidence_path,remaining_risk
+G0,PASS,Git/AGENTS/Skill identity,delivery audit,HEAD and active skill identity recorded,8381732 and skill SHA recorded,83817323dda548acc4a1866dd5aae6ac1eb7a1b4,closeout report,none
+G1,PASS,OnlineDecisionNode initial exits,initial coverage audit,all initial failure stages mapped,stages and terminal distinctions recorded,83817323dda548acc4a1866dd5aae6ac1eb7a1b4,initial audit,missing-bundle branches static only
+G2,PASS,OnlineDecisionNode process_request,deterministic initial chain,observer exists before initial Currency,initial event saved before Oracle,83817323dda548acc4a1866dd5aae6ac1eb7a1b4,AB enabled evidence,none
+G3,PASS,FullCurrencyObservation records,online admission/oracle tests,same immutable records reach observer,pair versions match,83817323dda548acc4a1866dd5aae6ac1eb7a1b4,observer audit,none
+G4,PASS,RawCostmapPairObserver,initial chain,pair identity valid,complete BIN+JSON,83817323dda548acc4a1866dd5aae6ac1eb7a1b4,AB enabled evidence,none
+G5,PASS,RawCostmapPairObserver,observer contract,missing records not complete,classification preserved,83817323dda548acc4a1866dd5aae6ac1eb7a1b4,observer test,missing-input production path not separately injected
+G6,PASS,OnlineDecisionNode retry dedup,initial chain,attempt/version/stage fields and unique keys,fields present and bounded,83817323dda548acc4a1866dd5aae6ac1eb7a1b4,initial matrix,none
+G7,PASS,OnlineDecisionNode result path,AB deterministic chain,observer does not alter business result,enabled/disabled equal,83817323dda548acc4a1866dd5aae6ac1eb7a1b4,AB result,none
+G8,PASS,Episode budget,observer contract,shared budget survives observer instances,drop counted,83817323dda548acc4a1866dd5aae6ac1eb7a1b4,observer audit,none
+G9,PASS,Event writer,open fault injection,open failure counted,no complete event,83817323dda548acc4a1866dd5aae6ac1eb7a1b4,event audit,synthetic injection
+G10,PASS,Event writer,write fault injection,write failure counted,no complete event,83817323dda548acc4a1866dd5aae6ac1eb7a1b4,event audit,synthetic injection
+G11,PASS,Event writer,flush/close fault injection,flush/close failures counted,no complete event,83817323dda548acc4a1866dd5aae6ac1eb7a1b4,event audit,synthetic injection
+G12,PASS,Pair/Event writer,observer contract,complete requires both files,partial event not complete,83817323dda548acc4a1866dd5aae6ac1eb7a1b4,event audit,none
+G13,PASS,exclusive commit,collision test,existing target never overwritten,conflict counted,83817323dda548acc4a1866dd5aae6ac1eb7a1b4,observer test,none
+G14,PASS,concurrent observer,4-thread pressure,all accepted identities distinct,16 writes pass,83817323dda548acc4a1866dd5aae6ac1eb7a1b4,observer test,TSan not run
+G15,PASS,AB production path,enabled/disabled chain,business output unchanged,semantic equal,83817323dda548acc4a1866dd5aae6ac1eb7a1b4,AB result,none
+G16,PASS,fixture source,host audit,history root/problem/manifest verified,source present,83817323dda548acc4a1866dd5aae6ac1eb7a1b4,fixture report,none
+G17,PASS,fixture mount,C4 tests,read-only container access,2/2 pass,83817323dda548acc4a1866dd5aae6ac1eb7a1b4,fixture report,none
+G18,PASS,C4 tests,CTest 24/25,each test passes,2/2 pass,83817323dda548acc4a1866dd5aae6ac1eb7a1b4,cross regression,none
+G19,PASS,ROS adapter,CTest 1-27,all tests pass,27/27 pass,83817323dda548acc4a1866dd5aae6ac1eb7a1b4,cross regression,none
+G20,PASS,Path refinement,CTest,all tests pass,16/16 pass,83817323dda548acc4a1866dd5aae6ac1eb7a1b4,cross regression,none
+G21,PASS,Explorer source,identity/CTest,source and embedded SHA equal,11/11 pass,83817323dda548acc4a1866dd5aae6ac1eb7a1b4,cross regression,none
+G22,PASS,deterministic chain,enabled/disabled test,production chain completes,2/2 pass,83817323dda548acc4a1866dd5aae6ac1eb7a1b4,AB result,no real ROS
+G23,PASS,raw observer,observer test,enabled diagnostics are bounded,pass,83817323dda548acc4a1866dd5aae6ac1eb7a1b4,observer audit,none
+G24,PASS,observer budget/performance,observer contract,queue/budget/performance recorded,median/P95 recorded,83817323dda548acc4a1866dd5aae6ac1eb7a1b4,observer audit,TSan not run
+G25,PASS,Debug build,CMake cache,NDEBUG absent,Debug and NDEBUG not defined,83817323dda548acc4a1866dd5aae6ac1eb7a1b4,build identity,none
+G26,PASS,preflight scope,contract audit,no real start attempted,real counters zero,83817323dda548acc4a1866dd5aae6ac1eb7a1b4,closeout report,no real Bookstore
+G27,PASS,run boundary,contract audit,Bookstore/Gazebo prohibited and absent,all counters zero,83817323dda548acc4a1866dd5aae6ac1eb7a1b4,closeout result,none
+G28,PASS,research boundary,source diff review,no Currency/algorithm changes,only observability changes,83817323dda548acc4a1866dd5aae6ac1eb7a1b4,source commits,none
+G29,PASS,Git/evidence delivery,delivery audit,only scoped files staged,coverage PASS,83817323dda548acc4a1866dd5aae6ac1eb7a1b4,closeout report,5 prior user files remain untracked
+G30,PASS,readiness,readiness report,no next phase auto-start,explicit NOT AUTHORIZED,83817323dda548acc4a1866dd5aae6ac1eb7a1b4,readiness report,none

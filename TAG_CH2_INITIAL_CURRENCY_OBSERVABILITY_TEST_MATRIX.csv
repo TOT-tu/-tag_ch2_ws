@@ -1,0 +1,16 @@
+test_id,production_entrypoint,input,actual_assertion,result,evidence_scope
+A-T1,OnlineDecisionNode::process_request,CURRENT initial Currency,decision proceeds to production result,PASS,SYNTHETIC_TEST
+A-T2,OnlineDecisionNode::process_request,raw cost content mutation,initial Currency event has raw_cost_changed and pair,PASS,SYNTHETIC_TEST
+A-T3,OnlineDecisionNode::process_request,occupancy mutation,occupancy flag preserved,NOT_RUN,NOT_VERIFIED
+A-T4,OnlineDecisionNode::process_request,raw plus occupancy mutation,both flags preserved,NOT_RUN,NOT_VERIFIED
+A-T5,OnlineDecisionNode::process_request,geometry mutation,geometry flag and identity mismatch classified,PASS,STATIC_REVIEW
+A-T6,OnlineDecisionNode::process_request,missing frozen CostRecord,no COMPLETE pair,PARTIAL,STATIC_REVIEW
+A-T7,OnlineDecisionNode::process_request,missing current CostRecord,no COMPLETE pair,PARTIAL,STATIC_REVIEW
+A-T8,OnlineDecisionNode::process_request,frozen bundle build failure,original failure reason preserved,NOT_RUN,NOT_VERIFIED
+A-T9,OnlineDecisionNode::process_request,preparation repeated observation,version/stage deduplication fields present,PASS,SYNTHETIC_TEST
+A-T10,OnlineDecisionNode::process_request,terminal preparation failure,terminal status is carried,PARTIAL,STATIC_REVIEW
+A-T11,OnlineDecisionNode::process_request,initial failure before Oracle,INITIAL_CURRENCY event and complete pair,PASS,SYNTHETIC_TEST
+A-T12,OnlineDecisionNode::process_request,observer disabled,normalized business output unchanged,PASS,SYNTHETIC_TEST
+A-T13,RawCostmapPairObserver,queue full,Decision path is not blocked and drop is counted,PASS,SYNTHETIC_TEST
+A-T14,RawCostmapPairObserver,episode budget exhausted,safe drop and count,PASS,SYNTHETIC_TEST
+A-T15,RawCostmapPairObserver,same Decision different versions,unique identity/no overwrite,PASS,SYNTHETIC_TEST

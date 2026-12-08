@@ -1,0 +1,15 @@
+{
+  "schema": "tag_ch2_observability_closeout_cross_repo_regression_v1",
+  "algorithm_source_sha": "83817323dda548acc4a1866dd5aae6ac1eb7a1b4",
+  "algorithm_build_sha": "83817323dda548acc4a1866dd5aae6ac1eb7a1b4",
+  "explorer_source_sha": "ec26b870c93dc75aa5c8e33da1f51a1a8bfa81e5",
+  "explorer_embedded_revision": "ec26b870c93dc75aa5c8e33da1f51a1a8bfa81e5",
+  "container_image_digest": "sha256:8a4fb7bc31bc7ea81893e34e5d979acd02bf8f220ed95f17c56500242c2a1e59",
+  "cmake_build_type": "Debug",
+  "ndebug": "NOT_DEFINED",
+  "ros_domain_id": "NOT_SET",
+  "tests": {"ros_adapter": "27/27 PASS", "path_refinement": "16/16 PASS", "explorer": "11/11 PASS", "c4_fixture_pair": "2/2 PASS", "initial_currency_chain_enabled": "PASS", "initial_currency_chain_disabled": "PASS", "event_failure_injection": "PASS"},
+  "real_execution": {"bookstore_start": 0, "gazebo_start": 0, "explorer_start": 0, "compute_path_to_pose": 0, "navigate_to_pose": 0, "formal_episode": 0},
+  "evidence_scope": "SYNTHETIC_TEST_AND_STATIC_REVIEW_ONLY; NO_REAL_BOOKSTORE",
+  "status": "PASS"
+}

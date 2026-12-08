@@ -1,0 +1,12 @@
+{
+  "schema": "tag_ch2_raw_costmap_observability_closeout_ab_v1",
+  "status": "PASS",
+  "source_sha": "83817323dda548acc4a1866dd5aae6ac1eb7a1b4",
+  "input_mode": "Oracle-before-initial-Currency deterministic seam",
+  "comparison_fields": ["status", "reason", "submitted_queries", "matrix_revision", "query_cleanup_confirmed", "baseline_fallback", "selected_source_index", "batch_id", "decision_id"],
+  "normalized_business_semantics_equal": true,
+  "enabled": {"raw_costmap_pair_observability_enabled": true, "initial_currency_event": true, "complete_pair_count": 1, "event_complete_count": 1, "evidence_directory": "/home/robot/tag_ch2_closeout_ab_enabled_20261209_exact"},
+  "disabled": {"raw_costmap_pair_observability_enabled": false, "initial_currency_event": false, "complete_pair_count": 0, "evidence_directory": "/home/robot/tag_ch2_closeout_ab_disabled_20261209_exact"},
+  "allowed_differences": ["diagnostic files", "observation counters", "diagnostic timing"],
+  "cleanup": "PASS"
+}
