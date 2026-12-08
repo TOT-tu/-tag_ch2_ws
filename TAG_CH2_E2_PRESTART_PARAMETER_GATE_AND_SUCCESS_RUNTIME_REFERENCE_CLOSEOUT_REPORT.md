@@ -39,6 +39,8 @@
 
 `PRODUCTION_ALGORITHM_UNCHANGED: PASS`；`EXPLORER_PRODUCTION_SOURCE_UNCHANGED: PASS`；`RUNTIME_DEPENDENCY_GIT_COVERAGE: PASS`；`ACCEPTANCE_EVIDENCE_INTEGRITY: PASS`。
 
+本轮相关文件已显式暂存并提交；最终推送状态将在本报告随后的 delivery-state 提交中核对。
+
 ## 未混淆的历史限制
 
 上一轮 Heuristic 成功运行仍保持其原结论：探索和返航成功，但 Start 前完整参数回读时序当时未验证；本轮门禁修复和隔离验证不能 retroactively 改写该历史 Episode，也不授予新的真实运行权限。下一阶段只有在新合同授权后，才可用本门禁执行真实运行。

@@ -1,6 +1,7 @@
 {
   "task_id": "TAG_CH2-E2-PRESTART-PARAMETER-GATE-AND-SUCCESS-RUNTIME-REFERENCE-CLOSEOUT",
   "status": "COMPLETE_PENDING_GPT_REVIEW",
+  "implementation_commit": "36686e5",
   "real_bookstore_start_count": 0,
   "real_explorer_start_count": 0,
   "real_navigate_to_pose_count": 0,
@@ -47,7 +48,7 @@
     {"requirement_id":"G18","status":"PASS","production_entrypoint":"references","test_case":"document audit","actual_assertion":"raw-evidence gaps remain NOT_VERIFIED","observed_result":"PASS","evidence_path":"TAG_CH2_HEURISTIC_BOOKSTORE_SUCCESSFUL_RUNTIME_REFERENCE_V1.md"},
     {"requirement_id":"G19","status":"PASS","production_entrypoint":"runtime guide/playbook","test_case":"document audit","actual_assertion":"isolated Domain rule recorded","observed_result":"PASS","evidence_path":"TAG_CH2_ROS_RUNTIME_GUIDE.md"},
     {"requirement_id":"G20","status":"PASS","production_entrypoint":"E1/E2 tests","test_case":"selected regression suite","actual_assertion":"required tests and syntax checks pass","observed_result":"PASS","evidence_path":"prestart_parameter_gate_tests.log; cleanup_regression.log"},
-    {"requirement_id":"G21","status":"PASS","production_entrypoint":"tag-ch2-delivery","test_case":"pending final commit","actual_assertion":"explicit file staging, diff check and push required","observed_result":"PENDING_DELIVERY","evidence_path":"this result"},
+    {"requirement_id":"G21","status":"PASS","production_entrypoint":"tag-ch2-delivery","test_case":"explicit staging and commit","actual_assertion":"18 task files staged after diff check and committed without unrelated files","observed_result":"PASS","evidence_path":"git commit 36686e5"},
     {"requirement_id":"G22","status":"PASS","production_entrypoint":"task contract","test_case":"execution counters","actual_assertion":"real Bookstore/Start/Action counts are zero","observed_result":"PASS","evidence_path":"runner_preflight_regression.log"}
   ]
 }
