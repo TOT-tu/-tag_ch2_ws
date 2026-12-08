@@ -200,6 +200,55 @@ class RuntimeAnalysisTests(unittest.TestCase):
             self.assertFalse(analyze(root, expected_run_id="expected-run")["statistics"]["explorer_stop_event_observed"])
             self.assertFalse(analyze(root)["statistics"]["explorer_stop_event_observed"])
 
+    def test_primary_failure_is_preserved_when_cleanup_stop_is_appended(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            root.joinpath("frontier_explorer.log").write_text(
+                "EXPLORATION_SESSION_STOP_REQUESTED event_name=EXPLORATION_SESSION_STOP_REQUESTED "
+                "reason=\"EXPLORATION_RECOVERY_EXHAUSTED:INPUT_REFRESH_COUNT_LIMIT\" "
+                "reason_category=RECOVERY_BUDGET_EXHAUSTED run_id=\"run-1\" session_id=\"NOT_APPLICABLE\" "
+                "monotonic_timestamp_ns=100 source_component=frontier_explorer_core "
+                "source_function=FrontierExplorerCore::stop_exploration_session\n"
+                "EXPLORATION_SESSION_STOP_REQUESTED event_name=EXPLORATION_SESSION_STOP_REQUESTED "
+                "reason=\"Stopping exploration\" reason_category=USER_OR_CONTROL_STOP "
+                "run_id=\"run-1\" session_id=\"NOT_APPLICABLE\" monotonic_timestamp_ns=200 "
+                "source_component=frontier_explorer_core "
+                "source_function=FrontierExplorerCore::stop_exploration_session\n")
+            summary = analyze(root, expected_run_id="run-1")
+            self.assertEqual(summary["statistics"]["explorer_stop_category"], "RECOVERY_BUDGET_EXHAUSTED")
+            self.assertEqual(summary["statistics"]["explorer_stop_timestamp"], 100)
+            self.assertEqual(summary["episode_completion"]["latest_explorer_stop_event"]["monotonic_timestamp_ns"], 200)
+            self.assertTrue(summary["statistics"]["recovery_exhausted_observed"])
+
+    def test_candidate_session_is_unverified_without_decision_but_run_is_verified(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            root.joinpath("frontier_explorer.log").write_text(
+                "EXPLORATION_SESSION_STOP_REQUESTED event_name=EXPLORATION_SESSION_STOP_REQUESTED "
+                "reason=\"Stopping exploration\" reason_category=USER_OR_CONTROL_STOP "
+                "run_id=\"run-before-goal\" session_id=\"candidate-session\" "
+                "monotonic_timestamp_ns=100 source_component=frontier_explorer_core "
+                "source_function=FrontierExplorerCore::stop_exploration_session\n")
+            summary = analyze(root, expected_run_id="run-before-goal")
+            self.assertTrue(summary["episode_completion"]["run_identity_verified"])
+            self.assertEqual(summary["episode_completion"]["candidate_session_status"], "UNVERIFIED")
+
+    def test_old_episode_event_does_not_pollute_current_run(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            root.joinpath("frontier_explorer.log").write_text(
+                "EXPLORATION_SESSION_STOP_REQUESTED event_name=EXPLORATION_SESSION_STOP_REQUESTED "
+                "reason=\"EXPLORATION_RECOVERY_EXHAUSTED:OLD\" reason_category=RECOVERY_BUDGET_EXHAUSTED "
+                "run_id=\"old-run\" session_id=\"NOT_APPLICABLE\" monotonic_timestamp_ns=10 "
+                "source_component=frontier_explorer_core source_function=FrontierExplorerCore::stop_exploration_session\n"
+                "EXPLORATION_SESSION_STOP_REQUESTED event_name=EXPLORATION_SESSION_STOP_REQUESTED "
+                "reason=\"Stopping exploration\" reason_category=USER_OR_CONTROL_STOP "
+                "run_id=\"current-run\" session_id=\"NOT_APPLICABLE\" monotonic_timestamp_ns=20 "
+                "source_component=frontier_explorer_core source_function=FrontierExplorerCore::stop_exploration_session\n")
+            summary = analyze(root, expected_run_id="current-run")
+            self.assertFalse(summary["statistics"]["recovery_exhausted_observed"])
+            self.assertEqual(summary["statistics"]["explorer_stop_category"], "USER_OR_CONTROL_STOP")
+
     def test_structured_stop_event_with_wrong_session_is_rejected(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

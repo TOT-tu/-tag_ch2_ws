@@ -65,12 +65,17 @@ def parse_structured_stop_events(
             continue
         if values["session"] != "NOT_APPLICABLE" and expected_sessions and values["session"] not in expected_sessions:
             continue
+        session_status = (
+            "NOT_APPLICABLE" if values["session"] == "NOT_APPLICABLE" else
+            "VERIFIED" if values["session"] in expected_sessions else
+            "UNVERIFIED")
         events.append({
             "event_name": values["event_name"],
             "reason": bytes(values["reason"], "utf-8").decode("unicode_escape"),
             "reason_category": values["category"],
             "run_id": values["run_id"],
             "session_id": values["session"],
+            "candidate_session_status": session_status,
             "monotonic_timestamp_ns": int(values["timestamp"]),
             "source_component": values["component"],
             "source_function": values["function"],
@@ -106,7 +111,15 @@ def analyze(root: Path, expected_run_id: str | None = None) -> dict:
 
     expected_sessions = {match.group(1) for match in DECISION_RE.finditer(log)}
     structured_stop_events = parse_structured_stop_events(log, expected_run_id, expected_sessions)
-    structured_stop_event = structured_stop_events[-1] if structured_stop_events else None
+    latest_stop_event = structured_stop_events[-1] if structured_stop_events else None
+    normal_stop_categories = {"USER_OR_CONTROL_STOP", "INITIALIZATION"}
+    primary_stop_event = next(
+        (event for event in structured_stop_events
+         if event["reason_category"] not in normal_stop_categories),
+        structured_stop_events[0] if structured_stop_events else None)
+    # Keep both views: cleanup may append a normal Stop after a real recovery
+    # failure, but it must not replace the primary causal event.
+    structured_stop_event = primary_stop_event
 
     decisions = []
     decision_files = sorted(
@@ -243,9 +256,9 @@ def analyze(root: Path, expected_run_id: str | None = None) -> dict:
     legacy_redecision_exhausted_observed = bool(re.search(
         r"(?:^|[\s:])REDECISION_EXHAUSTED(?:$|[:\s])", log))
     structured_recovery_exhausted = bool(
-        structured_stop_event and
-        structured_stop_event["reason_category"] == "RECOVERY_BUDGET_EXHAUSTED" and
-        structured_stop_event["reason"].startswith("EXPLORATION_RECOVERY_EXHAUSTED:"))
+        primary_stop_event and
+        primary_stop_event["reason_category"] == "RECOVERY_BUDGET_EXHAUSTED" and
+        primary_stop_event["reason"].startswith("EXPLORATION_RECOVERY_EXHAUSTED:"))
     recovery_exhausted_observed = legacy_recovery_exhausted_observed or structured_recovery_exhausted
     termination_reason = "FRONTIER_EXHAUSTED" if episode_complete else (
         "EXPLORATION_RECOVERY_EXHAUSTED" if recovery_exhausted_observed else
@@ -273,8 +286,9 @@ def analyze(root: Path, expected_run_id: str | None = None) -> dict:
             "observed_run_id": structured_stop_event["run_id"] if structured_stop_event else None,
             "run_identity_verified": structured_stop_event is not None and expected_run_id is not None,
             "candidate_session_status": (
-                "NOT_APPLICABLE" if structured_stop_event and structured_stop_event["session_id"] == "NOT_APPLICABLE"
-                else "VERIFIED" if structured_stop_event else "NOT_VERIFIED"),
+                primary_stop_event["candidate_session_status"] if primary_stop_event else "NOT_VERIFIED"),
+            "primary_explorer_stop_event": primary_stop_event,
+            "latest_explorer_stop_event": latest_stop_event,
             "explorer_stop_evidence_path": str(log_path) if structured_stop_event else None,
             "explorer_stop_confidence": "STRUCTURED_EVENT" if structured_stop_event else (
                 "LEGACY_LOG_EVIDENCE" if legacy_recovery_exhausted_observed else None),
@@ -305,6 +319,10 @@ def analyze(root: Path, expected_run_id: str | None = None) -> dict:
             "expected_run_id": expected_run_id,
             "observed_run_id": structured_stop_event["run_id"] if structured_stop_event else None,
             "run_identity_verified": structured_stop_event is not None and expected_run_id is not None,
+            "candidate_session_status": (
+                primary_stop_event["candidate_session_status"] if primary_stop_event else "NOT_VERIFIED"),
+            "primary_explorer_stop_event": primary_stop_event,
+            "latest_explorer_stop_event": latest_stop_event,
             "explorer_stop_confidence": "STRUCTURED_EVENT" if structured_stop_event else None,
         },
     }
