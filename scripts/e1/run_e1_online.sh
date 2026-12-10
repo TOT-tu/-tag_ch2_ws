@@ -59,6 +59,7 @@ LIFECYCLE_STATE_SOURCE="CLI"
 PRESTART_PARAMETER_GATE_STATUS="NOT_RUN"
 monotonic_ns() { python3 -c 'import time; print(time.monotonic_ns())'; }
 source "$(dirname "$0")/lifecycle_final_assertion.sh"
+source "$(dirname "$0")/prestart_topic_check.sh"
 record_runner_event() {
   local category="$1" rc="${2:-0}" benchmark_pid="${BENCHMARK_PID:-}" benchmark_pgid="${BENCHMARK_PGID:-}"
   local benchmark_pid_alive=false benchmark_pgid_alive=false
@@ -919,8 +920,10 @@ if [[ "$SKIP_TAG_CH2" != true ]]; then
 fi
 require_control_service
 if [[ "$SKIP_TAG_CH2" != true ]]; then
-  timeout 10 ros2 topic info /explore/tag_ch2/decision_request >/dev/null
-  timeout 10 ros2 topic info /explore/tag_ch2/decision_result >/dev/null
+  if ! run_prestart_topic_checks; then
+    echo "PRESTART_TOPIC_CHECK_GATE_FAILED: Explorer Start is forbidden" >&2
+    exit 1
+  fi
 fi
 if ! run_prestart_parameter_gate; then
   echo "PRESTART_PARAMETER_GATE_FAILED: Explorer Start is forbidden" >&2
