@@ -26,9 +26,9 @@ run_prestart_topic_check() {
     check_status="COMMAND_FAILED"
   fi
 
-  python3 - "$OUTPUT_DIRECTORY/prestart_topic_checks.jsonl" \
-    "$topic_name" "$command_text" "$start_ns" "$end_ns" "$rc" \
-    "$timed_out" "$stdout_path" "$stderr_path" "$check_status" <<'PY'
+  if ! python3 - "$OUTPUT_DIRECTORY/prestart_topic_checks.jsonl" \
+      "$topic_name" "$command_text" "$start_ns" "$end_ns" "$rc" \
+      "$timed_out" "$stdout_path" "$stderr_path" "$check_status" <<'PY'
 import json
 import os
 import sys
@@ -59,6 +59,10 @@ os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
 with open(path, "a", encoding="utf-8") as stream:
     stream.write(json.dumps(record, sort_keys=True) + "\n")
 PY
+  then
+    echo "PRESTART_TOPIC_AUDIT_WRITE_FAILED topic=$topic_name" >&2
+    return 1
+  fi
 
   if [[ "$rc" -ne 0 ]]; then
     echo "PRESTART_TOPIC_CHECK_FAILED topic=$topic_name status=$check_status exit_code=$rc timed_out=$timed_out" >&2

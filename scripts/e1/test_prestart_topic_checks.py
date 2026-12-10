@@ -56,6 +56,26 @@ class PrestartTopicCheckTests(unittest.TestCase):
                           Path(row["stderr_path"]).read_text()) for row in rows]
             return result, rows, artifacts
 
+    def test_audit_write_failure_rejects_before_second_topic(self):
+        with tempfile.TemporaryDirectory(prefix="tag_ch2_topic_audit_write_") as directory:
+            root = Path(directory)
+            fake_bin = root / "bin"
+            fake_bin.mkdir()
+            fake_ros2 = fake_bin / "ros2"
+            fake_ros2.write_text("#!/usr/bin/env bash\necho 'Type: test_msgs/msg/Empty'\n")
+            fake_ros2.chmod(0o755)
+            # A directory at the JSONL path deterministically makes Python's
+            # append fail even when tests run as root.
+            (root / "prestart_topic_checks.jsonl").mkdir()
+            env = os.environ.copy()
+            env.update(HELPER=str(HELPER), OUT=str(root),
+                       PATH=f"{fake_bin}:{env['PATH']}", TAG_CH2_TOPIC_CHECK_TIMEOUT_S="1")
+            result = subprocess.run(["bash", "-c", HARNESS], env=env, text=True,
+                                    capture_output=True)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("PRESTART_TOPIC_AUDIT_WRITE_FAILED", result.stderr)
+            self.assertEqual(len(list((root / "prestart_topic_checks.jsonl").iterdir())), 0)
+
     def test_both_topics_pass_and_are_recorded(self):
         result, rows, artifacts = self.invoke("pass")
         self.assertEqual(result.returncode, 0, result.stderr)
