@@ -1,0 +1,46 @@
+{
+  "schema": "tag_ch2_e2_ours_topic_visibility_recovery_result_v1",
+  "status": "COMPLETE",
+  "task": "TAG_CH2-E2-OURS-TOPIC-VISIBILITY-RECOVERY-AND-RUNTIME-PROFILE-VERIFY",
+  "stage_a": {
+    "status": "PASS",
+    "prestart_topic_audit_write_failure_guard": "PASS",
+    "deterministic_write_failure_test": "PASS",
+    "specialized_tests": "6/6 PASS",
+    "affected_regression_tests": "9/9 PASS",
+    "shell_syntax": "PASS",
+    "diff_check": "PASS"
+  },
+  "stage_b": {
+    "status": "READY_NO_START",
+    "attempt_count": 1,
+    "run_id": "74002",
+    "episode_id": "TAG_CH2_E2_OURS_TOPIC_VISIBILITY_RECOVERY_20261210",
+    "evidence_root": "/home/robot/TAG_CH2_E2_OURS_TOPIC_VISIBILITY_RECOVERY_74002_EVIDENCE/readiness_attempt_01",
+    "explorer_start_sent": false,
+    "real_ros_start_count": 0,
+    "navigate_to_pose_submission_count": 0,
+    "planner_submission_count": 0,
+    "persistent_lifecycle_gate": "PASS",
+    "parameter_gate": "PASS",
+    "prestart_topic_request": {"status": "PASS", "type": "frontier_exploration_ros2/msg/TagCh2DecisionRequest", "publisher_count": 1, "subscription_count": 1},
+    "prestart_topic_result": {"status": "PASS", "type": "frontier_exploration_ros2/msg/TagCh2DecisionResult", "publisher_count": 1, "subscription_count": 1},
+    "cleanup": "PASS"
+  },
+  "identity": {
+    "algorithm_runtime_sha": "33a448416f0f3c123dd694ade997cf12a11c4ae0",
+    "explorer_runtime_sha": "ec26b870c93dc75aa5c8e33da1f51a1a8bfa81e5",
+    "ros_domain_id": "222",
+    "actual_rmw": "rmw_fastrtps_cpp",
+    "image_digest": "sha256:8a4fb7bc31bc7ea81893e34e5d979acd02bf8f220ed95f17c56500242c2a1e59",
+    "deployment_manifest_sha256": "4774d83767410c165639fd335789050b299c4e3d96e8ff157e688fd74a8c83bb"
+  },
+  "root_cause": {
+    "historical_first_anomaly": "Unknown topic '/explore/tag_ch2/decision_request'",
+    "classification": "ROOT_CAUSE_UNDETERMINED",
+    "current_recovery": "current Debug deployment passed both production prestart topic checks"
+  },
+  "ours_method_participation": "NOT_TESTED_READINESS_ONLY",
+  "full_exploration_verified": false,
+  "next_run": "FORBIDDEN_BY_TASK_CLOSEOUT"
+}
