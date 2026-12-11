@@ -240,7 +240,20 @@ def analyze(root: Path, expected_run_id: str | None = None) -> dict:
         current = current + 1 if decision and decision["strict_navigation_closure"] else 0
         longest = max(longest, current)
     start_confirmed = bool(re.search(r'CONTROL_STATE .*"state":"running".*"reason":"start"', log))
-    exploration_phase_complete = "No more frontiers found" in log and "Exploration finished, returning to start pose" in log
+    boundary_events = []
+    for line in log.splitlines():
+        if "Published episode boundary event: " in line:
+            try:
+                boundary_events.append(json.loads(line.split("Published episode boundary event: ", 1)[1]))
+            except (ValueError, TypeError):
+                pass
+    satisficing_stop = any(e.get("event") == "OURS_SATISFICING_STOP" and
+        e.get("schema") == "tag_ch2_episode_boundary_event_v1" and
+        e.get("clock_domain") == "ROS_SIM_TIME" and isinstance(e.get("sim_time_ns"), int) and
+        e["sim_time_ns"] > 0 and (expected_run_id is None or e.get("episode_id") == expected_run_id)
+        for e in boundary_events)
+    natural_exhaustion = "No more frontiers found" in log
+    exploration_phase_complete = (natural_exhaustion or satisficing_stop) and "Exploration finished, returning to start pose" in log
     return_goal = re.search(r"dispatch_id=(\d+) NavigateToPose goal accepted goal_uuid=([0-9a-f]+).*\n.*Return-to-start goal accepted", log)
     if return_goal is None:
         return_goal = re.search(r"Exploration finished, returning to start pose.*\n.*dispatch_id=(\d+) NavigateToPose goal accepted goal_uuid=([0-9a-f]+).*\n.*Return-to-start goal accepted", log, re.S)
@@ -250,7 +263,8 @@ def analyze(root: Path, expected_run_id: str | None = None) -> dict:
         return_dispatch, return_uuid = int(return_goal.group(1)), return_goal.group(2)
     return_success = bool(return_uuid and re.search(
         rf"Returned to start pose.*\n.*dispatch_id={return_dispatch} NavigateToPose terminal_status=4 goal_uuid={return_uuid}", log))
-    episode_complete = bool(start_confirmed and exploration_phase_complete and return_success)
+    episode_complete = bool(start_confirmed and exploration_phase_complete and return_success and
+        not (satisficing_stop and natural_exhaustion))
     legacy_recovery_exhausted_observed = bool(re.search(
         r"(?:^|[\s:(])EXPLORATION_RECOVERY_EXHAUSTED(?:$|[:\s)])", log))
     legacy_redecision_exhausted_observed = bool(re.search(
@@ -260,7 +274,7 @@ def analyze(root: Path, expected_run_id: str | None = None) -> dict:
         primary_stop_event["reason_category"] == "RECOVERY_BUDGET_EXHAUSTED" and
         primary_stop_event["reason"].startswith("EXPLORATION_RECOVERY_EXHAUSTED:"))
     recovery_exhausted_observed = legacy_recovery_exhausted_observed or structured_recovery_exhausted
-    termination_reason = "FRONTIER_EXHAUSTED" if episode_complete else (
+    termination_reason = ("OURS_SATISFICING_STOP" if satisficing_stop else "FRONTIER_EXHAUSTED") if episode_complete else (
         "EXPLORATION_RECOVERY_EXHAUSTED" if recovery_exhausted_observed else
         "REDECISION_EXHAUSTED" if legacy_redecision_exhausted_observed else "NOT_CONFIRMED")
     return {
@@ -269,6 +283,8 @@ def analyze(root: Path, expected_run_id: str | None = None) -> dict:
         "decisions": decisions,
         "episode_completion": {
             "start_confirmed": start_confirmed,
+            "satisficing_stop": satisficing_stop,
+            "frontier_exhausted": natural_exhaustion,
             "exploration_phase_complete": exploration_phase_complete,
             "return_goal_dispatch_id": return_dispatch,
             "return_goal_uuid": return_uuid,

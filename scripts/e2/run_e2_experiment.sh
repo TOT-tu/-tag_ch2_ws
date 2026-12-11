@@ -17,6 +17,7 @@ enable_nav_stall_observer=false
 nav_stall_observer_config=""
 enable_raw_costmap_pair_observability=false
 lightweight_raw_cost_currency_enabled=false
+ours_endgame_policy_mode=off
 diagnostic_only=false
 diagnostic_params_file=""
 diagnostic_max_navigate_submissions=""
@@ -39,6 +40,7 @@ while (($#)); do
     --enable-nav-stall-observer) enable_nav_stall_observer=true; shift ;;
     --nav-stall-observer-config) nav_stall_observer_config=$2; shift 2 ;;
     --enable-raw-costmap-pair-observability) enable_raw_costmap_pair_observability=true; shift ;;
+    --ours-endgame-policy-mode) ours_endgame_policy_mode=$2; shift 2 ;;
     --enable-lightweight-raw-cost-currency) lightweight_raw_cost_currency_enabled=true; shift ;;
     --diagnostic-only) diagnostic_only=true; shift ;;
     --diagnostic-params-file) diagnostic_params_file=$2; shift 2 ;;
@@ -46,6 +48,10 @@ while (($#)); do
     *) echo "unknown argument: $1" >&2; exit 2 ;;
   esac
 done
+[[ "$ours_endgame_policy_mode" == off || "$ours_endgame_policy_mode" == shadow || "$ours_endgame_policy_mode" == active ]] || { echo ENDGAME_MODE_INVALID >&2; exit 2; }
+if [[ "$ours_endgame_policy_mode" != off && "$algorithm_id" != TWO_STAGE_OURS_ONLINE ]]; then
+  echo OURS_ENDGAME_OURS_ONLY >&2; exit 2
+fi
 if [[ "$lightweight_raw_cost_currency_enabled" == true && "$algorithm_id" != TWO_STAGE_OURS_ONLINE ]]; then
   echo LIGHTWEIGHT_REQUIRES_TWO_STAGE_OURS >&2
   exit 2
@@ -93,6 +99,9 @@ elif [[ "$algorithm_id" == "TWO_STAGE_OURS_ONLINE" ]]; then
 else
   echo E2_ALGORITHM_ID_INVALID >&2
   exit 2
+fi
+if [[ "$ours_endgame_policy_mode" != off ]]; then
+  params_file="$(dirname "$0")/config/tag_ch2_online_explorer_ours_endgame.yaml"
 fi
 if [[ "$mode" == "preflight" ]]; then
   effective_max_navigate_submissions="NOT_APPLICABLE"
@@ -145,6 +154,8 @@ if [[ "$mode" == "preflight" || "$mode" == "run" || "$mode" == "readiness" ]]; t
     [[ "$diagnostic_only" == true && -n "$diagnostic_max_navigate_submissions" ]] && max_navigate_submissions="$diagnostic_max_navigate_submissions"
     args=(--source-revision "$source_revision" --output "$output" --deployment-manifest "$deployment_manifest" --duration-s "$duration_s" --scene "$scene" --mode EXPERIMENT_MODE --max-decisions 150 --max-planner-submissions 450 --max-navigate-submissions "$max_navigate_submissions" --lifecycle-gate-mode "$lifecycle_gate_mode")
   fi
+  args+=(--ours-endgame-policy-mode "$ours_endgame_policy_mode")
+  [[ "$ours_endgame_policy_mode" != off ]] && args+=(--params-file "$params_file")
   [[ "$enable_lifecycle_probe" == true ]] && args+=(--enable-lifecycle-probe)
   [[ "$enable_nav_stall_observer" == true ]] && args+=(--enable-nav-stall-observer)
   [[ -n "$nav_stall_observer_config" ]] && args+=(--nav-stall-observer-config "$nav_stall_observer_config")

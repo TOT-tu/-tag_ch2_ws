@@ -44,7 +44,7 @@ class RunnerPrestartGateIntegration(unittest.TestCase):
                 f"OUTPUT_DIRECTORY={str(root)!r}; mkdir -p \"$OUTPUT_DIRECTORY\"\n"
                 "monotonic_ns(){ python3 -c 'import time; print(time.monotonic_ns())'; }\n"
                 "RUN_ID=RUN-GATE; SOURCE_REVISION=$(printf 'a%%0.s' {1..40}); "
-                "PARAMS_FILE=fake.yaml; SKIP_TAG_CH2=false; ALGORITHM_ID=HEURISTIC_DP_ONLINE\n"
+                "OURS_ENDGAME_POLICY_MODE=off; PARAMS_FILE=fake.yaml; SKIP_TAG_CH2=false; ALGORITHM_ID=HEURISTIC_DP_ONLINE\n"
                 f"{FRAGMENT}\n"
                 "start_count=0\ncontrol_request(){ start_count=$((start_count+1)); }\n"
                 "if run_prestart_parameter_gate; then control_request START; else :; fi\n"

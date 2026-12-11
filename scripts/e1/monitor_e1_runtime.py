@@ -40,7 +40,7 @@ def main() -> int:
                 reason = "ACCEPTANCE_TARGET"
                 break
             if args.mode == "EXPERIMENT_MODE" and summary.get("episode_completion", {}).get("episode_complete") is True:
-                reason = "FRONTIER_EXHAUSTED"
+                reason = summary["episode_completion"]["termination_reason"]
                 break
             if stats.get("recovery_exhausted_observed"):
                 reason = "EXPLORATION_RECOVERY_EXHAUSTED"
@@ -83,7 +83,7 @@ def main() -> int:
     if explorer_stop_confidence is None:
         explorer_stop_confidence = episode_summary.get("explorer_stop_confidence")
     complete = bool(
-        args.mode == "EXPERIMENT_MODE" and reason == "FRONTIER_EXHAUSTED" and
+        args.mode == "EXPERIMENT_MODE" and reason in {"FRONTIER_EXHAUSTED", "OURS_SATISFICING_STOP"} and
         episode_summary.get("episode_complete") is True)
     confidence = "CONFIRMED" if complete else "NOT_CONFIRMED"
     args.evidence_root.joinpath("runtime_stop_trigger.json").write_text(json.dumps({

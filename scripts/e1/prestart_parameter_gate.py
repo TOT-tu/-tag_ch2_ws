@@ -85,6 +85,7 @@ def expected_parameters(
     output_directory: str,
     raw_costmap_pair_observability_enabled: bool = False,
     lightweight_raw_cost_currency_enabled: bool = False,
+    ours_endgame_policy_mode: str = "off",
 ) -> dict[str, list[ExpectedParameter]]:
     """Build expected values from the production YAML, E2 contract and launch overrides."""
     if mode not in MODE_CONTRACTS:
@@ -119,7 +120,13 @@ def expected_parameters(
         explorer["tag_ch2_selection_strategy"] = contract["selection_strategy"]
     if "tag_ch2_legacy_decision_path_enabled" not in explorer:
         explorer["tag_ch2_legacy_decision_path_enabled"] = False
+    if ours_endgame_policy_mode not in {"off", "shadow", "active"}:
+        raise ValueError("ENDGAME_MODE_INVALID")
+    if ours_endgame_policy_mode != "off" and mode != "TWO_STAGE_OURS_ONLINE":
+        raise ValueError("OURS_ENDGAME_OURS_ONLY")
     explorer.update({
+        "ours_endgame_policy_mode": ours_endgame_policy_mode,
+        "ours_endgame_evidence_directory": output_directory,
         "use_sim_time": True,
         "autostart": False,
         "episode_boundary_observation_enabled": True,
@@ -145,6 +152,7 @@ def expected_parameters(
         "query_budget": contract["query_budget"],
         "episode_query_budget": 450,
         "dp_budget": contract["dp_budget"],
+        "max_refreezes": 0,
         "phase1_alpha": contract["phase1_alpha"],
         "distance_weight": 1.0,
         "sensor_range_m": 1.5,
@@ -404,6 +412,7 @@ def main() -> int:
     parser.add_argument("--gate-exit-code", type=int, default=0)
     parser.add_argument("--raw-costmap-pair-observability", action="store_true")
     parser.add_argument("--lightweight-raw-cost-currency", action="store_true")
+    parser.add_argument("--ours-endgame-policy-mode", default="off")
     args = parser.parse_args()
     if args.validate_readback:
         if args.readback is None or args.audit is None:
@@ -429,7 +438,7 @@ def main() -> int:
         expected = expected_parameters(args.mode, args.explorer_yaml, args.e2_configuration,
                                        args.source_revision, args.run_id, args.output_directory,
                                        args.raw_costmap_pair_observability,
-                                       args.lightweight_raw_cost_currency)
+                                       args.lightweight_raw_cost_currency, args.ours_endgame_policy_mode)
         import rclpy
         rclpy.init()
         try:

@@ -118,6 +118,12 @@ public:
     decision_config_.dp_budget = static_cast<std::size_t>(declare_parameter<std::int64_t>("dp_budget", 32));
     decision_config_.phase1_alpha = declare_parameter("phase1_alpha", 0.4);
     decision_config_.horizon = planning_horizon_;
+    // Observation of the pre-existing fixed budget; nonzero remains forbidden.
+    rcl_interfaces::msg::ParameterDescriptor refreeze_descriptor;
+    refreeze_descriptor.read_only = true;
+    if (declare_parameter<std::int64_t>("max_refreezes", 0, refreeze_descriptor) != 0) {
+      throw std::invalid_argument("online max_refreezes is fixed at zero");
+    }
     decision_config_.max_refreezes = 0U;
     decision_config_.prepare_duration = std::chrono::duration_cast<SteadyDuration>(
       std::chrono::duration<double>(declare_parameter("prepare_timeout_s", 5.0)));

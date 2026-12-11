@@ -90,7 +90,8 @@ def validate_raw_boundary_events(path: Path, episode_id: str) -> tuple[list[dict
             events.append(value)
     except (OSError, ValueError, json.JSONDecodeError):
         return [], ["RAW_BOUNDARY_EVENTS_INVALID"]
-    allowed = ("EXPLORATION_STARTED", "FRONTIER_EXHAUSTED", "RETURN_SUCCEEDED")
+    end_event = "OURS_SATISFICING_STOP" if any(e.get("event") == "OURS_SATISFICING_STOP" for e in events) else "FRONTIER_EXHAUSTED"
+    allowed = ("EXPLORATION_STARTED", end_event, "RETURN_SUCCEEDED")
     if len(events) != 3:
         reasons.append("RAW_BOUNDARY_EVENTS_INCOMPLETE")
     if any(event.get("schema") != "tag_ch2_episode_boundary_event_v1" for event in events):

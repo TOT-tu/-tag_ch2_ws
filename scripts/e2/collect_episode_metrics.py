@@ -103,7 +103,7 @@ class EpisodeMetricAccumulator:
         if event["episode_id"] != self.episode_id or event["clock_domain"] != "ROS_SIM_TIME" or int(event["sim_time_ns"]) <= 0:
             self.rejections.append({"kind": "EVENT", "reason": "IDENTITY_OR_TIME_INVALID", "event": event.get("event")})
             return False
-        if event["event"] not in {"EXPLORATION_STARTED", "FRONTIER_EXHAUSTED", "RETURN_SUCCEEDED"}:
+        if event["event"] not in {"EXPLORATION_STARTED", "FRONTIER_EXHAUSTED", "OURS_SATISFICING_STOP", "RETURN_SUCCEEDED"}:
             self.rejections.append({"kind": "EVENT", "reason": "EVENT_NOT_ALLOWED", "event": event.get("event")})
             return False
         if any(old["event_seq"] == event["event_seq"] for old in self.events):
@@ -119,6 +119,10 @@ class EpisodeMetricAccumulator:
             if event.get("terminal_status") != 4:
                 self.rejections.append({"kind": "EVENT", "reason": "RETURN_TERMINAL_STATUS_INVALID"})
                 return False
+        if event["event"] in {"FRONTIER_EXHAUSTED", "OURS_SATISFICING_STOP"} and any(
+                old["event"] in {"FRONTIER_EXHAUSTED", "OURS_SATISFICING_STOP"} for old in self.events):
+            self.rejections.append({"kind": "EVENT", "reason": "CONFLICTING_EXPLORATION_END"})
+            return False
         if any(old["event"] == event["event"] for old in self.events):
             self.rejections.append({"kind": "EVENT", "reason": "DUPLICATE_OR_CONFLICTING_BOUNDARY", "event": event["event"]})
             return False
@@ -159,7 +163,8 @@ class EpisodeMetricAccumulator:
     def interval_metrics(self):
         associations = self.associate()
         by_event = {record["event"]: record for record in associations if record["association_status"] == "PASS"}
-        names = ("EXPLORATION_STARTED", "FRONTIER_EXHAUSTED", "RETURN_SUCCEEDED")
+        end_event = "OURS_SATISFICING_STOP" if any(e["event"] == "OURS_SATISFICING_STOP" for e in self.events) else "FRONTIER_EXHAUSTED"
+        names = ("EXPLORATION_STARTED", end_event, "RETURN_SUCCEEDED")
         event_by_name = {event["event"]: event for event in self.events}
         missing_events = [name for name in names if name not in event_by_name]
         missing = [name for name in names if name not in by_event]
@@ -201,6 +206,7 @@ class EpisodeMetricAccumulator:
                        "missing_reasons": result["missing_reasons"] + missing_events + (["ODOMETRY_ASSOCIATION_INCOMPLETE"] if missing and "ODOMETRY_ASSOCIATION_INCOMPLETE" not in result["missing_reasons"] else []),
                        "associations": associations, "rejections": self.rejections})
         return_event = event_by_name.get("RETURN_SUCCEEDED")
+        result["exploration_end_event"] = end_event
         result["return_goal_uuid"] = return_event.get("goal_uuid") if return_event else None
         result["return_dispatch_id"] = return_event.get("dispatch_id") if return_event else None
         result["return_terminal_status"] = return_event.get("terminal_status") if return_event else None
