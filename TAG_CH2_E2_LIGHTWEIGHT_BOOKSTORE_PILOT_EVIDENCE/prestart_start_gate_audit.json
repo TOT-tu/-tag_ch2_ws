@@ -1,0 +1,18 @@
+{
+  "algorithm_id": "TWO_STAGE_OURS_ONLINE",
+  "authorization_preceded_start": true,
+  "explorer_source_sha": "710f176b0d9be26884a2e92ab73b613b6922eb30",
+  "gate_status": "PASS",
+  "parameter_gate_exit_code": 0,
+  "readback_completed_monotonic_ns": 23769254753632,
+  "readback_preceded_authorization": true,
+  "readback_preceded_start": true,
+  "readback_result_path": "/evidence_parent/attempt_01/episode/prestart_parameter_readback.json",
+  "readback_result_sha256": "1a962966c8e8d291f1d654e0b1664b39cc7002334a6ec2d214492be68775c46f",
+  "run_id": "LIGHTWEIGHT_BOOKSTORE_75001",
+  "schema": "tag_ch2_prestart_start_gate_audit_v2",
+  "start_attempted_monotonic_ns": 23769591308840,
+  "start_authorized": true,
+  "start_authorized_monotonic_ns": 23769591306463,
+  "validation_errors": []
+}

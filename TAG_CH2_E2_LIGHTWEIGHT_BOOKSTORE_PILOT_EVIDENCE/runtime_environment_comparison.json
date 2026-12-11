@@ -1,0 +1,26 @@
+{
+  "schema": "tag_ch2_runtime_environment_comparison_v1",
+  "historical_reference": "TAG_CH2_ROS_RUNTIME_GUIDE.md / 74003",
+  "planned_current": {
+    "image_id": "sha256:8a4fb7bc31bc7ea81893e34e5d979acd02bf8f220ed95f17c56500242c2a1e59",
+    "runtime": "runc", "network": "bridge", "shm_bytes": 1073741824,
+    "ros_domain_id": 223, "ros_localhost_only": 0,
+    "display": ":0", "xauthority_host": "/run/user/1000/gdm/Xauthority",
+    "xauthority_container": "/tmp/c1_xauth", "xauthority_readonly": true,
+    "LIBGL_ALWAYS_SOFTWARE": "0", "QT_X11_NO_MITSHM": "1",
+    "NVIDIA_DRIVER_CAPABILITIES": "all", "QT_QPA_PLATFORM": "UNSET",
+    "lifecycle_gate": "persistent", "lightweight_raw_cost_currency_enabled": true
+  },
+  "observed_before_launch": {
+    "host_display_probe": "xdpyinfo exit 0",
+    "image_id_match": true,
+    "runtime_actual_rmw": "NOT_VERIFIED_UNTIL_CAPTURE"
+  },
+  "differences": [
+    "Source and Debug binaries will be frozen for this task",
+    "Independent identity 75001 and domain 223",
+    "74003 recorded host networking; this task follows runtime guide's frozen bridge requirement",
+    "Explicit Lightweight mode enabled; other algorithm and navigation budgets unchanged"
+  ],
+  "performance_comparability_to_74003": "NOT_ESTABLISHED"
+}

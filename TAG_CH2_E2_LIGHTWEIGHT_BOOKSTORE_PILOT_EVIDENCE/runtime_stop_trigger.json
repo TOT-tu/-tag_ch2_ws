@@ -1,0 +1,16 @@
+{
+  "reason": "FRONTIER_EXHAUSTED",
+  "termination_event": "FRONTIER_EXHAUSTED",
+  "episode_complete": true,
+  "termination_confidence": "CONFIRMED",
+  "validation_target_met": false,
+  "exploration_phase_complete": true,
+  "explorer_stop_reason": "Frontier exploration initialized in cold idle mode",
+  "explorer_stop_event_observed": true,
+  "explorer_stop_confidence": "STRUCTURED_EVENT",
+  "explorer_stop_event_evidence_path": "/evidence_parent/attempt_01/episode/frontier_explorer.log",
+  "expected_run_id": "LIGHTWEIGHT_BOOKSTORE_75001",
+  "observed_run_id": "LIGHTWEIGHT_BOOKSTORE_75001",
+  "run_identity_verified": true,
+  "monotonic_ns": 23951595196835
+}
