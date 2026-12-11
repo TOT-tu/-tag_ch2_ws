@@ -1,0 +1,44 @@
+{
+  "files": {
+    "episode/benchmark.log": {
+      "bytes": 61471,
+      "sha256": "52a0c1cfe1c80a1525f824cc1657d9cf0bb6f316c6234adc066c28029dcc0b5c",
+      "status": "PRESENT_AND_READABLE"
+    },
+    "episode/persistent_lifecycle_probe.jsonl": {
+      "status": "NOT_PRODUCED"
+    },
+    "episode/persistent_probe_identity.json": {
+      "status": "NOT_PRODUCED"
+    },
+    "episode/persistent_probe_status.json": {
+      "status": "NOT_PRODUCED"
+    },
+    "episode/process_cleanup_summary.txt": {
+      "bytes": 701,
+      "sha256": "ddc0816aeb5139ee6a8530ff0c04a5023df069de2edfec812172a6b9bb7ae01b",
+      "status": "PRESENT_AND_READABLE"
+    },
+    "episode/runner_exit_diagnostics.jsonl": {
+      "bytes": 4263,
+      "sha256": "2e6a614c6b01cc597c60f4851d2f5eba9212b8d9eb05c2869ef7cae4821fcdeb",
+      "status": "PRESENT_AND_READABLE"
+    },
+    "episode/runner_invocation_status.json": {
+      "bytes": 185,
+      "sha256": "25e25d5b10635b58200b288b46bc122db85ed6e59d862b86c2ecee34a449b89c",
+      "status": "PRESENT_AND_READABLE"
+    },
+    "outer_capture/runner_stderr.log": {
+      "bytes": 1192,
+      "sha256": "b466a80387e4d9f8d277545b5aae1793eafbe8624a4803a8c8a5baa6f3bc536e",
+      "status": "PRESENT_AND_READABLE"
+    },
+    "outer_capture/runner_stdout.log": {
+      "bytes": 1237,
+      "sha256": "d8058557556e2e65b08a0ad2c848d64f9fb310184e51b0d2d036304313379f0c",
+      "status": "PRESENT_AND_READABLE"
+    }
+  },
+  "run_id": "74003"
+}

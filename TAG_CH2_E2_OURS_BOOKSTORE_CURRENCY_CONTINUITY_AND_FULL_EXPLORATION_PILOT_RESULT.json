@@ -92,6 +92,7 @@
       "attempt_01/episode/oracle_cleanup_status.json"
     ]
   },
-  "delivery_evidence_root": "/home/robot/TAG_CH2_E2_OURS_BOOKSTORE_CURRENCY_CONTINUITY_74003_EVIDENCE/attempt_01",
+  "delivery_evidence_root": "TAG_CH2_E2_OURS_BOOKSTORE_CURRENCY_CONTINUITY_74003_EVIDENCE/attempt_01",
+  "original_evidence_root": "/home/robot/TAG_CH2_E2_OURS_BOOKSTORE_CURRENCY_CONTINUITY_74003_EVIDENCE/attempt_01",
   "large_raw_logs_retained_outside_repository": true
 }

@@ -1,0 +1,374 @@
+{
+  "ended_wall_time": 1796954228.9211195,
+  "final_deadline_s": 30.0,
+  "first_all_active_monotonic_ns": 3398008892747,
+  "first_all_active_wall_epoch_s": 1796954228.882157,
+  "initial_deadline_s": 180.0,
+  "mode": "persistent",
+  "nodes": [
+    "/planner_server",
+    "/controller_server",
+    "/bt_navigator"
+  ],
+  "phase_results": {
+    "FINAL_CONFIRMATION": true,
+    "INITIAL_WAIT": true
+  },
+  "request_timeout_s": 3.0,
+  "rounds": [
+    {
+      "index": 0,
+      "passed": false,
+      "phase": "INITIAL_WAIT",
+      "recorded_wall_time": 1796954217.077052,
+      "responses": {
+        "/bt_navigator": {
+          "ok": false,
+          "reason": "SERVICE_NOT_AVAILABLE",
+          "request_id": "72e092f6-c771-47b4-9247-18ee0965f046"
+        },
+        "/controller_server": {
+          "ok": false,
+          "reason": "SERVICE_NOT_AVAILABLE",
+          "request_id": "72e092f6-c771-47b4-9247-18ee0965f046"
+        },
+        "/planner_server": {
+          "ok": false,
+          "reason": "SERVICE_NOT_AVAILABLE",
+          "request_id": "72e092f6-c771-47b4-9247-18ee0965f046"
+        }
+      },
+      "run_id": "TAG_CH2_E2_OURS_BOOKSTORE_CURRENCY_CONTINUITY_20261211",
+      "verification_round_id": "INITIAL_WAIT-0-78e976fe-1a48-4198-a530-eec1028a473f"
+    },
+    {
+      "index": 1,
+      "passed": false,
+      "phase": "INITIAL_WAIT",
+      "recorded_wall_time": 1796954218.0777266,
+      "responses": {
+        "/bt_navigator": {
+          "ok": false,
+          "reason": "SERVICE_NOT_AVAILABLE",
+          "request_id": "e9c0c122-c1e8-4ccd-9144-a6fd1821e50e"
+        },
+        "/controller_server": {
+          "ok": false,
+          "reason": "SERVICE_NOT_AVAILABLE",
+          "request_id": "e9c0c122-c1e8-4ccd-9144-a6fd1821e50e"
+        },
+        "/planner_server": {
+          "ok": false,
+          "reason": "SERVICE_NOT_AVAILABLE",
+          "request_id": "e9c0c122-c1e8-4ccd-9144-a6fd1821e50e"
+        }
+      },
+      "run_id": "TAG_CH2_E2_OURS_BOOKSTORE_CURRENCY_CONTINUITY_20261211",
+      "verification_round_id": "INITIAL_WAIT-1-4b05b70f-31f3-4284-8714-d002392b6dab"
+    },
+    {
+      "index": 2,
+      "passed": false,
+      "phase": "INITIAL_WAIT",
+      "recorded_wall_time": 1796954219.0786753,
+      "responses": {
+        "/bt_navigator": {
+          "ok": false,
+          "reason": "SERVICE_NOT_AVAILABLE",
+          "request_id": "a08706a8-4c15-4e78-b585-159dd6b91912"
+        },
+        "/controller_server": {
+          "ok": false,
+          "reason": "SERVICE_NOT_AVAILABLE",
+          "request_id": "a08706a8-4c15-4e78-b585-159dd6b91912"
+        },
+        "/planner_server": {
+          "ok": false,
+          "reason": "SERVICE_NOT_AVAILABLE",
+          "request_id": "a08706a8-4c15-4e78-b585-159dd6b91912"
+        }
+      },
+      "run_id": "TAG_CH2_E2_OURS_BOOKSTORE_CURRENCY_CONTINUITY_20261211",
+      "verification_round_id": "INITIAL_WAIT-2-a9c9ea7d-390f-4e72-8718-4cc106f4a2a1"
+    },
+    {
+      "index": 3,
+      "passed": false,
+      "phase": "INITIAL_WAIT",
+      "recorded_wall_time": 1796954220.0796278,
+      "responses": {
+        "/bt_navigator": {
+          "ok": false,
+          "reason": "SERVICE_NOT_AVAILABLE",
+          "request_id": "62347f68-064e-470f-91bc-c956389e678c"
+        },
+        "/controller_server": {
+          "ok": false,
+          "reason": "SERVICE_NOT_AVAILABLE",
+          "request_id": "62347f68-064e-470f-91bc-c956389e678c"
+        },
+        "/planner_server": {
+          "ok": false,
+          "reason": "SERVICE_NOT_AVAILABLE",
+          "request_id": "62347f68-064e-470f-91bc-c956389e678c"
+        }
+      },
+      "run_id": "TAG_CH2_E2_OURS_BOOKSTORE_CURRENCY_CONTINUITY_20261211",
+      "verification_round_id": "INITIAL_WAIT-3-9aa028b9-0c87-400a-83ce-539afc3fdb9d"
+    },
+    {
+      "index": 4,
+      "passed": false,
+      "phase": "INITIAL_WAIT",
+      "recorded_wall_time": 1796954221.0807223,
+      "responses": {
+        "/bt_navigator": {
+          "ok": false,
+          "reason": "SERVICE_NOT_AVAILABLE",
+          "request_id": "75d8e7a8-5027-4448-8225-e288a4961971"
+        },
+        "/controller_server": {
+          "ok": false,
+          "reason": "SERVICE_NOT_AVAILABLE",
+          "request_id": "75d8e7a8-5027-4448-8225-e288a4961971"
+        },
+        "/planner_server": {
+          "ok": false,
+          "reason": "SERVICE_NOT_AVAILABLE",
+          "request_id": "75d8e7a8-5027-4448-8225-e288a4961971"
+        }
+      },
+      "run_id": "TAG_CH2_E2_OURS_BOOKSTORE_CURRENCY_CONTINUITY_20261211",
+      "verification_round_id": "INITIAL_WAIT-4-0dd9b5b5-0bc2-40f0-b06b-46ee35158d74"
+    },
+    {
+      "index": 5,
+      "passed": false,
+      "phase": "INITIAL_WAIT",
+      "recorded_wall_time": 1796954222.0820112,
+      "responses": {
+        "/bt_navigator": {
+          "ok": false,
+          "reason": "SERVICE_NOT_AVAILABLE",
+          "request_id": "091eef3b-2889-42a7-96c5-b1a6dedb227f"
+        },
+        "/controller_server": {
+          "ok": false,
+          "reason": "SERVICE_NOT_AVAILABLE",
+          "request_id": "091eef3b-2889-42a7-96c5-b1a6dedb227f"
+        },
+        "/planner_server": {
+          "ok": false,
+          "reason": "SERVICE_NOT_AVAILABLE",
+          "request_id": "091eef3b-2889-42a7-96c5-b1a6dedb227f"
+        }
+      },
+      "run_id": "TAG_CH2_E2_OURS_BOOKSTORE_CURRENCY_CONTINUITY_20261211",
+      "verification_round_id": "INITIAL_WAIT-5-693b450e-dc2a-4a14-9f9b-940adab86269"
+    },
+    {
+      "index": 6,
+      "passed": false,
+      "phase": "INITIAL_WAIT",
+      "recorded_wall_time": 1796954223.0830746,
+      "responses": {
+        "/bt_navigator": {
+          "ok": false,
+          "reason": "SERVICE_NOT_AVAILABLE",
+          "request_id": "6311347e-1b13-427d-a801-3aeabbdb1dcf"
+        },
+        "/controller_server": {
+          "ok": false,
+          "reason": "SERVICE_NOT_AVAILABLE",
+          "request_id": "6311347e-1b13-427d-a801-3aeabbdb1dcf"
+        },
+        "/planner_server": {
+          "ok": false,
+          "reason": "SERVICE_NOT_AVAILABLE",
+          "request_id": "6311347e-1b13-427d-a801-3aeabbdb1dcf"
+        }
+      },
+      "run_id": "TAG_CH2_E2_OURS_BOOKSTORE_CURRENCY_CONTINUITY_20261211",
+      "verification_round_id": "INITIAL_WAIT-6-e4d025f3-0cc6-44af-91ab-6ab7f58572dd"
+    },
+    {
+      "index": 7,
+      "passed": false,
+      "phase": "INITIAL_WAIT",
+      "recorded_wall_time": 1796954224.084266,
+      "responses": {
+        "/bt_navigator": {
+          "ok": false,
+          "reason": "SERVICE_NOT_AVAILABLE",
+          "request_id": "cee00070-89d4-4edc-b9ba-494ca560bb03"
+        },
+        "/controller_server": {
+          "ok": false,
+          "reason": "SERVICE_NOT_AVAILABLE",
+          "request_id": "cee00070-89d4-4edc-b9ba-494ca560bb03"
+        },
+        "/planner_server": {
+          "ok": false,
+          "reason": "SERVICE_NOT_AVAILABLE",
+          "request_id": "cee00070-89d4-4edc-b9ba-494ca560bb03"
+        }
+      },
+      "run_id": "TAG_CH2_E2_OURS_BOOKSTORE_CURRENCY_CONTINUITY_20261211",
+      "verification_round_id": "INITIAL_WAIT-7-4665421b-7cd4-436e-8dbf-0e468f3e94ea"
+    },
+    {
+      "index": 8,
+      "passed": false,
+      "phase": "INITIAL_WAIT",
+      "recorded_wall_time": 1796954225.1123388,
+      "responses": {
+        "/bt_navigator": {
+          "ok": false,
+          "reason": "SERVICE_NOT_AVAILABLE",
+          "request_id": "2ef21a75-4c11-414c-97ad-16d8b6d191eb"
+        },
+        "/controller_server": {
+          "elapsed_ms": 1.4100329999564565,
+          "ok": true,
+          "request_id": "2ef21a75-4c11-414c-97ad-16d8b6d191eb",
+          "state_id": 2,
+          "state_label": "inactive"
+        },
+        "/planner_server": {
+          "elapsed_ms": 26.757090000046446,
+          "ok": true,
+          "request_id": "2ef21a75-4c11-414c-97ad-16d8b6d191eb",
+          "state_id": 2,
+          "state_label": "inactive"
+        }
+      },
+      "run_id": "TAG_CH2_E2_OURS_BOOKSTORE_CURRENCY_CONTINUITY_20261211",
+      "verification_round_id": "INITIAL_WAIT-8-384266f3-8e8f-489a-88a5-e7d770da7c56"
+    },
+    {
+      "index": 9,
+      "passed": false,
+      "phase": "INITIAL_WAIT",
+      "recorded_wall_time": 1796954226.876704,
+      "responses": {
+        "/bt_navigator": {
+          "ok": false,
+          "reason": "SERVICE_NOT_AVAILABLE",
+          "request_id": "867c69e2-ce80-4f93-991e-c437cd13ff19"
+        },
+        "/controller_server": {
+          "elapsed_ms": 763.13292299983,
+          "ok": true,
+          "request_id": "867c69e2-ce80-4f93-991e-c437cd13ff19",
+          "state_id": 3,
+          "state_label": "active"
+        },
+        "/planner_server": {
+          "elapsed_ms": 1.2086090000593686,
+          "ok": true,
+          "request_id": "867c69e2-ce80-4f93-991e-c437cd13ff19",
+          "state_id": 2,
+          "state_label": "inactive"
+        }
+      },
+      "run_id": "TAG_CH2_E2_OURS_BOOKSTORE_CURRENCY_CONTINUITY_20261211",
+      "verification_round_id": "INITIAL_WAIT-9-4b95859e-dcb1-4a8c-8d54-03b55636d62d"
+    },
+    {
+      "index": 10,
+      "passed": false,
+      "phase": "INITIAL_WAIT",
+      "recorded_wall_time": 1796954227.879781,
+      "responses": {
+        "/bt_navigator": {
+          "elapsed_ms": 1.6306620000250405,
+          "ok": true,
+          "request_id": "77413424-7dc6-41fa-9c2d-b16dedd6959a",
+          "state_id": 2,
+          "state_label": "inactive"
+        },
+        "/controller_server": {
+          "elapsed_ms": 1.2213899999551359,
+          "ok": true,
+          "request_id": "77413424-7dc6-41fa-9c2d-b16dedd6959a",
+          "state_id": 3,
+          "state_label": "active"
+        },
+        "/planner_server": {
+          "elapsed_ms": 1.207840999995824,
+          "ok": true,
+          "request_id": "77413424-7dc6-41fa-9c2d-b16dedd6959a",
+          "state_id": 3,
+          "state_label": "active"
+        }
+      },
+      "run_id": "TAG_CH2_E2_OURS_BOOKSTORE_CURRENCY_CONTINUITY_20261211",
+      "verification_round_id": "INITIAL_WAIT-10-3264c2ec-8209-4f1c-a5a0-74d5d7634bb5"
+    },
+    {
+      "index": 11,
+      "passed": true,
+      "phase": "INITIAL_WAIT",
+      "recorded_wall_time": 1796954228.8820016,
+      "responses": {
+        "/bt_navigator": {
+          "elapsed_ms": 1.0074650003844,
+          "ok": true,
+          "request_id": "238e7490-5b25-4be2-ac04-2d4776484480",
+          "state_id": 3,
+          "state_label": "active"
+        },
+        "/controller_server": {
+          "elapsed_ms": 0.6308789998001885,
+          "ok": true,
+          "request_id": "238e7490-5b25-4be2-ac04-2d4776484480",
+          "state_id": 3,
+          "state_label": "active"
+        },
+        "/planner_server": {
+          "elapsed_ms": 0.6018250001034176,
+          "ok": true,
+          "request_id": "238e7490-5b25-4be2-ac04-2d4776484480",
+          "state_id": 3,
+          "state_label": "active"
+        }
+      },
+      "run_id": "TAG_CH2_E2_OURS_BOOKSTORE_CURRENCY_CONTINUITY_20261211",
+      "verification_round_id": "INITIAL_WAIT-11-4d5c9d46-9a31-4e7d-84ca-564656778a62"
+    },
+    {
+      "index": 0,
+      "passed": true,
+      "phase": "FINAL_CONFIRMATION",
+      "recorded_wall_time": 1796954228.8839338,
+      "responses": {
+        "/bt_navigator": {
+          "elapsed_ms": 0.7211849997474928,
+          "ok": true,
+          "request_id": "088a1848-4fe9-41d7-a94a-b9fc9c575bff",
+          "state_id": 3,
+          "state_label": "active"
+        },
+        "/controller_server": {
+          "elapsed_ms": 0.7339659996432601,
+          "ok": true,
+          "request_id": "088a1848-4fe9-41d7-a94a-b9fc9c575bff",
+          "state_id": 3,
+          "state_label": "active"
+        },
+        "/planner_server": {
+          "elapsed_ms": 0.7621810000273399,
+          "ok": true,
+          "request_id": "088a1848-4fe9-41d7-a94a-b9fc9c575bff",
+          "state_id": 3,
+          "state_label": "active"
+        }
+      },
+      "run_id": "TAG_CH2_E2_OURS_BOOKSTORE_CURRENCY_CONTINUITY_20261211",
+      "verification_round_id": "FINAL_CONFIRMATION-0-e1f085fd-58e0-4fcb-ba90-16653907b621"
+    }
+  ],
+  "run_id": "TAG_CH2_E2_OURS_BOOKSTORE_CURRENCY_CONTINUITY_20261211",
+  "schema": "tag_ch2_persistent_lifecycle_gate_v1",
+  "status": "PASS"
+}

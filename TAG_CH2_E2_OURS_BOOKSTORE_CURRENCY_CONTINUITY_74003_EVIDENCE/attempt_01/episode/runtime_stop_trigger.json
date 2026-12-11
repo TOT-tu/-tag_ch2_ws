@@ -1,0 +1,16 @@
+{
+  "reason": "EXPLORATION_RECOVERY_EXHAUSTED",
+  "termination_event": "EXPLORATION_RECOVERY_EXHAUSTED",
+  "episode_complete": false,
+  "termination_confidence": "NOT_CONFIRMED",
+  "validation_target_met": false,
+  "exploration_phase_complete": false,
+  "explorer_stop_reason": "EXPLORATION_RECOVERY_EXHAUSTED:INPUT_REFRESH_COUNT_LIMIT",
+  "explorer_stop_event_observed": true,
+  "explorer_stop_confidence": "STRUCTURED_EVENT",
+  "explorer_stop_event_evidence_path": "/evidence_parent/attempt_01/episode/frontier_explorer.log",
+  "expected_run_id": "TAG_CH2_E2_OURS_BOOKSTORE_CURRENCY_CONTINUITY_20261211",
+  "observed_run_id": "TAG_CH2_E2_OURS_BOOKSTORE_CURRENCY_CONTINUITY_20261211",
+  "run_identity_verified": true,
+  "monotonic_ns": 3456735780424
+}

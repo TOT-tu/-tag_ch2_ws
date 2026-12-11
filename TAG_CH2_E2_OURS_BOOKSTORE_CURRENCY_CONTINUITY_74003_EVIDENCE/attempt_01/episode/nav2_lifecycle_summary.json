@@ -1,0 +1,9 @@
+{
+  "benchmark_started_monotonic_ns": 3385691098336,
+  "benchmark_started_wall_epoch_s": 1796954216.5795043,
+  "first_all_active_monotonic_ns": 3398008892747,
+  "first_all_active_wall_epoch_s": 1796954228.882157,
+  "recorded_wall_epoch_s": 1796954229.3383994,
+  "run_id": "TAG_CH2_E2_OURS_BOOKSTORE_CURRENCY_CONTINUITY_20261211",
+  "schema": "tag_ch2_nav2_lifecycle_summary_v1"
+}

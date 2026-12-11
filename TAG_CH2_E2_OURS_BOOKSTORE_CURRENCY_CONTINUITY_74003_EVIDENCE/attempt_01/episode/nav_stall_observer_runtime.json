@@ -1,0 +1,35 @@
+{
+  "enabled": true,
+  "episode_id": "TAG_CH2_E2_OURS_BOOKSTORE_CURRENCY_CONTINUITY_20261211",
+  "pid": 1233,
+  "process_group": 1233,
+  "process_start_ticks": 342377,
+  "ready": true,
+  "run_id": "TAG_CH2_E2_OURS_BOOKSTORE_CURRENCY_CONTINUITY_20261211",
+  "schema": "tag_ch2_nav_stall_observer_runtime_v2",
+  "source_revision": "8c1f57eff046accefe2321fe0d74b020f8158887",
+  "status": "READY",
+  "subscription_count": 5,
+  "topics": [
+    [
+      "/clock",
+      "rosgraph_msgs/msg/Clock"
+    ],
+    [
+      "/odom",
+      "nav_msgs/msg/Odometry"
+    ],
+    [
+      "/local_costmap/costmap",
+      "nav_msgs/msg/OccupancyGrid"
+    ],
+    [
+      "/navigate_to_pose/_action/status",
+      "action_msgs/msg/GoalStatusArray"
+    ],
+    [
+      "/navigate_to_pose/_action/feedback",
+      "nav2_msgs/action/NavigateToPose_FeedbackMessage"
+    ]
+  ]
+}

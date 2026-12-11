@@ -1,0 +1,61 @@
+{
+  "events": [
+    {
+      "kind": "SESSION_STARTED",
+      "monotonic_ns": 3385506752402,
+      "pid": 138
+    },
+    {
+      "kind": "STATE",
+      "monotonic_ns": 3417562031757,
+      "state": "idle",
+      "state_code": 0,
+      "reason": "constructor"
+    },
+    {
+      "kind": "STATE",
+      "monotonic_ns": 3435523102060,
+      "state": "running",
+      "state_code": 1,
+      "reason": "start"
+    },
+    {
+      "kind": "START_RESPONSE",
+      "monotonic_ns": 3435527459676,
+      "accepted": true,
+      "scheduled": false,
+      "state_code": 1,
+      "message": "Exploration started",
+      "sent_monotonic_ns": 3435518946145,
+      "response_monotonic_ns": 3435527454019
+    },
+    {
+      "kind": "STATE",
+      "monotonic_ns": 3456966934562,
+      "state": "idle",
+      "state_code": 0,
+      "reason": "idle_after_stop_request"
+    },
+    {
+      "kind": "STOP_RESPONSE",
+      "monotonic_ns": 3456967893903,
+      "accepted": true,
+      "scheduled": false,
+      "state_code": 0,
+      "message": "Stopping exploration",
+      "sent_monotonic_ns": 3456960900060,
+      "response_monotonic_ns": 3456967889084
+    },
+    {
+      "kind": "IDLE_CONFIRMED",
+      "monotonic_ns": 3456968692259,
+      "confirmed": true,
+      "state": {
+        "state": "idle",
+        "state_code": 0,
+        "reason": "idle_after_stop_request"
+      },
+      "confirmed_monotonic_ns": 3456968688907
+    }
+  ]
+}

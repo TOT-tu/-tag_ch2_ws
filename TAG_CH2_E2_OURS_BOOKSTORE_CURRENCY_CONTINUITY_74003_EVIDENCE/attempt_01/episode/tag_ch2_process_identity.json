@@ -1,0 +1,14 @@
+{
+  "exe": "/deployment/install/tag_ch2_ros_adapter/lib/tag_ch2_ros_adapter/tag_ch2_online_decision_node",
+  "mapped_project_files": [
+    "/deployment/install/frontier_exploration_ros2/lib/libfrontier_exploration_ros2__rosidl_generator_c.so",
+    "/deployment/install/frontier_exploration_ros2/lib/libfrontier_exploration_ros2__rosidl_typesupport_cpp.so",
+    "/deployment/install/frontier_exploration_ros2/lib/libfrontier_exploration_ros2__rosidl_typesupport_fastrtps_cpp.so",
+    "/deployment/install/frontier_exploration_ros2/lib/libfrontier_exploration_ros2__rosidl_typesupport_introspection_cpp.so",
+    "/deployment/install/tag_ch2_ros_adapter/lib/tag_ch2_ros_adapter/tag_ch2_online_decision_node"
+  ],
+  "pid": 1042,
+  "role": "tag_ch2",
+  "start_ticks": 341695,
+  "state": "S"
+}

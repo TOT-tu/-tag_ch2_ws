@@ -1,0 +1,32 @@
+{
+  "command": [
+    "bash",
+    "/workspace/tag_ch2_ws/scripts/e2/run_e2_experiment.sh",
+    "--real-execution-authorized",
+    "--diagnostic-only",
+    "--diagnostic-max-navigate-submissions",
+    "100",
+    "--algorithm-id",
+    "TWO_STAGE_OURS_ONLINE",
+    "--episode-id",
+    "TAG_CH2_E2_OURS_BOOKSTORE_CURRENCY_CONTINUITY_20261211",
+    "--output",
+    "/evidence_parent/attempt_01/episode",
+    "--configuration",
+    "/workspace/tag_ch2_ws/scripts/e2/e2_pilot_configuration.json",
+    "--scene",
+    "bookstore",
+    "--source-revision",
+    "ec26b870c93dc75aa5c8e33da1f51a1a8bfa81e5",
+    "--deployment-manifest",
+    "/manifest/deployment_manifest.json",
+    "--lifecycle-gate-mode",
+    "persistent",
+    "--enable-nav-stall-observer",
+    "--nav-stall-observer-config",
+    "/workspace/tag_ch2_ws/scripts/e2/nav_stall_observer_config_v1.json",
+    "--enable-raw-costmap-pair-observability"
+  ],
+  "run_id": "74003",
+  "timeout_s": 1950
+}

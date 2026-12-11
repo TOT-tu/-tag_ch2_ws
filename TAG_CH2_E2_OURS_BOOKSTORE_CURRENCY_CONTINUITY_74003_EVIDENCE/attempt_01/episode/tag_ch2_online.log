@@ -1,0 +1,8 @@
+[INFO] [launch]: All log files can be found below /root/.ros/log/2026-12-11-01-57-27-770081-ros-1025
+[INFO] [launch]: Default logging verbosity is set to INFO
+[INFO] [tag_ch2_online_decision_node-1]: process started with pid [1042]
+[tag_ch2_online_decision_node-1] [WARN] [1796954247.857066583] [rcl]: ROS_LOCALHOST_ONLY is deprecated but still honored if it is enabled. Use ROS_AUTOMATIC_DISCOVERY_RANGE and ROS_STATIC_PEERS instead.
+[tag_ch2_online_decision_node-1] [WARN] [1796954247.857089072] [rcl]: 'localhost_only' is disabled, 'automatic_discovery_range' and 'static_peers' will be used.
+[tag_ch2_online_decision_node-1] [INFO] [1796954247.914903109] [tag_ch2_online_decision_node]: TAG_CH2 online decision node ready; query_budget=3 build_source_revision=8c1f57eff046accefe2321fe0d74b020f8158887 required_source_revision=ec26b870c93dc75aa5c8e33da1f51a1a8bfa81e5
+[tag_ch2_online_decision_node-1] [INFO] [1796954291.575626904] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[INFO] [tag_ch2_online_decision_node-1]: process has finished cleanly [pid 1042]

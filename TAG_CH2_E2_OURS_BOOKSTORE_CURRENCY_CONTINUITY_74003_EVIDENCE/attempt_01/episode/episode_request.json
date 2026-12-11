@@ -1,0 +1,23 @@
+{
+  "algorithm_id": "TWO_STAGE_OURS_ONLINE",
+  "configuration": {
+    "dp_budget": 32,
+    "max_candidates": 12,
+    "mode": "tag_ch2_refinement",
+    "phase1_alpha": 0.4,
+    "planning_horizon": 8,
+    "query_budget": 3,
+    "use_sim_time": true
+  },
+  "diagnostic_navigation_override": 100,
+  "episode_id": "TAG_CH2_E2_OURS_BOOKSTORE_CURRENCY_CONTINUITY_20261211",
+  "execution_class": "DIAGNOSTIC_ONLY",
+  "formal_episode_admission": "NOT_ADMITTED",
+  "max_navigate_submissions": 100,
+  "nav_stall_observer_enabled": true,
+  "real_action_submission_count": 0,
+  "real_ros_start_count": 0,
+  "scene_id": "bookstore",
+  "schema": "tag_ch2_e2_episode_request_v1",
+  "status": "AUTHORIZED_FOR_RUN"
+}

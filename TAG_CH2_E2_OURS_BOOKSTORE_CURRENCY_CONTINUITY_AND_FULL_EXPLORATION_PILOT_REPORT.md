@@ -9,7 +9,7 @@
 - Image：`sha256:8a4fb7bc31bc7ea81893e34e5d979acd02bf8f220ed95f17c56500242c2a1e59`。
 - Start 前身份登记：74003（正式 Pilot）、74004/74005（独立 Preflight 身份）；确认 Explorer Start 仅 1 次。
 - G0/G1/G2、无 Gazebo Preflight、Persistent readiness、参数回读和 Start gate 均 PASS。
-- 完整原始证据：`/home/robot/TAG_CH2_E2_OURS_BOOKSTORE_CURRENCY_CONTINUITY_74003_EVIDENCE/attempt_01`。
+- 完整原始证据：仓库内 [`TAG_CH2_E2_OURS_BOOKSTORE_CURRENCY_CONTINUITY_74003_EVIDENCE/attempt_01`](TAG_CH2_E2_OURS_BOOKSTORE_CURRENCY_CONTINUITY_74003_EVIDENCE/attempt_01)；原始采集副本仍保留于 `/home/robot/TAG_CH2_E2_OURS_BOOKSTORE_CURRENCY_CONTINUITY_74003_EVIDENCE/attempt_01`。
 
 ## 真实结果
 
@@ -42,7 +42,7 @@ Raw Costmap Pair 产生 6 个 JSON 与 6 个 BIN，均为 `COMPLETE`；记录了
 
 `RUNTIME_DEPENDENCY_GIT_COVERAGE: PASS`。正式入口、E1/E2 脚本、observer 配置、测试和本报告均在本仓库；ROS/Jazzy 镜像、Nav2/Gazebo 系统依赖及大型原始日志留在仓库外，并以镜像 digest、双仓 SHA 和证据路径记录。
 
-`CORE_READINESS_EVIDENCE_COMPLETE: PASS`；`FULL_DIAGNOSTIC_EVIDENCE_COMPLETE: PASS`（原始文件均可读，Raw Costmap pair 逐项 JSON/BIN 已核对）。
+`CORE_READINESS_EVIDENCE_COMPLETE: PASS`；`FULL_DIAGNOSTIC_EVIDENCE_COMPLETE: PASS`（原始文件均可读，Raw Costmap pair 逐项 JSON/BIN 已核对；本次额外提交 1.6 MB、102 个原始证据文件）。
 
 `ACCEPTANCE_EVIDENCE_INTEGRITY: FAIL`：真实探索未完成，`FRONTIER_EXHAUSTED → RETURN_SUCCEEDED` 未满足；方法参与和诊断证据为真实 PASS/PARTIAL，但不能扩大为全任务 COMPLETE。
 

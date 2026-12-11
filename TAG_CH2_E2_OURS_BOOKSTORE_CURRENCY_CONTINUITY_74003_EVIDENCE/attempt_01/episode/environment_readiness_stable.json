@@ -1,0 +1,28 @@
+{
+  "clock_advancing": true,
+  "clock_first_ns": 17660000000,
+  "clock_last_ns": 19790000000,
+  "compute_path_to_pose_ready": true,
+  "failures": [],
+  "lifecycle_states": {
+    "bt_navigator": 3,
+    "controller_server": 3,
+    "planner_server": 3,
+    "slam_toolbox": 3
+  },
+  "message_counts": {
+    "global_costmap": 4,
+    "local_costmap": 1,
+    "occupancy": 1
+  },
+  "navigate_goal_submission_count": 0,
+  "navigate_to_pose_ready": true,
+  "planner_goal_submission_count": 0,
+  "schema": "tag_ch2_e1_runtime_readiness_v1",
+  "status": "PASS",
+  "transforms": {
+    "map_to_base": true,
+    "map_to_odom": true,
+    "odom_to_base": true
+  }
+}

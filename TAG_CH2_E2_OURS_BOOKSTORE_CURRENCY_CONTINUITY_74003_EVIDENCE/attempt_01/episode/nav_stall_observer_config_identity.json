@@ -1,0 +1,7 @@
+{
+  "config_schema": "tag_ch2_nav_stall_observer_config_v2",
+  "path": "/workspace/tag_ch2_ws/scripts/e2/nav_stall_observer_config_v1.json",
+  "schema": "tag_ch2_nav_stall_observer_config_identity_v1",
+  "sha256": "4827b2d9892fe187a50c94af82dcce4783ba26c2a84727277afded4f66e31645",
+  "source_revision": "working_tree"
+}

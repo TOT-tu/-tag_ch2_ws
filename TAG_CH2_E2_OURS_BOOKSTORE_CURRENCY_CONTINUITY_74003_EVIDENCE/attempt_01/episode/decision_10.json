@@ -1,0 +1,17 @@
+{
+  "baseline_fallback": false,
+  "baseline_output_eligible": false,
+  "baseline_raw_cost_changed": true,
+  "baseline_rejection_reason": "",
+  "batch_id": 14,
+  "decision_id": 10,
+  "matrix_revision": 1,
+  "query_cleanup_confirmed": true,
+  "reason": "ACTION_FAILURE:COMPLETED:RECOVERABLE_RAW_COST_CHANGE",
+  "recoverable_raw_cost_change": true,
+  "request_mode": 0,
+  "selected_source_index": 0,
+  "session_id": "frontier-explorer-1796954248364659736-1",
+  "status": 3,
+  "submitted_queries": 1
+}

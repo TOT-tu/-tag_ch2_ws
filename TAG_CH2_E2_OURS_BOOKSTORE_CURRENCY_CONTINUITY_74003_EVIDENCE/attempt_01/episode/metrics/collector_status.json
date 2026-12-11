@@ -1,0 +1,19 @@
+{
+  "close_reason": "SIGINT",
+  "coverage_reference": "NOT_VERIFIED",
+  "distance_m": 7.721026930373269,
+  "map_geometry": {
+    "frame_id": "map",
+    "height": 232,
+    "known_cell_count": 29133,
+    "origin_x": -1.7326042515330662,
+    "origin_y": -1.2967742897034253,
+    "resolution_m": 0.05000000074505806,
+    "width": 219
+  },
+  "missing_values": "NOT_MEASURED",
+  "samples": 35,
+  "schema": "tag_ch2_e2_metrics_collector_v2",
+  "shutdown_observed": true,
+  "status": "PASS"
+}

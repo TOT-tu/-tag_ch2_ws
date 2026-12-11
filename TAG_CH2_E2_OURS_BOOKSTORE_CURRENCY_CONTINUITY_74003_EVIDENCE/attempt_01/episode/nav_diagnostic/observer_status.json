@@ -1,0 +1,33 @@
+{
+  "callback_latency_samples": 5360,
+  "category_bytes": {
+    "costmap": 95485,
+    "high_rate": 310753,
+    "metadata": 5957
+  },
+  "costmap_truncated": false,
+  "dropped_count": 0,
+  "episode_id": "TAG_CH2_E2_OURS_BOOKSTORE_CURRENCY_CONTINUITY_20261211",
+  "flush_complete": true,
+  "invalid_message_count": 0,
+  "output_complete": true,
+  "pid": 1233,
+  "process_start_ticks": 342377,
+  "queue_max": 0,
+  "record_counts": {
+    "costmap_snapshots/snapshot.jsonl": 2,
+    "navigate_feedback.jsonl": 66,
+    "navigate_status.jsonl": 9,
+    "observer_clock_anchors.jsonl": 65,
+    "odom_pose.jsonl": 271
+  },
+  "run_id": "TAG_CH2_E2_OURS_BOOKSTORE_CURRENCY_CONTINUITY_20261211",
+  "schema": "tag_ch2_nav_stall_observer_status_v2",
+  "shutdown_observed": true,
+  "start_monotonic_ns": 3424936482386,
+  "status": "PASS",
+  "stop_monotonic_ns": 3459951871325,
+  "total_bytes": 412195,
+  "truncated": false,
+  "truncation_reasons": []
+}

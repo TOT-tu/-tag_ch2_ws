@@ -1,0 +1,16 @@
+[
+  {
+    "associated_distance_m": 2.1356638079356715e-16,
+    "association_method": "BOUNDED_LINEAR_INTERPOLATION",
+    "association_status": "PASS",
+    "event": "EXPLORATION_STARTED",
+    "event_id": "TAG_CH2_E2_OURS_BOOKSTORE_CURRENCY_CONTINUITY_20261211:1",
+    "interpolation_ratio": 0.25,
+    "left_cumulative_distance_m": 2.1340754889631427e-16,
+    "left_odom_stamp_ns": 39720000000,
+    "rejection_reason": null,
+    "right_cumulative_distance_m": 2.1404287648532578e-16,
+    "right_odom_stamp_ns": 39760000000,
+    "source_sim_time_ns": 39730000000
+  }
+]

@@ -1,0 +1,17 @@
+{
+  "baseline_fallback": false,
+  "baseline_output_eligible": false,
+  "baseline_raw_cost_changed": false,
+  "baseline_rejection_reason": "",
+  "batch_id": 5,
+  "decision_id": 4,
+  "matrix_revision": 2,
+  "query_cleanup_confirmed": true,
+  "reason": "QUERY_BUDGET_EXHAUSTED:QUERY_SELECTION:no legal unattempted edge on current sequence",
+  "recoverable_raw_cost_change": false,
+  "request_mode": 0,
+  "selected_source_index": 1,
+  "session_id": "frontier-explorer-1796954248364659736-1",
+  "status": 1,
+  "submitted_queries": 3
+}

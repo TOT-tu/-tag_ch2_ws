@@ -1,0 +1,8 @@
+{
+  "exe": "/usr/bin/python3.12",
+  "pgid": 1025,
+  "pid": 1025,
+  "start_ticks": 341653,
+  "state": "R",
+  "termination_scope": "process_group"
+}

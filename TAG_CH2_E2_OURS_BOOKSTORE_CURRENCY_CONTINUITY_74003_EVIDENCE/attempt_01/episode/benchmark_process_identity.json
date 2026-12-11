@@ -1,0 +1,8 @@
+{
+  "exe": "/usr/bin/bash",
+  "pgid": 168,
+  "pid": 168,
+  "start_ticks": 338557,
+  "state": "S",
+  "termination_scope": "process_group"
+}
