@@ -47,7 +47,7 @@ docker create --name "$container" --runtime runc --network bridge --shm-size 1g 
     cd /workspace/tag_ch2_ws
     python3 scripts/e2/prepare_multistart_spawn.py --start "$4" \
       --config scripts/e2/config/bookstore_multistart_starts.json \
-      --output "/evidence_parent/$2/spawn_override_manifest.json"
+      --output "/evidence_parent/$2.spawn_override_manifest.json"
     bash -n /opt/benchmark_ws/launch.sh
     if [[ "$1" == --real-execution-authorized ]]; then glxinfo -B; fi
     exec python3 scripts/e2/capture_e2_runner.py --run-id "$3" --require-runtime-fingerprint \
