@@ -1,0 +1,133 @@
+{
+  "schema": "tag_ch2_e2_ours_readiness_evidence_audit_result_v1",
+  "task": "TAG_CH2-E2-OURS-READINESS-EVIDENCE-AUDIT-AND-CONFIGURATION-FREEZE",
+  "audit_scope": "read-only audit of historical run 74002; no ROS start, no test rerun, no evidence regeneration",
+  "overall_status": "PARTIAL",
+  "classification": {
+    "SOURCE_CODE_VERIFIED": "PASS",
+    "RAW_EVIDENCE_VERIFIED": "PARTIAL",
+    "REPORT_ONLY": [
+      "previous delivery summary counts",
+      "previous readiness report conclusions not independently backed by manifest coverage"
+    ],
+    "NOT_VERIFIED": [
+      "topic endpoint owning node identities",
+      "independent re-hash of deployed binaries after the temporary build overlay was removed",
+      "manifest coverage for the required gate evidence files"
+    ]
+  },
+  "acceptance": {
+    "evidence_completeness": "PARTIAL",
+    "topic_raw_evidence": "PARTIAL",
+    "parameters_76": "PARTIAL",
+    "production_identity": "PARTIAL",
+    "start_and_action_counts": "PARTIAL",
+    "cleanup": "PARTIAL",
+    "test_count_consistency": "PASS",
+    "ours_configuration_freeze": "PARTIALLY_VERIFIED"
+  },
+  "identity": {
+    "algorithm_build_sha": "33a448416f0f3c123dd694ade997cf12a11c4ae0",
+    "algorithm_delivery_head": "b0873d894d255b171f1db675efd5d2cbdb750e61",
+    "algorithm_delivery_diff_from_build": "three documentation/profile files only; no production code, test, launch or configuration changes",
+    "explorer_sha": "ec26b870c93dc75aa5c8e33da1f51a1a8bfa81e5",
+    "image_digest": "sha256:8a4fb7bc31bc7ea81893e34e5d979acd02bf8f220ed95f17c56500242c2a1e59",
+    "ros_distro": "jazzy",
+    "ros_domain_id": "222",
+    "actual_rmw": "rmw_fastrtps_cpp",
+    "overlay_runtime": "/deployment",
+    "deployment_manifest": "/home/robot/TAG_CH2_E2_OURS_TOPIC_VISIBILITY_RECOVERY_74002_DEPLOYMENT/deployment_manifest.json",
+    "deployment_manifest_sha256": "4774d83767410c165639fd335789050b299c4e3d96e8ff157e688fd74a8c83bb",
+    "manifest_runtime_validation": "PASS_REPORTED_BY_RUNNER; manifest artifact bytes are no longer available for independent re-hash"
+  },
+  "run": {
+    "run_id": "74002",
+    "episode_id": "TAG_CH2_E2_OURS_TOPIC_VISIBILITY_RECOVERY_20261210",
+    "registry_status": "RESERVED",
+    "evidence_root": "/home/robot/TAG_CH2_E2_OURS_TOPIC_VISIBILITY_RECOVERY_74002_EVIDENCE/readiness_attempt_01",
+    "evidence_manifest_sha256": "7a4559c386610040937ac202766f06d6c4cbf75e894bc3e6be4bded4094acf73",
+    "evidence_manifest_listed_file_count": 8,
+    "required_gate_files_present_but_not_manifest_listed": true
+  },
+  "topic_readiness": {
+    "status": "PARTIAL",
+    "decision_request": {
+      "raw_check_status": "PASS",
+      "type": "frontier_exploration_ros2/msg/TagCh2DecisionRequest",
+      "publisher_count": 1,
+      "subscription_count": 1,
+      "exit_code": 0,
+      "stdout_sha256": "55ad1a683883719b23809d072ab53914b087d754f38087e68bb39a6f4061369b",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "endpoint_owner_identity": "NOT_VERIFIED"
+    },
+    "decision_result": {
+      "raw_check_status": "PASS",
+      "type": "frontier_exploration_ros2/msg/TagCh2DecisionResult",
+      "publisher_count": 1,
+      "subscription_count": 1,
+      "exit_code": 0,
+      "stdout_sha256": "5ae5142aa5fa3c9971223eb46eebbab3f947daca7e81ea77bb71942c4e96bab3",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "endpoint_owner_identity": "NOT_VERIFIED"
+    },
+    "reason_for_partial": "topic files are not listed in evidence_manifest.json; verbose post-cleanup queries returned Unknown topic and are excluded"
+  },
+  "parameter_readback": {
+    "status": "PARTIAL",
+    "raw_status": "PASS",
+    "parameter_spec_count": 76,
+    "frontier_explorer_count": 44,
+    "algorithm_node_count": 32,
+    "unique_name_count": 76,
+    "all_statuses_pass": true,
+    "all_types_match": true,
+    "all_values_match": true,
+    "readback_sha256": "0c9f52bb2c1d457d88ca08c1131f8b9a08e145ce3303d9162cd6384766927063",
+    "start_gate_sha256": "ab3974c3d08e5a2137540f1519f6c513348cd9e5ed7ba14cd74d5b88bb6b8f44",
+    "key_values": {
+      "tag_ch2_decision_mode": "tag_ch2_refinement",
+      "tag_ch2_selection_strategy": "two_stage_ours",
+      "tag_ch2_candidate_export_enabled": true,
+      "tag_ch2_legacy_decision_path_enabled": false,
+      "tag_ch2_baseline_fallback_enabled": true,
+      "query_budget": 3,
+      "dp_budget": 32,
+      "phase1_alpha": 0.4,
+      "max_candidates": 12,
+      "planning_horizon": 8,
+      "planner_use_start": true,
+      "required_source_revision": "ec26b870c93dc75aa5c8e33da1f51a1a8bfa81e5",
+      "autostart": false,
+      "use_sim_time": true
+    },
+    "reason_for_partial": "parameter files are not listed in evidence_manifest.json"
+  },
+  "start_navigation_cleanup": {
+    "status": "PARTIAL",
+    "readiness_only_result": "READY_NO_START",
+    "explorer_start_sent": false,
+    "start_request_state": "NOT_SENT",
+    "real_ros_start_count": 0,
+    "navigate_to_pose_count": 0,
+    "compute_path_to_pose_count": 0,
+    "formal_episode": "NOT_ADMITTED",
+    "cleanup_summary_processes": "CONFIRMED_TERMINATED",
+    "oracle": "ORACLE_IDLE_CONFIRMED",
+    "cleanup_control_session_log": "contains post-timeout rclpy shutdown traceback, but cleanup summary confirms termination",
+    "reason_for_partial": "readiness/cleanup files are not listed in evidence_manifest.json; no independent action event stream was produced"
+  },
+  "test_count_audit": {
+    "status": "PASS",
+    "specialized_topic_tests": "6/6 PASS in the previous task after the write-failure test was added",
+    "affected_regression_tests": "9/9 PASS; exactly 2 runner integration + 4 lifecycle query + 3 persistent probe tests",
+    "broader_aggregate": "19 tests in a later delivery command: 8 runtime-guard + 11 E2 readiness-closeout tests; this is not the affected-regression count",
+    "no_current_task_rerun": true
+  },
+  "configuration_freeze": {
+    "status": "READINESS_CONFIGURATION_PARTIALLY_VERIFIED",
+    "full_exploration_verified": false,
+    "candidate_profile": "TAG_CH2_OURS_RUNTIME_PROFILE_CANDIDATE_V1.json",
+    "next_pilot_condition": "re-run full source/deployment/parameter/readiness gates; do not bypass because of this historical audit"
+  }
+}

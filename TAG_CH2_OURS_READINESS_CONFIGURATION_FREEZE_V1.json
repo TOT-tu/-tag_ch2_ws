@@ -1,0 +1,71 @@
+{
+  "schema": "tag_ch2_ours_readiness_configuration_freeze_v1",
+  "freeze_status": "READINESS_CONFIGURATION_PARTIALLY_VERIFIED",
+  "configuration_role": "identity and verification archive only; not a new parameter source",
+  "full_exploration_verified": false,
+  "applicability": "TWO_STAGE_OURS_ONLINE Bookstore readiness baseline; not a performance or all-scene guarantee",
+  "production_chain": [
+    "capture_e2_runner.py",
+    "run_e2_experiment.sh",
+    "run_e1_online.sh"
+  ],
+  "algorithm": {
+    "algorithm_id": "TWO_STAGE_OURS_ONLINE",
+    "decision_mode": "tag_ch2_refinement",
+    "selection_strategy": "two_stage_ours",
+    "max_candidates": 12,
+    "planning_horizon": 8,
+    "query_budget": 3,
+    "dp_budget": 32,
+    "phase1_alpha": 0.4,
+    "use_sim_time": true,
+    "autostart": false,
+    "legacy_decision_path_enabled": false,
+    "source_sha_used_for_build": "33a448416f0f3c123dd694ade997cf12a11c4ae0",
+    "delivery_head": "b0873d894d255b171f1db675efd5d2cbdb750e61",
+    "delivery_head_difference": "reports, result JSON and runtime profile only"
+  },
+  "explorer": {
+    "source_sha": "ec26b870c93dc75aa5c8e33da1f51a1a8bfa81e5",
+    "branch": "tag-ch2-dev"
+  },
+  "environment": {
+    "ros_distro": "jazzy",
+    "image_digest": "sha256:8a4fb7bc31bc7ea81893e34e5d979acd02bf8f220ed95f17c56500242c2a1e59",
+    "ros_domain_id_observed": "222",
+    "actual_rmw_observed": "rmw_fastrtps_cpp",
+    "overlay": "/deployment"
+  },
+  "configuration_sources": [
+    {"path": "scripts/e2/e2_pilot_configuration.json", "sha256": "4be1336f344e7429800923d44204ef2cd77532a30de2c2ce045a7b9d951f5a7f"},
+    {"path": "scripts/e2/config/tag_ch2_online_explorer_ours.yaml", "sha256": "cd56e03f4761ad9edac2a02394f8334e26b1d91d979fbade5ae8f0c23bcd83b7"},
+    {"path": "src/tag_ch2_ros_adapter/launch/tag_ch2_online_decision.launch.py", "sha256": "efcd5906c15536284abbd78bba94c36057e12937936b2290d24f7c76b1a77451"},
+    {"path": "scripts/e1/prestart_topic_check.sh", "sha256": "d846ae4a71006d28237638b7d017ca83dd505c32dbfbeeb251bee74155e619b1"}
+  ],
+  "deployment": {
+    "manifest_path": "/home/robot/TAG_CH2_E2_OURS_TOPIC_VISIBILITY_RECOVERY_74002_DEPLOYMENT/deployment_manifest.json",
+    "manifest_sha256": "4774d83767410c165639fd335789050b299c4e3d96e8ff157e688fd74a8c83bb",
+    "manifest_runner_validation": "PASS_REPORTED",
+    "independent_artifact_rehash": "NOT_VERIFIED; temporary build artifact paths no longer exist"
+  },
+  "historical_readiness": {
+    "run_id": "74002",
+    "episode_id": "TAG_CH2_E2_OURS_TOPIC_VISIBILITY_RECOVERY_20261210",
+    "evidence_root": "/home/robot/TAG_CH2_E2_OURS_TOPIC_VISIBILITY_RECOVERY_74002_EVIDENCE/readiness_attempt_01",
+    "evidence_manifest_sha256": "7a4559c386610040937ac202766f06d6c4cbf75e894bc3e6be4bded4094acf73",
+    "parameter_readback": "RAW_PASS; 76/76 exact entries; manifest coverage gap",
+    "topic_readiness": "RAW_PASS for type/count/exit; endpoint owner identity and manifest coverage not verified",
+    "persistent_lifecycle": "PASS",
+    "start": "NOT_SENT",
+    "navigate_to_pose": 0,
+    "compute_path_to_pose": 0,
+    "cleanup": "RAW_SUMMARY_CONFIRMED_TERMINATED; manifest coverage gap"
+  },
+  "limitations": [
+    "The evidence manifest omits the required topic, parameter, gate, lifecycle, process identity and readiness result files.",
+    "Topic publisher/subscriber counts do not identify the owning nodes; the post-cleanup verbose query is not evidence.",
+    "The temporary build overlay no longer exists, so artifact bytes cannot be independently re-hashed in this audit.",
+    "No Phase 1/Phase 2, Currency, fallback, navigation, planner, or full exploration behavior was verified."
+  ],
+  "next_use": "candidate baseline only; every future run must repeat source, deployment, parameter and persistent readiness gates"
+}
