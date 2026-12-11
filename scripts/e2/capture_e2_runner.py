@@ -86,6 +86,18 @@ def _runtime_fingerprint(run_id, root, uid, gid):
 
 
 def _file_record(path):
+    if path.is_dir():
+        try:
+            children = sorted(p for p in path.iterdir() if p.is_file())
+            return {
+                "status": "DIRECTORY_PRESENT_AND_READABLE",
+                "file_count": len(children),
+                "files": [p.name for p in children[:64]],
+                "truncated_listing": len(children) > 64,
+            }
+        except OSError as error:
+            return {"status": "INACCESSIBLE", "error_type": type(error).__name__,
+                    "error": str(error)}
     if not path.is_file():
         return {"status": "NOT_PRODUCED"}
     try:
@@ -139,6 +151,7 @@ def _critical_evidence_index(root, run_id):
             "episode/working_matrix_trace.jsonl",
         ],
         "raw_costmap_observer": [
+            "episode/raw_costmap_pairs",
             "episode/nav_diagnostic/observer_ready.json",
             "episode/nav_diagnostic/observer_status.json",
             "episode/nav_diagnostic/observer_shutdown.json",
