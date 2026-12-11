@@ -1,31 +1,45 @@
-# Lightweight Currency Controlled Validation Test Evidence
+# Lightweight Currency Production Admission — Test Evidence
 
 ## Test matrix
 
 | Test | Status | Evidence |
 |---|---|---|
-| T5 Candidate identity change | PASS | Production `same_frozen_source_identity()` and controlled Decision test reject changed candidate batch identity |
-| T6 Planner qualification | NOT_RUN | Current Jazzy ROS Adapter `admit_cost()` fixture unavailable in this host; no false PASS claimed |
-| T7 Working Matrix/Final DP provenance | PASS | Strict stale case has no selected target; test-only Lightweight records `FINAL_DP_RESULT` and Working revision explicitly |
-| Strict/Lightweight/No Raw Gate comparison | PASS | Same candidate pool, Planner response, identity and query budget; output/quality separated |
+| T5 Candidate identity | PASS | Current ROS Adapter `admit_cost()` plus same-input candidate identity mutation; invalid identity is rejected |
+| T6 Planner qualification | PASS | Same-input Raw-only production observation: Strict=`DIAGNOSTIC_ONLY`; invalid Planner/action/path/cleanup cases rejected; Lightweight remains non-certified |
+| T7 Matrix/DP provenance | PASS | Core Debug Decision Cycle regression 17/17; no non-certified result is labeled CURRENT |
+| Fair Strict/Lightweight | PASS | Same Candidate, identity, Raw event, Planner response, path, cleanup and budget; no direct `ONLINE_ESTIMATE` injection |
+| Full Adapter regression | PARTIAL | 23/28 passed; 5 unrelated historical fixture tests lack required input files in the isolated container |
+| Debug assertion coverage | PASS | Jazzy Debug compile; no `NDEBUG` in compile commands |
 
-## Executed commands
+## Actual production path exercised
+
+The test uses `observe_full_currency()`, `adapt_planner_execution_result()`, `gate_planner_result_by_currency()`, `build_planner_observation()`, and production `admit_cost()`. The Raw-only event is a real costmap store update with unchanged occupancy, Candidate, geometry, endpoint, parameters, and Planner identity. The resulting observation has Raw change plus its version-fence change and is not strictly current; production admission returns `DIAGNOSTIC_ONLY`.
+
+The test-only Lightweight evaluator accepts only that narrow Raw-only fence pattern after checking identity, action success, valid path, finite cost, and cleanup. It returns `raw_only_non_certified_estimate`; it is not linked into production and cannot return `B3_CURRENT`.
+
+## Key output
 
 ```text
-cmake --build build/tag_ch2_a4 --target test_tag_ch2_lightweight_currency_controlled -j2
-build/tag_ch2_a4/test_tag_ch2_lightweight_currency_controlled
-STRICT decision_output_available=false decision_quality_verified=false
-LIGHTWEIGHT decision_output_available=true decision_quality_verified=false
-NO_RAW_GATE decision_quality_verified=false REFERENCE_NOT_AVAILABLE
-PASS T5_IDENTITY_AND_T7_MATRIX_PROVENANCE
-PASS CONTROLLED_OUTPUT_RATE_CONTRAST_WITHOUT_PRODUCTION_CHANGE
-
-ctest --test-dir build/tag_ch2_a4 -R 'test_tag_ch2_(lightweight_currency_controlled|query_selection|online_decision|decision_cycle)$' --output-on-failure
-100% tests passed, 4 tests passed
+PASS T5_CANDIDATE_IDENTITY_REJECTED
+PASS T6_SAME_INPUT_PRODUCTION_ADMISSION strict=DIAGNOSTIC_ONLY
+PASS T6_LIGHTWEIGHT_BOUNDARY non_certified_estimate=true
+PASS T7_INVALID_RESULT_AND_CLEANUP_REJECTED
+DECISION_OUTPUT_AVAILABLE strict=false lightweight=true
+DECISION_QUALITY_VERIFIED strict=false lightweight=false
+REFERENCE_NOT_AVAILABLE
 ```
 
-Additional current-core tests `query_selection`, `online_decision`, `decision_cycle` passed. T6 remains `NOT_RUN_CURRENT_ROS_BUILD_BLOCKED`: configuring the current ROS Adapter stopped at missing `nav2_msgs` on the Humble host. Using an old ROS Adapter binary would not prove the current source.
+## Jazzy verification
 
-## Interpretation
+```text
+image=autonomous-exploration-benchmark:jazzy-harmonic
+image_id=sha256:8a4fb7bc31bc7ea81893e34e5d979acd02bf8f220ed95f17c56500242c2a1e59
+ROS_DISTRO=jazzy
+nav2_msgs=/opt/ros/jazzy
+frontier_exploration_ros2=/tmp/.../install/frontier_exploration_ros2
+core_ctest=17/17 passed
+adapter_target_test_tag_ch2_online_admission=passed
+NDEBUG=not present
+```
 
-The controlled Lightweight result demonstrates only a test-strategy liveness contrast. It does not authorize production admission, does not certify Planner quality, and does not establish a reference-optimal first target.
+The complete Adapter CTest also reports five failures in pre-existing deterministic/recovery/C4 tests because their historical input files are not part of the isolated package input. Those failures are retained as partial regression evidence and are not attributed to this task.

@@ -1,61 +1,50 @@
-# TAG_CH2-E2 Lightweight Currency Controlled Validation
+# TAG_CH2-E2 Lightweight Currency Production Admission and Fair Controlled Validation
 
-状态：`LIGHTWEIGHT_LIVENESS_GAIN_SAFETY_NOT_PROVEN`
+状态：`LIGHTWEIGHT_LIVENESS_ONLY`
 
-本轮未修改正式在线 Currency 放行条件，未修改 Ours、Planner、DP 或 Input Refresh 预算，未启动真实 ROS/Bookstore。新增内容仅为生产核心库参与的确定性测试夹具和报告。
+本轮没有修改正式在线 Currency、Ours、Planner、DP、Input Refresh 或导航逻辑；没有启动真实 ROS、Gazebo、Bookstore、Explorer、NavigateToPose 或 ComputePathToPose。仅新增/修正离线生产 Adapter 测试和证据报告。
 
-## 1. 生产接纳语义
+## 1. 生产语义审查
 
-### FullCurrency
+`FullCurrencyStatus::CURRENT` 仍要求冻结与当前地图、Epoch、几何、Candidate 身份、参数、Planner 配置及版本围栏一致。Raw Costmap 更新会同时形成 `raw_cost_changed` 和版本围栏变化；当前生产 `admit_cost()` 对三个时点的 Raw/版本围栏导致的不可严格认证状态返回 `DIAGNOSTIC_ONLY`，不会把它改写成 `B3_CURRENT`。
 
-`FullCurrencyStatus::CURRENT` 要求冻结与当前地图内容、Epoch、几何、Candidate 身份、参数、Planner 配置及其它来源条件一致。Raw Costmap 内容变化会产生 `raw_cost_changed` 和 `STALE`，不能通过布尔条件改写为 CURRENT。
+`admit_cost()` 的不可放宽条件已由当前源码和生产测试确认：完整 query/source identity、成功 Action、Nav2 错误码为零、有效路径、有效诊断代价、端点和 Planner 身份一致、时间顺序、年龄/deadline 合格、Action 清理可信，以及 Candidate、Epoch、Geometry、参数、Planner 和 Source 条件有效。身份、执行资格或路径不合法时是 `NO_RESULT`；可诊断但非严格当前时是 `DIAGNOSTIC_ONLY`。
 
-### Risk admission
+当前 `ONLINE_ESTIMATE` 只覆盖上述硬条件均满足、但不是三时点全 CURRENT/B3 的有效结果。它不能直接复用为 Raw-only stale 的准入语义。风险特征绑定冻结 Joint Snapshot；Raw 更新后必须在新的合法 Snapshot 中重算，局部 Raw 变化不能证明旧风险、旧 Planner、Working Matrix 或 Final DP 仍然严格有效。
 
-`admit_risk()` 要求风险特征有效、关系身份匹配、正式 Candidate 来源、地图来源可用、年龄合格，并把 Raw Costmap、Candidate、Epoch、Geometry、端点、参数、Planner 和 Source 变化作为 hard invalidation。Raw-only 变化不会被转换为有效风险分数。
+## 2. 公平同输入对照
 
-### Cost admission
+T6 通过生产 `observe_full_currency()`、`adapt_planner_execution_result()`、`gate_planner_result_by_currency()`、`build_planner_observation()` 和 `admit_cost()` 构造并判断结果。Strict 与独立测试专用 Lightweight 使用同一 Candidate、同一身份、同一 Raw-only 更新、同一 Planner 响应、同一路径、同一清理状态和同一预算；不再通过改变 `raw_cost_changed` 或直接注入 `ONLINE_ESTIMATE` 制造对照。
 
-`admit_cost()` 首先要求成功 Action、有效路径、完整 query identity、diagnostic refined cost、Planner identity 和清理确认。它逐项检查 submit/complete/use 三个时间点：Raw、Epoch、Geometry、Candidate、端点、参数、Planner 或 Source 任一 hard invalidation 都会留下原因并返回 `DIAGNOSTIC_ONLY`。
+独立 Lightweight 只允许身份、Action、路径、诊断代价和清理均有效，且变化只能由 Raw Costmap 更新及其对应版本围栏引起；结果标记为非认证估计，绝不标记 `B3_CURRENT`。Candidate 身份、Planner 配置、失败 Action、无效路径、不可信清理或其它非 Raw 变化均拒绝。
 
-只有没有这些 hard invalidation、且代价年龄和 deadline 合格时，结果才可能进入普通可用代价；三个时间点均为 CURRENT 且原始 B3 成功时为 `B3_CURRENT`，否则为 `ONLINE_ESTIMATE`。因此当前 `ONLINE_ESTIMATE` 不能直接复用于 Raw-only stale 结果。
+| 策略 | 状态 | Decision output | Decision quality |
+|---|---|---:|---:|
+| Strict | `admit_cost() = DIAGNOSTIC_ONLY` | 不可采用 | 未验证 |
+| Lightweight | 测试专用 `raw_only_non_certified_estimate` | 可提供普通估计 | 未验证 |
 
-## 2. 不可放宽与可估计边界
+因此观察到 liveness/output gain，但没有可靠参考决策，也没有证明 Raw 更新后旧路径在当前地图仍可行；`DECISION_OUTPUT_AVAILABLE` 不等于 `DECISION_QUALITY_VERIFIED`。
 
-必须保留：所有 source/query identity、Action 成功及有效路径、时间顺序、清理确认、地图来源、Candidate/端点、Epoch、Geometry、参数、Planner identity、年龄和 deadline 检查。
+## 3. T5–T7
 
-可以成为普通估计的条件，只能是生产 `admit_cost()` 已经允许的非 hard 状态差异，例如没有 Raw/Epoch/Geometry/Candidate/参数/Planner 等失效，且输入身份和执行证据完整。Raw-only 变化不属于当前可估计类别。
+- T5 Candidate 身份：PASS。候选 batch/source identity 变化被生产准入拒绝；同输入测试覆盖身份错误。
+- T6 Planner 结果资格：PASS。正常 Raw-only 结果严格准入为 `DIAGNOSTIC_ONLY`；错误身份、失败 Action、无效路径、错误 Planner、未确认清理均被拒绝；测试专用 Lightweight 不越过这些边界。
+- T7 Working Matrix/Final DP：PASS（核心生产 Decision Cycle 回归）。非认证估计没有被写成 CURRENT，输出首目标没有被解释为质量证明。
 
-风险特征当前来自冻结 Joint Snapshot 的 Occupancy/Raw Costmap。Raw 变化后，风险要么在新的合法 Snapshot 中重算，要么不能作为当前 Decision 的有效风险；不能只更新风险分数后保留旧 Freeze。
+## 4. 最终回答
 
-## 3. 受控对照实验
+1. Raw 全图一致性是严格认证结果的必要条件，但不是普通滚动输出唯一可能的输入条件；若放宽，必须形成独立、非认证证据等级。
+2. 身份、来源、Action、路径、清理、Candidate、端点、Epoch、Geometry、参数、Planner、时间、年龄/deadline 和版本围栏检查必须保留。
+3. 当前 `ONLINE_ESTIMATE` 不能直接复用；若未来实施，应新增明确命名的非认证估计语义和下游隔离，不得修改 `hard_invalidation` 使所有 Raw-only 自动通过。
+4. 相同输入下，独立 Lightweight 测试策略减少了 Strict 的完整 Decision 废弃并提供普通估计输出。
+5. 没有错误接受旧 Planner 结果、错误 Candidate、失败 Action、无效路径或不可信清理；接纳的 Raw-only 结果明确不是严格认证结果。
+6. 不需要改变现有论文方法定义；若采用估计模式，必须单独披露，不能记为 B3_CURRENT 或严格 Ours 证据。
+7. 当前不批准生产改造。结论为 `LIGHTWEIGHT_LIVENESS_ONLY`；需先定义并验证当前地图下的路径/代价安全边界，再由独立审查决定是否提出最小生产改造。
 
-相同候选池、身份、Planner 响应、查询预算和 Decision Cycle 下，测试了三种测试策略：
+## 5. 环境与回归证据
 
-| 策略 | Raw 变化序列 | 目标输出 | 质量状态 |
-|---|---|---|---|
-| Strict | 生产 hard invalidation | 无可采用首目标 | `DECISION_QUALITY_VERIFIED=false` |
-| Lightweight（测试专用） | 将同一 Planner 估计作为非 hard 输入 | 有可输出首目标 | `DECISION_QUALITY_VERIFIED=false` |
-| No Raw Gate（诊断上限） | 不提供质量资格 | 可输出仅作为上限 | `REFERENCE_NOT_AVAILABLE` |
-
-结果：Lightweight 相对 Strict 提高了测试中的 `DECISION_OUTPUT_AVAILABLE`，但没有可认证参考 Decision，且尚未通过当前 ROS Adapter 的 `admit_cost()` 生产路径证明 Raw-only 估计安全。因此结论必须是 `LIGHTWEIGHT_LIVENESS_GAIN_SAFETY_NOT_PROVEN`，不能批准生产实施。
-
-这不是证明旧 Decision 仍最优，也不是证明新首目标质量；输出目标与质量验证被明确分开。
-
-## 4. T5–T7 状态
-
-- T5 Candidate 身份变化：生产 `same_frozen_source_identity()` 拒绝 batch identity 不一致；受控 C++ 测试 PASS。
-- T6 Planner 结果资格：当前生产规则已明确 Raw-only stale 应为 `DIAGNOSTIC_ONLY`，但本轮没有可用的当前 Jazzy ROS Adapter 构建环境来执行 `admit_cost()` 的完整 T6 夹具，状态 `NOT_RUN`。
-- T7 Working Matrix/Final DP：受控 C++ 测试确认 Strict 不采用 stale 结果，测试专用 Lightweight 只有在显式非生产策略下才输出 Working Matrix，并记录 `FINAL_DP_RESULT`；状态 PASS（核心 Decision Cycle 范围）。
-
-## 5. 最终判断
-
-1. Raw 全图一致性是当前生产严格认证 Decision 的必要条件之一，但不是所有普通滚动输出的唯一理论条件。
-2. 身份、来源、Action、路径、清理、Epoch、Geometry、Candidate、参数、Planner、年龄和 deadline 检查必须保留。
-3. 当前 `ONLINE_ESTIMATE` 不能直接复用 Raw-only stale 语义；需要新的、单独命名且经过 T6 生产 Adapter 验证的证据等级，不能修改 hard invalidation 布尔值。
-4. 测试专用 Lightweight 在同输入下减少了完整废弃，但只证明输出率，不证明质量或安全。
-5. 未接受旧 Planner 结果或不合法 Candidate；Strict 路径没有采用 stale 结果。
-6. 不需要改变论文方法定义；若未来引入估计模式，必须独立披露，不能记作 B3_CURRENT 或 Ours 严格认证。
-7. 当前不允许实施最小生产改造。下一步唯一入口是补齐当前 ROS Adapter 的 T6 生产资格测试和参考决策证据，然后独立审查是否定义新的估计证据等级。
-
-环境核查记录：尝试以当前 Algorithm HEAD 配置 ROS Adapter 时，主机 ROS 2 Humble 可找到 `ament_cmake` 和 `nav_msgs`，但缺少 `nav2_msgs`，配置在 `find_package(nav2_msgs)` 处停止。历史构建产物未用于 T6 判定。
+- Algorithm 起始源码身份：`9d6693eb964ef50c70f37f2497ff529ac25ce3ee`。
+- Explorer：`ec26b870c93dc75aa5c8e33da1f51a1a8bfa81e5`。
+- 镜像：`autonomous-exploration-benchmark:jazzy-harmonic`，ID `sha256:8a4fb7bc31bc7ea81893e34e5d979acd02bf8f220ed95f17c56500242c2a1e59`。
+- Jazzy Debug 构建成功；核心 CTest `17/17` 通过；`test_tag_ch2_online_admission` 通过；编译数据库无 `NDEBUG`。
+- 完整 Adapter CTest 为 `23/28` 通过，5 项为既有 deterministic/recovery/C4 fixture 测试缺少其历史输入文件，未将其伪装为本轮 PASS。

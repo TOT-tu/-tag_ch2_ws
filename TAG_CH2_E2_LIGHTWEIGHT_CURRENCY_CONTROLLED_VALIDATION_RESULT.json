@@ -1,32 +1,32 @@
 {
-  "schema": "tag_ch2_e2_lightweight_currency_controlled_validation_v1",
-  "status": "LIGHTWEIGHT_LIVENESS_GAIN_SAFETY_NOT_PROVEN",
+  "schema": "tag_ch2_e2_lightweight_currency_production_admission_and_fair_validation_v2",
+  "status": "LIGHTWEIGHT_LIVENESS_ONLY",
   "production_online_currency_modified": false,
   "real_ros_run": false,
-  "decision_output_available": {
-    "strict": false,
-    "lightweight_test_strategy": true,
-    "no_raw_gate_diagnostic_upper_bound": true
-  },
-  "decision_quality_verified": false,
   "reference_decision": "REFERENCE_NOT_AVAILABLE",
+  "decision_output_available": {"strict": false, "lightweight_test_strategy": true},
+  "decision_quality_verified": {"strict": false, "lightweight_test_strategy": false},
   "admission_semantics": {
-    "raw_only_stale_cost": "DIAGNOSTIC_ONLY",
+    "raw_only_same_input_production_admission": "DIAGNOSTIC_ONLY",
     "all_three_currency_points_current_and_b3_success": "B3_CURRENT",
-    "non_hard_currency_difference_with_valid_action": "ONLINE_ESTIMATE",
-    "invalid_identity_or_path_or_cleanup": "REJECT"
+    "valid_non_hard_difference": "ONLINE_ESTIMATE",
+    "invalid_identity_action_path_or_cleanup": "REJECT",
+    "lightweight_raw_only": "NON_CERTIFIED_ESTIMATE_ONLY"
   },
   "tests": {
     "T5_candidate_identity": "PASS",
-    "T6_planner_result_qualification": "NOT_RUN_CURRENT_ROS_BUILD_BLOCKED",
+    "T6_planner_result_qualification": "PASS",
     "T7_working_matrix_and_final_dp": "PASS",
-    "controlled_strict_lightweight_no_raw_gate": "PASS"
+    "fair_same_input_strict_vs_lightweight": "PASS",
+    "core_ctest_debug": "17_OF_17_PASS",
+    "adapter_ctest_debug": "23_OF_28_PASS_5_UNRELATED_FIXTURE_FAILURES",
+    "ndebug": "NOT_PRESENT"
   },
-  "route_c_decision": "LIGHTWEIGHT_LIVENESS_GAIN_SAFETY_NOT_PROVEN",
-  "next_step": "Build and run current Jazzy ROS Adapter T6 admission fixture, with reference decision and explicit estimate evidence contract; current host configuration stopped at missing nav2_msgs, so do not modify production qualification before review.",
+  "route_decision": "LIGHTWEIGHT_LIVENESS_ONLY",
+  "production_change_recommendation": "DO_NOT_IMPLEMENT",
   "source_identity": {
-    "algorithm_head": "c01095144a032b3ca1c6e8c7c7d82a4307f617a5",
-    "algorithm_runtime_74003": "8c1f57eff046accefe2321fe0d74b020f8158887",
-    "explorer_head": "ec26b870c93dc75aa5c8e33da1f51a1a8bfa81e5"
+    "algorithm_start_head": "9d6693eb964ef50c70f37f2497ff529ac25ce3ee",
+    "explorer_head": "ec26b870c93dc75aa5c8e33da1f51a1a8bfa81e5",
+    "jazzy_image_id": "sha256:8a4fb7bc31bc7ea81893e34e5d979acd02bf8f220ed95f17c56500242c2a1e59"
   }
 }

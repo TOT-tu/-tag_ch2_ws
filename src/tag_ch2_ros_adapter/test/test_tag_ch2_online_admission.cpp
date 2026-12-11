@@ -235,10 +235,145 @@ PlannerObservation valid_observation()
   p.query_identity.target_node_id = 1;
   return p;
 }
+
+struct LightweightEstimateResult
+{
+  bool accepted{};
+  bool certified{};
+  std::string reason;
+};
+
+// Independent test-only policy.  This is intentionally not connected to the
+// production admission function.  Raw-only staleness may produce a bounded,
+// non-certified estimate, but identity, execution, path, cleanup, and every
+// non-Raw currency condition remain hard requirements.
+LightweightEstimateResult lightweight_estimate(const PlannerObservation & p)
+{
+  if (!p.evidence_bound || !p.query_identity_complete || !p.diagnostic_refined_cost ||
+    !std::isfinite(*p.diagnostic_refined_cost) || *p.diagnostic_refined_cost < 0.0 ||
+    p.action_status != PlannerExecutionStatus::SUCCESS || p.nav2_error_code != 0 ||
+    !p.valid_path || !p.identity_compatible || !p.action_cleanup_confirmed ||
+    p.cleanup == CleanupStatus::UNCONFIRMED) {
+    return {false, false, "invalid_action_identity_path_or_cleanup"};
+  }
+  const FullCurrencyObservation * observations[] = {&p.at_submit, &p.at_complete, &p.at_use};
+  for (const auto * value : observations) {
+    const bool raw_only_fence = value->raw_cost_changed && value->fence_changed &&
+      !value->occupancy_changed && !value->epoch_changed && !value->geometry_incompatible &&
+      !value->candidate_changed && !value->endpoints_changed &&
+      !value->explorer_params_changed && !value->local_params_changed &&
+      !value->planner_config_changed && !value->source_missing && !value->result_invalid;
+    if ((value->status == FullCurrencyStatus::INDETERMINATE && !raw_only_fence) || value->epoch_changed ||
+      value->geometry_incompatible || value->candidate_changed || value->endpoints_changed ||
+      value->explorer_params_changed || value->local_params_changed ||
+      value->planner_config_changed || value->source_missing || value->result_invalid ||
+      (value->fence_changed && !raw_only_fence)) {
+      return {false, false, "non_raw_currency_invalidated"};
+    }
+  }
+  return {true, false, "raw_only_non_certified_estimate"};
+}
+
+PlannerObservation same_input_raw_only_observation(const Fixture & f)
+{
+  const auto before_maps = f.maps->observe();
+  const auto before_candidates = f.candidates->observe();
+  auto changed = cost();
+  changed.data[0] = 1U;
+  f.maps->receive_cost(changed, 11 * kSecond);
+  const auto after_maps = f.maps->observe();
+  const auto after_candidates = f.candidates->observe();
+  const auto observed = observe_full_currency(*f.snapshot, before_maps, after_maps,
+    before_candidates, after_candidates, f.snapshot->local_parameter_version(),
+    f.planner, f.planner);
+  assert(observed.raw_cost_changed);
+  assert(!observed.occupancy_changed && !observed.epoch_changed &&
+    !observed.geometry_incompatible && !observed.candidate_changed &&
+    !observed.endpoints_changed && !observed.explorer_params_changed &&
+    !observed.local_params_changed && !observed.planner_config_changed);
+
+  PlannerExecutionResult execution;
+  execution.status = PlannerExecutionStatus::SUCCESS;
+  execution.planner_error_code = 0;
+  execution.path_frame_id = f.request.start.frame_id;
+  execution.path = {f.request.start.position, f.request.goal.position};
+  const auto adapted = adapt_planner_execution_result(f.request, execution);
+  assert(adapted.status == PlannerQueryStatus::SUCCESS && adapted.refined_cost);
+  const auto gated = gate_planner_result_by_currency(adapted,
+    JointSnapshotCurrencyStatus::CURRENT, JointSnapshotCurrencyStatus::CURRENT);
+  const auto now = std::chrono::steady_clock::now();
+  return build_planner_observation(f.request, execution, gated, now,
+    now + std::chrono::milliseconds(10), now + std::chrono::milliseconds(20),
+    f.identity, f.planner, observed, observed, observed,
+    CleanupStatus::CONFIRMED, true);
+}
+
+void test_fair_raw_only_controlled_comparison()
+{
+  const auto observation = same_input_raw_only_observation(fixture());
+  const auto strict = admit_cost(observation);
+  const auto lightweight = lightweight_estimate(observation);
+  if (!lightweight.accepted) {
+    std::cerr << "LIGHTWEIGHT_REJECT reason=" << lightweight.reason
+      << " evidence_bound=" << observation.evidence_bound
+      << " query_identity_complete=" << observation.query_identity_complete
+      << " valid_path=" << observation.valid_path
+      << " identity_compatible=" << observation.identity_compatible
+      << " cleanup=" << observation.action_cleanup_confirmed << "\n";
+    const FullCurrencyObservation * values[] = {
+      &observation.at_submit, &observation.at_complete, &observation.at_use};
+    for (std::size_t i = 0; i < 3; ++i) {
+      std::cerr << "OBS" << i << " status=" << full_currency_status_string(values[i]->status)
+        << " raw=" << values[i]->raw_cost_changed << " epoch=" << values[i]->epoch_changed
+        << " geom=" << values[i]->geometry_incompatible << " cand=" << values[i]->candidate_changed
+        << " end=" << values[i]->endpoints_changed << " explorer=" << values[i]->explorer_params_changed
+        << " local=" << values[i]->local_params_changed << " planner=" << values[i]->planner_config_changed
+        << " source=" << values[i]->source_missing << " invalid=" << values[i]->result_invalid
+        << " fence=" << values[i]->fence_changed << "\n";
+    }
+  }
+  assert(strict.admission == CostAdmission::DIAGNOSTIC_ONLY);
+  assert(lightweight.accepted && !lightweight.certified);
+
+  auto candidate_identity = observation;
+  candidate_identity.at_use.candidate_changed = true;
+  assert(admit_cost(candidate_identity).admission == CostAdmission::DIAGNOSTIC_ONLY);
+  assert(!lightweight_estimate(candidate_identity).accepted);
+
+  auto planner_identity = observation;
+  planner_identity.at_use.planner_config_changed = true;
+  assert(admit_cost(planner_identity).admission == CostAdmission::DIAGNOSTIC_ONLY);
+  assert(!lightweight_estimate(planner_identity).accepted);
+
+  auto invalid_action = observation;
+  invalid_action.action_status = PlannerExecutionStatus::TIMEOUT;
+  assert(admit_cost(invalid_action).admission == CostAdmission::NO_RESULT);
+  assert(!lightweight_estimate(invalid_action).accepted);
+
+  auto invalid_path = observation;
+  invalid_path.valid_path = false;
+  assert(admit_cost(invalid_path).admission == CostAdmission::NO_RESULT);
+  assert(!lightweight_estimate(invalid_path).accepted);
+
+  auto unconfirmed_cleanup = observation;
+  unconfirmed_cleanup.action_cleanup_confirmed = false;
+  unconfirmed_cleanup.cleanup = CleanupStatus::UNCONFIRMED;
+  assert(admit_cost(unconfirmed_cleanup).admission == CostAdmission::DIAGNOSTIC_ONLY);
+  assert(!lightweight_estimate(unconfirmed_cleanup).accepted);
+
+  std::cout << "PASS T5_CANDIDATE_IDENTITY_REJECTED\n";
+  std::cout << "PASS T6_SAME_INPUT_PRODUCTION_ADMISSION strict=DIAGNOSTIC_ONLY\n";
+  std::cout << "PASS T6_LIGHTWEIGHT_BOUNDARY non_certified_estimate=true\n";
+  std::cout << "PASS T7_INVALID_RESULT_AND_CLEANUP_REJECTED\n";
+  std::cout << "DECISION_OUTPUT_AVAILABLE strict=false lightweight=true\n";
+  std::cout << "DECISION_QUALITY_VERIFIED strict=false lightweight=false\n";
+  std::cout << "REFERENCE_NOT_AVAILABLE\n";
+}
 }
 
 int main()
 {
+  test_fair_raw_only_controlled_comparison();
   test_geometry_diagnostic_records_frozen_and_current_costmap();
   const auto bound_fixture = fixture();
   const auto fallback_fixture = fixture(true);
