@@ -98,6 +98,89 @@ def _file_record(path):
                 "error_type": type(error).__name__, "error": str(error)}
 
 
+def _critical_evidence_index(root, run_id):
+    """Index final critical evidence without copying or hashing this index itself."""
+    categories = {
+        "runner_exit": ["outer_capture/runner_exit_status.json", "episode/runner_invocation_status.json"],
+        "episode_identity": ["episode/episode_request.json", "runtime_environment_fingerprint.json"],
+        "persistent_readiness": [
+            "episode/persistent_lifecycle_gate_validation.json",
+            "episode/environment_readiness.json",
+            "episode/environment_readiness_stable.json",
+            "episode/nav2_lifecycle_summary.json",
+        ],
+        "decision_topics": [
+            "episode/prestart_topic_checks.jsonl",
+            "episode/prestart_topic_decision_request_stdout.txt",
+            "episode/prestart_topic_decision_request_stderr.txt",
+            "episode/prestart_topic_decision_result_stdout.txt",
+            "episode/prestart_topic_decision_result_stderr.txt",
+        ],
+        "parameter_and_start_gate": [
+            "episode/prestart_parameter_readback.json",
+            "episode/prestart_parameter_gate.log",
+            "episode/prestart_start_gate_audit.json",
+        ],
+        "deployment_and_process_identity": [
+            "episode/explorer_process_identity.json",
+            "episode/tag_ch2_process_identity.json",
+            "episode/explorer_launch_identity.json",
+            "episode/tag_ch2_launch_identity.json",
+            "episode/control_service_identity.json",
+            "episode/metrics_collector_identity.json",
+        ],
+        "decision_currency_trace": [
+            "episode/tag_ch2_online.log",
+            "episode/frontier_explorer.log",
+            "episode/decision_navigation_closure_summary.json",
+            "episode/decision_currency_trace.jsonl",
+            "episode/currency_trace.jsonl",
+            "episode/selection_trace.jsonl",
+            "episode/working_matrix_trace.jsonl",
+        ],
+        "raw_costmap_observer": [
+            "episode/nav_diagnostic/observer_ready.json",
+            "episode/nav_diagnostic/observer_status.json",
+            "episode/nav_diagnostic/observer_shutdown.json",
+            "episode/nav_diagnostic/observer_performance.json",
+            "episode/nav_diagnostic/observer_runtime_parameters.json",
+            "episode/nav_diagnostic/observer_clock_anchors.jsonl",
+            "episode/nav_diagnostic/costmap_snapshots/snapshot.jsonl",
+        ],
+        "planner_and_navigation": [
+            "episode/metrics/episode_timeseries.csv",
+            "episode/metrics/episode_boundary_events.jsonl",
+            "episode/metrics/episode_boundary_associations.json",
+            "episode/metrics/collector_ready.json",
+            "episode/metrics/collector_status.json",
+            "episode/goal_dispatch_records.jsonl",
+            "episode/navigate_status.jsonl",
+            "episode/navigate_feedback.jsonl",
+        ],
+        "stop_oracle_cleanup": [
+            "episode/readiness_only_result.json",
+            "episode/runtime_stop_trigger.json",
+            "episode/oracle_cleanup_status.json",
+            "episode/process_cleanup_summary.txt",
+            "episode/cleanup_stop.log",
+            "episode/metric_finalization_status.json",
+        ],
+    }
+    files = {}
+    for category, relatives in categories.items():
+        for relative in relatives:
+            if relative in files:
+                continue
+            files[relative] = {"category": category, **_file_record(root / relative)}
+    return {
+        "schema": "tag_ch2_critical_evidence_index_v1",
+        "run_id": run_id,
+        "generated_after_runner_exit_and_cleanup": True,
+        "index_self_excluded": True,
+        "files": files,
+    }
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--run-id", required=True)
@@ -199,6 +282,7 @@ def main():
                     save(outer / "runner_exit_status.json", status)
                 except (OSError, ValueError, KeyError):
                     pass
+            save(root / "critical_evidence_index.json", _critical_evidence_index(root, args.run_id))
             # All final manifest/status writes are complete; export once more so
             # the host collector can read every file created by this run.
             _export_tree_ownership(root, owner_uid, owner_gid)

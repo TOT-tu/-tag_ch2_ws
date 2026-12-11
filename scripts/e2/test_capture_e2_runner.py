@@ -104,6 +104,25 @@ p=pathlib.Path(sys.argv[1]); p.mkdir(parents=True); (p/'runner_exit_diagnostics.
             self.assertEqual(record["status"], "INACCESSIBLE")
             self.assertNotIn("sha256", record)
 
+    def test_critical_evidence_index_records_present_missing_and_excludes_itself(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory) / "run"
+            child = (
+                "import pathlib,sys; "
+                "p=pathlib.Path(sys.argv[1]); p.mkdir(parents=True); "
+                "(p/'episode_request.json').write_text('{\\\"run_id\\\":\\\"index\\\"}\\n'); "
+                "(p/'process_cleanup_summary.txt').write_text('PROCESS_TERMINATED\\n')"
+            )
+            process = subprocess.run([sys.executable, str(CAPTURE), "--run-id", "index",
+                "--evidence-root", str(root), "--", sys.executable, "-c", child,
+                str(root / "episode")])
+            self.assertEqual(process.returncode, 0)
+            index = json.loads((root / "critical_evidence_index.json").read_text())
+            self.assertTrue(index["generated_after_runner_exit_and_cleanup"])
+            self.assertNotIn("critical_evidence_index.json", index["files"])
+            self.assertEqual(index["files"]["episode/episode_request.json"]["status"], "PRESENT_AND_READABLE")
+            self.assertEqual(index["files"]["episode/prestart_topic_checks.jsonl"]["status"], "NOT_PRODUCED")
+
 
 if __name__ == "__main__":
     unittest.main()

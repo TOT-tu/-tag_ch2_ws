@@ -18,6 +18,7 @@ nav_stall_observer_config=""
 enable_raw_costmap_pair_observability=false
 diagnostic_only=false
 diagnostic_params_file=""
+diagnostic_max_navigate_submissions=""
 while (($#)); do
   case "$1" in
     --preflight) mode_flags+=(preflight); shift ;;
@@ -39,6 +40,7 @@ while (($#)); do
     --enable-raw-costmap-pair-observability) enable_raw_costmap_pair_observability=true; shift ;;
     --diagnostic-only) diagnostic_only=true; shift ;;
     --diagnostic-params-file) diagnostic_params_file=$2; shift 2 ;;
+    --diagnostic-max-navigate-submissions) diagnostic_max_navigate_submissions=$2; shift 2 ;;
     *) echo "unknown argument: $1" >&2; exit 2 ;;
   esac
 done
@@ -56,12 +58,26 @@ if [[ "$lifecycle_gate_mode" == cli ]]; then
 fi
 [[ -n "$algorithm_id" && -n "$episode_id" && -n "$output" && -n "$configuration" ]] || { echo E2_ARGUMENTS_MISSING >&2; exit 2; }
 if [[ "$diagnostic_only" == true ]]; then
-  [[ "$algorithm_id" == ORIGINAL_MRTSP ]] || { echo E2_DIAGNOSTIC_ALGORITHM_INVALID >&2; exit 2; }
-  [[ -n "$diagnostic_params_file" ]] || { echo E2_DIAGNOSTIC_PARAMS_MISSING >&2; exit 2; }
+  [[ "$algorithm_id" == ORIGINAL_MRTSP || "$algorithm_id" == TWO_STAGE_OURS_ONLINE ]] || { echo E2_DIAGNOSTIC_ALGORITHM_INVALID >&2; exit 2; }
+  if [[ "$algorithm_id" == ORIGINAL_MRTSP ]]; then
+    [[ -n "$diagnostic_params_file" ]] || { echo E2_DIAGNOSTIC_PARAMS_MISSING >&2; exit 2; }
+  elif [[ -n "$diagnostic_params_file" ]]; then
+    echo E2_DIAGNOSTIC_PARAMS_NOT_ALLOWED_FOR_OURS >&2
+    exit 2
+  fi
+fi
+if [[ -n "$diagnostic_max_navigate_submissions" ]]; then
+  [[ "$diagnostic_only" == true ]] || { echo E2_DIAGNOSTIC_NAVIGATION_OVERRIDE_REQUIRES_DIAGNOSTIC_ONLY >&2; exit 2; }
+  [[ "$diagnostic_max_navigate_submissions" =~ ^[0-9]+$ ]] || { echo E2_DIAGNOSTIC_NAVIGATION_OVERRIDE_INVALID_INTEGER >&2; exit 2; }
+  (( diagnostic_max_navigate_submissions <= 100 )) || { echo E2_DIAGNOSTIC_NAVIGATION_OVERRIDE_EXCEEDS_LIMIT >&2; exit 2; }
 fi
 [[ "$scene" == bookstore || "$scene" == corridor ]] || { echo E2_SCENE_INVALID >&2; exit 2; }
 if [[ "$diagnostic_only" == true ]]; then
-  params_file="$diagnostic_params_file"
+  if [[ -n "$diagnostic_params_file" ]]; then
+    params_file="$diagnostic_params_file"
+  elif [[ "$algorithm_id" == "TWO_STAGE_OURS_ONLINE" ]]; then
+    params_file="$(dirname "$0")/config/tag_ch2_online_explorer_ours.yaml"
+  fi
 elif [[ "$algorithm_id" == "ORIGINAL_MRTSP" ]]; then
   params_file="$(dirname "$0")/config/original_mrtsp_explorer.yaml"
 elif [[ "$algorithm_id" == "HEURISTIC_DP_ONLINE" ]]; then
@@ -72,10 +88,17 @@ else
   echo E2_ALGORITHM_ID_INVALID >&2
   exit 2
 fi
-python3 - "$mode" "$algorithm_id" "$episode_id" "$output" "$configuration" "$scene" "$enable_nav_stall_observer" "$nav_stall_observer_config" "$diagnostic_only" <<'PY'
+if [[ "$mode" == "preflight" ]]; then
+  effective_max_navigate_submissions="NOT_APPLICABLE"
+elif [[ "$diagnostic_only" == true ]]; then
+  effective_max_navigate_submissions="${diagnostic_max_navigate_submissions:-8}"
+else
+  effective_max_navigate_submissions="100"
+fi
+python3 - "$mode" "$algorithm_id" "$episode_id" "$output" "$configuration" "$scene" "$enable_nav_stall_observer" "$nav_stall_observer_config" "$diagnostic_only" "$effective_max_navigate_submissions" <<'PY'
 import json, pathlib, sys
 from scripts.e2.e2_experiment_config import ALGORITHMS, validate_config
-mode, algorithm_id, episode_id, output, config_path, scene, observer_enabled, observer_config_path, diagnostic_only = sys.argv[1:]
+mode, algorithm_id, episode_id, output, config_path, scene, observer_enabled, observer_config_path, diagnostic_only, effective_max_navigate_submissions = sys.argv[1:]
 cfg = validate_config(json.loads(pathlib.Path(config_path).read_text()))
 if algorithm_id not in ALGORITHMS:
     raise SystemExit('E2_ALGORITHM_ID_INVALID')
@@ -91,7 +114,7 @@ if observer_enabled == 'true' and observer_config_path:
         raise SystemExit('E2_NAV_STALL_OBSERVER_CONFIG_INVALID: ' + str(exc))
     raw=observer_path.read_bytes()
     (root/'nav_stall_observer_config_identity.json').write_text(json.dumps({'path':str(observer_path),'sha256':hashlib.sha256(raw).hexdigest(),'schema':observer_data.get('schema')},indent=2,sort_keys=True)+'\n')
-payload = {'schema':'tag_ch2_e2_episode_request_v1','status':('PREFLIGHT_ONLY' if mode == 'preflight' else 'READINESS_ONLY' if mode == 'readiness' else 'AUTHORIZED_FOR_RUN'),'algorithm_id':algorithm_id,'episode_id':episode_id,'scene_id':scene,'configuration':cfg['algorithms'][algorithm_id],'real_ros_start_count':0,'real_action_submission_count':0,'nav_stall_observer_enabled':observer_enabled == 'true','execution_class':'DIAGNOSTIC_ONLY' if diagnostic_only == 'true' else 'NORMAL','formal_episode_admission':'NOT_ADMITTED' if diagnostic_only == 'true' else 'UNDECIDED'}
+payload = {'schema':'tag_ch2_e2_episode_request_v1','status':('PREFLIGHT_ONLY' if mode == 'preflight' else 'READINESS_ONLY' if mode == 'readiness' else 'AUTHORIZED_FOR_RUN'),'algorithm_id':algorithm_id,'episode_id':episode_id,'scene_id':scene,'configuration':cfg['algorithms'][algorithm_id],'real_ros_start_count':0,'real_action_submission_count':0,'max_navigate_submissions':('NOT_APPLICABLE' if effective_max_navigate_submissions == 'NOT_APPLICABLE' else int(effective_max_navigate_submissions)),'diagnostic_navigation_override':(int(effective_max_navigate_submissions) if diagnostic_only == 'true' and effective_max_navigate_submissions != '8' else None),'nav_stall_observer_enabled':observer_enabled == 'true','execution_class':'DIAGNOSTIC_ONLY' if diagnostic_only == 'true' else 'NORMAL','formal_episode_admission':'NOT_ADMITTED' if diagnostic_only == 'true' else 'UNDECIDED'}
 (root/'episode_request.json').write_text(json.dumps(payload, indent=2, sort_keys=True)+'\n')
 print(json.dumps(payload, sort_keys=True))
 PY
@@ -113,6 +136,7 @@ if [[ "$mode" == "preflight" || "$mode" == "run" || "$mode" == "readiness" ]]; t
   else
     max_navigate_submissions=100
     [[ "$diagnostic_only" == true ]] && max_navigate_submissions=8
+    [[ "$diagnostic_only" == true && -n "$diagnostic_max_navigate_submissions" ]] && max_navigate_submissions="$diagnostic_max_navigate_submissions"
     args=(--source-revision "$source_revision" --output "$output" --deployment-manifest "$deployment_manifest" --duration-s "$duration_s" --scene "$scene" --mode EXPERIMENT_MODE --max-decisions 150 --max-planner-submissions 450 --max-navigate-submissions "$max_navigate_submissions" --lifecycle-gate-mode "$lifecycle_gate_mode")
   fi
   [[ "$enable_lifecycle_probe" == true ]] && args+=(--enable-lifecycle-probe)
