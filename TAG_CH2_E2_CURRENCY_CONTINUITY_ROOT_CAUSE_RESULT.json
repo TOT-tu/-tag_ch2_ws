@@ -1,0 +1,87 @@
+{
+  "schema": "tag_ch2_e2_currency_continuity_root_cause_result_v1",
+  "task": "TAG_CH2-E2-CURRENCY-CONTINUITY-ROOT-CAUSE-AND-RECOVERY-DESIGN",
+  "status": "ROOT_CAUSE_PARTIALLY_CONFIRMED",
+  "execution_boundary": {
+    "new_real_ros_run": false,
+    "new_explorer_start": false,
+    "new_navigate_action": false,
+    "new_compute_path_action": false,
+    "historical_evidence_modified": false
+  },
+  "identity": {
+    "algorithm_repository_head": "b9ecb59efbc4293a6b4e1ceccac0b918a952c1a0",
+    "algorithm_runtime_sha_74003": "8c1f57eff046accefe2321fe0d74b020f8158887",
+    "explorer_head": "ec26b870c93dc75aa5c8e33da1f51a1a8bfa81e5",
+    "run_id": 74003,
+    "evidence_root": "TAG_CH2_E2_OURS_BOOKSTORE_CURRENCY_CONTINUITY_74003_EVIDENCE/attempt_01"
+  },
+  "offline_recheck": {
+    "decision_files": 10,
+    "raw_pair_files": 6,
+    "raw_pair_parse": "PASS",
+    "raw_pair_json_bin_sha_crosscheck": "PASS",
+    "raw_grid_comparison": "PASS",
+    "raw_changed_cells": {"D5": 2372, "D6": 1238, "D7": 262, "D8": 530, "D9": 424, "D10": 481},
+    "adjacent_content_equal": {"D5_to_D6": true, "D6_to_D7": true, "D7_to_D8": true, "D8_to_D9": true, "D9_to_D10": false},
+    "adjacent_reverse_changed_cells": {"D5_to_D6": 583, "D6_to_D7": 161, "D7_to_D8": 84, "D8_to_D9": 297, "D9_to_D10": 160},
+    "evidence_gap": "D9_to_D10 has no captured pair proving the intermediate map relation; exact callback execution interleaving is not recorded"
+  },
+  "decision_replay": {
+    "d1_to_d10_trace_consistent": true,
+    "d5_to_d9_planner_submissions": 0,
+    "d5_to_d9_prequery_currency_blocking": true,
+    "d10_submitted_queries": 1,
+    "d10_second_phase1_candidate_rejected_before_submit": true,
+    "d10_rejection_reason": "full currency is not CURRENT before planner submission",
+    "phase2_not_part_of_this_root_cause": "D4 already demonstrated actual Phase2 participation"
+  },
+  "timing": {
+    "d5_current_to_stale_ms": 1.954371,
+    "d6_current_to_stale_ms": 0.719297,
+    "d8_current_to_stale_ms": 2.492197,
+    "d9_current_to_stale_ms": 2.387527,
+    "d10_current_to_stale_pre_submit_ms": 100.179251
+  },
+  "claims": {
+    "real_costmap_content_changes": "ROOT_CAUSE_CONFIRMED",
+    "strict_content_version_currency_rejects_those_changes": "ROOT_CAUSE_CONFIRMED",
+    "d5_d9_fail_before_planner_submission": "ROOT_CAUSE_CONFIRMED",
+    "fresh_input_reentry_reads_new_formal_batch_and_latest_map": "PRODUCTION_BEHAVIOR_VERIFIED_FROM_SOURCE_AND_TRACE",
+    "old_snapshot_reuse_bug": "ROOT_CAUSE_UNDETERMINED_NOT_SUPPORTED_BY_CURRENT_SOURCE",
+    "exact_costmap_callback_interleaving": "ROOT_CAUSE_UNDETERMINED",
+    "timer_phase_lock_to_simulated_costmap_period": "ROOT_CAUSE_UNDETERMINED",
+    "decision_relevance_of_changed_cells": "ROOT_CAUSE_UNDETERMINED_DECISION_RELEVANCE_NOT_PROVABLE_FROM_74003",
+    "recovery_livelock_risk": "ROOT_CAUSE_PROBABLE",
+    "production_fix_applied": false
+  },
+  "input_refresh_behavior": {
+    "ros_receive_cost_increments_receive_and_content_versions_separately": true,
+    "ros_receive_cost_notifies_refreeze_generation": true,
+    "refreeze_waits_for_new_formal_batch": true,
+    "refreeze_captures_current_map_snapshot": true,
+    "refreeze_builds_new_joint_snapshot": true,
+    "refreeze_requires_current_before_publish": true,
+    "fixed_200ms_timer_is_only_scheduler_delay": true,
+    "current_logic_can_repeatedly_fail_safely_when_map_changes_again": true
+  },
+  "fallback": {
+    "configured_enabled": true,
+    "74003_fallback_selected": false,
+    "reason": "The Ours request path remained refinement mode; baseline pending is explicit and was not set by input refresh. D5-D9 were not automatically converted to fallback.",
+    "baseline_raw_only_currency_rule": "baseline_currency_eligible does not reject raw_cost_changed by itself, but it still rejects occupancy/epoch/geometry/candidate/parameter/fence invalidity",
+    "fairness_risk": "HIGH_IF_AUTOMATICALLY_USED"
+  },
+  "recommendation": {
+    "route": "A",
+    "title": "Stable formal-input acquisition barrier within existing strict Currency contract",
+    "priority": "NEXT_TECHNICAL_CONTRACT_ONLY",
+    "why": "Smallest route that does not relax Currency, alter Ours, alter Planner budgets, or silently change Heuristic/Ours comparison; however it must be proven deterministic before any real run.",
+    "not_recommended": ["blindly changing 200ms", "increasing refresh budget", "automatic fallback", "changed-cell threshold", "using stale planner results"]
+  },
+  "tests": {
+    "command": "PYTHONPATH=scripts/analysis python3 -m unittest scripts.analysis.test_analyze_74003_currency -v",
+    "result": "5/5 PASS",
+    "qualification": "MODEL_LEVEL_DEMONSTRATION_ONLY_FOR_T4_T5"
+  }
+}
