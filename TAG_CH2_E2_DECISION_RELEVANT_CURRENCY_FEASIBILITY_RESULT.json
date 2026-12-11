@@ -1,0 +1,33 @@
+{
+  "schema": "tag_ch2_e2_decision_relevant_currency_feasibility_v1",
+  "status": "ROUTE_C_EVIDENCE_INSUFFICIENT",
+  "production_code_modified": false,
+  "production_test_code_added": true,
+  "production_online_currency_modified": false,
+  "real_ros_run": false,
+  "risk_function_local_recomputation": "PRODUCTION_FUNCTION_TESTED",
+  "risk_feature_invariance": "RISK_FEATURE_INVARIANT_ONLY",
+  "decision_revalidation": "NOT_PROVEN",
+  "stale_planner_reuse": "NOT_PERMITTED",
+  "historical_spatial_reconstruction": "HISTORICAL_CANDIDATE_NOT_AVAILABLE",
+  "raw_only_decisions": ["D6", "D7", "D8", "D9", "D10"],
+  "raw_and_occupancy_decisions": ["D5"],
+  "tests": {
+    "T1": "PASS",
+    "T2": "PASS",
+    "T3": "PASS",
+    "T4": "PASS",
+    "T5": "NOT_RUN",
+    "T6": "NOT_RUN",
+    "T7": "NOT_RUN",
+    "T8": "PASS"
+  },
+  "unique_evidence_gap": "Per-Decision formal Candidate Batch and endpoint data content-bound to the exact Occupancy/Raw Costmap snapshot, with Planner query and C_work/Final DP identity.",
+  "minimum_next_evidence": "Record bounded provenance fields at existing Joint Snapshot, Planner Admission, and Final DP evidence points; do not add a new observer or alter online qualification.",
+  "route_c_implementation": "NOT_AUTHORIZED_FOR_IMPLEMENTATION",
+  "source_identity": {
+    "algorithm_head_before_task": "bbec64d9465a9d134974b1fc6e2421f69194e101",
+    "algorithm_runtime_74003": "8c1f57eff046accefe2321fe0d74b020f8158887",
+    "explorer_head": "ec26b870c93dc75aa5c8e33da1f51a1a8bfa81e5"
+  }
+}

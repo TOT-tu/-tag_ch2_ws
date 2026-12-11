@@ -53,6 +53,12 @@ if(BUILD_TESTING)
     target_compile_options(test_tag_ch2_${test_name} PRIVATE -Wall -Wextra -Wpedantic)
     add_test(NAME test_tag_ch2_${test_name} COMMAND test_tag_ch2_${test_name})
   endforeach()
+  add_executable(test_tag_ch2_decision_relevant_currency
+    test/test_tag_ch2_decision_relevant_currency.cpp)
+  target_link_libraries(test_tag_ch2_decision_relevant_currency PRIVATE tag_ch2_core)
+  target_compile_options(test_tag_ch2_decision_relevant_currency PRIVATE -Wall -Wextra -Wpedantic)
+  add_test(NAME test_tag_ch2_decision_relevant_currency
+    COMMAND test_tag_ch2_decision_relevant_currency)
   add_executable(test_tag_ch2_offline_evaluator
     test/test_tag_ch2_offline_evaluator.cpp)
   target_link_libraries(test_tag_ch2_offline_evaluator PRIVATE tag_ch2_core)
