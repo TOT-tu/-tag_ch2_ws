@@ -24,6 +24,21 @@ def write_csv(path, rows):
         writer.writerows({k:json.dumps(v,ensure_ascii=False) if isinstance(v,(dict,list)) else v for k,v in r.items()} for r in rows)
 
 
+def bind_evaluation_maps(episode, evaluations):
+    records=[]
+    for e in evaluations:
+        name=e.get('frozen_map_file','')
+        ok=bool(name and Path(name).name==name)
+        snapshot=load(episode/name) if ok else None
+        ok=bool(snapshot and snapshot['stamp_ns']==e['map_stamp_ns'] and
+            snapshot['width']==e['map_width'] and snapshot['height']==e['map_height'] and
+            len(snapshot['data'])==snapshot['width']*snapshot['height'] and
+            abs(snapshot['resolution']-e['resolution_m'])<1e-8 and snapshot['frame_id']==e['global_frame'] and
+            abs(snapshot['origin_x']-e['map_origin_x'])<1e-6 and abs(snapshot['origin_y']-e['map_origin_y'])<1e-6)
+        records.append(dict(map_generation=e['map_generation'],file=name,status='PASS' if ok else 'FAIL'))
+    return records
+
+
 def summarize(root, out, deployment_manifest=None):
     out.mkdir(parents=True,exist_ok=True)
     episode=root/'episode'; request=load(episode/'episode_request.json',{})
@@ -72,7 +87,9 @@ def summarize(root, out, deployment_manifest=None):
     cleanup=(episode/'process_cleanup_summary.txt').read_text() if (episode/'process_cleanup_summary.txt').exists() else ''
     outside_cleanup=Path(str(root)+'.cleanup.txt').read_text() if Path(str(root)+'.cleanup.txt').exists() else ''
     cleanup_ok='application_stop=CONFIRMED' in cleanup and 'remove_exit=0 absent_exit=1' in outside_cleanup
+    bindings=bind_evaluation_maps(episode,evaluations)
     good=complete.get('episode_complete') is True and cleanup_ok
+    if triggered: good=good and bool(stop_eval) and all(stop_eval[k] for k in 'ABCDE') and bool(bindings) and all(b['status']=='PASS' for b in bindings)
     state='OURS_SATISFICING_STOP_PILOT_SUCCESS' if good and triggered else 'OURS_ENDGAME_POLICY_NOT_TRIGGERED' if good else 'OURS_ENDGAME_SAFETY_BLOCKED'
     map_state=load(episode/'ours_endgame_last_occupancy.json')
     map_stats=None
@@ -87,7 +104,7 @@ def summarize(root, out, deployment_manifest=None):
     participation=any(p.get('risk_valid') and p.get('sensitivity_evaluated') and p.get('priority_score') is not None for p in phase2)
     result=dict(task='TAG_CH2-E2-OURS-ENDGAME-TERMINATION-POLICY-AND-BOOKSTORE-PILOT',status=state,
         evidence_root=str(root),episode_id=episode_id,episode_completion=complete,metrics=metrics,
-        endgame_evaluation_count=len(evaluations),endgame_reasons=dict(Counter(e['reason'] for e in evaluations)),
+        frozen_map_bindings=bindings,endgame_evaluation_count=len(evaluations),endgame_reasons=dict(Counter(e['reason'] for e in evaluations)),
         conditions_true_counts={k:sum(e[k] for e in evaluations) for k in 'ABCDE'},triggered=triggered,trigger_evaluation=stop_eval,
         abandoned_candidates=stop_eval['candidates'] if stop_eval else [],
         avoided_geometric_proxy_m=min(c['euclidean_distance_m'] for c in stop_eval['candidates']) if stop_eval else None,

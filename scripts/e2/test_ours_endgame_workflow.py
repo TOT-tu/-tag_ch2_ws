@@ -14,6 +14,7 @@ from prestart_parameter_gate import expected_parameters, compare_parameters
 from collect_episode_metrics import EpisodeMetricAccumulator
 from finalize_episode_metrics import validate_raw_boundary_events
 from analyze_e1_runtime import analyze
+from analyze_ours_endgame_pilot import bind_evaluation_maps
 from test_episode_metric_boundary import event
 import test_runner_exit_diagnostics as cleanup_tests
 
@@ -82,6 +83,18 @@ class EndgameWorkflow(unittest.TestCase):
             self.assertIn('exploration_termination=OURS_SATISFICING_STOP',cleanup)
             (root/'frontier_explorer.log').write_text(log.replace('terminal_status=4','terminal_status=6'))
             self.assertFalse(analyze(root,expected_run_id='completion-test')['episode_completion']['episode_complete'])
+
+    def test_frozen_map_binding_rejects_other_content_identity(self):
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d)
+            raw=dict(stamp_ns=10,width=2,height=2,resolution=0.1,frame_id='map',origin_x=1,origin_y=2,data=[0,-1,100,0])
+            record=dict(frozen_map_file='ours_endgame_map_1.json',map_stamp_ns=10,map_width=2,map_height=2,
+                resolution_m=0.1,global_frame='map',map_origin_x=1,map_origin_y=2,map_generation=1)
+            p=root/record['frozen_map_file'];p.write_text(json.dumps(raw))
+            self.assertEqual(bind_evaluation_maps(root,[record])[0]['status'],'PASS')
+            for key,bad in [('stamp_ns',11),('origin_x',9),('data',[0])]:
+                altered=dict(raw);altered[key]=bad;p.write_text(json.dumps(altered))
+                self.assertEqual(bind_evaluation_maps(root,[record])[0]['status'],'FAIL')
 
     def test_e2_rejects_wrong_modes_before_creating_episode(self):
         for mode in ['ORIGINAL_MRTSP','HEURISTIC_DP_ONLINE']:
