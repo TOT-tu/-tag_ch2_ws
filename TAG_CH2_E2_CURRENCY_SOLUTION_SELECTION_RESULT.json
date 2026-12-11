@@ -1,0 +1,76 @@
+{
+  "minimum_next_implementation": "Add an explicit, bounded, separately recorded baseline-fallback trigger contract; do not enable automatic fallback in this task.",
+  "preferred_next_route": "ROUTE_B_PREFERRED_FOR_BOUNDED_RECOVERY",
+  "production_code_modified": false,
+  "route_a": {
+    "reason": "74003 primary refresh traces are MAX_REFREEZES_REACHED before acquire_refreeze; existing cross-Decision preparation already retries and strictly checks CURRENT, while no identical-input missed stable window was demonstrated.",
+    "refreeze_gate_verified": true,
+    "status": "ROUTE_A_NO_DEMONSTRATED_LIVENESS_GAIN"
+  },
+  "route_b": {
+    "dispatch_claim": "NOT_VERIFIED_FROM_HISTORICAL_OURS_RUN",
+    "eligibility_by_decision": {
+      "10": {
+        "baseline_currency_eligible": true,
+        "observation_count": 1,
+        "occupancy_changed_observations": 0,
+        "raw_cost_only_observations": 1
+      },
+      "5": {
+        "baseline_currency_eligible": false,
+        "observation_count": 1,
+        "occupancy_changed_observations": 1,
+        "raw_cost_only_observations": 0
+      },
+      "6": {
+        "baseline_currency_eligible": true,
+        "observation_count": 1,
+        "occupancy_changed_observations": 0,
+        "raw_cost_only_observations": 1
+      },
+      "7": {
+        "baseline_currency_eligible": true,
+        "observation_count": 1,
+        "occupancy_changed_observations": 0,
+        "raw_cost_only_observations": 1
+      },
+      "8": {
+        "baseline_currency_eligible": true,
+        "observation_count": 1,
+        "occupancy_changed_observations": 0,
+        "raw_cost_only_observations": 1
+      },
+      "9": {
+        "baseline_currency_eligible": true,
+        "observation_count": 1,
+        "occupancy_changed_observations": 0,
+        "raw_cost_only_observations": 1
+      }
+    },
+    "eligible_stale_decisions": [
+      6,
+      7,
+      8,
+      9,
+      10
+    ],
+    "ineligible_stale_decisions": [
+      5
+    ],
+    "status": "BASELINE_CURRENCY_ELIGIBILITY_VERIFIED_DISPATCH_NOT_VERIFIED"
+  },
+  "route_c": {
+    "reason": "A is not a demonstrated liveness fix, but raw-only stale observations satisfy the existing explicit baseline safety predicate; decision-relevance redesign is not the next bounded step.",
+    "status": "NOT_REQUIRED_FOR_THIS_SELECTION"
+  },
+  "schema": "tag_ch2_e2_currency_solution_selection_v1",
+  "source_identity": {
+    "algorithm_head": "6348a157eb9076ca3ac699f8d340094bf2c5b08c",
+    "algorithm_runtime_74003": "8c1f57eff046accefe2321fe0d74b020f8158887",
+    "explorer_head": "ec26b870c93dc75aa5c8e33da1f51a1a8bfa81e5"
+  },
+  "status": "ROUTE_B_PREFERRED_FOR_BOUNDED_RECOVERY",
+  "why_not_route_a": "No production-level before/after liveness gain was demonstrated; the principal 74003 path is rejected before acquire_refreeze and the cross-Decision path already has the required preparation operations.",
+  "why_not_route_c": "A bounded existing baseline output can cover a verified raw-only eligibility class without accepting stale Planner results; decision-related Currency changes are not yet justified.",
+  "why_this_route": "D6-D10 contain raw-cost-only stale observations that satisfy the exact existing baseline eligibility predicate, while preserving strict safety and zero-query explicit fallback semantics."
+}
