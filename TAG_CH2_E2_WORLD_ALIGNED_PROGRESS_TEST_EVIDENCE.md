@@ -23,7 +23,7 @@
 | H | 77002 的 25 张 reset 地图逐张 SHA 校验；只有 generation 24→25、117→118 两组原始相邻对，23 组缺前图；独立世界几何核算两组均有完整旧已知格消失，应保守拒绝 | PASS（按合同完成可重建范围审计）；完整 30 s 历史回放 `NOT_AVAILABLE` |
 | R | 冻结 SHA 的 Jazzy Debug：Explorer 12/12、Algorithm Core 17/17、相关 Adapter 6/6；Endgame 和 Node 专项均通过；三个 compile_commands 均确认 `NDEBUG` 未定义 | PASS |
 | F | 78003 无 Gazebo Preflight、78002 S1 Shadow：参数与身份回读 PASS；一次 Start；三次 ≥30 s 评价；自然前沿耗尽、返航成功、Stop/Cleanup | PASS |
-| G | 原始证据 GitHub Release 下载回读：SHA 一致，219/219 文件内容一致；Explorer 提交已推送；Algorithm 本轮显式提交与远端 SHA 核对 | 原始证据 PASS；Algorithm 提交后核对 |
+| G | 原始证据 GitHub Release 下载回读：SHA 一致，219/219 文件内容一致；双仓提交已推送、远端 SHA 与本地一致，GitHub 连接可直接读取两仓新文件 | PASS |
 
 测试文件：Explorer `test/test_ours_endgame.cpp`、`test/test_control_service_and_idle.cpp`。日志位于 `/home/robot/TAG_CH2_WORLD_PROGRESS_VALIDATION_20261212/`，其中 `core_ctest_frozen.log`、`explorer_ctest_frozen.log`、`adapter_ctest_frozen.log` 为最终冻结构建。Adapter 全套 28 项在早期未固定 Explorer SHA/缺外部 C1 清单时有 5 项环境或旧夹具失败；修正 overlay 后，任务相关的 6 项全部通过。不能把这记成全套 Adapter 28/28。
 
