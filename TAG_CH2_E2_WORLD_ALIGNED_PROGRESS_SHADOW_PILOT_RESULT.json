@@ -1,0 +1,169 @@
+{
+  "schema": "tag_ch2_world_progress_shadow_pilot_result_v1",
+  "task": "TAG_CH2-E2-ENDGAME-WORLD-ALIGNED-PROGRESS-RECOVERY-AND-SHADOW-VERIFY",
+  "status": "ENDGAME_WORLD_PROGRESS_RECOVERED",
+  "shadow_opportunity": "ENDGAME_PROGRESS_VALID_NO_STOP_OPPORTUNITY",
+  "run_id": "OURS_ENDGAME_BOOKSTORE_78002",
+  "evidence_root": "/home/robot/TAG_CH2_E2_WORLD_PROGRESS_SHADOW_78002",
+  "real_bookstore_count": 1,
+  "explorer_start_count": 1,
+  "explorer_start_accepted": true,
+  "start_confirmed": true,
+  "readback_status": "PASS",
+  "start_gate_status": "PASS",
+  "readback_sha256": "037c7cc3a6bd59f09fabbb0bef4646290617203be7d57a471bf04aade8ad7160",
+  "evaluation_count": 19,
+  "accepted_map_pair_count": 472,
+  "accepted_noninteger_shift_count": 2,
+  "accepted_noninteger_shifts": [
+    {
+      "map_generation": 28,
+      "origin_delta_cells_x": 0,
+      "origin_delta_cells_y": -0.0587073982905,
+      "world_new_known_upper_m2": 12.8997894535,
+      "world_known_loss_upper_m2": 0.0447890704296,
+      "conservative_progress_m2": 12.944578524,
+      "comparison_us": 23227
+    },
+    {
+      "map_generation": 30,
+      "origin_delta_cells_x": 0,
+      "origin_delta_cells_y": -0.0283669103759,
+      "world_new_known_upper_m2": 8.57253272582,
+      "world_known_loss_upper_m2": 0.0700324724085,
+      "conservative_progress_m2": 8.64256519823,
+      "comparison_us": 20871
+    }
+  ],
+  "progress_reset_count": 23,
+  "progress_reset_reasons": {
+    "MAP_STAMP_NON_MONOTONIC": 3,
+    "KNOWN_CELL_REVERTED_TO_UNKNOWN": 20
+  },
+  "max_trustworthy_evaluation_window_s": 30.05,
+  "qualified_30s_evaluation_count": 3,
+  "qualified_30s_evaluations": [
+    {
+      "map_generation": 370,
+      "window_s": 30.05,
+      "motion_m": 17.9586440001,
+      "new_known_m2": 57.1450017031,
+      "N_frontier": 2,
+      "A": true,
+      "B": false,
+      "C": false,
+      "D": false,
+      "E": true,
+      "reason": "ENDGAME_EVIDENCE_INSUFFICIENT",
+      "unknown_status": "BOUNDED"
+    },
+    {
+      "map_generation": 373,
+      "window_s": 30,
+      "motion_m": 17.7982993659,
+      "new_known_m2": 50.5825015075,
+      "N_frontier": 1,
+      "A": true,
+      "B": true,
+      "C": false,
+      "D": false,
+      "E": true,
+      "reason": "CONTINUE_EXPLORATION",
+      "unknown_status": "BOUNDED"
+    },
+    {
+      "map_generation": 375,
+      "window_s": 30.05,
+      "motion_m": 17.6122105694,
+      "new_known_m2": 46.5275013866,
+      "N_frontier": 1,
+      "A": true,
+      "B": false,
+      "C": false,
+      "D": false,
+      "E": true,
+      "reason": "CONTINUE_EXPLORATION",
+      "unknown_status": "BOUNDED"
+    }
+  ],
+  "condition_true_counts": {
+    "A": 3,
+    "B": 1,
+    "C": 0,
+    "D": 0,
+    "E": 3
+  },
+  "shadow_advice_count": 0,
+  "condition_D_true_count": 0,
+  "comparison_us_max": 52593,
+  "comparison_us_p95": 29787,
+  "max_map_cells_compared": 145122,
+  "decision_count": 19,
+  "planner_query_count": 27,
+  "query_phases": {
+    "PHASE1": 19,
+    "PHASE2": 8
+  },
+  "admissions": {
+    "LIGHTWEIGHT_NONCERTIFIED_ESTIMATE": 8,
+    "B3_CURRENT": 15,
+    "NO_RESULT": 8,
+    "DIAGNOSTIC_ONLY": 1
+  },
+  "lightweight_output_count": 4,
+  "ours_method_participation": "OBSERVED",
+  "navigation_terminal_counts": {
+    "5": 8,
+    "4": 1
+  },
+  "navigation_all_terminal": true,
+  "episode_completion": {
+    "frontier_exhausted": true,
+    "return_success": true,
+    "episode_complete": true,
+    "termination_reason": "FRONTIER_EXHAUSTED",
+    "termination_confidence": "CONFIRMED",
+    "run_identity_verified": true
+  },
+  "metrics": {
+    "explore_time_s": 62.78999999999999,
+    "explore_distance_m": 30.934556904911314,
+    "return_time_s": 17.10000000000001,
+    "return_distance_m": 9.673655459872702,
+    "total_time_s": 79.89,
+    "total_distance_m": 40.608212364784016,
+    "measurement_status": "PASS",
+    "distance_measurement_status": "PASS"
+  },
+  "stop_cleanup_complete": true,
+  "raw_evidence": {
+    "ours_endgame_progress_observations.jsonl": {
+      "sha256": "18972a6f2c1c6a0e0b1de4b39ee84c52a80e5c051bf640e463d2f4bf516d9646",
+      "bytes": 175927
+    },
+    "ours_endgame_progress_resets.jsonl": {
+      "sha256": "6c9cbd3aa72f1759f424414eb591ee06585cffa7f1c9b17a73c474f9399177ab",
+      "bytes": 13911
+    },
+    "ours_endgame_evaluations.jsonl": {
+      "sha256": "e5ec70286db8835336dfa6dbd4168488050f93794c02f33c5c48c3251899452c",
+      "bytes": 83298
+    },
+    "frontier_explorer.log": {
+      "sha256": "98c52dbbf2c24c880a51b0baacad650a4e0aeada429b2353c8c96f9c7a8f2fd6",
+      "bytes": 116679
+    },
+    "prestart_parameter_readback.json": {
+      "sha256": "037c7cc3a6bd59f09fabbb0bef4646290617203be7d57a471bf04aade8ad7160",
+      "bytes": 23404
+    },
+    "runtime_stop_timeline.json": {
+      "sha256": "81095395996b76573c74edbe36bdbcd733b3a021cd8fdf02c404c411422b9b2a",
+      "bytes": 1276
+    },
+    "process_cleanup_summary.txt": {
+      "sha256": "2c5e4abdc55692537e7541188f65b637e7ff932e05f6274536b446a465a93c01",
+      "bytes": 688
+    }
+  }
+}

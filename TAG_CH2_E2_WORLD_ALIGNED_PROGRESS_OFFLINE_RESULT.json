@@ -1,0 +1,63 @@
+{
+  "schema": "tag_ch2_world_progress_77002_offline_v1",
+  "historical_pair_status": "PARTIAL_ORIGINAL_PAIRS_AVAILABLE",
+  "original_reset_count": 25,
+  "original_map_count": 25,
+  "adjacent_original_pair_count": 2,
+  "pair_results": [
+    {
+      "old_generation": 24,
+      "new_generation": 25,
+      "evidence_grade": "ORIGINAL_MAP_EVIDENCE",
+      "new_known_world_m2": 9.667530562278735,
+      "old_known_lost_world_m2": 0.7850302975449199,
+      "fully_missing_old_known_cells": 35,
+      "independent_python_comparison_ms": 463.7637990017538,
+      "production_rejection_expected": true
+    },
+    {
+      "old_generation": 117,
+      "new_generation": 118,
+      "evidence_grade": "ORIGINAL_MAP_EVIDENCE",
+      "new_known_world_m2": 4.4728571782273345,
+      "old_known_lost_world_m2": 1.9203571021525954,
+      "fully_missing_old_known_cells": 70,
+      "independent_python_comparison_ms": 1474.4707819991163,
+      "production_rejection_expected": true
+    }
+  ],
+  "missing_predecessor_generations": [
+    24,
+    70,
+    102,
+    104,
+    106,
+    108,
+    110,
+    113,
+    115,
+    117,
+    120,
+    124,
+    129,
+    131,
+    279,
+    424,
+    426,
+    428,
+    430,
+    507,
+    581,
+    616,
+    626
+  ],
+  "missing_predecessor_status": "HISTORICAL_PAIR_NOT_AVAILABLE",
+  "missing_predecessor_count": 23,
+  "origin_shifts_cells": {
+    "min_abs_nonzero": 3.04363831999e-05,
+    "max_abs": 7.52521123613
+  },
+  "full_77002_window_reconstruction": "NOT_AVAILABLE",
+  "input_grade": "ORIGINAL_MAP_EVIDENCE",
+  "comparison_grade": "INDEPENDENT_PYTHON_GEOMETRY_AUDIT_NOT_PRODUCTION_CPP"
+}
