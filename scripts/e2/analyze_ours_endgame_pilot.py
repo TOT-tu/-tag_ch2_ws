@@ -19,7 +19,7 @@ def load(path, default=None):
 def write_csv(path, rows):
     keys=list(dict.fromkeys(k for r in rows for k in r))
     with path.open('w',newline='') as f:
-        writer=csv.DictWriter(f,fieldnames=keys)
+        writer=csv.DictWriter(f,fieldnames=keys,lineterminator="\n")
         writer.writeheader()
         writer.writerows({k:json.dumps(v,ensure_ascii=False) if isinstance(v,(dict,list)) else v for k,v in r.items()} for r in rows)
 

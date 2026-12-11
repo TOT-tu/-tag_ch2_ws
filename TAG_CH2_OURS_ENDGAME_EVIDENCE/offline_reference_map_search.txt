@@ -1,0 +1,1 @@
+/opt/benchmark_ws/simulation/worlds/bookstore/models/aws_robomaker_retail_BookstoreLogo_01/materials/textures/aws_BookstoreLogo_01.png

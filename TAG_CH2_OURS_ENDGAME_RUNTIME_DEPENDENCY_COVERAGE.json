@@ -1,0 +1,1698 @@
+{
+  "schema": "tag_ch2_endgame_runtime_dependency_coverage_v1",
+  "status": "PASS",
+  "entry": "scripts/e2/run_ours_endgame_bookstore_pilot.sh \u2192 capture_e2_runner.py \u2192 run_e2_experiment.sh \u2192 run_e1_online.sh",
+  "frozen_algorithm_sha": "b4bb9780c6df3a9d380b1e9e58436967766bba6e",
+  "frozen_explorer_sha": "488574f9f83a063975fa33a60da83b674bb8f07b",
+  "dirty_runtime_files": {
+    "/home/robot/tag_ch2_ws": [],
+    "/home/robot/frontier_exploration_ros2": []
+  },
+  "tracked_dependencies": [
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "scripts/c4/check_and_reserve_run_identity.py",
+      "tracked": true,
+      "sha256": "708bbd04dcb01e98dff17ca3c1e60400b6ae1b8492162fa9f6006ce889509958"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "scripts/e1/analyze_e1_runtime.py",
+      "tracked": true,
+      "sha256": "66f5d13fa61785f33de570d975d2da7e990918312d8fad38618a2e7b5a1dafb2"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "scripts/e1/analyze_lifecycle_history.py",
+      "tracked": true,
+      "sha256": "97042a4181def13561ffc67efd4c1c021f5c681499c604d3a6af4ff05d248cbf"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "scripts/e1/create_deployment_manifest.py",
+      "tracked": true,
+      "sha256": "59827f39d7a71dcd4c1e49cd588bc994fb1bbca76e4cb0eda8af5d5eef070a0a"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "scripts/e1/e1_control_session.py",
+      "tracked": true,
+      "sha256": "16ea637812c8a641f8c1c6d473ff1a880160ee9cf0b7aca352c35736950e70da"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "scripts/e1/e1_runtime_readiness.py",
+      "tracked": true,
+      "sha256": "5bcf89d6c1f9963c26f6a4da0d116674acabd7a7e1824f7b50816f77c9cf0cfb"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "scripts/e1/lifecycle_final_assertion.sh",
+      "tracked": true,
+      "sha256": "38436c02fe177155c23295ba07c36fc09738a55489417483d898851070b8e1a5"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "scripts/e1/lifecycle_gate_result.py",
+      "tracked": true,
+      "sha256": "84dc269dc4d977276cc2a5ee8ffecb241df1fb030a719ef690fd77cb128714bc"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "scripts/e1/monitor_e1_runtime.py",
+      "tracked": true,
+      "sha256": "35f8cf665892007b50e25df3b5ea7b6cdc4b27694dd38108d210fb2424829e62"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "scripts/e1/node_gate.py",
+      "tracked": true,
+      "sha256": "4d29c62839b24781babbf3b3ec7fa466c1704ee5087f12c2bf018af949b309b8"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "scripts/e1/observer_cleanup_status.py",
+      "tracked": true,
+      "sha256": "f41b735dd2570efd627dc9ef502d12cdfe9c948edb4f999579fbb90b56ed451c"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "scripts/e1/persistent_lifecycle_gate.py",
+      "tracked": true,
+      "sha256": "757fc6deb3b5571f368dfa66a42faec35b7206fa982847f7abddc119ca5689b7"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "scripts/e1/persistent_lifecycle_probe.py",
+      "tracked": true,
+      "sha256": "b49c20fb48b8014a2807a2f2f196541375fc702b8d4f499a6717a38d08f6c531"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "scripts/e1/prestart_parameter_gate.py",
+      "tracked": true,
+      "sha256": "7116a33a20c51f3e908c71b42e803e1047d13c9b1811e4ef4aa9c41dcb3c9a41"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "scripts/e1/prestart_topic_check.sh",
+      "tracked": true,
+      "sha256": "d846ae4a71006d28237638b7d017ca83dd505c32dbfbeeb251bee74155e619b1"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "scripts/e1/run_e1_online.sh",
+      "tracked": true,
+      "sha256": "690d832c48a56243f4b696e352a3174f7fd4f9543ad5417e91d71d26ecf10009"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "scripts/e1/runtime_guards.py",
+      "tracked": true,
+      "sha256": "6bef9367d41a37e029ffde3c0126515f035c18b9867fe5f4813c0832ae010d57"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "scripts/e1/test_analyze_e1_runtime.py",
+      "tracked": true,
+      "sha256": "98805e2dc9d7bde06cf120024c828904f06775ac71bef2c4bde10e8121f9b294"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "scripts/e1/test_lifecycle_gate_result.py",
+      "tracked": true,
+      "sha256": "b5c9b758bbf7bb8c3ac0afcf506330c2bf011148293c050bca487bc2d4b8f939"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "scripts/e1/test_lifecycle_gate_shell_exit.py",
+      "tracked": true,
+      "sha256": "05936f4b6acd89a0b395a3998609126f47376c44e5b4d9e9f17958c4f982f58e"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "scripts/e1/test_lifecycle_query_diagnostics.py",
+      "tracked": true,
+      "sha256": "2617116e0dd7d47aeac9e58cca1f538132a662e7bda3376b7786c30637b099a2"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "scripts/e1/test_observer_cleanup_status.py",
+      "tracked": true,
+      "sha256": "80915b9ab3084dfc32bea96aa0a41a2f3f2125c85d8a6530b9b176d8665b8e92"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "scripts/e1/test_persistent_lifecycle_gate.py",
+      "tracked": true,
+      "sha256": "2f6e01aaff06329ba18c588eca7447d71e9ca129800366511b4860ca7ff8785a"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "scripts/e1/test_persistent_lifecycle_gate_ros.py",
+      "tracked": true,
+      "sha256": "8a27bf386bb335f15338aebe2c1e6bc8056893513233727011f68142015301da"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "scripts/e1/test_persistent_lifecycle_probe.py",
+      "tracked": true,
+      "sha256": "de781fe61d75ca89e4f20ab5f925857e46691d9a6fb616cc013b5806e8066b9c"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "scripts/e1/test_prestart_parameter_gate.py",
+      "tracked": true,
+      "sha256": "fbc2d2a95ae88d42f1024b6a26c01569731ca54e118205e3df2b5b6b57d4cf45"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "scripts/e1/test_prestart_parameter_gate_cli.py",
+      "tracked": true,
+      "sha256": "a4c3e77fefb77246021add7c895276deb6bc559e8c2a8e95136e64dd4e85ee06"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "scripts/e1/test_prestart_parameter_gate_ros.py",
+      "tracked": true,
+      "sha256": "f37b3b96a815504ffd3cc086bb1d8c9284a126cdbf60f639222d91ee2831244b"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "scripts/e1/test_prestart_topic_checks.py",
+      "tracked": true,
+      "sha256": "4908d61ceae0f4cafe422597507b89808ade07cdbdd38b5d1c44a9d17953208b"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "scripts/e1/test_real_cpp_parameter_readback.py",
+      "tracked": true,
+      "sha256": "ae9a956dd1bb498f10c66b1faa80896640a9931ddb8d1c3776bb4d89a9cd2fb4"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "scripts/e1/test_runner_exit_diagnostics.py",
+      "tracked": true,
+      "sha256": "98dd036952f37d6082ff3e7ec2abfdba1e92ad98b8f6e64ba0e4e587759f76ec"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "scripts/e1/test_runner_persistent_gate_integration.py",
+      "tracked": true,
+      "sha256": "a5e778d3a1db9e276074e9c595e2ac590a824678640f5cc19896488c72ada705"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "scripts/e1/test_runner_prestart_gate_integration.py",
+      "tracked": true,
+      "sha256": "fb0cb3c95e427f801c0ee7f75d40191038801a84d766be1b3de6c1b599425008"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "scripts/e1/test_runtime_guards.py",
+      "tracked": true,
+      "sha256": "51b0849d0093df131f77a52dd97c39b38513cdb35dd513de4b8c44376f723f67"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "scripts/e1/test_runtime_guards_ros.py",
+      "tracked": true,
+      "sha256": "f1f39bbf2661b2541f026fd7e228852beaed2651e0bc954df77eef6fe8fafffa"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "scripts/e2/__init__.py",
+      "tracked": true,
+      "sha256": "ceeafe62b802310cebc790df847c9edc51eb849e22cdd325a385146d98ec2898"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "scripts/e2/analyze_d1.py",
+      "tracked": true,
+      "sha256": "d6e9bd4a086275dcd616528ef8e583c8018d84cffd47309e7ba3003288625e5c"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "scripts/e2/analyze_lightweight_pilot.py",
+      "tracked": true,
+      "sha256": "4e9a255ecec85518ec01b5d684925956c8f27a52e9c718a1dde11ec73599f86c"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "scripts/e2/analyze_ours_endgame_pilot.py",
+      "tracked": true,
+      "sha256": "daab740a1fcc80288b6eb6bba0d053275d665e41f0a5069e7a4717d23182e2ad"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "scripts/e2/audit_75001_frontier_navigation.py",
+      "tracked": true,
+      "sha256": "6e04e0614d7387243345e3bca2fce7b7be2be2f506764ca45ed2eed55bb5ec91"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "scripts/e2/build_medium_problem_plan.py",
+      "tracked": true,
+      "sha256": "7f21342e7d915f856e6b4d699636ed367d0b41cb14142e51314b7f647b81be05"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "scripts/e2/capture_e2_runner.py",
+      "tracked": true,
+      "sha256": "de61f0812cb84872987d4d8c3e72fb23b2141c516f895efe75c665a5d087b76e"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "scripts/e2/check_bookstore_resources.py",
+      "tracked": true,
+      "sha256": "a4c4b19878a548957146fc1f37c62748eca365c1a208f3c5ed3c774b3aa459c5"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "scripts/e2/collect_episode_metrics.py",
+      "tracked": true,
+      "sha256": "34aab50265f861264bfbc9c7dfcd82a3267c4976c9e1317fbee9dbecbdb775d8"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "scripts/e2/config/original_mrtsp_explorer.yaml",
+      "tracked": true,
+      "sha256": "b2f8b5875d0adb560dfd294a3d5c27b0aceba870fb92f4f5348c56a0866ceaa8"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "scripts/e2/config/original_mrtsp_nav_diagnostic.yaml",
+      "tracked": true,
+      "sha256": "0b73c4d7e73313fd7eb057d3a5bb86058a968dfc489380257939a909eb548cdd"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "scripts/e2/config/tag_ch2_online_explorer.yaml",
+      "tracked": true,
+      "sha256": "f9a363ae710882c2fe277375f19642cc8e0b58a7d47a19df6f9945987af018e4"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "scripts/e2/config/tag_ch2_online_explorer_heuristic.yaml",
+      "tracked": true,
+      "sha256": "5bebb6c938c11a2dd37abae68d77b39d7fb9cd03d7895d07171a2c3388b5b677"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "scripts/e2/config/tag_ch2_online_explorer_ours.yaml",
+      "tracked": true,
+      "sha256": "cd56e03f4761ad9edac2a02394f8334e26b1d91d979fbade5ae8f0c23bcd83b7"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "scripts/e2/config/tag_ch2_online_explorer_ours_endgame.yaml",
+      "tracked": true,
+      "sha256": "db9de3e6098cd92d020c88a6c15b91cebe86ab56382dd18942d903f1cf9a6196"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "scripts/e2/diagnose_p01_navigation.py",
+      "tracked": true,
+      "sha256": "67ecf359e54302447e4f28c25a3d9fd934cc40ac845dc3a655cce767b8e7c9f4"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "scripts/e2/e2_episode_record.py",
+      "tracked": true,
+      "sha256": "918c4c0d71dad25ae6de9cee96b488947a6f558e239159bb17c45fa9f58e4871"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "scripts/e2/e2_experiment_config.py",
+      "tracked": true,
+      "sha256": "b49a3743b4e946fb1ad87de26771b532f54cc445be7111d2fe8a980f3c8da4e4"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "scripts/e2/e2_legacy_regression_configuration.json",
+      "tracked": true,
+      "sha256": "78b75ed84f90897cab5a6904ed065217bc8231c8726763fe9ac10e8f8d3a50f7"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "scripts/e2/e2_native_derived_configuration.json",
+      "tracked": true,
+      "sha256": "fcb0f6deb18d91550a6064872073959fab40c75563a1c7b50753c823efa31339"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "scripts/e2/e2_pilot_configuration.json",
+      "tracked": true,
+      "sha256": "4be1336f344e7429800923d44204ef2cd77532a30de2c2ce045a7b9d951f5a7f"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "scripts/e2/e2_readiness.py",
+      "tracked": true,
+      "sha256": "4c09ecb269812a8be4897dbccdad89eea09ec16fdf8e227e31ba06c82e2600b4"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "scripts/e2/experiment_metrics.py",
+      "tracked": true,
+      "sha256": "6c877caedc9a837541946c04d4be81ef5c3cced74c940a5fd208870ea0652c2e"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "scripts/e2/finalize_episode_metrics.py",
+      "tracked": true,
+      "sha256": "54fc8fb1a1c9ac9c86705ffbda87d17cad2d381aa534e992baebab90920b68ed"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "scripts/e2/generate_nav_stall_observer_synthetic_evidence.py",
+      "tracked": true,
+      "sha256": "417f9aa84a6d7dd5f299d0fb11ef7fe17645f687ffde0b98eeb6551dea7e552a"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "scripts/e2/nav_stall_observer.py",
+      "tracked": true,
+      "sha256": "70d806c792e0efac0850d9286c73ececc3d50dd8502b2233251f248ccc6954a5"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "scripts/e2/nav_stall_observer_bookstore_velocity_v1.json",
+      "tracked": true,
+      "sha256": "60fff55155be6bd3b527d74a1b0163469b1a3f5d2225b610172d39e99966e444"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "scripts/e2/nav_stall_observer_config_v1.json",
+      "tracked": true,
+      "sha256": "4827b2d9892fe187a50c94af82dcce4783ba26c2a84727277afded4f66e31645"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "scripts/e2/run_e2_experiment.sh",
+      "tracked": true,
+      "sha256": "e8a6f5aed8a48caaa9cccf16c336f08d4f63494177e0527c2f83f78c0e98fa30"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "scripts/e2/run_lightweight_bookstore_pilot.sh",
+      "tracked": true,
+      "sha256": "5d02f9e861e8dafeb148bd59272f045a0b3be2a3bb247630895466892783f1cc"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "scripts/e2/run_ours_endgame_bookstore_pilot.sh",
+      "tracked": true,
+      "sha256": "3116bf72d4d1c87b0851a707e8dde89ad8d02562f3a09817693ae879024ff70d"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "scripts/e2/test_analyze_lightweight_pilot.py",
+      "tracked": true,
+      "sha256": "99f3313bd273a33bdc3738c537013120f904d3160a4ce33d181228a58bc4a758"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "scripts/e2/test_audit_75001_frontier_navigation.py",
+      "tracked": true,
+      "sha256": "9effbce0459182f4900a37ab02070e463f9e17e5b97ea8a4141fcea6299facf0"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "scripts/e2/test_capture_e2_runner.py",
+      "tracked": true,
+      "sha256": "bbd1c5753131abcc869ebda70ea750c1cde1ca4b403350488a9a7d8816bc5872"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "scripts/e2/test_diagnose_p01_navigation.py",
+      "tracked": true,
+      "sha256": "03ae098f5ea5eeb024bc5ce0643e54834bd2288822fadb53f2b139e071ac18fc"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "scripts/e2/test_e2_online_readiness_closeout.py",
+      "tracked": true,
+      "sha256": "a5f7b7d50689119153c29ddba65090ddc6d189a944fdfab54c6f2afea16bd7c9"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "scripts/e2/test_e2_readiness.py",
+      "tracked": true,
+      "sha256": "8d41aaeddb6d663ceea4d70a2707643af9ee5f8d96de84b5cb03e4aaa733981a"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "scripts/e2/test_episode_metric_boundary.py",
+      "tracked": true,
+      "sha256": "eb94528a8633b2d66831a1efa10f72bd4a0e0014b9c668a6409bcfdfc8ff1f52"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "scripts/e2/test_episode_metric_ros_transport.py",
+      "tracked": true,
+      "sha256": "a30d2b5d58da43557a99b00ff450090f17b9675c74b17d167e4a562a40b6694d"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "scripts/e2/test_experiment_metrics.py",
+      "tracked": true,
+      "sha256": "a987ef30a7097712204b7990ec92f88f3fe8c6338860f49c5f6494689613f8c6"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "scripts/e2/test_metric_admission.py",
+      "tracked": true,
+      "sha256": "7c6a84416dad2eec83da39e1117e28d4816ef0e7ca38bb746f861b6c88a3c0d3"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "scripts/e2/test_monitor_regression.py",
+      "tracked": true,
+      "sha256": "28c351ca1de68070fb3d5943cb2388f48d8f26c5921a497e33bcb55326c90aeb"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "scripts/e2/test_nav_stall_observer.py",
+      "tracked": true,
+      "sha256": "0453117d218073c5a33b1c4d92ca529fea5a93526abe44eb694600b7979107c7"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "scripts/e2/test_nav_stall_observer_e1_e2_integration.py",
+      "tracked": true,
+      "sha256": "6b2be9934477bea5d6d61061cdb95ef2e1f39cf3c682f37efc03a504532f5e42"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "scripts/e2/test_nav_stall_observer_production_ros.py",
+      "tracked": true,
+      "sha256": "b8b21f7119f11a78e2faff7aaa1a05766469eb9c25b7a085b2dba462bce35d58"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "scripts/e2/test_nav_stall_observer_ros_transport.py",
+      "tracked": true,
+      "sha256": "87882a2e267e0126a9dedc4085231c45dca8d8d4a0bd5ce4db7466fc67a8fa59"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "scripts/e2/test_ours_endgame_workflow.py",
+      "tracked": true,
+      "sha256": "1129018d48f22e6154d6cbfdf09cc2d3a7edd5e59e0d5194329163e50968b794"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "scripts/e2/test_persistent_gate_production_contract.py",
+      "tracked": true,
+      "sha256": "266ea542278fae2b90e09289870a48876a90442c855ed255e13803b77a0cc5ee"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "scripts/e2/test_preflight_forwarding.py",
+      "tracked": true,
+      "sha256": "97ef83ecc27504259ccd1d87f2e1acda936dfd5234cfbb80257f91b5e8c81110"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "scripts/e2/test_three_mode_pilot_contract.py",
+      "tracked": true,
+      "sha256": "36f2c49fc6a1efb1b507e4585425c12e8130326bc51991d43aca378fac40a21a"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "scripts/e2/verify_lightweight_production.sh",
+      "tracked": true,
+      "sha256": "d5ae31319af4fa7724f2954f6cecf7c4b55428a9e79053ef059f4ee32896bcef"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "src/tag_ch2_path_refinement/CMakeLists.txt",
+      "tracked": true,
+      "sha256": "292edae583c00dca5a8f55437dde0bddfffa64b695cc73d16d4c7ecf92c51d97"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "src/tag_ch2_path_refinement/cmake/tag_ch2_path_refinementConfig.cmake.in",
+      "tracked": true,
+      "sha256": "e23c1599089cc6f5ce5791cf15561575600c486c79b47069aef5e6d789cb9a8f"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "src/tag_ch2_path_refinement/include/tag_ch2_path_refinement/tag_ch2_candidate_contract.hpp",
+      "tracked": true,
+      "sha256": "77d3c7517df4fa38faf0d5e572626752fec7ed75d34a919874434fc8798dfe17"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "src/tag_ch2_path_refinement/include/tag_ch2_path_refinement/tag_ch2_competition.hpp",
+      "tracked": true,
+      "sha256": "bb28ac4123037ccd655c11604e432e8136ef8da6feb16b3e59aca833678cea63"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "src/tag_ch2_path_refinement/include/tag_ch2_path_refinement/tag_ch2_cost_features.hpp",
+      "tracked": true,
+      "sha256": "7635d4f57aa9ad68de53e20a66237f289e4846a0ba2090f0452e1468f6094762"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "src/tag_ch2_path_refinement/include/tag_ch2_path_refinement/tag_ch2_cost_model.hpp",
+      "tracked": true,
+      "sha256": "f6553feb7d10d75f2d553d08e36a98e20d603f74bd37c3ae65c6d781102de635"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "src/tag_ch2_path_refinement/include/tag_ch2_path_refinement/tag_ch2_decision_cycle.hpp",
+      "tracked": true,
+      "sha256": "26979734378e1dc730a87700f1c63c632d6b878ec628bf5c087d34e5617c6749"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "src/tag_ch2_path_refinement/include/tag_ch2_path_refinement/tag_ch2_fast_corridor.hpp",
+      "tracked": true,
+      "sha256": "79b54e39690aef63e59921e8a3d336eafb9840b3ac780ef6692d0f00aaeb995a"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "src/tag_ch2_path_refinement/include/tag_ch2_path_refinement/tag_ch2_geometry.hpp",
+      "tracked": true,
+      "sha256": "cd0dfa894279160f312f093b85c3f84a246b0f54968419b45a9575494200ea2e"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "src/tag_ch2_path_refinement/include/tag_ch2_path_refinement/tag_ch2_grid_geometry.hpp",
+      "tracked": true,
+      "sha256": "03718b9dc8befe684d662b3e8ebd38958157748724f14820886a2db625ccf78d"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "src/tag_ch2_path_refinement/include/tag_ch2_path_refinement/tag_ch2_occupancy_features.hpp",
+      "tracked": true,
+      "sha256": "7f12a621506fbc0870711c4973dbb7e8cc8bb596f75683885901f36686327bcd"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "src/tag_ch2_path_refinement/include/tag_ch2_path_refinement/tag_ch2_offline_evaluator.hpp",
+      "tracked": true,
+      "sha256": "07a54e7b7a84615d00e99bc9f88e43389cb484b245f19258eb01798b6a0d39da"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "src/tag_ch2_path_refinement/include/tag_ch2_path_refinement/tag_ch2_online_decision.hpp",
+      "tracked": true,
+      "sha256": "68b294ae6f1d19f24d3db486d37fe1a105e8055d9440b1f6aceb959c1005a472"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "src/tag_ch2_path_refinement/include/tag_ch2_path_refinement/tag_ch2_query_selection.hpp",
+      "tracked": true,
+      "sha256": "631cbf7edd26d17fcb955e2ea4c8ffe51e761e34745bee5c2e0b4dbaec74fc56"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "src/tag_ch2_path_refinement/include/tag_ch2_path_refinement/tag_ch2_refinement.hpp",
+      "tracked": true,
+      "sha256": "c1aa808fbf3ad9e9a5c04afead7c121e855a342dc04673a26e16b4ef22f9571c"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "src/tag_ch2_path_refinement/include/tag_ch2_path_refinement/tag_ch2_risk_features.hpp",
+      "tracked": true,
+      "sha256": "db8cadcfdd10bfe663abe66f4be2855fd9f00c3f0a750e81eb1b886982792674"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "src/tag_ch2_path_refinement/include/tag_ch2_path_refinement/tag_ch2_types.hpp",
+      "tracked": true,
+      "sha256": "46dd272cd6e927d2bf73f643fc555ad0d4a004dbc79630710f56f2eed2ae9c39"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "src/tag_ch2_path_refinement/package.xml",
+      "tracked": true,
+      "sha256": "f29a898431a6a932630199f1c22aedc3be806f7c0a191a412fc3dc7ebd314a35"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "src/tag_ch2_path_refinement/src/tag_ch2_candidate_contract.cpp",
+      "tracked": true,
+      "sha256": "b6b5120450e11a65df8726d81a59d1e501f7f2bbbc872f20fedf9467ea33e6c3"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "src/tag_ch2_path_refinement/src/tag_ch2_competition.cpp",
+      "tracked": true,
+      "sha256": "720ea93d2380dbed1737126f413498da19f99660214c2c42db8515039b062dee"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "src/tag_ch2_path_refinement/src/tag_ch2_cost_features.cpp",
+      "tracked": true,
+      "sha256": "68837e95d9ad0c3997e226273463f25bb9efd85c3669e14b46d4d688ecd5f46d"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "src/tag_ch2_path_refinement/src/tag_ch2_cost_model.cpp",
+      "tracked": true,
+      "sha256": "c8d93f24806c520273b7a15ccee4332f172c99f5262dbb1b2f436fbb22254c03"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "src/tag_ch2_path_refinement/src/tag_ch2_decision_cycle.cpp",
+      "tracked": true,
+      "sha256": "4f1a3caef690c3f3d56ce3bd8dd9776210c8629e2f9462777c4e33b7dbb26379"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "src/tag_ch2_path_refinement/src/tag_ch2_fast_corridor.cpp",
+      "tracked": true,
+      "sha256": "02db7c46beb70ee62300f04a442f0a190d68111c3be72cb6074b1d35c538411c"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "src/tag_ch2_path_refinement/src/tag_ch2_geometry.cpp",
+      "tracked": true,
+      "sha256": "5f3e195c2bd400ffd554b3e2fe84bda25157351cb32dfa257b61bb5115eab65c"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "src/tag_ch2_path_refinement/src/tag_ch2_grid_geometry.cpp",
+      "tracked": true,
+      "sha256": "fcd99b62ca6e9ac940c245095c94c4cac06bb7a08c4ab5d03cfafa029b0d8fe7"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "src/tag_ch2_path_refinement/src/tag_ch2_occupancy_features.cpp",
+      "tracked": true,
+      "sha256": "b58078c79020ddea4e8b7945bceab71baf1daf54bc7e920eefc8ab15226eef5a"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "src/tag_ch2_path_refinement/src/tag_ch2_offline_evaluator.cpp",
+      "tracked": true,
+      "sha256": "0dfe13023afb7b05d420ad8377bb680daa98a15542d4e177da2d16c2b4692058"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "src/tag_ch2_path_refinement/src/tag_ch2_online_decision.cpp",
+      "tracked": true,
+      "sha256": "f3d6c76ef68ca6f81ef3db6c99244bf996f680413438238d8c3bb0ec30f44b88"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "src/tag_ch2_path_refinement/src/tag_ch2_query_selection.cpp",
+      "tracked": true,
+      "sha256": "39ac4b701fbe391740dd1d56361bcb98adc9bcfbbe2588521b8f59ae07515142"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "src/tag_ch2_path_refinement/src/tag_ch2_refinement.cpp",
+      "tracked": true,
+      "sha256": "b6d46fdbf4915d2827720e45fb76a812b47e5cdaf7979747f44b9f97a67bb2dd"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "src/tag_ch2_path_refinement/src/tag_ch2_risk_features.cpp",
+      "tracked": true,
+      "sha256": "131b4500b70eca0ee5b872c945beb48bda2e31853cce48f6c54baf1dab8d7c74"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "src/tag_ch2_path_refinement/test/test_tag_ch2_candidate_contract.cpp",
+      "tracked": true,
+      "sha256": "14ba0eb6266425355b93ef32dd88ff734d17ba060c43d8124c3240c26a18fa9f"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "src/tag_ch2_path_refinement/test/test_tag_ch2_competition.cpp",
+      "tracked": true,
+      "sha256": "1ca182af022587b2b134ee9bedfb2ad48a6771d2a956988041b15c663165d4ee"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "src/tag_ch2_path_refinement/test/test_tag_ch2_cost_features.cpp",
+      "tracked": true,
+      "sha256": "a0876b4e45c10970387f964f2bb19fa2500bfafd04351314530c61d01d1e26d8"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "src/tag_ch2_path_refinement/test/test_tag_ch2_cost_model.cpp",
+      "tracked": true,
+      "sha256": "c45ef3d0bfbe696daa783c412bb67cda172ed02d89bc7053e3ded8d2743053bc"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "src/tag_ch2_path_refinement/test/test_tag_ch2_cost_model_golden.cpp",
+      "tracked": true,
+      "sha256": "fc9bbcf9c30fe986b21826ea603198ca8da79497aacd4cc6f743b0d0e7992b2e"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "src/tag_ch2_path_refinement/test/test_tag_ch2_decision_cycle.cpp",
+      "tracked": true,
+      "sha256": "7470ff10ccc6021d7afd41c4f80c206bc9a3e91eb82220dd42b2486399dc4fea"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "src/tag_ch2_path_refinement/test/test_tag_ch2_decision_relevant_currency.cpp",
+      "tracked": true,
+      "sha256": "81eb0f5e7d2545b3f7dfdd1a1bc8292f04900b281a1aee0b08f7d2c2ae32fad1"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "src/tag_ch2_path_refinement/test/test_tag_ch2_fast_corridor.cpp",
+      "tracked": true,
+      "sha256": "7b6ff87e2731c35e0fc48ed3e8f689c2502952bb67a21eb4395889f22116c85f"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "src/tag_ch2_path_refinement/test/test_tag_ch2_geometry.cpp",
+      "tracked": true,
+      "sha256": "b653ed6eccac6ee51946500b9d3e839ede5933c4ebaa2f2394250f440a37a782"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "src/tag_ch2_path_refinement/test/test_tag_ch2_grid_geometry.cpp",
+      "tracked": true,
+      "sha256": "6d043f7c3cd4624b082bd8edece12939d9f98889ce9934825a7a5e882de51bc5"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "src/tag_ch2_path_refinement/test/test_tag_ch2_integration.cpp",
+      "tracked": true,
+      "sha256": "b9f9887801acfb7df5c40841074a3e85de8e5a10ef4e250f9910187d1387b389"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "src/tag_ch2_path_refinement/test/test_tag_ch2_occupancy_features.cpp",
+      "tracked": true,
+      "sha256": "72d18d178b9626f382bb3a23564ee9bdf5896fe7ce265b64bd929c4136efe487"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "src/tag_ch2_path_refinement/test/test_tag_ch2_offline_evaluator.cpp",
+      "tracked": true,
+      "sha256": "455bc81e013ffb7cdede61d3db3f37f0176f4b244d4fb51f016767aabf919864"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "src/tag_ch2_path_refinement/test/test_tag_ch2_online_decision.cpp",
+      "tracked": true,
+      "sha256": "aa2c7e3180b5944e185b00d91732e4d1f39fece2aa01ff55910854e440477328"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "src/tag_ch2_path_refinement/test/test_tag_ch2_query_selection.cpp",
+      "tracked": true,
+      "sha256": "581ede1c1b7a57fad34ba4d78419c16e4cd3ad533604fdf78796ea7da7bf0c31"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "src/tag_ch2_path_refinement/test/test_tag_ch2_refinement.cpp",
+      "tracked": true,
+      "sha256": "1e6755166b9ff2ac92a8c3fc92693d48fcc61c4009681fea81899fe732ee34d1"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "src/tag_ch2_path_refinement/test/test_tag_ch2_risk_features.cpp",
+      "tracked": true,
+      "sha256": "35e089758649d7312337d328acb062d8915a965acf8ff3770802604322758222"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "src/tag_ch2_path_refinement/tools/tag_ch2_offline_strategy_evaluator.cpp",
+      "tracked": true,
+      "sha256": "bfb3b577e59957a178ed1eb9766b7d1641c56fd01edc01302b5ed20b84f4f333"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "src/tag_ch2_path_refinement/tools/tag_ch2_risk_export_worker.cpp",
+      "tracked": true,
+      "sha256": "00eedf03a65f70ad5b53879631691bdcb68dde0f4fad1833fa1baaee8ac11ee1"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "src/tag_ch2_path_refinement/tools/tag_ch2_risk_reference_audit.cpp",
+      "tracked": true,
+      "sha256": "dd7f9940dbfa0888f4fabb5c855fc1a7676c3c564f2ea882e2f4a3cd537defb4"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "src/tag_ch2_ros_adapter/CMakeLists.txt",
+      "tracked": true,
+      "sha256": "0f1de3ee374e4b74a70855ced0848c077b17fbc1550fb76ce826344a973d0e60"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "src/tag_ch2_ros_adapter/config/tag_ch2_online_decision.yaml",
+      "tracked": true,
+      "sha256": "0a070e56708a84a8a766a87a1c00f0395a6dfee8b958297e7f012df8878265e7"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "src/tag_ch2_ros_adapter/include/tag_ch2_ros_adapter/tag_ch2_action_evidence.hpp",
+      "tracked": true,
+      "sha256": "da9f0b5fe8369d1e776c3bf98f00f0f09a525e9932cebde2659dbf10194809a6"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "src/tag_ch2_ros_adapter/include/tag_ch2_ros_adapter/tag_ch2_b3_action_scheduler.hpp",
+      "tracked": true,
+      "sha256": "13808e821e73e2e92ceea0c7f8ff3079f8b00cbc7af8e443aa4998a1bbc98fa6"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "src/tag_ch2_ros_adapter/include/tag_ch2_ros_adapter/tag_ch2_batch_sampling.hpp",
+      "tracked": true,
+      "sha256": "53732c4befdf5003cc2bb16ca354a0eaa3319d8654a5c584e954b6b62d6d4e85"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "src/tag_ch2_ros_adapter/include/tag_ch2_ros_adapter/tag_ch2_controlled_query.hpp",
+      "tracked": true,
+      "sha256": "13636534787c2f9100066a315c001016032d638f93b08c9a53b63cb8ec861689"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "src/tag_ch2_ros_adapter/include/tag_ch2_ros_adapter/tag_ch2_decision_ros_bridge.hpp",
+      "tracked": true,
+      "sha256": "4ad61518fe61324ab5eb960b567dd5adc5d65ae8364727372fe6d47524920dd6"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "src/tag_ch2_ros_adapter/include/tag_ch2_ros_adapter/tag_ch2_fixed_problem_io.hpp",
+      "tracked": true,
+      "sha256": "6ce984e49decde20b53c91de4a297d895735008b60b2a098ad2f9005719a7606"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "src/tag_ch2_ros_adapter/include/tag_ch2_ros_adapter/tag_ch2_frontier_batch_adapter.hpp",
+      "tracked": true,
+      "sha256": "e8fc5f04395904a7cb1b0664a368f7b050c587e0cd59850c32979b0c0b7d84d7"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "src/tag_ch2_ros_adapter/include/tag_ch2_ros_adapter/tag_ch2_frontier_probe_contract.hpp",
+      "tracked": true,
+      "sha256": "87d95608d17bab46a8b1917259833d4150d770d80474a93c510484e0db1c86d1"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "src/tag_ch2_ros_adapter/include/tag_ch2_ros_adapter/tag_ch2_graph_confirmation.hpp",
+      "tracked": true,
+      "sha256": "81ba3c1c591aecbf22da0e37ab7b58a954b07975839bbdbf4294b370fb4a95bf"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "src/tag_ch2_ros_adapter/include/tag_ch2_ros_adapter/tag_ch2_joint_snapshot.hpp",
+      "tracked": true,
+      "sha256": "bf0222502a957ec65eebc64bb69d60ef4a668f82f1dda527a90ee70f3d5360bd"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "src/tag_ch2_ros_adapter/include/tag_ch2_ros_adapter/tag_ch2_map_adapter.hpp",
+      "tracked": true,
+      "sha256": "8f2387f9b475be79dba957d80457e534316743ff12341c788a84707d4dff211e"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "src/tag_ch2_ros_adapter/include/tag_ch2_ros_adapter/tag_ch2_map_snapshot.hpp",
+      "tracked": true,
+      "sha256": "abadd400efc18101a8efbc08313d4116aecb7b4fab7c61b76816cdc096aeb5a4"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "src/tag_ch2_ros_adapter/include/tag_ch2_ros_adapter/tag_ch2_nav2_planner_adapter.hpp",
+      "tracked": true,
+      "sha256": "21454cf20f3eb991f9b5287ae8dc14ffb1ede4165d7e6686663bc6c51dde2c63"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "src/tag_ch2_ros_adapter/include/tag_ch2_ros_adapter/tag_ch2_online_admission.hpp",
+      "tracked": true,
+      "sha256": "bd2369b2dda006d793c0d6920ce28e1f51ff918e5a8bf3c1427c1e5cf5c88134"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "src/tag_ch2_ros_adapter/include/tag_ch2_ros_adapter/tag_ch2_planner_action_executor.hpp",
+      "tracked": true,
+      "sha256": "0842a55246a80f72023d2df0a91708eff8e1b19292bcf4fa96404ff2b3684d98"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "src/tag_ch2_ros_adapter/include/tag_ch2_ros_adapter/tag_ch2_planner_query_contract.hpp",
+      "tracked": true,
+      "sha256": "4dbc7774de1c10369d6368f1404779bacf229b4cdd61f3f28efaeeaf940d48b3"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "src/tag_ch2_ros_adapter/include/tag_ch2_ros_adapter/tag_ch2_query_configuration.hpp",
+      "tracked": true,
+      "sha256": "a619dbcaa516817739d9dd0a670d5ef62962cdb8b26c2d65515336afea5e1890"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "src/tag_ch2_ros_adapter/include/tag_ch2_ros_adapter/tag_ch2_query_diagnostics.hpp",
+      "tracked": true,
+      "sha256": "96618a1e6d5a293e2b5a7da62a8d98dcacff06acddf321b915d048578da888ed"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "src/tag_ch2_ros_adapter/include/tag_ch2_ros_adapter/tag_ch2_query_lifecycle.hpp",
+      "tracked": true,
+      "sha256": "619326f347e7462ddaa8715ee555eb041421023ef9aca61dc215926517f42d11"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "src/tag_ch2_ros_adapter/include/tag_ch2_ros_adapter/tag_ch2_raw_costmap_pair_observer.hpp",
+      "tracked": true,
+      "sha256": "2e1e994408a9601f3dcdef36ec80792fe139e75de48ce18c11638f9015ea30de"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "src/tag_ch2_ros_adapter/include/tag_ch2_ros_adapter/tag_ch2_real_decision_oracle.hpp",
+      "tracked": true,
+      "sha256": "64ab6c03f6d3180a517633a6a15b997e4a662deb2cb510c8b1970d1f65526948"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "src/tag_ch2_ros_adapter/include/tag_ch2_ros_adapter/tag_ch2_real_decision_probe_support.hpp",
+      "tracked": true,
+      "sha256": "28b57d7737b2e429fef2c50bb474951ad77764a27862cee10c3d4f4c80303171"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "src/tag_ch2_ros_adapter/launch/tag_ch2_bounded_edge_query.launch.py",
+      "tracked": true,
+      "sha256": "ba4f6a342adf6dafd7fe2f9b1164f37c4342c9ff0c2eefb5306fd3566ccabbd3"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "src/tag_ch2_ros_adapter/launch/tag_ch2_fixed_problem_exporter.launch.py",
+      "tracked": true,
+      "sha256": "53727974a7370b86ba8054729c83e38cec79a3f8c99a5c0bd7095a83dbf2e29a"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "src/tag_ch2_ros_adapter/launch/tag_ch2_joint_snapshot_validator.launch.py",
+      "tracked": true,
+      "sha256": "73d83f09844a7f0b1aeff01224eb24cfcbf4e1d56abaec882dc300fc853c8af2"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "src/tag_ch2_ros_adapter/launch/tag_ch2_online_decision.launch.py",
+      "tracked": true,
+      "sha256": "3381e02dacd36cf56fdee25710c23650e33c733ab8a4b643b13248146f008f16"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "src/tag_ch2_ros_adapter/launch/tag_ch2_readonly_decision_probe.launch.py",
+      "tracked": true,
+      "sha256": "454201544cc2f7b6992fa9fe7af1049eeef93f8fcf1662982a978a53c2ef7397"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "src/tag_ch2_ros_adapter/launch/tag_ch2_real_decision_probe.launch.py",
+      "tracked": true,
+      "sha256": "44743f9a9e41c700c84017e70f9491de8ee13f0e5e38463f12efe5f6e308d6f8"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "src/tag_ch2_ros_adapter/launch/tag_ch2_real_frontier_probe.launch.py",
+      "tracked": true,
+      "sha256": "bf300a0c3e100fb25b5cb1d47499711f742a49bd94f6accc8e367cb429aec449"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "src/tag_ch2_ros_adapter/package.xml",
+      "tracked": true,
+      "sha256": "ca8471afe63b01e9d683d1e8615b19f54557725c7a447b81fb1ece53874880a1"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "src/tag_ch2_ros_adapter/src/tag_ch2_action_evidence.cpp",
+      "tracked": true,
+      "sha256": "fe545e5ada4562e275697661e49392bcca50a6fc156697d385b2ab0604f9e2b8"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "src/tag_ch2_ros_adapter/src/tag_ch2_b3_action_scheduler.cpp",
+      "tracked": true,
+      "sha256": "cb8f35800df924377f2a9465773d2c6e5a402912734ae0b5db42a1664cbaf5a3"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "src/tag_ch2_ros_adapter/src/tag_ch2_controlled_query.cpp",
+      "tracked": true,
+      "sha256": "ee9db6961ee4c4b45552834fcb59b831b6f56ab62b6496142bee267dbac1c6cd"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "src/tag_ch2_ros_adapter/src/tag_ch2_controlled_query_probe.cpp",
+      "tracked": true,
+      "sha256": "4060cf85943bebad54286daa09883034ef17b555b2a88dd5eff895b734581c6c"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "src/tag_ch2_ros_adapter/src/tag_ch2_decision_ros_bridge.cpp",
+      "tracked": true,
+      "sha256": "95e28ed0b5dd3f447eaa834c0057708245611d62f4c1badceecaf5c625dad369"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "src/tag_ch2_ros_adapter/src/tag_ch2_fixed_problem_exporter.cpp",
+      "tracked": true,
+      "sha256": "3ca6599c49218adec921d8efee5964a5f81b2e2b1dd67bb1589248410e7001f6"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "src/tag_ch2_ros_adapter/src/tag_ch2_fixed_problem_io.cpp",
+      "tracked": true,
+      "sha256": "ef6c507fcad57bbbdf2c1de5491ae544a0dbd896088019e704a4a27918dad87b"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "src/tag_ch2_ros_adapter/src/tag_ch2_frontier_batch_adapter.cpp",
+      "tracked": true,
+      "sha256": "4bea49c114ddd6d49270afd4e2847c33babccb34b13db7a0fd27d91bfe8b449f"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "src/tag_ch2_ros_adapter/src/tag_ch2_frontier_probe_contract.cpp",
+      "tracked": true,
+      "sha256": "e5fb50d1df234c31254a1db59f57b35dd70dcb0207aa3dca43dbd887058d8fa0"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "src/tag_ch2_ros_adapter/src/tag_ch2_graph_confirmation.cpp",
+      "tracked": true,
+      "sha256": "ad684fab1c8b8a71168b454241bb2f7877c2d6af883f6a57aaf94aa4ad92f213"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "src/tag_ch2_ros_adapter/src/tag_ch2_graph_discovery_probe.cpp",
+      "tracked": true,
+      "sha256": "e8bd92ab9e9613643b8897259868724f183cdcb3941d1240e3c6d879ed1b515c"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "src/tag_ch2_ros_adapter/src/tag_ch2_joint_snapshot.cpp",
+      "tracked": true,
+      "sha256": "b619326326c2f04c6de8662c5cd1e83d6bd585d225a96727b85e8b5c69d6a0a6"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "src/tag_ch2_ros_adapter/src/tag_ch2_joint_snapshot_validator.cpp",
+      "tracked": true,
+      "sha256": "021a9a80285ea6ace4aa099d06a7068d29d06b3508e5d447f1ab1662761b0a18"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "src/tag_ch2_ros_adapter/src/tag_ch2_map_adapter.cpp",
+      "tracked": true,
+      "sha256": "c97b15f1b268324134854db9ae626bbdd73be643bdc2e9759f3894d468254437"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "src/tag_ch2_ros_adapter/src/tag_ch2_map_snapshot.cpp",
+      "tracked": true,
+      "sha256": "61cd6095478fb15687711afb3058da2acd787f8314c9957b6a3de554e547ac25"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "src/tag_ch2_ros_adapter/src/tag_ch2_nav2_planner_adapter.cpp",
+      "tracked": true,
+      "sha256": "9c1879ed88634b0f48a691ce339d294d852526482b84728265f88102127de4cb"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "src/tag_ch2_ros_adapter/src/tag_ch2_online_admission.cpp",
+      "tracked": true,
+      "sha256": "b3b8f94e457a382019f9b2655f08bb88f6f20a3fc3838956b0bc85dd6b867df5"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "src/tag_ch2_ros_adapter/src/tag_ch2_online_decision_node.cpp",
+      "tracked": true,
+      "sha256": "5d023d8bf0ffa6e1b2a5d3b02da77499758f9bfd76a57c20078f0c2742a585f0"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "src/tag_ch2_ros_adapter/src/tag_ch2_planner_action_executor.cpp",
+      "tracked": true,
+      "sha256": "8024a7f4fbaeaf5dbfd484f93ea3c6f7fc14baff41f578181f292c65295b3a49"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "src/tag_ch2_ros_adapter/src/tag_ch2_planner_query_contract.cpp",
+      "tracked": true,
+      "sha256": "da37130f0c5b2199c8607e230a0215337a520efcef6da31d91a1101d0f2786f7"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "src/tag_ch2_ros_adapter/src/tag_ch2_query_configuration.cpp",
+      "tracked": true,
+      "sha256": "cd1dd7705bbfd040f529865ee5960c08299f9864ee0f573c7c887ee0e856abd7"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "src/tag_ch2_ros_adapter/src/tag_ch2_query_diagnostics.cpp",
+      "tracked": true,
+      "sha256": "d997bd733bafae752418960b9223e24ea80f93512a134941903acea471c6418c"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "src/tag_ch2_ros_adapter/src/tag_ch2_query_lifecycle.cpp",
+      "tracked": true,
+      "sha256": "c5e7e0d96260a3a6ec0ddd0c4813472c04a1a1a520bcdbf882c3ca069796b57b"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "src/tag_ch2_ros_adapter/src/tag_ch2_raw_costmap_pair_observer.cpp",
+      "tracked": true,
+      "sha256": "a7fc0754222b09aa46a0d1c6a8cd7476f40b00f7b72fee0cdd12b26f46e2323f"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "src/tag_ch2_ros_adapter/src/tag_ch2_readonly_decision_probe.cpp",
+      "tracked": true,
+      "sha256": "f607a7f3ff691d05b31cf853d8d60104528d9ad91da2556078aa101c8201e1f2"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "src/tag_ch2_ros_adapter/src/tag_ch2_real_decision_oracle.cpp",
+      "tracked": true,
+      "sha256": "824ab8922022dd1e60201f61e0cde452db873277eb155f698c1a84d58011ff8d"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "src/tag_ch2_ros_adapter/src/tag_ch2_real_decision_probe.cpp",
+      "tracked": true,
+      "sha256": "71c90679ddaa0ac860aa5ab0b602ed4a8293c52bde3d73b360299f213e03d7d1"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "src/tag_ch2_ros_adapter/src/tag_ch2_real_frontier_probe.cpp",
+      "tracked": true,
+      "sha256": "ae0ccca32e4639f65a121be030be09d97f14f8b5f1d8683723f0e9f87d2d147e"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "src/tag_ch2_ros_adapter/src/tag_ch2_single_edge_query.cpp",
+      "tracked": true,
+      "sha256": "80d98809a8adac535cce40b5126671f55296cdd1b3f8ba66bce2fe1c0de9377b"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "src/tag_ch2_ros_adapter/src/tag_ch2_snapshot_probe.cpp",
+      "tracked": true,
+      "sha256": "0265246a29287d749ee6f3af316618df343d29de240e4a0adab51e5a3e72686a"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "src/tag_ch2_ros_adapter/tag_ch2_adapter_usage.md",
+      "tracked": true,
+      "sha256": "5ef7e9e05e2f08065c0e31678592b094a2f359a3ae203529706be49b5c05ef2b"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "src/tag_ch2_ros_adapter/test/check_c3_action_evidence.py",
+      "tracked": true,
+      "sha256": "e14589540fbea6d5197f17f816188840f1caa1348c360ca468abe7ba452ac6df"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "src/tag_ch2_ros_adapter/test/check_currency_diagnostics_json.py",
+      "tracked": true,
+      "sha256": "34d11d03404fa4e06225795267ddae532eb734469d234e038213e5f2384b000d"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "src/tag_ch2_ros_adapter/test/check_fixed_problem.py",
+      "tracked": true,
+      "sha256": "0d1151bdff0129518ef6a7ebb66f0ca7606081d6a527add726b8bc5bb59c44b7"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "src/tag_ch2_ros_adapter/test/check_refreeze_trace_json.py",
+      "tracked": true,
+      "sha256": "ed7d8394c497bd58c9624fef5a4e579fc620da87656455fffada98646683ac5c"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "src/tag_ch2_ros_adapter/test/check_selection_trace_json.py",
+      "tracked": true,
+      "sha256": "de86c27ab8e74eace70306387e8f23e4ef62e7a6687640ccd69302e96a46aa2a"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "src/tag_ch2_ros_adapter/test/test_tag_ch2_action_evidence.cpp",
+      "tracked": true,
+      "sha256": "e15fcd34327d62c5f6a0cc38d342004fb39262aee79f5cf745b3042e5dae2123"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "src/tag_ch2_ros_adapter/test/test_tag_ch2_batch_sampling.cpp",
+      "tracked": true,
+      "sha256": "06c2cfd299d3e0c782986aca4360499260bcda7f284fd4664effc2a46de7eacc"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "src/tag_ch2_ros_adapter/test/test_tag_ch2_decision_ros_bridge.cpp",
+      "tracked": true,
+      "sha256": "a6c82563ecff41c6d37fea5a6c4d4d8d805cf3aa133db5d1b0933b021c860c27"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "src/tag_ch2_ros_adapter/test/test_tag_ch2_deterministic_ros_chain.cpp",
+      "tracked": true,
+      "sha256": "ddbbe1b7b0561207bf1d1c6635fda64370bfc7edbc6077a4099e14e41f929885"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "src/tag_ch2_ros_adapter/test/test_tag_ch2_fixed_problem_io.cpp",
+      "tracked": true,
+      "sha256": "7325721b0fa7e608b391aba68b5ea77c8ae90c4872b813faa306c4a5b1ccddf2"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "src/tag_ch2_ros_adapter/test/test_tag_ch2_frontier_probe_contract.cpp",
+      "tracked": true,
+      "sha256": "4434585859b179de836718f68e45e54c61cc50b32c772d13caeb44b7b38968d4"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "src/tag_ch2_ros_adapter/test/test_tag_ch2_graph_confirmation.cpp",
+      "tracked": true,
+      "sha256": "1c4ce888aa15a61fca49b64cd58fa7153a2aaf7d31181080ae107232afd44446"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "src/tag_ch2_ros_adapter/test/test_tag_ch2_joint_snapshot.cpp",
+      "tracked": true,
+      "sha256": "ed8a9a5d318d3abbd7030fbed951d601d4dff47e178bc8e6ba70102e1b8f1e1b"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "src/tag_ch2_ros_adapter/test/test_tag_ch2_map_snapshot.cpp",
+      "tracked": true,
+      "sha256": "e266c27a78df303da3857de5426dcaae72fdfc704afd515d24a27d753fd1da35"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "src/tag_ch2_ros_adapter/test/test_tag_ch2_online_admission.cpp",
+      "tracked": true,
+      "sha256": "5ad8c179fc9800cc229bc027342d78227d380bcd5398ff9a08a61450ae3d4412"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "src/tag_ch2_ros_adapter/test/test_tag_ch2_planner_action_executor.cpp",
+      "tracked": true,
+      "sha256": "1df4410d59975a7f811909be674f883db6d777b0f2694348d3bbd6c4aaabf83c"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "src/tag_ch2_ros_adapter/test/test_tag_ch2_planner_query_contract.cpp",
+      "tracked": true,
+      "sha256": "8fd3f137a3b61e0f3e1485441d77d0ffb30f7dd7e6b95869a08556588713bd86"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "src/tag_ch2_ros_adapter/test/test_tag_ch2_query_diagnostics.cpp",
+      "tracked": true,
+      "sha256": "ed68183dcdcfd6a26bdb7596be638b9ec10cf0f406989d374ae12cb4969607d9"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "src/tag_ch2_ros_adapter/test/test_tag_ch2_raw_costmap_pair_observer.cpp",
+      "tracked": true,
+      "sha256": "b161276e69a19a3f8e07ba7d62f93a06d07e2d746f8c54742a550cb07ee401ee"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "src/tag_ch2_ros_adapter/test/test_tag_ch2_real_decision_oracle.cpp",
+      "tracked": true,
+      "sha256": "015cd733451bebb90ca747419828eb12aed63debcebc2162c45a3e1d2535bcf8"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "src/tag_ch2_ros_adapter/test/test_tag_ch2_real_decision_probe_support.cpp",
+      "tracked": true,
+      "sha256": "a60aaa40e17c53a94968776aed8c9e3f928d086303b975953b2e26f54386cbde"
+    },
+    {
+      "repo": "/home/robot/tag_ch2_ws",
+      "path": "src/tag_ch2_ros_adapter/test/test_tag_ch2_real_refreeze.cpp",
+      "tracked": true,
+      "sha256": "3c49cc5e3ad7309f253c0f2a0e6868e4499255b4c6abbbcc5364cc23fbe93cb6"
+    },
+    {
+      "repo": "/home/robot/frontier_exploration_ros2",
+      "path": "CMakeLists.txt",
+      "tracked": true,
+      "sha256": "42ccfcc7008e8473381384c5293f8f1916fce6512a272385725f0ba1f6334273"
+    },
+    {
+      "repo": "/home/robot/frontier_exploration_ros2",
+      "path": "config/params.yaml",
+      "tracked": true,
+      "sha256": "c974faf78fd3388f783ce9055ff5ec228f0a41ae62e6864e1128d5a345b03c4b"
+    },
+    {
+      "repo": "/home/robot/frontier_exploration_ros2",
+      "path": "config/tag_ch2_online_explorer.yaml",
+      "tracked": true,
+      "sha256": "de09c5a5fd4fd1c65202dec17fae561b7200f6cf1d72c8d4416680a5b792e8dd"
+    },
+    {
+      "repo": "/home/robot/frontier_exploration_ros2",
+      "path": "include/frontier_exploration_ros2/debug/debug_analyzer.hpp",
+      "tracked": true,
+      "sha256": "f553b7a0917e495fcbe511daad520d8d911a750f5d7126fec80345cffc631c5b"
+    },
+    {
+      "repo": "/home/robot/frontier_exploration_ros2",
+      "path": "include/frontier_exploration_ros2/debug/debug_markers.hpp",
+      "tracked": true,
+      "sha256": "1c2d84fdcc43862f5594913b9a1f78e62d85da2d62fcabe32c23d7f27d426507"
+    },
+    {
+      "repo": "/home/robot/frontier_exploration_ros2",
+      "path": "include/frontier_exploration_ros2/decision_map.hpp",
+      "tracked": true,
+      "sha256": "a05ec4da2155776a180fd3ed5a716542fb1bcfaeb87c2b1c054dde7bbd1f3a9f"
+    },
+    {
+      "repo": "/home/robot/frontier_exploration_ros2",
+      "path": "include/frontier_exploration_ros2/frontier_candidate_export.hpp",
+      "tracked": true,
+      "sha256": "a6b53a5cfa1bf459f9d41b3cb5b2e200082aa589353e30382f23525b8ccad9bf"
+    },
+    {
+      "repo": "/home/robot/frontier_exploration_ros2",
+      "path": "include/frontier_exploration_ros2/frontier_candidate_export_ros.hpp",
+      "tracked": true,
+      "sha256": "2399c85ec9f420883f0a10be0c093ac69fea4abce799e866af80a5b61e0a0784"
+    },
+    {
+      "repo": "/home/robot/frontier_exploration_ros2",
+      "path": "include/frontier_exploration_ros2/frontier_explorer_core.hpp",
+      "tracked": true,
+      "sha256": "b462a9463cdf016dfdabca41f71d38f70ff5f1e8a082b064e2821619ad53be1f"
+    },
+    {
+      "repo": "/home/robot/frontier_exploration_ros2",
+      "path": "include/frontier_exploration_ros2/frontier_explorer_node.hpp",
+      "tracked": true,
+      "sha256": "ebbe9f4165c97c98f74b5e8202021061648b335ef7484bbd3448ac131ef1715f"
+    },
+    {
+      "repo": "/home/robot/frontier_exploration_ros2",
+      "path": "include/frontier_exploration_ros2/frontier_policy.hpp",
+      "tracked": true,
+      "sha256": "fc2ad994311ed6686fa64ac745c784747b519f02d6662f1575b34661e2bf11cb"
+    },
+    {
+      "repo": "/home/robot/frontier_exploration_ros2",
+      "path": "include/frontier_exploration_ros2/frontier_search.hpp",
+      "tracked": true,
+      "sha256": "30ea6a80626f6cf1e694ddafa7b477c530bce27b0f88340f46da2d930a2814cd"
+    },
+    {
+      "repo": "/home/robot/frontier_exploration_ros2",
+      "path": "include/frontier_exploration_ros2/frontier_selection_policy.hpp",
+      "tracked": true,
+      "sha256": "beec123d12292b9154d6bcf3cfc66be5e6eb6e88db696077ceeb23b8480caecd"
+    },
+    {
+      "repo": "/home/robot/frontier_exploration_ros2",
+      "path": "include/frontier_exploration_ros2/frontier_suppression.hpp",
+      "tracked": true,
+      "sha256": "b688d20cd0a727364ef8b82d9b9e8c81651aa0b830c70af981fcfd90b7a53224"
+    },
+    {
+      "repo": "/home/robot/frontier_exploration_ros2",
+      "path": "include/frontier_exploration_ros2/frontier_types.hpp",
+      "tracked": true,
+      "sha256": "1af4032c491b0616003bb2a8128eed1c8690f6e0a9b34273aa8c9371a96d4cc6"
+    },
+    {
+      "repo": "/home/robot/frontier_exploration_ros2",
+      "path": "include/frontier_exploration_ros2/mrtsp_ordering.hpp",
+      "tracked": true,
+      "sha256": "317254e9ffe8d07642361681f7967e709e7e2cd656d3b765e13e393f28ef8a34"
+    },
+    {
+      "repo": "/home/robot/frontier_exploration_ros2",
+      "path": "include/frontier_exploration_ros2/mrtsp_solver.hpp",
+      "tracked": true,
+      "sha256": "388a44def692833c3d1f013cb10a7001cc4a86664b41600efd2a6c27d02a0ff6"
+    },
+    {
+      "repo": "/home/robot/frontier_exploration_ros2",
+      "path": "include/frontier_exploration_ros2/qos_utils.hpp",
+      "tracked": true,
+      "sha256": "99c321771af3baea510f4fdebcb64cc808886e0c0b3200336986d423455b7245"
+    },
+    {
+      "repo": "/home/robot/frontier_exploration_ros2",
+      "path": "launch/frontier_debug.launch.py",
+      "tracked": true,
+      "sha256": "826802eb136e57de7294ba6ffe6bdd645874384be654732be70987a42757cec9"
+    },
+    {
+      "repo": "/home/robot/frontier_exploration_ros2",
+      "path": "launch/frontier_explorer.launch.py",
+      "tracked": true,
+      "sha256": "83edede69cb8a789a19ddb4b1af4d19426700357a8d5911b54f39a26eea6a0f8"
+    },
+    {
+      "repo": "/home/robot/frontier_exploration_ros2",
+      "path": "package.xml",
+      "tracked": true,
+      "sha256": "cd24d5c68790fecb9b9f8f8d2a80ac140018302f230f8cbfc39397b5c3cfee89"
+    },
+    {
+      "repo": "/home/robot/frontier_exploration_ros2",
+      "path": "src/debug/debug_analyzer.cpp",
+      "tracked": true,
+      "sha256": "b2f1301345d27e9363da045b3eaa89619be2e69914c48e26bdaa1494726a6e73"
+    },
+    {
+      "repo": "/home/robot/frontier_exploration_ros2",
+      "path": "src/debug/debug_markers.cpp",
+      "tracked": true,
+      "sha256": "bc1be36fdb0a6df3d32eb6a738df849ffed186da524be1300c9aa685562192fb"
+    },
+    {
+      "repo": "/home/robot/frontier_exploration_ros2",
+      "path": "src/debug/debug_observer_node.cpp",
+      "tracked": true,
+      "sha256": "16f7aa3c8d0ece4a68d8edcdfcaa7efc31916d5ef03c0a0b92d6a1445595174d"
+    },
+    {
+      "repo": "/home/robot/frontier_exploration_ros2",
+      "path": "src/decision_map.cpp",
+      "tracked": true,
+      "sha256": "a650aee0a917ee17c3e21f7a1275d409faefaa3085c59b33797cb80997161f44"
+    },
+    {
+      "repo": "/home/robot/frontier_exploration_ros2",
+      "path": "src/frontier_candidate_export.cpp",
+      "tracked": true,
+      "sha256": "d358b735cfbcef6b750fddf289fded3f719f6d18214691e0413d78ec82e7f704"
+    },
+    {
+      "repo": "/home/robot/frontier_exploration_ros2",
+      "path": "src/frontier_candidate_export_ros.cpp",
+      "tracked": true,
+      "sha256": "45f11d87568cee606d2e814f2556ff5ceb6de0d9e6022c9cb2857df248381258"
+    },
+    {
+      "repo": "/home/robot/frontier_exploration_ros2",
+      "path": "src/frontier_exploration_ctl.cpp",
+      "tracked": true,
+      "sha256": "a569970220eef0e22b4dc79f84c131fea9b8b41b70951584e4410c252fb2d3d5"
+    },
+    {
+      "repo": "/home/robot/frontier_exploration_ros2",
+      "path": "src/frontier_exploration_ctl_detail.hpp",
+      "tracked": true,
+      "sha256": "543a7b80b6eba38b1250c7dbe58cd9a0fb588ece71ba8ff477d64d2abefbb8c8"
+    },
+    {
+      "repo": "/home/robot/frontier_exploration_ros2",
+      "path": "src/frontier_explorer_core_candidate_export.cpp",
+      "tracked": true,
+      "sha256": "7b178656091e81e9815cbf682c9b92fdb0978268afb4e25a3429c6d95af8dfdc"
+    },
+    {
+      "repo": "/home/robot/frontier_exploration_ros2",
+      "path": "src/frontier_explorer_core_detail.hpp",
+      "tracked": true,
+      "sha256": "35885da92f430c769488913b5e8b952bf8d15e6b42eae737ff8873284623356b"
+    },
+    {
+      "repo": "/home/robot/frontier_exploration_ros2",
+      "path": "src/frontier_explorer_core_dispatch.cpp",
+      "tracked": true,
+      "sha256": "3e28fc3be0645420c0832dc0144fc5ac4dcfd8177edee18eea7fc11c2511c80d"
+    },
+    {
+      "repo": "/home/robot/frontier_exploration_ros2",
+      "path": "src/frontier_explorer_core_endgame.cpp",
+      "tracked": true,
+      "sha256": "ce1ddfc517c40e57ec71bd98f77865b4224abf95b94eda50715dd236901ecea7"
+    },
+    {
+      "repo": "/home/robot/frontier_exploration_ros2",
+      "path": "src/frontier_explorer_core_frontiers.cpp",
+      "tracked": true,
+      "sha256": "6c38fec0ef7af497bdc28dfac27b44810d7aca3a0af561937de6b766ffffe1fb"
+    },
+    {
+      "repo": "/home/robot/frontier_exploration_ros2",
+      "path": "src/frontier_explorer_core_init.cpp",
+      "tracked": true,
+      "sha256": "57e9ee5d9a044fd28959b490b561138354dc495534c3b5299f579ca5cb9d403e"
+    },
+    {
+      "repo": "/home/robot/frontier_exploration_ros2",
+      "path": "src/frontier_explorer_core_maps.cpp",
+      "tracked": true,
+      "sha256": "aa857defd53a1547db77d6d45a07220274380c5559bd2b818526ac42bfda566f"
+    },
+    {
+      "repo": "/home/robot/frontier_exploration_ros2",
+      "path": "src/frontier_explorer_core_suppression.cpp",
+      "tracked": true,
+      "sha256": "3cbfc8892bd318ddb30bdfd28fe8fc15d54d2ce89875cca15c4f453d9ef49ea3"
+    },
+    {
+      "repo": "/home/robot/frontier_exploration_ros2",
+      "path": "src/frontier_explorer_node.cpp",
+      "tracked": true,
+      "sha256": "91cd39958ccd5364d5c80a5b887c47d7a64f513e17c95e38285967bf52fc6854"
+    },
+    {
+      "repo": "/home/robot/frontier_exploration_ros2",
+      "path": "src/frontier_policy.cpp",
+      "tracked": true,
+      "sha256": "8c3bf6cbb5c3cb3dbb15c160aa0ee6bf8ad4139b5d06981294384c47d5fd005c"
+    },
+    {
+      "repo": "/home/robot/frontier_exploration_ros2",
+      "path": "src/frontier_search.cpp",
+      "tracked": true,
+      "sha256": "447d2cbb1ff54c17700dd65e6ca9486c3d38efc9c8b5496444edb9a55bd55831"
+    },
+    {
+      "repo": "/home/robot/frontier_exploration_ros2",
+      "path": "src/frontier_suppression.cpp",
+      "tracked": true,
+      "sha256": "d82402a07d21e11a0b42b399ab14348fa1ed39a293d7b3f97118b859b6cfb649"
+    },
+    {
+      "repo": "/home/robot/frontier_exploration_ros2",
+      "path": "src/main.cpp",
+      "tracked": true,
+      "sha256": "034ba89703da7151cde905f9268f861ad74c237fa1ce2717cc4fc3d98893b9e9"
+    },
+    {
+      "repo": "/home/robot/frontier_exploration_ros2",
+      "path": "src/mrtsp_ordering.cpp",
+      "tracked": true,
+      "sha256": "82033936e8d40061abf705a142e92fcdb04908301e0aadabb750c26a814d6827"
+    },
+    {
+      "repo": "/home/robot/frontier_exploration_ros2",
+      "path": "src/mrtsp_solver.cpp",
+      "tracked": true,
+      "sha256": "628bd8108cfdde76e1cd186230c9d396ecb0d44d755233ba61cb74694da54a08"
+    },
+    {
+      "repo": "/home/robot/frontier_exploration_ros2",
+      "path": "test/test_candidate_export.cpp",
+      "tracked": true,
+      "sha256": "e0d1369977fdb3d1ea94683713b7656ee0a776aedfc74a6645435bc9bb60bd09"
+    },
+    {
+      "repo": "/home/robot/frontier_exploration_ros2",
+      "path": "test/test_control_service_and_idle.cpp",
+      "tracked": true,
+      "sha256": "96c83fae62e3ecd8f0c8d9787e82662a26164e2e2ab9b6882c48ff136a97d6e1"
+    },
+    {
+      "repo": "/home/robot/frontier_exploration_ros2",
+      "path": "test/test_decision_map_and_mrtsp.cpp",
+      "tracked": true,
+      "sha256": "e290f8f0f2a98f99e51bcc0f85e9855446594a5367789a4b9590f784f9a3b1b2"
+    },
+    {
+      "repo": "/home/robot/frontier_exploration_ros2",
+      "path": "test/test_frontier_explorer_launch_parameter_types.py",
+      "tracked": true,
+      "sha256": "c97cab04717c2a0e000f228094798542bd27334b7139f05a8da2eb2e948cfd14"
+    },
+    {
+      "repo": "/home/robot/frontier_exploration_ros2",
+      "path": "test/test_frontier_selection_policy.cpp",
+      "tracked": true,
+      "sha256": "64a900dfdf0bd53e861233a8b3658a0645b9105f88e06be0e2b383d3872c54d9"
+    },
+    {
+      "repo": "/home/robot/frontier_exploration_ros2",
+      "path": "test/test_frontier_snapshot_and_search.cpp",
+      "tracked": true,
+      "sha256": "07aafadf9fda093f926c754c6143bd49ab11235b348ce70b024296852e809e72"
+    },
+    {
+      "repo": "/home/robot/frontier_exploration_ros2",
+      "path": "test/test_frontier_suppression.cpp",
+      "tracked": true,
+      "sha256": "445b8eb745ac2e1bb53b943377b0e0322a9d13b654e32f5e62292a5f6a68d4fe"
+    },
+    {
+      "repo": "/home/robot/frontier_exploration_ros2",
+      "path": "test/test_mrtsp_solver.cpp",
+      "tracked": true,
+      "sha256": "607a1f410604d15695327d96da2714e6c7182536ab360f584478e4738fdfc863"
+    },
+    {
+      "repo": "/home/robot/frontier_exploration_ros2",
+      "path": "test/test_ours_endgame.cpp",
+      "tracked": true,
+      "sha256": "42923f517c2fe47274e3d896eca498e9e67df50467a26017855a342e4378d306"
+    },
+    {
+      "repo": "/home/robot/frontier_exploration_ros2",
+      "path": "test/test_preemption_flow.cpp",
+      "tracked": true,
+      "sha256": "e10f9c4c0c15a6f414b138b466d1533cbee01502c437de904d1b8ca7dbcaa815"
+    },
+    {
+      "repo": "/home/robot/frontier_exploration_ros2",
+      "path": "test/test_qos_utils.cpp",
+      "tracked": true,
+      "sha256": "200dc02f5dfcb08da5d305da4abde815289eaab89adee4f5dc3bc32561aabcfa"
+    },
+    {
+      "repo": "/home/robot/frontier_exploration_ros2",
+      "path": "test/test_unified_navigation_dispatch.cpp",
+      "tracked": true,
+      "sha256": "381fc4bfee434e1b070ef5649f6b08b02eea4c68892825c735188fe76f508104"
+    }
+  ],
+  "external_dependencies": [
+    "verified Jazzy image 8a4fb7bc31bc; Benchmark/Nav2/SLAM are immutable image dependencies",
+    "isolated Debug install and Manifest /home/robot/TAG_CH2_ENDGAME_VALIDATION_nLqmOq",
+    "raw runtime evidence outside Git; archive location and actual remote readback recorded after run"
+  ],
+  "post_runtime_delivery_changes": [
+    {
+      "path": "scripts/e2/analyze_ours_endgame_pilot.py",
+      "scope": "offline CSV LF line endings only; decoded records verified unchanged; no runtime C++ or Runner changes"
+    }
+  ]
+}

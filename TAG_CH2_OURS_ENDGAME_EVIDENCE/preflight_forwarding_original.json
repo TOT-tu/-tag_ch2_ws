@@ -1,0 +1,12 @@
+{
+  "e1_exit_code": 0,
+  "e1_invoked": true,
+  "e1_timeout": false,
+  "e2_mode": "preflight",
+  "observer_request_path": "/evidence_parent/TAG_CH2_E2_OURS_ENDGAME_PREFLIGHT_76001/episode/nav_stall_observer_request.json",
+  "observer_runtime_started": false,
+  "preflight_result_path": "/evidence_parent/TAG_CH2_E2_OURS_ENDGAME_PREFLIGHT_76001/episode/preflight_result.json",
+  "preflight_result_status": "PASS",
+  "schema": "tag_ch2_e2_preflight_forwarding_status_v1",
+  "status": "PASS"
+}

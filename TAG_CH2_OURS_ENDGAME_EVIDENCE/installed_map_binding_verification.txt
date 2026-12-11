@@ -1,0 +1,17 @@
+Starting >>> frontier_exploration_ros2
+Finished <<< frontier_exploration_ros2 [5.55s]
+
+Summary: 1 package finished [5.71s]
+Internal ctest changing into directory: /validation/build/frontier_exploration_ros2
+Test project /validation/build/frontier_exploration_ros2
+    Start  3: test_ours_endgame
+1/2 Test  #3: test_ours_endgame ................   Passed    1.19 sec
+    Start 10: test_control_service_and_idle
+2/2 Test #10: test_control_service_and_idle ....   Passed    4.32 sec
+
+100% tests passed, 0 tests failed out of 2
+
+Label Time Summary:
+gtest    =   5.51 sec*proc (2 tests)
+
+Total Test time (real) =   5.52 sec
