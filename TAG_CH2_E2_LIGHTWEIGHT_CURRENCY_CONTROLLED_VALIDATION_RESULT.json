@@ -18,12 +18,12 @@
   },
   "tests": {
     "T5_candidate_identity": "PASS",
-    "T6_planner_result_qualification": "NOT_RUN",
+    "T6_planner_result_qualification": "NOT_RUN_CURRENT_ROS_BUILD_BLOCKED",
     "T7_working_matrix_and_final_dp": "PASS",
     "controlled_strict_lightweight_no_raw_gate": "PASS"
   },
   "route_c_decision": "LIGHTWEIGHT_LIVENESS_GAIN_SAFETY_NOT_PROVEN",
-  "next_step": "Build and run current Jazzy ROS Adapter T6 admission fixture, with reference decision and explicit estimate evidence contract; do not modify production qualification before review.",
+  "next_step": "Build and run current Jazzy ROS Adapter T6 admission fixture, with reference decision and explicit estimate evidence contract; current host configuration stopped at missing nav2_msgs, so do not modify production qualification before review.",
   "source_identity": {
     "algorithm_head": "c01095144a032b3ca1c6e8c7c7d82a4307f617a5",
     "algorithm_runtime_74003": "8c1f57eff046accefe2321fe0d74b020f8158887",

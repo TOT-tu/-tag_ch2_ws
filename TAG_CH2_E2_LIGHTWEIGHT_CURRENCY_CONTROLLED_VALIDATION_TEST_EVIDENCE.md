@@ -24,7 +24,7 @@ ctest --test-dir build/tag_ch2_a4 -R 'test_tag_ch2_(lightweight_currency_control
 100% tests passed, 4 tests passed
 ```
 
-Additional current-core tests `query_selection`, `online_decision`, `decision_cycle` passed. T6 remains `NOT_RUN`, because using an old ROS Adapter binary would not prove the current source and the host has no verified Jazzy build environment.
+Additional current-core tests `query_selection`, `online_decision`, `decision_cycle` passed. T6 remains `NOT_RUN_CURRENT_ROS_BUILD_BLOCKED`: configuring the current ROS Adapter stopped at missing `nav2_msgs` on the Humble host. Using an old ROS Adapter binary would not prove the current source.
 
 ## Interpretation
 

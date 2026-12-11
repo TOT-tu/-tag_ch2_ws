@@ -57,3 +57,5 @@
 5. 未接受旧 Planner 结果或不合法 Candidate；Strict 路径没有采用 stale 结果。
 6. 不需要改变论文方法定义；若未来引入估计模式，必须独立披露，不能记作 B3_CURRENT 或 Ours 严格认证。
 7. 当前不允许实施最小生产改造。下一步唯一入口是补齐当前 ROS Adapter 的 T6 生产资格测试和参考决策证据，然后独立审查是否定义新的估计证据等级。
+
+环境核查记录：尝试以当前 Algorithm HEAD 配置 ROS Adapter 时，主机 ROS 2 Humble 可找到 `ament_cmake` 和 `nav_msgs`，但缺少 `nav2_msgs`，配置在 `find_package(nav2_msgs)` 处停止。历史构建产物未用于 T6 判定。
