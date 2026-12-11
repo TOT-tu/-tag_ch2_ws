@@ -96,7 +96,8 @@ bool valid_query_response(
   if (response.state == OracleQueryState::NOT_SUBMITTED) {
     if (response.query_submitted || response.query_finished || response.admitted_cost ||
       response.admission_kind == AdmissionKind::B3_CURRENT ||
-      response.admission_kind == AdmissionKind::ONLINE_ESTIMATE) {
+      response.admission_kind == AdmissionKind::ONLINE_ESTIMATE ||
+      response.admission_kind == AdmissionKind::LIGHTWEIGHT_NONCERTIFIED_ESTIMATE) {
       reason = "NOT_SUBMITTED response contains submission or admission evidence";
       return false;
     }
@@ -109,7 +110,8 @@ bool valid_query_response(
   if (response.state == OracleQueryState::SUBMITTED) {
     if (!response.query_submitted || response.query_finished || response.admitted_cost ||
       response.admission_kind == AdmissionKind::B3_CURRENT ||
-      response.admission_kind == AdmissionKind::ONLINE_ESTIMATE) {
+      response.admission_kind == AdmissionKind::ONLINE_ESTIMATE ||
+      response.admission_kind == AdmissionKind::LIGHTWEIGHT_NONCERTIFIED_ESTIMATE) {
       reason = "SUBMITTED response has inconsistent completion or admission evidence";
       return false;
     }
@@ -121,7 +123,14 @@ bool valid_query_response(
     return false;
   }
   const bool online_admission = response.admission_kind == AdmissionKind::B3_CURRENT ||
-    response.admission_kind == AdmissionKind::ONLINE_ESTIMATE;
+    response.admission_kind == AdmissionKind::ONLINE_ESTIMATE ||
+    response.admission_kind == AdmissionKind::LIGHTWEIGHT_NONCERTIFIED_ESTIMATE;
+  if (response.admission_kind == AdmissionKind::LIGHTWEIGHT_NONCERTIFIED_ESTIMATE &&
+    (!response.currency.lightweight_raw_cost_eligible || response.currency.hard_invalid() ||
+      response.cleanup != OracleCleanupStatus::CONFIRMED)) {
+    reason = "Lightweight requires stable Raw-only qualification and confirmed cleanup";
+    return false;
+  }
   if (online_admission != response.admitted_cost.has_value()) {
     reason = "admission kind and admitted cost disagree";
     return false;
@@ -619,7 +628,8 @@ DecisionResult run_decision_cycle(
     }
 
     if ((response.admission_kind == AdmissionKind::B3_CURRENT ||
-      response.admission_kind == AdmissionKind::ONLINE_ESTIMATE) && response.admitted_cost) {
+      response.admission_kind == AdmissionKind::ONLINE_ESTIMATE ||
+      response.admission_kind == AdmissionKind::LIGHTWEIGHT_NONCERTIFIED_ESTIMATE) && response.admitted_cost) {
       const auto admission = apply_admitted_cost(
         *frozen, edge, response.admission_kind, *response.admitted_cost,
         response.completed_at, oracle.now(), response.source_identity, config.cost_max_age);
@@ -628,7 +638,7 @@ DecisionResult run_decision_cycle(
         trace.admission_accepted = true;
         result.cost_update_trace.push_back(
           CostUpdateTraceEntry{frozen->source_identity.freeze_id, edge, cost_before,
-            *response.admitted_cost, frozen->matrix_revision, "cost_admitted"});
+            *response.admitted_cost, frozen->matrix_revision, to_string(response.admission_kind)});
       } else {
         trace.stop_or_failure_reason = "cost admission rejected";
       }
@@ -669,6 +679,7 @@ DecisionResult run_decision_cycle(
     result.selected_sequence.clear();
   } else {
     const auto final_currency = oracle.observe_currency(frozen->source_identity, final_now);
+    result.lightweight_noncertified_output = final_currency.lightweight_raw_cost_eligible;
     if (hard_response(final_currency)) {
       // This is the first final-output currency observation that found invalidity.
     result.terminal_stage = DecisionTerminalStage::FINAL_OUTPUT_CURRENCY_CHECK;
@@ -725,7 +736,7 @@ DecisionResult run_decision_cycle(
       }
       if (using_working_matrix && any_online) {
         result.selection_status = DecisionSelectionStatus::ONLINE_SELECTED;
-        result.evidence_level = all_b3_current ?
+        result.evidence_level = all_b3_current && !result.lightweight_noncertified_output ?
           DecisionEvidenceLevel::B3_OBSERVABLE_CURRENT : DecisionEvidenceLevel::ONLINE_HEURISTIC;
       } else {
         result.selection_status = DecisionSelectionStatus::FALLBACK_SELECTED;

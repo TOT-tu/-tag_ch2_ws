@@ -208,7 +208,8 @@ DecisionCycleConfig multi_cycle_config()
 std::shared_ptr<RealRosDecisionOracle> make_oracle(
   Fixture & fixture, const std::shared_ptr<FakeTransport> & transport,
   std::function<void()> before_delivery = {}, const std::string & transport_action = "/compute_path_to_pose",
-  std::function<void(std::size_t)> before_currency_observation = {}, bool baseline_fallback = false)
+  std::function<void(std::size_t)> before_currency_observation = {}, bool baseline_fallback = false,
+  bool lightweight = false)
 {
   RealRosDecisionOracleConfig config;
   config.maps = fixture.maps; config.candidates = fixture.candidates; config.initial_bundle = fixture.bundle;
@@ -222,6 +223,7 @@ std::shared_ptr<RealRosDecisionOracle> make_oracle(
   config.before_result_delivery = std::move(before_delivery);
   config.before_currency_observation = std::move(before_currency_observation);
   config.baseline_fallback = baseline_fallback;
+  config.lightweight_raw_cost_currency_enabled = lightweight;
   return std::make_shared<RealRosDecisionOracle>(std::move(config));
 }
 
@@ -273,6 +275,64 @@ int main()
       body(); ++passed; std::cout << "PASS " << name << '\n';
     };
   try {
+    test("LW_T2_real_oracle_raw_update_working_final_dp", []() {
+      Fixture fixture; std::shared_ptr<RealRosDecisionOracle> oracle;
+      const auto transport = std::make_shared<FakeTransport>(FakeTransport::Mode::SUCCESS);
+      oracle = make_oracle(fixture, transport, [&] {
+        oracle->ros_receive_cost(costmap(99U), 10 * kSecond, Clock::now());
+      }, "/compute_path_to_pose", {}, false, true);
+      const auto result = run_with_ros(oracle, cycle_config());
+      require(result.submitted_q == 1 && result.cost_update_trace.size() == 1 &&
+        result.query_trace.front().admission_kind == AdmissionKind::LIGHTWEIGHT_NONCERTIFIED_ESTIMATE &&
+        result.query_trace.front().admission_accepted && result.selected_first &&
+        result.selection_status == DecisionSelectionStatus::ONLINE_SELECTED &&
+        result.final_adopted_dp_matrix_kind == "WORKING" &&
+        result.evidence_level != DecisionEvidenceLevel::B3_OBSERVABLE_CURRENT,
+        "Raw-only production result failed to reach working matrix and final DP");
+      const auto diagnostics = oracle->query_diagnostics();
+      require(!diagnostics.empty() && diagnostics.front().at_use->raw_cost_changed &&
+        diagnostics.front().admission->admission == CostAdmission::LIGHTWEIGHT_NONCERTIFIED_ESTIMATE,
+        "Raw truth or noncertified qualification lost");
+    });
+    test("LW_T4_normal_mode_equivalence", []() {
+      Fixture a, b;
+      const auto strict = run_with_ros(make_oracle(a,
+        std::make_shared<FakeTransport>(FakeTransport::Mode::SUCCESS)), cycle_config());
+      const auto light = run_with_ros(make_oracle(b,
+        std::make_shared<FakeTransport>(FakeTransport::Mode::SUCCESS), {},
+        "/compute_path_to_pose", {}, false, true), cycle_config());
+      require(strict.selected_first == light.selected_first && strict.submitted_q == light.submitted_q &&
+        strict.dp_solver_count == light.dp_solver_count &&
+        strict.final_matrix_revision == light.final_matrix_revision,
+        "unchanged inputs changed query or DP behavior");
+    });
+    test("LW_initial_freeze_and_frozen_risk_with_raw_only", []() {
+      Fixture fixture;
+      fixture.maps->receive_cost(costmap(99U), 10 * kSecond, Clock::now());
+      const auto transport = std::make_shared<FakeTransport>(FakeTransport::Mode::SUCCESS);
+      const auto oracle = make_oracle(fixture, transport, {}, "/compute_path_to_pose", {}, false, true);
+      auto config = cycle_config(); config.query_budget = 3; config.phase1_alpha = 0.4;
+      const auto result = run_with_ros(oracle, config);
+      require(result.selected_first && result.submitted_q > 0 && result.submitted_q <= 3 &&
+        result.refreeze_count == 0 && result.dp_solver_count <= 32,
+        "Raw-only initial freeze or risk/pre-submit qualification blocked");
+      require(std::any_of(result.query_trace.begin(), result.query_trace.end(), [](const auto & q) {
+        return q.admission_kind == AdmissionKind::LIGHTWEIGHT_NONCERTIFIED_ESTIMATE && q.admission_accepted;
+      }), "Raw-only estimate not actually admitted");
+    });
+    test("LW_final_output_never_promotes_old_B3_to_current", []() {
+      Fixture fixture;
+      fixture.maps->receive_cost(costmap(0U), 10 * kSecond, Clock::now());
+      const auto oracle = make_oracle(fixture,
+        std::make_shared<FakeTransport>(FakeTransport::Mode::SUCCESS), {},
+        "/compute_path_to_pose", [&](std::size_t index) {
+          if (index >= 2U) fixture.maps->receive_cost(costmap(55U), 10 * kSecond, Clock::now());
+        }, false, true);
+      const auto result = run_with_ros(oracle, cycle_config());
+      require(result.selected_first && result.lightweight_noncertified_output &&
+        result.evidence_level != DecisionEvidenceLevel::B3_OBSERVABLE_CURRENT,
+        "final Raw-only update left a strict CURRENT output label");
+    });
     test("B1_success_admission_updates_working_matrix", []() {
       Fixture fixture; const auto transport = std::make_shared<FakeTransport>(FakeTransport::Mode::SUCCESS);
       const auto result = run_with_ros(make_oracle(fixture, transport), cycle_config());
@@ -751,7 +811,7 @@ int main()
     std::cerr << "FAIL after " << passed << " cases: " << error.what() << '\n';
     return 1;
   }
-  require(passed == 30U, "not all RealRosDecisionOracle cases ran");
-  std::cout << "RealRosDecisionOracle tests passed: 30/30\n";
+  require(passed == 34U, "not all RealRosDecisionOracle cases ran");
+  std::cout << "RealRosDecisionOracle tests passed: " << passed << '/' << passed << '\n';
   return 0;
 }

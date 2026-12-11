@@ -93,6 +93,8 @@ public:
     // are always computed identically.
     currency_observability_enabled_ = declare_parameter<bool>(
       "currency_observability_enabled", true);
+    lightweight_raw_cost_currency_enabled_ = declare_parameter<bool>(
+      "lightweight_raw_cost_currency_enabled", false);
     raw_costmap_pair_observability_enabled_ = declare_parameter<bool>(
       "raw_costmap_pair_observability_enabled", false);
     QueryConfigurationValues values;
@@ -348,7 +350,8 @@ private:
       frontier_exploration_ros2::msg::TagCh2DecisionRequest::REQUEST_MODE_BASELINE_FALLBACK;
     const bool initial_eligible = baseline_request ?
       baseline_currency_eligible(initial_currency.full) :
-      initial_currency.full.status == FullCurrencyStatus::CURRENT;
+      (initial_currency.full.status == FullCurrencyStatus::CURRENT ||
+        (lightweight_raw_cost_currency_enabled_ && lightweight_raw_only_eligible(initial_currency.full)));
     if (!initial_eligible) {
       last_initial_currency_ = initial_currency.full;
       last_initial_identity_ = bundle.bundle->source_identity;
@@ -380,6 +383,9 @@ private:
     config.executor_config.submission_counter = query_submission_counter_;
     config.executor_config.submission_limit = episode_query_budget_;
     config.cost_admission.max_age = decision_config_.cost_max_age;
+    config.lightweight_raw_cost_currency_enabled = lightweight_raw_cost_currency_enabled_;
+    config.cost_admission.lightweight_raw_cost_currency_enabled = lightweight_raw_cost_currency_enabled_;
+    config.risk_admission.lightweight_raw_cost_currency_enabled = lightweight_raw_cost_currency_enabled_;
     config.cost_admission.decision_deadline = std::chrono::steady_clock::now() + decision_config_.cycle_duration;
     config.risk_admission.max_age = risk_max_age_; config.required_source_revision = source_revision_;
     config.max_candidates = configuration_.values.max_candidates;
@@ -526,6 +532,13 @@ private:
       message.reason = std::string(to_string(result->stop_reason)) + ":" + to_string(result->terminal_stage) +
         (result->reason.empty() ? "" : (":" + result->reason));
       message.submitted_queries = result->submitted_q;
+      message.lightweight_noncertified_estimate = result->lightweight_noncertified_output || std::any_of(result->query_trace.begin(),
+        result->query_trace.end(), [](const auto & update) {
+          return update.admission_accepted && update.admission_kind == AdmissionKind::LIGHTWEIGHT_NONCERTIFIED_ESTIMATE;
+        });
+      if (message.lightweight_noncertified_estimate) {
+        message.reason += ":LIGHTWEIGHT_NONCERTIFIED_ESTIMATE";
+      }
       message.matrix_revision = result->final_matrix_revision.value_or(0U);
       message.baseline_output_eligible = result->baseline_output_eligible;
       message.baseline_raw_cost_changed = result->baseline_raw_cost_changed;
@@ -644,6 +657,8 @@ private:
         {"reason", detail}, {"selected_source_index", result.selected_source_index},
         {"submitted_queries", result.submitted_queries}, {"matrix_revision", result.matrix_revision},
         {"query_cleanup_confirmed", result.query_cleanup_confirmed},
+        {"lightweight_raw_cost_currency_enabled", lightweight_raw_cost_currency_enabled_},
+        {"lightweight_noncertified_estimate", result.lightweight_noncertified_estimate},
         {"recoverable_raw_cost_change", result.recoverable_raw_cost_change}};
       std::ofstream out(path);
       out << audit.dump(2) << '\n';
@@ -669,7 +684,8 @@ private:
         if (i) {out << ',';}
         out << result->selected_sequence[i];
       }
-      out << "],";
+      out << "],\"lightweight_noncertified_output\":"
+        << (result->lightweight_noncertified_output ? "true" : "false") << ',';
       write_query_trace_json(out, result->query_trace, decision_started_);
       out << ','; write_cost_update_trace_json(out, result->cost_update_trace);
       out << ','; write_selection_trace_json(out, result->selection_trace);
@@ -745,6 +761,7 @@ private:
 
   std::string source_revision_; std::string output_directory_; PlannerConfigurationIdentity planner_;
   bool currency_observability_enabled_{true};
+  bool lightweight_raw_cost_currency_enabled_{false};
   bool raw_costmap_pair_observability_enabled_{false};
   FrontierBatchAdapterConfig candidate_adapter_config_;
   double server_wait_seconds_{5.0}, query_seconds_{10.0}, cleanup_seconds_{5.0};

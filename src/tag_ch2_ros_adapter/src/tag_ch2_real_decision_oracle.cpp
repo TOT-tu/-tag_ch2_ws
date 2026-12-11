@@ -39,6 +39,7 @@ AdmissionKind admission_kind(CostAdmission admission)
   switch (admission) {
     case CostAdmission::B3_CURRENT: return AdmissionKind::B3_CURRENT;
     case CostAdmission::ONLINE_ESTIMATE: return AdmissionKind::ONLINE_ESTIMATE;
+    case CostAdmission::LIGHTWEIGHT_NONCERTIFIED_ESTIMATE: return AdmissionKind::LIGHTWEIGHT_NONCERTIFIED_ESTIMATE;
     case CostAdmission::DIAGNOSTIC_ONLY: return AdmissionKind::DIAGNOSTIC_ONLY;
     case CostAdmission::NO_RESULT: return AdmissionKind::NO_RESULT;
   }
@@ -74,6 +75,8 @@ struct RealRosDecisionOracle::ActiveQuery
 RealRosDecisionOracle::RealRosDecisionOracle(RealRosDecisionOracleConfig config)
 : config_(std::move(config)), active_bundle_(config_.initial_bundle)
 {
+  config_.cost_admission.lightweight_raw_cost_currency_enabled = config_.lightweight_raw_cost_currency_enabled;
+  config_.risk_admission.lightweight_raw_cost_currency_enabled = config_.lightweight_raw_cost_currency_enabled;
   if (!config_.maps || !config_.candidates || !config_.initial_bundle.joint_snapshot ||
     !config_.transport || config_.transport_action_name.empty() ||
     !planner_equal(config_.initial_bundle.planner_configuration, config_.current_planner) ||
@@ -112,7 +115,8 @@ RealRosDecisionOracle::RealRosDecisionOracle(RealRosDecisionOracleConfig config)
         std::lock_guard<std::mutex> exchange_lock(active_->exchange->mutex);
         active_->exchange->at_submit = observed;
       }
-      if (observed.status != FullCurrencyStatus::CURRENT) {
+      if (observed.status != FullCurrencyStatus::CURRENT &&
+        !(config_.lightweight_raw_cost_currency_enabled && lightweight_raw_only_eligible(observed))) {
         return PlannerActionSubmissionDecision{false, PlannerQueryStatus::STALE,
           "full currency is not CURRENT before planner submission"};
       }
@@ -142,14 +146,15 @@ std::optional<DecisionFreezeInput> RealRosDecisionOracle::acquire_initial_freeze
   }
   std::lock_guard<std::mutex> lock(data_mutex_);
   const auto observed = observe_full_currency_locked();
-  const auto converted = convert_full_currency(observed).decision;
+  const auto converted = convert_full_currency(observed, config_.lightweight_raw_cost_currency_enabled).decision;
   record_currency_locked(RealRosCurrencyDiagnosticEvent::INITIAL_FREEZE_CURRENCY, observed, converted);
   if (!currency_diagnostics_.empty()) {
     auto & diagnostic = currency_diagnostics_.back();
     diagnostic.fresh_input_reentry_eligible = fresh_input_reentry_eligible(observed);
   }
   if (initial_freeze_consumed_ ||
-    (!config_.baseline_fallback && observed.status != FullCurrencyStatus::CURRENT) ||
+    (!config_.baseline_fallback && observed.status != FullCurrencyStatus::CURRENT &&
+      !(config_.lightweight_raw_cost_currency_enabled && lightweight_raw_only_eligible(observed))) ||
     (config_.baseline_fallback && !baseline_currency_eligible(observed))) {
     if (initial_freeze_consumed_) {
       initial_freeze_failure_ = {InitialFreezeFailureKind::UNKNOWN_FAILURE,
@@ -405,7 +410,7 @@ OracleCurrencyObservation RealRosDecisionOracle::observe_currency(
     return mismatch;
   }
   const auto full = observe_full_currency_locked();
-  const auto bridge = convert_full_currency(full);
+  const auto bridge = convert_full_currency(full, config_.lightweight_raw_cost_currency_enabled);
   record_currency_locked(RealRosCurrencyDiagnosticEvent::DECISION_CURRENCY_OBSERVATION,
     full, bridge.decision);
   return bridge.decision;
@@ -735,7 +740,7 @@ FullCurrencyObservation RealRosDecisionOracle::observe_full_currency_for_locked(
 
 RosCurrencyBridgeResult RealRosDecisionOracle::observe_bridge_currency_locked() const
 {
-  return convert_full_currency(observe_full_currency_locked());
+  return convert_full_currency(observe_full_currency_locked(), config_.lightweight_raw_cost_currency_enabled);
 }
 
 FrozenDecisionIdentity RealRosDecisionOracle::identity_for_request_locked(
@@ -951,7 +956,7 @@ OracleQueryResponse RealRosDecisionOracle::make_response(
   const auto admission_duration = std::chrono::steady_clock::now() - admission_started;
   response.admission_kind = admission_kind(admission.admission);
   response.admitted_cost = admission.online_usable_cost;
-  response.currency = convert_full_currency(at_use).decision;
+  response.currency = convert_full_currency(at_use, config_.lightweight_raw_cost_currency_enabled).decision;
   {
     std::lock_guard<std::mutex> diagnostic_lock(diagnostic_mutex_);
     RealRosQueryDiagnostic diagnostic{

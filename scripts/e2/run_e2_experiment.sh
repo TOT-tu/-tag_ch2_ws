@@ -16,6 +16,7 @@ enable_lifecycle_probe=false
 enable_nav_stall_observer=false
 nav_stall_observer_config=""
 enable_raw_costmap_pair_observability=false
+lightweight_raw_cost_currency_enabled=false
 diagnostic_only=false
 diagnostic_params_file=""
 diagnostic_max_navigate_submissions=""
@@ -38,12 +39,17 @@ while (($#)); do
     --enable-nav-stall-observer) enable_nav_stall_observer=true; shift ;;
     --nav-stall-observer-config) nav_stall_observer_config=$2; shift 2 ;;
     --enable-raw-costmap-pair-observability) enable_raw_costmap_pair_observability=true; shift ;;
+    --enable-lightweight-raw-cost-currency) lightweight_raw_cost_currency_enabled=true; shift ;;
     --diagnostic-only) diagnostic_only=true; shift ;;
     --diagnostic-params-file) diagnostic_params_file=$2; shift 2 ;;
     --diagnostic-max-navigate-submissions) diagnostic_max_navigate_submissions=$2; shift 2 ;;
     *) echo "unknown argument: $1" >&2; exit 2 ;;
   esac
 done
+if [[ "$lightweight_raw_cost_currency_enabled" == true && "$algorithm_id" != TWO_STAGE_OURS_ONLINE ]]; then
+  echo LIGHTWEIGHT_REQUIRES_TWO_STAGE_OURS >&2
+  exit 2
+fi
 if (( ${#mode_flags[@]} > 1 )); then
   echo E2_EXECUTION_MODE_CONFLICT >&2
   exit 2
@@ -143,6 +149,7 @@ if [[ "$mode" == "preflight" || "$mode" == "run" || "$mode" == "readiness" ]]; t
   [[ "$enable_nav_stall_observer" == true ]] && args+=(--enable-nav-stall-observer)
   [[ -n "$nav_stall_observer_config" ]] && args+=(--nav-stall-observer-config "$nav_stall_observer_config")
   [[ "$enable_raw_costmap_pair_observability" == true ]] && args+=(--enable-raw-costmap-pair-observability)
+  [[ "$lightweight_raw_cost_currency_enabled" == true ]] && args+=(--enable-lightweight-raw-cost-currency)
   [[ "$algorithm_id" == "ORIGINAL_MRTSP" ]] && args+=(--skip-tag-ch2)
   if [[ "$mode" != "preflight" ]]; then
     [[ "$mode" == "run" ]] && args+=(--real-execution-authorized) || args+=(--readiness-only)

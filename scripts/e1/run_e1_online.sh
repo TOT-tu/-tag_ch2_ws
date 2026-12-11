@@ -16,6 +16,7 @@ ENABLE_LIFECYCLE_PROBE=false
 ENABLE_NAV_STALL_OBSERVER=false
 NAV_STALL_OBSERVER_CONFIG=""
 ENABLE_RAW_COSTMAP_PAIR_OBSERVABILITY=false
+LIGHTWEIGHT_RAW_COST_CURRENCY_ENABLED=false
 LIFECYCLE_GATE_MODE="persistent"
 SKIP_TAG_CH2=false
 MAX_DECISIONS=15
@@ -174,6 +175,7 @@ while [[ $# -gt 0 ]]; do
     --enable-nav-stall-observer) ENABLE_NAV_STALL_OBSERVER=true; shift ;;
     --nav-stall-observer-config) NAV_STALL_OBSERVER_CONFIG="$2"; shift 2 ;;
     --enable-raw-costmap-pair-observability) ENABLE_RAW_COSTMAP_PAIR_OBSERVABILITY=true; shift ;;
+    --enable-lightweight-raw-cost-currency) LIGHTWEIGHT_RAW_COST_CURRENCY_ENABLED=true; shift ;;
     --lifecycle-gate-mode) LIFECYCLE_GATE_MODE="$2"; shift 2 ;;
     --skip-tag-ch2) SKIP_TAG_CH2=true; shift ;;
     --max-decisions) MAX_DECISIONS="$2"; shift 2 ;;
@@ -326,6 +328,7 @@ run_prestart_parameter_gate() {
     --output-directory "$OUTPUT_DIRECTORY" \
     --output "$gate_output" \
     $([[ "$ENABLE_RAW_COSTMAP_PAIR_OBSERVABILITY" == true ]] && echo --raw-costmap-pair-observability) \
+    $([[ "$LIGHTWEIGHT_RAW_COST_CURRENCY_ENABLED" == true ]] && echo --lightweight-raw-cost-currency) \
     --timeout-s 15 >"$OUTPUT_DIRECTORY/prestart_parameter_gate.log" 2>&1 || gate_rc=$?
   python3 "$(dirname "$0")/prestart_parameter_gate.py" \
     --validate-readback --mode "$parameter_mode" \
@@ -771,6 +774,7 @@ fi
 
 if [[ "$SKIP_TAG_CH2" != true ]]; then
   launch_args=(required_source_revision:="$SOURCE_REVISION" output_directory:="$OUTPUT_DIRECTORY")
+  [[ "$LIGHTWEIGHT_RAW_COST_CURRENCY_ENABLED" == true ]] && launch_args+=(lightweight_raw_cost_currency_enabled:=true)
   [[ "$ENABLE_RAW_COSTMAP_PAIR_OBSERVABILITY" == true ]] && launch_args+=(raw_costmap_pair_observability_enabled:=true)
   [[ -n "$QUERY_BUDGET_OVERRIDE" ]] && launch_args+=(query_budget:="$QUERY_BUDGET_OVERRIDE")
   [[ -n "$PLANNING_HORIZON_OVERRIDE" ]] && launch_args+=(planning_horizon:="$PLANNING_HORIZON_OVERRIDE")

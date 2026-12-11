@@ -179,7 +179,8 @@ RosFrozenDecisionBuildResult build_ros_frozen_decision_bundle(
     "read-only ROS frozen decision bundle constructed"};
 }
 
-RosCurrencyBridgeResult convert_full_currency(const FullCurrencyObservation & observation)
+RosCurrencyBridgeResult convert_full_currency(const FullCurrencyObservation & observation,
+  bool lightweight_raw_cost_currency_enabled)
 {
   RosCurrencyBridgeResult result;
   result.full = observation;
@@ -188,6 +189,9 @@ RosCurrencyBridgeResult convert_full_currency(const FullCurrencyObservation & ob
   result.risk_observation_usable = observation.status != FullCurrencyStatus::INDETERMINATE;
   result.decision.occupancy_changed = observation.occupancy_changed;
   result.decision.raw_cost_changed = observation.raw_cost_changed;
+  result.decision.lightweight_currency_enabled = lightweight_raw_cost_currency_enabled;
+  result.decision.lightweight_raw_cost_eligible = lightweight_raw_cost_currency_enabled &&
+    lightweight_raw_only_eligible(observation);
   result.decision.candidate_changed = observation.candidate_changed;
   result.decision.epoch_changed = observation.epoch_changed;
   result.decision.geometry_incompatible = observation.geometry_incompatible;
@@ -265,7 +269,8 @@ RosRiskEligibilityResult build_risk_eligibility(
     eligibility.source_identity = bundle.source_identity;
     eligibility.checked_at = checked_at;
     eligibility.max_age = config.max_age;
-    if (admitted.admission == RiskAdmission::ONLINE_ADMISSIBLE &&
+    if ((admitted.admission == RiskAdmission::ONLINE_ADMISSIBLE ||
+      admitted.admission == RiskAdmission::LIGHTWEIGHT_FROZEN_RISK) &&
       admitted.online_risk_score) {
       eligibility.status = RiskEligibilityStatus::VALID;
       eligibility.score = admitted.online_risk_score;

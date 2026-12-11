@@ -198,6 +198,15 @@ FullCurrencyObservation observe_full_currency(
     after_candidates, local_version, frozen_planner, current_planner);
 }
 
+bool lightweight_raw_only_eligible(const FullCurrencyObservation & o) noexcept
+{
+  return o.status == FullCurrencyStatus::STALE && o.raw_cost_changed &&
+    !o.occupancy_changed && !o.epoch_changed && !o.geometry_incompatible &&
+    !o.candidate_changed && !o.endpoints_changed && !o.explorer_params_changed &&
+    !o.local_params_changed && !o.planner_config_changed && !o.age_expired &&
+    !o.result_invalid && !o.source_missing && !o.fence_changed;
+}
+
 RiskAdmissionResult admit_risk(const JointDecisionSnapshot & snapshot,
   const JointRelationRisk & relation, const FrozenDecisionIdentity & identity,
   const FullCurrencyObservation & o, std::chrono::steady_clock::time_point use,
@@ -223,12 +232,16 @@ RiskAdmissionResult admit_risk(const JointDecisionSnapshot & snapshot,
     snapshot.batch()->source_trust != FormalCandidateSourceTrustStatus::VERIFIED_MAIN_EXPLORER)
     reason(out.reasons, "candidate_source_not_formal_normal");
   if (o.status == FullCurrencyStatus::INDETERMINATE) reason(out.reasons, "indeterminate_observation");
-  if (o.raw_cost_changed || o.candidate_changed || o.epoch_changed || o.geometry_incompatible ||
+  if (config.lightweight_raw_cost_currency_enabled && (o.occupancy_changed || o.fence_changed))
+    reason(out.reasons, "lightweight_hard_map_or_fence_invalidation");
+  const bool lightweight = config.lightweight_raw_cost_currency_enabled &&
+    lightweight_raw_only_eligible(o);
+  if ((o.raw_cost_changed && !lightweight) || o.candidate_changed || o.epoch_changed || o.geometry_incompatible ||
     o.endpoints_changed || o.explorer_params_changed || o.local_params_changed ||
     o.planner_config_changed || o.source_missing) reason(out.reasons, "hard_invalidation");
   if (!age_ok) reason(out.reasons, "age_expired");
   if (out.reasons.empty()) {
-    out.admission = RiskAdmission::ONLINE_ADMISSIBLE;
+    out.admission = lightweight ? RiskAdmission::LIGHTWEIGHT_FROZEN_RISK : RiskAdmission::ONLINE_ADMISSIBLE;
     out.online_risk_score = relation.features.risk_score;
   }
   return out;
@@ -236,7 +249,21 @@ RiskAdmissionResult admit_risk(const JointDecisionSnapshot & snapshot,
 
 CostAdmissionResult admit_cost(const PlannerObservation & p, CostAdmissionConfig config)
 {
+  const auto acceptable = [](const FullCurrencyObservation & o) {
+    return (o.status == FullCurrencyStatus::CURRENT && !o.occupancy_changed &&
+      !o.fence_changed && !o.raw_cost_changed && !o.result_invalid && !o.source_missing) ||
+      lightweight_raw_only_eligible(o);
+  };
+  const bool raw_seen = p.at_submit.raw_cost_changed || p.at_complete.raw_cost_changed || p.at_use.raw_cost_changed;
+  const bool lightweight = config.lightweight_raw_cost_currency_enabled && raw_seen &&
+    acceptable(p.at_submit) && acceptable(p.at_complete) && acceptable(p.at_use);
   CostAdmissionResult out; out.source_identity = p.source_identity;
+  if (config.lightweight_raw_cost_currency_enabled &&
+    (p.at_submit.occupancy_changed || p.at_complete.occupancy_changed || p.at_use.occupancy_changed)) {
+    out.admission = CostAdmission::DIAGNOSTIC_ONLY;
+    out.reasons.emplace_back("occupancy_changed");
+    return out;
+  }
   if (!p.evidence_bound || !p.query_identity_complete || !p.diagnostic_refined_cost ||
     !std::isfinite(*p.diagnostic_refined_cost) ||
     *p.diagnostic_refined_cost < 0.0 || p.action_status != PlannerExecutionStatus::SUCCESS ||
@@ -264,12 +291,12 @@ CostAdmissionResult admit_cost(const PlannerObservation & p, CostAdmissionConfig
     out.admission = CostAdmission::NO_RESULT;
     return out;
   }
-  auto check_time_observation = [&out](const FullCurrencyObservation & value,
+  auto check_time_observation = [&out, lightweight](const FullCurrencyObservation & value,
     const char * label) {
     if (value.status == FullCurrencyStatus::INDETERMINATE) {
       out.reasons.emplace_back(std::string(label) + ":indeterminate_observation");
     }
-    if (value.raw_cost_changed || value.epoch_changed || value.geometry_incompatible ||
+    if ((value.raw_cost_changed && !lightweight) || value.epoch_changed || value.geometry_incompatible ||
       value.candidate_changed || value.endpoints_changed || value.explorer_params_changed ||
       value.local_params_changed || value.planner_config_changed || value.source_missing ||
       value.result_invalid) {
@@ -291,7 +318,7 @@ CostAdmissionResult admit_cost(const PlannerObservation & p, CostAdmissionConfig
     reason(out.reasons, "action_cleanup_unconfirmed");
   if (!valid_planner_source(p.planner)) reason(out.reasons, "source_missing");
   if (p.at_use.status == FullCurrencyStatus::INDETERMINATE) reason(out.reasons, "indeterminate_observation");
-  if (p.at_use.raw_cost_changed || p.at_use.candidate_changed || p.at_use.epoch_changed ||
+  if ((p.at_use.raw_cost_changed && !lightweight) || p.at_use.candidate_changed || p.at_use.epoch_changed ||
     p.at_use.geometry_incompatible || p.at_use.endpoints_changed || p.at_use.explorer_params_changed ||
     p.at_use.local_params_changed || p.at_use.planner_config_changed || p.at_use.source_missing)
     reason(out.reasons, "hard_invalidation");
@@ -300,6 +327,11 @@ CostAdmissionResult admit_cost(const PlannerObservation & p, CostAdmissionConfig
     return out;
   }
   out.online_usable_cost = p.diagnostic_refined_cost;
+  if (lightweight) {
+    out.admission = CostAdmission::LIGHTWEIGHT_NONCERTIFIED_ESTIMATE;
+    out.reasons.emplace_back("LIGHTWEIGHT_NONCERTIFIED_ESTIMATE:frozen_path_cost_not_current_map_certified");
+    return out;
+  }
   out.admission = p.original_status == PlannerQueryStatus::SUCCESS &&
     p.at_submit.status == FullCurrencyStatus::CURRENT && p.at_complete.status == FullCurrencyStatus::CURRENT &&
     p.at_use.status == FullCurrencyStatus::CURRENT ? CostAdmission::B3_CURRENT : CostAdmission::ONLINE_ESTIMATE;
@@ -481,7 +513,7 @@ std::string frozen_identity_json(const FrozenDecisionIdentity & i)
 std::string full_currency_status_string(FullCurrencyStatus v) noexcept
 {return v == FullCurrencyStatus::CURRENT ? "CURRENT" : v == FullCurrencyStatus::STALE ? "STALE" : "INDETERMINATE";}
 std::string risk_admission_string(RiskAdmission v) noexcept
-{return v == RiskAdmission::ONLINE_ADMISSIBLE ? "ONLINE_ADMISSIBLE" : v == RiskAdmission::STRICT_VERIFIED ? "STRICT_VERIFIED" : "UNAVAILABLE";}
+{return v == RiskAdmission::LIGHTWEIGHT_FROZEN_RISK ? "LIGHTWEIGHT_FROZEN_RISK" : v == RiskAdmission::ONLINE_ADMISSIBLE ? "ONLINE_ADMISSIBLE" : v == RiskAdmission::STRICT_VERIFIED ? "STRICT_VERIFIED" : "UNAVAILABLE";}
 std::string cost_admission_string(CostAdmission v) noexcept
-{switch (v) {case CostAdmission::B3_CURRENT: return "B3_CURRENT"; case CostAdmission::ONLINE_ESTIMATE: return "ONLINE_ESTIMATE"; case CostAdmission::DIAGNOSTIC_ONLY: return "DIAGNOSTIC_ONLY"; case CostAdmission::NO_RESULT: return "NO_RESULT";} return "UNKNOWN";}
+{switch (v) {case CostAdmission::LIGHTWEIGHT_NONCERTIFIED_ESTIMATE: return "LIGHTWEIGHT_NONCERTIFIED_ESTIMATE"; case CostAdmission::B3_CURRENT: return "B3_CURRENT"; case CostAdmission::ONLINE_ESTIMATE: return "ONLINE_ESTIMATE"; case CostAdmission::DIAGNOSTIC_ONLY: return "DIAGNOSTIC_ONLY"; case CostAdmission::NO_RESULT: return "NO_RESULT";} return "UNKNOWN";}
 }  // namespace tag_ch2::ros_adapter

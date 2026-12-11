@@ -38,6 +38,7 @@ struct RealRosDecisionOracleConfig
   std::chrono::steady_clock::duration query_wait_timeout{std::chrono::seconds(5)};
   std::chrono::steady_clock::duration cleanup_wait_timeout{std::chrono::seconds(5)};
   bool baseline_fallback{};
+  bool lightweight_raw_cost_currency_enabled{false};
   std::shared_ptr<RawCostmapPairObserver> raw_costmap_pair_observer;
   // Deterministic integration-test seam.  It runs on the ROS context after
   // at_complete is captured and before the decision worker is notified.

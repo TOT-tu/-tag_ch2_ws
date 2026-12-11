@@ -67,7 +67,8 @@ struct RosCurrencyBridgeResult
   std::vector<std::string> reasons;
 };
 
-RosCurrencyBridgeResult convert_full_currency(const FullCurrencyObservation & observation);
+RosCurrencyBridgeResult convert_full_currency(const FullCurrencyObservation & observation,
+  bool lightweight_raw_cost_currency_enabled = false);
 
 bool fresh_input_reentry_eligible(const FullCurrencyObservation & observation) noexcept;
 

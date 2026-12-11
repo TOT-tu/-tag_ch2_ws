@@ -64,6 +64,19 @@ class PrestartParameterGateTest(unittest.TestCase):
                     if item.name == "raw_costmap_pair_observability_enabled")
         self.assertEqual((item.ros_type, item.value), ("bool", True))
 
+    def test_lightweight_parameter_readback_and_fixed_budgets(self):
+        expected = expected_parameters(
+            "TWO_STAGE_OURS_ONLINE", ROOT / "scripts/e2/config/tag_ch2_online_explorer_ours.yaml",
+            ROOT / "scripts/e2/e2_pilot_configuration.json", "a" * 40,
+            "LW", "/tmp/LW", False, True)
+        group = expected["/tag_ch2_online_decision_node"]
+        values = {item.name: item.value for item in group}
+        self.assertTrue(values["lightweight_raw_cost_currency_enabled"])
+        self.assertEqual((values["query_budget"], values["dp_budget"]), (3, 32))
+        actual = self.actual(group)
+        actual["lightweight_raw_cost_currency_enabled"] = ("bool", False)
+        self.assertTrue(any(item["status"] != "PASS" for item in compare_parameters(group, actual)))
+
     def test_mode_contract_rejects_cross_loaded_yaml_and_unknown_mode(self):
         with self.assertRaisesRegex(ValueError, "MODE_CONTRACT_MISMATCH"):
             self.specs("TWO_STAGE_OURS_ONLINE", "tag_ch2_online_explorer_heuristic.yaml")

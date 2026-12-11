@@ -86,10 +86,13 @@ struct OracleCurrencyObservation
   bool parameter_changed{};
   bool planner_config_changed{};
   bool source_missing{};
+  bool lightweight_raw_cost_eligible{};
+  bool lightweight_currency_enabled{};
 
   bool hard_invalid() const noexcept
   {
-    return raw_cost_changed || candidate_changed || epoch_changed ||
+    return (raw_cost_changed && !lightweight_raw_cost_eligible) ||
+           (occupancy_changed && lightweight_currency_enabled) || candidate_changed || epoch_changed ||
            geometry_incompatible || endpoints_changed || parameter_changed ||
            planner_config_changed || source_missing;
   }
@@ -334,6 +337,7 @@ struct DecisionResult
   QuerySelectionMode decision_mode{QuerySelectionMode::SENSITIVITY_ONLY};
   SelectionBasis selection_basis{SelectionBasis::NONE};
   DecisionEvidenceLevel evidence_level{DecisionEvidenceLevel::SYNTHETIC_TEST};
+  bool lightweight_noncertified_output{};
   VerificationScope verification_scope{VerificationScope::SYNTHETIC_TEST};
   std::size_t submitted_q{};
   std::size_t phase1_used{};

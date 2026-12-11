@@ -84,6 +84,7 @@ def expected_parameters(
     run_id: str,
     output_directory: str,
     raw_costmap_pair_observability_enabled: bool = False,
+    lightweight_raw_cost_currency_enabled: bool = False,
 ) -> dict[str, list[ExpectedParameter]]:
     """Build expected values from the production YAML, E2 contract and launch overrides."""
     if mode not in MODE_CONTRACTS:
@@ -135,6 +136,7 @@ def expected_parameters(
         "required_source_revision": source_revision,
         "output_directory": output_directory,
         "raw_costmap_pair_observability_enabled": raw_costmap_pair_observability_enabled,
+        "lightweight_raw_cost_currency_enabled": lightweight_raw_cost_currency_enabled,
         "planner_action_name": "/compute_path_to_pose",
         "planner_id": "GridBased",
         "planner_use_start": True,
@@ -401,6 +403,7 @@ def main() -> int:
     parser.add_argument("--audit", type=pathlib.Path)
     parser.add_argument("--gate-exit-code", type=int, default=0)
     parser.add_argument("--raw-costmap-pair-observability", action="store_true")
+    parser.add_argument("--lightweight-raw-cost-currency", action="store_true")
     args = parser.parse_args()
     if args.validate_readback:
         if args.readback is None or args.audit is None:
@@ -425,7 +428,8 @@ def main() -> int:
     try:
         expected = expected_parameters(args.mode, args.explorer_yaml, args.e2_configuration,
                                        args.source_revision, args.run_id, args.output_directory,
-                                       args.raw_costmap_pair_observability)
+                                       args.raw_costmap_pair_observability,
+                                       args.lightweight_raw_cost_currency)
         import rclpy
         rclpy.init()
         try:

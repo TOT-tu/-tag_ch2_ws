@@ -274,7 +274,7 @@ LightweightEstimateResult lightweight_estimate(const PlannerObservation & p)
   return {true, false, "raw_only_non_certified_estimate"};
 }
 
-PlannerObservation same_input_raw_only_observation(const Fixture & f)
+PlannerObservation same_input_raw_only_observation(const Fixture & f, bool stable = false)
 {
   const auto before_maps = f.maps->observe();
   const auto before_candidates = f.candidates->observe();
@@ -283,8 +283,8 @@ PlannerObservation same_input_raw_only_observation(const Fixture & f)
   f.maps->receive_cost(changed, 11 * kSecond);
   const auto after_maps = f.maps->observe();
   const auto after_candidates = f.candidates->observe();
-  const auto observed = observe_full_currency(*f.snapshot, before_maps, after_maps,
-    before_candidates, after_candidates, f.snapshot->local_parameter_version(),
+  const auto observed = observe_full_currency(*f.snapshot, stable ? after_maps : before_maps, after_maps,
+    stable ? after_candidates : before_candidates, after_candidates, f.snapshot->local_parameter_version(),
     f.planner, f.planner);
   assert(observed.raw_cost_changed);
   assert(!observed.occupancy_changed && !observed.epoch_changed &&
@@ -369,10 +369,36 @@ void test_fair_raw_only_controlled_comparison()
   std::cout << "DECISION_QUALITY_VERIFIED strict=false lightweight=false\n";
   std::cout << "REFERENCE_NOT_AVAILABLE\n";
 }
+
+void test_production_lightweight_admission()
+{
+  auto p = same_input_raw_only_observation(fixture(), true);
+  CostAdmissionConfig config;
+  config.lightweight_raw_cost_currency_enabled = true;
+  assert(admit_cost(p).admission == CostAdmission::DIAGNOSTIC_ONLY);
+  const auto accepted = admit_cost(p, config);
+  assert(accepted.admission == CostAdmission::LIGHTWEIGHT_NONCERTIFIED_ESTIMATE && accepted.online_usable_cost);
+  assert(p.at_use.raw_cost_changed && p.at_use.status == FullCurrencyStatus::STALE);
+  const auto reject = [&](PlannerObservation invalid) {
+    const auto result = admit_cost(invalid, config);
+    assert(!result.online_usable_cost && result.admission != CostAdmission::LIGHTWEIGHT_NONCERTIFIED_ESTIMATE);
+  };
+  auto invalid = p; ++invalid.query_identity.candidate_batch_id; reject(invalid);
+  invalid = p; invalid.at_use.occupancy_changed = true; reject(invalid);
+  invalid = p; invalid.at_use.epoch_changed = true; reject(invalid);
+  invalid = p; invalid.at_use.geometry_incompatible = true; reject(invalid);
+  invalid = p; invalid.action_status = PlannerExecutionStatus::PLANNER_FAILURE; reject(invalid);
+  invalid = p; invalid.cleanup = CleanupStatus::UNCONFIRMED; invalid.action_cleanup_confirmed = false; reject(invalid);
+  invalid = p; invalid.at_use.fence_changed = true; reject(invalid);
+  invalid = p; invalid.used_at += std::chrono::seconds(2); reject(invalid);
+  invalid = p; invalid.diagnostic_refined_cost = std::nan(""); reject(invalid);
+  std::cout << "PASS LW_T1_STRICT LW_T2_ADMISSION LW_T3_HARD_COUNTEREXAMPLES\n";
+}
 }
 
 int main()
 {
+  test_production_lightweight_admission();
   test_fair_raw_only_controlled_comparison();
   test_geometry_diagnostic_records_frozen_and_current_costmap();
   const auto bound_fixture = fixture();

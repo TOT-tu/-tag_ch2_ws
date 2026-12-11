@@ -19,9 +19,9 @@ def make_fake(path: Path, *, exit_code=0, write_evidence=True):
             'printf \'{"runtime_started":false}\\n\' > "$out/nav_stall_observer_request.json"\n'
         )
     path.write_text(
-        "#!/usr/bin/env bash\n"
+        "#!/usr/bin/env bash\narguments=(\"$@\")\n"
         "while (($#)); do if [[ \"$1\" == \"--output\" ]]; then out=\"$2\"; shift 2; "
-        "else shift; fi; done\n" + evidence + f"exit {exit_code}\n"
+        "else shift; fi; done\nprintf '%s\\n' \"${arguments[@]}\" > \"$out/forwarded.txt\"\n" + evidence + f"exit {exit_code}\n"
     )
     path.chmod(0o755)
 
@@ -52,6 +52,14 @@ class PreflightForwardingTests(unittest.TestCase):
             self.assertNotEqual(process.returncode, 0)
             self.assertIn("E2_EXECUTION_MODE_CONFLICT", process.stderr)
             self.assertFalse(out.exists())
+
+    def test_lightweight_reaches_e1_only_for_ours(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d); make_fake(root / "fake.sh")
+            process, out = self.invoke(root, "--preflight", "--algorithm-id", "TWO_STAGE_OURS_ONLINE",
+                                       "--enable-lightweight-raw-cost-currency")
+            self.assertEqual(process.returncode, 0, process.stderr)
+            self.assertIn("--enable-lightweight-raw-cost-currency", (out / "forwarded.txt").read_text())
 
     def test_e1_nonzero_is_propagated(self):
         with tempfile.TemporaryDirectory() as d:

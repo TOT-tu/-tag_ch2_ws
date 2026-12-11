@@ -273,7 +273,7 @@ DecisionOperationStatus apply_admitted_cost(
   const FrozenSourceIdentity & source_identity, SteadyDuration max_age)
 {
   if (frozen.hard_invalidated || (kind != AdmissionKind::B3_CURRENT &&
-    kind != AdmissionKind::ONLINE_ESTIMATE) || !finite_nonnegative(cost) ||
+    kind != AdmissionKind::ONLINE_ESTIMATE && kind != AdmissionKind::LIGHTWEIGHT_NONCERTIFIED_ESTIMATE) || !finite_nonnegative(cost) ||
     !same_frozen_source_identity(source_identity, frozen.source_identity) ||
     completed_at > use_time || use_time - completed_at < SteadyDuration::zero() ||
     use_time - completed_at > max_age) {
@@ -464,6 +464,7 @@ const char * to_string(AdmissionKind value) noexcept
   switch (value) {
     case AdmissionKind::B3_CURRENT: return "B3_CURRENT";
     case AdmissionKind::ONLINE_ESTIMATE: return "ONLINE_ESTIMATE";
+    case AdmissionKind::LIGHTWEIGHT_NONCERTIFIED_ESTIMATE: return "LIGHTWEIGHT_NONCERTIFIED_ESTIMATE";
     case AdmissionKind::DIAGNOSTIC_ONLY: return "DIAGNOSTIC_ONLY";
     case AdmissionKind::NO_RESULT: return "NO_RESULT";
   }
