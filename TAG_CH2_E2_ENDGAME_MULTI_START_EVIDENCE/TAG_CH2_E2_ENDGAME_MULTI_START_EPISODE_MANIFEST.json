@@ -1,0 +1,358 @@
+{
+  "schema": "tag_ch2_endgame_multistart_episode_manifest_v1",
+  "runtime_algorithm_sha": "e2c0ffb6e56c5f1f625ecea60a6e0967664c8e37",
+  "runtime_explorer_sha": "cc4e803e45d73313b1ed7f9df74d8c1efa0d5f02",
+  "image_id": "sha256:8a4fb7bc31bc7ea81893e34e5d979acd02bf8f220ed95f17c56500242c2a1e59",
+  "start_config_sha256": "1848f85e3da7e3254bd13d8a8d5648937b8366fe1bba2d9bf81ffb621bea594e",
+  "preflight_failed_77001": {
+    "status": "FAIL_CAPTURE_ROOT_PRECREATED",
+    "evidence": "/home/robot/TAG_CH2_E2_ENDGAME_MULTI_START_PREFLIGHT_77001/attempt_01",
+    "benchmark_starts": 0,
+    "explorer_starts": 0
+  },
+  "preflight_77006": {
+    "status": "PASS",
+    "evidence": "/home/robot/TAG_CH2_E2_ENDGAME_MULTI_START_PREFLIGHT_77006/attempt_01",
+    "benchmark_starts": 0,
+    "explorer_starts": 0
+  },
+  "episodes": [
+    {
+      "run": "S1-A",
+      "run_id": "77002",
+      "start": "S1",
+      "policy_mode": "shadow",
+      "status": "COMPLETE_NATURAL_NO_SHADOW_STOP_ADVICE",
+      "evidence_root": "/home/robot/TAG_CH2_E2_ENDGAME_MULTI_START_S1_A_77002/attempt_01",
+      "gates": {
+        "start_model_clearance_and_spawn": true,
+        "readiness_initial": true,
+        "readiness_stable": true,
+        "persistent_lifecycle": true,
+        "prestart_parameter_gate": true,
+        "mode_shadow": true,
+        "ours_strategy": true,
+        "lightweight_enabled": true,
+        "budget_frozen": true,
+        "identity": true,
+        "one_start": true,
+        "natural_completion": true,
+        "metric_admission": true,
+        "all_action_terminals_and_cleanup": true,
+        "evaluation_map_binding": true,
+        "reset_map_binding": true,
+        "preflight_77006": true
+      },
+      "actual_spawn": [
+        -4.956198621824216,
+        5.530404044356381,
+        0.11,
+        -2.653717756491
+      ],
+      "start_clearance_m": 0.4772944899482452,
+      "start_confirmed_count": 1,
+      "explorer_evaluations": 17,
+      "few_candidate_evaluations": 1,
+      "A_to_E_true_counts": {
+        "A": 1,
+        "B": 1,
+        "C": 0,
+        "D": 0,
+        "E": 0
+      },
+      "eligible_recommendations": 0,
+      "gain_available_candidate_count": 2,
+      "alternate_known_free_gain_count": 2,
+      "progress_reset_count": 25,
+      "progress_reset_reasons": {
+        "MAP_ORIGIN_NON_CELL_SHIFT": 25
+      },
+      "max_evaluated_window_s": 18.65,
+      "max_pre_reset_window_s": 24.35,
+      "phase1_queries": 20,
+      "phase2_queries": 9,
+      "risk_sensitivity_selected_edges": 10,
+      "decision_count": 17,
+      "lightweight_outputs": 3,
+      "matrix_updates": 26,
+      "working_matrix_final_decisions": 9,
+      "frontier_nav_goals": 9,
+      "nav_terminal_counts": {
+        "5": 9,
+        "4": 1
+      },
+      "explore_time_s": 77.7,
+      "return_time_s": 25.209999999999994,
+      "total_time_s": 102.91,
+      "explore_distance_m": 40.847068538444425,
+      "return_distance_m": 15.484983216491564,
+      "total_distance_m": 56.33205175493599,
+      "return_succeeded": true,
+      "stop_cleanup_confirmed": true,
+      "coverage_status": "COVERAGE_NOT_VERIFIED",
+      "known_area_in_current_map_m2": 178.78250532843364,
+      "unknown_area_in_current_map_m2": 180.11250536807296,
+      "all_reset_maps_bound": true
+    },
+    {
+      "run": "S1-B",
+      "start": "S1",
+      "policy_mode": "active",
+      "status": "NOT_RUN_STOP_AFTER_S1_A_CORE_ISSUE"
+    },
+    {
+      "run": "S2-A",
+      "start": "S2",
+      "policy_mode": "shadow",
+      "status": "NOT_RUN_STOP_AFTER_S1_A_CORE_ISSUE"
+    },
+    {
+      "run": "S2-B",
+      "start": "S2",
+      "policy_mode": "active",
+      "status": "NOT_RUN_STOP_AFTER_S1_A_CORE_ISSUE"
+    }
+  ],
+  "reset_map_bindings": [
+    {
+      "map_file": "ours_endgame_reset_map_24.json",
+      "status": "PASS",
+      "sha256": "182f2247c773b4f97b686f715401c0e6576e7fc379eb364b607bf526a85df56b",
+      "reason": null
+    },
+    {
+      "map_file": "ours_endgame_reset_map_25.json",
+      "status": "PASS",
+      "sha256": "305227dae7d7da752c25084527b82f80e648f9167a87e87f347738a4d2fde8b8",
+      "reason": null
+    },
+    {
+      "map_file": "ours_endgame_reset_map_70.json",
+      "status": "PASS",
+      "sha256": "5634996c22af899c6bd087174230e5871c1f3c8c22cca8c4d0f1b9ef3a689ee0",
+      "reason": null
+    },
+    {
+      "map_file": "ours_endgame_reset_map_102.json",
+      "status": "PASS",
+      "sha256": "f67f89326407f0f9c06ccf5caa69c62b09483b093e66f4dca4321bdf33be073b",
+      "reason": null
+    },
+    {
+      "map_file": "ours_endgame_reset_map_104.json",
+      "status": "PASS",
+      "sha256": "07599d1c8d1e8a9e5d9613acff9b11a0f4d85459da975144bc5f93a816c01395",
+      "reason": null
+    },
+    {
+      "map_file": "ours_endgame_reset_map_106.json",
+      "status": "PASS",
+      "sha256": "7e94d68806b54173e32b754677100d5b5088c2e99656792fb83f3bee585e97c6",
+      "reason": null
+    },
+    {
+      "map_file": "ours_endgame_reset_map_108.json",
+      "status": "PASS",
+      "sha256": "7fc919217edc5d87b3616eee1cf899d758b946f03a226eeb63025843fde3cb6a",
+      "reason": null
+    },
+    {
+      "map_file": "ours_endgame_reset_map_110.json",
+      "status": "PASS",
+      "sha256": "17dc5d708183decb710a2b1fd48eaff0fd23b3b2ef388009410d8c75585fb50c",
+      "reason": null
+    },
+    {
+      "map_file": "ours_endgame_reset_map_113.json",
+      "status": "PASS",
+      "sha256": "8e5243aea39350b9e65cb14c02d3ace88a86780975531ba8dbf63c587dc775c4",
+      "reason": null
+    },
+    {
+      "map_file": "ours_endgame_reset_map_115.json",
+      "status": "PASS",
+      "sha256": "3fb863081508e859ff438cb29ace90f0cb1f67f8dd631352a7756116dc76d045",
+      "reason": null
+    },
+    {
+      "map_file": "ours_endgame_reset_map_117.json",
+      "status": "PASS",
+      "sha256": "516331888c70c52676e9ef87e3aaef726c625dceaf31f966631bc57234574f51",
+      "reason": null
+    },
+    {
+      "map_file": "ours_endgame_reset_map_118.json",
+      "status": "PASS",
+      "sha256": "3e9677df9bd1407e08874dab619f4d4ebf89c7f72f941b33ee4a489ec174b487",
+      "reason": null
+    },
+    {
+      "map_file": "ours_endgame_reset_map_120.json",
+      "status": "PASS",
+      "sha256": "12b2996ceee2808033cefffc59fd1ff38aa28e365345031b2013b6df2e42ad31",
+      "reason": null
+    },
+    {
+      "map_file": "ours_endgame_reset_map_124.json",
+      "status": "PASS",
+      "sha256": "7acd7b7acddd9d3929086c76a2c2d828045358963b59626ebe5bbc5cd41bcf76",
+      "reason": null
+    },
+    {
+      "map_file": "ours_endgame_reset_map_129.json",
+      "status": "PASS",
+      "sha256": "1f8465dc1ec9cfbd6afa6dd2e8810f584c4cc0b74b023032264ee537f3cb3b1d",
+      "reason": null
+    },
+    {
+      "map_file": "ours_endgame_reset_map_131.json",
+      "status": "PASS",
+      "sha256": "d48ce4a44ffd881a9bc7789da97d2e4a88e54301e109152fd764bea47b328144",
+      "reason": null
+    },
+    {
+      "map_file": "ours_endgame_reset_map_279.json",
+      "status": "PASS",
+      "sha256": "5898c39513fbb28db597e17a5c5fe680cb91edf5375db38866c932f33d311bc6",
+      "reason": null
+    },
+    {
+      "map_file": "ours_endgame_reset_map_424.json",
+      "status": "PASS",
+      "sha256": "a73b91e5a6bc49aed150b0ad9677e037d1f02587eff3d75b1407297b1fd2b4cd",
+      "reason": null
+    },
+    {
+      "map_file": "ours_endgame_reset_map_426.json",
+      "status": "PASS",
+      "sha256": "feb3640b8b8c69adce32d204a49cc3edc83e38bcab2c7cd5e55f7978b9b81d65",
+      "reason": null
+    },
+    {
+      "map_file": "ours_endgame_reset_map_428.json",
+      "status": "PASS",
+      "sha256": "382d1fbac16ab32dddb9ee3a5b621eff8ac5246eefa541c54da517d5d0da1f21",
+      "reason": null
+    },
+    {
+      "map_file": "ours_endgame_reset_map_430.json",
+      "status": "PASS",
+      "sha256": "0ef9a4d9adcecdc0f9932befebf7f81dba7bca74f6e6892a31f5cca604d03880",
+      "reason": null
+    },
+    {
+      "map_file": "ours_endgame_reset_map_507.json",
+      "status": "PASS",
+      "sha256": "107c0d946ce4bb31e434da3f679d4dd5a3b256a66b85c32ad44074e1f0c867e1",
+      "reason": null
+    },
+    {
+      "map_file": "ours_endgame_reset_map_581.json",
+      "status": "PASS",
+      "sha256": "c8bac5e47edc0754f506afbda9b3dc05a41fc62d68636d3bf65d7c62ddd537d7",
+      "reason": null
+    },
+    {
+      "map_file": "ours_endgame_reset_map_616.json",
+      "status": "PASS",
+      "sha256": "0ac1afdbb9c5308f0d9457f90f6f88ecf7c85c79814574916741d31927aa05ab",
+      "reason": null
+    },
+    {
+      "map_file": "ours_endgame_reset_map_626.json",
+      "status": "PASS",
+      "sha256": "0efa00382b294fee94a230bd2228757409cb0cda0704805aefec32f598402779",
+      "reason": null
+    }
+  ],
+  "evaluation_map_bindings": [
+    {
+      "map_generation": 7,
+      "file": "ours_endgame_map_7.json",
+      "status": "PASS"
+    },
+    {
+      "map_generation": 44,
+      "file": "ours_endgame_map_44.json",
+      "status": "PASS"
+    },
+    {
+      "map_generation": 46,
+      "file": "ours_endgame_map_46.json",
+      "status": "PASS"
+    },
+    {
+      "map_generation": 84,
+      "file": "ours_endgame_map_84.json",
+      "status": "PASS"
+    },
+    {
+      "map_generation": 86,
+      "file": "ours_endgame_map_86.json",
+      "status": "PASS"
+    },
+    {
+      "map_generation": 90,
+      "file": "ours_endgame_map_90.json",
+      "status": "PASS"
+    },
+    {
+      "map_generation": 134,
+      "file": "ours_endgame_map_134.json",
+      "status": "PASS"
+    },
+    {
+      "map_generation": 138,
+      "file": "ours_endgame_map_138.json",
+      "status": "PASS"
+    },
+    {
+      "map_generation": 207,
+      "file": "ours_endgame_map_207.json",
+      "status": "PASS"
+    },
+    {
+      "map_generation": 210,
+      "file": "ours_endgame_map_210.json",
+      "status": "PASS"
+    },
+    {
+      "map_generation": 237,
+      "file": "ours_endgame_map_237.json",
+      "status": "PASS"
+    },
+    {
+      "map_generation": 239,
+      "file": "ours_endgame_map_239.json",
+      "status": "PASS"
+    },
+    {
+      "map_generation": 241,
+      "file": "ours_endgame_map_241.json",
+      "status": "PASS"
+    },
+    {
+      "map_generation": 243,
+      "file": "ours_endgame_map_243.json",
+      "status": "PASS"
+    },
+    {
+      "map_generation": 313,
+      "file": "ours_endgame_map_313.json",
+      "status": "PASS"
+    },
+    {
+      "map_generation": 353,
+      "file": "ours_endgame_map_353.json",
+      "status": "PASS"
+    },
+    {
+      "map_generation": 387,
+      "file": "ours_endgame_map_387.json",
+      "status": "PASS"
+    }
+  ],
+  "decision_evidence_dir": "/home/robot/TAG_CH2_MULTI_START_DELIVERY_GENERATED/analysis_77002",
+  "raw_reset_log_sha256": "d8bb75606cb24f7f6ef992472e79eb3a88720442d4e167fe8c6585e43bc65bab",
+  "raw_evaluation_log_sha256": "406a6a8bb2b7ffc38775b9e3e4e6ed44555c38911586ea466eed681ed95aa269"
+}

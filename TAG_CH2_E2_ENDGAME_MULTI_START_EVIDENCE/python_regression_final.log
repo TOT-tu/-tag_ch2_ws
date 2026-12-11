@@ -1,0 +1,24 @@
+..........................F...........................F..s.........
+======================================================================
+FAIL: test_prebenchmark_failure_uses_production_cleanup_with_nounset (scripts.e1.test_runner_exit_diagnostics.RunnerExitDiagnostics.test_prebenchmark_failure_uses_production_cleanup_with_nounset)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/tag_ch2_ws/scripts/e1/test_runner_exit_diagnostics.py", line 114, in test_prebenchmark_failure_uses_production_cleanup_with_nounset
+    self.assertNotIn("unbound variable", process.stderr)
+AssertionError: 'unbound variable' unexpectedly found in 'environment: line 215: ENABLE_NAV_STALL_OBSERVER: unbound variable\n'
+
+======================================================================
+FAIL: test_capture_preserves_runner_exit_when_evidence_export_fails (scripts.e2.test_capture_e2_runner.CaptureTests.test_capture_preserves_runner_exit_when_evidence_export_fails)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/tag_ch2_ws/scripts/e2/test_capture_e2_runner.py", line 80, in test_capture_preserves_runner_exit_when_evidence_export_fails
+    self.assertEqual(status["evidence_capture_status"], "FAIL")
+AssertionError: 'PASS' != 'FAIL'
+- PASS
++ FAIL
+
+
+----------------------------------------------------------------------
+Ran 67 tests in 4.369s
+
+FAILED (failures=2, skipped=1)

@@ -1,0 +1,3 @@
+decision_id,map_generation,source_index,goal_x,goal_y,goal_raw_occupancy,goal_global_cost,observation_x,observation_y,observation_raw_occupancy,gain_m,gain_status,distance_m,unknown_status
+17,387,0,1.48244010783,11.9457034795,-1,-1,1.68244,11.995703,0,0.0,ALTERNATE_KNOWN_FREE_OBSERVATION_ESTIMATE,6.08883494031,BOUNDED_SMALL
+17,387,1,-1.66755993911,13.5957035041,-1,-1,-1.61756,13.545704,0,0.45,ALTERNATE_KNOWN_FREE_OBSERVATION_ESTIMATE,9.63335746469,LARGE_UNKNOWN_COMPONENT

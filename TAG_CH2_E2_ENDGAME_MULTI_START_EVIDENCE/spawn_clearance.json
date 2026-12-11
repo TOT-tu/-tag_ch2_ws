@@ -1,0 +1,67 @@
+{
+  "schema": "tag_ch2_bookstore_collision_clearance_v1",
+  "world": "/opt/benchmark_ws/simulation/worlds/bookstore/bookstore.world",
+  "collision_boxes": 95,
+  "starts": {
+    "S0": {
+      "nearest_collision_box_distance_m": 0.7060654980366445,
+      "nearest_model": "InfoDesk_01_001",
+      "top_three": [
+        [
+          0.7060654980366445,
+          "InfoDesk_01_001"
+        ],
+        [
+          0.8693237113225617,
+          "RetailShopWall_01_001"
+        ],
+        [
+          1.4027078614682504,
+          "DoorB_01_001"
+        ]
+      ],
+      "required_center_clearance_m": 0.35,
+      "pass": true
+    },
+    "S1": {
+      "nearest_collision_box_distance_m": 0.4772944899482452,
+      "nearest_model": "DeskB_01_002",
+      "top_three": [
+        [
+          0.4772944899482452,
+          "DeskB_01_002"
+        ],
+        [
+          1.2606741657093563,
+          "ChairB_01_010"
+        ],
+        [
+          1.568344925643619,
+          "DoorB_01_001"
+        ]
+      ],
+      "required_center_clearance_m": 0.35,
+      "pass": true
+    },
+    "S2": {
+      "nearest_collision_box_distance_m": 0.6894891751047911,
+      "nearest_model": "BookshelfB_01_003",
+      "top_three": [
+        [
+          0.6894891751047911,
+          "BookshelfB_01_003"
+        ],
+        [
+          0.9294702389115765,
+          "BookshelfB_01_004"
+        ],
+        [
+          0.9928832351029743,
+          "RetailShopWall_01_001"
+        ]
+      ],
+      "required_center_clearance_m": 0.35,
+      "pass": true
+    }
+  }
+}

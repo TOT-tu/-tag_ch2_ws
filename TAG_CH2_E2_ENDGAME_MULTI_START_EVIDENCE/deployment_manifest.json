@@ -1,0 +1,31 @@
+{
+  "algorithm_source_sha": "e2c0ffb6e56c5f1f625ecea60a6e0967664c8e37",
+  "build_configuration": "Debug",
+  "critical_artifacts": [
+    {
+      "must_be_loaded": true,
+      "path": "/validation/install/frontier_exploration_ros2/lib/frontier_exploration_ros2/frontier_explorer",
+      "process_role": "explorer",
+      "required_revision": null,
+      "sha256": "1767b3b076ef2aba1f183a9a9ea4a78cd6a4a6a46002e13adef239efeacd52bc"
+    },
+    {
+      "must_be_loaded": true,
+      "path": "/validation/install/tag_ch2_ros_adapter/lib/tag_ch2_ros_adapter/tag_ch2_online_decision_node",
+      "process_role": "tag_ch2",
+      "required_revision": "e2c0ffb6e56c5f1f625ecea60a6e0967664c8e37",
+      "sha256": "2d3486f0ae1f72a2b1ef69b81f57180e52b69f461e142e08cd95195eadc22bd8"
+    },
+    {
+      "must_be_loaded": true,
+      "path": "/validation/install/frontier_exploration_ros2/lib/libfrontier_exploration_ros2_node.so",
+      "process_role": "explorer",
+      "required_revision": "cc4e803e45d73313b1ed7f9df74d8c1efa0d5f02",
+      "sha256": "0bb2ad8b07232c11a735599412590af70b3f663c00e216fa9db56ae23396f6f0"
+    }
+  ],
+  "expected_explorer_executable": "/validation/install/frontier_exploration_ros2/lib/frontier_exploration_ros2/frontier_explorer",
+  "expected_tag_ch2_executable": "/validation/install/tag_ch2_ros_adapter/lib/tag_ch2_ros_adapter/tag_ch2_online_decision_node",
+  "explorer_source_sha": "cc4e803e45d73313b1ed7f9df74d8c1efa0d5f02",
+  "schema": "tag_ch2_e1_deployment_manifest_v1"
+}

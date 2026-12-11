@@ -1,0 +1,155 @@
+test_candidate_session_is_unverified_without_decision_but_run_is_verified (test_analyze_e1_runtime.RuntimeAnalysisTests) ... ok
+test_decision_identity_mismatch_is_not_a_strict_closure (test_analyze_e1_runtime.RuntimeAnalysisTests) ... ok
+test_final_freeze_mismatch_is_not_a_refined_closure (test_analyze_e1_runtime.RuntimeAnalysisTests) ... ok
+test_legacy_redecision_exhaustion_remains_compatible (test_analyze_e1_runtime.RuntimeAnalysisTests) ... ok
+test_mismatched_terminal_uuid_is_not_a_strict_closure (test_analyze_e1_runtime.RuntimeAnalysisTests) ... ok
+test_monitor_ends_on_structured_stop_event_and_records_provenance (test_analyze_e1_runtime.RuntimeAnalysisTests) ... ok
+test_monitor_writes_failed_terminal_trigger_for_recovery_exhaustion (test_analyze_e1_runtime.RuntimeAnalysisTests) ... ok
+test_old_episode_event_does_not_pollute_current_run (test_analyze_e1_runtime.RuntimeAnalysisTests) ... ok
+test_parenthesized_recovery_exhaustion_marker_is_observed (test_analyze_e1_runtime.RuntimeAnalysisTests) ... ok
+test_primary_failure_is_preserved_when_cleanup_stop_is_appended (test_analyze_e1_runtime.RuntimeAnalysisTests) ... ok
+test_recovery_exhaustion_events_are_exact_and_not_broad_recovery_match (test_analyze_e1_runtime.RuntimeAnalysisTests) ... ok
+test_recovery_marker_with_negative_prefix_is_not_observed (test_analyze_e1_runtime.RuntimeAnalysisTests) ... ok
+test_revoked_update_is_not_a_refined_closure (test_analyze_e1_runtime.RuntimeAnalysisTests) ... ok
+test_stop_identity_is_independent_of_decision_acceptance (test_analyze_e1_runtime.RuntimeAnalysisTests) ... ok
+test_strict_refined_closure_requires_matching_uuid_and_real_update (test_analyze_e1_runtime.RuntimeAnalysisTests) ... ok
+test_structured_stop_event_malformed_source_is_rejected (test_analyze_e1_runtime.RuntimeAnalysisTests) ... ok
+test_structured_stop_event_requires_current_session_and_preserves_reason (test_analyze_e1_runtime.RuntimeAnalysisTests) ... ok
+test_structured_stop_event_with_wrong_session_is_rejected (test_analyze_e1_runtime.RuntimeAnalysisTests) ... ok
+test_unchanged_cost_is_not_a_refined_closure (test_analyze_e1_runtime.RuntimeAnalysisTests) ... ok
+test_wrong_run_id_and_missing_identity_fail_closed (test_analyze_e1_runtime.RuntimeAnalysisTests) ... ok
+test_final_state_and_node_failures (test_lifecycle_gate_result.GateResultTests) ... ok
+test_missing_node_and_extra_node_rejected (test_lifecycle_gate_result.GateResultTests) ... ok
+test_missing_or_corrupt_summary (test_lifecycle_gate_result.GateResultTests) ... ok
+test_non_object_and_missing_identity_rejected (test_lifecycle_gate_result.GateResultTests) ... ok
+test_rc_zero_invalid_summary_cases (test_lifecycle_gate_result.GateResultTests) ... ok
+test_valid_complete_handoff (test_lifecycle_gate_result.GateResultTests) ... ok
+test_all_exit_codes_preserved_and_classified (test_lifecycle_gate_shell_exit.ShellExitCapture) ... ok
+test_active (test_lifecycle_query_diagnostics.LifecycleQueryDiagnostics) ... ok
+test_malformed_is_bounded_and_timed (test_lifecycle_query_diagnostics.LifecycleQueryDiagnostics) ... ok
+test_not_active_and_empty (test_lifecycle_query_diagnostics.LifecycleQueryDiagnostics) ... ok
+test_timeout_and_nonzero (test_lifecycle_query_diagnostics.LifecycleQueryDiagnostics) ... ok
+test_disabled_is_not_applicable (test_observer_cleanup_status.CleanupStatusTest) ... ok
+test_missing_shutdown_identity_pid_and_flush (test_observer_cleanup_status.CleanupStatusTest) ... ok
+test_partial_costmap_does_not_fail_flush (test_observer_cleanup_status.CleanupStatusTest) ... ok
+test_process_and_flush_confirmed (test_observer_cleanup_status.CleanupStatusTest) ... ok
+test_active_round_only (test_persistent_lifecycle_gate.LifecycleGateTests) ... ok
+test_final_boundary_does_not_accept_after_deadline (test_persistent_lifecycle_gate.LifecycleGateTests) ... ok
+test_inactive_and_timeout_rejected (test_persistent_lifecycle_gate.LifecycleGateTests) ... ok
+test_no_cross_round_cache (test_persistent_lifecycle_gate.LifecycleGateTests) ... ok
+test_phase_deadlines_are_independent_after_long_initial_wait (test_persistent_lifecycle_gate.LifecycleGateTests) ... ok
+test_production_self_test (test_persistent_lifecycle_gate.LifecycleGateTests) ... FAIL
+test_offline_service_state_matrix (test_persistent_lifecycle_probe.PersistentLifecycleProbeTests) ... ok
+test_read_only_contract_and_no_change_state (test_persistent_lifecycle_probe.PersistentLifecycleProbeTests) ... ok
+test_runner_side_channel_is_non_authoritative (test_persistent_lifecycle_probe.PersistentLifecycleProbeTests) ... ok
+test_float_tolerance_and_exact_integer_bool_string (test_prestart_parameter_gate.PrestartParameterGateTest) ... ok
+test_heuristic_all_parameters_match_and_zero_query_budget (test_prestart_parameter_gate.PrestartParameterGateTest) ... ok
+test_incomplete_parameter_response_is_rejected (test_prestart_parameter_gate.PrestartParameterGateTest) ... ok
+test_lightweight_parameter_readback_and_fixed_budgets (test_prestart_parameter_gate.PrestartParameterGateTest) ... ok
+test_mode_contract_rejects_cross_loaded_yaml_and_unknown_mode (test_prestart_parameter_gate.PrestartParameterGateTest) ... ok
+test_mode_contract_rejects_wrong_budget_and_strategy (test_prestart_parameter_gate.PrestartParameterGateTest) ... ok
+test_negative_values_types_missing_and_timeout_inputs_reject (test_prestart_parameter_gate.PrestartParameterGateTest) ... ok
+test_original_all_parameters_match_and_no_algorithm_node (test_prestart_parameter_gate.PrestartParameterGateTest) ... ok
+test_ours_all_parameters_match_and_query_budget_three (test_prestart_parameter_gate.PrestartParameterGateTest) ... ok
+test_ours_raw_costmap_observability_is_explicitly_read_back (test_prestart_parameter_gate.PrestartParameterGateTest) ... ok
+test_readback_audit_is_hash_and_timing_bound (test_prestart_parameter_gate.PrestartParameterGateTest) ... ok
+test_readback_summary_cannot_replace_parameter_details (test_prestart_parameter_gate.PrestartParameterGateTest) ... ok
+test_normal_mode_still_requires_normal_readback_inputs (test_prestart_parameter_gate_cli.PrestartParameterGateCliTest) ... ok
+test_validate_readback_and_audit_are_distinct_cli_contracts (test_prestart_parameter_gate_cli.PrestartParameterGateCliTest) ... ok
+test_prestart_parameter_gate_ros (unittest.loader._FailedTest) ... ERROR
+test_audit_write_failure_rejects_before_second_topic (test_prestart_topic_checks.PrestartTopicCheckTests) ... ok
+test_both_topics_pass_and_are_recorded (test_prestart_topic_checks.PrestartTopicCheckTests) ... ok
+test_first_topic_failure_rejects_and_does_not_run_second (test_prestart_topic_checks.PrestartTopicCheckTests) ... ok
+test_runner_keeps_topic_gate_before_parameter_gate_and_start (test_prestart_topic_checks.PrestartTopicCheckTests) ... ok
+test_second_topic_failure_is_distinguished (test_prestart_topic_checks.PrestartTopicCheckTests) ... ok
+test_timeout_is_not_reported_as_topic_missing (test_prestart_topic_checks.PrestartTopicCheckTests) ... ok
+test_real_cpp_parameter_readback (unittest.loader._FailedTest) ... ERROR
+test_c1_active_advances (test_runner_exit_diagnostics.RunnerExitDiagnostics) ... ok
+test_c2_inactive_empty_and_timeout_observation (test_runner_exit_diagnostics.RunnerExitDiagnostics) ... ok
+test_c3_benchmark_exit_classification (test_runner_exit_diagnostics.RunnerExitDiagnostics) ... ok
+test_c4_cleanup_preserves_failure_code (test_runner_exit_diagnostics.RunnerExitDiagnostics) ... ok
+test_c5_no_real_ros_invocation (test_runner_exit_diagnostics.RunnerExitDiagnostics) ... ok
+test_episode_id_propagation_and_fallback (test_runner_exit_diagnostics.RunnerExitDiagnostics) ... ok
+test_frontier_exhaustion_without_completion_evidence_is_not_verified (test_runner_exit_diagnostics.RunnerExitDiagnostics) ... ok
+test_missing_or_malformed_monitor_result_is_not_verified (test_runner_exit_diagnostics.RunnerExitDiagnostics) ... ok
+test_natural_completion_requires_confirmed_monitor_and_closure (test_runner_exit_diagnostics.RunnerExitDiagnostics) ... ok
+test_original_cleanup_not_applicable_even_with_empty_closure (test_runner_exit_diagnostics.RunnerExitDiagnostics) ... ok
+test_original_cleanup_not_applicable_with_malformed_closure (test_runner_exit_diagnostics.RunnerExitDiagnostics) ... ok
+test_original_cleanup_not_applicable_without_closure (test_runner_exit_diagnostics.RunnerExitDiagnostics) ... ok
+test_prebenchmark_failure_uses_production_cleanup_with_nounset (test_runner_exit_diagnostics.RunnerExitDiagnostics) ... ok
+test_recovery_monitor_feeds_production_cleanup_and_failure_exit (test_runner_exit_diagnostics.RunnerExitDiagnostics) ... ok
+test_tag_ch2_cleanup_confirmed_uses_oracle_status (test_runner_exit_diagnostics.RunnerExitDiagnostics) ... ok
+test_tag_ch2_cleanup_missing_evidence_is_not_verified (test_runner_exit_diagnostics.RunnerExitDiagnostics) ... ok
+test_tag_ch2_cleanup_unconfirmed_is_preserved (test_runner_exit_diagnostics.RunnerExitDiagnostics) ... ok
+test_timeout_and_recovery_completion_are_false (test_runner_exit_diagnostics.RunnerExitDiagnostics) ... ok
+test_cli_active_text_passes_and_inactive_fails (test_runner_persistent_gate_integration.ProductionRunnerIntegration) ... ok
+test_cli_pass_keeps_original_text_contract (test_runner_persistent_gate_integration.ProductionRunnerIntegration) ... ok
+test_gate_exit_and_all_invalid_summaries_reject_readiness (test_runner_persistent_gate_integration.ProductionRunnerIntegration) ... ok
+test_persistent_pass_reaches_readiness_via_production_function (test_runner_persistent_gate_integration.ProductionRunnerIntegration) ... ok
+test_failure_blocks_start_and_records_failed_gate (test_runner_prestart_gate_integration.RunnerPrestartGateIntegration) ... ok
+test_pass_allows_exactly_one_start_after_audit (test_runner_prestart_gate_integration.RunnerPrestartGateIntegration) ... ok
+test_capture_process_requires_unique_expected_executable (test_runtime_guards.RuntimeGuardTests) ... ok
+test_embedded_revision_is_verified (test_runtime_guards.RuntimeGuardTests) ... ok
+test_manifest_accepts_and_rejects_artifact_identity (test_runtime_guards.RuntimeGuardTests) ... ok
+test_manifest_generator_maps_build_root_to_runtime_root (test_runtime_guards.RuntimeGuardTests) ... ok
+test_manifest_generator_rejects_role_and_duplicate_errors (test_runtime_guards.RuntimeGuardTests) ... ok
+test_process_group_bounded_exit (test_runtime_guards.RuntimeGuardTests) ... ok
+test_process_identity_and_bounded_exit (test_runtime_guards.RuntimeGuardTests) ... ok
+test_validate_manifest_rejects_duplicate_artifact (test_runtime_guards.RuntimeGuardTests) ... ok
+test_runtime_guards_ros (unittest.loader._FailedTest) ... ERROR
+
+======================================================================
+ERROR: test_prestart_parameter_gate_ros (unittest.loader._FailedTest)
+----------------------------------------------------------------------
+ImportError: Failed to import test module: test_prestart_parameter_gate_ros
+Traceback (most recent call last):
+  File "/usr/lib/python3.10/unittest/loader.py", line 436, in _find_test_path
+    module = self._get_module_from_name(name)
+  File "/usr/lib/python3.10/unittest/loader.py", line 377, in _get_module_from_name
+    __import__(name)
+  File "/home/robot/tag_ch2_ws/scripts/e1/test_prestart_parameter_gate_ros.py", line 10, in <module>
+    import rclpy
+ModuleNotFoundError: No module named 'rclpy'
+
+
+======================================================================
+ERROR: test_real_cpp_parameter_readback (unittest.loader._FailedTest)
+----------------------------------------------------------------------
+ImportError: Failed to import test module: test_real_cpp_parameter_readback
+Traceback (most recent call last):
+  File "/usr/lib/python3.10/unittest/loader.py", line 436, in _find_test_path
+    module = self._get_module_from_name(name)
+  File "/usr/lib/python3.10/unittest/loader.py", line 377, in _get_module_from_name
+    __import__(name)
+  File "/home/robot/tag_ch2_ws/scripts/e1/test_real_cpp_parameter_readback.py", line 12, in <module>
+    import rclpy
+ModuleNotFoundError: No module named 'rclpy'
+
+
+======================================================================
+ERROR: test_runtime_guards_ros (unittest.loader._FailedTest)
+----------------------------------------------------------------------
+ImportError: Failed to import test module: test_runtime_guards_ros
+Traceback (most recent call last):
+  File "/usr/lib/python3.10/unittest/loader.py", line 436, in _find_test_path
+    module = self._get_module_from_name(name)
+  File "/usr/lib/python3.10/unittest/loader.py", line 377, in _get_module_from_name
+    __import__(name)
+  File "/home/robot/tag_ch2_ws/scripts/e1/test_runtime_guards_ros.py", line 7, in <module>
+    import rclpy
+ModuleNotFoundError: No module named 'rclpy'
+
+
+======================================================================
+FAIL: test_production_self_test (test_persistent_lifecycle_gate.LifecycleGateTests)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/robot/tag_ch2_ws/scripts/e1/test_persistent_lifecycle_gate.py", line 26, in test_production_self_test
+    self.assertEqual(result.returncode, 0, result.stderr)
+AssertionError: 2 != 0 : /usr/bin/python3: can't open file '/home/robot/tag_ch2_ws/persistent_lifecycle_gate.py': [Errno 2] No such file or directory
+
+
+----------------------------------------------------------------------
+Ran 99 tests in 6.045s
+
+FAILED (failures=1, errors=3)

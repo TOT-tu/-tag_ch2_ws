@@ -1,0 +1,34 @@
+Internal ctest changing into directory: /validation/build/frontier_exploration_ros2
+Test project /validation/build/frontier_exploration_ros2
+      Start  1: test_frontier_explorer_launch_parameter_types
+ 1/12 Test  #1: test_frontier_explorer_launch_parameter_types ...   Passed   39.62 sec
+      Start  2: test_frontier_snapshot_and_search
+ 2/12 Test  #2: test_frontier_snapshot_and_search ...............   Passed    0.11 sec
+      Start  3: test_ours_endgame
+ 3/12 Test  #3: test_ours_endgame ...............................   Passed    1.85 sec
+      Start  4: test_unified_navigation_dispatch
+ 4/12 Test  #4: test_unified_navigation_dispatch ................   Passed    0.09 sec
+      Start  5: test_preemption_flow
+ 5/12 Test  #5: test_preemption_flow ............................   Passed    0.11 sec
+      Start  6: test_qos_utils
+ 6/12 Test  #6: test_qos_utils ..................................   Passed    0.10 sec
+      Start  7: test_frontier_suppression
+ 7/12 Test  #7: test_frontier_suppression .......................   Passed    0.09 sec
+      Start  8: test_decision_map_and_mrtsp
+ 8/12 Test  #8: test_decision_map_and_mrtsp .....................   Passed    0.32 sec
+      Start  9: test_mrtsp_solver
+ 9/12 Test  #9: test_mrtsp_solver ...............................   Passed    0.09 sec
+      Start 10: test_control_service_and_idle
+10/12 Test #10: test_control_service_and_idle ...................   Passed    4.28 sec
+      Start 11: test_candidate_export
+11/12 Test #11: test_candidate_export ...........................   Passed    0.14 sec
+      Start 12: test_frontier_selection_policy
+12/12 Test #12: test_frontier_selection_policy ..................   Passed    0.09 sec
+
+100% tests passed, 0 tests failed out of 12
+
+Label Time Summary:
+gtest     =   7.26 sec*proc (11 tests)
+pytest    =  39.62 sec*proc (1 test)
+
+Total Test time (real) =  46.90 sec

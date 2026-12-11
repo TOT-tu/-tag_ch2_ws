@@ -1,0 +1,11 @@
+Internal ctest changing into directory: /validation/build/frontier_exploration_ros2
+Test project /validation/build/frontier_exploration_ros2
+    Start 3: test_ours_endgame
+1/1 Test #3: test_ours_endgame ................   Passed    1.79 sec
+
+100% tests passed, 0 tests failed out of 1
+
+Label Time Summary:
+gtest    =   1.79 sec*proc (1 test)
+
+Total Test time (real) =   1.79 sec

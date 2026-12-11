@@ -1,0 +1,40 @@
+Internal ctest changing into directory: /validation/build/tag_ch2_path_refinement
+Test project /validation/build/tag_ch2_path_refinement
+      Start  1: test_tag_ch2_cost_model
+ 1/17 Test  #1: test_tag_ch2_cost_model ...................   Passed    0.01 sec
+      Start  2: test_tag_ch2_candidate_contract
+ 2/17 Test  #2: test_tag_ch2_candidate_contract ...........   Passed    0.14 sec
+      Start  3: test_tag_ch2_competition
+ 3/17 Test  #3: test_tag_ch2_competition ..................   Passed    6.63 sec
+      Start  4: test_tag_ch2_refinement
+ 4/17 Test  #4: test_tag_ch2_refinement ...................   Passed    0.52 sec
+      Start  5: test_tag_ch2_geometry
+ 5/17 Test  #5: test_tag_ch2_geometry .....................   Passed    0.02 sec
+      Start  6: test_tag_ch2_grid_geometry
+ 6/17 Test  #6: test_tag_ch2_grid_geometry ................   Passed    0.01 sec
+      Start  7: test_tag_ch2_fast_corridor
+ 7/17 Test  #7: test_tag_ch2_fast_corridor ................   Passed    0.64 sec
+      Start  8: test_tag_ch2_occupancy_features
+ 8/17 Test  #8: test_tag_ch2_occupancy_features ...........   Passed    0.15 sec
+      Start  9: test_tag_ch2_cost_features
+ 9/17 Test  #9: test_tag_ch2_cost_features ................   Passed    0.06 sec
+      Start 10: test_tag_ch2_risk_features
+10/17 Test #10: test_tag_ch2_risk_features ................   Passed    0.05 sec
+      Start 11: test_tag_ch2_integration
+11/17 Test #11: test_tag_ch2_integration ..................   Passed    0.17 sec
+      Start 12: test_tag_ch2_online_decision
+12/17 Test #12: test_tag_ch2_online_decision ..............   Passed    0.01 sec
+      Start 13: test_tag_ch2_query_selection
+13/17 Test #13: test_tag_ch2_query_selection ..............   Passed    0.01 sec
+      Start 14: test_tag_ch2_decision_cycle
+14/17 Test #14: test_tag_ch2_decision_cycle ...............   Passed    0.01 sec
+      Start 15: test_tag_ch2_decision_relevant_currency
+15/17 Test #15: test_tag_ch2_decision_relevant_currency ...   Passed    0.01 sec
+      Start 16: test_tag_ch2_offline_evaluator
+16/17 Test #16: test_tag_ch2_offline_evaluator ............   Passed    0.02 sec
+      Start 17: test_tag_ch2_cost_model_golden
+17/17 Test #17: test_tag_ch2_cost_model_golden ............   Passed    0.00 sec
+
+100% tests passed, 0 tests failed out of 17
+
+Total Test time (real) =   8.46 sec
