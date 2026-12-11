@@ -1,0 +1,97 @@
+{
+  "schema": "tag_ch2_e2_ours_bookstore_currency_continuity_pilot_result_v1",
+  "task": "TAG_CH2-E2-OURS-BOOKSTORE-CURRENCY-CONTINUITY-AND-FULL-EXPLORATION-PILOT",
+  "status": "INCOMPLETE_DIAGNOSTIC_PILOT_FAILED",
+  "research_qualification": "DIAGNOSTIC_PILOT_ONLY",
+  "algorithm": {
+    "id": "TWO_STAGE_OURS_ONLINE",
+    "mode": "tag_ch2_refinement",
+    "strategy": "two_stage_ours",
+    "M": 12,
+    "K": 8,
+    "Bq": 3,
+    "Bdp": 32,
+    "alpha": 0.4
+  },
+  "identity": {
+    "run_id": 74003,
+    "episode_id": "TAG_CH2_E2_OURS_BOOKSTORE_CURRENCY_CONTINUITY_20261211",
+    "algorithm_sha": "8c1f57eff046accefe2321fe0d74b020f8158887",
+    "explorer_sha": "ec26b870c93dc75aa5c8e33da1f51a1a8bfa81e5",
+    "image_id": "sha256:8a4fb7bc31bc7ea81893e34e5d979acd02bf8f220ed95f17c56500242c2a1e59",
+    "branch": "main",
+    "explorer_branch": "tag-ch2-dev"
+  },
+  "runtime": {
+    "start_before_identity_count": 3,
+    "confirmed_explorer_start_count": 1,
+    "confirmed_explorer_start": true,
+    "preflight_pass": true,
+    "persistent_readiness_pass": true,
+    "parameter_gate_pass": true,
+    "stop_response": "ACCEPTED",
+    "oracle_cleanup": "ORACLE_IDLE_CONFIRMED",
+    "process_cleanup": "COMPLETED"
+  },
+  "exploration": {
+    "frontier_exhausted": false,
+    "return_succeeded": false,
+    "engineering_acceptance": "FAIL",
+    "explorer_stop_reason": "EXPLORATION_RECOVERY_EXHAUSTED:INPUT_REFRESH_COUNT_LIMIT",
+    "episode_complete": false,
+    "termination_confidence": "NOT_CONFIRMED"
+  },
+  "ours_method_participation": {
+    "online_selected": true,
+    "decisions": 10,
+    "planner_query_records": 9,
+    "phase1_query_records": 8,
+    "phase2_query_records": 1,
+    "phase2_risk_sensitivity_selected": true,
+    "phase2_risk_sensitivity_query": "decision_4",
+    "risk_valid_evidence": true,
+    "sensitivity_evaluated": true,
+    "risk_sensitivity_priority_used": true,
+    "planner_admission_b3_current": 7,
+    "planner_admission_diagnostic_only": 1,
+    "planner_rejection_records": 0,
+    "working_matrix_updates": 4,
+    "final_dp_working_matrix_evidence": true,
+    "baseline_fallback_count": 0,
+    "method_validation": "PARTIAL_REAL_PARTICIPATION_NOT_PERFORMANCE_PROOF"
+  },
+  "currency_spatial": {
+    "raw_costmap_pair_json_count": 6,
+    "raw_costmap_pair_bin_count": 6,
+    "pair_capture_status": "COMPLETE",
+    "currency_stale_events": 6,
+    "input_refresh_required_observed": true,
+    "currency_continuity_acceptance": "FAIL_RECOVERY_EXHAUSTED"
+  },
+  "navigation": {
+    "navigate_status_records": 9,
+    "feedback_records": 66,
+    "dispatches": 2,
+    "goals_accepted": 2,
+    "goals_canceled": 2,
+    "goals_succeeded": 0,
+    "goals_aborted": 0,
+    "compute_path_submissions": 5,
+    "current_goal_to_next_goal_gap": "RECORDED_IN_FRONTIER_LOG_AND_UNIFIED_TIMELINE"
+  },
+  "failure_chain": {
+    "first_anomaly": "decision_2 INITIAL_FREEZE_ACQUIRE INPUT_REFRESH_REQUIRED, followed by repeated stale Currency/raw-cost changes",
+    "direct_stop_reason": "input_refresh_failure_count reached 6",
+    "recovery_failure": "bounded refresh/retry budget exhausted before frontier exhaustion and return",
+    "evidence": [
+      "attempt_01/episode/decision_2.json",
+      "attempt_01/episode/decision_3.json",
+      "attempt_01/episode/decision_10.json",
+      "attempt_01/episode/frontier_explorer.log",
+      "attempt_01/episode/runtime_stop_trigger.json",
+      "attempt_01/episode/oracle_cleanup_status.json"
+    ]
+  },
+  "delivery_evidence_root": "/home/robot/TAG_CH2_E2_OURS_BOOKSTORE_CURRENCY_CONTINUITY_74003_EVIDENCE/attempt_01",
+  "large_raw_logs_retained_outside_repository": true
+}
