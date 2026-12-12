@@ -13,6 +13,8 @@ READINESS_ONLY=false
 REAL_EXECUTION_AUTHORIZED=false
 PREFLIGHT_ONLY=false
 CALIBRATION_ONLY=false
+START_NAME="S0"
+SCENE_SHA="NOT_VERIFIED"
 ENGINEERING_PILOT=false
 REQUIRE_FULL_MAP_TF_COLLECTOR=false
 ENABLE_LIFECYCLE_PROBE=false
@@ -176,6 +178,8 @@ while [[ $# -gt 0 ]]; do
     --real-execution-authorized) REAL_EXECUTION_AUTHORIZED=true; shift ;;
     --preflight) PREFLIGHT_ONLY=true; shift ;;
     --calibration-only) CALIBRATION_ONLY=true; shift ;;
+    --start-name) START_NAME="$2"; shift 2 ;;
+    --scene-sha) SCENE_SHA="$2"; shift 2 ;;
     --engineering-pilot) ENGINEERING_PILOT=true; shift ;;
     --require-full-map-tf-collector) REQUIRE_FULL_MAP_TF_COLLECTOR=true; shift ;;
     --enable-lifecycle-probe) ENABLE_LIFECYCLE_PROBE=true; shift ;;
@@ -231,6 +235,7 @@ fi
 RUNNER_DIAGNOSTICS="${OUTPUT_DIRECTORY:-.}/runner_exit_diagnostics.jsonl"
 LIFECYCLE_QUERIES="${OUTPUT_DIRECTORY:-.}/nav2_lifecycle_queries.jsonl"
 [[ "$SCENE" == bookstore || "$SCENE" == corridor ]] || { echo "invalid scene: $SCENE" >&2; exit 2; }
+[[ "$START_NAME" == S0 || "$START_NAME" == S1 ]] || { echo "invalid start name: $START_NAME" >&2; exit 2; }
 [[ "$ALGORITHM_ID" == ORIGINAL_MRTSP || "$ALGORITHM_ID" == HEURISTIC_DP_ONLINE || "$ALGORITHM_ID" == TWO_STAGE_OURS_ONLINE ]] || {
   echo "UNKNOWN_ALGORITHM: --algorithm-id is required and must be a supported production mode" >&2
   exit 2
@@ -960,11 +965,15 @@ if ! run_prestart_parameter_gate; then
   echo "PRESTART_PARAMETER_GATE_FAILED: Explorer Start is forbidden" >&2
   exit 1
 fi
-if "$CALIBRATION_ONLY"; then
+# Calibration and every real Bookstore readiness/run use the same actual
+# Gazebo readback gate.  Preflight exits above and therefore never requires
+# Gazebo.  The readback must complete before the only Explorer Start request.
+if [[ "$CALIBRATION_ONLY" == true || ( "$START_BENCHMARK" == true && "$SCENE" == bookstore ) ]]; then
   RUNNER_STAGE="GAZEBO_ENTITY_POSE_READBACK"
   if ! python3 "$(dirname "$0")/../e2/read_gazebo_entity_pose.py" \
       --starts "$(dirname "$0")/../e2/config/bookstore_multistart_starts.json" \
-      --start S1 --world default --entity mogi_bot \
+      --start "$START_NAME" --world default --entity mogi_bot \
+      --episode-id "$RUN_ID" --algorithm-sha "$algorithm_revision" --scene-sha "$SCENE_SHA" \
       --output "$OUTPUT_DIRECTORY/gazebo_initial_entity_pose.json" \
       >"$OUTPUT_DIRECTORY/gazebo_initial_entity_pose.log" 2>&1; then
     echo GAZEBO_ENTITY_POSE_NOT_VERIFIED_BEFORE_START >&2

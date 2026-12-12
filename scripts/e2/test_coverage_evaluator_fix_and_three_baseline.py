@@ -12,6 +12,8 @@ import numpy as np
 from scripts.e2.analyze_79021_simplified_diagnosis import extract_boundary
 from scripts.e2.bookstore_coverage_reference import coverage
 from scripts.e2.validate_ch2_formal_bookstore import validate
+from scripts.e2.read_gazebo_entity_pose import evaluate as evaluate_gazebo_pose
+from scripts.e2.tag_ch2_simple_map_coverage_evaluator import evaluate_episode
 
 ROOT = Path(__file__).resolve().parents[2]
 EXPLORER = Path('/home/robot/frontier_exploration_ros2')
@@ -156,6 +158,32 @@ class EvaluatorFixTests(unittest.TestCase):
         text = (ROOT / 'scripts/e2/config/original_mrtsp_explorer.yaml').read_text()
         self.assertIn('mrtsp_solver: dp', text)
         self.assertIn('tag_ch2_candidate_export_enabled: false', text)
+
+    def test_P1_gazebo_pose_gate_rejects_wrong_entity_or_start(self):
+        payload = {'header': {'stamp': {'sec': 12, 'nsec': 3}}, 'pose': [
+            {'name': 'mogi_bot', 'position': {'x': 1, 'y': 2, 'z': 0.1},
+             'orientation': {'x': 0, 'y': 0, 'z': 0, 'w': 1}}]}
+        start = {'world_x_m': 1, 'world_y_m': 2, 'world_z_m': .1, 'world_yaw_rad': 0}
+        self.assertEqual(evaluate_gazebo_pose(payload, 'mogi_bot', start)['status'], 'PASS')
+        with self.assertRaisesRegex(ValueError, 'IDENTITY_NOT_UNIQUE'):
+            evaluate_gazebo_pose({'header': payload['header'], 'pose': []}, 'mogi_bot', start)
+        wrong = dict(start, world_x_m=9)
+        self.assertEqual(evaluate_gazebo_pose(payload, 'mogi_bot', wrong)['status'], 'GAZEBO_START_POSE_MISMATCH')
+
+    def test_P2_historical_missing_pose_is_not_a_crash_or_roi_qualification(self):
+        episode = Path('/home/robot/TAG_CH2_HEURISTIC_LIGHTWEIGHT_S0_REAL_PILOT_98302/episode')
+        result = evaluate_episode(episode, ROOT / 'TAG_CH2_BOOKSTORE_SIMPLE_INDOOR_ROI_V1.json')
+        self.assertEqual(result['raw_map_metric_status'], 'PASS')
+        self.assertEqual(result['gazebo_initial_pose_status'], 'NOT_VERIFIED')
+        self.assertEqual(result['formal_coverage_qualification'], 'INDOOR_COVERAGE_NOT_VERIFIED')
+
+    def test_P3_start_name_is_forwarded_by_production_e2_entry(self):
+        args = self.run_e2_preflight('HEURISTIC_DP_ONLINE')
+        self.assertIn('--start-name', args)
+        self.assertIn('S0', args)
+        source = (ROOT / 'scripts/e1/run_e1_online.sh').read_text()
+        self.assertIn('--start "$START_NAME"', source)
+        self.assertNotIn('--start S1 --world default', source)
 
 
 if __name__ == '__main__':

@@ -106,10 +106,20 @@ def evaluate_episode(episode_root, roi_path):
     root = Path(episode_root) / 'metrics/full_map_artifacts'
     roi = json.loads(Path(roi_path).read_text())
     manifest = json.loads((root / 'artifact_manifest.json').read_text())
-    gazebo = json.loads((Path(episode_root) / 'gazebo_initial_entity_pose.json').read_text())
+    pose_path = Path(episode_root) / 'gazebo_initial_entity_pose.json'
+    pose_error = None
+    try:
+        gazebo = json.loads(pose_path.read_text())
+    except (OSError, ValueError) as exc:
+        gazebo = None
+        pose_error = 'GAZEBO_INITIAL_POSE_NOT_VERIFIED: ' + str(exc)
     tf = json.loads((root / manifest['tf_file']).read_text())
     transform_error = None
     try:
+        if gazebo is None:
+            raise ValueError(pose_error)
+        if gazebo.get('status') != 'PASS':
+            raise ValueError('GAZEBO_INITIAL_POSE_STATUS_NOT_PASS')
         transform, translation, transform_detail = start_transform(gazebo, tf)
         transform_tuple = (float(transform_detail['world_to_map_yaw_rad']), *translation.tolist())
     except (KeyError, TypeError, ValueError, OSError) as exc:
@@ -138,13 +148,18 @@ def evaluate_episode(episode_root, roi_path):
                        'coverage_evaluation_reason': 'Fixed static ROI and explicit start TF candidate applied; not world-truth coverage' if transform_tuple is not None and transform_error is None else (transform_error or transform_detail.get('reason'))})
         snapshots.append(values)
     preferred = next((x for x in snapshots if x['name'] == 'exploration_end'), snapshots[-1] if snapshots else None)
+    qualified = transform_tuple is not None and transform_error is None
     return {'schema': 'tag_ch2_simple_map_coverage_result_v1', 'status': 'MAP_METRIC_COMPUTED',
             'episode_id': manifest.get('run_id'), 'roi_sha256': roi.get('roi_definition_sha256'),
             'roi_qualification_status': roi.get('qualification_status'),
+            'raw_map_metric_status': 'PASS' if snapshots else 'NOT_VERIFIED',
+            'fixed_roi_metric_status': 'PASS' if any(x.get('coverage_evaluation_status') == 'INDOOR_COVERAGE_EVALUATED' for x in snapshots) else 'NOT_VERIFIED',
+            'coordinate_registration_status': 'PASS' if qualified else 'NOT_VERIFIED',
+            'gazebo_initial_pose_status': 'PASS' if gazebo is not None and gazebo.get('status') == 'PASS' else 'NOT_VERIFIED',
             'transform_detail': transform_detail,
             'snapshots': snapshots, 'preferred_exploration_snapshot': preferred['name'] if preferred else None,
-            'formal_coverage_qualification': 'INDOOR_COVERAGE_NOT_VERIFIED',
-            'formal_coverage_reason': 'Simple fixed-ROI metrics are diagnostic geometry evidence only; they do not qualify a formal experiment or establish world-truth coverage.',
+            'formal_coverage_qualification': 'FIXED_ROI_METRIC_QUALIFIED' if qualified else 'INDOOR_COVERAGE_NOT_VERIFIED',
+            'formal_coverage_reason': 'Fixed ROI metrics have a verified Gazebo start pose and explicit TF registration; this is reproducible diagnostic geometry evidence, not absolute world-truth coverage.' if qualified else 'Raw map metrics may be computed, but the fixed ROI cannot be qualified without a valid actual Gazebo initial pose and registration; diagnostic geometry evidence only.',
             'historical_reference_scope': 'NOT_APPLICABLE',
             'raw_evidence_immutable': True}
 

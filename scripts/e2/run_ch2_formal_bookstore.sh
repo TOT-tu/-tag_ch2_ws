@@ -159,7 +159,9 @@ docker create --name "$container" --runtime runc --network bridge --shm-size 1g 
       --evidence-root "/evidence_parent/$2" -- bash scripts/e2/run_e2_experiment.sh "$1" \
       --algorithm-id "$5" --episode-id "${6}_${5}_$4_$3" \
       --output "/evidence_parent/$2/episode" --configuration scripts/e2/e2_pilot_configuration.json \
-      --scene bookstore --source-revision "$TAG_CH2_EXPLORER_RUNTIME_SHA" \
+      --scene bookstore --start-name "$4" \
+      --scene-sha "$(sha256sum /opt/benchmark_ws/simulation/worlds/bookstore/bookstore.world | awk '{print $1}')" \
+      --source-revision "$TAG_CH2_EXPLORER_RUNTIME_SHA" \
       --deployment-manifest /validation/deployment_manifest.json --lifecycle-gate-mode persistent \
       --ours-endgame-policy-mode off "${@:7}" --enable-nav-stall-observer \
       --nav-stall-observer-config scripts/e2/nav_stall_observer_config_v1.json \

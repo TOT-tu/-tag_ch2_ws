@@ -32,11 +32,11 @@ def evaluate(payload,name,start):
     actual['expected_world_pose']=expected
     actual['position_error_m']=math.dist(actual['position_xyz'],expected[:3])
     actual['yaw_error_rad']=abs(math.atan2(math.sin(actual['yaw_rad']-expected[3]),math.cos(actual['yaw_rad']-expected[3])))
-    actual['status']='PASS' if actual['position_error_m']<=.15 and actual['yaw_error_rad']<=.20 else 'GAZEBO_S1_POSE_MISMATCH'
+    actual['status']='PASS' if actual['position_error_m']<=.15 and actual['yaw_error_rad']<=.20 else 'GAZEBO_START_POSE_MISMATCH'
     return actual
 
 
-def read(world,name,start,output):
+def read(world,name,start,output,metadata=None):
     topic=f'/world/{world}/pose/info'
     try:
         listing=subprocess.run(['gz','topic','-l'],capture_output=True,text=True,timeout=8,check=True)
@@ -51,6 +51,8 @@ def read(world,name,start,output):
         result={'schema':'tag_ch2_gazebo_entity_pose_readback_v1','status':'GAZEBO_ENTITY_POSE_NOT_VERIFIED',
                 'source_topic':topic,'entity_name':name,'error_type':type(error).__name__,'error':str(error),
                 'read_monotonic_ns':time.monotonic_ns()}
+    if metadata:
+        result.update(metadata)
     Path(output).write_text(json.dumps(result,indent=2,sort_keys=True)+'\n')
     return result
 
@@ -59,8 +61,13 @@ def main():
     p=argparse.ArgumentParser();p.add_argument('--starts',type=Path,required=True)
     p.add_argument('--start',default='S1');p.add_argument('--world',default='default')
     p.add_argument('--entity',default='mogi_bot');p.add_argument('--output',type=Path,required=True)
-    a=p.parse_args();start=json.loads(a.starts.read_text())['starts'][a.start]
-    result=read(a.world,a.entity,start,a.output)
+    p.add_argument('--episode-id',default='NOT_VERIFIED');p.add_argument('--algorithm-sha',default='NOT_VERIFIED')
+    p.add_argument('--scene-sha',default='NOT_VERIFIED')
+    a=p.parse_args();starts=json.loads(a.starts.read_text())['starts']
+    if a.start not in starts: raise SystemExit('GAZEBO_START_NAME_NOT_FOUND')
+    start=starts[a.start]
+    result=read(a.world,a.entity,start,a.output,{'start_name':a.start,'episode_id':a.episode_id,
+        'algorithm_runtime_sha':a.algorithm_sha,'scene_sha256':a.scene_sha})
     print(json.dumps(result,sort_keys=True))
     if result['status']!='PASS':raise SystemExit(78)
 
