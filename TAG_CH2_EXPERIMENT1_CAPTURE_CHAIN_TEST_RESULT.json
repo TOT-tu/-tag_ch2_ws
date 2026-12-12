@@ -1,0 +1,34 @@
+{
+  "task": "TAG_CH2-EXPERIMENT1-CAPTURE-CHAIN-OFFLINE-IMPLEMENTATION",
+  "scope": "offline_only",
+  "new_capture_chain": {
+    "command": "PYTHONPATH=scripts/experiment1 python3 -m unittest -v scripts/experiment1/test_capture_chain.py",
+    "tests_run": 12,
+    "tests_failed": 0,
+    "status": "PASS",
+    "evidence_type": "SYNTHETIC_TEST"
+  },
+  "historical_audit_regression": {
+    "command": "PYTHONPATH=scripts/experiment1 python3 -m unittest -v scripts/experiment1/test_audit_historical_problems.py",
+    "tests_run": 3,
+    "tests_failed": 0,
+    "status": "PASS",
+    "evidence_type": "SYNTHETIC_TEST_STATIC_REVIEW"
+  },
+  "scene_preflight": {
+    "bookstore": "PASS_STATIC_OFFLINE",
+    "corridor": "PARTIAL_START_IDENTITY_NOT_VERIFIED"
+  },
+  "runtime_counters": {
+    "gazebo_starts": 0,
+    "explorer_starts": 0,
+    "navigate_to_pose_submissions": 0,
+    "compute_path_submissions": 0,
+    "formal_episodes": 0,
+    "new_formal_problems": 0
+  },
+  "real_ros_verified": false,
+  "reference_chain_status": "NOT_VERIFIED",
+  "first_bookstore_capture_status": "BLOCKED",
+  "acceptance_evidence_integrity": "PASS"
+}
