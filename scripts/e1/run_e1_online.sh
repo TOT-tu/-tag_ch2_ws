@@ -313,7 +313,10 @@ fi
 PARAMS_FILE="${PARAMS_FILE:-$(ros2 pkg prefix frontier_exploration_ros2)/share/frontier_exploration_ros2/config/tag_ch2_online_explorer.yaml}"
 
 start_control_session() {
-  CONTROL_SOCKET="$OUTPUT_DIRECTORY/control_session.sock"
+  # AF_UNIX paths are limited to roughly 108 bytes.  Evidence roots may be
+  # deliberately descriptive and therefore exceed that limit; keep the
+  # control transport short while retaining the full timeline in evidence.
+  CONTROL_SOCKET="/tmp/tag_ch2_e1_control_${RUN_ID}.sock"
   rm -f "$CONTROL_SOCKET"
   setsid python3 "$(dirname "$0")/e1_control_session.py" --serve --socket "$CONTROL_SOCKET" \
     --timeline "$OUTPUT_DIRECTORY/runtime_stop_timeline.json" \
