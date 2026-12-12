@@ -13,7 +13,7 @@
 |C2 公平条件|运行入口/世界/起点/导航/候选配置|统一项与算法差异均列明；共同 S1、Endgame off 的正式封装尚不存在|PASS（审查），正式入口 `NOT_VERIFIED`|
 |C3–C4 指标与覆盖率|现有采集/地图证据、Bookstore模型|给出指标公式、世界掩膜/不可达定义、配准与最小新增采集；实际固定分母尚未实现|PASS（合同），准入 `NOT_VERIFIED`|
 |D 准入|以上核查及正式入口现状|逐项 PASS/NOT_VERIFIED；总体 `NOT_VERIFIED`，未启动实验|PASS（诚实判定）|
-|G 交付|双仓Git、`tag-ch2-delivery`|本任务文档/只读工具显式暂存、推送、远端回读，不碰历史未跟踪文件|待 Git 核验|
+|G 交付|双仓Git、`tag-ch2-delivery`|本任务文档/只读工具显式暂存并推送；双仓远端 SHA 与本地一致，GitHub 连接可直接读取本轮结果；历史未跟踪文件保留|PASS|
 
 离线分析的正式命令如下；脚本对 S0/S1 地图、世界模型、Spawn 清单/日志及 Readiness 执行原件 SHA/身份检查，输出非空的配准及四象限残差。正式参数由 `prestart_parameter_readback.json` 的 57 项 Explorer 与 34 项 Adapter 逐项核查。地图方向结论不使用用户 RViz 截图的人工角度。
 
