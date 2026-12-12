@@ -1,0 +1,427 @@
+{
+  "schema": "tag_ch2_78002_orientation_audit_v1",
+  "reference_grade": "ORIGINAL_76002_S0_MAP_NOT_WORLD_GROUND_TRUTH",
+  "world_to_map_tf_status": "NOT_RECORDED",
+  "actual_gazebo_pose_sample_status": "NOT_RECORDED",
+  "spawn_evidence": {
+    "S0": {
+      "log_path": "/home/robot/TAG_CH2_E2_OURS_ENDGAME_BOOKSTORE_76002_EVIDENCE/attempt_01/episode/benchmark.log",
+      "log_sha256": "134113a557537dfc62349847440e7c40cf5ca6aca4aa802f6486fc5e6a4ecf09",
+      "command_pose_xyzyaw": [
+        1.23,
+        6.35,
+        0.11,
+        -3.1
+      ],
+      "create_response": "ENTITY_CREATION_SUCCESSFUL",
+      "gazebo_model_pose_readback": "NOT_RECORDED"
+    },
+    "S1": {
+      "log_path": "/home/robot/TAG_CH2_E2_WORLD_PROGRESS_SHADOW_78002/episode/benchmark.log",
+      "log_sha256": "71a15e494e725272257519e5497173d05b6598c7b7ef61351b366f12f7492ef6",
+      "command_pose_xyzyaw": [
+        -4.956198621824216,
+        5.530404044356381,
+        0.11,
+        -2.653717756491
+      ],
+      "create_response": "ENTITY_CREATION_SUCCESSFUL",
+      "gazebo_model_pose_readback": "NOT_RECORDED"
+    }
+  },
+  "spawn_override_manifest_sha256": "3c4db1c812a02c78414d658bbd1c78c3104bb0583e945142be33023c7896c2bc",
+  "readiness_transform_availability": {
+    "map_to_base": true,
+    "map_to_odom": true,
+    "odom_to_base": true
+  },
+  "readiness_numeric_tf_values": "NOT_RECORDED",
+  "rviz_fixed_frame": "map",
+  "rviz_config_sha256": "4f1bce2a59d278c83f9644673ccb84a3db2defab0956f4bbf166086c54d25357",
+  "s0_map": {
+    "path": "/home/robot/TAG_CH2_E2_OURS_ENDGAME_BOOKSTORE_76002_EVIDENCE/attempt_01/episode/ours_endgame_last_occupancy.json",
+    "sha256": "d54a2ec8083acfd6e0add91694e423b450fa7ecb7658f2088aba8c5100522b11",
+    "stamp_ns": 114000000000,
+    "known_cells": 71327,
+    "hough": {
+      "line_count": 72,
+      "axis_angle_deg_mod_90": -2.1377320539040663,
+      "total_line_length_cells": 2672.7635556554346
+    }
+  },
+  "s1_map": {
+    "path": "/home/robot/TAG_CH2_E2_WORLD_PROGRESS_SHADOW_78002/episode/ours_endgame_last_occupancy.json",
+    "sha256": "95dccc331a4f0a9343b09e0a296f7d93ee517e9f7de8703ff87b5a1c50ab9a1a",
+    "stamp_ns": 112500000000,
+    "known_cells": 71342,
+    "hough": {
+      "line_count": 75,
+      "axis_angle_deg_mod_90": -27.935658671416924,
+      "total_line_length_cells": 3747.4498471661927
+    }
+  },
+  "world_model_sha256": "ff40af6491f64be438fbf6d40298d981ef7a5f5ffb7f4489aeee00d885121498",
+  "wall_collision_mesh": {
+    "path": "/home/robot/autonomous-exploration-demo-benchmark/simulation/worlds/bookstore/models/aws_robomaker_retail_RetailShopWall_01/meshes/aws_RetailShopWall_01_collision.DAE",
+    "sha256": "7bab2fa9128fbe430f026348dd3e39be059ca33bcb5494b1c496b01a7a3298f4",
+    "deployed_mesh_sha_status": "NOT_RECORDED",
+    "bottom_edges": 18,
+    "sampled_points": 2322
+  },
+  "world_wall_mesh_to_map_diagnostic": {
+    "S0": {
+      "evidence_grade": "STATIC_COLLISION_MESH_DIAGNOSTIC",
+      "coarse_search_top5": [
+        {
+          "score_m": 0.3843141986243037,
+          "angle_deg": 175
+        },
+        {
+          "score_m": 0.40846892665671025,
+          "angle_deg": -180
+        },
+        {
+          "score_m": 0.6503590682779621,
+          "angle_deg": -175
+        },
+        {
+          "score_m": 0.6621230267643476,
+          "angle_deg": 170
+        },
+        {
+          "score_m": 0.8008736806431627,
+          "angle_deg": 80
+        }
+      ],
+      "registration": {
+        "theta_deg": 177.2003265609597,
+        "translation_m": [
+          1.5135951532276328,
+          6.1963928633470005
+        ],
+        "source_occupied_cells": 2322,
+        "reference_occupied_cells": 3966,
+        "matched_source_cells_under_0_10m": 660,
+        "unique_reference_matches_under_0_10m": 449,
+        "forward_median_m": 0.1395792244630616,
+        "forward_p95_m": 0.3146309355294301,
+        "forward_max_m": 1.4241828608830487,
+        "reverse_median_m": 1.090840976055769,
+        "reverse_p95_m": 4.7705734245741045,
+        "quadrants": {
+          "SW": {
+            "points": 676,
+            "median_m": 0.11098258470318843,
+            "p95_m": 0.9930748301821561
+          },
+          "NW": {
+            "points": 597,
+            "median_m": 0.16139802367148987,
+            "p95_m": 0.2957441828502584
+          },
+          "SE": {
+            "points": 507,
+            "median_m": 0.14440894613792646,
+            "p95_m": 0.20018811612505547
+          },
+          "NE": {
+            "points": 542,
+            "median_m": 0.1409376695980996,
+            "p95_m": 0.21221469699131965
+          }
+        }
+      }
+    },
+    "S1": {
+      "evidence_grade": "STATIC_COLLISION_MESH_DIAGNOSTIC",
+      "coarse_search_top5": [
+        {
+          "score_m": 0.38385915410348914,
+          "angle_deg": 150
+        },
+        {
+          "score_m": 0.42634761280158456,
+          "angle_deg": 155
+        },
+        {
+          "score_m": 0.6384387023871534,
+          "angle_deg": 145
+        },
+        {
+          "score_m": 0.6527308795212106,
+          "angle_deg": 160
+        },
+        {
+          "score_m": 0.7937264998988129,
+          "angle_deg": 55
+        }
+      ],
+      "registration": {
+        "theta_deg": 151.84780350887368,
+        "translation_m": [
+          -1.8335475466177398,
+          7.149410241371584
+        ],
+        "source_occupied_cells": 2322,
+        "reference_occupied_cells": 3983,
+        "matched_source_cells_under_0_10m": 755,
+        "unique_reference_matches_under_0_10m": 351,
+        "forward_median_m": 0.12986164589456312,
+        "forward_p95_m": 0.3008758448758872,
+        "forward_max_m": 1.3649478033851419,
+        "reverse_median_m": 1.1871411564433778,
+        "reverse_p95_m": 4.764406282184884,
+        "quadrants": {
+          "SW": {
+            "points": 463,
+            "median_m": 0.10945434714500696,
+            "p95_m": 1.0654729950169006
+          },
+          "NW": {
+            "points": 691,
+            "median_m": 0.1694476473982745,
+            "p95_m": 0.2997311254270921
+          },
+          "SE": {
+            "points": 642,
+            "median_m": 0.14184621888909782,
+            "p95_m": 0.1779487231413736
+          },
+          "NE": {
+            "points": 526,
+            "median_m": 0.12664236887137748,
+            "p95_m": 0.18999044336118298
+          }
+        }
+      }
+    }
+  },
+  "coarse_search_top5": [
+    {
+      "score_m": 0.06365975804707692,
+      "angle_deg": 25
+    },
+    {
+      "score_m": 0.3805930336674298,
+      "angle_deg": 30
+    },
+    {
+      "score_m": 0.3982449083444475,
+      "angle_deg": 20
+    },
+    {
+      "score_m": 0.5997011027645629,
+      "angle_deg": 35
+    },
+    {
+      "score_m": 0.6133170474068907,
+      "angle_deg": 15
+    }
+  ],
+  "map_s1_to_s0_registration": {
+    "theta_deg": 25.405417891516535,
+    "translation_m": [
+      6.23714690713607,
+      0.5300524692095037
+    ],
+    "source_occupied_cells": 3983,
+    "reference_occupied_cells": 3966,
+    "matched_source_cells_under_0_10m": 3967,
+    "unique_reference_matches_under_0_10m": 3229,
+    "forward_median_m": 0.021413999761861216,
+    "forward_p95_m": 0.040402079806891346,
+    "forward_max_m": 0.27049373013651196,
+    "reverse_median_m": 0.021325044059938944,
+    "reverse_p95_m": 0.03693221842217964,
+    "quadrants": {
+      "SW": {
+        "points": 829,
+        "median_m": 0.021516985884853075,
+        "p95_m": 0.04025468762022533
+      },
+      "NW": {
+        "points": 1019,
+        "median_m": 0.021072197934864426,
+        "p95_m": 0.03976317693941474
+      },
+      "SE": {
+        "points": 1109,
+        "median_m": 0.02128084928471862,
+        "p95_m": 0.040410139565321926
+      },
+      "NE": {
+        "points": 1026,
+        "median_m": 0.021887936388837563,
+        "p95_m": 0.04092896530856434
+      }
+    },
+    "delta_from_start_prediction_deg": -0.16467113317885307,
+    "translation_delta_from_start_prediction_m": [
+      0.022219074736069544,
+      -0.03160842245649609
+    ]
+  },
+  "start_pose_prediction_s1_to_s0": {
+    "theta_deg": 25.57008902469539,
+    "translation_m": [
+      6.214927832400001,
+      0.5616608916659998
+    ]
+  },
+  "s1_time_series": [
+    {
+      "path": "/home/robot/TAG_CH2_E2_WORLD_PROGRESS_SHADOW_78002/episode/ours_endgame_map_7.json",
+      "sha256": "66958d79c1b35ee586bea8e90d188310839d171199fda96c70b5b448d5ef723a",
+      "stamp_ns": 33650000000,
+      "known_cells": 5127,
+      "occupied_cells": 230,
+      "registration": {
+        "theta_deg": 25.34795718024544,
+        "translation_m": [
+          6.228402931636953,
+          0.5339673146439758
+        ],
+        "source_occupied_cells": 230,
+        "reference_occupied_cells": 3966,
+        "matched_source_cells_under_0_10m": 230,
+        "unique_reference_matches_under_0_10m": 222,
+        "forward_median_m": 0.01985933803620647,
+        "forward_p95_m": 0.03380161754164916,
+        "forward_max_m": 0.051592289999970085,
+        "reverse_median_m": 4.716660866344723,
+        "reverse_p95_m": 11.174022709507781,
+        "quadrants": {
+          "SW": {
+            "points": 2,
+            "median_m": 0.022560246463482744,
+            "p95_m": 0.03504551503429382
+          },
+          "NW": {
+            "points": 0,
+            "median_m": null,
+            "p95_m": null
+          },
+          "SE": {
+            "points": 228,
+            "median_m": 0.01985933803620647,
+            "p95_m": 0.03343414446189487
+          },
+          "NE": {
+            "points": 0,
+            "median_m": null,
+            "p95_m": null
+          }
+        }
+      },
+      "hough": {
+        "line_count": 3,
+        "axis_angle_deg_mod_90": -27.97949758403362,
+        "total_line_length_cells": 253.65492216497586
+      }
+    },
+    {
+      "path": "/home/robot/TAG_CH2_E2_WORLD_PROGRESS_SHADOW_78002/episode/ours_endgame_map_227.json",
+      "sha256": "9499aff1f533f13e7cef598c7f5c473690c090eb0f4333b494db9ba7aa5d7698",
+      "stamp_ns": 67600000000,
+      "known_cells": 60509,
+      "occupied_cells": 2899,
+      "registration": {
+        "theta_deg": 25.426265155380356,
+        "translation_m": [
+          6.239519625106552,
+          0.5350868643842981
+        ],
+        "source_occupied_cells": 2899,
+        "reference_occupied_cells": 3966,
+        "matched_source_cells_under_0_10m": 2897,
+        "unique_reference_matches_under_0_10m": 2419,
+        "forward_median_m": 0.021280273819425207,
+        "forward_p95_m": 0.03870899731574277,
+        "forward_max_m": 0.1444062335916042,
+        "reverse_median_m": 0.02517141749719211,
+        "reverse_p95_m": 1.2468272025068359,
+        "quadrants": {
+          "SW": {
+            "points": 790,
+            "median_m": 0.021168545579833144,
+            "p95_m": 0.038954343387267436
+          },
+          "NW": {
+            "points": 868,
+            "median_m": 0.021325619797568227,
+            "p95_m": 0.03927017852333181
+          },
+          "SE": {
+            "points": 982,
+            "median_m": 0.021228930938873073,
+            "p95_m": 0.038090800501160475
+          },
+          "NE": {
+            "points": 259,
+            "median_m": 0.021595500651055505,
+            "p95_m": 0.0348251587191912
+          }
+        }
+      },
+      "hough": {
+        "line_count": 50,
+        "axis_angle_deg_mod_90": -28.064824701861937,
+        "total_line_length_cells": 2720.536322398437
+      }
+    },
+    {
+      "path": "/home/robot/TAG_CH2_E2_WORLD_PROGRESS_SHADOW_78002/episode/ours_endgame_map_375.json",
+      "sha256": "84c58f993c497e7c9a9cddf6992d5dd1b3348b15622fbb135f3ab4b768233e35",
+      "stamp_ns": 91250000000,
+      "known_cells": 71147,
+      "occupied_cells": 3881,
+      "registration": {
+        "theta_deg": 25.371821666871178,
+        "translation_m": [
+          6.233288610043707,
+          0.5231636516856044
+        ],
+        "source_occupied_cells": 3881,
+        "reference_occupied_cells": 3966,
+        "matched_source_cells_under_0_10m": 3878,
+        "unique_reference_matches_under_0_10m": 3145,
+        "forward_median_m": 0.02138766282405534,
+        "forward_p95_m": 0.0418568963446352,
+        "forward_max_m": 0.14912160568170202,
+        "reverse_median_m": 0.021630932279368367,
+        "reverse_p95_m": 0.040312908989066504,
+        "quadrants": {
+          "SW": {
+            "points": 822,
+            "median_m": 0.02125629197194908,
+            "p95_m": 0.04075935221318104
+          },
+          "NW": {
+            "points": 1012,
+            "median_m": 0.02107381213694929,
+            "p95_m": 0.041318639890704965
+          },
+          "SE": {
+            "points": 1075,
+            "median_m": 0.021619509433006355,
+            "p95_m": 0.04400602082208613
+          },
+          "NE": {
+            "points": 972,
+            "median_m": 0.02162525720058428,
+            "p95_m": 0.041919181520935996
+          }
+        }
+      },
+      "hough": {
+        "line_count": 70,
+        "axis_angle_deg_mod_90": -28.125554523424146,
+        "total_line_length_cells": 3634.3763941434177
+      }
+    }
+  ],
+  "interpretation_limit": "rigid map-to-map agreement does not measure absolute world->map TF or prove absence of all local SLAM errors",
+  "orientation_conclusion": "MAP_ORIENTATION_CONSISTENT_WITH_START_POSE",
+  "obvious_nonrigid_deformation_observed": false,
+  "overlay_sha256": "cbe375c6f0b6dd81a860604e28a9538456a1f81fac114c219a391fc92a62fa5a"
+}

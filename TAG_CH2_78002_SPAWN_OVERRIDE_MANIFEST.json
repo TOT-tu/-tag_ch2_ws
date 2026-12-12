@@ -1,0 +1,30 @@
+{
+  "schema": "tag_ch2_bookstore_multistart_spawn_override_v1",
+  "start_name": "S1",
+  "start": {
+    "world_x_m": -4.956198621824216,
+    "world_y_m": 5.530404044356381,
+    "world_z_m": 0.11,
+    "world_yaw_rad": -2.653717756491,
+    "source": "76002_decision_3_pose",
+    "source_map_generation": 87,
+    "source_map_sha256": "e899a7ef9706a87cf617bf2b63c89545984383a0c281976539c843ffc8def83d",
+    "source_map_pose": [
+      6.2149278324,
+      0.561660891666,
+      0.446282243509
+    ]
+  },
+  "configuration_sha256": "1848f85e3da7e3254bd13d8a8d5648937b8366fe1bba2d9bf81ffb621bea594e",
+  "original_launch_sha256": "8813cea52654d9c1c880886f18f6007addbf59a55d0bdce9c29f7862dc829fdb",
+  "patched_launch_sha256": "ac9c9b0298c93312b396e470f2c41b90bfd24582694eb23475159793c3ce0052",
+  "spawn_launch_sha256": "a867ef966408d1c3e7674a87f5aa92b7c038297a84b3c581e962f2193469a689",
+  "world_sha256": "ff40af6491f64be438fbf6d40298d981ef7a5f5ffb7f4489aeee00d885121498",
+  "modified_fields": [
+    "SPAWN_X",
+    "SPAWN_Y",
+    "SPAWN_Z",
+    "SPAWN_YAW"
+  ],
+  "benchmark_original_immutable": true
+}
