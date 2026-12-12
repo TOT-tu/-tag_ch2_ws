@@ -34,6 +34,8 @@ else
   calibration_flag=()
   inner_mode="$mode"
 fi
+engineering_flag=()
+[[ "$engineering_pilot" == true ]] && engineering_flag=(--engineering-pilot)
 repo=$(cd "$(dirname "$0")/../.." && pwd)
 cd "$repo"
 # Coverage is a post-Episode metric now.  Start admission is based on the
@@ -161,8 +163,8 @@ docker create --name "$container" --runtime runc --network bridge --shm-size 1g 
       --deployment-manifest /validation/deployment_manifest.json --lifecycle-gate-mode persistent \
       --ours-endgame-policy-mode off "${@:7}" --enable-nav-stall-observer \
       --nav-stall-observer-config scripts/e2/nav_stall_observer_config_v1.json \
-      --enable-raw-costmap-pair-observability $( [[ "$engineering_pilot" == true ]] && printf '%s' '--engineering-pilot' )
-  ' pilot "$inner_mode" "$(basename "$evidence")" "$run_id" "$start_name" "$algorithm_id" "$episode_prefix" "${lightweight_flag[@]}" "${calibration_flag[@]}" >/dev/null
+      --enable-raw-costmap-pair-observability
+  ' pilot "$inner_mode" "$(basename "$evidence")" "$run_id" "$start_name" "$algorithm_id" "$episode_prefix" "${lightweight_flag[@]}" "${calibration_flag[@]}" "${engineering_flag[@]}" >/dev/null
 # G0/G1: retain actual container configuration before any Benchmark can start.
 docker inspect "$container" >"$evidence.container_prestart_state.json"
 python3 - "$evidence.container_prestart_state.json" "$evidence.runtime_environment_comparison.json" "$mode" <<'PYG0' || { docker rm "$container" >"$evidence.prestart_rejected_cleanup.log" 2>&1; exit 78; }
