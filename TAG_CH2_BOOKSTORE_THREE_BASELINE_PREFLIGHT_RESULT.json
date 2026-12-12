@@ -1,9 +1,71 @@
 {
-  "algorithm_source_sha": "945d677921dde4c577473a3a131ad5725dc2ec94",
+  "algorithm_source_sha": "7f759371aad1774a231e1845c5904506da0f5e19",
   "collector_interface": "COMMON_E1_E2_COLLECTOR_NOT_STARTED_IN_PREFLIGHT",
   "explorer_source_sha": "11bf6c2a542d05c924d1902e1e72588f9932ece2",
   "explorer_start_sent": false,
   "formal_episode_authorized": false,
+  "formal_runner_preflight_runs": [
+    {
+      "algorithm_id": "ORIGINAL_MRTSP",
+      "exit_code": 0,
+      "result": {
+        "algorithm_id": "ORIGINAL_MRTSP",
+        "algorithm_source_sha": "7f759371aad1774a231e1845c5904506da0f5e19",
+        "collector_runtime_started": false,
+        "compute_path_to_pose_submissions": 0,
+        "endgame": "NOT_APPLICABLE",
+        "evidence_scope": "MOCKED_E1_PREFLIGHT",
+        "explorer_source_sha": "11bf6c2a542d05c924d1902e1e72588f9932ece2",
+        "explorer_start_sent": false,
+        "gazebo_started": false,
+        "navigate_to_pose_submissions": 0,
+        "schema": "tag_ch2_formal_bookstore_offline_preflight_v1",
+        "start": "S0",
+        "status": "PASS"
+      },
+      "stderr": ""
+    },
+    {
+      "algorithm_id": "HEURISTIC_DP_ONLINE",
+      "exit_code": 0,
+      "result": {
+        "algorithm_id": "HEURISTIC_DP_ONLINE",
+        "algorithm_source_sha": "7f759371aad1774a231e1845c5904506da0f5e19",
+        "collector_runtime_started": false,
+        "compute_path_to_pose_submissions": 0,
+        "endgame": "off",
+        "evidence_scope": "MOCKED_E1_PREFLIGHT",
+        "explorer_source_sha": "11bf6c2a542d05c924d1902e1e72588f9932ece2",
+        "explorer_start_sent": false,
+        "gazebo_started": false,
+        "navigate_to_pose_submissions": 0,
+        "schema": "tag_ch2_formal_bookstore_offline_preflight_v1",
+        "start": "S0",
+        "status": "PASS"
+      },
+      "stderr": ""
+    },
+    {
+      "algorithm_id": "TWO_STAGE_OURS_ONLINE",
+      "exit_code": 0,
+      "result": {
+        "algorithm_id": "TWO_STAGE_OURS_ONLINE",
+        "algorithm_source_sha": "7f759371aad1774a231e1845c5904506da0f5e19",
+        "collector_runtime_started": false,
+        "compute_path_to_pose_submissions": 0,
+        "endgame": "off",
+        "evidence_scope": "MOCKED_E1_PREFLIGHT",
+        "explorer_source_sha": "11bf6c2a542d05c924d1902e1e72588f9932ece2",
+        "explorer_start_sent": false,
+        "gazebo_started": false,
+        "navigate_to_pose_submissions": 0,
+        "schema": "tag_ch2_formal_bookstore_offline_preflight_v1",
+        "start": "S0",
+        "status": "PASS"
+      },
+      "stderr": ""
+    }
+  ],
   "gazebo_started": false,
   "lifecycle_gate_mode": "persistent",
   "preflight_runs": [
@@ -14,7 +76,7 @@
         "--source-revision",
         "test",
         "--output",
-        "/tmp/tag_ch2_three_baseline_preflight_a8v8lw2i/original_mrtsp_preflight",
+        "/tmp/tag_ch2_three_baseline_preflight_3025w9mr/original_mrtsp_preflight",
         "--deployment-manifest",
         "test",
         "--scene",
@@ -54,9 +116,9 @@
         "e1_invoked": true,
         "e1_timeout": false,
         "e2_mode": "preflight",
-        "observer_request_path": "/tmp/tag_ch2_three_baseline_preflight_a8v8lw2i/original_mrtsp_preflight/nav_stall_observer_request.json",
+        "observer_request_path": "/tmp/tag_ch2_three_baseline_preflight_3025w9mr/original_mrtsp_preflight/nav_stall_observer_request.json",
         "observer_runtime_started": false,
-        "preflight_result_path": "/tmp/tag_ch2_three_baseline_preflight_a8v8lw2i/original_mrtsp_preflight/preflight_result.json",
+        "preflight_result_path": "/tmp/tag_ch2_three_baseline_preflight_3025w9mr/original_mrtsp_preflight/preflight_result.json",
         "preflight_result_status": "PASS",
         "schema": "tag_ch2_e2_preflight_forwarding_status_v1",
         "status": "PASS"
@@ -71,7 +133,7 @@
         "--source-revision",
         "test",
         "--output",
-        "/tmp/tag_ch2_three_baseline_preflight_a8v8lw2i/heuristic_dp_online_preflight",
+        "/tmp/tag_ch2_three_baseline_preflight_3025w9mr/heuristic_dp_online_preflight",
         "--deployment-manifest",
         "test",
         "--scene",
@@ -112,9 +174,9 @@
         "e1_invoked": true,
         "e1_timeout": false,
         "e2_mode": "preflight",
-        "observer_request_path": "/tmp/tag_ch2_three_baseline_preflight_a8v8lw2i/heuristic_dp_online_preflight/nav_stall_observer_request.json",
+        "observer_request_path": "/tmp/tag_ch2_three_baseline_preflight_3025w9mr/heuristic_dp_online_preflight/nav_stall_observer_request.json",
         "observer_runtime_started": false,
-        "preflight_result_path": "/tmp/tag_ch2_three_baseline_preflight_a8v8lw2i/heuristic_dp_online_preflight/preflight_result.json",
+        "preflight_result_path": "/tmp/tag_ch2_three_baseline_preflight_3025w9mr/heuristic_dp_online_preflight/preflight_result.json",
         "preflight_result_status": "PASS",
         "schema": "tag_ch2_e2_preflight_forwarding_status_v1",
         "status": "PASS"
@@ -129,7 +191,7 @@
         "--source-revision",
         "test",
         "--output",
-        "/tmp/tag_ch2_three_baseline_preflight_a8v8lw2i/two_stage_ours_online_preflight",
+        "/tmp/tag_ch2_three_baseline_preflight_3025w9mr/two_stage_ours_online_preflight",
         "--deployment-manifest",
         "test",
         "--scene",
@@ -170,9 +232,9 @@
         "e1_invoked": true,
         "e1_timeout": false,
         "e2_mode": "preflight",
-        "observer_request_path": "/tmp/tag_ch2_three_baseline_preflight_a8v8lw2i/two_stage_ours_online_preflight/nav_stall_observer_request.json",
+        "observer_request_path": "/tmp/tag_ch2_three_baseline_preflight_3025w9mr/two_stage_ours_online_preflight/nav_stall_observer_request.json",
         "observer_runtime_started": false,
-        "preflight_result_path": "/tmp/tag_ch2_three_baseline_preflight_a8v8lw2i/two_stage_ours_online_preflight/preflight_result.json",
+        "preflight_result_path": "/tmp/tag_ch2_three_baseline_preflight_3025w9mr/two_stage_ours_online_preflight/preflight_result.json",
         "preflight_result_status": "PASS",
         "schema": "tag_ch2_e2_preflight_forwarding_status_v1",
         "status": "PASS"
@@ -206,7 +268,7 @@
       },
       "seed_applied_to_simulator": "NOT_VERIFIED",
       "seed_recorded": 79021,
-      "source_sha": "945d677921dde4c577473a3a131ad5725dc2ec94",
+      "source_sha": "7f759371aad1774a231e1845c5904506da0f5e19",
       "start": "S0",
       "status": "PASS_STATIC",
       "strategy": "heuristic_dp"
@@ -232,7 +294,7 @@
       },
       "seed_applied_to_simulator": "NOT_VERIFIED",
       "seed_recorded": 79021,
-      "source_sha": "945d677921dde4c577473a3a131ad5725dc2ec94",
+      "source_sha": "7f759371aad1774a231e1845c5904506da0f5e19",
       "start": "S0",
       "status": "PASS_STATIC",
       "strategy": "original_mrtsp"
@@ -259,7 +321,7 @@
       },
       "seed_applied_to_simulator": "NOT_VERIFIED",
       "seed_recorded": 79021,
-      "source_sha": "945d677921dde4c577473a3a131ad5725dc2ec94",
+      "source_sha": "7f759371aad1774a231e1845c5904506da0f5e19",
       "start": "S0",
       "status": "PASS_STATIC",
       "strategy": "two_stage_ours"

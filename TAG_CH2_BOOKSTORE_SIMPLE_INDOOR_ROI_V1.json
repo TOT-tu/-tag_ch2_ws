@@ -1,0 +1,83 @@
+{
+  "boundary_uncertainty_area_m2": 2.9775000000000005,
+  "boundary_uncertainty_cells": 1191,
+  "boundary_uncertainty_rule": "One raster cell along the fixed polygon boundary is reported separately; it is not removed from the denominator",
+  "generation_basis": "Frozen SDF outer wall and fixed ShopWindow/DoorB boundary projection; no algorithm output used",
+  "generator_script_sha256": "d3113123f58de6337bad882f06cf749189a88025bbbc7130bfbdf81abd381312",
+  "historical_regions_preserved": {
+    "v2_robot_center_area_m2": 98.80500000000002,
+    "v2_static_interior_area_m2": 148.05250000000004
+  },
+  "includes_internal_obstacles": true,
+  "navigation_sha256": "f1d5edf638534b9705b72746e1e8c9ef06092c614d3852a1fa5ee719a3c12237",
+  "outside_world_excluded": true,
+  "polygon_vertex_count": 12,
+  "polygon_vertices_world_xy_m": [
+    [
+      -7.699999999999999,
+      -7.15
+    ],
+    [
+      -7.55,
+      -7.050000000000001
+    ],
+    [
+      -7.55,
+      7.1
+    ],
+    [
+      -7.699999999999999,
+      7.199999999999999
+    ],
+    [
+      -5.1,
+      7.15
+    ],
+    [
+      -5.049999999999999,
+      7.050000000000001
+    ],
+    [
+      0.05000000000000071,
+      7.050000000000001
+    ],
+    [
+      0.10000000000000142,
+      7.15
+    ],
+    [
+      2.3500000000000014,
+      7.199999999999999
+    ],
+    [
+      2.4000000000000004,
+      2.1999999999999993
+    ],
+    [
+      7.700000000000001,
+      2.1999999999999993
+    ],
+    [
+      7.700000000000001,
+      -7.15
+    ]
+  ],
+  "qualification_status": "SIMPLE_ROI_STATIC_SOURCE_READY",
+  "reference_area_m2": 192.82500000000005,
+  "reference_cells": 77130,
+  "reference_frame": "bookstore_world_xy",
+  "reference_raster_height": 332,
+  "reference_raster_origin_world_xy_m": [
+    -8.85,
+    -8.3
+  ],
+  "reference_raster_resolution_m": 0.05,
+  "reference_raster_width": 354,
+  "roi_definition_sha256": "a0f2b866b34ca36c368044e397473956607d72dc4eca6f4459e3689e6d5a943a",
+  "roi_png_sha256": "63f394033483a14d09c6414a029fa47f06ad3ca9f074ab170b1eb4aeaa3ad8eb",
+  "scene": "bookstore",
+  "schema": "tag_ch2_bookstore_simple_indoor_roi_v1",
+  "start_name_used_for_static_generation": "S0",
+  "starts_sha256": "1848f85e3da7e3254bd13d8a8d5648937b8366fe1bba2d9bf81ffb621bea594e",
+  "world_sha256": "ff40af6491f64be438fbf6d40298d981ef7a5f5ffb7f4489aeee00d885121498"
+}

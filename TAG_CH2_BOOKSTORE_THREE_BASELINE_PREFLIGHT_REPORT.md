@@ -2,10 +2,11 @@
 
 Status: `THREE_BASELINE_OFFLINE_PREFLIGHT_PASS`
 
-The common E2 production entry was executed in its no-Gazebo preflight branch
-once for each algorithm. A controlled E1 substitute was used only to prevent
-ROS startup while exercising E2 argument construction and forwarding. The
-result is not real ROS verification.
+The common E2 production entry and the formal Bookstore wrapper's explicit
+`--offline-preflight` branch were each exercised once for every algorithm. A
+controlled E1 substitute was used only to prevent ROS startup while exercising
+E2 argument construction and forwarding. The result is not real ROS
+verification.
 
 | mode | result | real ROS starts | TAG_CH2 skip |
 | --- | --- | ---: | --- |
