@@ -57,7 +57,7 @@ def read(world,name,start,output):
 
 def main():
     p=argparse.ArgumentParser();p.add_argument('--starts',type=Path,required=True)
-    p.add_argument('--start',default='S1');p.add_argument('--world',default='bookstore')
+    p.add_argument('--start',default='S1');p.add_argument('--world',default='default')
     p.add_argument('--entity',default='mogi_bot');p.add_argument('--output',type=Path,required=True)
     a=p.parse_args();start=json.loads(a.starts.read_text())['starts'][a.start]
     result=read(a.world,a.entity,start,a.output)

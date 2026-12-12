@@ -94,10 +94,11 @@ class CalibrationTests(unittest.TestCase):
         recorder.on_tf(tf_msg(11));self.assertTrue(recorder.tf_ready())
 
     def test_T07_missing_gazebo_pose_is_not_verified(self):
+        self.assertIn("<world name='default'>",WORLD.read_text())
         expected=json.loads(STARTS.read_text())['starts']['S1']
         with tempfile.TemporaryDirectory() as d, mock.patch('scripts.e2.read_gazebo_entity_pose.subprocess.run') as call:
             call.return_value=S(stdout='/world/bookstore/clock\n',stderr='',returncode=0)
-            result=read('bookstore','mogi_bot',expected,Path(d)/'pose.json')
+            result=read('default','mogi_bot',expected,Path(d)/'pose.json')
             self.assertEqual(result['status'],'GAZEBO_ENTITY_POSE_NOT_VERIFIED')
             self.assertEqual(json.loads((Path(d)/'pose.json').read_text())['status'],result['status'])
 

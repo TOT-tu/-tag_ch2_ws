@@ -956,7 +956,7 @@ if "$CALIBRATION_ONLY"; then
   RUNNER_STAGE="GAZEBO_ENTITY_POSE_READBACK"
   if ! python3 "$(dirname "$0")/../e2/read_gazebo_entity_pose.py" \
       --starts "$(dirname "$0")/../e2/config/bookstore_multistart_starts.json" \
-      --start S1 --world bookstore --entity mogi_bot \
+      --start S1 --world default --entity mogi_bot \
       --output "$OUTPUT_DIRECTORY/gazebo_initial_entity_pose.json" \
       >"$OUTPUT_DIRECTORY/gazebo_initial_entity_pose.log" 2>&1; then
     echo GAZEBO_ENTITY_POSE_NOT_VERIFIED_BEFORE_START >&2
