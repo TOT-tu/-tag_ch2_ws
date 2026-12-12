@@ -53,13 +53,23 @@ class PreflightForwardingTests(unittest.TestCase):
             self.assertIn("E2_EXECUTION_MODE_CONFLICT", process.stderr)
             self.assertFalse(out.exists())
 
-    def test_lightweight_reaches_e1_only_for_ours(self):
+    def test_lightweight_reaches_e1_for_heuristic_and_ours(self):
         with tempfile.TemporaryDirectory() as d:
             root = Path(d); make_fake(root / "fake.sh")
             process, out = self.invoke(root, "--preflight", "--algorithm-id", "TWO_STAGE_OURS_ONLINE",
                                        "--enable-lightweight-raw-cost-currency")
             self.assertEqual(process.returncode, 0, process.stderr)
             self.assertIn("--enable-lightweight-raw-cost-currency", (out / "forwarded.txt").read_text())
+            root2 = Path(tempfile.mkdtemp(dir=d)); make_fake(root2 / "fake.sh")
+            out2 = root2 / "out"
+            cmd = [str(RUNNER), "--preflight", "--algorithm-id", "HEURISTIC_DP_ONLINE",
+                   "--episode-id", "forwarding-h", "--scene", "bookstore", "--output", str(out2),
+                   "--configuration", str(CONFIG), "--source-revision", "explorer-sha",
+                   "--deployment-manifest", "manifest.json", "--enable-lightweight-raw-cost-currency"]
+            env = dict(os.environ, E2_CONTROLLED_TEST="1", E2_RUNNER_OVERRIDE=str(root2 / "fake.sh"))
+            process = subprocess.run(cmd, text=True, capture_output=True, env=env)
+            self.assertEqual(process.returncode, 0, process.stderr)
+            self.assertIn("--enable-lightweight-raw-cost-currency", (out2 / "forwarded.txt").read_text())
 
     def test_e1_nonzero_is_propagated(self):
         with tempfile.TemporaryDirectory() as d:

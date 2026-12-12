@@ -113,7 +113,7 @@ class SimplifiedDiagnosisTests(unittest.TestCase):
         exp = '11bf6c2a542d05c924d1902e1e72588f9932ece2'
         h = validate(ROOT, Path('/home/robot/frontier_exploration_ros2'), WORLD, 'heuristic', 'heuristic_dp', alg, exp, '79021', 'S0')
         o = validate(ROOT, Path('/home/robot/frontier_exploration_ros2'), WORLD, 'ours', 'two_stage_ours', alg, exp, '79021', 'S0')
-        self.assertFalse(h['lightweight']); self.assertTrue(o['lightweight'])
+        self.assertTrue(h['lightweight']); self.assertTrue(o['lightweight'])
         self.assertEqual((h['endgame'], o['endgame']), ('off', 'off'))
 
     def test_archived_run_identity_is_unchanged(self):

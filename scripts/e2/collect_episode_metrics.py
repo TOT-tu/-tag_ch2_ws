@@ -316,6 +316,7 @@ class Collector(Node or object):
     def on_map(self, msg):
         self.map = msg
         self.artifacts.on_map(msg)
+        self.artifacts.maybe_persist_rolling_latest(self.out / 'rolling_latest')
         self.write_ready()
     def on_tf(self, msg):
         self.artifacts.on_tf(msg)

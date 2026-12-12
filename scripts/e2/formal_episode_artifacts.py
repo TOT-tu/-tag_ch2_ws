@@ -8,6 +8,7 @@ import math
 from pathlib import Path
 import resource
 import time
+import os
 
 MAP_LIMIT_CELLS = 4_000_000
 MAX_MAP_SNAPSHOTS = 6
@@ -81,6 +82,12 @@ class BoundedArtifactRecorder:
         self.run_id=run_id;self.started_ns=None;self.latest_map=None;self.snapshots={}
         self.latest_tf={};self.tf_samples={};self.errors=[];self.map_receive_monotonic_ns=None
         self.latest_map_valid=False
+        self.rolling_latest_interval_ns=10_000_000_000
+        self.last_rolling_persist_ns=None
+        self.rolling_latest_path=None
+        self.rolling_latest_status='NOT_CREATED'
+        self.rolling_latest_write_elapsed_ns=0
+        self.rolling_latest_write_count=0
         self.process_cpu_start_s=time.process_time();self.flush_start_ns=None
         self.identity=identity or {}
 
@@ -137,6 +144,38 @@ class BoundedArtifactRecorder:
         if ts>=self.started_ns+30_000_000_000:self._capture('intermediate_30s',msg)
         if ts>=self.started_ns+60_000_000_000:self._capture('intermediate_60s',msg)
 
+    def _write_rolling_latest(self, output, metadata, raw):
+        """Persist one bounded, replaceable last-valid map copy."""
+        output=Path(output); output.mkdir(parents=True,exist_ok=True)
+        started=time.monotonic_ns()
+        data_tmp=output/'rolling_latest.int8.gz.tmp'
+        meta_tmp=output/'rolling_latest.json.tmp'
+        data_path=output/'rolling_latest.int8.gz'; meta_path=output/'rolling_latest.json'
+        with data_tmp.open('wb') as handle:
+            with gzip.GzipFile(fileobj=handle,mode='wb',mtime=0) as gz:gz.write(raw)
+        os.replace(data_tmp,data_path)
+        rolling=dict(metadata); rolling['reason']='rolling_latest'; rolling['rolling_latest']=True
+        rolling['compressed_sha256']=hashlib.sha256(data_path.read_bytes()).hexdigest()
+        meta_tmp.write_text(json.dumps(rolling,indent=2,sort_keys=True)+'\n')
+        os.replace(meta_tmp,meta_path)
+        self.rolling_latest_path=str(data_path)
+        self.rolling_latest_status='PASS'
+        self.rolling_latest_write_count += 1
+        self.rolling_latest_write_elapsed_ns += time.monotonic_ns()-started
+
+    def maybe_persist_rolling_latest(self, output, now_ns=None):
+        if self.latest_map is None or not self.latest_map_valid:return
+        now_ns=now_ns or time.monotonic_ns()
+        if self.last_rolling_persist_ns is not None and now_ns-self.last_rolling_persist_ns < self.rolling_latest_interval_ns:return
+        try:
+            metadata,raw=map_record(self.latest_map,self.run_id,'rolling_latest')
+            metadata['source_identity']=self.identity
+            metadata['tf_pair_status']=tf_pair_status(dict(self.latest_tf),metadata['stamp_ns'])
+            self._write_rolling_latest(output,metadata,raw)
+            self.last_rolling_persist_ns=now_ns
+        except (OSError,ValueError,OverflowError) as error:
+            self.rolling_latest_status='FAIL:'+str(error)
+
     def on_boundary(self,event):
         name=event.get('event');ts=int(event.get('sim_time_ns',0))
         if name=='EXPLORATION_STARTED':
@@ -157,7 +196,10 @@ class BoundedArtifactRecorder:
     def flush(self,output):
         self.flush_start_ns=time.monotonic_ns()
         output=Path(output);output.mkdir(parents=True,exist_ok=True)
-        if self.latest_map is not None:self._capture('cleanup_final',self.latest_map)
+        if self.latest_map is not None:
+            self._capture('cleanup_final',self.latest_map)
+            if 'exploration_end' not in self.snapshots and 'return_succeeded' not in self.snapshots:
+                self._capture('terminal_failure_last_valid',self.latest_map)
         else:self.errors.append('FINAL_MAP_MISSING')
         files=[]
         for name,(metadata,raw) in self.snapshots.items():
@@ -185,6 +227,10 @@ class BoundedArtifactRecorder:
                 'flush_duration_s':(time.monotonic_ns()-self.flush_start_ns)/1e9,
                 'collector_process_cpu_s':time.process_time()-self.process_cpu_start_s,
                 'collector_peak_rss_kib':resource.getrusage(resource.RUSAGE_SELF).ru_maxrss,
-                'artifact_bytes':sum(p.stat().st_size for p in output.iterdir() if p.is_file())}
+                'artifact_bytes':sum(p.stat().st_size for p in output.iterdir() if p.is_file()),
+                'rolling_latest':{'status':self.rolling_latest_status,'path':self.rolling_latest_path,
+                    'write_count':self.rolling_latest_write_count,
+                    'write_elapsed_ns':self.rolling_latest_write_elapsed_ns},
+                'terminal_failure_last_valid': 'terminal_failure_last_valid' in self.snapshots}
         (output/'artifact_manifest.json').write_text(json.dumps(result,indent=2,sort_keys=True)+'\n')
         return result

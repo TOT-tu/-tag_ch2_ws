@@ -137,6 +137,23 @@ class CalibrationTests(unittest.TestCase):
             c.boundaries=EpisodeMetricAccumulator('r');c.close()
             saved=json.loads((c.out/'collector_status.json').read_text())
             self.assertEqual(saved['full_map_artifacts']['status'],'NOT_VERIFIED')
+            manifest=json.loads((Path(d)/'artifact_manifest.json').read_text())
+            self.assertTrue(manifest['terminal_failure_last_valid'])
+
+    def test_T09b_rolling_latest_is_lossless_and_bounded(self):
+        r=BoundedArtifactRecorder('rolling')
+        r.on_boundary({'event':'EXPLORATION_STARTED','sim_time_ns':int(10e9)})
+        r.on_tf(tf_msg(11));r.on_map(grid(11))
+        with tempfile.TemporaryDirectory() as d:
+            r.maybe_persist_rolling_latest(Path(d)/'rolling_latest', now_ns=1)
+            r.on_tf(tf_msg(21));r.on_map(grid(21))
+            r.maybe_persist_rolling_latest(Path(d)/'rolling_latest', now_ns=11_000_000_001)
+            meta=json.loads((Path(d)/'rolling_latest/rolling_latest.json').read_text())
+            raw=gzip.decompress((Path(d)/'rolling_latest/rolling_latest.int8.gz').read_bytes())
+            self.assertEqual(meta['reason'],'rolling_latest')
+            self.assertEqual(list(restore_map(meta,raw)),[-1,0,100,0])
+            self.assertEqual(r.rolling_latest_write_count,2)
+            self.assertGreaterEqual(r.rolling_latest_write_elapsed_ns,0)
 
     def test_T10_fixed_reference_coverage(self):
         ref=json.loads((ROOT/'TAG_CH2_BOOKSTORE_S1_REFERENCE_V2.json').read_text())
@@ -159,7 +176,7 @@ class CalibrationTests(unittest.TestCase):
         explorer=Path('/home/robot/frontier_exploration_ros2');a=git_head(ROOT);e=git_head(explorer)
         h=validate(ROOT,explorer,WORLD,'heuristic','heuristic_dp',a,e,'42')
         o=validate(ROOT,explorer,WORLD,'ours','two_stage_ours',a,e,'42')
-        self.assertEqual((h['query_budget'],h['lightweight']),(0,False))
+        self.assertEqual((h['query_budget'],h['lightweight']),(0,True))
         self.assertEqual((o['query_budget'],o['lightweight']),(3,True))
 
     def test_T13_calibration_flags_reject_wrong_mode(self):

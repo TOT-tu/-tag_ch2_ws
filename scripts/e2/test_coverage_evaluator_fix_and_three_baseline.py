@@ -126,6 +126,23 @@ class EvaluatorFixTests(unittest.TestCase):
     def test_O2_heuristic_common_entry_keeps_online_node(self):
         self.assertNotIn('--skip-tag-ch2', self.run_e2_preflight('HEURISTIC_DP_ONLINE'))
 
+    def test_heuristic_lightweight_is_forwarded_with_zero_query_budget(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory); output = root / 'out'; fake = root / 'fake_e1.sh'
+            fake.write_text('#!/usr/bin/env bash\nset -eu\nprintf "%s\\n" "$@" > "$FAKE_ARGS"\nwhile (($#)); do if [[ "$1" == --output ]]; then out="$2"; shift 2; else shift; fi; done\nmkdir -p "$out"\nprintf \'{"preflight":"PASS"}\\n\' > "$out/preflight_result.json"\nprintf \'{"runtime_started":false}\\n\' > "$out/nav_stall_observer_request.json"\n')
+            fake.chmod(0o755)
+            args = [str(E2), '--preflight', '--algorithm-id', 'HEURISTIC_DP_ONLINE',
+                    '--enable-lightweight-raw-cost-currency', '--episode-id', 'heuristic-lightweight',
+                    '--output', str(output), '--configuration', str(CONFIG), '--scene', 'bookstore',
+                    '--source-revision', 'test', '--deployment-manifest', 'test', '--lifecycle-gate-mode', 'persistent']
+            env = dict(os.environ, E2_CONTROLLED_TEST='1', E2_RUNNER_OVERRIDE=str(fake), FAKE_ARGS=str(root / 'args'))
+            process = subprocess.run(args, cwd=ROOT, env=env, text=True, capture_output=True)
+            self.assertEqual(process.returncode, 0, process.stderr)
+            self.assertIn('--enable-lightweight-raw-cost-currency', (root / 'args').read_text())
+            request = json.loads((output / 'episode_request.json').read_text())
+            self.assertEqual(request['configuration']['query_budget'], 0)
+            self.assertEqual(request['configuration']['mode'], 'tag_ch2_refinement')
+
     def test_O3_ours_common_entry_keeps_online_node(self):
         self.assertNotIn('--skip-tag-ch2', self.run_e2_preflight('TWO_STAGE_OURS_ONLINE'))
 

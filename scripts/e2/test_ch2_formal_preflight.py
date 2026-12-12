@@ -43,7 +43,7 @@ class FormalPreflight(unittest.TestCase):
 
     def test_T02_heuristic_config(self):
         r=self.check_algorithm('heuristic')
-        self.assertEqual((r['query_budget'],r['lightweight'],r['endgame']),(0,False,'off'))
+        self.assertEqual((r['query_budget'],r['lightweight'],r['endgame']),(0,True,'off'))
 
     def test_T03_shared_parameters(self):
         import yaml

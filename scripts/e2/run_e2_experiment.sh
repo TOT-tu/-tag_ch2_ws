@@ -56,8 +56,10 @@ done
 if [[ "$ours_endgame_policy_mode" != off && "$algorithm_id" != TWO_STAGE_OURS_ONLINE ]]; then
   echo OURS_ENDGAME_OURS_ONLY >&2; exit 2
 fi
-if [[ "$lightweight_raw_cost_currency_enabled" == true && "$algorithm_id" != TWO_STAGE_OURS_ONLINE ]]; then
-  echo LIGHTWEIGHT_REQUIRES_TWO_STAGE_OURS >&2
+if [[ "$lightweight_raw_cost_currency_enabled" == true &&
+      "$algorithm_id" != HEURISTIC_DP_ONLINE &&
+      "$algorithm_id" != TWO_STAGE_OURS_ONLINE ]]; then
+  echo LIGHTWEIGHT_REQUIRES_HEURISTIC_OR_TWO_STAGE_OURS >&2
   exit 2
 fi
 if [[ "$calibration_only" == true && ( "$algorithm_id" != TWO_STAGE_OURS_ONLINE || "$ours_endgame_policy_mode" != off || "$lightweight_raw_cost_currency_enabled" != true ) ]]; then

@@ -105,7 +105,7 @@ if [[ "$algorithm" == original ]]; then
 elif [[ "$algorithm" == heuristic ]]; then
   algorithm_id=HEURISTIC_DP_ONLINE
   strategy=heuristic_dp
-  lightweight_flag=()
+  lightweight_flag=(--enable-lightweight-raw-cost-currency)
 else
   algorithm_id=TWO_STAGE_OURS_ONLINE
   strategy=two_stage_ours
@@ -227,8 +227,8 @@ import json, pathlib, sys
 pathlib.Path(sys.argv[1]).write_text(json.dumps({
     'schema':'tag_ch2_simple_map_coverage_result_v1',
     'status':'NOT_VERIFIED',
-    'coverage_evaluation_status':'NOT_APPLICABLE_PRESTART',
-    'reason':'No Episode artifact exists because this was a preflight',
+    'coverage_evaluation_status':('NOT_APPLICABLE_PRESTART' if sys.argv[2] == 'preflight' else 'NOT_VERIFIED_REAL_EPISODE_NO_ARTIFACT'),
+    'reason':('No Episode artifact exists because this was a preflight' if sys.argv[2] == 'preflight' else 'Real Episode completed without a readable artifact manifest'),
     'execution_mode':sys.argv[2]}, indent=2, sort_keys=True)+'\n')
 PYPOST
 fi

@@ -12,7 +12,7 @@ from scripts.e1.prestart_parameter_gate import expected_parameters
 
 ALGORITHMS = {
     'original': ('ORIGINAL_MRTSP', 'original_mrtsp', None, 'NOT_APPLICABLE'),
-    'heuristic': ('HEURISTIC_DP_ONLINE', 'heuristic_dp', 0, False),
+    'heuristic': ('HEURISTIC_DP_ONLINE', 'heuristic_dp', 0, True),
     'ours': ('TWO_STAGE_OURS_ONLINE', 'two_stage_ours', 3, True),
 }
 FROZEN = {
