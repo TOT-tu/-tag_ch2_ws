@@ -1,0 +1,7 @@
+# Ours 98203 Decision 8/10 interval diagnostic
+
+Decision 8 Planner submit offsets are 0.223947, 2.073954 and 3.923988 s from freeze; request-to-result times are 8.136, 8.301 and 8.585 ms. Decision 10 submits at 0.208127, 2.082452 and 3.732489 s; request-to-result times are 4.372, 3.799 and 6.279 ms. Thus roughly 1.6–1.9 s lies between successive submissions, outside each measured request interval.
+
+Both traces record `PRE_SUBMIT_CURRENCY` just before each query, and later `DECISION_CURRENCY_OBSERVATION`. Decision 8 pre-submit observations occur at 0.235863, 2.085907, 3.939016 s; Decision 10 at 0.223565, 2.098548, 3.748139 s. Their presence does not measure how the intervening seconds were spent. They could include scheduling, input refresh, asynchronous waiting or other work. Risk, sensitivity, DP, refresh begin/end, first opportunity and dispatch timestamps are absent. `DP_TIME=NOT_MEASURED`, `CURRENCY_RECOVERY_TIME=NOT_MEASURED`, `DECISION_RESPONSE_TIME=NOT_MEASURED`. The 27 query intervals in `TAG_CH2_98203_PLANNER_QUERY_TIMING.csv` total 118.801848 ms, which is not an additive exploration delay.
+
+The 98203 Odometry window shows 17.4 s stationary under the common 0.02 m/s / 0.03 rad/s rule, but no trustworthy event join yet attributes those seconds to decision computation. Observer performance for this historical configuration reports 24,819 callback samples, P95 0.244 ms, dropped count 0 and `real_rtf_overhead=NOT_VERIFIED`.
