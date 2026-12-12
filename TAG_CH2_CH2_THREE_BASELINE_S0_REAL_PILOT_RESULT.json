@@ -1,0 +1,26 @@
+{
+  "task": "TAG_CH2-CH2-THREE-BASELINE-S0-REAL-PILOT",
+  "status": "INCOMPLETE",
+  "execution_class": "ENGINEERING_PILOT_ONLY",
+  "formal_statistical_sample": false,
+  "real_start_count": 3,
+  "real_start_max": 3,
+  "explorer_start_confirmed": 3,
+  "automatic_retry_count": 0,
+  "algorithm_source_sha": "21a0a76bb133ceb035724f7eab6fbd273d2774be",
+  "explorer_source_sha": "11bf6c2a542d05c924d1902e1e72588f9932ece2",
+  "deployment_manifest": {
+    "path": "/home/robot/TAG_CH2_THREE_BASELINE_S0_DEBUG_DEPLOYMENT_1797067966/deployment_manifest.json",
+    "sha256": "1b4310385d526ca6b16d04ae38fa1c1feef230c9a49c231df9bcf2a425de268b",
+    "build_configuration": "Debug"
+  },
+  "runs": [
+    {"algorithm": "ORIGINAL_MRTSP", "run_id": "98201", "status": "PASS", "episode": "FRONTIER_EXHAUSTED_RETURN_SUCCEEDED", "ours_method_participation": "NOT_APPLICABLE", "evidence": "/home/robot/TAG_CH2_THREE_BASELINE_S0_REAL_PILOT_ORIGINAL_98201"},
+    {"algorithm": "HEURISTIC_DP_ONLINE", "run_id": "98202", "status": "INCOMPLETE", "episode": "EXPLORATION_RECOVERY_EXHAUSTED", "ours_method_participation": "NOT_APPLICABLE", "evidence": "/home/robot/TAG_CH2_THREE_BASELINE_S0_REAL_PILOT_HEURISTIC_98202"},
+    {"algorithm": "TWO_STAGE_OURS_ONLINE", "run_id": "98203", "status": "PASS", "episode": "FRONTIER_EXHAUSTED_RETURN_SUCCEEDED", "ours_method_participation": "CONFIRMED", "evidence": "/home/robot/TAG_CH2_THREE_BASELINE_S0_REAL_PILOT_OURS_98203", "formal_decision_requests": 20, "planner_submissions": 27, "matrix_updates": 20, "final_working_matrix_decisions": 9, "baseline_fallback_decisions": 0}
+  ],
+  "coverage": "NOT_MEASURED",
+  "runtime_dependency_git_coverage": "PASS",
+  "acceptance_evidence_integrity": "PARTIAL",
+  "next_step": "STOP_AND_WAIT_FOR_INDEPENDENT_REVIEW"
+}
