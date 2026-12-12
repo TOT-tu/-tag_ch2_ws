@@ -1,0 +1,91 @@
+#!/usr/bin/env python3
+"""Static host gate for the paired S1 Endgame-off experiment entry."""
+import argparse
+import hashlib
+import json
+import pathlib
+import subprocess
+
+import yaml
+
+from scripts.e1.prestart_parameter_gate import expected_parameters
+
+ALGORITHMS = {'heuristic': ('HEURISTIC_DP_ONLINE', 'heuristic_dp', 0, False),
+              'ours': ('TWO_STAGE_OURS_ONLINE', 'two_stage_ours', 3, True)}
+FROZEN = {
+    'config': '4be1336f344e7429800923d44204ef2cd77532a30de2c2ce045a7b9d951f5a7f',
+    'heuristic_yaml': '5bebb6c938c11a2dd37abae68d77b39d7fb9cd03d7895d07171a2c3388b5b677',
+    'ours_yaml': 'cd56e03f4761ad9edac2a02394f8334e26b1d91d979fbade5ae8f0c23bcd83b7',
+    'starts': '1848f85e3da7e3254bd13d8a8d5648937b8366fe1bba2d9bf81ffb621bea594e',
+    'world': 'ff40af6491f64be438fbf6d40298d981ef7a5f5ffb7f4489aeee00d885121498',
+}
+
+
+def sha(path):
+    return hashlib.sha256(pathlib.Path(path).read_bytes()).hexdigest()
+
+
+def git_head(path):
+    return subprocess.check_output(['git','-C',str(path),'rev-parse','HEAD'],text=True).strip()
+
+
+def validate(repo, explorer, world, algorithm, strategy, algorithm_sha, explorer_sha, seed):
+    if algorithm not in ALGORITHMS:
+        raise ValueError('ALGORITHM_INVALID')
+    mode, required_strategy, budget, lightweight = ALGORITHMS[algorithm]
+    if strategy != required_strategy:
+        raise ValueError('ALGORITHM_STRATEGY_MISMATCH')
+    if algorithm_sha != git_head(repo) or explorer_sha != git_head(explorer):
+        raise ValueError('SOURCE_SHA_MISMATCH')
+    if not seed.isdecimal() or int(seed) > 2**32-1:
+        raise ValueError('SEED_INVALID')
+    paths = {'config':repo/'scripts/e2/e2_pilot_configuration.json',
+             'heuristic_yaml':repo/'scripts/e2/config/tag_ch2_online_explorer_heuristic.yaml',
+             'ours_yaml':repo/'scripts/e2/config/tag_ch2_online_explorer_ours.yaml',
+             'starts':repo/'scripts/e2/config/bookstore_multistart_starts.json', 'world':world}
+    for key,path in paths.items():
+        if sha(path) != FROZEN[key]:
+            raise ValueError('FROZEN_RESOURCE_SHA_MISMATCH:'+key)
+    config = json.loads(paths['config'].read_text())['algorithms'][mode]
+    if (config['mode'] != 'tag_ch2_refinement' or config['query_budget'] != budget or
+        config['max_candidates'] != 12 or config['planning_horizon'] != 8 or
+        config['dp_budget'] != 32 or config['phase1_alpha'] != .4):
+        raise ValueError('ALGORITHM_CONFIG_MISMATCH')
+    yaml_path = paths[algorithm+'_yaml']
+    parsed = yaml.safe_load(yaml_path.read_text())['frontier_explorer']['ros__parameters']
+    if parsed['tag_ch2_selection_strategy'] != required_strategy or parsed['tag_ch2_decision_mode'] != config['mode']:
+        raise ValueError('EXPLORER_YAML_MISMATCH')
+    pair = [yaml.safe_load(paths[k].read_text())['frontier_explorer']['ros__parameters']
+            for k in ('heuristic_yaml','ours_yaml')]
+    if {k for k in pair[0] if pair[0].get(k) != pair[1].get(k)} != {'tag_ch2_selection_strategy'}:
+        raise ValueError('UNREGISTERED_YAML_DIFFERENCE')
+    specs = expected_parameters(mode,yaml_path,paths['config'],explorer_sha,'PREFLIGHT','/tmp/preflight',
+                                 lightweight_raw_cost_currency_enabled=lightweight,
+                                 ours_endgame_policy_mode='off')
+    values = {node:{s.name:s.value for s in entries} for node,entries in specs.items()}
+    if values['/frontier_explorer']['ours_endgame_policy_mode'] != 'off' or values['/tag_ch2_online_decision_node']['lightweight_raw_cost_currency_enabled'] != lightweight:
+        raise ValueError('PRESTART_EXPECTATION_MISMATCH')
+    start = json.loads(paths['starts'].read_text())['starts']['S1']
+    pose = [start[k] for k in ('world_x_m','world_y_m','world_z_m','world_yaw_rad')]
+    if pose != [-4.956198621824216,5.530404044356381,.11,-2.653717756491]:
+        raise ValueError('S1_POSE_MISMATCH')
+    return {'status':'PASS_STATIC','algorithm':algorithm,'algorithm_id':mode,'strategy':strategy,
+            'query_budget':budget,'lightweight':lightweight,'endgame':'off','start':'S1',
+            'seed_recorded':int(seed),'seed_applied_to_simulator':'NOT_VERIFIED',
+            'source_sha':algorithm_sha,'explorer_sha':explorer_sha,
+            'resource_sha256':{key:sha(path) for key,path in paths.items()},
+            'expected_parameter_counts':{node:len(entries) for node,entries in specs.items()},
+            'actual_ros_parameter_readback':'NOT_RUN'}
+
+
+def main():
+    p=argparse.ArgumentParser()
+    for name in ('repo','explorer','world'): p.add_argument('--'+name,required=True,type=pathlib.Path)
+    for name in ('algorithm','strategy','algorithm-sha','explorer-sha','seed'): p.add_argument('--'+name,required=True)
+    p.add_argument('--output',required=True,type=pathlib.Path); a=p.parse_args()
+    value=validate(a.repo,a.explorer,a.world,a.algorithm,a.strategy,a.algorithm_sha,a.explorer_sha,a.seed)
+    a.output.write_text(json.dumps(value,indent=2,sort_keys=True)+'\n')
+    print(json.dumps(value,sort_keys=True))
+
+
+if __name__=='__main__': main()

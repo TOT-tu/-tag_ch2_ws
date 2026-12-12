@@ -1,0 +1,104 @@
+{
+  "algorithm_deployed_binary_source_sha": "e2df99342c441cccd83447fdaa145c56776c05e1",
+  "algorithm_document_head_at_preflight": "e0917e59254dcbe5f12eb4bc025fbb7689fa3f5d",
+  "archive_commit": "e0917e59254dcbe5f12eb4bc025fbb7689fa3f5d",
+  "archive_remote_content_sha256": "9524988cdee448db62ab9b338fcdcde9b1059302356d1deb7935df74be85e2cd",
+  "counters": {
+    "benchmark_starts": 0,
+    "explorer_starts": 0,
+    "formal_episodes": 0,
+    "navigate_action_submissions": 0,
+    "no_gazebo_preflight_container_starts": 5,
+    "planner_action_submissions": 0,
+    "read_only_image_resource_audit_containers": 1
+  },
+  "delivery_checks": {
+    "acceptance_evidence_integrity": "PASS",
+    "git_diff_cached_check": "PASS",
+    "runtime_dependency_git_coverage": "PASS",
+    "skill_runtime_activation": "UNVERIFIED_EXPLICITLY_READ",
+    "skill_source_path": "/home/robot/.agents/skills/tag-ch2-delivery/SKILL.md",
+    "skill_source_sha256": "1f5869bfe21f08498673e081fb62416ffa93b826e05d0a3b28a773772c2007f2",
+    "unrelated_preexisting_untracked_files_excluded": 5
+  },
+  "earlier_successful_preflight_run_ids": [
+    79011,
+    79012,
+    79014
+  ],
+  "explorer_sha": "11bf6c2a542d05c924d1902e1e72588f9932ece2",
+  "formal_data_admission": {
+    "complete_final_occupancy_grid": "NOT_IMPLEMENTED_IN_CURRENT_COLLECTOR",
+    "gazebo_entity_pose_readback": "NOT_VERIFIED",
+    "initial_and_mid_maps": "NOT_IMPLEMENTED_IN_CURRENT_COLLECTOR",
+    "numeric_tf": "NOT_VERIFIED",
+    "simulation_random_seed_application": "NOT_VERIFIED"
+  },
+  "formal_entry": {
+    "heuristic": "PASS_NO_GAZEBO_PREFLIGHT",
+    "ours": "PASS_NO_GAZEBO_PREFLIGHT",
+    "real_mode": "BLOCKED_REFERENCE_AND_UNIMPLEMENTED_EVIDENCE_GATE"
+  },
+  "formal_episode_authorized": false,
+  "image_id": "sha256:8a4fb7bc31bc7ea81893e34e5d979acd02bf8f220ed95f17c56500242c2a1e59",
+  "next_recommended_task": "TAG_CH2-CH2-COVERAGE-TRUTH-AND-FORMAL-EVIDENCE-GATE-CLOSEOUT",
+  "preflight_runs": [
+    {
+      "actual_rmw": "rmw_fastrtps_cpp",
+      "algorithm": "heuristic",
+      "configured_rmw": "<unset>",
+      "docker_cleanup": "run_exit=0 remove_exit=0 absent_exit=1",
+      "e1_exit_code": 0,
+      "e1_invoked": true,
+      "evidence_root": "/home/robot/TAG_CH2_FORMAL_PREFLIGHT_20261212_79013",
+      "forwarding_sha256": "ff83ffc7dcc53b8349a6b11fa49bfcf2ba37157f868d6bad4a84c7805f79f055",
+      "forwarding_status": "PASS",
+      "real_action_submission_count": 0,
+      "real_ros_start_count": 0,
+      "request_status": "PREFLIGHT_ONLY",
+      "run_id": 79013
+    },
+    {
+      "actual_rmw": "rmw_fastrtps_cpp",
+      "algorithm": "ours",
+      "configured_rmw": "<unset>",
+      "docker_cleanup": "run_exit=0 remove_exit=0 absent_exit=1",
+      "e1_exit_code": 0,
+      "e1_invoked": true,
+      "evidence_root": "/home/robot/TAG_CH2_FORMAL_PREFLIGHT_20261212_79015",
+      "forwarding_sha256": "a12f57a45634cfd5de57e78d915e9d2388124ab28d2dd0a5f9fc63426a1b66df",
+      "forwarding_status": "PASS",
+      "real_action_submission_count": 0,
+      "real_ros_start_count": 0,
+      "request_status": "PREFLIGHT_ONLY",
+      "run_id": 79015
+    }
+  ],
+  "primary_blocker": "REFERENCE_REGION_NOT_VERIFIED",
+  "reference": {
+    "admission": "REFERENCE_REGION_NOT_VERIFIED",
+    "candidate_area_m2": 98.80500000000002,
+    "candidate_cells": 39522,
+    "certified_denominator": null,
+    "image_audit_sha256": "2213ed6d3469abe125149634cbd67590f7cf904beda880ce50a50a3aa92d949b",
+    "image_collision_resource_identity": "PASS_IMAGE_RESOURCE_SHA_MATCH",
+    "mask_npz_sha256": "37c8503ab57541ac998af8d273955089242ed8819a7f019cd3e1009f1567e3b2",
+    "region_json": "TAG_CH2_BOOKSTORE_S1_REFERENCE_REGION_V1.json",
+    "region_json_sha256": "77e046619de7bf1c1952d5bfd6912c673bca79e892f4220987fe9f91133ab595",
+    "resource_count": 48,
+    "static_geometry_status": "PASS_STATIC_GEOMETRY",
+    "world_sha256": "ff40af6491f64be438fbf6d40298d981ef7a5f5ffb7f4489aeee00d885121498"
+  },
+  "schema": "tag_ch2_ch2_formal_comparison_preflight_v1",
+  "status": "OFFLINE_PREFLIGHT_COMPLETE",
+  "task": "TAG_CH2-CH2-FORMAL-COMPARISON-PREFLIGHT-AND-COVERAGE-REFERENCE",
+  "tests": {
+    "T01_to_T15": "PASS",
+    "command": "python3 -m unittest scripts.e2.test_ch2_formal_preflight -v",
+    "fail_count": 0,
+    "original_log": "TAG_CH2_CHAPTER2_FORMAL_COMPARISON_TEST_RUN.log",
+    "original_log_sha256": "4f2cd139931dc4f58b485a5108bde0e6740c58a74ade95faf46fc6167b554be1",
+    "pass_count": 15
+  },
+  "world_to_map_registration": "NOT_VERIFIED"
+}

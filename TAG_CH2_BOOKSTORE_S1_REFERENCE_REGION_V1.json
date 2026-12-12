@@ -1,0 +1,111 @@
+{
+  "admission_reason": "Conservative 2D collision envelopes may exclude passable space",
+  "collision_object_count": 95,
+  "collision_resource_sha256": {
+    "models/aws_robomaker_retail_AirConditionerC_01/meshes/aws_AirConditionerC_01_collision.DAE": "b8b6cabed9188465002071af7d2a719896ff03e2dd2ecc524dfdb5bbc52e344d",
+    "models/aws_robomaker_retail_AirConditionerC_01/model.sdf": "3c73dabf403ef4a40a4b8d3a53a454e533b3294e88d3c8572aac5c9b2f62a911",
+    "models/aws_robomaker_retail_Bicycle_01/meshes/aws_Bicycle_01_collision.DAE": "640c417017210b60ab17ad91a5141b3f826aec61af22ee6e7b67719d82295a18",
+    "models/aws_robomaker_retail_Bicycle_01/model.sdf": "ad9349a0b2d7dd25e42f1447bccd5c648af54979f0eeee73621f2769c29a8893",
+    "models/aws_robomaker_retail_BookD_01/meshes/aws_BookD_01_collision.DAE": "56bbe619a3cab321ff3fe383f9b73706c7d93b552bd6fdcdd0ce847c4dd71280",
+    "models/aws_robomaker_retail_BookD_01/model.sdf": "3b9f16a31ee43b29d9624024cc12016dcb6ea66a314b8d18246af8622e528999",
+    "models/aws_robomaker_retail_BookE_01/meshes/aws_BookE_01_collision.DAE": "bf098cd880d5c46438d137c96fb1b232eb80fdcf0581a04ac7257309015dc2eb",
+    "models/aws_robomaker_retail_BookE_01/model.sdf": "a65a2a12794547ea5b60a77ded1ce7c717b792d4cfe274f86deb5692176b7000",
+    "models/aws_robomaker_retail_BookF_01/meshes/aws_BookF_01_collision.DAE": "9bf18e0cc67b50de9affc5e750ed35753458282c4f2ed9d4d9fadf9d7cf31cf2",
+    "models/aws_robomaker_retail_BookF_01/model.sdf": "d9152562438fb2f63ea43ee0841c3b476b054e8eee1a76195bd93f943f02dde8",
+    "models/aws_robomaker_retail_BookshelfA_01/meshes/aws_BookshelfA_01_collision.DAE": "22aa3a0558ce4df560338aec05e375bddf86d37d35e3576f17c62cca6dc1d5c2",
+    "models/aws_robomaker_retail_BookshelfA_01/model.sdf": "1c473907659ef209f402810ccde947a58f8d2e53cf438cbef831d233b75a6a8c",
+    "models/aws_robomaker_retail_BookshelfB_01/meshes/aws_BookshelfB_01_collision.DAE": "7e4b32b63c9b26a27d27080404b17d4ebd66528a15c4807eb61cf0792cd8e88a",
+    "models/aws_robomaker_retail_BookshelfB_01/model.sdf": "1b5980d28f5a1584070ac504607baa01d8bce9bfffc3879dfebec57b325fd2bd",
+    "models/aws_robomaker_retail_BookshelfC_01/meshes/aws_BookshelfC_01_collision.DAE": "d0584e6b04b8ad781d235ea1ce4861dadbdc16a33a3c597444ba6caf673e5591",
+    "models/aws_robomaker_retail_BookshelfC_01/model.sdf": "31aade0ceb2eda135b4b32b6aadaa04f90440ba0042cf72625b0db2f862f7335",
+    "models/aws_robomaker_retail_ChairB_01/meshes/aws_ChairB_01_collision.DAE": "3717de407e54ced82d29c6bb0a58163eab692230593656aa6cf16d682a7269f1",
+    "models/aws_robomaker_retail_ChairB_01/model.sdf": "d493875f30dc6833cb11c70cfdce6025a4afce0037c1766b84185d4c6d8247fe",
+    "models/aws_robomaker_retail_ColumnB_01/meshes/aws_ColumnB_01_collision.DAE": "c9f600d15aa3ccde85dde824895be8baf0afb0c1b8a9c19e103f9d55168d0afa",
+    "models/aws_robomaker_retail_ColumnB_01/model.sdf": "277eb7f2b7523f819db769330178f0fc4a59cf96c6cf8629ee4294666f993106",
+    "models/aws_robomaker_retail_Computer_01/meshes/aws_Computer_01_collision.DAE": "054d54332da5dd995d474c2441d2572dc35519b756981a92982c09b39ad03151",
+    "models/aws_robomaker_retail_Computer_01/model.sdf": "c4f1bbfdabb04cc304c7a9cf3aeb6207ba526400fa5c6c66cbf3bb15e195c57e",
+    "models/aws_robomaker_retail_DeskA_01/meshes/aws_DeskA_01_collision.DAE": "2199a0f5275d3ba2d211f87d166ae00876fda57d03bcbbf9020fc7b3352399af",
+    "models/aws_robomaker_retail_DeskA_01/model.sdf": "fa689541077676e7d259d056d1420b92491afe77c0d14f01679a8b6e42f9c08b",
+    "models/aws_robomaker_retail_DeskB_01/meshes/aws_DeskB_01_collision.DAE": "8e57789a7a94e0864960639451853128a46eb9b14c2aa1a8c77d420e8bcab74d",
+    "models/aws_robomaker_retail_DeskB_01/model.sdf": "a8455f806e7de40f028f1e437ddc5db1975f81e59c127dd2f2c92e31eb2005a3",
+    "models/aws_robomaker_retail_DoorB_01/meshes/aws_DoorB_01_collision.DAE": "2ce41c9744db89ed2487c04b31a72d2632b1a277050a459d70fbffc3873b4a81",
+    "models/aws_robomaker_retail_DoorB_01/model.sdf": "419cefe763ef9adf84414d485cdf9c83480a2600c3183d97a00e8360a77301b2",
+    "models/aws_robomaker_retail_Holder_01/meshes/aws_Holder_01_collision.DAE": "0041738c4f2948bc74119346ff383b5fef670f5923d4a91cbef499f9128ed7ba",
+    "models/aws_robomaker_retail_Holder_01/model.sdf": "7488fd58879d456b4926d4f55d29d353bde938eb38152fdc9818fbf845f66b38",
+    "models/aws_robomaker_retail_Horologe_01/meshes/aws_Horologe_01_collision.DAE": "bf739194bebd88617dd522fb42634d5aeaee1a24929b4c672c5d75fd2eabf35c",
+    "models/aws_robomaker_retail_Horologe_01/model.sdf": "e6c67c6a2d6c2b20674c717c82aaa6569a54ed212d969dc99de9e1f8ec2cbc6f",
+    "models/aws_robomaker_retail_InfoDesk_01/meshes/aws_InfoDesk_01_collision.DAE": "6863865c4be53e36c153d453186b49f5ce4cc7c3a6278f9d5c05c4b28c456578",
+    "models/aws_robomaker_retail_InfoDesk_01/model.sdf": "6ea8cf6730897c148aa16761626a7231df000101ae2513c5523486f9a06ec691",
+    "models/aws_robomaker_retail_LightA_01/meshes/aws_LightA_01_collision.DAE": "1d3c280384000155c214d407a694f36249c513cfecf7fc30830c4c8a83a58f8e",
+    "models/aws_robomaker_retail_LightA_01/model.sdf": "fa8dd183ebf0807a281f2afb8b4864046b0093a61e52d54867b6ba66ee94e44e",
+    "models/aws_robomaker_retail_MagicCube_01/meshes/aws_MagicCube_01_collision.DAE": "2152e8967919267ce1b6f03d7bce23fb796be0e873001e90d1752f58e9595d58",
+    "models/aws_robomaker_retail_MagicCube_01/model.sdf": "43a18ffb4dc131dbdc4c7c43c3145d2df9f62da18595add70c946659a8156282",
+    "models/aws_robomaker_retail_RetailShopFloor_01/meshes/aws_RetailShopFloor_01_collision.DAE": "e1b886174620819196e9954db8c8c69e2d65e34e719bd13b4a8f2d5ef3cbb1a2",
+    "models/aws_robomaker_retail_RetailShopFloor_01/model.sdf": "2c900bc605eec800ee63da1913633cddca680d1655637c8d58b22b28e0acc1f2",
+    "models/aws_robomaker_retail_RetailShopWall_01/meshes/aws_RetailShopWall_01_collision.DAE": "7bab2fa9128fbe430f026348dd3e39be059ca33bcb5494b1c496b01a7a3298f4",
+    "models/aws_robomaker_retail_RetailShopWall_01/model.sdf": "a99a9e8152f351e7cad75b1a12bad853bb23aaffa83b71035c2f1bec7e51b563",
+    "models/aws_robomaker_retail_ShopWindow_01/meshes/aws_ShopWindow_01_collision.DAE": "c8ac71f9746fb7d8d1273eca2b51196f1a606cb4e03b6f2c3f24347d02ff2e29",
+    "models/aws_robomaker_retail_ShopWindow_01/model.sdf": "dc24dd928230c1e62c51ddba15672814f7884f8617eed40fbd1954fe524bf1d4",
+    "models/aws_robomaker_retail_Spotlight_01/meshes/aws_spotlight_01_collision.DAE": "a957e19483d90464ec185e715d24c66ecf962f390fc39b4e0db9f32cadecc961",
+    "models/aws_robomaker_retail_Spotlight_01/model.sdf": "2d7e4fd99f23f0c90aff4e1280d16893781e8ce5f154bd94a50a4ef353cc3e6a",
+    "models/aws_robomaker_retail_TabletB_01/meshes/aws_TabletB_01_collision.DAE": "40e1efd33ff167a17e112d2286c0094f4162b55198986ad52eac82721c89c04a",
+    "models/aws_robomaker_retail_TabletB_01/model.sdf": "b179b66bcbbbdfc25dc114c2702514ebece1f4b61e5726bf57c9cb8b1f589a7f"
+  },
+  "conservative_radius_m": 0.34068883707497266,
+  "deployed_audit_sha256": "2213ed6d3469abe125149634cbd67590f7cf904beda880ce50a50a3aa92d949b",
+  "extra_safety_margin_m": 0.04,
+  "footprint_m": [
+    [
+      0.22,
+      0.19
+    ],
+    [
+      0.22,
+      -0.19
+    ],
+    [
+      -0.22,
+      -0.19
+    ],
+    [
+      -0.22,
+      0.19
+    ]
+  ],
+  "footprint_padding_m": 0.01,
+  "generator_version": "bookstore_coverage_reference_v1",
+  "height": 332,
+  "interior_cells": 77083,
+  "live_deployed_collision_identity": "PASS_IMAGE_RESOURCE_SHA_MATCH",
+  "mask_npz_sha256": "37c8503ab57541ac998af8d273955089242ed8819a7f019cd3e1009f1567e3b2",
+  "mask_png_sha256": "23c73c450ec5c71f5262c8fd7115109da8e4f073bb4490a9061f4e90cf23c9ce",
+  "navigation_sha256": "f1d5edf638534b9705b72746e1e8c9ef06092c614d3852a1fa5ee719a3c12237",
+  "nonwall_rasterized_count": 31,
+  "origin_world_xy_m": [
+    -8.85,
+    -8.3
+  ],
+  "reference_admission": "REFERENCE_REGION_NOT_VERIFIED",
+  "reference_area_m2": 98.80500000000002,
+  "reference_cells": 39522,
+  "resolution_m": 0.05,
+  "schema": "tag_ch2_bookstore_s1_reference_region_v1",
+  "start_world_pose": [
+    -4.956198621824216,
+    5.530404044356381,
+    0.11,
+    -2.653717756491
+  ],
+  "start_world_xy_m": [
+    -4.956198621824216,
+    5.530404044356381
+  ],
+  "starts_sha256": "1848f85e3da7e3254bd13d8a8d5648937b8366fe1bba2d9bf81ffb621bea594e",
+  "status": "PASS_STATIC_GEOMETRY",
+  "traversable_cells": 39522,
+  "traversable_component_count": 1,
+  "unreachable_traversable_cells": 0,
+  "wall_triangle_count": 40,
+  "width": 354,
+  "world_sha256": "ff40af6491f64be438fbf6d40298d981ef7a5f5ffb7f4489aeee00d885121498"
+}

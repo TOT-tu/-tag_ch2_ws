@@ -1,0 +1,20 @@
+test_T01_ours_config (scripts.e2.test_ch2_formal_preflight.FormalPreflight) ... ok
+test_T02_heuristic_config (scripts.e2.test_ch2_formal_preflight.FormalPreflight) ... ok
+test_T03_shared_parameters (scripts.e2.test_ch2_formal_preflight.FormalPreflight) ... ok
+test_T04_s1_spawn_real_replacement (scripts.e2.test_ch2_formal_preflight.FormalPreflight) ... ok
+test_T05_wrong_strategy (scripts.e2.test_ch2_formal_preflight.FormalPreflight) ... ok
+test_T06_wrong_source_sha (scripts.e2.test_ch2_formal_preflight.FormalPreflight) ... ok
+test_T07_corrupt_config_and_world_sha (scripts.e2.test_ch2_formal_preflight.FormalPreflight) ... ok
+test_T08_duplicate_run_id_and_evidence (scripts.e2.test_ch2_formal_preflight.FormalPreflight) ... ok
+test_T09_real_chain_no_gazebo_preflight (scripts.e2.test_ch2_formal_preflight.FormalPreflight) ... ok
+test_T10_reference_repeatability (scripts.e2.test_ch2_formal_preflight.FormalPreflight) ... ok
+test_T11_rigid_registration_and_counterexamples (scripts.e2.test_ch2_formal_preflight.FormalPreflight) ... ok
+test_T12_known_unknown_outside (scripts.e2.test_ch2_formal_preflight.FormalPreflight) ... ok
+test_T13_rotated_grid_same_physical_coverage (scripts.e2.test_ch2_formal_preflight.FormalPreflight) ... ok
+test_T14_missing_or_failed_registration (scripts.e2.test_ch2_formal_preflight.FormalPreflight) ... ok
+test_T15_navigation_terminal_classification (scripts.e2.test_ch2_formal_preflight.FormalPreflight) ... ok
+
+----------------------------------------------------------------------
+Ran 15 tests in 1.280s
+
+OK

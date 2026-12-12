@@ -1,22 +1,23 @@
 # 第二章正式 Heuristic/Ours 对照实验准入矩阵
 
-状态：`NOT_VERIFIED`，当前**不准入正式对照运行**。本轮完成只读配置审查和指标合同，没有新 ROS/Bookstore Episode。`PASS` 只表示列明的静态或既有真实证据范围，不自动扩展为未来正式运行的现场资格。
+更新任务：`TAG_CH2-CH2-FORMAL-COMPARISON-PREFLIGHT-AND-COVERAGE-REFERENCE`。`OFFLINE_PREFLIGHT_COMPLETE`；`FORMAL_EPISODE_AUTHORIZED=false`。`PASS` 只代表列出的证据等级，现场资格一律单列。78002 Shadow 仍为诊断运行，不计正式样本。
 
-|准入项|状态|实际证据与剩余条件|
-|---|---|---|
-|当前 Ours 核心算法冻结|PASS|78002 生产 Algorithm `e2df99342c441cccd83447fdaa145c56776c05e1`、Explorer `11bf6c2a542d05c924d1902e1e72588f9932ece2`；本轮无生产修改。正式 Episode 仍须确认部署/嵌入 SHA。|
-|Lightweight 生产版本冻结|PASS|78002 Ours 读回 true，有 4 次非认证估计输出；Heuristic 设计关闭。|
-|Endgame 默认关闭|PASS（静态）|E2 Runner 和 Explorer 生产默认 `off`；正式 Heuristic/Ours 现场回读均尚未执行。|
-|Heuristic 配置确定|PASS（静态）|E2 配置 Bq=0、M12/K8/Bdp32、策略 YAML `heuristic_dp`；当前冻结部署下的正式参数回读 `NOT_VERIFIED`。|
-|Ours 配置确定|PASS（静态及 78002 部分实测）|Bq3、Bdp32、M12/K8/alpha.4、Lightweight true；78002 Endgame=Shadow，正式 off 回读 `NOT_VERIFIED`。|
-|场景和共同起点确定|PASS（配置）|冻结 Bookstore 世界 SHA 与 S1 Pose；Heuristic/Ours 同起点正式 Spawn 回读 `NOT_VERIFIED`。|
-|统一覆盖率指标确定|NOT_VERIFIED|公式和采集合同已制定；世界坐标 `Ω_ref` 掩膜、固定分母及世界→map 配准门禁尚未用碰撞几何实现/独立核验。|
-|导航终态统计统一|PASS（定义）|统一 Action UUID、终态与 Explorer 原因关联；两组正式入口的同口径落地仍须 Preflight 验证。|
-|实验数据采集入口统一|NOT_VERIFIED|现有多起点封装仅允许 Shadow/Active，缺两组共用 S1、Endgame off 的正式主机入口及其 G0–G8/清理验证。|
-|源码及容器身份可追溯|PASS（78002）|镜像/Manifest/回读机制和 78002 原件完整；未来两组 Episode 各自需冻结并回读身份。|
-|独立 Episode 清理机制可用|PASS（78002）|该 Episode 已 Stop/Cleanup；未来两组独立运行的隔离身份与清理需各自现场核验。|
-|同部署 Heuristic 现场资格|NOT_VERIFIED|没有本轮或 78002 同一冻结部署下的 Heuristic 正式参数回读与完整 Episode；旧工程 Pilot 不可替代。|
+|准入项|离线准备|正式 Episode 现场|依据与尚需条件|
+|---|---|---|---|
+|1 Ours 生产算法冻结|PASS|NOT_VERIFIED|78002 部署 Algorithm `e2df99342c441cccd83447fdaa145c56776c05e1`、Explorer `11bf6c2a542d05c924d1902e1e72588f9932ece2`；未来仍须回读部署及进程。|
+|2 Lightweight 配置冻结|PASS|NOT_VERIFIED|Ours true、Heuristic false，主机门禁和生产期望参数均已检查；现场参数未回读。|
+|3 Endgame off|PASS|NOT_VERIFIED|两组正式主机入口锁定 off，生产期望参数检查；历史 78002 Shadow 不作为 off 证据。|
+|4 Heuristic 配置|PASS|NOT_VERIFIED|策略 heuristic_dp、M12/K8/Bq0/Bdp32/alpha.4；无现场参数或完整正式 Episode。|
+|5 Ours 配置|PASS|NOT_VERIFIED|策略 two_stage_ours、M12/K8/Bq3/Bdp32/alpha.4；Lightweight true；无 off 模式现场参数。|
+|6 S1 起点|PASS|NOT_VERIFIED|两模式同一 S1，真实世界/Launch SHA 的离线覆盖与无 Gazebo 容器覆盖均通过；实体位姿现场回读缺失。|
+|7 世界参考区域|NOT_VERIFIED|NOT_VERIFIED|生成 39,522 格静态候选；镜像内 48 个 SDF/碰撞资源与宿主逐项 SHA 一致；包围盒仍可能过度排除可达自由区。|
+|8 覆盖率固定分母|NOT_VERIFIED|NOT_VERIFIED|候选 98.805 平方米可复算，尚未获得正式分母资格，不可用于正式百分比。|
+|9 地图配准门禁|PASS（合成逻辑）|NOT_VERIFIED|预注册刚体/四区域/双向残差门禁；真实 world→map 来源和残差均未通过。|
+|10 双算法正式运行入口|PASS（无 Gazebo Preflight）|NOT_VERIFIED|共用 Capture→E2→E1；79013/79014 E1 到达、退出和清理通过；真实模式因参考未准入在 Docker 创建前拒绝。|
+|11 两组数据采集口径|PASS（定义/共同链）|NOT_VERIFIED|共同 E1/E2/Capture 指标及终态定义；完整地图、数值 TF、Gazebo 位姿和剩余前沿尚未采集/验证。|
+|12 Prestart 参数门禁|PASS（期望构造）|NOT_VERIFIED|两组各 80 项期望；现场 ROS 参数服务回读和 `readback_completed < start_attempted` 未运行。|
+|13 Action 终态分类|PASS（合成/生产解析器）|NOT_VERIFIED|状态 5 取消不计 Nav2 成功；两组正式 Action 序列未运行。|
+|14 Episode 身份与清理|PASS（预检）|NOT_VERIFIED|持久 Run ID、证据不覆盖、预检容器清理已验证；真实 Stop/Action/Oracle 清理未运行；seed 已记录但仿真应用未验证。|
+|15 Git/镜像/部署追溯|PASS（预检）|NOT_VERIFIED|档案原件远端一致；镜像、Debug Manifest、冻结运行源码和当前文档 HEAD 分开；未来现场二进制/参数/资源须复核。|
 
-**唯一推荐的下一阶段任务：`CH2-FORMAL-COMPARISON-PREFLIGHT-AND-COVERAGE-REFERENCE`。** 先离线冻结 Bookstore 世界参考区域与覆盖率分母，准备共用 S1、Endgame off 的两算法正式运行入口和采集/资格门禁，做无 Gazebo Preflight；然后由新的正式实验合同决定样本数、随机种子和交错顺序。可以建议按相同起点/种子配对并平衡算法运行顺序，但本轮不启动任何正式实验。
-
-75001/76002/78002 的工程结果不能直接合并为公平性能对照：78002 请求明确 `DIAGNOSTIC_ONLY`、`formal_episode_admission=NOT_ADMITTED`，且启用了 Shadow。若下一阶段获批正式同起点对照，Heuristic 需要新的独立 Bookstore Episode；Ours 也需要 Endgame off 的独立正式 Episode。
+**准入结论：NOT_VERIFIED，禁止正式比较 Start。** 首要方法学门禁为 `REFERENCE_REGION_NOT_VERIFIED`；其后必须完成统一完整地图/TF/实体位姿采集、真实配准、随机种子和现场 G0–G8。下一阶段只建议 `TAG_CH2-CH2-COVERAGE-TRUTH-AND-FORMAL-EVIDENCE-GATE-CLOSEOUT`；任何真实正式 Episode 仍须独立合同授权。
