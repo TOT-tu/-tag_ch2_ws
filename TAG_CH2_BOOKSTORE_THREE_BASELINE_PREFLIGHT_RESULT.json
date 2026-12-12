@@ -1,0 +1,269 @@
+{
+  "algorithm_source_sha": "945d677921dde4c577473a3a131ad5725dc2ec94",
+  "collector_interface": "COMMON_E1_E2_COLLECTOR_NOT_STARTED_IN_PREFLIGHT",
+  "explorer_source_sha": "11bf6c2a542d05c924d1902e1e72588f9932ece2",
+  "explorer_start_sent": false,
+  "formal_episode_authorized": false,
+  "gazebo_started": false,
+  "lifecycle_gate_mode": "persistent",
+  "preflight_runs": [
+    {
+      "algorithm_id": "ORIGINAL_MRTSP",
+      "captured_e1_args": [
+        "--preflight",
+        "--source-revision",
+        "test",
+        "--output",
+        "/tmp/tag_ch2_three_baseline_preflight_a8v8lw2i/original_mrtsp_preflight",
+        "--deployment-manifest",
+        "test",
+        "--scene",
+        "bookstore",
+        "--lifecycle-gate-mode",
+        "persistent",
+        "--algorithm-id",
+        "ORIGINAL_MRTSP",
+        "--ours-endgame-policy-mode",
+        "off",
+        "--skip-tag-ch2"
+      ],
+      "episode_request": {
+        "algorithm_id": "ORIGINAL_MRTSP",
+        "configuration": {
+          "max_candidates": 12,
+          "mode": "original_mrtsp",
+          "planning_horizon": 8,
+          "query_budget": null,
+          "use_sim_time": true
+        },
+        "diagnostic_navigation_override": null,
+        "episode_id": "THREE_BASELINE_S0_ORIGINAL_MRTSP",
+        "execution_class": "NORMAL",
+        "formal_episode_admission": "UNDECIDED",
+        "max_navigate_submissions": "NOT_APPLICABLE",
+        "nav_stall_observer_enabled": false,
+        "real_action_submission_count": 0,
+        "real_ros_start_count": 0,
+        "scene_id": "bookstore",
+        "schema": "tag_ch2_e2_episode_request_v1",
+        "status": "PREFLIGHT_ONLY"
+      },
+      "exit_code": 0,
+      "preflight_forwarding": {
+        "e1_exit_code": 0,
+        "e1_invoked": true,
+        "e1_timeout": false,
+        "e2_mode": "preflight",
+        "observer_request_path": "/tmp/tag_ch2_three_baseline_preflight_a8v8lw2i/original_mrtsp_preflight/nav_stall_observer_request.json",
+        "observer_runtime_started": false,
+        "preflight_result_path": "/tmp/tag_ch2_three_baseline_preflight_a8v8lw2i/original_mrtsp_preflight/preflight_result.json",
+        "preflight_result_status": "PASS",
+        "schema": "tag_ch2_e2_preflight_forwarding_status_v1",
+        "status": "PASS"
+      },
+      "skip_tag_ch2": true,
+      "stderr": ""
+    },
+    {
+      "algorithm_id": "HEURISTIC_DP_ONLINE",
+      "captured_e1_args": [
+        "--preflight",
+        "--source-revision",
+        "test",
+        "--output",
+        "/tmp/tag_ch2_three_baseline_preflight_a8v8lw2i/heuristic_dp_online_preflight",
+        "--deployment-manifest",
+        "test",
+        "--scene",
+        "bookstore",
+        "--lifecycle-gate-mode",
+        "persistent",
+        "--algorithm-id",
+        "HEURISTIC_DP_ONLINE",
+        "--ours-endgame-policy-mode",
+        "off"
+      ],
+      "episode_request": {
+        "algorithm_id": "HEURISTIC_DP_ONLINE",
+        "configuration": {
+          "dp_budget": 32,
+          "max_candidates": 12,
+          "mode": "tag_ch2_refinement",
+          "phase1_alpha": 0.4,
+          "planning_horizon": 8,
+          "query_budget": 0,
+          "use_sim_time": true
+        },
+        "diagnostic_navigation_override": null,
+        "episode_id": "THREE_BASELINE_S0_HEURISTIC_DP_ONLINE",
+        "execution_class": "NORMAL",
+        "formal_episode_admission": "UNDECIDED",
+        "max_navigate_submissions": "NOT_APPLICABLE",
+        "nav_stall_observer_enabled": false,
+        "real_action_submission_count": 0,
+        "real_ros_start_count": 0,
+        "scene_id": "bookstore",
+        "schema": "tag_ch2_e2_episode_request_v1",
+        "status": "PREFLIGHT_ONLY"
+      },
+      "exit_code": 0,
+      "preflight_forwarding": {
+        "e1_exit_code": 0,
+        "e1_invoked": true,
+        "e1_timeout": false,
+        "e2_mode": "preflight",
+        "observer_request_path": "/tmp/tag_ch2_three_baseline_preflight_a8v8lw2i/heuristic_dp_online_preflight/nav_stall_observer_request.json",
+        "observer_runtime_started": false,
+        "preflight_result_path": "/tmp/tag_ch2_three_baseline_preflight_a8v8lw2i/heuristic_dp_online_preflight/preflight_result.json",
+        "preflight_result_status": "PASS",
+        "schema": "tag_ch2_e2_preflight_forwarding_status_v1",
+        "status": "PASS"
+      },
+      "skip_tag_ch2": false,
+      "stderr": ""
+    },
+    {
+      "algorithm_id": "TWO_STAGE_OURS_ONLINE",
+      "captured_e1_args": [
+        "--preflight",
+        "--source-revision",
+        "test",
+        "--output",
+        "/tmp/tag_ch2_three_baseline_preflight_a8v8lw2i/two_stage_ours_online_preflight",
+        "--deployment-manifest",
+        "test",
+        "--scene",
+        "bookstore",
+        "--lifecycle-gate-mode",
+        "persistent",
+        "--algorithm-id",
+        "TWO_STAGE_OURS_ONLINE",
+        "--ours-endgame-policy-mode",
+        "off"
+      ],
+      "episode_request": {
+        "algorithm_id": "TWO_STAGE_OURS_ONLINE",
+        "configuration": {
+          "dp_budget": 32,
+          "max_candidates": 12,
+          "mode": "tag_ch2_refinement",
+          "phase1_alpha": 0.4,
+          "planning_horizon": 8,
+          "query_budget": 3,
+          "use_sim_time": true
+        },
+        "diagnostic_navigation_override": null,
+        "episode_id": "THREE_BASELINE_S0_TWO_STAGE_OURS_ONLINE",
+        "execution_class": "NORMAL",
+        "formal_episode_admission": "UNDECIDED",
+        "max_navigate_submissions": "NOT_APPLICABLE",
+        "nav_stall_observer_enabled": false,
+        "real_action_submission_count": 0,
+        "real_ros_start_count": 0,
+        "scene_id": "bookstore",
+        "schema": "tag_ch2_e2_episode_request_v1",
+        "status": "PREFLIGHT_ONLY"
+      },
+      "exit_code": 0,
+      "preflight_forwarding": {
+        "e1_exit_code": 0,
+        "e1_invoked": true,
+        "e1_timeout": false,
+        "e2_mode": "preflight",
+        "observer_request_path": "/tmp/tag_ch2_three_baseline_preflight_a8v8lw2i/two_stage_ours_online_preflight/nav_stall_observer_request.json",
+        "observer_runtime_started": false,
+        "preflight_result_path": "/tmp/tag_ch2_three_baseline_preflight_a8v8lw2i/two_stage_ours_online_preflight/preflight_result.json",
+        "preflight_result_status": "PASS",
+        "schema": "tag_ch2_e2_preflight_forwarding_status_v1",
+        "status": "PASS"
+      },
+      "skip_tag_ch2": false,
+      "stderr": ""
+    }
+  ],
+  "schema": "tag_ch2_three_baseline_offline_preflight_v1",
+  "shared_chain": "Capture -> E2 -> E1",
+  "static_validation": {
+    "heuristic": {
+      "actual_ros_parameter_readback": "NOT_RUN",
+      "algorithm": "heuristic",
+      "algorithm_id": "HEURISTIC_DP_ONLINE",
+      "endgame": "off",
+      "expected_parameter_counts": {
+        "/frontier_explorer": 46,
+        "/tag_ch2_online_decision_node": 34
+      },
+      "explorer_sha": "11bf6c2a542d05c924d1902e1e72588f9932ece2",
+      "lightweight": false,
+      "query_budget": 0,
+      "resource_sha256": {
+        "config": "4be1336f344e7429800923d44204ef2cd77532a30de2c2ce045a7b9d951f5a7f",
+        "heuristic_yaml": "5bebb6c938c11a2dd37abae68d77b39d7fb9cd03d7895d07171a2c3388b5b677",
+        "original_yaml": "b2f8b5875d0adb560dfd294a3d5c27b0aceba870fb92f4f5348c56a0866ceaa8",
+        "ours_yaml": "cd56e03f4761ad9edac2a02394f8334e26b1d91d979fbade5ae8f0c23bcd83b7",
+        "starts": "1848f85e3da7e3254bd13d8a8d5648937b8366fe1bba2d9bf81ffb621bea594e",
+        "world": "ff40af6491f64be438fbf6d40298d981ef7a5f5ffb7f4489aeee00d885121498"
+      },
+      "seed_applied_to_simulator": "NOT_VERIFIED",
+      "seed_recorded": 79021,
+      "source_sha": "945d677921dde4c577473a3a131ad5725dc2ec94",
+      "start": "S0",
+      "status": "PASS_STATIC",
+      "strategy": "heuristic_dp"
+    },
+    "original": {
+      "actual_ros_parameter_readback": "NOT_RUN",
+      "algorithm": "original",
+      "algorithm_id": "ORIGINAL_MRTSP",
+      "endgame": "NOT_APPLICABLE",
+      "expected_parameter_counts": {
+        "/frontier_explorer": 43
+      },
+      "explorer_sha": "11bf6c2a542d05c924d1902e1e72588f9932ece2",
+      "lightweight": "NOT_APPLICABLE",
+      "query_budget": null,
+      "resource_sha256": {
+        "config": "4be1336f344e7429800923d44204ef2cd77532a30de2c2ce045a7b9d951f5a7f",
+        "heuristic_yaml": "5bebb6c938c11a2dd37abae68d77b39d7fb9cd03d7895d07171a2c3388b5b677",
+        "original_yaml": "b2f8b5875d0adb560dfd294a3d5c27b0aceba870fb92f4f5348c56a0866ceaa8",
+        "ours_yaml": "cd56e03f4761ad9edac2a02394f8334e26b1d91d979fbade5ae8f0c23bcd83b7",
+        "starts": "1848f85e3da7e3254bd13d8a8d5648937b8366fe1bba2d9bf81ffb621bea594e",
+        "world": "ff40af6491f64be438fbf6d40298d981ef7a5f5ffb7f4489aeee00d885121498"
+      },
+      "seed_applied_to_simulator": "NOT_VERIFIED",
+      "seed_recorded": 79021,
+      "source_sha": "945d677921dde4c577473a3a131ad5725dc2ec94",
+      "start": "S0",
+      "status": "PASS_STATIC",
+      "strategy": "original_mrtsp"
+    },
+    "ours": {
+      "actual_ros_parameter_readback": "NOT_RUN",
+      "algorithm": "ours",
+      "algorithm_id": "TWO_STAGE_OURS_ONLINE",
+      "endgame": "off",
+      "expected_parameter_counts": {
+        "/frontier_explorer": 46,
+        "/tag_ch2_online_decision_node": 34
+      },
+      "explorer_sha": "11bf6c2a542d05c924d1902e1e72588f9932ece2",
+      "lightweight": true,
+      "query_budget": 3,
+      "resource_sha256": {
+        "config": "4be1336f344e7429800923d44204ef2cd77532a30de2c2ce045a7b9d951f5a7f",
+        "heuristic_yaml": "5bebb6c938c11a2dd37abae68d77b39d7fb9cd03d7895d07171a2c3388b5b677",
+        "original_yaml": "b2f8b5875d0adb560dfd294a3d5c27b0aceba870fb92f4f5348c56a0866ceaa8",
+        "ours_yaml": "cd56e03f4761ad9edac2a02394f8334e26b1d91d979fbade5ae8f0c23bcd83b7",
+        "starts": "1848f85e3da7e3254bd13d8a8d5648937b8366fe1bba2d9bf81ffb621bea594e",
+        "world": "ff40af6491f64be438fbf6d40298d981ef7a5f5ffb7f4489aeee00d885121498"
+      },
+      "seed_applied_to_simulator": "NOT_VERIFIED",
+      "seed_recorded": 79021,
+      "source_sha": "945d677921dde4c577473a3a131ad5725dc2ec94",
+      "start": "S0",
+      "status": "PASS_STATIC",
+      "strategy": "two_stage_ours"
+    }
+  },
+  "status": "PASS"
+}
