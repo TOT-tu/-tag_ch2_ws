@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Host wrapper; all ROS behavior uses the existing Capture -> E2 -> E1 chain.
 set -euo pipefail
-mode=; deployment=; evidence=; run_id=; algorithm=; seed=; start_name=S0; policy_mode=off; runtime_checkout=; identity_registry=
+mode=; deployment=; evidence=; run_id=; algorithm=; seed=; start_name=S0; policy_mode=off; runtime_checkout=; identity_registry=; engineering_pilot=false
 while (($#)); do
   case "$1" in
     --preflight|--offline-preflight|--calibration-preflight|--calibration|--real-execution-authorized) [[ -z "$mode" ]] || { echo EXECUTION_MODE_CONFLICT >&2; exit 2; }; mode=$1; shift ;;
@@ -14,12 +14,16 @@ while (($#)); do
     --endgame) policy_mode=$2; shift 2 ;;
     --runtime-checkout) runtime_checkout=$2; shift 2 ;;
     --identity-registry) identity_registry=$2; shift 2 ;;
+    --engineering-pilot) engineering_pilot=true; shift ;;
     *) echo UNKNOWN_ARGUMENT:"$1" >&2; exit 2 ;;
   esac
 done
 [[ -n "$mode" && -n "$deployment" && -n "$evidence" && -n "$run_id" && -n "$algorithm" && -n "$seed" ]] || { echo REQUIRED_ARGUMENT_MISSING >&2; exit 2; }
 [[ "$start_name" == S0 || "$start_name" == S1 ]] && [[ "$policy_mode" == off ]] || { echo FORMAL_S0_OR_S1_ENDGAME_OFF_REQUIRED >&2; exit 2; }
 [[ "$deployment" = /* && "$evidence" = /* && "$run_id" =~ ^[1-9][0-9]*$ ]]
+if [[ "$engineering_pilot" == true ]]; then
+  [[ "$mode" == --preflight || "$mode" == --real-execution-authorized ]] || { echo ENGINEERING_PILOT_MODE_INVALID >&2; exit 2; }
+fi
 if [[ "$mode" == --calibration || "$mode" == --calibration-preflight ]]; then
   [[ "$algorithm" == ours ]] || { echo CALIBRATION_OURS_ONLY >&2; exit 2; }
   episode_prefix=CH2_CALIBRATION
@@ -157,7 +161,7 @@ docker create --name "$container" --runtime runc --network bridge --shm-size 1g 
       --deployment-manifest /validation/deployment_manifest.json --lifecycle-gate-mode persistent \
       --ours-endgame-policy-mode off "${@:7}" --enable-nav-stall-observer \
       --nav-stall-observer-config scripts/e2/nav_stall_observer_config_v1.json \
-      --enable-raw-costmap-pair-observability
+      --enable-raw-costmap-pair-observability $( [[ "$engineering_pilot" == true ]] && printf '%s' '--engineering-pilot' )
   ' pilot "$inner_mode" "$(basename "$evidence")" "$run_id" "$start_name" "$algorithm_id" "$episode_prefix" "${lightweight_flag[@]}" "${calibration_flag[@]}" >/dev/null
 # G0/G1: retain actual container configuration before any Benchmark can start.
 docker inspect "$container" >"$evidence.container_prestart_state.json"
@@ -196,10 +200,25 @@ set -e
 printf 'run_exit=%s remove_exit=%s absent_exit=%s\n' "$run_rc" "$remove_rc" "$absent_rc" >"$evidence.cleanup.txt"
 [[ "$remove_rc" == 0 && "$absent_rc" != 0 ]] || exit 78
 if [[ -f "$evidence/episode/metrics/full_map_artifacts/artifact_manifest.json" ]]; then
+  eval_stdout=$(mktemp)
+  eval_stderr=$(mktemp)
+  set +e
   python3 -m scripts.e2.tag_ch2_simple_map_coverage_evaluator \
     --episode-root "$evidence/episode" \
     --roi "$repo/TAG_CH2_BOOKSTORE_SIMPLE_INDOOR_ROI_V1.json" \
-    --output "$evidence.coverage_evaluation.json" || true
+    --output "$evidence.coverage_evaluation.json" >"$eval_stdout" 2>"$eval_stderr"
+  eval_rc=$?
+  set -e
+  python3 - "$evidence.coverage_evaluation_execution.json" "$eval_rc" "$eval_stdout" "$eval_stderr" "$evidence.coverage_evaluation.json" <<'PYPOSTEVAL'
+import json, pathlib, sys
+rc=int(sys.argv[2]); out=pathlib.Path(sys.argv[3]); err=pathlib.Path(sys.argv[4]); result=pathlib.Path(sys.argv[5])
+payload={'schema':'tag_ch2_simple_map_coverage_execution_v1','status':'PASS' if rc==0 and result.is_file() else 'FAIL','exit_code':rc,'stdout':out.read_text(errors='replace')[:4096],'stderr':err.read_text(errors='replace')[:4096],'result_path':str(result)}
+if rc != 0 or not result.is_file():
+    result.write_text(json.dumps({'schema':'tag_ch2_simple_map_coverage_result_v1','status':'EVALUATION_FAILED','reason':'coverage evaluator exited non-zero; raw episode evidence retained','evaluator_exit_code':rc},indent=2,sort_keys=True)+'\n')
+pathlib.Path(sys.argv[1]).write_text(json.dumps(payload,indent=2,sort_keys=True)+'\n')
+PYPOSTEVAL
+  rm -f "$eval_stdout" "$eval_stderr"
+  [[ "$eval_rc" == 0 ]] || exit "$eval_rc"
 else
   python3 - "$evidence.coverage_evaluation.json" "$mode" <<'PYPOST'
 import json, pathlib, sys

@@ -104,6 +104,11 @@ class SimpleCoverageTests(unittest.TestCase):
         self.assertNotIn('FORMAL_EVIDENCE_GATE_NOT_IMPLEMENTED', source)
         self.assertIn('coverage_evaluation.json', source)
 
+    def test_M15_generic_evaluator_does_not_inherit_historical_run_identity(self):
+        source = (ROOT / 'scripts/e2/tag_ch2_simple_map_coverage_evaluator.py').read_text()
+        self.assertNotIn('79021 is historical S1', source)
+        self.assertIn('diagnostic geometry evidence only', source)
+
     def test_M15_map_sha_mismatch_is_rejected(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

@@ -144,7 +144,8 @@ def evaluate_episode(episode_root, roi_path):
             'transform_detail': transform_detail,
             'snapshots': snapshots, 'preferred_exploration_snapshot': preferred['name'] if preferred else None,
             'formal_coverage_qualification': 'INDOOR_COVERAGE_NOT_VERIFIED',
-            'formal_coverage_reason': '79021 is historical S1 evidence and start TF temporal status is not a formal S0 experiment qualification',
+            'formal_coverage_reason': 'Simple fixed-ROI metrics are diagnostic geometry evidence only; they do not qualify a formal experiment or establish world-truth coverage.',
+            'historical_reference_scope': 'NOT_APPLICABLE',
             'raw_evidence_immutable': True}
 
 

@@ -13,6 +13,8 @@ READINESS_ONLY=false
 REAL_EXECUTION_AUTHORIZED=false
 PREFLIGHT_ONLY=false
 CALIBRATION_ONLY=false
+ENGINEERING_PILOT=false
+REQUIRE_FULL_MAP_TF_COLLECTOR=false
 ENABLE_LIFECYCLE_PROBE=false
 ENABLE_NAV_STALL_OBSERVER=false
 NAV_STALL_OBSERVER_CONFIG=""
@@ -174,6 +176,8 @@ while [[ $# -gt 0 ]]; do
     --real-execution-authorized) REAL_EXECUTION_AUTHORIZED=true; shift ;;
     --preflight) PREFLIGHT_ONLY=true; shift ;;
     --calibration-only) CALIBRATION_ONLY=true; shift ;;
+    --engineering-pilot) ENGINEERING_PILOT=true; shift ;;
+    --require-full-map-tf-collector) REQUIRE_FULL_MAP_TF_COLLECTOR=true; shift ;;
     --enable-lifecycle-probe) ENABLE_LIFECYCLE_PROBE=true; shift ;;
     --enable-nav-stall-observer) ENABLE_NAV_STALL_OBSERVER=true; shift ;;
     --nav-stall-observer-config) NAV_STALL_OBSERVER_CONFIG="$2"; shift 2 ;;
@@ -202,6 +206,10 @@ if "$CALIBRATION_ONLY"; then
     echo E1_CALIBRATION_CONFIGURATION_INVALID >&2; exit 2;
   }
   RUN_MODE=CALIBRATION_MODE
+fi
+if "$ENGINEERING_PILOT"; then
+  [[ "$CALIBRATION_ONLY" == false ]] || { echo E1_ENGINEERING_PILOT_CALIBRATION_CONFLICT >&2; exit 2; }
+  REQUIRE_FULL_MAP_TF_COLLECTOR=true
 fi
 [[ "$LIFECYCLE_GATE_MODE" == cli || "$LIFECYCLE_GATE_MODE" == persistent ]] || { echo "invalid lifecycle gate mode: $LIFECYCLE_GATE_MODE" >&2; exit 2; }
 if [[ "$LIFECYCLE_GATE_MODE" == cli ]]; then
@@ -848,7 +856,7 @@ for _ in $(seq 1 30); do
   ready_file="$OUTPUT_DIRECTORY/metrics/collector_ready.json"
   ready_ok=false
   if [[ -f "$ready_file" ]]; then
-    ready_ok=$(python3 - "$ready_file" "$RUN_ID" "$METRICS_PID" "$CALIBRATION_ONLY" <<'PY'
+    ready_ok=$(python3 - "$ready_file" "$RUN_ID" "$METRICS_PID" "$REQUIRE_FULL_MAP_TF_COLLECTOR" <<'PY'
 import json, os, sys, time
 try:
     p = json.load(open(sys.argv[1]))

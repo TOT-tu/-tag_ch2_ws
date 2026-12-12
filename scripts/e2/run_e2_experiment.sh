@@ -17,6 +17,7 @@ enable_nav_stall_observer=false
 nav_stall_observer_config=""
 enable_raw_costmap_pair_observability=false
 lightweight_raw_cost_currency_enabled=false
+engineering_pilot=false
 ours_endgame_policy_mode=off
 diagnostic_only=false
 calibration_only=false
@@ -43,6 +44,7 @@ while (($#)); do
     --enable-raw-costmap-pair-observability) enable_raw_costmap_pair_observability=true; shift ;;
     --ours-endgame-policy-mode) ours_endgame_policy_mode=$2; shift 2 ;;
     --enable-lightweight-raw-cost-currency) lightweight_raw_cost_currency_enabled=true; shift ;;
+    --engineering-pilot) engineering_pilot=true; shift ;;
     --diagnostic-only) diagnostic_only=true; shift ;;
     --calibration-only) calibration_only=true; shift ;;
     --diagnostic-params-file) diagnostic_params_file=$2; shift 2 ;;
@@ -60,6 +62,10 @@ if [[ "$lightweight_raw_cost_currency_enabled" == true && "$algorithm_id" != TWO
 fi
 if [[ "$calibration_only" == true && ( "$algorithm_id" != TWO_STAGE_OURS_ONLINE || "$ours_endgame_policy_mode" != off || "$lightweight_raw_cost_currency_enabled" != true ) ]]; then
   echo E2_CALIBRATION_CONFIGURATION_INVALID >&2; exit 2
+fi
+if [[ "$engineering_pilot" == true && ( "$diagnostic_only" == true || "$calibration_only" == true ) ]]; then
+  echo E2_ENGINEERING_PILOT_CANNOT_USE_DIAGNOSTIC_OR_CALIBRATION_MODE >&2
+  exit 2
 fi
 if (( ${#mode_flags[@]} > 1 )); then
   echo E2_EXECUTION_MODE_CONFLICT >&2
@@ -118,10 +124,10 @@ elif [[ "$diagnostic_only" == true ]]; then
 else
   effective_max_navigate_submissions="100"
 fi
-python3 - "$mode" "$algorithm_id" "$episode_id" "$output" "$configuration" "$scene" "$enable_nav_stall_observer" "$nav_stall_observer_config" "$diagnostic_only" "$effective_max_navigate_submissions" "$calibration_only" <<'PY'
+python3 - "$mode" "$algorithm_id" "$episode_id" "$output" "$configuration" "$scene" "$enable_nav_stall_observer" "$nav_stall_observer_config" "$diagnostic_only" "$effective_max_navigate_submissions" "$calibration_only" "$engineering_pilot" <<'PY'
 import json, pathlib, sys
 from scripts.e2.e2_experiment_config import ALGORITHMS, validate_config
-mode, algorithm_id, episode_id, output, config_path, scene, observer_enabled, observer_config_path, diagnostic_only, effective_max_navigate_submissions, calibration_only = sys.argv[1:]
+mode, algorithm_id, episode_id, output, config_path, scene, observer_enabled, observer_config_path, diagnostic_only, effective_max_navigate_submissions, calibration_only, engineering_pilot = sys.argv[1:]
 cfg = validate_config(json.loads(pathlib.Path(config_path).read_text()))
 if algorithm_id not in ALGORITHMS:
     raise SystemExit('E2_ALGORITHM_ID_INVALID')
@@ -137,7 +143,7 @@ if observer_enabled == 'true' and observer_config_path:
         raise SystemExit('E2_NAV_STALL_OBSERVER_CONFIG_INVALID: ' + str(exc))
     raw=observer_path.read_bytes()
     (root/'nav_stall_observer_config_identity.json').write_text(json.dumps({'path':str(observer_path),'sha256':hashlib.sha256(raw).hexdigest(),'schema':observer_data.get('schema')},indent=2,sort_keys=True)+'\n')
-payload = {'schema':'tag_ch2_e2_episode_request_v1','status':('PREFLIGHT_ONLY' if mode == 'preflight' else 'READINESS_ONLY' if mode == 'readiness' else 'AUTHORIZED_FOR_RUN'),'algorithm_id':algorithm_id,'episode_id':episode_id,'scene_id':scene,'configuration':cfg['algorithms'][algorithm_id],'real_ros_start_count':0,'real_action_submission_count':0,'max_navigate_submissions':('NOT_APPLICABLE' if effective_max_navigate_submissions == 'NOT_APPLICABLE' else int(effective_max_navigate_submissions)),'diagnostic_navigation_override':(int(effective_max_navigate_submissions) if diagnostic_only == 'true' and effective_max_navigate_submissions not in ('8', 'NOT_APPLICABLE') else None),'nav_stall_observer_enabled':observer_enabled == 'true','execution_class':'CALIBRATION_ONLY' if calibration_only == 'true' else 'DIAGNOSTIC_ONLY' if diagnostic_only == 'true' else 'NORMAL','formal_episode_admission':'NOT_ADMITTED' if calibration_only == 'true' or diagnostic_only == 'true' else 'UNDECIDED'}
+payload = {'schema':'tag_ch2_e2_episode_request_v1','status':('PREFLIGHT_ONLY' if mode == 'preflight' else 'READINESS_ONLY' if mode == 'readiness' else 'AUTHORIZED_FOR_RUN'),'algorithm_id':algorithm_id,'episode_id':episode_id,'scene_id':scene,'configuration':cfg['algorithms'][algorithm_id],'real_ros_start_count':0,'real_action_submission_count':0,'max_navigate_submissions':('NOT_APPLICABLE' if effective_max_navigate_submissions == 'NOT_APPLICABLE' else int(effective_max_navigate_submissions)),'diagnostic_navigation_override':(int(effective_max_navigate_submissions) if diagnostic_only == 'true' and effective_max_navigate_submissions not in ('8', 'NOT_APPLICABLE') else None),'nav_stall_observer_enabled':observer_enabled == 'true','engineering_pilot':engineering_pilot == 'true','execution_class':'ENGINEERING_PILOT_ONLY' if engineering_pilot == 'true' else 'CALIBRATION_ONLY' if calibration_only == 'true' else 'DIAGNOSTIC_ONLY' if diagnostic_only == 'true' else 'NORMAL','formal_episode_admission':'NOT_ADMITTED' if calibration_only == 'true' or diagnostic_only == 'true' else 'UNDECIDED'}
 (root/'episode_request.json').write_text(json.dumps(payload, indent=2, sort_keys=True)+'\n')
 print(json.dumps(payload, sort_keys=True))
 PY
@@ -170,6 +176,7 @@ if [[ "$mode" == "preflight" || "$mode" == "run" || "$mode" == "readiness" ]]; t
   [[ -n "$nav_stall_observer_config" ]] && args+=(--nav-stall-observer-config "$nav_stall_observer_config")
   [[ "$enable_raw_costmap_pair_observability" == true ]] && args+=(--enable-raw-costmap-pair-observability)
   [[ "$lightweight_raw_cost_currency_enabled" == true ]] && args+=(--enable-lightweight-raw-cost-currency)
+  [[ "$engineering_pilot" == true ]] && args+=(--engineering-pilot --require-full-map-tf-collector)
   [[ "$algorithm_id" == "ORIGINAL_MRTSP" ]] && args+=(--skip-tag-ch2)
   if [[ "$mode" != "preflight" ]]; then
     [[ "$mode" == "run" ]] && args+=(--real-execution-authorized) || args+=(--readiness-only)

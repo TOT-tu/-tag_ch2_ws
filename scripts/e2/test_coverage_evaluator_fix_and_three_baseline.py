@@ -98,6 +98,26 @@ class EvaluatorFixTests(unittest.TestCase):
             self.assertEqual(json.loads((output / 'episode_request.json').read_text())['real_ros_start_count'], 0)
             return (root / 'args').read_text()
 
+    def test_engineering_pilot_is_explicit_and_requires_full_collector_readiness(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory); output = root / 'out'; fake = root / 'fake_e1.sh'
+            fake.write_text('#!/usr/bin/env bash\nset -eu\nprintf \'%s\\n\' "$@" > "$FAKE_ARGS"\nwhile (($#)); do if [[ "$1" == --output ]]; then out="$2"; shift 2; else shift; fi; done\nmkdir -p "$out"\nprintf \'{"preflight":"PASS"}\\n\' > "$out/preflight_result.json"\nprintf \'{"runtime_started":false}\\n\' > "$out/nav_stall_observer_request.json"\n')
+            fake.chmod(0o755)
+            args = [str(E2), '--preflight', '--engineering-pilot', '--algorithm-id', 'ORIGINAL_MRTSP',
+                    '--episode-id', 'THREE_BASELINE_PILOT_ORIGINAL', '--output', str(output),
+                    '--configuration', str(CONFIG), '--scene', 'bookstore', '--source-revision', 'test',
+                    '--deployment-manifest', 'test', '--lifecycle-gate-mode', 'persistent']
+            env = dict(os.environ, E2_CONTROLLED_TEST='1', E2_RUNNER_OVERRIDE=str(fake), FAKE_ARGS=str(root / 'args'))
+            process = subprocess.run(args, cwd=ROOT, env=env, text=True, capture_output=True)
+            self.assertEqual(process.returncode, 0, process.stderr)
+            request = json.loads((output / 'episode_request.json').read_text())
+            self.assertEqual(request['execution_class'], 'ENGINEERING_PILOT_ONLY')
+            self.assertTrue(request['engineering_pilot'])
+            forwarded = (root / 'args').read_text()
+            self.assertIn('--engineering-pilot', forwarded)
+            self.assertIn('--require-full-map-tf-collector', forwarded)
+            self.assertNotIn('--diagnostic-only', forwarded)
+
     def test_O1_original_common_entry_skips_online_node(self):
         args = self.run_e2_preflight('ORIGINAL_MRTSP')
         self.assertIn('--skip-tag-ch2', args)
