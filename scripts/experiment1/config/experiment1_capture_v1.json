@@ -1,8 +1,8 @@
 {
   "schema": "tag_ch2_experiment1_capture_v1",
-  "configuration_id": "74f5fa4b6a6e19eb210c582e023d5a44ab5ac5170d006ea247681709f4528b77",
+  "configuration_id": "0551c2679c29b25aa187b38dfd0eedef35257dcdc687f755b2bf1695b59cde00",
   "algorithm_mode": "TWO_STAGE_OURS_ONLINE",
-  "algorithm_source_revision": "a261c7677aacc6e26d93555a8e8c6b138e1183e8",
+  "algorithm_source_revision": "c0d92ef51423a1eafa5d68d97836aacf05f26a08",
   "explorer_source_revision": "11bf6c2a542d05c924d1902e1e72588f9932ece2",
   "planning": {
     "max_candidates": 12,

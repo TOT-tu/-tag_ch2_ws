@@ -26,14 +26,14 @@
 |---|---|
 | 配置 | `scripts/experiment1/config/experiment1_capture_v1.json` |
 | configuration_id | `74f5fa4b6a6e19eb210c582e023d5a44ab5ac5170d006ea247681709f4528b77` |
-| Algorithm source（实现前冻结基线） | `a261c7677aacc6e26d93555a8e8c6b138e1183e8`，最终提交后需回填最终实现提交身份 |
+| Algorithm source（实现提交） | `c0d92ef51423a1eafa5d68d97836aacf05f26a08` |
 | Explorer source | `11bf6c2a542d05c924d1902e1e72588f9932ece2` |
 | 模式 | `TWO_STAGE_OURS_ONLINE` |
 | 最大候选/配置视距 | `M=12` / `K=8` |
 | 选择上限 | 每 Episode 2 个独立 Candidate Batch Problem |
 | 真实执行 | 本任务关闭；显式真实标志返回 `REAL_EXECUTION_NOT_ENABLED_IN_THIS_TASK` |
 
-配置中的 Algorithm SHA 是开发前基线占位；在最终本地提交完成后必须更新配置及 `configuration_id`，使最终归档绑定当前源码，而不是停留在旧身份。
+配置中的 Algorithm SHA 绑定本轮实现提交 `c0d92ef51423a1eafa5d68d97836aacf05f26a08`，configuration_id 已按去除自身字段后的规范 JSON 重新计算。
 
 ## 3. 验收矩阵
 
