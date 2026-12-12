@@ -1,0 +1,17 @@
+{
+  "task": "TAG_CH2-CH2-HEURISTIC-LIGHTWEIGHT-PARITY-AND-MAP-ARTIFACT-RECOVERY",
+  "historical_evidence": {
+    "98201": "/home/robot/TAG_CH2_THREE_BASELINE_S0_REAL_PILOT_ORIGINAL_98201/episode/metrics/full_map_artifacts/artifact_manifest.json",
+    "98202": "/home/robot/TAG_CH2_THREE_BASELINE_S0_REAL_PILOT_HEURISTIC_98202/episode/metrics/full_map_artifacts/artifact_manifest.json",
+    "98203": "/home/robot/TAG_CH2_THREE_BASELINE_S0_REAL_PILOT_OURS_98203/episode/metrics/full_map_artifacts/artifact_manifest.json"
+  },
+  "new_evidence": {
+    "preflight": "/home/robot/TAG_CH2_HEURISTIC_LIGHTWEIGHT_PREFLIGHT_98301",
+    "real_pilot": "/home/robot/TAG_CH2_HEURISTIC_LIGHTWEIGHT_S0_REAL_PILOT_98302",
+    "artifact_manifest": "/home/robot/TAG_CH2_HEURISTIC_LIGHTWEIGHT_S0_REAL_PILOT_98302/episode/metrics/full_map_artifacts/artifact_manifest.json",
+    "rolling_latest": "/home/robot/TAG_CH2_HEURISTIC_LIGHTWEIGHT_S0_REAL_PILOT_98302/episode/metrics/rolling_latest/rolling_latest.json"
+  },
+  "raw_map_policy": "LARGE_RAW_EVIDENCE_OUTSIDE_GIT",
+  "sha_policy": "Manifest and per-artifact metadata contain SHA; source directories remain immutable",
+  "coverage": "NOT_VERIFIED_NO_GAZEBO_INITIAL_ENTITY_POSE"
+}

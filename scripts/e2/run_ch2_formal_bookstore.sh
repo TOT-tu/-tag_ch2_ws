@@ -196,8 +196,11 @@ run_rc=$?
 docker inspect "$container" >"$evidence.container_state.json"
 docker rm "$container" >"$evidence.container_remove.log" 2>&1
 remove_rc=$?
-docker inspect "$container" >/dev/null 2>&1
-absent_rc=$?
+if docker inspect "$container" >/dev/null 2>&1; then
+  absent_rc=0
+else
+  absent_rc=$?
+fi
 set -e
 printf 'run_exit=%s remove_exit=%s absent_exit=%s\n' "$run_rc" "$remove_rc" "$absent_rc" >"$evidence.cleanup.txt"
 [[ "$remove_rc" == 0 && "$absent_rc" != 0 ]] || exit 78

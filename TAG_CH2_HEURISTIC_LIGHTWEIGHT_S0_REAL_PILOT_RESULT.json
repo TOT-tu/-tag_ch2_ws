@@ -1,0 +1,31 @@
+{
+  "task": "TAG_CH2-CH2-HEURISTIC-LIGHTWEIGHT-PARITY-AND-MAP-ARTIFACT-RECOVERY",
+  "status": "INCOMPLETE",
+  "execution_class": "ENGINEERING_PILOT_ONLY",
+  "preflight": {"run_id": "98301", "status": "PASS", "real_start_count": 0},
+  "real_pilot": {
+    "run_id": "98302",
+    "status": "HEURISTIC_LIGHTWEIGHT_REAL_PILOT_COMPLETE",
+    "start_count": 1,
+    "automatic_retry_count": 0,
+    "episode": "FRONTIER_EXHAUSTED_RETURN_SUCCEEDED",
+    "cleanup": "PASS",
+    "decision_requests": 16,
+    "planner_submissions": 0,
+    "navigate_dispatches": 10,
+    "lightweight_noncertified_estimate_count": 3,
+    "lightweight_parameter_readback": true,
+    "query_budget": 0,
+    "artifact_manifest_status": "PASS",
+    "snapshot_count": 6,
+    "rolling_latest_write_count": 20,
+    "coverage_status": "NOT_VERIFIED",
+    "evidence": "/home/robot/TAG_CH2_HEURISTIC_LIGHTWEIGHT_S0_REAL_PILOT_98302"
+  },
+  "historical_98202_raw_only_failures": 5,
+  "historical_98202_mixed_occupancy_raw_failures": 1,
+  "runtime_dependency_git_coverage": "PASS",
+  "acceptance_evidence_integrity": "PARTIAL",
+  "blocking_item": "GAZEBO_INITIAL_ENTITY_POSE_EVIDENCE_MISSING_FOR_ROI_REGISTRATION",
+  "next_step": "STOP_AND_WAIT_FOR_INDEPENDENT_REVIEW"
+}
