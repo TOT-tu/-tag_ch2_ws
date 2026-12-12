@@ -1,0 +1,31 @@
+{
+  "schema": "tag_ch2_79021_simplified_diagnosis_v1",
+  "status": "COMPLETE_OFFLINE_DIAGNOSIS",
+  "execution_scope": "NO_NEW_ROS_GAZEBO_EXPLORER_EPISODE",
+  "algorithm_runtime_sha": "b522dbb0f48bebe1c75eba7fd97ee79c6085cfac",
+  "explorer_runtime_sha": "11bf6c2a542d05c924d1902e1e72588f9932ece2",
+  "final_map_data_sha256": "a14d50022817bade3ff0c84b9b3693082007a11564a7bda69c05a9b6a5e2d9bf",
+  "world_sha256": "ff40af6491f64be438fbf6d40298d981ef7a5f5ffb7f4489aeee00d885121498",
+  "conclusions": {
+    "map_rotation": "MAP_ROTATION_EXPLAINED",
+    "coverage": "COVERAGE_EVALUATION_USABLE_WITH_LIMITATIONS",
+    "formal_s0_design": "BOOKSTORE_S0_FORMAL_DESIGN_READY",
+    "start_transform": "START_TRANSFORM_TEMPORAL_CONSISTENCY_UNVERIFIED",
+    "rviz_view_contribution": "RVIZ_VIEW_CONTRIBUTION_NOT_SEPARATELY_MEASURED"
+  },
+  "answers": {
+    "raw_full_map_consistency_necessary_for_rolling_decision": "NO_IN_PRINCIPLE; YES_FOR_CERTIFIED_WORLD_ALIGNED_COVERAGE",
+    "online_algorithm_definition_change_required": false,
+    "new_real_exploration_authorized": false,
+    "reference_not_formally_admitted": true
+  },
+  "artifacts": {
+    "tf_report": "TAG_CH2_79021_TF_TEMPORAL_CONSISTENCY_REPORT.md",
+    "tf_machine_readable": "TAG_CH2_79021_TF_TEMPORAL_CONSISTENCY.json",
+    "geometry_csv": "TAG_CH2_79021_GEOMETRY_RESIDUAL_CLASSIFICATION.csv",
+    "map_rotation_report": "TAG_CH2_79021_MAP_ROTATION_SIMPLE_CAUSE_REPORT.md",
+    "coverage_report": "TAG_CH2_79021_COVERAGE_METRIC_REEVALUATION.md",
+    "s0_contract": "TAG_CH2_BOOKSTORE_FORMAL_S0_CONFIGURATION_CONTRACT.md",
+    "readiness_update": "TAG_CH2_CHAPTER2_FORMAL_READINESS_UPDATE.md"
+  }
+}

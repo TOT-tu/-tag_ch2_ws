@@ -27,8 +27,8 @@ def center_mask(interior, occupied, start_xy, origin, radius):
     return labels==labels[iy,ix]
 
 
-def create(world, starts, navigation, old_mask):
-    center,occupied,interior,base=generate(world,starts,navigation)
+def create(world, starts, navigation, old_mask, start_name='S1'):
+    center,occupied,interior,base=generate(world,starts,navigation,start_name)
     old=np.load(old_mask)['mask']
     if old.shape!=center.shape: raise ValueError('V1_MASK_SHAPE_MISMATCH')
     environment=interior & (occupied==0)
@@ -37,11 +37,11 @@ def create(world, starts, navigation, old_mask):
     sensitive={str(round(delta,2)):int(center_mask(interior,occupied,base['start_world_xy_m'],
         base['origin_world_xy_m'],RADIUS+delta).sum()) for delta in (-.03,0,.03)}
     added=environment & ~old; removed=old & ~environment
-    result={'schema':'tag_ch2_bookstore_s1_reference_v2','reference_admission':'BOOKSTORE_REFERENCE_REGION_LIMITED',
-            'primary_definition':'STATIC_INTERIOR_FREE_AREA','secondary_definition':'ROBOT_CENTER_TRAVERSABLE_S1',
+    result={'schema':f'tag_ch2_bookstore_{start_name.lower()}_reference_v2','reference_admission':'BOOKSTORE_REFERENCE_REGION_LIMITED',
+            'primary_definition':'STATIC_INTERIOR_FREE_AREA','secondary_definition':f'ROBOT_CENTER_TRAVERSABLE_{start_name}',
             'world_sha256':base['world_sha256'],'collision_resource_sha256':base['collision_resource_sha256'],
             'navigation_sha256':base['navigation_sha256'],'old_v1_mask_sha256':sha(old_mask),
-            'resolution_m':RESOLUTION,'origin_world_xy_m':base['origin_world_xy_m'],
+            'start_name':start_name,'resolution_m':RESOLUTION,'origin_world_xy_m':base['origin_world_xy_m'],
             'width':base['width'],'height':base['height'],'start_world_pose':base['start_world_pose'],
             'environment_free_cells':int(environment.sum()),'environment_free_area_m2':int(environment.sum())*RESOLUTION**2,
             'center_traversable_cells':int(center.sum()),'center_traversable_area_m2':int(center.sum())*RESOLUTION**2,
@@ -56,7 +56,8 @@ def create(world, starts, navigation, old_mask):
 def main():
     p=argparse.ArgumentParser()
     for key in ('world','starts','navigation','old-mask','output-prefix'):p.add_argument('--'+key,type=Path,required=True)
-    a=p.parse_args(); env,center,occupied,added,removed,result=create(a.world,a.starts,a.navigation,a.old_mask)
+    p.add_argument('--start', choices=('S0','S1'), default='S1')
+    a=p.parse_args(); env,center,occupied,added,removed,result=create(a.world,a.starts,a.navigation,a.old_mask,a.start)
     prefix=str(a.output_prefix)
     np.savez_compressed(prefix+'.npz',environment_free=env,center_traversable=center,
                         obstacle=occupied,added_vs_v1=added,removed_vs_v1=removed)

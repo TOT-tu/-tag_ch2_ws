@@ -44,14 +44,16 @@ def collision_resource_hashes(world):
     return result
 
 
-def generate(world, starts, navigation):
+def generate(world, starts, navigation, start_name='S1'):
     if sha(world) != WORLD_SHA:
         raise ValueError('WORLD_SHA_MISMATCH')
     nav = Path(navigation).read_text()
     footprint = 'footprint: "[[0.22, 0.19], [0.22, -0.19], [-0.22, -0.19], [-0.22, 0.19]]"'
     if nav.count(footprint) != 2 or nav.count('footprint_padding: 0.01') != 2:
         raise ValueError('FOOTPRINT_SOURCE_MISMATCH')
-    start = json.loads(Path(starts).read_text())['starts']['S1']
+    if start_name not in {'S0', 'S1'}:
+        raise ValueError('START_NAME_INVALID')
+    start = json.loads(Path(starts).read_text())['starts'][start_name]
     sx, sy = start['world_x_m'], start['world_y_m']
     boxes = collision_boxes(Path(world))
     walls = [row for row in boxes if row[3] is not None]
@@ -101,17 +103,17 @@ def generate(world, starts, navigation):
     kernel = ((xx*RESOLUTION)**2+(yy*RESOLUTION)**2 <= RADIUS**2).astype(np.uint8)
     traversable = interior & (cv2.dilate(occupied,kernel)==0)
     if not traversable[iy,ix]:
-        raise ValueError('S1_BLOCKED_BY_FOOTPRINT')
+        raise ValueError(f'{start_name}_BLOCKED_BY_FOOTPRINT')
     reachable, component_count = ndimage.label(traversable, structure=ndimage.generate_binary_structure(2,1))
     mask = reachable == reachable[iy,ix]
     count = int(mask.sum())
     if count < 1000:
         raise ValueError('REFERENCE_AREA_IMPLAUSIBLE')
-    detail = dict(schema='tag_ch2_bookstore_s1_reference_region_v1',
+    detail = dict(schema=f'tag_ch2_bookstore_{start_name.lower()}_reference_region_v1',
                   generator_version='bookstore_coverage_reference_v1', status='PASS_STATIC_GEOMETRY',
                   world_sha256=WORLD_SHA, navigation_sha256=sha(navigation), starts_sha256=sha(starts),
                   origin_world_xy_m=[xmin,ymin], resolution_m=RESOLUTION, width=shape[1], height=shape[0],
-                  start_world_xy_m=[sx,sy],
+                  start_name=start_name, start_world_xy_m=[sx,sy],
                   start_world_pose=[sx,sy,start['world_z_m'],start['world_yaw_rad']],
                   footprint_m=[[.22,.19],[.22,-.19],[-.22,-.19],[-.22,.19]],
                   footprint_padding_m=.01, extra_safety_margin_m=.04, conservative_radius_m=RADIUS,

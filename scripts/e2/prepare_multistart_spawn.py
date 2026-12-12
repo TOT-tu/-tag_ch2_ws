@@ -17,8 +17,8 @@ def sha(data):
 def prepare(start_name, config_path, launch_path, spawn_launch_path, world_path, output_path):
     config_bytes = config_path.read_bytes()
     cfg = json.loads(config_bytes)
-    if start_name not in {"S1", "S2"}:
-        raise ValueError("only frozen new starts are authorized")
+    if start_name not in {"S0", "S1", "S2"}:
+        raise ValueError("only frozen starts are authorized")
     start = cfg["starts"][start_name]
     expected = {
         launch_path: cfg["benchmark_launch_sha256"],
@@ -47,7 +47,8 @@ def prepare(start_name, config_path, launch_path, spawn_launch_path, world_path,
                    f'  SPAWN_Z="{numbers[2]:.17g}"\n'
                    f'  SPAWN_YAW="{numbers[3]:.17g}"\n'
                    'fi')
-    modified = source.replace(block, replacement).encode()
+    # S0 is the benchmark's immutable default spawn; preserve its bytes.
+    modified = source.encode() if start_name == "S0" else source.replace(block, replacement).encode()
     mode = stat.S_IMODE(launch_path.stat().st_mode)
     with tempfile.NamedTemporaryFile(dir=launch_path.parent, delete=False) as tmp:
         tmp.write(modified)
@@ -63,7 +64,8 @@ def prepare(start_name, config_path, launch_path, spawn_launch_path, world_path,
         "patched_launch_sha256": sha(modified),
         "spawn_launch_sha256": actual[str(spawn_launch_path)],
         "world_sha256": actual[str(world_path)],
-        "modified_fields": ["SPAWN_X", "SPAWN_Y", "SPAWN_Z", "SPAWN_YAW"],
+        "modified_fields": [] if start_name == "S0" else ["SPAWN_X", "SPAWN_Y", "SPAWN_Z", "SPAWN_YAW"],
+        "spawn_override_applied": start_name != "S0",
         "benchmark_original_immutable": True,
     }
     output_path.parent.mkdir(parents=True, exist_ok=True)

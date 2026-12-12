@@ -29,7 +29,7 @@ def git_head(path):
     return subprocess.check_output(['git','-C',str(path),'rev-parse','HEAD'],text=True).strip()
 
 
-def validate(repo, explorer, world, algorithm, strategy, algorithm_sha, explorer_sha, seed):
+def validate(repo, explorer, world, algorithm, strategy, algorithm_sha, explorer_sha, seed, start_name='S1'):
     if algorithm not in ALGORITHMS:
         raise ValueError('ALGORITHM_INVALID')
     mode, required_strategy, budget, lightweight = ALGORITHMS[algorithm]
@@ -65,12 +65,16 @@ def validate(repo, explorer, world, algorithm, strategy, algorithm_sha, explorer
     values = {node:{s.name:s.value for s in entries} for node,entries in specs.items()}
     if values['/frontier_explorer']['ours_endgame_policy_mode'] != 'off' or values['/tag_ch2_online_decision_node']['lightweight_raw_cost_currency_enabled'] != lightweight:
         raise ValueError('PRESTART_EXPECTATION_MISMATCH')
-    start = json.loads(paths['starts'].read_text())['starts']['S1']
+    if start_name not in {'S0', 'S1'}:
+        raise ValueError('FORMAL_START_INVALID')
+    start = json.loads(paths['starts'].read_text())['starts'][start_name]
     pose = [start[k] for k in ('world_x_m','world_y_m','world_z_m','world_yaw_rad')]
-    if pose != [-4.956198621824216,5.530404044356381,.11,-2.653717756491]:
-        raise ValueError('S1_POSE_MISMATCH')
+    expected_pose = {'S0': [1.23, 6.35, .11, -3.10],
+                     'S1': [-4.956198621824216, 5.530404044356381, .11, -2.653717756491]}[start_name]
+    if pose != expected_pose:
+        raise ValueError(f'{start_name}_POSE_MISMATCH')
     return {'status':'PASS_STATIC','algorithm':algorithm,'algorithm_id':mode,'strategy':strategy,
-            'query_budget':budget,'lightweight':lightweight,'endgame':'off','start':'S1',
+            'query_budget':budget,'lightweight':lightweight,'endgame':'off','start':start_name,
             'seed_recorded':int(seed),'seed_applied_to_simulator':'NOT_VERIFIED',
             'source_sha':algorithm_sha,'explorer_sha':explorer_sha,
             'resource_sha256':{key:sha(path) for key,path in paths.items()},
@@ -82,8 +86,9 @@ def main():
     p=argparse.ArgumentParser()
     for name in ('repo','explorer','world'): p.add_argument('--'+name,required=True,type=pathlib.Path)
     for name in ('algorithm','strategy','algorithm-sha','explorer-sha','seed'): p.add_argument('--'+name,required=True)
+    p.add_argument('--start', choices=('S0','S1'), default='S1')
     p.add_argument('--output',required=True,type=pathlib.Path); a=p.parse_args()
-    value=validate(a.repo,a.explorer,a.world,a.algorithm,a.strategy,a.algorithm_sha,a.explorer_sha,a.seed)
+    value=validate(a.repo,a.explorer,a.world,a.algorithm,a.strategy,a.algorithm_sha,a.explorer_sha,a.seed,a.start)
     a.output.write_text(json.dumps(value,indent=2,sort_keys=True)+'\n')
     print(json.dumps(value,sort_keys=True))
 
