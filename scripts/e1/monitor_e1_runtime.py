@@ -19,7 +19,7 @@ def main() -> int:
     parser.add_argument("--max-decisions", type=int, default=15)
     parser.add_argument("--max-planner-submissions", type=int, default=45)
     parser.add_argument("--max-navigate-submissions", type=int, default=10)
-    parser.add_argument("--mode", choices=("E1_VALIDATION_MODE", "EXPERIMENT_MODE"), default="E1_VALIDATION_MODE")
+    parser.add_argument("--mode", choices=("E1_VALIDATION_MODE", "EXPERIMENT_MODE", "CALIBRATION_MODE"), default="E1_VALIDATION_MODE")
     parser.add_argument("--run-id", required=True)
     args = parser.parse_args()
     deadline = time.monotonic() + args.duration_s
@@ -39,7 +39,7 @@ def main() -> int:
             if args.mode == "E1_VALIDATION_MODE" and stats["longest_consecutive_strict_successes"] >= 3 and stats["refined_navigation_success_count"] >= 1:
                 reason = "ACCEPTANCE_TARGET"
                 break
-            if args.mode == "EXPERIMENT_MODE" and summary.get("episode_completion", {}).get("episode_complete") is True:
+            if args.mode in {"EXPERIMENT_MODE", "CALIBRATION_MODE"} and summary.get("episode_completion", {}).get("episode_complete") is True:
                 reason = summary["episode_completion"]["termination_reason"]
                 break
             if stats.get("recovery_exhausted_observed"):
@@ -83,7 +83,7 @@ def main() -> int:
     if explorer_stop_confidence is None:
         explorer_stop_confidence = episode_summary.get("explorer_stop_confidence")
     complete = bool(
-        args.mode == "EXPERIMENT_MODE" and reason in {"FRONTIER_EXHAUSTED", "OURS_SATISFICING_STOP"} and
+        args.mode in {"EXPERIMENT_MODE", "CALIBRATION_MODE"} and reason in {"FRONTIER_EXHAUSTED", "OURS_SATISFICING_STOP"} and
         episode_summary.get("episode_complete") is True)
     confidence = "CONFIRMED" if complete else "NOT_CONFIRMED"
     args.evidence_root.joinpath("runtime_stop_trigger.json").write_text(json.dumps({

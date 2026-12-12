@@ -12,6 +12,7 @@ SCENE=bookstore
 READINESS_ONLY=false
 REAL_EXECUTION_AUTHORIZED=false
 PREFLIGHT_ONLY=false
+CALIBRATION_ONLY=false
 ENABLE_LIFECYCLE_PROBE=false
 ENABLE_NAV_STALL_OBSERVER=false
 NAV_STALL_OBSERVER_CONFIG=""
@@ -172,6 +173,7 @@ while [[ $# -gt 0 ]]; do
     --readiness-only) READINESS_ONLY=true; shift ;;
     --real-execution-authorized) REAL_EXECUTION_AUTHORIZED=true; shift ;;
     --preflight) PREFLIGHT_ONLY=true; shift ;;
+    --calibration-only) CALIBRATION_ONLY=true; shift ;;
     --enable-lifecycle-probe) ENABLE_LIFECYCLE_PROBE=true; shift ;;
     --enable-nav-stall-observer) ENABLE_NAV_STALL_OBSERVER=true; shift ;;
     --nav-stall-observer-config) NAV_STALL_OBSERVER_CONFIG="$2"; shift 2 ;;
@@ -195,6 +197,12 @@ while [[ $# -gt 0 ]]; do
     *) echo "unknown argument: $1" >&2; exit 2 ;;
   esac
 done
+if "$CALIBRATION_ONLY"; then
+  [[ ( "$REAL_EXECUTION_AUTHORIZED" == true || "$PREFLIGHT_ONLY" == true ) && "$ALGORITHM_ID" == TWO_STAGE_OURS_ONLINE && "$OURS_ENDGAME_POLICY_MODE" == off && "$LIGHTWEIGHT_RAW_COST_CURRENCY_ENABLED" == true ]] || {
+    echo E1_CALIBRATION_CONFIGURATION_INVALID >&2; exit 2;
+  }
+  RUN_MODE=CALIBRATION_MODE
+fi
 [[ "$LIFECYCLE_GATE_MODE" == cli || "$LIFECYCLE_GATE_MODE" == persistent ]] || { echo "invalid lifecycle gate mode: $LIFECYCLE_GATE_MODE" >&2; exit 2; }
 if [[ "$LIFECYCLE_GATE_MODE" == cli ]]; then
   echo "CLI_LIFECYCLE_GATE_FORBIDDEN_IN_PRODUCTION: Use --lifecycle-gate-mode persistent" >&2
@@ -840,7 +848,7 @@ for _ in $(seq 1 30); do
   ready_file="$OUTPUT_DIRECTORY/metrics/collector_ready.json"
   ready_ok=false
   if [[ -f "$ready_file" ]]; then
-    ready_ok=$(python3 - "$ready_file" "$RUN_ID" "$METRICS_PID" <<'PY'
+    ready_ok=$(python3 - "$ready_file" "$RUN_ID" "$METRICS_PID" "$CALIBRATION_ONLY" <<'PY'
 import json, os, sys, time
 try:
     p = json.load(open(sys.argv[1]))
@@ -850,7 +858,9 @@ try:
     age_ok = all(isinstance(p.get(k), int) and (time.monotonic_ns() - p[k]) <= 5_000_000_000 for k in ("last_valid_clock_receive_monotonic_ns", "last_valid_odom_receive_monotonic_ns"))
     start_ticks = int(open(f"/proc/{pid}/stat").read().split()[21]) if alive else None
     identity_ok = alive and p.get("pid") == pid and p.get("process_start_ticks") == start_ticks
-    print(str(identity_ok and age_ok and all(p.get(k) is True for k in ("event_subscription_ready", "sim_clock_ready", "odometry_ready", "episode_identity_ready")) and p.get("ready") is True and p.get("episode_id") == sys.argv[2]).lower())
+    required=["event_subscription_ready", "sim_clock_ready", "odometry_ready", "episode_identity_ready"]
+    if sys.argv[4] == 'true': required += ['map_ready', 'numeric_tf_ready']
+    print(str(identity_ok and age_ok and all(p.get(k) is True for k in required) and p.get("ready") is True and p.get("episode_id") == sys.argv[2]).lower())
 except Exception:
     print("false")
 PY
@@ -941,6 +951,17 @@ fi
 if ! run_prestart_parameter_gate; then
   echo "PRESTART_PARAMETER_GATE_FAILED: Explorer Start is forbidden" >&2
   exit 1
+fi
+if "$CALIBRATION_ONLY"; then
+  RUNNER_STAGE="GAZEBO_ENTITY_POSE_READBACK"
+  if ! python3 "$(dirname "$0")/../e2/read_gazebo_entity_pose.py" \
+      --starts "$(dirname "$0")/../e2/config/bookstore_multistart_starts.json" \
+      --start S1 --world bookstore --entity mogi_bot \
+      --output "$OUTPUT_DIRECTORY/gazebo_initial_entity_pose.json" \
+      >"$OUTPUT_DIRECTORY/gazebo_initial_entity_pose.log" 2>&1; then
+    echo GAZEBO_ENTITY_POSE_NOT_VERIFIED_BEFORE_START >&2
+    exit 78
+  fi
 fi
 if "$READINESS_ONLY"; then
   START_REQUEST_STATE="NOT_SENT"

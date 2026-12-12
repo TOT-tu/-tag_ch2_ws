@@ -4,7 +4,7 @@ set -euo pipefail
 mode=; deployment=; evidence=; run_id=; algorithm=; seed=; start_name=S1; policy_mode=off; runtime_checkout=
 while (($#)); do
   case "$1" in
-    --preflight|--real-execution-authorized) [[ -z "$mode" ]] || { echo EXECUTION_MODE_CONFLICT >&2; exit 2; }; mode=$1; shift ;;
+    --preflight|--calibration-preflight|--calibration|--real-execution-authorized) [[ -z "$mode" ]] || { echo EXECUTION_MODE_CONFLICT >&2; exit 2; }; mode=$1; shift ;;
     --deployment) deployment=$2; shift 2 ;;
     --evidence) evidence=$2; shift 2 ;;
     --run-id) run_id=$2; shift 2 ;;
@@ -19,6 +19,16 @@ done
 [[ -n "$mode" && -n "$deployment" && -n "$evidence" && -n "$run_id" && -n "$algorithm" && -n "$seed" ]] || { echo REQUIRED_ARGUMENT_MISSING >&2; exit 2; }
 [[ "$start_name" == S1 && "$policy_mode" == off ]] || { echo FORMAL_S1_ENDGAME_OFF_REQUIRED >&2; exit 2; }
 [[ "$deployment" = /* && "$evidence" = /* && "$run_id" =~ ^[1-9][0-9]*$ ]]
+if [[ "$mode" == --calibration || "$mode" == --calibration-preflight ]]; then
+  [[ "$algorithm" == ours ]] || { echo CALIBRATION_OURS_ONLY >&2; exit 2; }
+  episode_prefix=CH2_CALIBRATION
+  calibration_flag=(--calibration-only)
+  [[ "$mode" == --calibration ]] && inner_mode=--real-execution-authorized || inner_mode=--preflight
+else
+  episode_prefix=CH2_FORMAL
+  calibration_flag=()
+  inner_mode="$mode"
+fi
 repo=$(cd "$(dirname "$0")/../.." && pwd)
 cd "$repo"
 if [[ "$mode" == --real-execution-authorized ]]; then
@@ -77,12 +87,12 @@ image_id=$(docker image inspect "$image" --format '{{.Id}}')
 [[ -f "$deployment/deployment_manifest.json" ]]
 mkdir -p "$(dirname "$evidence")"
 python3 scripts/c4/check_and_reserve_run_identity.py --run-id "$run_id" \
-  --episode-id "CH2_FORMAL_${algorithm_id}_S1_$run_id" --output "$evidence" >"$evidence.identity.json"
-if [[ "$mode" == --real-execution-authorized ]]; then
+  --episode-id "${episode_prefix}_${algorithm_id}_S1_$run_id" --output "$evidence" >"$evidence.identity.json"
+if [[ "$mode" == --real-execution-authorized || "$mode" == --calibration ]]; then
   DISPLAY=:0 XAUTHORITY=/run/user/1000/gdm/Xauthority xdpyinfo >/dev/null
   [[ -z "$(docker ps --format '{{.Names}}' | grep -E 'tag_ch2.*(pilot|runtime)' || true)" ]]
 fi
-container="tag_ch2_formal_s1_${run_id}"
+[[ "$mode" == --calibration || "$mode" == --calibration-preflight ]] && container="tag_ch2_calibration_s1_${run_id}" || container="tag_ch2_formal_s1_${run_id}"
 docker create --name "$container" --runtime runc --network bridge --shm-size 1g \
   -v "$repo:/workspace/tag_ch2_ws:ro" -v "$explorer:/workspace/frontier_exploration_ros2:ro" \
   -v "$runtime_checkout:/runtime_source:ro" \
@@ -111,14 +121,14 @@ docker create --name "$container" --runtime runc --network bridge --shm-size 1g 
     if [[ "$1" == --real-execution-authorized ]]; then glxinfo -B; fi
     exec python3 scripts/e2/capture_e2_runner.py --run-id "$3" --require-runtime-fingerprint \
       --evidence-root "/evidence_parent/$2" -- bash scripts/e2/run_e2_experiment.sh "$1" \
-      --algorithm-id "$5" --episode-id "CH2_FORMAL_${5}_S1_$3" \
+      --algorithm-id "$5" --episode-id "${6}_${5}_S1_$3" \
       --output "/evidence_parent/$2/episode" --configuration scripts/e2/e2_pilot_configuration.json \
       --scene bookstore --source-revision "$TAG_CH2_EXPLORER_RUNTIME_SHA" \
       --deployment-manifest /validation/deployment_manifest.json --lifecycle-gate-mode persistent \
-      --ours-endgame-policy-mode off "${@:6}" --enable-nav-stall-observer \
+      --ours-endgame-policy-mode off "${@:7}" --enable-nav-stall-observer \
       --nav-stall-observer-config scripts/e2/nav_stall_observer_config_v1.json \
       --enable-raw-costmap-pair-observability
-  ' pilot "$mode" "$(basename "$evidence")" "$run_id" S1 "$algorithm_id" "${lightweight_flag[@]}" >/dev/null
+  ' pilot "$inner_mode" "$(basename "$evidence")" "$run_id" S1 "$algorithm_id" "$episode_prefix" "${lightweight_flag[@]}" "${calibration_flag[@]}" >/dev/null
 # G0/G1: retain actual container configuration before any Benchmark can start.
 docker inspect "$container" >"$evidence.container_prestart_state.json"
 python3 - "$evidence.container_prestart_state.json" "$evidence.runtime_environment_comparison.json" "$mode" <<'PYG0' || { docker rm "$container" >"$evidence.prestart_rejected_cleanup.log" 2>&1; exit 78; }
@@ -135,7 +145,7 @@ mounts=record['Mounts']
 auth_readonly=any(m['Destination']=='/tmp/c1_xauth' and m['RW'] is False for m in mounts)
 rows={k:{'historical':v,'actual':actual[k],'match':v==actual[k]} for k,v in expected.items()}
 value={'schema':'tag_ch2_endgame_runtime_comparison_v1','comparison':rows,
-    'xauthority_read_only':auth_readonly,'host_display_probe':'PASS' if sys.argv[3]=='--real-execution-authorized' else 'NOT_APPLICABLE',
+    'xauthority_read_only':auth_readonly,'host_display_probe':'PASS' if sys.argv[3] in ('--real-execution-authorized','--calibration') else 'NOT_APPLICABLE',
     'ros_domain_id':env.get('ROS_DOMAIN_ID'),'historical_ros_domain_id':'223 (75001)',
     'configured_rmw':env.get('RMW_IMPLEMENTATION','<unset>'),'actual_rmw':'NOT_VERIFIED_UNTIL_CAPTURE_DIRECT_QUERY',
     'user_config':record['Config']['User'],'mounts':mounts,

@@ -1,13 +1,21 @@
 #!/usr/bin/env python3
 """ROS-side pilot sampler; missing measurements remain explicit and never PASS."""
-import argparse, csv, json, math, re, signal, time
+import argparse, csv, hashlib, json, math, os, re, signal, time
 from pathlib import Path
-from experiment_metrics import episode_interval_metrics
+try:
+    from experiment_metrics import episode_interval_metrics
+except ImportError:
+    from scripts.e2.experiment_metrics import episode_interval_metrics
+try:
+    from formal_episode_artifacts import BoundedArtifactRecorder, stamp_ns
+except ImportError:
+    from scripts.e2.formal_episode_artifacts import BoundedArtifactRecorder, stamp_ns
 try:
     from rclpy.node import Node
     from nav_msgs.msg import OccupancyGrid, Odometry
     from rosgraph_msgs.msg import Clock
     from std_msgs.msg import String
+    from tf2_msgs.msg import TFMessage
     import rclpy
     from rclpy.qos import QoSProfile, ReliabilityPolicy, DurabilityPolicy
 except ImportError:
@@ -248,9 +256,15 @@ class Collector(Node or object):
         self.process_start_ticks = self._process_start_ticks()
         self.rows = []; self.close_reason = 'RUNNING'; self.shutdown_observed = False
         self.boundaries = EpisodeMetricAccumulator(episode_id, max_odom_bracket_gap_s, max_single_side_delta_s, max_integration_gap_s)
+        request_file=self.out.parent/'episode_request.json'
+        identity={'algorithm_runtime_sha':os.environ.get('TAG_CH2_ALGORITHM_RUNTIME_SHA','NOT_VERIFIED'),
+                  'explorer_runtime_sha':os.environ.get('TAG_CH2_EXPLORER_RUNTIME_SHA','NOT_VERIFIED'),
+                  'episode_request_sha256':hashlib.sha256(request_file.read_bytes()).hexdigest() if request_file.is_file() else 'NOT_VERIFIED'}
+        self.artifacts = BoundedArtifactRecorder(episode_id,identity)
         self.timer = self.create_timer(.05, self.sample)
         self.create_subscription(Clock, '/clock', self.on_clock, 512)
         self.create_subscription(OccupancyGrid, '/map', self.on_map, 10)
+        self.create_subscription(TFMessage, '/tf', self.on_tf, 100)
         self.create_subscription(Odometry, '/odom', self.on_odom, 512)
         self.create_subscription(String, '/explore/episode_boundary_event', self.on_boundary_event,
                                  QoSProfile(depth=32, reliability=ReliabilityPolicy.RELIABLE,
@@ -275,11 +289,17 @@ class Collector(Node or object):
     def write_ready(self):
         now = time.monotonic()
         clock_ready = self._clock_ready(now); odom_ready = self._odom_ready(now)
+        map_ready = (self.artifacts.latest_map_valid and
+                     self.artifacts.map_receive_monotonic_ns is not None and
+                     time.monotonic_ns()-self.artifacts.map_receive_monotonic_ns <= int(self.max_ready_data_age_wall_s*1e9))
+        tf_ready = map_ready and self.artifacts.tf_ready()
         payload = {'schema': 'tag_ch2_metrics_collector_ready_v1', 'pid': __import__('os').getpid(),
                    'process_start_ticks': self.process_start_ticks,
                    'episode_id': self.episode_id, 'event_subscription_ready': True,
                    'sim_clock_ready': clock_ready, 'odometry_ready': odom_ready,
                    'episode_identity_ready': bool(self.episode_id),
+                   'map_ready': map_ready, 'numeric_tf_ready': tf_ready,
+                   'map_stamp_ns': stamp_ns(self.artifacts.latest_map.header.stamp) if map_ready else None,
                    'last_valid_clock_receive_monotonic_ns': int(self.last_valid_clock_receive_monotonic * 1e9) if self.last_valid_clock_receive_monotonic else None,
                    'last_valid_odom_receive_monotonic_ns': int(self.last_valid_odom_receive_monotonic * 1e9) if self.last_valid_odom_receive_monotonic else None,
                    'ready': clock_ready and odom_ready and bool(self.episode_id)}
@@ -293,7 +313,12 @@ class Collector(Node or object):
         self.clock = value; self.last_valid_clock = value
         self.last_valid_clock_receive_monotonic = time.monotonic()
         self.write_ready()
-    def on_map(self, msg): self.map = msg
+    def on_map(self, msg):
+        self.map = msg
+        self.artifacts.on_map(msg)
+        self.write_ready()
+    def on_tf(self, msg):
+        self.artifacts.on_tf(msg)
     def on_odom(self, msg):
         p = msg.pose.pose.position; cur = (float(p.x), float(p.y))
         stamp_ns = int(msg.header.stamp.sec) * 1_000_000_000 + int(msg.header.stamp.nanosec)
@@ -303,7 +328,8 @@ class Collector(Node or object):
         self.write_ready()
 
     def on_boundary_event(self, msg):
-        self.boundaries.add_event_json(msg.data)
+        if self.boundaries.add_event_json(msg.data):
+            self.artifacts.on_boundary(json.loads(msg.data))
         self.write_ready()
     def sample(self):
         if self.clock is None or (self.last_sim is not None and self.clock - self.last_sim < self.period): return
@@ -316,6 +342,11 @@ class Collector(Node or object):
         if rclpy.ok(): rclpy.shutdown()
     def close(self):
         self.out.mkdir(parents=True, exist_ok=True)
+        try:
+            artifact_status=self.artifacts.flush(self.out/'full_map_artifacts')
+        except (OSError,ValueError,OverflowError) as error:
+            artifact_status={'status':'NOT_VERIFIED','error_type':type(error).__name__,'error':str(error)}
+            (self.out/'artifact_failure.json').write_text(json.dumps(artifact_status,sort_keys=True)+'\n')
         fields = ['sim_time_s','wall_time_s','distance_m','map_received','pose_received','coverage_percent']
         with (self.out / 'episode_timeseries.csv').open('w', newline='') as h:
             w = csv.DictWriter(h, fieldnames=fields); w.writeheader(); w.writerows(self.rows)
@@ -328,6 +359,7 @@ class Collector(Node or object):
         payload = {'schema':'tag_ch2_e2_metrics_collector_v2','status':status,'close_reason':self.close_reason,
                    'shutdown_observed':self.shutdown_observed,'coverage_reference':'NOT_VERIFIED',
                    'samples':len(self.rows),'distance_m':self.boundaries.distance,'map_geometry':geometry,
+                   'full_map_artifacts':artifact_status,
                    'missing_values':'NOT_MEASURED'}
         (self.out / 'collector_status.json').write_text(json.dumps(payload, indent=2, sort_keys=True) + '\n')
         (self.out / 'episode_boundary_events.jsonl').write_text(
