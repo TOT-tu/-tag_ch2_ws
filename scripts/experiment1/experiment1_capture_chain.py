@@ -66,6 +66,16 @@ def validate_config(config: dict[str, Any]) -> None:
         raise ValueError("EXPERIMENT1_RUNTIME_LIMIT_EXPANDED")
     if set(config.get("scenes", {})) != {"bookstore", "corridor"}:
         raise ValueError("EXPERIMENT1_SCENE_SET_INVALID")
+    if config.get("capture_state_generation_strategy") != "COMMON_EXPLORER_CANDIDATE_BATCH_CAPTURE":
+        raise ValueError("EXPERIMENT1_CAPTURE_STRATEGY_INVALID")
+    if config.get("capture_explorer_decision_mode") != "COMMON_EXPLORER_RUNTIME_NOT_OURS_EVALUATION":
+        raise ValueError("EXPERIMENT1_CAPTURE_DECISION_MODE_INVALID")
+    if config.get("offline_evaluation_method") != "OURS_RISK_SENSITIVITY_ON_FROZEN_C1":
+        raise ValueError("EXPERIMENT1_OFFLINE_EVALUATION_METHOD_INVALID")
+    entrypoints = config.get("production_entrypoints", {})
+    required_entrypoints = {"c1_runner", "c1_loader", "c1_exporter_launch", "c1_exporter_source", "c2_context", "c3_reference_data"}
+    if set(entrypoints) != required_entrypoints or not all(isinstance(v, str) and v for v in entrypoints.values()):
+        raise ValueError("EXPERIMENT1_PRODUCTION_ENTRYPOINTS_INVALID")
 
 
 def effective_horizon(candidate_count: int, configured_horizon: int = 8) -> int:
@@ -109,9 +119,16 @@ def validate_problem_record(record: dict[str, Any], config: dict[str, Any] | Non
     candidates = record.get("candidates")
     if not isinstance(candidates, list) or len(candidates) != m:
         raise ValueError("CANDIDATE_SET_INVALID")
-    for candidate in candidates:
-        if not _identity_present(candidate, "candidate_id") or "information_gain" not in candidate:
-            raise ValueError("CANDIDATE_ID_OR_INFORMATION_GAIN_MISSING")
+    if record.get("source_format") == "C1_STRICT_LOADED":
+        for index, candidate in enumerate(candidates, 1):
+            if candidate.get("candidate_id") != index or candidate.get("sorted_position") != index - 1:
+                raise ValueError("CANDIDATE_ID_ORDER_INVALID")
+            if type(candidate.get("frontier_size")) is not int or candidate["frontier_size"] < 0:
+                raise ValueError("FRONTIER_SIZE_INVALID")
+    else:
+        for candidate in candidates:
+            if not _identity_present(candidate, "candidate_id") or "information_gain" not in candidate:
+                raise ValueError("CANDIDATE_ID_OR_INFORMATION_GAIN_MISSING")
     expected_h = effective_horizon(m, config["planning"]["configured_planning_horizon"])
     if record.get("configured_planning_horizon") != 8 or record.get("effective_horizon") != expected_h:
         raise ValueError("HORIZON_IDENTITY_INVALID")
@@ -125,6 +142,10 @@ def _eligible(record: dict[str, Any], config: dict[str, Any]) -> tuple[bool, str
         validate_problem_record(record, config)
     except ValueError as error:
         text = str(error)
+        if "HORIZON" in text:
+            return False, "CONFIGURATION_MISMATCH"
+        if "CANDIDATE" in text or "FRONTIER" in text:
+            return False, "CANDIDATE_SCHEMA_MISMATCH"
         return False, "SOURCE_MISMATCH" if any(token in text for token in ("IDENTITY", "SOURCE", "MAP", "COSTMAP")) else "INVALID"
     if type(record.get("capture_sequence")) is not int or record["capture_sequence"] < 1:
         return False, "MISSING_CAPTURE_SEQUENCE"
@@ -215,8 +236,9 @@ def validate_reference_context_binding(problem: dict[str, Any], context: dict[st
             "reference_results_consumed_by_selection": False}
 
 
-def offline_preflight(scene: str, output: Path | None = None) -> dict[str, Any]:
-    config = load_config()
+def offline_preflight(scene: str, output: Path | None = None,
+                      config: dict[str, Any] | None = None) -> dict[str, Any]:
+    config = config or load_config()
     result = {"schema": "tag_ch2_experiment1_capture_offline_preflight_v1", "status": "PASS",
               "configuration_id": config["configuration_id"], "scene": scene,
               "scene_preflight": scene_preflight(scene, config), "real_execution": False,

@@ -1,0 +1,297 @@
+#!/usr/bin/env python3
+"""Experiment 1 production-path runner with an offline-only task gate.
+
+This runner owns the wiring to the existing C1 capture program.  In this task
+the final real-execution gate remains closed, so normal execution can only
+perform preflight or emit the exact delegated command.  No ROS import or
+process start occurs in either offline mode.
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+from pathlib import Path
+import subprocess
+import sys
+from typing import Any
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from experiment1_capture_chain import load_config, offline_preflight, scene_preflight  # noqa: E402
+from experiment1_c1_adapter import AdapterError, adapt_real_c1_problem  # noqa: E402
+from experiment1_problem_selector import select_problems  # noqa: E402
+
+
+C1_RUNNER = ROOT / "scripts/c3/run_c4_1_c1_real_capture.py"
+RUN_IDENTITY_HELPER = ROOT / "scripts/c4/check_and_reserve_run_identity.py"
+VALIDATOR = ROOT / "scripts/verification/validate_c1_problem.py"
+EXPORTER_LAUNCH = ROOT / "src/tag_ch2_ros_adapter/launch/tag_ch2_fixed_problem_exporter.launch.py"
+
+
+def sha256_file(path: Path) -> str:
+    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+
+
+def _resolve_existing(path: str | Path, field: str) -> Path:
+    value = Path(path).expanduser().resolve()
+    if not value.is_file():
+        raise ValueError(f"{field}_NOT_FOUND:{value}")
+    return value
+
+
+def production_entrypoint_review(config: dict[str, Any]) -> dict[str, Any]:
+    entrypoints = config["production_entrypoints"]
+    checks: dict[str, Any] = {}
+    for name, relative in entrypoints.items():
+        path = ROOT / relative
+        checks[name] = {"path": str(path), "exists": path.is_file(),
+                        "git_tracked": False,
+                        "sha256": sha256_file(path) if path.is_file() else None}
+        tracked = subprocess.run(["git", "ls-files", "--error-unmatch", relative],
+                                 cwd=ROOT, capture_output=True, text=True, check=False)
+        checks[name]["git_tracked"] = tracked.returncode == 0
+    return {"status": "PASS" if all(x["exists"] and x["git_tracked"] for x in checks.values()) else "FAIL",
+            "checks": checks}
+
+
+def runtime_identity_preflight(args: argparse.Namespace, config: dict[str, Any]) -> dict[str, Any]:
+    """Check the identity inputs needed before the delegated C1 runner starts."""
+    required = {
+        "c1_runner": C1_RUNNER,
+        "run_identity_helper": RUN_IDENTITY_HELPER,
+        "validator": VALIDATOR,
+        "exporter_launch": EXPORTER_LAUNCH,
+    }
+    for name, path in required.items():
+        if not path.is_file():
+            raise ValueError(f"{name}_NOT_FOUND:{path}")
+    checks: dict[str, Any] = {
+        "configuration_id": config["configuration_id"],
+        "algorithm_source_revision": config["algorithm_source_revision"],
+        "explorer_source_revision": config["explorer_source_revision"],
+        "c1_runner_source_sha256": sha256_file(C1_RUNNER),
+        "c1_loader_source_sha256": sha256_file(VALIDATOR),
+        "c1_exporter_launch_sha256": sha256_file(EXPORTER_LAUNCH),
+        "production_entrypoints": production_entrypoint_review(config),
+        "required_runtime_inputs": {},
+    }
+    names = ("explorer_executable", "control_executable", "explorer_params_file", "benchmark_launch_script")
+    all_inputs = True
+    for name in names:
+        value = getattr(args, name)
+        if value is None:
+            checks["required_runtime_inputs"][name] = {"status": "NOT_PROVIDED"}
+            all_inputs = False
+        else:
+            path = Path(value).expanduser().resolve()
+            item = {"path": str(path), "exists": path.is_file(),
+                    "sha256": sha256_file(path) if path.is_file() else None}
+            checks["required_runtime_inputs"][name] = item
+            all_inputs = all_inputs and item["exists"]
+    checks["image_id"] = args.image_id or "NOT_VERIFIED"
+    checks["actual_rmw"] = args.actual_rmw or "NOT_VERIFIED"
+    checks["binary_sha_inputs"] = {
+        "explorer": args.explorer_binary_sha or "NOT_VERIFIED",
+        "control": args.control_binary_sha or "NOT_VERIFIED",
+        "exporter": args.exporter_binary_sha or "NOT_VERIFIED",
+    }
+    checks["identity_fields_complete"] = bool(
+        args.image_id and args.actual_rmw and args.explorer_binary_sha and
+        args.control_binary_sha and args.exporter_binary_sha
+    )
+    checks["run_identity"] = {
+        "run_id": args.run_id,
+        "episode_id": args.episode_id,
+        "registry": str(Path(args.run_identity_registry).resolve()),
+        "helper": str(RUN_IDENTITY_HELPER),
+    }
+    checks["status"] = "PASS" if all_inputs and checks["identity_fields_complete"] else "NOT_VERIFIED"
+    return checks
+
+
+def build_delegated_c1_command(args: argparse.Namespace, identity_path: Path,
+                               attempt_root: Path) -> list[str]:
+    config_path = Path(getattr(args, "config", ROOT / "scripts/experiment1/config/experiment1_capture_v1.json"))
+    config = load_config(config_path)
+    command = [sys.executable, str(C1_RUNNER),
+               "--experiment1-mode",
+               "--attempt-root", str(attempt_root),
+               "--run-id", str(args.run_id),
+               "--episode-id", args.episode_id,
+               "--explorer-executable", str(_resolve_existing(args.explorer_executable, "explorer_executable")),
+               "--control-executable", str(_resolve_existing(args.control_executable, "control_executable")),
+               "--explorer-params-file", str(_resolve_existing(args.explorer_params_file, "explorer_params_file")),
+               "--validator", str(VALIDATOR),
+               "--benchmark-launch-script", str(_resolve_existing(args.benchmark_launch_script, "benchmark_launch_script")),
+               "--capture-duration-s", str(config["capture_limits"]["capture_duration_limit_s"]),
+               "--max-navigate-goals", str(config["capture_limits"]["max_navigate_goals"]),
+               "--max-exported-problems", str(config["capture_limits"]["max_exported_problems"]),
+               "--max-candidates", str(config["planning"]["max_candidates"]),
+               "--configured-planning-horizon", str(config["planning"]["configured_planning_horizon"]),
+               "--capture-configuration", str(config_path.resolve()),
+               "--capture-configuration-id", config["configuration_id"],
+               "--experiment1-runtime-identity", str(identity_path),
+               "--expected-explorer-revision", config["explorer_source_revision"]]
+    return command
+
+
+def reserve_run_identity(args: argparse.Namespace, attempt_root: Path) -> None:
+    registry = Path(args.run_identity_registry).expanduser().resolve()
+    command = [sys.executable, str(RUN_IDENTITY_HELPER), "--run-id", str(args.run_id),
+               "--episode-id", args.episode_id, "--output", str(attempt_root),
+               "--registry", str(registry)]
+    completed = subprocess.run(command, cwd=ROOT, capture_output=True, text=True, check=False)
+    if completed.returncode != 0:
+        raise RuntimeError(f"RUN_IDENTITY_RESERVATION_FAILED:{completed.stdout}{completed.stderr}")
+
+
+def execute_real_capture(args: argparse.Namespace, config: dict[str, Any]) -> dict[str, Any]:
+    """Execute the delegated production C1 path after all runtime gates pass.
+
+    The current task never calls this function: ``main`` keeps the task-level
+    real-execution gate closed.  Keeping the complete path here makes the
+    future authorized invocation explicit and prevents a later caller from
+    bypassing identity reservation or strict post-capture reload.
+    """
+    if not args.real_execution_authorized:
+        raise RuntimeError("REAL_EXECUTION_FLAG_REQUIRED")
+    if args.attempt_root is None:
+        raise RuntimeError("REAL_EXECUTION_REQUIRES_ATTEMPT_ROOT")
+    attempt_root = Path(args.attempt_root).resolve()
+    if attempt_root.exists():
+        raise RuntimeError("ATTEMPT_ROOT_ALREADY_EXISTS")
+    identity = runtime_identity_preflight(args, config)
+    if identity["status"] != "PASS":
+        raise RuntimeError("RUNTIME_IDENTITY_NOT_VERIFIED")
+    attempt_root.mkdir(parents=True, exist_ok=False)
+    reserve_run_identity(args, attempt_root)
+    identity_path = attempt_root / "runtime_identity" / "experiment1_runtime_identity.json"
+    identity_path.parent.mkdir(parents=True, exist_ok=False)
+    identity_path.write_text(json.dumps(identity, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    command = build_delegated_c1_command(args, identity_path, attempt_root)
+    completed = subprocess.run(command, cwd=ROOT, text=True, check=False)
+    if completed.returncode != 0:
+        return {"status": "C1_RUNNER_FAILED", "returncode": completed.returncode,
+                "command": command, "gazebo_starts": 1, "explorer_starts": 1,
+                "compute_path_submissions": 0}
+    finalized = finalize_capture(attempt_root, args.scene, config)
+    return {"status": finalized["status"], "command": command,
+            "records": finalized.get("strict_loader_records", 0),
+            "selected_records": finalized.get("selected_records", 0),
+            "gazebo_starts": 1, "explorer_starts": 1,
+            "compute_path_submissions": 0}
+
+
+def _problem_path(attempt_root: Path, event_directory: str) -> Path:
+    if event_directory.startswith("/episode/"):
+        return attempt_root / event_directory.removeprefix("/episode/")
+    path = Path(event_directory)
+    return path if path.is_absolute() else attempt_root / path
+
+
+def finalize_capture(attempt_root: Path, scene: str, config: dict[str, Any]) -> dict[str, Any]:
+    """Strictly reload exported C1 records and freeze selection evidence."""
+    events = attempt_root / "c1_export" / "capture_events.jsonl"
+    runtime_config = attempt_root / "runtime" / "capture_configuration.json"
+    records: list[dict[str, Any]] = []
+    if not events.is_file() or not runtime_config.is_file():
+        return {"status": "C1_CAPTURE_OUTPUT_UNAVAILABLE", "records": [], "selected": []}
+    for line in events.read_text(encoding="utf-8").splitlines():
+        if not line.strip():
+            continue
+        event = json.loads(line)
+        if event.get("export_status") != "C1_FIXED_PROBLEM_CAPTURED":
+            continue
+        problem = _problem_path(attempt_root, event["directory"])
+        records.append(adapt_real_c1_problem(problem, events, runtime_config, scene, config))
+    selected = select_problems(records, config)
+    output = attempt_root / "experiment1_adapter"
+    output.mkdir(parents=True, exist_ok=False)
+    (output / "real_c1_records.json").write_text(json.dumps(records, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    (output / "selection_manifest.json").write_text(json.dumps(selected, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    return {"status": "PASS", "records": records, "selected": selected,
+            "strict_loader_records": len(records),
+            "selected_records": sum(item.get("selection_status") == "SELECTED" for item in selected)}
+
+
+def offline_runner_preflight(scene: str, output: Path | None, config_path: Path) -> dict[str, Any]:
+    config = load_config(config_path)
+    result = offline_preflight(scene, None, config)
+    result["runner_integration"] = production_entrypoint_review(config)
+    result["real_execution_path"] = {
+        "delegated_c1_runner": str(C1_RUNNER),
+        "experiment1_mode_flag": "--experiment1-mode",
+        "configured_planning_horizon_forwarded": config["planning"]["configured_planning_horizon"],
+        "capture_sampling_mode_forwarded": "DISTINCT_CANDIDATE_BATCH_FIRST_SUCCESS",
+        "reference_queries": 0,
+        "status": "WIRED_BUT_NOT_EXECUTED",
+    }
+    if output:
+        Path(output).parent.mkdir(parents=True, exist_ok=True)
+        Path(output).write_text(json.dumps(result, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    return result
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--config", type=Path, default=ROOT / "scripts/experiment1/config/experiment1_capture_v1.json")
+    parser.add_argument("--scene", choices=("bookstore", "corridor"), required=True)
+    parser.add_argument("--offline-preflight", action="store_true")
+    parser.add_argument("--real-execution-authorized", action="store_true")
+    parser.add_argument("--plan-real-execution", action="store_true")
+    parser.add_argument("--output", type=Path)
+    parser.add_argument("--attempt-root", type=Path)
+    parser.add_argument("--run-id", type=int, default=1)
+    parser.add_argument("--episode-id", default="experiment1-bookstore-preflight")
+    parser.add_argument("--run-identity-registry", type=Path, default=ROOT / "run_identity_registry.json")
+    parser.add_argument("--explorer-executable", type=Path)
+    parser.add_argument("--control-executable", type=Path)
+    parser.add_argument("--explorer-params-file", type=Path)
+    parser.add_argument("--benchmark-launch-script", type=Path)
+    parser.add_argument("--image-id")
+    parser.add_argument("--actual-rmw")
+    parser.add_argument("--explorer-binary-sha")
+    parser.add_argument("--control-binary-sha")
+    parser.add_argument("--exporter-binary-sha")
+    return parser
+
+
+def main() -> int:
+    args = build_parser().parse_args()
+    config = load_config(args.config)
+    if args.offline_preflight:
+        result = offline_runner_preflight(args.scene, args.output, args.config)
+        print(json.dumps(result, sort_keys=True))
+        return 0 if result["status"] in {"PASS", "PARTIAL"} else 2
+    if args.plan_real_execution:
+        if args.attempt_root is None:
+            raise SystemExit("PLAN_REAL_EXECUTION_REQUIRES_ATTEMPT_ROOT")
+        identity = runtime_identity_preflight(args, config)
+        identity_path = Path(args.attempt_root) / "runtime_identity" / "experiment1_runtime_identity.json"
+        identity_path.parent.mkdir(parents=True, exist_ok=True)
+        identity["status"] = "PASS" if identity["status"] == "PASS" else "NOT_VERIFIED"
+        identity["configuration_id"] = config["configuration_id"]
+        identity_path.write_text(json.dumps(identity, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+        command = build_delegated_c1_command(args, identity_path, Path(args.attempt_root))
+        result = {"status": "PLAN_ONLY", "identity": identity, "identity_path": str(identity_path),
+                  "run_identity_helper": str(RUN_IDENTITY_HELPER), "delegated_c1_command": command,
+                  "gazebo_starts": 0, "explorer_starts": 0, "compute_path_submissions": 0}
+        if args.output:
+            args.output.parent.mkdir(parents=True, exist_ok=True)
+            args.output.write_text(json.dumps(result, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+        print(json.dumps(result, sort_keys=True))
+        return 0
+    if args.real_execution_authorized:
+        print("REAL_EXECUTION_NOT_ENABLED_IN_THIS_TASK", file=sys.stderr)
+        return 3
+    raise SystemExit("OFFLINE_PREFLIGHT_OR_PLAN_REQUIRED")
+
+
+if __name__ == "__main__":
+    try:
+        raise SystemExit(main())
+    except (AdapterError, ValueError, RuntimeError) as error:
+        print(json.dumps({"status": "FAIL", "reason": str(error)}, sort_keys=True), file=sys.stderr)
+        raise SystemExit(1)

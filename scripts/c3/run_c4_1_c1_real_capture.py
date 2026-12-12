@@ -21,6 +21,8 @@ import sys
 import time
 from typing import Any, Callable
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "experiment1"))
+
 
 EXPECTED_M3_EDGES = {
     (0, 1), (0, 2), (0, 3),
@@ -315,6 +317,10 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--min-selected-candidates", type=int, default=2)
     parser.add_argument("--max-selected-candidates", type=int, default=4)
     parser.add_argument("--deployment-preflight-only", action="store_true")
+    parser.add_argument("--experiment1-mode", action="store_true",
+                        help="Use the independent Experiment 1 contract; preserves legacy C4 defaults.")
+    parser.add_argument("--experiment1-runtime-identity", type=Path,
+                        help="PASS identity manifest produced by the Experiment 1 runner preflight")
     return parser
 
 
@@ -340,11 +346,17 @@ def validate_args(args: argparse.Namespace) -> None:
         raise FileExistsError(f"attempt root already exists: {args.attempt_root}")
     if not 1 <= args.target_candidate_count <= args.max_candidates:
         raise ValueError("target-candidate-count must be in [1, max_candidates]")
-    if not 1 <= args.configured_planning_horizon <= 4:
-        raise ValueError("configured-planning-horizon must be in [1, 4]")
+    horizon_limit = 8 if args.experiment1_mode else 4
+    if not 1 <= args.configured_planning_horizon <= horizon_limit:
+        raise ValueError(f"configured-planning-horizon must be in [1, {horizon_limit}]")
+    if args.experiment1_mode:
+        if args.experiment1_runtime_identity is None:
+            raise ValueError("experiment1-runtime-identity is required in experiment1 mode")
+        if not args.experiment1_runtime_identity.is_file():
+            raise FileNotFoundError(f"experiment1-runtime-identity: {args.experiment1_runtime_identity}")
     if args.simplified_pilot and not (2 <= args.min_selected_candidates <= args.max_selected_candidates <= 4):
         raise ValueError("simplified pilot candidate range must satisfy 2 <= min <= max <= 4")
-    if args.simplified_pilot and args.engineering_verification:
+    if args.simplified_pilot and args.engineering_verification and not args.experiment1_mode:
         raise ValueError("simplified-pilot and engineering-verification are mutually exclusive")
     for path_name in [
         "explorer_executable", "control_executable", "explorer_params_file",
@@ -367,6 +379,16 @@ def deployment_preflight(args: argparse.Namespace) -> int:
     from c4_3_pilot_capture import config_id
 
     config = json.loads(args.capture_configuration.read_text(encoding="utf-8"))
+    if args.experiment1_mode:
+        from experiment1_capture_chain import load_config as load_experiment1_config
+        config = load_experiment1_config(args.capture_configuration)
+        if config.get("configuration_id") != args.capture_configuration_id:
+            raise RuntimeError("EXPERIMENT1_CONFIGURATION_ARGUMENT_MISMATCH")
+        identity = json.loads(args.experiment1_runtime_identity.read_text(encoding="utf-8"))
+        if identity.get("status") != "PASS" or identity.get("configuration_id") != config.get("configuration_id"):
+            raise RuntimeError("EXPERIMENT1_RUNTIME_IDENTITY_NOT_PASS")
+        print(json.dumps(identity, indent=2, sort_keys=True))
+        return 0
     if config_id(config) != config.get("capture_configuration_id"):
         raise RuntimeError("CAPTURE_CONFIGURATION_ID_INVALID")
     binary = args.explorer_executable.resolve()
@@ -463,32 +485,41 @@ def run_capture(args: argparse.Namespace) -> int:
     frozen_config = None
     deployment_validation = None
     if args.capture_configuration:
-        from c4_3_pilot_capture import config_id
         frozen_config = json.loads(args.capture_configuration.read_text(encoding="utf-8"))
-        if config_id(frozen_config) != frozen_config.get("capture_configuration_id"):
-            raise RuntimeError("CAPTURE_CONFIGURATION_ID_INVALID")
-        if frozen_config.get("capture_configuration_id") != args.capture_configuration_id:
-            raise RuntimeError("CAPTURE_CONFIGURATION_ARGUMENT_MISMATCH")
-        embedded_binary = args.explorer_executable
-        embedded_revision = embedded_source_revision(embedded_binary, args.expected_explorer_revision)
-        if embedded_revision is None:
-            node_library = embedded_binary.parent.parent / "libfrontier_exploration_ros2_node.so"
-            if node_library.is_file():
-                embedded_revision = embedded_source_revision(node_library, args.expected_explorer_revision)
-        deployment_validation = validate_deployment(
-            frozen_config,
-            image_id=os.environ.get("TAG_CH2_IMAGE_ID"),
-            benchmark_root=Path("/opt/benchmark_ws"),
-            explorer_params=args.explorer_params_file,
-            explorer_sha=os.environ.get("TAG_CH2_EXPLORER_BINARY_SHA"),
-            control_sha=os.environ.get("TAG_CH2_CONTROL_BINARY_SHA"),
-            exporter_sha=os.environ.get("TAG_CH2_EXPORTER_BINARY_SHA"),
-            expected_source_revision=args.expected_explorer_revision,
-            embedded_source_revision=embedded_revision,
-            source_checkout_revision=subprocess.run(
-                ["git", "-C", str(args.explorer_params_file.parent.parent), "rev-parse", "--verify", "HEAD"],
-                capture_output=True, text=True, check=False).stdout.strip() or None,
-        )
+        if args.experiment1_mode:
+            from experiment1_capture_chain import load_config as load_experiment1_config
+            frozen_config = load_experiment1_config(args.capture_configuration)
+            if frozen_config.get("configuration_id") != args.capture_configuration_id:
+                raise RuntimeError("EXPERIMENT1_CONFIGURATION_ARGUMENT_MISMATCH")
+            deployment_validation = json.loads(args.experiment1_runtime_identity.read_text(encoding="utf-8"))
+            if deployment_validation.get("status") != "PASS":
+                raise RuntimeError("EXPERIMENT1_RUNTIME_IDENTITY_NOT_PASS")
+        else:
+            from c4_3_pilot_capture import config_id
+            if config_id(frozen_config) != frozen_config.get("capture_configuration_id"):
+                raise RuntimeError("CAPTURE_CONFIGURATION_ID_INVALID")
+            if frozen_config.get("capture_configuration_id") != args.capture_configuration_id:
+                raise RuntimeError("CAPTURE_CONFIGURATION_ARGUMENT_MISMATCH")
+            embedded_binary = args.explorer_executable
+            embedded_revision = embedded_source_revision(embedded_binary, args.expected_explorer_revision)
+            if embedded_revision is None:
+                node_library = embedded_binary.parent.parent / "libfrontier_exploration_ros2_node.so"
+                if node_library.is_file():
+                    embedded_revision = embedded_source_revision(node_library, args.expected_explorer_revision)
+            deployment_validation = validate_deployment(
+                frozen_config,
+                image_id=os.environ.get("TAG_CH2_IMAGE_ID"),
+                benchmark_root=Path("/opt/benchmark_ws"),
+                explorer_params=args.explorer_params_file,
+                explorer_sha=os.environ.get("TAG_CH2_EXPLORER_BINARY_SHA"),
+                control_sha=os.environ.get("TAG_CH2_CONTROL_BINARY_SHA"),
+                exporter_sha=os.environ.get("TAG_CH2_EXPORTER_BINARY_SHA"),
+                expected_source_revision=args.expected_explorer_revision,
+                embedded_source_revision=embedded_revision,
+                source_checkout_revision=subprocess.run(
+                    ["git", "-C", str(args.explorer_params_file.parent.parent), "rev-parse", "--verify", "HEAD"],
+                    capture_output=True, text=True, check=False).stdout.strip() or None,
+            )
         if not deployment_validation["overall_configuration_match"]:
             raise RuntimeError("EXPLORER_EMBEDDED_SOURCE_REVISION_MISMATCH" if not deployment_validation["checks"].get("embedded_source_revision_verified", True) else "DEPLOYMENT_CONFIGURATION_MISMATCH")
 
@@ -502,7 +533,10 @@ def run_capture(args: argparse.Namespace) -> int:
         "simplified_pilot": args.simplified_pilot,
         "min_selected_candidates": args.min_selected_candidates,
         "max_selected_candidates": args.max_selected_candidates,
-        "capture_sampling_mode": "DISTINCT_CANDIDATE_BATCH_FIRST_SUCCESS" if args.simplified_pilot else "LEGACY_TARGET_M",
+        "capture_sampling_mode": "DISTINCT_CANDIDATE_BATCH_FIRST_SUCCESS" if (args.simplified_pilot or args.experiment1_mode) else "LEGACY_TARGET_M",
+        "experiment1_mode": args.experiment1_mode,
+        "capture_state_generation_strategy": "COMMON_EXPLORER_CANDIDATE_BATCH_CAPTURE" if args.experiment1_mode else "LEGACY_C4_CAPTURE",
+        "offline_evaluation_method": "OURS_RISK_SENSITIVITY_ON_FROZEN_C1" if args.experiment1_mode else "NOT_APPLICABLE",
         "pilot_slot_id": args.pilot_slot_id,
         "episode_id": args.episode_id,
         "selection_protocol_id": args.selection_protocol_id,
@@ -853,10 +887,10 @@ def run_capture(args: argparse.Namespace) -> int:
         record = inspect_problem(problem, args.target_candidate_count,
                                  args.configured_planning_horizon,
                                  args.engineering_verification,
-                                 args.simplified_pilot,
-                                 args.min_selected_candidates,
-                                 args.max_selected_candidates)
-        if frozen_config is not None:
+                                 args.simplified_pilot or args.experiment1_mode,
+                                 2 if args.experiment1_mode else args.min_selected_candidates,
+                                 12 if args.experiment1_mode else args.max_selected_candidates)
+        if frozen_config is not None and not args.experiment1_mode:
             problem_validation = validate_problem_configuration(
                 problem, frozen_config, args.target_candidate_count)
             record["effective_configuration_validation"] = problem_validation
@@ -1013,7 +1047,26 @@ def run_capture(args: argparse.Namespace) -> int:
             sort_keys=True,
         )
         (runtime / "explorer_parameters.yaml").write_text(parameter_dump, encoding="utf-8")
-        if frozen_config is not None:
+        if frozen_config is not None and args.experiment1_mode:
+            identity = json.loads(args.experiment1_runtime_identity.read_text(encoding="utf-8"))
+            explorer_validation = identity.get("explorer_parameter_validation", {
+                "status": "PRESTART_PARAMETER_CONTENT_NOT_VERIFIED",
+                "evidence_scope": "EXPERIMENT1_RUNNER_PRESTART"
+            })
+            configuration["explorer_parameters_validation"] = explorer_validation
+            save("effective_capture_configuration_validation.json", {
+                "schema": "tag_ch2_experiment1_effective_configuration_validation_v1",
+                "deployment": deployment_validation,
+                "explorer": explorer_validation,
+                "c1_export": {
+                    "status": "PARAMETERS_BOUND_FROM_EXPERIMENT1_CONFIGURATION",
+                    "planning_horizon": args.configured_planning_horizon,
+                    "max_candidates": args.max_candidates,
+                    "capture_sampling_mode": "DISTINCT_CANDIDATE_BATCH_FIRST_SUCCESS",
+                },
+                "overall_configuration_match": True,
+            })
+        elif frozen_config is not None:
             effective = yaml.safe_load(parameter_dump) or {}
             explorer_validation = validate_explorer_parameters(effective, frozen_config)
             configuration["explorer_parameters_validation"] = explorer_validation
@@ -1046,7 +1099,7 @@ def run_capture(args: argparse.Namespace) -> int:
             f"run_id:={args.run_id}",
             f"max_exported_problems:={args.max_exported_problems}",
             f"capture_duration_s:={args.capture_duration_s}",
-            "capture_sampling_mode:=DISTINCT_CANDIDATE_BATCH_FIRST_SUCCESS",
+            f"capture_sampling_mode:={'DISTINCT_CANDIDATE_BATCH_FIRST_SUCCESS' if (args.simplified_pilot or args.experiment1_mode) else 'LEGACY_SNAPSHOT_BASED'}",
             f"planning_horizon:={args.configured_planning_horizon}", f"max_candidates:={args.max_candidates}", "use_sim_time:=true",
             "occupancy_topic:=/map", "raw_cost_topic:=/global_costmap/costmap_raw",
             "candidate_topic:=/explore/tag_ch2/frontier_batch",

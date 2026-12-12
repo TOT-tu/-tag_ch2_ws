@@ -1,0 +1,21 @@
+{
+  "task_id": "TAG_CH2-EXPERIMENT1-C1-PRODUCTION-INTEGRATION-AND-REAL-CAPTURE-READINESS",
+  "status": "INCOMPLETE",
+  "acceptance": {
+    "A_real_c1_adapter": "EXPERIMENT1_REAL_C1_ADAPTER_PASS",
+    "B_k8_chain": "EXPERIMENT1_K8_PRODUCTION_CHAIN_OFFLINE_PASS",
+    "C_runner": "EXPERIMENT1_REAL_RUNNER_OFFLINE_READY",
+    "D_reference_context": "EXPERIMENT1_REFERENCE_CONTEXT_COMPATIBILITY_PASS",
+    "E_first_bookstore_capture": "FIRST_BOOKSTORE_CAPTURE_STILL_BLOCKED"
+  },
+  "historical_c1_cases": {"M2": "PASS", "M5": "PASS", "M6": "PASS", "M7": "PASS"},
+  "experiment1_tests": {"capture_chain": "12/12 PASS", "production_integration": "4/4 PASS", "reference_context_compatibility": "2/2 PASS"},
+  "old_c4_regression": "PASS",
+  "jazzy_debug_build": {"packages": 3, "compiled": "PASS", "path_refinement_ctest": "17/17 PASS", "ros_adapter_ctest": "23/28 PASS", "full_adapter_regression": "NOT_PASS"},
+  "runtime_counts": {"gazebo_starts": 0, "explorer_starts": 0, "navigate_to_pose_submissions": 0, "compute_path_submissions": 0, "formal_episodes": 0},
+  "configuration_id": "9697d1b83da95d9e28f59ac4974173a4daaf6786c3fbe23a6e8b7a2aeaae6e80",
+  "evidence_classification": "OFFLINE_AND_HISTORICAL_REVALIDATION_ONLY",
+  "RUNTIME_DEPENDENCY_GIT_COVERAGE": "PASS",
+  "ACCEPTANCE_EVIDENCE_INTEGRITY": "FAIL",
+  "real_ros_evidence": "NOT_VERIFIED"
+}
