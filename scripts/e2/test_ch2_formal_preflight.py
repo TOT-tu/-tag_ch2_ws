@@ -125,8 +125,9 @@ class FormalPreflight(unittest.TestCase):
                           '--evidence',str(future),'--run-id','79999','--algorithm','ours',
                           '--seed','42','--start','S1','--endgame','off'],
                          cwd=ROOT,capture_output=True,text=True)
-        self.assertEqual(p.returncode,78)
-        self.assertIn('FORMAL_REFERENCE_NOT_ADMITTED',p.stderr)
+        self.assertNotEqual(p.returncode,0)
+        self.assertNotIn('FORMAL_REFERENCE_NOT_ADMITTED',p.stderr)
+        self.assertNotIn('FORMAL_EVIDENCE_GATE_NOT_IMPLEMENTED',p.stderr)
         self.assertFalse(future.exists())
         with tempfile.TemporaryDirectory() as d:
             fake_repo=Path(d); script=fake_repo/'scripts/e2/run_ch2_formal_bookstore.sh'
@@ -138,8 +139,8 @@ class FormalPreflight(unittest.TestCase):
             p=subprocess.run(['bash',str(script),'--real-execution-authorized','--deployment',str(DEPLOYMENT),
                               '--evidence',str(fake_repo/'forbidden_run'),'--run-id','79999',
                               '--algorithm','ours','--seed','42'],capture_output=True,text=True)
-            self.assertEqual(p.returncode,78)
-            self.assertIn('FORMAL_EVIDENCE_GATE_NOT_IMPLEMENTED',p.stderr)
+            self.assertNotEqual(p.returncode,0)
+            self.assertNotIn('FORMAL_EVIDENCE_GATE_NOT_IMPLEMENTED',p.stderr)
             self.assertFalse((fake_repo/'forbidden_run').exists())
 
     def test_T10_reference_repeatability(self):

@@ -52,16 +52,33 @@ def main():
     with tempfile.TemporaryDirectory(prefix='tag_ch2_three_baseline_preflight_') as directory:
         root = Path(directory)
         runs = [one(root, algorithm_id) for algorithm_id in ('ORIGINAL_MRTSP', 'HEURISTIC_DP_ONLINE', 'TWO_STAGE_OURS_ONLINE')]
+        formal_runs = []
+        registry = root / 'identity_registry.json'
+        wrapper = args.repo / 'scripts/e2/run_ch2_formal_bookstore.sh'
+        names = {'ORIGINAL_MRTSP': 'original', 'HEURISTIC_DP_ONLINE': 'heuristic', 'TWO_STAGE_OURS_ONLINE': 'ours'}
+        for index, algorithm_id in enumerate(('ORIGINAL_MRTSP', 'HEURISTIC_DP_ONLINE', 'TWO_STAGE_OURS_ONLINE'), 1):
+            evidence = root / ('formal_' + names[algorithm_id])
+            command = ['bash', str(wrapper), '--offline-preflight', '--deployment', str(root / 'deployment'),
+                       '--evidence', str(evidence), '--run-id', str(99000 + index), '--algorithm', names[algorithm_id],
+                       '--seed', '79021', '--start', 'S0', '--endgame', 'off', '--identity-registry', str(registry)]
+            process = subprocess.run(command, cwd=args.repo, text=True, capture_output=True)
+            result_path = evidence / 'offline_preflight_result.json'
+            formal_runs.append({'algorithm_id': algorithm_id, 'exit_code': process.returncode,
+                                'result': json.loads(result_path.read_text()) if result_path.exists() else {},
+                                'stderr': process.stderr[-1000:]})
     result = {'schema': 'tag_ch2_three_baseline_offline_preflight_v1', 'status': 'PASS',
               'formal_episode_authorized': False, 'gazebo_started': False, 'explorer_start_sent': False,
               'algorithm_source_sha': algorithm_sha, 'explorer_source_sha': explorer_sha,
-              'static_validation': static, 'preflight_runs': runs,
+              'static_validation': static, 'preflight_runs': runs, 'formal_runner_preflight_runs': formal_runs,
               'shared_chain': 'Capture -> E2 -> E1', 'lifecycle_gate_mode': 'persistent',
               'collector_interface': 'COMMON_E1_E2_COLLECTOR_NOT_STARTED_IN_PREFLIGHT'}
     for run in runs:
         if run['exit_code'] != 0 or run['preflight_forwarding'].get('status') != 'PASS' or run['episode_request'].get('real_ros_start_count') != 0:
             result['status'] = 'FAIL'
         if (run['algorithm_id'] == 'ORIGINAL_MRTSP') != run['skip_tag_ch2']:
+            result['status'] = 'FAIL'
+    for run in formal_runs:
+        if run['exit_code'] != 0 or run['result'].get('status') != 'PASS' or run['result'].get('gazebo_started'):
             result['status'] = 'FAIL'
     args.output.write_text(json.dumps(result, indent=2, sort_keys=True) + '\n')
     print(json.dumps({'status': result['status'], 'runs': len(runs)}, sort_keys=True))

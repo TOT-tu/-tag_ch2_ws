@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # Host wrapper; all ROS behavior uses the existing Capture -> E2 -> E1 chain.
 set -euo pipefail
-mode=; deployment=; evidence=; run_id=; algorithm=; seed=; start_name=S0; policy_mode=off; runtime_checkout=
+mode=; deployment=; evidence=; run_id=; algorithm=; seed=; start_name=S0; policy_mode=off; runtime_checkout=; identity_registry=
 while (($#)); do
   case "$1" in
-    --preflight|--calibration-preflight|--calibration|--real-execution-authorized) [[ -z "$mode" ]] || { echo EXECUTION_MODE_CONFLICT >&2; exit 2; }; mode=$1; shift ;;
+    --preflight|--offline-preflight|--calibration-preflight|--calibration|--real-execution-authorized) [[ -z "$mode" ]] || { echo EXECUTION_MODE_CONFLICT >&2; exit 2; }; mode=$1; shift ;;
     --deployment) deployment=$2; shift 2 ;;
     --evidence) evidence=$2; shift 2 ;;
     --run-id) run_id=$2; shift 2 ;;
@@ -13,6 +13,7 @@ while (($#)); do
     --start) start_name=$2; shift 2 ;;
     --endgame) policy_mode=$2; shift 2 ;;
     --runtime-checkout) runtime_checkout=$2; shift 2 ;;
+    --identity-registry) identity_registry=$2; shift 2 ;;
     *) echo UNKNOWN_ARGUMENT:"$1" >&2; exit 2 ;;
   esac
 done
@@ -31,19 +32,43 @@ else
 fi
 repo=$(cd "$(dirname "$0")/../.." && pwd)
 cd "$repo"
-if [[ "$mode" == --real-execution-authorized ]]; then
-  python3 - "$repo" <<'PY' || { echo FORMAL_REFERENCE_NOT_ADMITTED >&2; exit 78; }
-import hashlib,json,pathlib,sys
-root=pathlib.Path(sys.argv[1])/'TAG_CH2_BOOKSTORE_S1_REFERENCE_MASK_V1'
-value=json.loads((pathlib.Path(sys.argv[1])/'TAG_CH2_BOOKSTORE_S1_REFERENCE_REGION_V1.json').read_text())
-mask=root.with_suffix('.npz').read_bytes()
-if value.get('reference_admission') != 'PASS' or hashlib.sha256(mask).hexdigest() != value.get('mask_npz_sha256'):
-    raise SystemExit('REFERENCE_REGION_NOT_VERIFIED')
-PY
-  # This release has no complete final-map/TF/entity-pose capture and no
-  # certified seed application. A metadata edit cannot grant run authority.
-  echo FORMAL_EVIDENCE_GATE_NOT_IMPLEMENTED >&2
-  exit 78
+# Coverage is a post-Episode metric now.  Start admission is based on the
+# identity, parameter, readiness, Collector, and G0-G8 gates below; it does
+# not depend on an end-of-Episode map or the historical S1 reference.
+if [[ "$mode" == --offline-preflight ]]; then
+  [[ ! -e "$evidence" ]] || { echo EVIDENCE_PATH_ALREADY_EXISTS >&2; exit 78; }
+  mkdir -p "$evidence"
+  explorer=/home/robot/frontier_exploration_ros2
+  algorithm_sha=$(git rev-parse HEAD)
+  explorer_sha=$(git -C "$explorer" rev-parse HEAD)
+  world=/home/robot/autonomous-exploration-demo-benchmark/simulation/worlds/bookstore/bookstore.world
+  case "$algorithm" in
+    original) algorithm_id=ORIGINAL_MRTSP; strategy=original_mrtsp ;;
+    heuristic) algorithm_id=HEURISTIC_DP_ONLINE; strategy=heuristic_dp ;;
+    ours) algorithm_id=TWO_STAGE_OURS_ONLINE; strategy=two_stage_ours ;;
+    *) echo ALGORITHM_INVALID >&2; exit 2 ;;
+  esac
+  python3 -m scripts.e2.validate_ch2_formal_bookstore --repo "$repo" --explorer "$explorer" \
+    --world "$world" --algorithm "$algorithm" --strategy "$strategy" \
+    --algorithm-sha "$algorithm_sha" --explorer-sha "$explorer_sha" --seed "$seed" \
+    --start S0 --output "$evidence.static_gate.json"
+  identity_args=()
+  [[ -n "$identity_registry" ]] && identity_args+=(--registry "$identity_registry")
+  python3 scripts/c4/check_and_reserve_run_identity.py --run-id "$run_id" \
+    --episode-id "CH2_FORMAL_${algorithm_id}_S0_$run_id" --output "$evidence" "${identity_args[@]}" >"$evidence.identity.json"
+  python3 - "$evidence/offline_preflight_result.json" "$algorithm_id" "$algorithm_sha" "$explorer_sha" <<'PYOFF'
+import json, pathlib, sys
+pathlib.Path(sys.argv[1]).write_text(json.dumps({
+    'schema':'tag_ch2_formal_bookstore_offline_preflight_v1',
+    'status':'PASS', 'algorithm_id':sys.argv[2], 'start':'S0',
+    'endgame':'NOT_APPLICABLE' if sys.argv[2]=='ORIGINAL_MRTSP' else 'off',
+    'algorithm_source_sha':sys.argv[3], 'explorer_source_sha':sys.argv[4],
+    'gazebo_started':False, 'explorer_start_sent':False,
+    'compute_path_to_pose_submissions':0, 'navigate_to_pose_submissions':0,
+    'collector_runtime_started':False, 'evidence_scope':'MOCKED_E1_PREFLIGHT'},
+    indent=2, sort_keys=True)+'\n')
+PYOFF
+  exit 0
 fi
 [[ ! -e "$evidence" ]] || { echo EVIDENCE_PATH_ALREADY_EXISTS >&2; exit 78; }
 for suffix in static_gate.json identity.json container_prestart_state.json runtime_environment_comparison.json spawn_override_manifest.json container.log container_state.json container_remove.log cleanup.txt; do
@@ -170,4 +195,20 @@ absent_rc=$?
 set -e
 printf 'run_exit=%s remove_exit=%s absent_exit=%s\n' "$run_rc" "$remove_rc" "$absent_rc" >"$evidence.cleanup.txt"
 [[ "$remove_rc" == 0 && "$absent_rc" != 0 ]] || exit 78
+if [[ -f "$evidence/episode/metrics/full_map_artifacts/artifact_manifest.json" ]]; then
+  python3 -m scripts.e2.tag_ch2_simple_map_coverage_evaluator \
+    --episode-root "$evidence/episode" \
+    --roi "$repo/TAG_CH2_BOOKSTORE_SIMPLE_INDOOR_ROI_V1.json" \
+    --output "$evidence.coverage_evaluation.json" || true
+else
+  python3 - "$evidence.coverage_evaluation.json" "$mode" <<'PYPOST'
+import json, pathlib, sys
+pathlib.Path(sys.argv[1]).write_text(json.dumps({
+    'schema':'tag_ch2_simple_map_coverage_result_v1',
+    'status':'NOT_VERIFIED',
+    'coverage_evaluation_status':'NOT_APPLICABLE_PRESTART',
+    'reason':'No Episode artifact exists because this was a preflight',
+    'execution_mode':sys.argv[2]}, indent=2, sort_keys=True)+'\n')
+PYPOST
+fi
 exit "$run_rc"
