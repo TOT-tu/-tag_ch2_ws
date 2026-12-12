@@ -10,10 +10,14 @@ import yaml
 
 from scripts.e1.prestart_parameter_gate import expected_parameters
 
-ALGORITHMS = {'heuristic': ('HEURISTIC_DP_ONLINE', 'heuristic_dp', 0, False),
-              'ours': ('TWO_STAGE_OURS_ONLINE', 'two_stage_ours', 3, True)}
+ALGORITHMS = {
+    'original': ('ORIGINAL_MRTSP', 'original_mrtsp', None, 'NOT_APPLICABLE'),
+    'heuristic': ('HEURISTIC_DP_ONLINE', 'heuristic_dp', 0, False),
+    'ours': ('TWO_STAGE_OURS_ONLINE', 'two_stage_ours', 3, True),
+}
 FROZEN = {
     'config': '4be1336f344e7429800923d44204ef2cd77532a30de2c2ce045a7b9d951f5a7f',
+    'original_yaml': 'b2f8b5875d0adb560dfd294a3d5c27b0aceba870fb92f4f5348c56a0866ceaa8',
     'heuristic_yaml': '5bebb6c938c11a2dd37abae68d77b39d7fb9cd03d7895d07171a2c3388b5b677',
     'ours_yaml': 'cd56e03f4761ad9edac2a02394f8334e26b1d91d979fbade5ae8f0c23bcd83b7',
     'starts': '1848f85e3da7e3254bd13d8a8d5648937b8366fe1bba2d9bf81ffb621bea594e',
@@ -40,6 +44,7 @@ def validate(repo, explorer, world, algorithm, strategy, algorithm_sha, explorer
     if not seed.isdecimal() or int(seed) > 2**32-1:
         raise ValueError('SEED_INVALID')
     paths = {'config':repo/'scripts/e2/e2_pilot_configuration.json',
+             'original_yaml':repo/'scripts/e2/config/original_mrtsp_explorer.yaml',
              'heuristic_yaml':repo/'scripts/e2/config/tag_ch2_online_explorer_heuristic.yaml',
              'ours_yaml':repo/'scripts/e2/config/tag_ch2_online_explorer_ours.yaml',
              'starts':repo/'scripts/e2/config/bookstore_multistart_starts.json', 'world':world}
@@ -47,14 +52,25 @@ def validate(repo, explorer, world, algorithm, strategy, algorithm_sha, explorer
         if sha(path) != FROZEN[key]:
             raise ValueError('FROZEN_RESOURCE_SHA_MISMATCH:'+key)
     config = json.loads(paths['config'].read_text())['algorithms'][mode]
-    if (config['mode'] != 'tag_ch2_refinement' or config['query_budget'] != budget or
-        config['max_candidates'] != 12 or config['planning_horizon'] != 8 or
-        config['dp_budget'] != 32 or config['phase1_alpha'] != .4):
+    if algorithm == 'original':
+        if (config.get('mode') != 'original_mrtsp' or config.get('query_budget') is not None or
+            config.get('max_candidates') != 12 or config.get('planning_horizon') != 8):
+            raise ValueError('ORIGINAL_ALGORITHM_CONFIG_MISMATCH')
+    elif (config['mode'] != 'tag_ch2_refinement' or config['query_budget'] != budget or
+          config['max_candidates'] != 12 or config['planning_horizon'] != 8 or
+          config['dp_budget'] != 32 or config['phase1_alpha'] != .4):
         raise ValueError('ALGORITHM_CONFIG_MISMATCH')
     yaml_path = paths[algorithm+'_yaml']
     parsed = yaml.safe_load(yaml_path.read_text())['frontier_explorer']['ros__parameters']
-    if parsed['tag_ch2_selection_strategy'] != required_strategy or parsed['tag_ch2_decision_mode'] != config['mode']:
-        raise ValueError('EXPLORER_YAML_MISMATCH')
+    if parsed.get('tag_ch2_decision_mode') != config['mode']:
+        raise ValueError('EXPLORER_YAML_MODE_MISMATCH')
+    if algorithm == 'original':
+        if parsed.get('mrtsp_solver') != 'dp' or parsed.get('dp_solver_candidate_limit') != 12 or parsed.get('dp_planning_horizon') != 8:
+            raise ValueError('ORIGINAL_MRTSP_CONFIG_MISMATCH')
+        if parsed.get('tag_ch2_candidate_export_enabled') is not False:
+            raise ValueError('ORIGINAL_TAG_CH2_EXPORT_MUST_BE_DISABLED')
+    elif parsed.get('tag_ch2_selection_strategy') != required_strategy:
+        raise ValueError('EXPLORER_YAML_STRATEGY_MISMATCH')
     pair = [yaml.safe_load(paths[k].read_text())['frontier_explorer']['ros__parameters']
             for k in ('heuristic_yaml','ours_yaml')]
     if {k for k in pair[0] if pair[0].get(k) != pair[1].get(k)} != {'tag_ch2_selection_strategy'}:
@@ -63,7 +79,9 @@ def validate(repo, explorer, world, algorithm, strategy, algorithm_sha, explorer
                                  lightweight_raw_cost_currency_enabled=lightweight,
                                  ours_endgame_policy_mode='off')
     values = {node:{s.name:s.value for s in entries} for node,entries in specs.items()}
-    if values['/frontier_explorer']['ours_endgame_policy_mode'] != 'off' or values['/tag_ch2_online_decision_node']['lightweight_raw_cost_currency_enabled'] != lightweight:
+    if values['/frontier_explorer']['ours_endgame_policy_mode'] != 'off':
+        raise ValueError('PRESTART_EXPECTATION_MISMATCH')
+    if algorithm != 'original' and values['/tag_ch2_online_decision_node']['lightweight_raw_cost_currency_enabled'] != lightweight:
         raise ValueError('PRESTART_EXPECTATION_MISMATCH')
     if start_name not in {'S0', 'S1'}:
         raise ValueError('FORMAL_START_INVALID')
@@ -74,7 +92,7 @@ def validate(repo, explorer, world, algorithm, strategy, algorithm_sha, explorer
     if pose != expected_pose:
         raise ValueError(f'{start_name}_POSE_MISMATCH')
     return {'status':'PASS_STATIC','algorithm':algorithm,'algorithm_id':mode,'strategy':strategy,
-            'query_budget':budget,'lightweight':lightweight,'endgame':'off','start':start_name,
+            'query_budget':budget,'lightweight':lightweight,'endgame':'NOT_APPLICABLE' if algorithm == 'original' else 'off','start':start_name,
             'seed_recorded':int(seed),'seed_applied_to_simulator':'NOT_VERIFIED',
             'source_sha':algorithm_sha,'explorer_sha':explorer_sha,
             'resource_sha256':{key:sha(path) for key,path in paths.items()},

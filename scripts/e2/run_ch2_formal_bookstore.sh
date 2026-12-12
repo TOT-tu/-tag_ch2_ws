@@ -49,7 +49,7 @@ fi
 for suffix in static_gate.json identity.json container_prestart_state.json runtime_environment_comparison.json spawn_override_manifest.json container.log container_state.json container_remove.log cleanup.txt; do
   [[ ! -e "$evidence.$suffix" ]] || { echo EVIDENCE_PATH_ALREADY_EXISTS >&2; exit 78; }
 done
-[[ "$algorithm" == heuristic || "$algorithm" == ours ]]
+[[ "$algorithm" == original || "$algorithm" == heuristic || "$algorithm" == ours ]]
 [[ "$seed" =~ ^[0-9]+$ ]]
 [[ "$run_id" != 75001 && "$run_id" != 76002 && "$run_id" != 77002 && "$run_id" != 78002 ]]
 explorer=/home/robot/frontier_exploration_ros2
@@ -67,7 +67,11 @@ PY
 [[ -z "$(git diff --name-only "$runtime_sha" "$algorithm_sha" -- src CMakeLists.txt package.xml scripts/e1/run_e1_online.sh scripts/e1/prestart_parameter_gate.py scripts/e1/runtime_guards.py scripts/e2/run_e2_experiment.sh scripts/e2/capture_e2_runner.py scripts/e2/prepare_multistart_spawn.py scripts/e2/collect_episode_metrics.py scripts/e2/nav_stall_observer.py scripts/e2/e2_pilot_configuration.json scripts/e2/config/tag_ch2_online_explorer_heuristic.yaml scripts/e2/config/tag_ch2_online_explorer_ours.yaml)" ]] || {
   echo PRODUCTION_SOURCE_DELTA_FROM_DEPLOYMENT >&2; exit 78;
 }
-if [[ "$algorithm" == heuristic ]]; then
+if [[ "$algorithm" == original ]]; then
+  algorithm_id=ORIGINAL_MRTSP
+  strategy=original_mrtsp
+  lightweight_flag=()
+elif [[ "$algorithm" == heuristic ]]; then
   algorithm_id=HEURISTIC_DP_ONLINE
   strategy=heuristic_dp
   lightweight_flag=()

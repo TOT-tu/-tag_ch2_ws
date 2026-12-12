@@ -1,5 +1,5 @@
 {
-  "final_map_data_sha256": "2241ffddc1eaa06039ac07fa38aa8a6d539777351d7f8e9a116a19485327febc",
+  "compressed_artifact_sha256": "2241ffddc1eaa06039ac07fa38aa8a6d539777351d7f8e9a116a19485327febc",
   "historical_registration": {
     "source": "TAG_CH2_CHAPTER2_CALIBRATION_BOOKSTORE_RESULT.json",
     "translation_xy_m": [
@@ -9,6 +9,7 @@
     "yaw_rad": 2.6537177564909853
   },
   "max_abs_tf_map_stamp_delta_s": 0.45,
+  "raw_occupancy_data_sha256": "a14d50022817bade3ff0c84b9b3693082007a11564a7bda69c05a9b6a5e2d9bf",
   "reason": "The pair is temporally close, but map_to_odom changes after start and no world_to_map is published.",
   "samples": [
     {

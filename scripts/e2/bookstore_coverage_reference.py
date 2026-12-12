@@ -165,12 +165,17 @@ def coverage(mask, origin, transform, grid, grid_origin, grid_resolution, regist
     values = np.full(len(xx),-2,int)
     values[inside] = grid[gy[inside],gx[inside]]
     counts = {'known_free':int(((values>=0)&(values<50)).sum()),
-              'known_occupied_or_uncertain':int((values>=50).sum()),
+              'known_occupied':int((values>=50).sum()),
               'unknown':int((values==-1).sum()),'outside_map':int((values==-2).sum())}
-    known = counts['known_free']+counts['known_occupied_or_uncertain']
+    total = sum(counts.values())
+    if total != len(values):
+        raise ValueError('OCCUPANCY_STATUS_PARTITION_INVALID')
+    known = counts['known_free']+counts['known_occupied']
     return {'status':'PASS','coverage':known/len(values),'unknown_area_m2':(len(values)-known)*RESOLUTION**2,
             'counts':counts,'reference_cells':len(values),
-            'reference_free_marked_occupied':counts['known_occupied_or_uncertain']}
+            'reference_free_marked_occupied':counts['known_occupied'],
+            'known_free_coverage':counts['known_free']/len(values),
+            'status_partition_total':total}
 
 
 def main():

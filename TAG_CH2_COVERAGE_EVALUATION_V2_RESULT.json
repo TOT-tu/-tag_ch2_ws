@@ -1,0 +1,120 @@
+{
+  "compressed_sha_semantics": "SHA-256 of .int8.gz artifact bytes",
+  "evaluation_scope": "DIAGNOSTIC_ONLY",
+  "historical_world_to_map_transform": {
+    "temporal_status": "START_TRANSFORM_TEMPORAL_CONSISTENCY_UNVERIFIED",
+    "translation_xy_m": [
+      -1.787820700531184,
+      7.208394304642179
+    ],
+    "yaw_rad": 2.6537177564909853
+  },
+  "preferred_formal_exploration_snapshot": "exploration_end",
+  "qualification_reason": "BOOKSTORE_REFERENCE_REGION_LIMITED and historical registration failed the 0.10 m gate",
+  "raw_map_sha_semantics": "SHA-256 of decompressed signed-int8 row-major OccupancyGrid bytes",
+  "reference_admission": "BOOKSTORE_REFERENCE_REGION_LIMITED",
+  "reference_area_m2": 148.05250000000004,
+  "reference_cells": 59221,
+  "reference_definition": "STATIC_INTERIOR_FREE_AREA",
+  "schema": "tag_ch2_79021_coverage_evaluation_v2",
+  "snapshots": [
+    {
+      "compressed_artifact_sha256": "82cd0ef7db3db8951e3ccc38e9e9919325d25fe29996d86e9fa78759a6cc51db",
+      "counts": {
+        "known_free": 4269,
+        "known_occupied": 48,
+        "outside_map": 24961,
+        "unknown": 29943
+      },
+      "coverage": 0.07289643876327655,
+      "map_stamp_ns": 36350000000,
+      "name": "first_after_start",
+      "raw_occupancy_data_sha256": "563177db3899babae9ab12686deab7bf16295b385f167a5115a9450e8235512f",
+      "reference_cells": 59221,
+      "status": "DIAGNOSTIC_ONLY",
+      "unknown_area_m2": 137.26000000000002
+    },
+    {
+      "compressed_artifact_sha256": "3a3a9a65ab50a1246dee692584c767436872a05c2c72e5e26ca8bcc965d6064e",
+      "counts": {
+        "known_free": 52894,
+        "known_occupied": 392,
+        "outside_map": 8,
+        "unknown": 5927
+      },
+      "coverage": 0.8997821718647101,
+      "map_stamp_ns": 66250000000,
+      "name": "intermediate_30s",
+      "raw_occupancy_data_sha256": "b44837ebfcd13e2e7374002c83446934372c7d75cd63a66b0f300ac45f29ba0d",
+      "reference_cells": 59221,
+      "status": "DIAGNOSTIC_ONLY",
+      "unknown_area_m2": 14.837500000000002
+    },
+    {
+      "compressed_artifact_sha256": "a0f293aed24142ad46dc4ff606c357456444745156c0620e50f18ab33f8a24e7",
+      "counts": {
+        "known_free": 54360,
+        "known_occupied": 501,
+        "outside_map": 1,
+        "unknown": 4359
+      },
+      "coverage": 0.926377467452424,
+      "map_stamp_ns": 96250000000,
+      "name": "intermediate_60s",
+      "raw_occupancy_data_sha256": "76a0ec8a8090539efaf3448aec2c42b37a2ccc20fd890e6f9739c47cd8ea2b0d",
+      "reference_cells": 59221,
+      "status": "DIAGNOSTIC_ONLY",
+      "unknown_area_m2": 10.900000000000002
+    },
+    {
+      "compressed_artifact_sha256": "376f044d08d57de407c1049544dbe5bf7847f905165015fdc06b22ee97c5cbbd",
+      "counts": {
+        "known_free": 58624,
+        "known_occupied": 539,
+        "outside_map": 0,
+        "unknown": 58
+      },
+      "coverage": 0.9990206176862937,
+      "map_stamp_ns": 138350000000,
+      "name": "exploration_end",
+      "raw_occupancy_data_sha256": "87abe35fb0641b02299204d0951f5037ce41400d266d7ebdcf45b0ca80c71c64",
+      "reference_cells": 59221,
+      "status": "DIAGNOSTIC_ONLY",
+      "unknown_area_m2": 0.14500000000000002
+    },
+    {
+      "compressed_artifact_sha256": "eaaf35e2617afce450fa79e804f240e1f08d7b51f7700de7975c3babcf7f351b",
+      "counts": {
+        "known_free": 58655,
+        "known_occupied": 544,
+        "outside_map": 2,
+        "unknown": 20
+      },
+      "coverage": 0.99962851015687,
+      "map_stamp_ns": 162950000000,
+      "name": "return_succeeded",
+      "raw_occupancy_data_sha256": "a14d50022817bade3ff0c84b9b3693082007a11564a7bda69c05a9b6a5e2d9bf",
+      "reference_cells": 59221,
+      "status": "DIAGNOSTIC_ONLY",
+      "unknown_area_m2": 0.05500000000000001
+    },
+    {
+      "compressed_artifact_sha256": "2241ffddc1eaa06039ac07fa38aa8a6d539777351d7f8e9a116a19485327febc",
+      "counts": {
+        "known_free": 58655,
+        "known_occupied": 544,
+        "outside_map": 2,
+        "unknown": 20
+      },
+      "coverage": 0.99962851015687,
+      "map_stamp_ns": 163700000000,
+      "name": "cleanup_final",
+      "raw_occupancy_data_sha256": "a14d50022817bade3ff0c84b9b3693082007a11564a7bda69c05a9b6a5e2d9bf",
+      "reference_cells": 59221,
+      "status": "DIAGNOSTIC_ONLY",
+      "unknown_area_m2": 0.05500000000000001
+    }
+  ],
+  "status": "NOT_VERIFIED",
+  "threshold_p95_m": 0.1
+}

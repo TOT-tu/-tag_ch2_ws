@@ -1,0 +1,125 @@
+"""Targeted offline tests for evaluator correction and three-baseline entry."""
+import json
+import math
+import os
+import subprocess
+import tempfile
+import unittest
+from pathlib import Path
+
+import numpy as np
+
+from scripts.e2.analyze_79021_simplified_diagnosis import extract_boundary
+from scripts.e2.bookstore_coverage_reference import coverage
+from scripts.e2.validate_ch2_formal_bookstore import validate
+
+ROOT = Path(__file__).resolve().parents[2]
+EXPLORER = Path('/home/robot/frontier_exploration_ros2')
+WORLD = Path('/home/robot/autonomous-exploration-demo-benchmark/simulation/worlds/bookstore/bookstore.world')
+CONFIG = ROOT / 'scripts/e2/e2_pilot_configuration.json'
+E2 = ROOT / 'scripts/e2/run_e2_experiment.sh'
+
+
+class EvaluatorFixTests(unittest.TestCase):
+    def test_G1_rectangle_boundary_excludes_interior(self):
+        region = np.ones((9, 11), dtype=bool)
+        boundary = extract_boundary(region)
+        self.assertLess(int(boundary.sum()), int(region.sum()))
+        self.assertFalse(bool(boundary[4, 5]))
+
+    def test_G2_l_shape_boundary_has_no_interior(self):
+        region = np.zeros((8, 8), dtype=bool)
+        region[1:7, 1:4] = True; region[4:7, 1:7] = True
+        boundary = extract_boundary(region)
+        self.assertLess(int(boundary.sum()), int(region.sum()))
+        self.assertFalse(bool(boundary[5, 2]))
+
+    def test_G3_hollow_geometry_has_inner_and_outer_boundary(self):
+        region = np.ones((15, 15), dtype=bool); region[5:10, 5:10] = False
+        boundary = extract_boundary(region)
+        self.assertTrue(bool(boundary[4, 7]))
+        self.assertTrue(bool(boundary[5, 4]))
+        self.assertFalse(bool(boundary[2, 2]))
+
+    def test_G4_G5_G6_status_partition(self):
+        mask = np.ones((2, 2), bool); grid = np.array([[0, -1], [100, 0]])
+        result = coverage(mask, [0, 0], (np.eye(2), [0, 0]), grid, [0, 0], .05, 'PASS', reference_status='PASS')
+        self.assertEqual(result['counts'], {'known_free': 2, 'known_occupied': 1, 'unknown': 1, 'outside_map': 0})
+        self.assertEqual(result['status_partition_total'], 4)
+        outside = coverage(mask, [0, 0], (np.eye(2), [0, 0]), grid[:1], [0, 0], .05, 'PASS', reference_status='PASS')
+        self.assertEqual(outside['counts']['outside_map'], 2)
+
+    def test_G7_origin_translation(self):
+        mask = np.ones((1, 1), bool); grid = np.array([[0]])
+        result = coverage(mask, [10, 20], (np.eye(2), [0, 0]), grid, [10, 20], .05, 'PASS', reference_status='PASS')
+        self.assertEqual(result['counts']['known_free'], 1)
+
+    def test_G8_origin_rotation(self):
+        mask = np.ones((1, 2), bool); grid = np.array([[0, 100]])
+        angle = math.pi / 2
+        r = np.array([[math.cos(angle), -math.sin(angle)], [math.sin(angle), math.cos(angle)]])
+        result = coverage(mask, [0, 0], (r, [3, 4]), grid, [3, 4], .05, 'PASS', grid_yaw=angle, reference_status='PASS')
+        self.assertEqual(result['counts']['known_free'], 1)
+        self.assertEqual(result['counts']['known_occupied'], 1)
+
+    def test_G9_raw_map_hash_semantics(self):
+        value = json.loads((ROOT / 'TAG_CH2_79021_TF_TEMPORAL_CONSISTENCY.json').read_text())
+        self.assertEqual(value['raw_occupancy_data_sha256'], 'a14d50022817bade3ff0c84b9b3693082007a11564a7bda69c05a9b6a5e2d9bf')
+        self.assertNotEqual(value['raw_occupancy_data_sha256'], value['compressed_artifact_sha256'])
+
+    def test_G10_G11_G12_new_evidence_and_qualification(self):
+        result = json.loads((ROOT / 'TAG_CH2_COVERAGE_EVALUATION_V2_RESULT.json').read_text())
+        self.assertEqual(result['status'], 'NOT_VERIFIED')
+        self.assertEqual(len(result['snapshots']), 6)
+        self.assertEqual(result['preferred_formal_exploration_snapshot'], 'exploration_end')
+        rows = (ROOT / 'TAG_CH2_79021_GEOMETRY_RESIDUAL_CLASSIFICATION_V2.csv').read_text()
+        self.assertIn('unknown_at_registered_cell', rows)
+
+    def test_original_static_validator_is_real_mode_specific(self):
+        alg = subprocess.check_output(['git', '-C', str(ROOT), 'rev-parse', 'HEAD'], text=True).strip()
+        exp = subprocess.check_output(['git', '-C', str(EXPLORER), 'rev-parse', 'HEAD'], text=True).strip()
+        value = validate(ROOT, EXPLORER, WORLD, 'original', 'original_mrtsp', alg, exp, '79021', 'S0')
+        self.assertEqual(value['algorithm_id'], 'ORIGINAL_MRTSP')
+        self.assertIsNone(value['query_budget'])
+        self.assertEqual(value['lightweight'], 'NOT_APPLICABLE')
+        self.assertEqual(set(value['expected_parameter_counts']), {'/frontier_explorer'})
+
+    def run_e2_preflight(self, algorithm_id):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory); output = root / 'out'; fake = root / 'fake_e1.sh'
+            fake.write_text('#!/usr/bin/env bash\nset -eu\nprintf \'%s\\n\' "$@" > "$FAKE_ARGS"\nwhile (($#)); do if [[ "$1" == --output ]]; then out="$2"; shift 2; else shift; fi; done\nmkdir -p "$out"\nprintf \'{"preflight":"PASS"}\\n\' > "$out/preflight_result.json"\nprintf \'{"runtime_started":false}\\n\' > "$out/nav_stall_observer_request.json"\n')
+            fake.chmod(0o755)
+            args = [str(E2), '--preflight', '--algorithm-id', algorithm_id, '--episode-id', 'THREE_BASELINE_S0_' + algorithm_id, '--output', str(output), '--configuration', str(CONFIG), '--scene', 'bookstore', '--source-revision', 'test', '--deployment-manifest', 'test', '--lifecycle-gate-mode', 'persistent']
+            env = dict(os.environ, E2_CONTROLLED_TEST='1', E2_RUNNER_OVERRIDE=str(fake), FAKE_ARGS=str(root / 'args'))
+            process = subprocess.run(args, cwd=ROOT, env=env, text=True, capture_output=True)
+            self.assertEqual(process.returncode, 0, process.stderr)
+            payload = json.loads((output / 'preflight_forwarding_status.json').read_text())
+            self.assertEqual(payload['status'], 'PASS')
+            self.assertEqual(json.loads((output / 'episode_request.json').read_text())['real_ros_start_count'], 0)
+            return (root / 'args').read_text()
+
+    def test_O1_original_common_entry_skips_online_node(self):
+        args = self.run_e2_preflight('ORIGINAL_MRTSP')
+        self.assertIn('--skip-tag-ch2', args)
+        self.assertNotIn('--query-budget', args)
+
+    def test_O2_heuristic_common_entry_keeps_online_node(self):
+        self.assertNotIn('--skip-tag-ch2', self.run_e2_preflight('HEURISTIC_DP_ONLINE'))
+
+    def test_O3_ours_common_entry_keeps_online_node(self):
+        self.assertNotIn('--skip-tag-ch2', self.run_e2_preflight('TWO_STAGE_OURS_ONLINE'))
+
+    def test_O4_original_bad_strategy_is_rejected(self):
+        alg = subprocess.check_output(['git', '-C', str(ROOT), 'rev-parse', 'HEAD'], text=True).strip()
+        exp = subprocess.check_output(['git', '-C', str(EXPLORER), 'rev-parse', 'HEAD'], text=True).strip()
+        with self.assertRaisesRegex(ValueError, 'ALGORITHM_STRATEGY_MISMATCH'):
+            validate(ROOT, EXPLORER, WORLD, 'original', 'heuristic_dp', alg, exp, '79021', 'S0')
+
+    def test_O5_original_yaml_contract(self):
+        text = (ROOT / 'scripts/e2/config/original_mrtsp_explorer.yaml').read_text()
+        self.assertIn('mrtsp_solver: dp', text)
+        self.assertIn('tag_ch2_candidate_export_enabled: false', text)
+
+
+if __name__ == '__main__':
+    unittest.main(verbosity=2)

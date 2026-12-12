@@ -30,9 +30,32 @@ def sha(path):
 
 def load_grid(root):
     meta = json.loads((root / 'cleanup_final.json').read_text())
-    with gzip.open(root / 'cleanup_final.int8.gz', 'rb') as stream:
-        data = np.frombuffer(stream.read(), dtype=np.int8)
+    compressed = (root / 'cleanup_final.int8.gz').read_bytes()
+    raw = gzip.decompress(compressed)
+    if hashlib.sha256(raw).hexdigest() != meta['data_sha256']:
+        raise ValueError('RAW_OCCUPANCY_DATA_SHA_MISMATCH')
+    data = np.frombuffer(raw, dtype=np.int8)
+    if len(data) != meta['height'] * meta['width']:
+        raise ValueError('RAW_OCCUPANCY_DATA_SIZE_MISMATCH')
+    meta = dict(meta, raw_occupancy_data_sha256=hashlib.sha256(raw).hexdigest(),
+                compressed_artifact_sha256=hashlib.sha256(compressed).hexdigest())
     return data.reshape(meta['height'], meta['width']), meta
+
+
+def grid_yaw_and_origin(meta):
+    q = np.asarray(meta['origin_orientation_xyzw'], dtype=float)
+    norm = float(np.linalg.norm(q))
+    if not np.isfinite(norm) or abs(norm - 1.0) > 1e-6:
+        raise ValueError('MAP_ORIGIN_QUATERNION_NOT_NORMALIZED')
+    if abs(q[0]) > 1e-6 or abs(q[1]) > 1e-6:
+        raise ValueError('MAP_ORIGIN_NON_PLANAR_QUATERNION_UNSUPPORTED')
+    return yaw(q), np.asarray(meta['origin_position_xyz'][:2], dtype=float)
+
+
+def extract_boundary(region):
+    """Return the one-cell raster boundary A minus erode(A)."""
+    region = np.asarray(region, dtype=bool)
+    return region & ~ndimage.binary_erosion(region, border_value=0)
 
 
 def tf_report(root):
@@ -94,24 +117,38 @@ def raster_geometry(world, reference):
 def geometry_rows(world, reference_path, map_grid, map_meta, transform):
     reference = json.loads(Path(reference_path).read_text())
     masks = raster_geometry(world, reference)
+    map_angle, map_origin = grid_yaw_and_origin(map_meta)
     occupied_y, occupied_x = np.nonzero(map_grid >= 50)
-    occupied_points = np.column_stack((map_meta['origin_position_xyz'][0] + (occupied_x + .5) * map_meta['resolution_m'],
-                                       map_meta['origin_position_xyz'][1] + (occupied_y + .5) * map_meta['resolution_m']))
+    mc, ms = math.cos(map_angle), math.sin(map_angle)
+    local = np.column_stack(((occupied_x + .5) * map_meta['resolution_m'],
+                             (occupied_y + .5) * map_meta['resolution_m']))
+    occupied_points = np.column_stack((map_origin[0] + mc*local[:, 0] - ms*local[:, 1],
+                                       map_origin[1] + ms*local[:, 0] + mc*local[:, 1]))
     tree = cKDTree(occupied_points) if len(occupied_points) else None
     theta, tx, ty = transform
     c, s = math.cos(theta), math.sin(theta)
     rows = []
     for category, source in masks.items():
-        boundary = source.astype(bool) & ndimage.binary_dilation(source.astype(bool))
+        # A true one-cell outline: A \ erode(A), with the exterior treated as
+        # background. This excludes interior occupied pixels.
+        boundary = extract_boundary(source)
         iy, ix = np.nonzero(boundary)
         world_points = np.column_stack((reference['origin_world_xy_m'][0] + (ix + .5) * reference['resolution_m'],
                                         reference['origin_world_xy_m'][1] + (iy + .5) * reference['resolution_m']))
         mapped = np.column_stack((c * world_points[:, 0] - s * world_points[:, 1] + tx,
                                   s * world_points[:, 0] + c * world_points[:, 1] + ty))
-        gx = np.floor((mapped[:, 0] - map_meta['origin_position_xyz'][0]) / map_meta['resolution_m']).astype(int)
-        gy = np.floor((mapped[:, 1] - map_meta['origin_position_xyz'][1]) / map_meta['resolution_m']).astype(int)
+        dc, ds = math.cos(-map_angle), math.sin(-map_angle)
+        delta = mapped - map_origin
+        local_map = np.column_stack((dc*delta[:, 0] - ds*delta[:, 1],
+                                     ds*delta[:, 0] + dc*delta[:, 1]))
+        gx = np.floor(local_map[:, 0] / map_meta['resolution_m']).astype(int)
+        gy = np.floor(local_map[:, 1] / map_meta['resolution_m']).astype(int)
         inside = (gx >= 0) & (gy >= 0) & (gx < map_grid.shape[1]) & (gy < map_grid.shape[0])
-        occupied = inside & (map_grid[np.clip(gy, 0, map_grid.shape[0]-1), np.clip(gx, 0, map_grid.shape[1]-1)] >= 50)
+        values = np.full(len(mapped), -2, dtype=int)
+        values[inside] = map_grid[gy[inside], gx[inside]]
+        known_free = inside & (values >= 0) & (values < 50)
+        known_occupied = inside & (values >= 50)
+        unknown = inside & (values == -1)
         residual = np.full(len(mapped), np.nan)
         if tree is not None and np.any(inside):
             residual[inside] = tree.query(mapped[inside])[0]
@@ -119,8 +156,9 @@ def geometry_rows(world, reference_path, map_grid, map_meta, transform):
         rows.append({
             'geometry_category': category,
             'sample_count': int(len(mapped)),
-            'known_occupied_at_registered_cell': int(occupied.sum()),
-            'known_free_at_registered_cell': int((inside & ~occupied).sum()),
+            'known_occupied_at_registered_cell': int(known_occupied.sum()),
+            'known_free_at_registered_cell': int(known_free.sum()),
+            'unknown_at_registered_cell': int(unknown.sum()),
             'outside_map': int((~inside).sum()),
             'residual_sample_count': int(finite.sum()),
             'residual_p50_m': float(np.percentile(residual[finite], 50)) if np.any(finite) else None,
@@ -144,7 +182,8 @@ def main():
     # Frozen historical world->final-map registration from 78002/79021 report.
     transform = (2.6537177564909853, -1.787820700531184, 7.208394304642179)
     temporal = tf_report(root)
-    temporal['final_map_data_sha256'] = sha(root / 'cleanup_final.int8.gz')
+    temporal['raw_occupancy_data_sha256'] = meta['raw_occupancy_data_sha256']
+    temporal['compressed_artifact_sha256'] = meta['compressed_artifact_sha256']
     temporal['historical_registration'] = {'yaw_rad': transform[0], 'translation_xy_m': list(transform[1:]),
                                           'source': 'TAG_CH2_CHAPTER2_CALIBRATION_BOOKSTORE_RESULT.json'}
     args.tf_json.write_text(json.dumps(temporal, indent=2, sort_keys=True) + '\n')

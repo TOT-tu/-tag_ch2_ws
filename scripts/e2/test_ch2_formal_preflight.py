@@ -177,7 +177,7 @@ class FormalPreflight(unittest.TestCase):
         mask=np.ones((2,2),bool); grid=np.array([[0,-1],[100,0]])
         result=coverage(mask,[0,0],(np.eye(2),[0,0]),grid,[0,0],.05,'PASS',reference_status='PASS')
         self.assertAlmostEqual(result['coverage'],.75)
-        self.assertEqual(result['counts'],{'known_free':2,'known_occupied_or_uncertain':1,'unknown':1,'outside_map':0})
+        self.assertEqual(result['counts'],{'known_free':2,'known_occupied':1,'unknown':1,'outside_map':0})
         self.assertEqual(result['reference_free_marked_occupied'],1)
         result=coverage(mask,[0,0],(np.eye(2),[0,0]),grid[:1],[0,0],.05,'PASS',reference_status='PASS')
         self.assertEqual(result['counts']['outside_map'],2)
