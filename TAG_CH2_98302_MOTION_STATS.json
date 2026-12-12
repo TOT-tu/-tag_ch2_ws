@@ -1,0 +1,20 @@
+{
+  "angular_threshold_radps": 0.03,
+  "first_sim_stamp_ns": 25320000000,
+  "gap_count_over_0_5s": 0,
+  "last_sim_stamp_ns": 137880000000,
+  "max_observed_linear_speed_mps": 0.7499999997275708,
+  "mean_abs_angular_speed_radps": 0.25639230721895184,
+  "mean_linear_speed_mps": 0.5300473101851387,
+  "moving_mean_linear_speed_mps": 0.5959886858476722,
+  "moving_median_linear_speed_mps": 0.7199304458837119,
+  "moving_observed_time_s": 100.20000000000077,
+  "p95_abs_angular_speed_radps": 0.9271619658325269,
+  "p95_linear_speed_mps": 0.7482447949319173,
+  "sample_count": 939,
+  "scope": "OBSERVED_ODOMETRY_WINDOW_ONLY",
+  "stationary_observed_time_s": 12.359999999999978,
+  "status": "ODOMETRY_ONLY",
+  "unclassified_stationary_time_s": 12.359999999999978,
+  "velocity_threshold_mps": 0.02
+}

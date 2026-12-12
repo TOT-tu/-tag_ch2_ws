@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Read actual Gazebo Harmonic Pose_V via transport before Explorer Start."""
 import argparse
+import hashlib
 import json
 import math
 from pathlib import Path
@@ -27,14 +28,55 @@ def parse_json_stream(raw):
     return pose_documents[-1] if pose_documents else documents[-1]
 
 
+def stamped_documents(raw):
+    """Return every Pose_V document, retaining its simulation time and order."""
+    decoder = json.JSONDecoder()
+    offset = 0
+    rows = []
+    while offset < len(raw):
+        while offset < len(raw) and raw[offset].isspace():
+            offset += 1
+        if offset == len(raw):
+            break
+        doc, offset = decoder.raw_decode(raw, offset)
+        if not isinstance(doc, dict) or not isinstance(doc.get('pose'), (list, dict)):
+            raise ValueError('GAZEBO_POSE_V_FORMAT_INVALID')
+        stamp = doc.get('header', {}).get('stamp', {})
+        try:
+            sec, nsec = int(stamp['sec']), int(stamp['nsec'])
+        except (KeyError, TypeError, ValueError):
+            raise ValueError('GAZEBO_POSE_STAMP_INVALID') from None
+        if sec < 0 or not 0 <= nsec < 1_000_000_000 or sec == nsec == 0:
+            raise ValueError('GAZEBO_POSE_STAMP_INVALID')
+        rows.append((sec * 1_000_000_000 + nsec, doc))
+    if not rows:
+        raise ValueError('GAZEBO_POSE_V_EMPTY')
+    return rows
+
+
+def latest_entity_document(raw, name, after_stamp_ns=None):
+    rows = stamped_documents(raw)
+    max_stamp = max(stamp for stamp, _ in rows)
+    if after_stamp_ns is not None and max_stamp <= after_stamp_ns:
+        raise ValueError('GAZEBO_POSE_STALE_OR_CLOCK_NOT_ADVANCING')
+    latest = [doc for stamp, doc in rows if stamp == max_stamp]
+    if len(latest) != 1:
+        raise ValueError('GAZEBO_POSE_TIMESTAMP_AMBIGUOUS')
+    extract_pose(latest[0], name)
+    return max_stamp, latest[0], len(rows)
+
+
 def extract_pose(payload,name):
     poses=payload.get('pose',[])
     if isinstance(poses,dict):poses=[poses]
     matches=[p for p in poses if p.get('name')==name]
     if len(matches)!=1:raise ValueError('GAZEBO_ENTITY_IDENTITY_NOT_UNIQUE_OR_MISSING')
     pose=matches[0];p=pose.get('position',{});q=pose.get('orientation',{})
-    xyz=[float(p.get(k,0.0)) for k in ('x','y','z')]
-    quat=[float(q.get(k,1.0 if k=='w' else 0.0)) for k in ('x','y','z','w')]
+    try:
+        xyz=[float(p[k]) for k in ('x','y','z')]
+        quat=[float(q[k]) for k in ('x','y','z','w')]
+    except (KeyError,TypeError,ValueError):
+        raise ValueError('GAZEBO_POSE_INVALID') from None
     if not all(map(math.isfinite,xyz+quat)) or abs(sum(v*v for v in quat)-1)>.02:
         raise ValueError('GAZEBO_POSE_INVALID')
     yaw=math.atan2(2*(quat[3]*quat[2]+quat[0]*quat[1]),1-2*(quat[1]**2+quat[2]**2))
@@ -60,12 +102,21 @@ def read(world,name,start,output,metadata=None):
     try:
         listing=subprocess.run(['gz','topic','-l'],capture_output=True,text=True,timeout=8,check=True)
         if topic not in listing.stdout.splitlines():raise ValueError('GAZEBO_POSE_TOPIC_MISSING')
+        first=subprocess.run(['gz','topic','-e','-t',topic,'-n','1','--json-output'],
+            capture_output=True,text=True,timeout=12,check=True)
+        Path(str(output)+'.raw_first.jsonstream').write_text(first.stdout)
+        first_stamp, _, first_count = latest_entity_document(first.stdout, name)
         response=subprocess.run(['gz','topic','-e','-t',topic,'-n','1','--json-output'],
             capture_output=True,text=True,timeout=12,check=True)
-        payload=parse_json_stream(response.stdout)
+        Path(str(output)+'.raw_second.jsonstream').write_text(response.stdout)
+        latest_stamp, payload, document_count = latest_entity_document(response.stdout, name, first_stamp)
         result=evaluate(payload,name,start)
         result.update(schema='tag_ch2_gazebo_entity_pose_readback_v1',source_topic=topic,
-                      source_type='gz.msgs.Pose_V',read_monotonic_ns=time.monotonic_ns())
+                      source_type='gz.msgs.Pose_V',read_monotonic_ns=time.monotonic_ns(),
+                      first_stamp_ns=first_stamp,selected_stamp_ns=latest_stamp,
+                      first_document_count=first_count,document_count=document_count,
+                      raw_first_sha256=hashlib.sha256(first.stdout.encode()).hexdigest(),
+                      raw_second_sha256=hashlib.sha256(response.stdout.encode()).hexdigest())
     except (OSError,ValueError,subprocess.SubprocessError,json.JSONDecodeError) as error:
         result={'schema':'tag_ch2_gazebo_entity_pose_readback_v1','status':'GAZEBO_ENTITY_POSE_NOT_VERIFIED',
                 'source_topic':topic,'entity_name':name,'error_type':type(error).__name__,'error':str(error),

@@ -12,7 +12,7 @@ import numpy as np
 from scripts.e2.analyze_79021_simplified_diagnosis import extract_boundary
 from scripts.e2.bookstore_coverage_reference import coverage
 from scripts.e2.validate_ch2_formal_bookstore import validate
-from scripts.e2.read_gazebo_entity_pose import evaluate as evaluate_gazebo_pose, parse_json_stream
+from scripts.e2.read_gazebo_entity_pose import evaluate as evaluate_gazebo_pose, parse_json_stream, latest_entity_document
 from scripts.e2.tag_ch2_simple_map_coverage_evaluator import evaluate_episode
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -190,6 +190,36 @@ class EvaluatorFixTests(unittest.TestCase):
         second = {'pose': [{'name': 'mogi_bot', 'position': {'x': 1}}]}
         value = parse_json_stream(json.dumps(first) + '\n' + json.dumps(second) + '\n')
         self.assertEqual(value, second)
+
+    def test_P5_pose_stream_identity_clock_and_geometry(self):
+        def doc(sec, names=('mogi_bot',), x=1.23):
+            return {'header': {'stamp': {'sec': sec, 'nsec': 0}}, 'pose': [
+                {'name': name, 'position': {'x': x, 'y': 6.35, 'z': .11},
+                 'orientation': {'x': 0, 'y': 0, 'z': -0.999135, 'w': .041581}}
+                for name in names]}
+        encode = lambda *rows: '\n'.join(json.dumps(row) for row in rows)
+        stamp, selected, count = latest_entity_document(encode(doc(1), doc(2)), 'mogi_bot', 1_000_000_000)
+        self.assertEqual((stamp, count), (2_000_000_000, 2))
+        self.assertEqual(selected, doc(2))
+        self.assertEqual(latest_entity_document(encode(doc(3)), 'mogi_bot')[0], 3_000_000_000)
+        for raw, cause in [
+            (encode(doc(1), doc(2, ('other',))), 'GAZEBO_ENTITY_IDENTITY_NOT_UNIQUE_OR_MISSING'),
+            (encode(doc(2, ('mogi_bot', 'mogi_bot'))), 'GAZEBO_ENTITY_IDENTITY_NOT_UNIQUE_OR_MISSING'),
+            (encode(doc(2, ('other',))), 'GAZEBO_ENTITY_IDENTITY_NOT_UNIQUE_OR_MISSING'),
+            (encode(doc(0)), 'GAZEBO_POSE_STAMP_INVALID'),
+            (encode(doc(2), doc(2)), 'GAZEBO_POSE_TIMESTAMP_AMBIGUOUS'),
+        ]:
+            with self.subTest(cause=cause), self.assertRaisesRegex(ValueError, cause):
+                latest_entity_document(raw, 'mogi_bot')
+        with self.assertRaisesRegex(ValueError, 'STALE'):
+            latest_entity_document(encode(doc(2)), 'mogi_bot', 2_000_000_000)
+        malformed = doc(2)
+        malformed['pose'][0]['orientation']['w'] = 9
+        with self.assertRaisesRegex(ValueError, 'GAZEBO_POSE_INVALID'):
+            latest_entity_document(encode(malformed), 'mogi_bot')
+        start = {'world_x_m': 1.23, 'world_y_m': 6.35, 'world_z_m': .11, 'world_yaw_rad': -3.10}
+        self.assertEqual(evaluate_gazebo_pose(doc(2), 'mogi_bot', start)['status'], 'PASS')
+        self.assertEqual(evaluate_gazebo_pose(doc(2, x=4), 'mogi_bot', start)['status'], 'GAZEBO_START_POSE_MISMATCH')
 
 
 if __name__ == '__main__':

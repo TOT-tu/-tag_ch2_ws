@@ -164,7 +164,7 @@ docker create --name "$container" --runtime runc --network bridge --shm-size 1g 
       --source-revision "$TAG_CH2_EXPLORER_RUNTIME_SHA" \
       --deployment-manifest /validation/deployment_manifest.json --lifecycle-gate-mode persistent \
       --ours-endgame-policy-mode off "${@:7}" --enable-nav-stall-observer \
-      --nav-stall-observer-config scripts/e2/nav_stall_observer_config_v1.json \
+      --nav-stall-observer-config scripts/e2/nav_stall_observer_bookstore_velocity_v1.json \
       --enable-raw-costmap-pair-observability
   ' pilot "$inner_mode" "$(basename "$evidence")" "$run_id" "$start_name" "$algorithm_id" "$episode_prefix" "${lightweight_flag[@]}" "${calibration_flag[@]}" "${engineering_flag[@]}" >/dev/null
 # G0/G1: retain actual container configuration before any Benchmark can start.
