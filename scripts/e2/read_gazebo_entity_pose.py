@@ -8,6 +8,25 @@ import subprocess
 import time
 
 
+def parse_json_stream(raw):
+    """Parse gz JSON output that may contain more than one JSON document."""
+    decoder = json.JSONDecoder()
+    offset = 0
+    documents = []
+    while offset < len(raw):
+        while offset < len(raw) and raw[offset].isspace():
+            offset += 1
+        if offset >= len(raw):
+            break
+        document, end = decoder.raw_decode(raw, offset)
+        documents.append(document)
+        offset = end
+    if not documents:
+        raise json.JSONDecodeError('no JSON document', raw, 0)
+    pose_documents = [item for item in documents if isinstance(item, dict) and 'pose' in item]
+    return pose_documents[-1] if pose_documents else documents[-1]
+
+
 def extract_pose(payload,name):
     poses=payload.get('pose',[])
     if isinstance(poses,dict):poses=[poses]
@@ -43,7 +62,7 @@ def read(world,name,start,output,metadata=None):
         if topic not in listing.stdout.splitlines():raise ValueError('GAZEBO_POSE_TOPIC_MISSING')
         response=subprocess.run(['gz','topic','-e','-t',topic,'-n','1','--json-output'],
             capture_output=True,text=True,timeout=12,check=True)
-        payload=json.loads(response.stdout)
+        payload=parse_json_stream(response.stdout)
         result=evaluate(payload,name,start)
         result.update(schema='tag_ch2_gazebo_entity_pose_readback_v1',source_topic=topic,
                       source_type='gz.msgs.Pose_V',read_monotonic_ns=time.monotonic_ns())

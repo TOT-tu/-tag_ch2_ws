@@ -12,7 +12,7 @@ import numpy as np
 from scripts.e2.analyze_79021_simplified_diagnosis import extract_boundary
 from scripts.e2.bookstore_coverage_reference import coverage
 from scripts.e2.validate_ch2_formal_bookstore import validate
-from scripts.e2.read_gazebo_entity_pose import evaluate as evaluate_gazebo_pose
+from scripts.e2.read_gazebo_entity_pose import evaluate as evaluate_gazebo_pose, parse_json_stream
 from scripts.e2.tag_ch2_simple_map_coverage_evaluator import evaluate_episode
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -184,6 +184,12 @@ class EvaluatorFixTests(unittest.TestCase):
         source = (ROOT / 'scripts/e1/run_e1_online.sh').read_text()
         self.assertIn('--start "$START_NAME"', source)
         self.assertNotIn('--start S1 --world default', source)
+
+    def test_P4_gz_json_stream_uses_pose_document(self):
+        first = {'pose': [{'name': 'mogi_bot'}]}
+        second = {'pose': [{'name': 'mogi_bot', 'position': {'x': 1}}]}
+        value = parse_json_stream(json.dumps(first) + '\n' + json.dumps(second) + '\n')
+        self.assertEqual(value, second)
 
 
 if __name__ == '__main__':

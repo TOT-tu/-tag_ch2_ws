@@ -1,0 +1,16 @@
+{
+  "schema": "tag_ch2_s0_fixed_roi_coverage_result_v1",
+  "status": "S0_FIXED_ROI_MEASUREMENT_CHAIN_INCOMPLETE",
+  "episode_id": "CH2_FORMAL_HEURISTIC_DP_ONLINE_S0_98406",
+  "roi": "TAG_CH2_BOOKSTORE_SIMPLE_INDOOR_ROI_V1.json",
+  "roi_reference_area_m2": 192.825,
+  "raw_map_metric_status": "PARTIAL_TERMINAL_LAST_VALID_ONLY",
+  "gazebo_initial_pose_status": "NOT_VERIFIED",
+  "world_map_transform_status": "NOT_VERIFIED",
+  "fixed_roi_metric_status": "NOT_MEASURED",
+  "coverage_qualification_status": "NOT_VERIFIED",
+  "exploration_end_coverage_percent": "NOT_MEASURED",
+  "return_succeeded_coverage_percent": "NOT_MEASURED",
+  "overlay_status": "NOT_PRODUCED",
+  "reason": "The real pose reader failed on a multi-document gz JSON stream before Explorer Start; no valid world-to-map registration exists. The terminal last-valid map is retained and not promoted to exploration_end."
+}

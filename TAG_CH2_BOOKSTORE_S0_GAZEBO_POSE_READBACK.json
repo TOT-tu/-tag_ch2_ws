@@ -1,0 +1,20 @@
+{
+  "schema": "tag_ch2_gazebo_s0_pose_audit_v1",
+  "status": "GAZEBO_S0_POSE_REAL_NOT_VERIFIED",
+  "run_id": "98406",
+  "episode_id": "CH2_FORMAL_HEURISTIC_DP_ONLINE_S0_98406",
+  "algorithm_runtime_sha": "bc41bb089af8bf86f1bb8c2235b5f234196e165e",
+  "explorer_runtime_sha": "11bf6c2a542d05c924d1902e1e72588f9932ece2",
+  "world_sha256": "ff40af6491f64be438fbf6d40298d981ef7a5f5ffb7f4489aeee00d885121498",
+  "world": "default",
+  "topic": "/world/default/pose/info",
+  "entity": "mogi_bot",
+  "start_name": "S0",
+  "configured_pose": {"x": 1.23, "y": 6.35, "z": 0.11, "yaw_rad": -3.1},
+  "reader_status": "GAZEBO_ENTITY_POSE_NOT_VERIFIED",
+  "reader_error_type": "JSONDecodeError",
+  "reader_error": "Extra data: line 2 column 1 (char 47412)",
+  "explorer_start_request_state": "NOT_SENT",
+  "evidence_path": "/home/robot/TAG_CH2_BOOKSTORE_S0_REAL_MEASUREMENT_VALIDATION_20261212_98406/episode/gazebo_initial_entity_pose.json",
+  "qualification": "FAIL_CLOSED_NO_ACTUAL_POSE"
+}
