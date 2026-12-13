@@ -1,8 +1,8 @@
 {
   "schema": "tag_ch2_experiment1_capture_v1",
-  "configuration_id": "a33976daf64cda5f52127cb0ded5769d126d1e6aadf2d2624ab96eb9ed79f7fe",
+  "configuration_id": "eac7d7baf8b02792936667bc9581ee793ee0814edcb16d27180584314eabfc33",
   "algorithm_mode": "TWO_STAGE_OURS_OFFLINE_EVALUATION",
-  "algorithm_source_revision": "83a71220fb9721d14657d803500e02dcaf90d406",
+  "algorithm_source_revision": "091e9ac32179fff18a33b3e22f27abfabfa1294f",
   "explorer_source_revision": "11bf6c2a542d05c924d1902e1e72588f9932ece2",
   "capture_state_generation_strategy": "COMMON_EXPLORER_CANDIDATE_BATCH_CAPTURE",
   "capture_explorer_decision_mode": "COMMON_EXPLORER_RUNTIME_NOT_OURS_EVALUATION",
