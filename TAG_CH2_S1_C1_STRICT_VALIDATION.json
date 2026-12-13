@@ -1,0 +1,7 @@
+{
+  "schema": "tag_ch2_s1_c1_strict_validation_v1",
+  "status": "PARTIAL",
+  "bookstore": {"records": 0, "strict_loader_pass": 0},
+  "corridor": {"records": 1, "strict_loader_pass": 1, "problem_id": "7a021865897081f4e539ec0a08bc0914eb561d7d8af411e568a85f1c6bf734a6", "relation_count": 4, "source_map_association": "NOT_VERIFIED", "formal_l3_qualification": "NOT_GRANTED"},
+  "raw_validation_reports": ["/home/robot/TAG_CH2_S1_FULL_EXPLORATION_BOOKSTORE_20261213/corridor_attempt_01/c1_export/problem_7a021865897081f4e539ec0a08bc0914eb561d7d8af411e568a85f1c6bf734a6/validation_report.json"]
+}

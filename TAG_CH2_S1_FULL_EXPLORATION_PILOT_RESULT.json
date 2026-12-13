@@ -1,0 +1,13 @@
+{
+  "schema": "tag_ch2_s1_full_exploration_pilot_result_v1",
+  "status": "INCOMPLETE / PARTIAL_S1_FIRST_PILOT",
+  "bookstore": {"status": "PRESTART_FAILED", "formal_environment_attempts": 2, "explorer_start_count": 0, "candidate_event_count": 0, "full_exploration_status": "NOT_STARTED"},
+  "corridor": {"status": "STARTED_THEN_STOPPED_INCOMPLETE", "formal_environment_attempts": 1, "explorer_start_count": 1, "run_id": 92003, "unique_candidate_event_count": 1, "frozen_c1_count": 1, "strict_loader_status": "PASS", "source_map_association": "NOT_VERIFIED", "full_exploration_status": "NOT_OBSERVED", "frontier_exhausted": false, "return_succeeded": false, "stop_status": "MANUAL_STOP_AFTER_DECISION_LIVENESS_STALL", "cleanup_status": "PROCESSES_TERMINATED"},
+  "ours_method_participation": "NOT_TESTED",
+  "compute_path_to_pose_submissions": 0,
+  "c2_formal_queries": 0,
+  "c3_formal_queries": 0,
+  "decision_output_available": false,
+  "decision_quality_verified": false,
+  "raw_evidence_root": "/home/robot/TAG_CH2_S1_FULL_EXPLORATION_BOOKSTORE_20261213"
+}

@@ -22,6 +22,7 @@ import time
 from typing import Any, Callable
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "experiment1"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "c4"))
 
 
 EXPECTED_M3_EDGES = {
@@ -203,11 +204,18 @@ def experiment1_capture_stop_reason(*, eligible_count: int, elapsed_s: float,
     return None
 
 
-def benchmark_launch_command(benchmark_launch_script: Path, scene: str = "bookstore") -> list[str]:
-    """Build the legacy-compatible benchmark launch command for one scene."""
+def benchmark_launch_command(benchmark_launch_script: Path, scene: str = "bookstore",
+                             start_pose: dict[str, Any] | None = None) -> list[str]:
+    """Build the scene command; S1 passes its frozen pose explicitly."""
     if scene not in {"bookstore", "corridor"}:
         raise ValueError("UNKNOWN_SCENE")
-    return ["bash", str(benchmark_launch_script), scene]
+    command = ["bash", str(benchmark_launch_script), scene]
+    if start_pose is not None:
+        if any(type(start_pose.get(field)) not in (int, float)
+               for field in ("x", "y", "z", "yaw")):
+            raise ValueError("S1_START_POSE_INVALID")
+        command.extend([str(start_pose[field]) for field in ("x", "y", "z", "yaw")])
+    return command
 
 
 def relation_edges(csv_path: Path) -> set[tuple[int, int]]:
@@ -364,6 +372,8 @@ def build_parser() -> argparse.ArgumentParser:
                         help="Use the independent Experiment 1 contract; preserves legacy C4 defaults.")
     parser.add_argument("--experiment1-runtime-identity", type=Path,
                         help="PASS identity manifest produced by the Experiment 1 runner preflight")
+    parser.add_argument("--s1-staged-mode", action="store_true",
+                        help="Run the S1 full-exploration staged C1 contract; preserves legacy modes.")
     return parser
 
 
@@ -379,12 +389,22 @@ def validate_args(args: argparse.Namespace) -> None:
         raise ValueError("missing required arguments: " + ", ".join(missing))
     if args.run_id <= 0:
         raise ValueError("run-id must be positive")
-    if not 0 < args.capture_duration_s <= 90.0:
-        raise ValueError("capture-duration-s must be in (0, 90]")
-    if not 0 < args.max_navigate_goals <= 3:
-        raise ValueError("max-navigate-goals must be in [1, 3]")
-    if not 0 < args.max_exported_problems <= 3:
-        raise ValueError("max-exported-problems must be in [1, 3]")
+    if args.s1_staged_mode:
+        if not args.experiment1_mode:
+            raise ValueError("s1-staged-mode requires experiment1-mode")
+        if not 0 < args.capture_duration_s <= 900.0:
+            raise ValueError("S1 capture-duration-s must be in (0, 900]")
+        if not 0 < args.max_navigate_goals <= 30:
+            raise ValueError("S1 max-navigate-goals must be in [1, 30]")
+        if not 0 < args.max_exported_problems <= 24:
+            raise ValueError("S1 max-exported-problems must be in [1, 24]")
+    else:
+        if not 0 < args.capture_duration_s <= 90.0:
+            raise ValueError("capture-duration-s must be in (0, 90]")
+        if not 0 < args.max_navigate_goals <= 3:
+            raise ValueError("max-navigate-goals must be in [1, 3]")
+        if not 0 < args.max_exported_problems <= 3:
+            raise ValueError("max-exported-problems must be in [1, 3]")
     if not args.deployment_preflight_only and args.attempt_root.exists():
         raise FileExistsError(f"attempt root already exists: {args.attempt_root}")
     if not 1 <= args.target_candidate_count <= args.max_candidates:
@@ -511,6 +531,7 @@ def run_capture(args: argparse.Namespace) -> int:
     from nav2_msgs.action import NavigateToPose
     from nav_msgs.msg import OccupancyGrid
     from rosgraph_msgs.msg import Clock
+    from std_msgs.msg import String
     from tf2_ros import Buffer, TransformListener
     from frontier_exploration_ros2.msg import TagCh2FrontierBatch
 
@@ -579,8 +600,11 @@ def run_capture(args: argparse.Namespace) -> int:
         "simplified_pilot": args.simplified_pilot,
         "min_selected_candidates": args.min_selected_candidates,
         "max_selected_candidates": args.max_selected_candidates,
-        "capture_sampling_mode": "DISTINCT_CANDIDATE_BATCH_FIRST_SUCCESS" if (args.simplified_pilot or args.experiment1_mode) else "LEGACY_TARGET_M",
+        "capture_sampling_mode": (
+            "FULL_EXPLORATION_STAGED_C1" if args.s1_staged_mode else
+            ("DISTINCT_CANDIDATE_BATCH_FIRST_SUCCESS" if (args.simplified_pilot or args.experiment1_mode) else "LEGACY_TARGET_M")),
         "experiment1_mode": args.experiment1_mode,
+        "s1_staged_mode": args.s1_staged_mode,
         "capture_state_generation_strategy": "COMMON_EXPLORER_CANDIDATE_BATCH_CAPTURE" if args.experiment1_mode else "LEGACY_C4_CAPTURE",
         "offline_evaluation_method": "OURS_RISK_SENSITIVITY_ON_FROZEN_C1" if args.experiment1_mode else "NOT_APPLICABLE",
         "pilot_slot_id": args.pilot_slot_id,
@@ -592,6 +616,7 @@ def run_capture(args: argparse.Namespace) -> int:
         "world_path": (frozen_config or {}).get("scenes", {}).get(args.scene, {}).get("world_path"),
         "world_sha256": (frozen_config or {}).get("scenes", {}).get(args.scene, {}).get("world_sha256"),
         "benchmark_launch_sha256": (frozen_config or {}).get("scenes", {}).get(args.scene, {}).get("benchmark_launch_sha256"),
+        "start_selection_reason": (frozen_config or {}).get("scenes", {}).get(args.scene, {}).get("start_selection_reason"),
         "max_candidates": 12,
         "required_source_revision": args.expected_explorer_revision,
         "occupancy_topic": "/map",
@@ -614,7 +639,8 @@ def run_capture(args: argparse.Namespace) -> int:
         "map": 0, "cost": 0, "global_costmap": 0, "local_costmap": 0,
         "clock": 0, "clock_first_ns": None, "clock_last_ns": None,
         "clock_previous_ns": None, "clock_last_advance_steady_ns": None,
-        "batches": [], "readiness_observations": [], "capture_timeline": [],
+        "batches": [], "decision_events": [], "episode_boundary_events": [],
+        "readiness_observations": [], "capture_timeline": [],
         "source_identity_status": seen_source_status, "source_identity_failures": [],
     }
     readiness_probe_last = 0.0
@@ -775,7 +801,10 @@ def run_capture(args: argparse.Namespace) -> int:
         seen["readiness_observations"].append(observation)
         return observation
 
+    seen_decision_batch_keys: set[str] = set()
+
     def batch_callback(message: TagCh2FrontierBatch) -> None:
+        batch_key = f"{message.session_id}\x1f{int(message.batch_id)}"
         observed = {
             "session_id": message.session_id,
             "batch_id": str(message.batch_id),
@@ -784,6 +813,53 @@ def run_capture(args: argparse.Namespace) -> int:
             "received_steady_ns": str(time.monotonic_ns()),
         }
         seen["batches"].append(observed)
+        if batch_key not in seen_decision_batch_keys:
+            seen_decision_batch_keys.add(batch_key)
+            candidates = []
+            for candidate in message.candidates:
+                candidates.append({
+                    "source_index": int(candidate.source_index),
+                    "frontier_size": int(candidate.size),
+                    "centroid": {"x": float(candidate.centroid.x), "y": float(candidate.centroid.y)},
+                    "center": {"x": float(candidate.center_point.x), "y": float(candidate.center_point.y)},
+                    "goal": ({"x": float(candidate.goal_point.x), "y": float(candidate.goal_point.y)}
+                             if bool(candidate.has_goal_point) else None),
+                })
+            seen["decision_events"].append({
+                "scene_id": args.scene,
+                "episode_id": args.episode_id,
+                "run_id": str(args.run_id),
+                "decision_event_index": len(seen["decision_events"]) + 1,
+                "candidate_batch_id": str(message.batch_id),
+                "candidate_session_id": message.session_id,
+                "capture_monotonic_time_ns": str(time.monotonic_ns()),
+                "candidate_count": len(message.candidates),
+                "candidate_positions": candidates,
+                "robot_pose": {
+                    "x": float(message.robot_pose.position.x),
+                    "y": float(message.robot_pose.position.y),
+                    "z": float(message.robot_pose.position.z),
+                    "yaw_quaternion_z": float(message.robot_pose.orientation.z),
+                    "yaw_quaternion_w": float(message.robot_pose.orientation.w),
+                    "frame_id": message.header.frame_id,
+                    "pose_source": message.robot_pose_source,
+                },
+                "map_snapshot_identity": {
+                    "map_generation": int(message.map_generation),
+                    "decision_map_generation": int(message.decision_map_generation),
+                    "costmap_generation": int(message.costmap_generation),
+                    "local_costmap_generation": int(message.local_costmap_generation),
+                    "status": "EVENT_SOURCE_METADATA_ONLY",
+                },
+                "occupancy_identity": "FROZEN_IN_C1_EXPORT_IF_RETAINED",
+                "raw_costmap_identity": "FROZEN_IN_C1_EXPORT_IF_RETAINED",
+                "map_epoch": "NOT_EXPOSED_BY_CANDIDATE_MESSAGE",
+                "explorer_source_revision": message.source_revision,
+                "navigation_goal_status": dict(goal_states),
+                "candidate_event_outcome": int(message.outcome),
+                "event_type": int(message.event_type),
+                "event_dedup_key": batch_key,
+            })
         if message.source_revision != args.expected_explorer_revision:
             seen["source_identity_status"] = "FAIL"
             seen["source_identity_failures"].append({
@@ -799,6 +875,14 @@ def run_capture(args: argparse.Namespace) -> int:
             snapshot.append({"goal_id": goal_id, "status": int(entry.status)})
         status_history.append({"steady_ns": str(time.monotonic_ns()), "goals": snapshot})
 
+    def episode_boundary_callback(message: String) -> None:
+        try:
+            payload = json.loads(message.data)
+        except json.JSONDecodeError:
+            payload = {"raw": message.data, "parse_status": "FAIL"}
+        payload["received_steady_ns"] = str(time.monotonic_ns())
+        seen["episode_boundary_events"].append(payload)
+
     transient = QoSProfile(
         depth=1,
         durability=DurabilityPolicy.TRANSIENT_LOCAL,
@@ -811,6 +895,7 @@ def run_capture(args: argparse.Namespace) -> int:
     node.create_subscription(Clock, "/clock", clock_callback, 10)
     node.create_subscription(TagCh2FrontierBatch, "/explore/tag_ch2/frontier_batch", batch_callback, 10)
     node.create_subscription(GoalStatusArray, "/navigate_to_pose/_action/status", status_callback, 10)
+    node.create_subscription(String, "/explore/episode_boundary_event", episode_boundary_callback, 10)
 
     def service(kind: Any, name: str, request: Any, timeout: float = 3.0) -> Any:
         client = node.create_client(kind, name)
@@ -985,7 +1070,7 @@ def run_capture(args: argparse.Namespace) -> int:
                 continue
             seen_event_lines.add(line_number)
             validation_log = validation / f"strict_reload_{problem.name}.log"
-            if args.simplified_pilot:
+            if args.simplified_pilot or args.s1_staged_mode:
                 # Simplified pilot deliberately performs no strict validation
                 # in the live capture loop.  Events are frozen in publication
                 # order and validated only after Stop/cleanup.
@@ -1010,7 +1095,7 @@ def run_capture(args: argparse.Namespace) -> int:
         return records
 
     def save_deferred_validation_manifest() -> None:
-        if not args.simplified_pilot:
+        if not (args.simplified_pilot or args.s1_staged_mode):
             return
         save("deferred_validation_manifest.json", [
             {"capture_event_line": line_number, "problem_directory": str(problem),
@@ -1031,7 +1116,10 @@ def run_capture(args: argparse.Namespace) -> int:
         if unexpected:
             raise RuntimeError(f"ROS domain is not isolated: {unexpected}")
 
-        start("benchmark", benchmark_launch_command(args.benchmark_launch_script, args.scene))
+        start_pose = ((frozen_config or {}).get("scenes", {}).get(args.scene, {}).get("start_pose")
+                      if args.s1_staged_mode else None)
+        start("benchmark", benchmark_launch_command(
+            args.benchmark_launch_script, args.scene, start_pose=start_pose))
         run_start_monotonic = time.monotonic()
         readiness_deadline = run_start_monotonic + args.readiness_timeout_s
         wait(lambda: (readiness_probe(), ensure_slam_active())[1], args.readiness_timeout_s,
@@ -1045,7 +1133,7 @@ def run_capture(args: argparse.Namespace) -> int:
         # A transient all-green sample immediately before simulator shutdown is
         # not sufficient.  Require the same gates after a bounded stability
         # interval before creating or starting Explorer.
-        stable_deadline = min(readiness_deadline, time.monotonic() + 3.0)
+        stable_deadline = min(readiness_deadline, time.monotonic() + 10.0)
         final_readiness = None
         while time.monotonic() < stable_deadline:
             spin(0.2)
@@ -1065,14 +1153,29 @@ def run_capture(args: argparse.Namespace) -> int:
         })
         save("navigation_readiness_observations.json", seen["readiness_observations"])
 
-        explorer = start("explorer", [
+        explorer_command = [
             str(args.explorer_executable),
             "--ros-args", "--params-file", str(args.explorer_params_file),
             "-p", "use_sim_time:=true",
             "-p", "autostart:=false",
             "-p", "control_service_enabled:=true",
             "-p", "tag_ch2_candidate_export_enabled:=true",
-        ])
+            "-p", "episode_boundary_observation_enabled:=true",
+            "-p", f"episode_boundary_episode_id:={args.episode_id}",
+            "-p", "episode_boundary_event_topic:=/explore/episode_boundary_event",
+        ]
+        if args.s1_staged_mode:
+            # The S1 contract freezes M=12.  The historical YAML still carries
+            # dp_solver_candidate_limit=15, so the production entrypoint must
+            # bind the S1 values before the live parameter gate and Start.
+            # S1 is a common-Explorer capture, not an online Ours decision
+            # episode: the exporter records candidate batches while the
+            # Explorer's native MRTSP dispatch keeps the robot moving.
+            explorer_command.extend([
+                "-p", "dp_solver_candidate_limit:=12",
+                "-p", "tag_ch2_decision_mode:=original_mrtsp",
+            ])
+        explorer = start("explorer", explorer_command)
         wait(unique_explorer, 20.0, "owned unique Explorer process, node, and control service")
         spin(0.5)
         if not unique_explorer():
@@ -1115,7 +1218,7 @@ def run_capture(args: argparse.Namespace) -> int:
                     "status": "PARAMETERS_BOUND_FROM_EXPERIMENT1_CONFIGURATION",
                     "planning_horizon": args.configured_planning_horizon,
                     "max_candidates": args.max_candidates,
-                    "capture_sampling_mode": "DISTINCT_CANDIDATE_BATCH_FIRST_SUCCESS",
+                    "capture_sampling_mode": configuration["capture_sampling_mode"],
                 },
                 "overall_configuration_match": experiment1_overall,
             })
@@ -1154,7 +1257,7 @@ def run_capture(args: argparse.Namespace) -> int:
             f"run_id:={args.run_id}",
             f"max_exported_problems:={args.max_exported_problems}",
             f"capture_duration_s:={args.capture_duration_s}",
-            f"capture_sampling_mode:={'DISTINCT_CANDIDATE_BATCH_FIRST_SUCCESS' if (args.simplified_pilot or args.experiment1_mode) else 'LEGACY_SNAPSHOT_BASED'}",
+            f"capture_sampling_mode:={('FULL_EXPLORATION_STAGED_C1' if args.s1_staged_mode else ('DISTINCT_CANDIDATE_BATCH_FIRST_SUCCESS' if (args.simplified_pilot or args.experiment1_mode) else 'LEGACY_SNAPSHOT_BASED'))}",
             f"planning_horizon:={args.configured_planning_horizon}", f"max_candidates:={args.max_candidates}", "use_sim_time:=true",
             "occupancy_topic:=/map", "raw_cost_topic:=/global_costmap/costmap_raw",
             "candidate_topic:=/explore/tag_ch2/frontier_batch",
@@ -1267,7 +1370,7 @@ def run_capture(args: argparse.Namespace) -> int:
             known_problems, records = inspect_new_problems(known_problems)
             discovered_problems.extend(records)
             eligible_records = distinct_eligible_problem_records(discovered_problems)
-            if args.experiment1_mode and len(eligible_records) >= 2:
+            if args.experiment1_mode and not args.s1_staged_mode and len(eligible_records) >= 2:
                 termination_reason = "TWO_DISTINCT_ELIGIBLE_PROBLEMS"
                 outcome["target_problem_obtained"] = True
                 outcome["eligible_problem_count_at_stop"] = len(eligible_records)
@@ -1290,25 +1393,57 @@ def run_capture(args: argparse.Namespace) -> int:
             explorer_log = (runtime / "explorer.log").read_text(encoding="utf-8", errors="replace")
             dispatch = parse_dispatch_log(explorer_log)
             observed_goals = len(goal_states)
-            stop_reason = experiment1_capture_stop_reason(
-                eligible_count=len(eligible_records),
-                elapsed_s=elapsed_capture_s,
-                exported_count=len(known_problems),
-                navigate_count=max(dispatch["dispatch_requests"], observed_goals),
-                capture_limit_s=args.capture_duration_s,
-                export_limit=args.max_exported_problems,
-                navigate_limit=args.max_navigate_goals,
-            )
-            if stop_reason is not None:
-                termination_reason = stop_reason
-                break
-            if exporter.poll() is not None:
+            if args.s1_staged_mode:
+                boundary_events = seen.get("episode_boundary_events", [])
+                frontier_exhausted = any(
+                    item.get("event") == "FRONTIER_EXHAUSTED" and
+                    item.get("episode_id") == args.episode_id
+                    for item in boundary_events)
+                return_success = any(
+                    item.get("event") == "RETURN_SUCCEEDED" and
+                    item.get("episode_id") == args.episode_id and
+                    item.get("terminal_status") == 4
+                    for item in boundary_events)
+                outcome["frontier_exhaustion_observed"] = frontier_exhausted
+                outcome["return_to_start_observed"] = any(
+                    item.get("event") == "RETURN_SUCCEEDED" and
+                    item.get("episode_id") == args.episode_id
+                    for item in boundary_events)
+                outcome["return_to_start_status"] = "SUCCEEDED" if return_success else "NOT_VERIFIED"
+                if frontier_exhausted and return_success:
+                    termination_reason = "FRONTIER_EXHAUSTED"
+                    break
+                if observed_goals >= args.max_navigate_goals:
+                    termination_reason = "MAX_NAVIGATE_GOALS_REACHED"
+                    break
+            else:
+                stop_reason = experiment1_capture_stop_reason(
+                    eligible_count=len(eligible_records),
+                    elapsed_s=elapsed_capture_s,
+                    exported_count=len(known_problems),
+                    navigate_count=max(dispatch["dispatch_requests"], observed_goals),
+                    capture_limit_s=args.capture_duration_s,
+                    export_limit=args.max_exported_problems,
+                    navigate_limit=args.max_navigate_goals,
+                )
+                if stop_reason is not None:
+                    termination_reason = stop_reason
+                    break
+            if exporter is not None and exporter.poll() is not None:
                 summary_path = runtime / "../c1_export/capture_summary.json"
                 try:
                     summary = json.loads(summary_path.read_text(encoding="utf-8"))
                 except (OSError, json.JSONDecodeError):
                     summary = {}
                 terminal = summary.get("terminal_reason")
+                if args.s1_staged_mode:
+                    # Exporter exit is never a natural full-exploration signal.
+                    # The runner records it and continues until frontier
+                    # exhaustion or the independent safety wall.
+                    outcome["exporter_terminal_reason"] = terminal or "UNKNOWN"
+                    outcome["exporter_exit_during_full_exploration"] = True
+                    exporter = None
+                    continue
                 if terminal in {"CAPTURE_DEADLINE_REACHED", "EXPORT_LIMIT_REACHED"}:
                     termination_reason = terminal
                 else:
@@ -1357,8 +1492,18 @@ def run_capture(args: argparse.Namespace) -> int:
             known_problems, records = inspect_new_problems(known_problems)
             discovered_problems.extend(records)
             save_deferred_validation_manifest()
+            if args.s1_staged_mode:
+                discovered_problems.extend(run_deferred_validations())
         except Exception as error:
             outcome["post_stop_validation_error"] = str(error)
+
+        if args.s1_staged_mode:
+            from s1_staged_capture import StagedSnapshotPool
+            pool = StagedSnapshotPool()
+            for index in range(1, len(seen.get("decision_events", [])) + 1):
+                pool.observe(index)
+            save("decision_event_index.json", seen.get("decision_events", []))
+            save("snapshot_pool_manifest.json", pool.manifest(len(seen.get("decision_events", []))))
 
         exporter_log = runtime / "explorer.log"
         dispatch_counts = parse_dispatch_log(
@@ -1385,6 +1530,17 @@ def run_capture(args: argparse.Namespace) -> int:
                 if line.strip() and json.loads(line).get("export_status") == "C1_FIXED_PROBLEM_CAPTURED"
             ]) if (output / "capture_events.jsonl").is_file() else 0,
         })
+        if args.s1_staged_mode:
+            capture_reason = outcome.get("capture_termination_reason")
+            outcome["full_exploration_status"] = (
+                "FRONTIER_EXHAUSTED" if capture_reason == "FRONTIER_EXHAUSTED"
+                else "FULL_EXPLORATION_INCOMPLETE")
+            outcome["candidate_event_count"] = len(seen.get("decision_events", []))
+            outcome["unique_candidate_batch_count"] = len(seen.get("decision_events", []))
+            outcome["snapshot_attempt_count"] = len(discovered_problems)
+            outcome["snapshot_success_count"] = outcome["successful_export_count"]
+            outcome["snapshot_rejection_count"] = max(
+                0, len(seen.get("decision_events", [])) - outcome["successful_export_count"])
         if outcome.get("capture_window_start_monotonic_ns") is not None:
             # The valid sampling window ends when the immediate Stop request is
             # issued.  Strict validation and cleanup happen afterwards and must
@@ -1402,15 +1558,23 @@ def run_capture(args: argparse.Namespace) -> int:
             if not args.engineering_verification:
                 outcome["target_candidate_count_obtained"] = args.target_candidate_count
             outcome["matched_problem_id"] = final_match["problem_id"]
-        outcome["status"] = final_capture_status(
-            target_problem_obtained=bool(outcome.get("target_problem_obtained")),
-            started=started,
-            stop_passed=(not started or outcome.get("stop_status") == "PASS"),
-            active_nonterminal=bool(active_nonterminal),
-            limits_passed=(dispatch_counts["dispatch_requests"] <= args.max_navigate_goals
-                           and len(goal_states) <= args.max_navigate_goals),
-            error=outcome.get("error"),
-        )
+        if args.s1_staged_mode:
+            outcome["status"] = (
+                "S1_FULL_EXPLORATION_CAPTURE_READY_FOR_OFFLINE_SELECTION"
+                if outcome.get("full_exploration_status") == "FRONTIER_EXHAUSTED"
+                and outcome.get("stop_status") == "PASS"
+                and not active_nonterminal
+                else "S1_FULL_EXPLORATION_INCOMPLETE")
+        else:
+            outcome["status"] = final_capture_status(
+                target_problem_obtained=bool(outcome.get("target_problem_obtained")),
+                started=started,
+                stop_passed=(not started or outcome.get("stop_status") == "PASS"),
+                active_nonterminal=bool(active_nonterminal),
+                limits_passed=(dispatch_counts["dispatch_requests"] <= args.max_navigate_goals
+                               and len(goal_states) <= args.max_navigate_goals),
+                error=outcome.get("error"),
+            )
 
         save("action_client_observations.json", action_observations)
         save("navigate_goal_status_history.json", status_history)

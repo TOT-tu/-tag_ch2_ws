@@ -1,0 +1,4 @@
+scene,episode_id,run_id,decision_event_index,candidate_session_id,candidate_batch_id,candidate_count,stage,strict_loader_status,source_map_association,navigation_goal_status,raw_evidence
+bookstore,TAG_CH2_S1_BOOKSTORE_91001,91001,,,,0,,NOT_RUN,NOT_AVAILABLE,NOT_STARTED,/home/robot/TAG_CH2_S1_FULL_EXPLORATION_BOOKSTORE_20261213/attempt_01
+bookstore,TAG_CH2_S1_BOOKSTORE_91002,91002,,,,0,,NOT_RUN,NOT_AVAILABLE,NOT_STARTED,/home/robot/TAG_CH2_S1_FULL_EXPLORATION_BOOKSTORE_20261213/attempt_02
+corridor,TAG_CH2_S1_CORRIDOR_92003,92003,1,frontier-explorer-1797173337392157129-1,1,2,UNQUALIFIED_INCOMPLETE_SEQUENCE, PASS,NOT_VERIFIED,NO_NAVIGATION_GOAL,/home/robot/TAG_CH2_S1_FULL_EXPLORATION_BOOKSTORE_20261213/corridor_attempt_01

@@ -1,0 +1,19 @@
+{
+  "schema": "tag_ch2_s1_staged_capture_configuration_reference_v1",
+  "canonical_configuration_file": "scripts/experiment1/config/experiment1_s1_staged_capture_v1.json",
+  "configuration_id": "e09e2121aecbed7f8c3e37ac0d7629e0530b076717b0692da5adcf6317542bb5",
+  "configuration_sha256": "ebbc534d86a0e6738af17ada16dda51b4a08cee98992794abc3f671a6c652826",
+  "capture_mode": "FULL_EXPLORATION_STAGED_C1",
+  "max_candidates": 12,
+  "planning_horizon": 8,
+  "full_exploration_wall_limit_s": 900,
+  "max_navigate_goals": 30,
+  "max_selected_problems": 6,
+  "max_frozen_snapshot_pool": 24,
+  "early_reserved": 2,
+  "middle_reservoir_capacity": 18,
+  "latest_reserved": 4,
+  "reservoir_seed": 20261213,
+  "decision_mode": "original_mrtsp",
+  "method_results_used_for_selection": false
+}

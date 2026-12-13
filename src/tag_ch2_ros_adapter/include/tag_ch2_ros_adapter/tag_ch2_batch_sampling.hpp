@@ -18,7 +18,8 @@ public:
   bool should_process(const std::string & key)
   {
     unique_batches_.insert(key);
-    if (mode_ == "DISTINCT_CANDIDATE_BATCH_FIRST_SUCCESS" &&
+    if ((mode_ == "DISTINCT_CANDIDATE_BATCH_FIRST_SUCCESS" ||
+         mode_ == "FULL_EXPLORATION_STAGED_C1") &&
         successful_batches_.count(key) != 0) {
       ++duplicate_skip_count_;
       return false;

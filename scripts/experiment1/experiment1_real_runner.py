@@ -26,6 +26,13 @@ from experiment1_capture_chain import (  # noqa: E402
 from experiment1_c1_adapter import AdapterError, adapt_real_c1_problem  # noqa: E402
 from experiment1_deployment_identity import validate_deployment_identity  # noqa: E402
 from experiment1_problem_selector import select_problems  # noqa: E402
+from s1_staged_capture import (  # noqa: E402
+    S1_CONFIGURATION_FAMILY,
+    event_stage,
+    select_staged_problems,
+    stage_boundaries,
+    validate_s1_config,
+)
 
 
 C1_RUNNER = ROOT / "scripts/c3/run_c4_1_c1_real_capture.py"
@@ -119,6 +126,7 @@ def build_delegated_c1_command(args: argparse.Namespace, identity_path: Path,
     configured_path = getattr(args, "config", None)
     config_path = Path(configured_path or BATCH_CONFIG_PATH)
     config = load_config(config_path)
+    s1_mode = config.get("configuration_family") == S1_CONFIGURATION_FAMILY
     command = [sys.executable, str(C1_RUNNER),
                "--experiment1-mode",
                "--attempt-root", str(attempt_root),
@@ -139,8 +147,11 @@ def build_delegated_c1_command(args: argparse.Namespace, identity_path: Path,
                "--capture-configuration-id", config["configuration_id"],
                "--experiment1-runtime-identity", str(identity_path),
                "--expected-explorer-revision", config["explorer_source_revision"],
-               "--selection-protocol-id", config["selection"]["selection_policy"],
-               "--engineering-verification"]
+               "--selection-protocol-id", config["selection"]["selection_policy"]]
+    if s1_mode:
+        command.append("--s1-staged-mode")
+    else:
+        command.append("--engineering-verification")
     return command
 
 
@@ -190,11 +201,146 @@ def execute_real_capture(args: argparse.Namespace, config: dict[str, Any],
     if completed.returncode != 0:
         return {"status": "C1_RUNNER_FAILED", "returncode": completed.returncode,
                 "command": command, **counts, "compute_path_submissions": 0}
-    finalized = finalize_capture(attempt_root, args.scene, config)
+    finalized = (finalize_staged_capture(attempt_root, args.scene, config)
+                 if config.get("configuration_family") == S1_CONFIGURATION_FAMILY
+                 else finalize_capture(attempt_root, args.scene, config))
     return {"status": finalized["status"], "command": command,
             "records": finalized.get("strict_loader_records", 0),
             "selected_records": finalized.get("selected_records", 0),
             **counts, "compute_path_submissions": 0}
+
+
+def _load_decision_events(attempt_root: Path) -> list[dict[str, Any]]:
+    path = Path(attempt_root) / "runtime/decision_event_index.json"
+    if not path.is_file():
+        return []
+    value = json.loads(path.read_text(encoding="utf-8"))
+    return value if isinstance(value, list) else []
+
+
+def finalize_staged_capture(attempt_root: Path, scene: str,
+                           config: dict[str, Any]) -> dict[str, Any]:
+    """Reload retained C1 snapshots and select Early/Middle/Late records."""
+    validate_s1_config(config)
+    events = attempt_root / "c1_export" / "capture_events.jsonl"
+    runtime_config = attempt_root / "runtime" / "capture_configuration.json"
+    decision_events = _load_decision_events(attempt_root)
+    event_count = len(decision_events)
+    records: list[dict[str, Any]] = []
+    failures: list[dict[str, Any]] = []
+    if events.is_file() and runtime_config.is_file():
+        for line_number, line in enumerate(events.read_text(encoding="utf-8").splitlines(), 1):
+            if not line.strip():
+                continue
+            event = json.loads(line)
+            if event.get("export_status") != "C1_FIXED_PROBLEM_CAPTURED":
+                continue
+            problem = _problem_path(attempt_root, event.get("directory", ""))
+            try:
+                record = adapt_real_c1_problem(problem, events, runtime_config, scene, config)
+                key = (str(record.get("candidate_session_id")),
+                       str(record.get("candidate_batch_id")))
+                matching = next((item for item in decision_events
+                                 if (str(item.get("candidate_session_id")),
+                                     str(item.get("candidate_batch_id"))) == key), None)
+                if matching is None:
+                    raise AdapterError("DECISION_EVENT_BINDING_NOT_FOUND")
+                record["decision_event_index"] = matching["decision_event_index"]
+                record["strict_loader_status"] = "PASS"
+                record["capture_event_line"] = line_number
+                records.append(record)
+            except (AdapterError, OSError, ValueError, json.JSONDecodeError) as error:
+                failures.append({"line": line_number, "problem": str(problem), "status": "FAIL",
+                                 "reason": str(error)})
+    selected = select_staged_problems(
+        records, event_count,
+        per_stage_limit=config["stage_definition"]["per_stage_limit"],
+        min_candidate_count=config["selection"]["min_candidate_count"],
+        max_candidate_count=config["selection"]["max_candidate_count"],
+    ) if event_count else []
+    output = attempt_root / "experiment1_s1_adapter"
+    if output.exists():
+        raise FileExistsError("S1_ADAPTER_OUTPUT_ALREADY_EXISTS")
+    output.mkdir(parents=True, exist_ok=False)
+    (output / "real_c1_records.json").write_text(
+        json.dumps(records, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    (output / "selection_manifest.json").write_text(
+        json.dumps(selected, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    summary_path = attempt_root / "runtime/real_execution_summary.json"
+    cleanup_path = attempt_root / "runtime/process_cleanup.json"
+    summary = json.loads(summary_path.read_text(encoding="utf-8")) if summary_path.is_file() else {}
+    cleanup = json.loads(cleanup_path.read_text(encoding="utf-8")) if cleanup_path.is_file() else []
+    cleanup_ok = _credible_process_cleanup(cleanup)
+    readiness_ok = False
+    try:
+        readiness_ok = json.loads(
+            (attempt_root / "runtime/environment_ready.json").read_text(encoding="utf-8")
+        ).get("status") == "PASS"
+    except (OSError, json.JSONDecodeError):
+        pass
+    stop_ok = summary.get("stop_status") == "PASS"
+    actions_ok = isinstance(summary.get("active_nonterminal_goals_after_stop"), dict) and not summary["active_nonterminal_goals_after_stop"]
+    full_ok = summary.get("full_exploration_status") == "FRONTIER_EXHAUSTED"
+    config_ok = _runtime_configuration_matches_s1(attempt_root, config, scene)
+    engineering = bool(cleanup_ok and readiness_ok and stop_ok and actions_ok and config_ok)
+    selected_count = sum(item.get("selection_status") == "SELECTED" for item in selected)
+    stages = {stage: sum(item.get("selection_status") == "SELECTED" and item.get("stage") == stage
+                         for item in selected) for stage in ("Early", "Middle", "Late")}
+    if engineering and full_ok:
+        status = "S1_FULL_EXPLORATION_ENGINEERING_PASS"
+    elif engineering:
+        status = "PARTIAL_S1_PILOT"
+    else:
+        status = "INCOMPLETE_S1_PILOT"
+    return {
+        "status": status,
+        "engineering_success": engineering,
+        "full_exploration_success": full_ok,
+        "records": records,
+        "selected": selected,
+        "strict_loader_failures": failures,
+        "decision_event_count": event_count,
+        "stage_boundaries": stage_boundaries(event_count),
+        "selected_count": selected_count,
+        "selected_by_stage": stages,
+        "stage_shortage": [stage for stage, count in stages.items() if count < 2],
+        "snapshot_pool_manifest": _read_json_if_present(attempt_root / "runtime/snapshot_pool_manifest.json"),
+        "c2c3_formal_queries": 0,
+        "compute_path_submissions": 0,
+        "cleanup_success": cleanup_ok,
+        "stop_success": stop_ok,
+        "navigation_terminality_success": actions_ok,
+        "readiness_success": readiness_ok,
+        "runtime_configuration_success": config_ok,
+    }
+
+
+def _read_json_if_present(path: Path) -> dict[str, Any] | list[Any] | None:
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return None
+
+
+def _runtime_configuration_matches_s1(attempt_root: Path, config: dict[str, Any], scene: str) -> bool:
+    observed = _read_json_if_present(Path(attempt_root) / "runtime/capture_configuration.json")
+    if not isinstance(observed, dict):
+        return False
+    entry = config["scenes"].get(scene, {})
+    return all([
+        observed.get("s1_staged_mode") is True,
+        observed.get("capture_sampling_mode") == "FULL_EXPLORATION_STAGED_C1",
+        observed.get("planning_horizon") == 8,
+        observed.get("max_candidates") == 12,
+        observed.get("max_navigate_goals") == 30,
+        observed.get("max_exported_problems") == 24,
+        observed.get("capture_configuration_id") == config["configuration_id"],
+        observed.get("requested_scene") == scene,
+        observed.get("runtime_scene") == scene,
+        observed.get("start_id") == entry.get("start_id"),
+        observed.get("start_pose") == entry.get("start_pose"),
+        observed.get("benchmark_launch_sha256") == entry.get("benchmark_launch_sha256"),
+    ])
 
 
 def execution_counts_from_evidence(attempt_root: Path) -> dict[str, Any]:

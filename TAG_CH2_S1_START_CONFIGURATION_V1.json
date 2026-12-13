@@ -1,0 +1,17 @@
+{
+  "schema": "tag_ch2_s1_start_configuration_v1",
+  "status": "INCOMPLETE / PARTIAL_S1_FIRST_PILOT",
+  "configuration_id": "e09e2121aecbed7f8c3e37ac0d7629e0530b076717b0692da5adcf6317542bb5",
+  "algorithm_head_at_runtime": "9e101094e405f89a23ebc164195d2763128fd054",
+  "explorer_head": "11bf6c2a542d05c924d1902e1e72588f9932ece2",
+  "image_id": "sha256:8a4fb7bc31bc7ea81893e34e5d979acd02bf8f220ed95f17c56500242c2a1e59",
+  "actual_rmw": "rmw_fastrtps_cpp",
+  "scenes": {
+    "bookstore": {"start_id": "BOOKSTORE_S1", "pose": {"x": 5.2, "y": 5.6, "z": 0.11, "yaw": -1.5707963267948966}, "formal_environment_attempts": 2, "explorer_start_sent": false},
+    "corridor": {"start_id": "CORRIDOR_S1", "pose": {"x": 8.11, "y": -0.31, "z": 0.1, "yaw": 3.141592653589793}, "formal_environment_attempts": 1, "explorer_start_sent": true, "run_id": 92003}
+  },
+  "raw_evidence_root": "/home/robot/TAG_CH2_S1_FULL_EXPLORATION_BOOKSTORE_20261213",
+  "compute_path_to_pose_submissions": 0,
+  "c2_formal_queries": 0,
+  "c3_formal_queries": 0
+}

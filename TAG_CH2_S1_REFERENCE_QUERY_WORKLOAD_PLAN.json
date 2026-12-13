@@ -1,0 +1,10 @@
+{
+  "schema": "tag_ch2_s1_reference_query_workload_plan_v1",
+  "status": "PLANNING_ONLY",
+  "selected_problem_count": 0,
+  "per_scene": {"bookstore": {"selected_problems": 0, "estimated_c3_queries": 0}, "corridor": {"selected_problems": 0, "estimated_c3_queries": 0}},
+  "total_estimated_c3_queries": 0,
+  "m_ge_8_problem_present": false,
+  "input_incompatibility": "NOT_ASSESSED_FOR_ADMISSION",
+  "note": "The one Corridor M=2 C1 is retained as raw evidence but is not an admitted staged problem because exploration was incomplete and source-map association was not verified."
+}

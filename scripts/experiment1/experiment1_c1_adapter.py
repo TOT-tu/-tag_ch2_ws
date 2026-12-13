@@ -206,7 +206,10 @@ def adapt_real_c1_problem(problem_directory: Path, capture_events_path: Path,
     _same(runtime.get("run_id"), identity["run_id"], "runtime.run_id")
     episode_id = _text(runtime.get("episode_id"), "runtime.episode_id")
     _same(runtime.get("required_source_revision"), identity["source_revision"], "runtime.source_revision")
-    if runtime.get("capture_sampling_mode") not in {"DISTINCT_CANDIDATE_BATCH_FIRST_SUCCESS", "LEGACY_TARGET_M"}:
+    if runtime.get("capture_sampling_mode") not in {
+        "DISTINCT_CANDIDATE_BATCH_FIRST_SUCCESS", "LEGACY_TARGET_M",
+        "FULL_EXPLORATION_STAGED_C1",
+    }:
         raise AdapterError("RUNTIME_CAPTURE_MODE_INVALID")
     if (type(query.get("configured_horizon")) is not int or
             not 1 <= query["configured_horizon"] <= 8 or

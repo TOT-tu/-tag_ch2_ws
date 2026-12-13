@@ -1,0 +1,8 @@
+{
+  "schema": "tag_ch2_s1_selected_problem_manifest_v1",
+  "status": "NOT_GRANTED",
+  "selection_rule": "EARLIEST_ELIGIBLE_DISTINCT_BATCH_PER_COMPLETE_EVENT_STAGE",
+  "reason": "Neither scene produced a complete exploration event sequence; the single Corridor C1 cannot be assigned a valid complete Early/Middle/Late cohort.",
+  "selected_problems": [],
+  "candidate_c1_not_selected": [{"scene": "corridor", "problem_id": "7a021865897081f4e539ec0a08bc0914eb561d7d8af411e568a85f1c6bf734a6", "strict_loader": "PASS", "source_map_association": "NOT_VERIFIED", "reason": "INCOMPLETE_EXPLORATION_SEQUENCE"}]
+}

@@ -39,6 +39,10 @@ def configuration_id(config: dict[str, Any]) -> str:
 
 def load_config(path: Path = CONFIG_PATH) -> dict[str, Any]:
     config = json.loads(Path(path).read_text(encoding="utf-8"))
+    if config.get("schema") == "tag_ch2_s1_full_exploration_staged_c1_v1":
+        from s1_staged_capture import validate_s1_config
+        validate_s1_config(config)
+        return config
     if config.get("schema") != "tag_ch2_experiment1_capture_v1":
         raise ValueError("EXPERIMENT1_CONFIG_SCHEMA_INVALID")
     if config.get("configuration_id") != configuration_id(config):
@@ -248,11 +252,17 @@ def scene_preflight(scene: str, config: dict[str, Any] | None = None) -> dict[st
         "benchmark_launch_sha256_match": launch.is_file() and file_sha256(launch) == entry["benchmark_launch_sha256"],
         "start_identity_present": isinstance(entry.get("start_id"), str) and bool(entry.get("start_id")),
     }
-    if config.get("configuration_family") == "TAG_CH2_EXPERIMENT1_BATCH_C1_CAPTURE_V1":
+    if config.get("configuration_family") in {
+        "TAG_CH2_EXPERIMENT1_BATCH_C1_CAPTURE_V1",
+        "TAG_CH2_S1_FULL_EXPLORATION_STAGED_C1_V1",
+    }:
         checks["start_pose_declared"] = (
-            scene != "corridor" or isinstance(entry.get("start_pose"), dict))
+            isinstance(entry.get("start_pose"), dict)
+            if config.get("configuration_family") == "TAG_CH2_S1_FULL_EXPLORATION_STAGED_C1_V1"
+            else (scene != "corridor" or isinstance(entry.get("start_pose"), dict)))
     return {"schema": "tag_ch2_experiment1_scene_preflight_v1", "scene": scene,
-            "checks": checks, "world_path": str(world), "start_status": entry["start_status"],
+            "checks": checks, "world_path": str(world),
+            "start_status": entry.get("start_status", "DECLARED_IN_S1_CONFIGURATION"),
             "status": "PASS" if all(checks.values()) else "PARTIAL"}
 
 
@@ -270,8 +280,13 @@ def validate_runtime_scene_identity(scene: str, config: dict[str, Any],
         "benchmark_launch_sha256": runtime.get("benchmark_launch_sha256") == entry.get("benchmark_launch_sha256"),
         "capture_configuration_id": runtime.get("capture_configuration_id") == config.get("configuration_id"),
     }
-    if config.get("configuration_family") == "TAG_CH2_EXPERIMENT1_BATCH_C1_CAPTURE_V1":
+    if config.get("configuration_family") in {
+        "TAG_CH2_EXPERIMENT1_BATCH_C1_CAPTURE_V1",
+        "TAG_CH2_S1_FULL_EXPLORATION_STAGED_C1_V1",
+    }:
         checks["configuration_family"] = runtime.get("configuration_family") == config["configuration_family"]
+    if config.get("configuration_family") == "TAG_CH2_S1_FULL_EXPLORATION_STAGED_C1_V1":
+        checks["start_pose"] = runtime.get("start_pose") == entry.get("start_pose")
     return {
         "schema": "tag_ch2_experiment1_runtime_scene_identity_v1",
         "scene": scene,

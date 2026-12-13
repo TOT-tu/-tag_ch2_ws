@@ -1,0 +1,10 @@
+{
+  "schema": "tag_ch2_s1_c2c3_compatibility_preflight_v1",
+  "status": "NOT_GRANTED",
+  "c2_formal_queries": 0,
+  "c3_formal_queries": 0,
+  "compute_path_to_pose_submissions": 0,
+  "selected_problem_count": 0,
+  "checks": {"strict_c1_loader": "PARTIAL", "candidate_identity": "PARTIAL", "occupancy_grid": "OBSERVED_CORRIDOR_ONLY", "raw_costmap": "OBSERVED_CORRIDOR_ONLY", "m_squared_relations": "OBSERVED_CORRIDOR_ONLY", "source_map_association": "NOT_VERIFIED", "formal_l3_qualification": "NOT_GRANTED"},
+  "reason": "No complete staged cohort was admitted; this file is an offline compatibility status, not a C2/C3 execution result."
+}

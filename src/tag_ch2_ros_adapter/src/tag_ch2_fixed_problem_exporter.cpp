@@ -53,11 +53,16 @@ public:
     config_ = make_frozen_query_configuration(v);
     horizon_ = positive("planning_horizon",3);run_id_ = positive("run_id",1);
     maximum_ = positive("max_exported_problems",3);
-    if (maximum_ > 3) {throw std::invalid_argument("C1 max_exported_problems must be <=3");}
     capture_duration_ = std::chrono::nanoseconds(ns("capture_duration_s",90));
     sampling_mode_ = declare_parameter<std::string>("capture_sampling_mode", "LEGACY_SNAPSHOT_BASED");
-    if (sampling_mode_ != "LEGACY_SNAPSHOT_BASED" && sampling_mode_ != "DISTINCT_CANDIDATE_BATCH_FIRST_SUCCESS") {
+    if (sampling_mode_ != "LEGACY_SNAPSHOT_BASED" &&
+        sampling_mode_ != "DISTINCT_CANDIDATE_BATCH_FIRST_SUCCESS" &&
+        sampling_mode_ != "FULL_EXPLORATION_STAGED_C1") {
       throw std::invalid_argument("unknown capture_sampling_mode");
+    }
+    if ((sampling_mode_ != "FULL_EXPLORATION_STAGED_C1" && maximum_ > 3) ||
+        (sampling_mode_ == "FULL_EXPLORATION_STAGED_C1" && maximum_ > 24)) {
+      throw std::invalid_argument("C1 max_exported_problems exceeds mode capacity");
     }
     if (capture_duration_ <= std::chrono::nanoseconds::zero()) {throw std::invalid_argument("capture duration must be positive");}
     sampling_state_ = std::make_unique<CandidateBatchSamplingState>(sampling_mode_);
@@ -162,8 +167,13 @@ private:
         else {return;}
       }
       if (!capture_started_) {return;}
-      if (problems_.size() >= maximum_) {
+      if (sampling_mode_ != "FULL_EXPLORATION_STAGED_C1" && problems_.size() >= maximum_) {
         terminal_reason_ = "EXPORT_LIMIT_REACHED"; write_summary();rclcpp::shutdown();return;
+      }
+      if (sampling_mode_ == "FULL_EXPLORATION_STAGED_C1" && successful_export_count_ >= maximum_) {
+        last_error_ = "SNAPSHOT_POOL_CAPACITY_REACHED_LIGHTWEIGHT_INDEX_CONTINUES";
+        ++rejected_;
+        return;
       }
       if (std::chrono::steady_clock::now()-capture_window_started_ >= capture_duration_) {
         terminal_reason_ = "CAPTURE_DEADLINE_REACHED"; write_summary();rclcpp::shutdown();return;
