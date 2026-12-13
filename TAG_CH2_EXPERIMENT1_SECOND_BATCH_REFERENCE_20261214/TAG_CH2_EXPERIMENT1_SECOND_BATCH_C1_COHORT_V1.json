@@ -1,0 +1,3702 @@
+{
+  "algorithm_source_revision": "9442e571811b3af52c4b670d1277a9fb93734802",
+  "excluded_planned_problems": [],
+  "explorer_source_revision": "11bf6c2a542d05c924d1902e1e72588f9932ece2",
+  "formal_l3_qualification": "NOT_GRANTED",
+  "planned_problem_count": 16,
+  "planned_relation_count": 670,
+  "problems": [
+    {
+      "c1_file_sha256": {
+        "candidate_pool.json": "aa584e4a870c532b8af178f6d0963ff41b82840e2121de35c16e1b81080c99d1",
+        "directed_relations.csv": "f1f6028dbcdb3bd0e2d1420dbeb26ac8b6c7928b9204c07ce9bb22b50ed5cb78",
+        "map_identity.json": "58779b94e87ca600dd20d3ef0e4444b66b38f7175e419a7abd8bda871fb850a3",
+        "occupancy_grid.bin": "fda18dae7feaaca1657e7bbf0d016c46a588d8480c987ea3bfd4a0955348aa04",
+        "planner_configuration.json": "2da1a81c6a7901d39993d0f726b9ab96c79f5ee4a3c9bc8bcf0a8128acb1889c",
+        "query_configuration.json": "de12770a63588dfa09ffd4f7c463c6f81149009cc22939b42e46917c28571ee9",
+        "raw_costmap.bin": "7324b494c29991a69dd845f65180e60dce49e90704be81cf86c4c0196e2ee892"
+      },
+      "c1_validation_status": "PASS",
+      "candidate_batch_id": "1",
+      "candidate_count_M": 2,
+      "candidate_session_id": "frontier-explorer-1797176525763935762-1",
+      "capture_sequence": 1,
+      "effective_horizon_K": 2,
+      "episode_id": "TAG_CH2_MULTI_START_CORRIDOR_S1_FULL_93007",
+      "fixed_problem_data_qualification": "ELIGIBLE_FOR_CONTROLLED_OFFLINE_ANALYSIS",
+      "formal_l3_qualification": "NOT_GRANTED",
+      "historical_exploration_status": "FULL_EXPLORATION_INCOMPLETE",
+      "legal_relations": [
+        {
+          "source_node_id": 0,
+          "target_node_id": 1
+        },
+        {
+          "source_node_id": 0,
+          "target_node_id": 2
+        },
+        {
+          "source_node_id": 1,
+          "target_node_id": 2
+        },
+        {
+          "source_node_id": 2,
+          "target_node_id": 1
+        }
+      ],
+      "planned_relation_count": 4,
+      "problem_id": "c487e0f2015249006167e92779f91068d9859567b4cee8e5c1e5f9273b58af5d",
+      "problem_manifest_sha256": "b1ce803310bce6dfe3e7666360ffb67e8420114175848b64c86bafcb5d011445",
+      "raw_c1_path": "/home/robot/TAG_CH2_MULTI_START_AND_FULL_CAPTURE_RECOVERY_20261213/corridor_s1_full/attempt/c1_export/problem_c487e0f2015249006167e92779f91068d9859567b4cee8e5c1e5f9273b58af5d",
+      "raw_c1_sha256": "3c1023106b2dba66c92f4ae8033bd56837b0cec30bbc399462af64cca9f32118",
+      "reference_query_status": "NOT_QUERIED",
+      "run_id": 93007,
+      "scene": "corridor",
+      "selection_protocol_status": "PASS",
+      "selection_status": "SELECTED",
+      "sequence": 1,
+      "snapshot_pool_admission_status": "PASS",
+      "source_identity": {
+        "candidate_batch_id": "1",
+        "candidate_pool_snapshot_id": "1",
+        "candidate_session_id": "frontier-explorer-1797176525763935762-1",
+        "cost_content_version": "6",
+        "decision_id": "1",
+        "explorer_parameter_fingerprint": "2957709570153887629",
+        "freeze_id": "1",
+        "joint_snapshot_id": "1",
+        "local_parameter_version": "7375773507831967558",
+        "map_epoch": "0",
+        "map_snapshot_id": "1",
+        "occupancy_content_version": "1",
+        "planner": {
+          "action_name": "/compute_path_to_pose",
+          "configuration_identity": "tag_ch2_local_config_v1|1|0|0|REQUEST_ENDPOINT_ADJUSTED|0|0|1.0000000000000001e-09|0.5|65|0.40000000000000002|0.20000000000000001|0.40000000000000002|12|2000000000",
+          "configuration_source": "controlled_node_parameters",
+          "configuration_version": "1",
+          "planner_id": "GridBased",
+          "use_start": true
+        },
+        "run_id": "93007",
+        "source_revision": "11bf6c2a542d05c924d1902e1e72588f9932ece2"
+      },
+      "source_identity_status": "PASS",
+      "source_map_association": "NOT_VERIFIED",
+      "stage": "Early",
+      "start_id": "CORRIDOR_S1"
+    },
+    {
+      "c1_file_sha256": {
+        "candidate_pool.json": "7e10a253b2da9377bdfd51c7fd35b5c93eef6fb4fcc593c9bec1b02ac7f2122e",
+        "directed_relations.csv": "de539a52495ebb3cb99f66326782bf008c92afb04c298a6376bfdcdff7bf2bc6",
+        "map_identity.json": "c771a6e035426d8de50640cffd2ce4454d1d6644d93fc9bff30208590f29b0bd",
+        "occupancy_grid.bin": "c9284e699cf761bfcb1277324f87520664e2436f40327a0b68591acac44a15e4",
+        "planner_configuration.json": "d083dad1c23ba57148a583cd65eddc04a0bb6505f2b66e2bc7cc8a0e4e22d61d",
+        "query_configuration.json": "b66c7323dd8a0b325ccfac0a31a9144312692c77b4f8a5dfcefddbdb99d0d856",
+        "raw_costmap.bin": "c6297fdafe432efd907618ea45d0e99a5e8d0462aa4dc59896e4404ba525e749"
+      },
+      "c1_validation_status": "PASS",
+      "candidate_batch_id": "2",
+      "candidate_count_M": 6,
+      "candidate_session_id": "frontier-explorer-1797176525763935762-1",
+      "capture_sequence": 2,
+      "effective_horizon_K": 6,
+      "episode_id": "TAG_CH2_MULTI_START_CORRIDOR_S1_FULL_93007",
+      "fixed_problem_data_qualification": "ELIGIBLE_FOR_CONTROLLED_OFFLINE_ANALYSIS",
+      "formal_l3_qualification": "NOT_GRANTED",
+      "historical_exploration_status": "FULL_EXPLORATION_INCOMPLETE",
+      "legal_relations": [
+        {
+          "source_node_id": 0,
+          "target_node_id": 1
+        },
+        {
+          "source_node_id": 0,
+          "target_node_id": 2
+        },
+        {
+          "source_node_id": 0,
+          "target_node_id": 3
+        },
+        {
+          "source_node_id": 0,
+          "target_node_id": 4
+        },
+        {
+          "source_node_id": 0,
+          "target_node_id": 5
+        },
+        {
+          "source_node_id": 0,
+          "target_node_id": 6
+        },
+        {
+          "source_node_id": 1,
+          "target_node_id": 2
+        },
+        {
+          "source_node_id": 1,
+          "target_node_id": 3
+        },
+        {
+          "source_node_id": 1,
+          "target_node_id": 4
+        },
+        {
+          "source_node_id": 1,
+          "target_node_id": 5
+        },
+        {
+          "source_node_id": 1,
+          "target_node_id": 6
+        },
+        {
+          "source_node_id": 2,
+          "target_node_id": 1
+        },
+        {
+          "source_node_id": 2,
+          "target_node_id": 3
+        },
+        {
+          "source_node_id": 2,
+          "target_node_id": 4
+        },
+        {
+          "source_node_id": 2,
+          "target_node_id": 5
+        },
+        {
+          "source_node_id": 2,
+          "target_node_id": 6
+        },
+        {
+          "source_node_id": 3,
+          "target_node_id": 1
+        },
+        {
+          "source_node_id": 3,
+          "target_node_id": 2
+        },
+        {
+          "source_node_id": 3,
+          "target_node_id": 4
+        },
+        {
+          "source_node_id": 3,
+          "target_node_id": 5
+        },
+        {
+          "source_node_id": 3,
+          "target_node_id": 6
+        },
+        {
+          "source_node_id": 4,
+          "target_node_id": 1
+        },
+        {
+          "source_node_id": 4,
+          "target_node_id": 2
+        },
+        {
+          "source_node_id": 4,
+          "target_node_id": 3
+        },
+        {
+          "source_node_id": 4,
+          "target_node_id": 5
+        },
+        {
+          "source_node_id": 4,
+          "target_node_id": 6
+        },
+        {
+          "source_node_id": 5,
+          "target_node_id": 1
+        },
+        {
+          "source_node_id": 5,
+          "target_node_id": 2
+        },
+        {
+          "source_node_id": 5,
+          "target_node_id": 3
+        },
+        {
+          "source_node_id": 5,
+          "target_node_id": 4
+        },
+        {
+          "source_node_id": 5,
+          "target_node_id": 6
+        },
+        {
+          "source_node_id": 6,
+          "target_node_id": 1
+        },
+        {
+          "source_node_id": 6,
+          "target_node_id": 2
+        },
+        {
+          "source_node_id": 6,
+          "target_node_id": 3
+        },
+        {
+          "source_node_id": 6,
+          "target_node_id": 4
+        },
+        {
+          "source_node_id": 6,
+          "target_node_id": 5
+        }
+      ],
+      "planned_relation_count": 36,
+      "problem_id": "625e2a008c35d23224e204b61a10037c1ad3b0efe3888834a431fda0fb591d21",
+      "problem_manifest_sha256": "fbd33ba7cf375c44085a978c87f87e30182187dfb1ad32d98b5bfb179259b123",
+      "raw_c1_path": "/home/robot/TAG_CH2_MULTI_START_AND_FULL_CAPTURE_RECOVERY_20261213/corridor_s1_full/attempt/c1_export/problem_625e2a008c35d23224e204b61a10037c1ad3b0efe3888834a431fda0fb591d21",
+      "raw_c1_sha256": "33793b6912540b85fc597464a406312270d6e3506a7c146d3f5110c9fbb7ed85",
+      "reference_query_status": "NOT_QUERIED",
+      "run_id": 93007,
+      "scene": "corridor",
+      "selection_protocol_status": "PASS",
+      "selection_status": "SELECTED",
+      "sequence": 2,
+      "snapshot_pool_admission_status": "PASS",
+      "source_identity": {
+        "candidate_batch_id": "2",
+        "candidate_pool_snapshot_id": "2",
+        "candidate_session_id": "frontier-explorer-1797176525763935762-1",
+        "cost_content_version": "12",
+        "decision_id": "2",
+        "explorer_parameter_fingerprint": "2957709570153887629",
+        "freeze_id": "2",
+        "joint_snapshot_id": "2",
+        "local_parameter_version": "7375773507831967558",
+        "map_epoch": "0",
+        "map_snapshot_id": "2",
+        "occupancy_content_version": "13",
+        "planner": {
+          "action_name": "/compute_path_to_pose",
+          "configuration_identity": "tag_ch2_local_config_v1|1|0|0|REQUEST_ENDPOINT_ADJUSTED|0|0|1.0000000000000001e-09|0.5|65|0.40000000000000002|0.20000000000000001|0.40000000000000002|12|2000000000",
+          "configuration_source": "controlled_node_parameters",
+          "configuration_version": "1",
+          "planner_id": "GridBased",
+          "use_start": true
+        },
+        "run_id": "93007",
+        "source_revision": "11bf6c2a542d05c924d1902e1e72588f9932ece2"
+      },
+      "source_identity_status": "PASS",
+      "source_map_association": "NOT_VERIFIED",
+      "stage": "Early",
+      "start_id": "CORRIDOR_S1"
+    },
+    {
+      "c1_file_sha256": {
+        "candidate_pool.json": "f76b563dfd82ed3efa639a457900755d2a3dec987e78a5dca19850ffba6268a2",
+        "directed_relations.csv": "0f6321f720b4b1d9e76463b0df6311eb47b85130a2ee560cee33af8d1965734c",
+        "map_identity.json": "68d29848711cd93f0ec637a7431071b64be3293b37c0b2c3f1f8f8d97b319d66",
+        "occupancy_grid.bin": "5f2587c62bbc34297a6188b90e5be0dae0bf6c6e894817b1cecebddfc2cfcf01",
+        "planner_configuration.json": "c0612ba6ac7d5fc09b7cc631ee278e3833dfd04e797c5eadc41edd4be5858f83",
+        "query_configuration.json": "c7cb673328a8d9486d1878d02181b0c044a536c186c42f42c7464803128cae2f",
+        "raw_costmap.bin": "90863d763be1181f5fa4cab5c0457b114e4554cd94a60d8be2f6f3be084d67eb"
+      },
+      "c1_validation_status": "PASS",
+      "candidate_batch_id": "5",
+      "candidate_count_M": 5,
+      "candidate_session_id": "frontier-explorer-1797176525763935762-1",
+      "capture_sequence": 5,
+      "effective_horizon_K": 5,
+      "episode_id": "TAG_CH2_MULTI_START_CORRIDOR_S1_FULL_93007",
+      "fixed_problem_data_qualification": "ELIGIBLE_FOR_CONTROLLED_OFFLINE_ANALYSIS",
+      "formal_l3_qualification": "NOT_GRANTED",
+      "historical_exploration_status": "FULL_EXPLORATION_INCOMPLETE",
+      "legal_relations": [
+        {
+          "source_node_id": 0,
+          "target_node_id": 1
+        },
+        {
+          "source_node_id": 0,
+          "target_node_id": 2
+        },
+        {
+          "source_node_id": 0,
+          "target_node_id": 3
+        },
+        {
+          "source_node_id": 0,
+          "target_node_id": 4
+        },
+        {
+          "source_node_id": 0,
+          "target_node_id": 5
+        },
+        {
+          "source_node_id": 1,
+          "target_node_id": 2
+        },
+        {
+          "source_node_id": 1,
+          "target_node_id": 3
+        },
+        {
+          "source_node_id": 1,
+          "target_node_id": 4
+        },
+        {
+          "source_node_id": 1,
+          "target_node_id": 5
+        },
+        {
+          "source_node_id": 2,
+          "target_node_id": 1
+        },
+        {
+          "source_node_id": 2,
+          "target_node_id": 3
+        },
+        {
+          "source_node_id": 2,
+          "target_node_id": 4
+        },
+        {
+          "source_node_id": 2,
+          "target_node_id": 5
+        },
+        {
+          "source_node_id": 3,
+          "target_node_id": 1
+        },
+        {
+          "source_node_id": 3,
+          "target_node_id": 2
+        },
+        {
+          "source_node_id": 3,
+          "target_node_id": 4
+        },
+        {
+          "source_node_id": 3,
+          "target_node_id": 5
+        },
+        {
+          "source_node_id": 4,
+          "target_node_id": 1
+        },
+        {
+          "source_node_id": 4,
+          "target_node_id": 2
+        },
+        {
+          "source_node_id": 4,
+          "target_node_id": 3
+        },
+        {
+          "source_node_id": 4,
+          "target_node_id": 5
+        },
+        {
+          "source_node_id": 5,
+          "target_node_id": 1
+        },
+        {
+          "source_node_id": 5,
+          "target_node_id": 2
+        },
+        {
+          "source_node_id": 5,
+          "target_node_id": 3
+        },
+        {
+          "source_node_id": 5,
+          "target_node_id": 4
+        }
+      ],
+      "planned_relation_count": 25,
+      "problem_id": "f13cf547c37c9d040b40dd1f957c350b7ed3cad8330a758b62181e2347c77226",
+      "problem_manifest_sha256": "c0b62bdb0d1c505d29bc34c5cce87aae2baf5f1a5fd117382ada483185860ddc",
+      "raw_c1_path": "/home/robot/TAG_CH2_MULTI_START_AND_FULL_CAPTURE_RECOVERY_20261213/corridor_s1_full/attempt/c1_export/problem_f13cf547c37c9d040b40dd1f957c350b7ed3cad8330a758b62181e2347c77226",
+      "raw_c1_sha256": "76240cdb6177608f911a2a7ca4e732123f74d6a55b817629f6f9510069f9dfb1",
+      "reference_query_status": "NOT_QUERIED",
+      "run_id": 93007,
+      "scene": "corridor",
+      "selection_protocol_status": "PASS",
+      "selection_status": "SELECTED",
+      "sequence": 3,
+      "snapshot_pool_admission_status": "PASS",
+      "source_identity": {
+        "candidate_batch_id": "5",
+        "candidate_pool_snapshot_id": "5",
+        "candidate_session_id": "frontier-explorer-1797176525763935762-1",
+        "cost_content_version": "34",
+        "decision_id": "5",
+        "explorer_parameter_fingerprint": "2957709570153887629",
+        "freeze_id": "5",
+        "joint_snapshot_id": "5",
+        "local_parameter_version": "7375773507831967558",
+        "map_epoch": "0",
+        "map_snapshot_id": "5",
+        "occupancy_content_version": "59",
+        "planner": {
+          "action_name": "/compute_path_to_pose",
+          "configuration_identity": "tag_ch2_local_config_v1|1|0|0|REQUEST_ENDPOINT_ADJUSTED|0|0|1.0000000000000001e-09|0.5|65|0.40000000000000002|0.20000000000000001|0.40000000000000002|12|2000000000",
+          "configuration_source": "controlled_node_parameters",
+          "configuration_version": "1",
+          "planner_id": "GridBased",
+          "use_start": true
+        },
+        "run_id": "93007",
+        "source_revision": "11bf6c2a542d05c924d1902e1e72588f9932ece2"
+      },
+      "source_identity_status": "PASS",
+      "source_map_association": "NOT_VERIFIED",
+      "stage": "Middle",
+      "start_id": "CORRIDOR_S1"
+    },
+    {
+      "c1_file_sha256": {
+        "candidate_pool.json": "79441f4e143d1897706a34db24598ae1dbe143410858b509a48c15f879474449",
+        "directed_relations.csv": "cfd270d34fe332d9eb60056ad88ce74aa9e926c217058aefdb655a6b39dd6b38",
+        "map_identity.json": "3e216bfafd607f0351df8c3d219c5f05c994a6ee311d7416dd755f57b8b21f66",
+        "occupancy_grid.bin": "86c5c2b345f06d7d61fef4af7b7f006db939f785e99408b3fa9cdc94402f6e79",
+        "planner_configuration.json": "577ede99cd84aebdcf63499d9bea332b7bef61d37a37efef7a64fbf49cf5f143",
+        "query_configuration.json": "359a1e1088ba5737d84a6fddf306ba12665a49db5fef4cb20041b0ecc2a79c4b",
+        "raw_costmap.bin": "e02c9d6dff0fb4cb9bf6c2e6f2edddc7175a2e42c7da500a8af25dbbb8e26036"
+      },
+      "c1_validation_status": "PASS",
+      "candidate_batch_id": "6",
+      "candidate_count_M": 2,
+      "candidate_session_id": "frontier-explorer-1797176525763935762-1",
+      "capture_sequence": 6,
+      "effective_horizon_K": 2,
+      "episode_id": "TAG_CH2_MULTI_START_CORRIDOR_S1_FULL_93007",
+      "fixed_problem_data_qualification": "ELIGIBLE_FOR_CONTROLLED_OFFLINE_ANALYSIS",
+      "formal_l3_qualification": "NOT_GRANTED",
+      "historical_exploration_status": "FULL_EXPLORATION_INCOMPLETE",
+      "legal_relations": [
+        {
+          "source_node_id": 0,
+          "target_node_id": 1
+        },
+        {
+          "source_node_id": 0,
+          "target_node_id": 2
+        },
+        {
+          "source_node_id": 1,
+          "target_node_id": 2
+        },
+        {
+          "source_node_id": 2,
+          "target_node_id": 1
+        }
+      ],
+      "planned_relation_count": 4,
+      "problem_id": "0de0235851d77d7be08d7efe8986193e14014fe53d399665cfdcdc847ff058ce",
+      "problem_manifest_sha256": "669f9919091a9aee096f8b71b5ee0aa52839c4daf8aebabe7ada687ab86964e6",
+      "raw_c1_path": "/home/robot/TAG_CH2_MULTI_START_AND_FULL_CAPTURE_RECOVERY_20261213/corridor_s1_full/attempt/c1_export/problem_0de0235851d77d7be08d7efe8986193e14014fe53d399665cfdcdc847ff058ce",
+      "raw_c1_sha256": "e75d421689a5b4e44f10a9d05865f2958f83e405b01398ecda53b1b5f0577a67",
+      "reference_query_status": "NOT_QUERIED",
+      "run_id": 93007,
+      "scene": "corridor",
+      "selection_protocol_status": "PASS",
+      "selection_status": "SELECTED",
+      "sequence": 4,
+      "snapshot_pool_admission_status": "PASS",
+      "source_identity": {
+        "candidate_batch_id": "6",
+        "candidate_pool_snapshot_id": "6",
+        "candidate_session_id": "frontier-explorer-1797176525763935762-1",
+        "cost_content_version": "43",
+        "decision_id": "6",
+        "explorer_parameter_fingerprint": "2957709570153887629",
+        "freeze_id": "6",
+        "joint_snapshot_id": "6",
+        "local_parameter_version": "7375773507831967558",
+        "map_epoch": "0",
+        "map_snapshot_id": "6",
+        "occupancy_content_version": "79",
+        "planner": {
+          "action_name": "/compute_path_to_pose",
+          "configuration_identity": "tag_ch2_local_config_v1|1|0|0|REQUEST_ENDPOINT_ADJUSTED|0|0|1.0000000000000001e-09|0.5|65|0.40000000000000002|0.20000000000000001|0.40000000000000002|12|2000000000",
+          "configuration_source": "controlled_node_parameters",
+          "configuration_version": "1",
+          "planner_id": "GridBased",
+          "use_start": true
+        },
+        "run_id": "93007",
+        "source_revision": "11bf6c2a542d05c924d1902e1e72588f9932ece2"
+      },
+      "source_identity_status": "PASS",
+      "source_map_association": "NOT_VERIFIED",
+      "stage": "Middle",
+      "start_id": "CORRIDOR_S1"
+    },
+    {
+      "c1_file_sha256": {
+        "candidate_pool.json": "714ca4696c14692e5dc95c5699cec3d7715991d8559ee31ec94ca9d199dbb385",
+        "directed_relations.csv": "76ef8a8b74e30856ba92f2012e9d6cee78490a8d95f4deb75cb25be7b5e3d1a0",
+        "map_identity.json": "ed08ca0d022a3659c7cd3abc5654a3e8c456ab9998699b9a9099a1be70191da1",
+        "occupancy_grid.bin": "e1379c74834b71b90708a5ef0515152d31b8d7962d41056dad7d223a5f7e23af",
+        "planner_configuration.json": "37c554f2a521a7d40d817de9148540778a2873c00a61f2d76aefff58b77910dd",
+        "query_configuration.json": "1467536e05c3204ed63674e35bfde4fac46f95b233410cf747eb6704bc65b11b",
+        "raw_costmap.bin": "ff331f8a2269f97d5bdb6fc4733b5f6d0545d0e2a82e19c45137d53e9c7ccbc5"
+      },
+      "c1_validation_status": "PASS",
+      "candidate_batch_id": "8",
+      "candidate_count_M": 2,
+      "candidate_session_id": "frontier-explorer-1797176525763935762-1",
+      "capture_sequence": 8,
+      "effective_horizon_K": 2,
+      "episode_id": "TAG_CH2_MULTI_START_CORRIDOR_S1_FULL_93007",
+      "fixed_problem_data_qualification": "ELIGIBLE_FOR_CONTROLLED_OFFLINE_ANALYSIS",
+      "formal_l3_qualification": "NOT_GRANTED",
+      "historical_exploration_status": "FULL_EXPLORATION_INCOMPLETE",
+      "legal_relations": [
+        {
+          "source_node_id": 0,
+          "target_node_id": 1
+        },
+        {
+          "source_node_id": 0,
+          "target_node_id": 2
+        },
+        {
+          "source_node_id": 1,
+          "target_node_id": 2
+        },
+        {
+          "source_node_id": 2,
+          "target_node_id": 1
+        }
+      ],
+      "planned_relation_count": 4,
+      "problem_id": "f6d6dcc39dcc68bbcfd36cfa6e558233facbc168fbf68e30813f3d9c57a4c118",
+      "problem_manifest_sha256": "7e2b0ff6c45cd99dea176b67c0a65a938d51412ae4b060581c63c0cda9470578",
+      "raw_c1_path": "/home/robot/TAG_CH2_MULTI_START_AND_FULL_CAPTURE_RECOVERY_20261213/corridor_s1_full/attempt/c1_export/problem_f6d6dcc39dcc68bbcfd36cfa6e558233facbc168fbf68e30813f3d9c57a4c118",
+      "raw_c1_sha256": "3ce38e47d4d0bd7898113026de203b7ded3df03bc019a97f120745f256db201f",
+      "reference_query_status": "NOT_QUERIED",
+      "run_id": 93007,
+      "scene": "corridor",
+      "selection_protocol_status": "PASS",
+      "selection_status": "SELECTED",
+      "sequence": 5,
+      "snapshot_pool_admission_status": "PASS",
+      "source_identity": {
+        "candidate_batch_id": "8",
+        "candidate_pool_snapshot_id": "8",
+        "candidate_session_id": "frontier-explorer-1797176525763935762-1",
+        "cost_content_version": "48",
+        "decision_id": "8",
+        "explorer_parameter_fingerprint": "2957709570153887629",
+        "freeze_id": "8",
+        "joint_snapshot_id": "8",
+        "local_parameter_version": "7375773507831967558",
+        "map_epoch": "0",
+        "map_snapshot_id": "8",
+        "occupancy_content_version": "86",
+        "planner": {
+          "action_name": "/compute_path_to_pose",
+          "configuration_identity": "tag_ch2_local_config_v1|1|0|0|REQUEST_ENDPOINT_ADJUSTED|0|0|1.0000000000000001e-09|0.5|65|0.40000000000000002|0.20000000000000001|0.40000000000000002|12|2000000000",
+          "configuration_source": "controlled_node_parameters",
+          "configuration_version": "1",
+          "planner_id": "GridBased",
+          "use_start": true
+        },
+        "run_id": "93007",
+        "source_revision": "11bf6c2a542d05c924d1902e1e72588f9932ece2"
+      },
+      "source_identity_status": "PASS",
+      "source_map_association": "NOT_VERIFIED",
+      "stage": "Late",
+      "start_id": "CORRIDOR_S1"
+    },
+    {
+      "c1_file_sha256": {
+        "candidate_pool.json": "619d88cc50fe0c72e0a011e800b1390d10579054566f83d42932533b15727a1b",
+        "directed_relations.csv": "3cc3d2808492b5879bda33bb87893de5125ee5fba0cf5c09b77eca8512ea975d",
+        "map_identity.json": "87e10441de3c7c271f6df6dc2afe99d694ac225d2a500e85be3a9f7b76faeb40",
+        "occupancy_grid.bin": "f5f201bb6b2635a3e84925d2671ae2f533b9ede95909e97e32c9d3b0de0b8249",
+        "planner_configuration.json": "7683691b8d34a0b423c208a69c951f858bd9641b34f8087880b180caee585c27",
+        "query_configuration.json": "39b3e97d28c9ea06599532559ea94a1899860e3625c38bda1f9220cf31fd0411",
+        "raw_costmap.bin": "e7fa0072cd6b9b4985dec61af4eba1d4e49e8a008bcbab82ba242d83029ed831"
+      },
+      "c1_validation_status": "PASS",
+      "candidate_batch_id": "9",
+      "candidate_count_M": 2,
+      "candidate_session_id": "frontier-explorer-1797176525763935762-1",
+      "capture_sequence": 9,
+      "effective_horizon_K": 2,
+      "episode_id": "TAG_CH2_MULTI_START_CORRIDOR_S1_FULL_93007",
+      "fixed_problem_data_qualification": "ELIGIBLE_FOR_CONTROLLED_OFFLINE_ANALYSIS",
+      "formal_l3_qualification": "NOT_GRANTED",
+      "historical_exploration_status": "FULL_EXPLORATION_INCOMPLETE",
+      "legal_relations": [
+        {
+          "source_node_id": 0,
+          "target_node_id": 1
+        },
+        {
+          "source_node_id": 0,
+          "target_node_id": 2
+        },
+        {
+          "source_node_id": 1,
+          "target_node_id": 2
+        },
+        {
+          "source_node_id": 2,
+          "target_node_id": 1
+        }
+      ],
+      "planned_relation_count": 4,
+      "problem_id": "b84994027faeb930f333821bcac61b504a624eead5133aef775ab4d6ff9085b6",
+      "problem_manifest_sha256": "002251d5093d09fa2a456abcd80052409c0c65939801ab2bf4aa8d85d772895a",
+      "raw_c1_path": "/home/robot/TAG_CH2_MULTI_START_AND_FULL_CAPTURE_RECOVERY_20261213/corridor_s1_full/attempt/c1_export/problem_b84994027faeb930f333821bcac61b504a624eead5133aef775ab4d6ff9085b6",
+      "raw_c1_sha256": "525e8684c8ba97711c07149764600c84a4d15f4c2ab9b7253b6762214892e13f",
+      "reference_query_status": "NOT_QUERIED",
+      "run_id": 93007,
+      "scene": "corridor",
+      "selection_protocol_status": "PASS",
+      "selection_status": "SELECTED",
+      "sequence": 6,
+      "snapshot_pool_admission_status": "PASS",
+      "source_identity": {
+        "candidate_batch_id": "9",
+        "candidate_pool_snapshot_id": "9",
+        "candidate_session_id": "frontier-explorer-1797176525763935762-1",
+        "cost_content_version": "51",
+        "decision_id": "9",
+        "explorer_parameter_fingerprint": "2957709570153887629",
+        "freeze_id": "9",
+        "joint_snapshot_id": "9",
+        "local_parameter_version": "7375773507831967558",
+        "map_epoch": "0",
+        "map_snapshot_id": "9",
+        "occupancy_content_version": "93",
+        "planner": {
+          "action_name": "/compute_path_to_pose",
+          "configuration_identity": "tag_ch2_local_config_v1|1|0|0|REQUEST_ENDPOINT_ADJUSTED|0|0|1.0000000000000001e-09|0.5|65|0.40000000000000002|0.20000000000000001|0.40000000000000002|12|2000000000",
+          "configuration_source": "controlled_node_parameters",
+          "configuration_version": "1",
+          "planner_id": "GridBased",
+          "use_start": true
+        },
+        "run_id": "93007",
+        "source_revision": "11bf6c2a542d05c924d1902e1e72588f9932ece2"
+      },
+      "source_identity_status": "PASS",
+      "source_map_association": "NOT_VERIFIED",
+      "stage": "Late",
+      "start_id": "CORRIDOR_S1"
+    },
+    {
+      "c1_file_sha256": {
+        "candidate_pool.json": "afe93bce5ac9a6e998748a01fd04a63a6bf390cb1a3cf36e673a9a9396d23e80",
+        "directed_relations.csv": "3c5f18b6a902106c826e5adb3f761335acebbb3d12c15e5c90f13184e8094eff",
+        "map_identity.json": "d33e2d1627337bc387f17b732d96cb66d7d5a7326a6cc34ee039212d0e9ffb29",
+        "occupancy_grid.bin": "02b9e04885271c73d7fb471b0766a33da4d29bda49c6679ebffac3b10fac9fec",
+        "planner_configuration.json": "9cc260e208ed604809b138a21ebd17f90de87cf672b936fb7b77de926b1c5938",
+        "query_configuration.json": "f06073cccf74fbed7f2a6312b4c3d331ff5aef4d70dd9216ac0d0025e21a9051",
+        "raw_costmap.bin": "e037bc0aa089b8e5c3e90a55cfb3ca3d41e1fc40016bb114023ebe091c324886"
+      },
+      "c1_validation_status": "PASS",
+      "candidate_batch_id": "2",
+      "candidate_count_M": 6,
+      "candidate_session_id": "frontier-explorer-1797179037482439539-1",
+      "capture_sequence": 2,
+      "effective_horizon_K": 6,
+      "episode_id": "TAG_CH2_CORRIDOR_S1_RETURN_V2_94001",
+      "fixed_problem_data_qualification": "ELIGIBLE_FOR_CONTROLLED_OFFLINE_ANALYSIS",
+      "formal_l3_qualification": "NOT_GRANTED",
+      "historical_exploration_status": "FULL_EXPLORATION_RETURN_COMPLETED",
+      "legal_relations": [
+        {
+          "source_node_id": 0,
+          "target_node_id": 1
+        },
+        {
+          "source_node_id": 0,
+          "target_node_id": 2
+        },
+        {
+          "source_node_id": 0,
+          "target_node_id": 3
+        },
+        {
+          "source_node_id": 0,
+          "target_node_id": 4
+        },
+        {
+          "source_node_id": 0,
+          "target_node_id": 5
+        },
+        {
+          "source_node_id": 0,
+          "target_node_id": 6
+        },
+        {
+          "source_node_id": 1,
+          "target_node_id": 2
+        },
+        {
+          "source_node_id": 1,
+          "target_node_id": 3
+        },
+        {
+          "source_node_id": 1,
+          "target_node_id": 4
+        },
+        {
+          "source_node_id": 1,
+          "target_node_id": 5
+        },
+        {
+          "source_node_id": 1,
+          "target_node_id": 6
+        },
+        {
+          "source_node_id": 2,
+          "target_node_id": 1
+        },
+        {
+          "source_node_id": 2,
+          "target_node_id": 3
+        },
+        {
+          "source_node_id": 2,
+          "target_node_id": 4
+        },
+        {
+          "source_node_id": 2,
+          "target_node_id": 5
+        },
+        {
+          "source_node_id": 2,
+          "target_node_id": 6
+        },
+        {
+          "source_node_id": 3,
+          "target_node_id": 1
+        },
+        {
+          "source_node_id": 3,
+          "target_node_id": 2
+        },
+        {
+          "source_node_id": 3,
+          "target_node_id": 4
+        },
+        {
+          "source_node_id": 3,
+          "target_node_id": 5
+        },
+        {
+          "source_node_id": 3,
+          "target_node_id": 6
+        },
+        {
+          "source_node_id": 4,
+          "target_node_id": 1
+        },
+        {
+          "source_node_id": 4,
+          "target_node_id": 2
+        },
+        {
+          "source_node_id": 4,
+          "target_node_id": 3
+        },
+        {
+          "source_node_id": 4,
+          "target_node_id": 5
+        },
+        {
+          "source_node_id": 4,
+          "target_node_id": 6
+        },
+        {
+          "source_node_id": 5,
+          "target_node_id": 1
+        },
+        {
+          "source_node_id": 5,
+          "target_node_id": 2
+        },
+        {
+          "source_node_id": 5,
+          "target_node_id": 3
+        },
+        {
+          "source_node_id": 5,
+          "target_node_id": 4
+        },
+        {
+          "source_node_id": 5,
+          "target_node_id": 6
+        },
+        {
+          "source_node_id": 6,
+          "target_node_id": 1
+        },
+        {
+          "source_node_id": 6,
+          "target_node_id": 2
+        },
+        {
+          "source_node_id": 6,
+          "target_node_id": 3
+        },
+        {
+          "source_node_id": 6,
+          "target_node_id": 4
+        },
+        {
+          "source_node_id": 6,
+          "target_node_id": 5
+        }
+      ],
+      "planned_relation_count": 36,
+      "problem_id": "1ded586ac0b4336afee577f48892d31bfc2d32b99baaa174a76b616de676dfce",
+      "problem_manifest_sha256": "e5f2c794a02b2f946667b86e4ec0c0c7cc53b5752854a97ea718f6a848b329fd",
+      "raw_c1_path": "/home/robot/TAG_CH2_CORRIDOR_S1_RETURN_V2_20261214_RUN94001/corridor/attempt/c1_export/problem_1ded586ac0b4336afee577f48892d31bfc2d32b99baaa174a76b616de676dfce",
+      "raw_c1_sha256": "3bd5167b2c50b0164a39807be99f8d3cd552f334e186146399e9a231c93a31a2",
+      "reference_query_status": "NOT_QUERIED",
+      "run_id": 94001,
+      "scene": "corridor",
+      "selection_protocol_status": "PASS",
+      "selection_status": "SELECTED",
+      "sequence": 7,
+      "snapshot_pool_admission_status": "PASS",
+      "source_identity": {
+        "candidate_batch_id": "2",
+        "candidate_pool_snapshot_id": "2",
+        "candidate_session_id": "frontier-explorer-1797179037482439539-1",
+        "cost_content_version": "17",
+        "decision_id": "2",
+        "explorer_parameter_fingerprint": "2957709570153887629",
+        "freeze_id": "2",
+        "joint_snapshot_id": "2",
+        "local_parameter_version": "7375773507831967558",
+        "map_epoch": "0",
+        "map_snapshot_id": "2",
+        "occupancy_content_version": "13",
+        "planner": {
+          "action_name": "/compute_path_to_pose",
+          "configuration_identity": "tag_ch2_local_config_v1|1|0|0|REQUEST_ENDPOINT_ADJUSTED|0|0|1.0000000000000001e-09|0.5|65|0.40000000000000002|0.20000000000000001|0.40000000000000002|12|2000000000",
+          "configuration_source": "controlled_node_parameters",
+          "configuration_version": "1",
+          "planner_id": "GridBased",
+          "use_start": true
+        },
+        "run_id": "94001",
+        "source_revision": "11bf6c2a542d05c924d1902e1e72588f9932ece2"
+      },
+      "source_identity_status": "PASS",
+      "source_map_association": "NOT_VERIFIED",
+      "stage": "Early",
+      "start_id": "CORRIDOR_S1"
+    },
+    {
+      "c1_file_sha256": {
+        "candidate_pool.json": "a37bb5d4937918ea82dfbe1f4cbd67fe7b829bec3650ab3c6fd7eb08caa6dcdf",
+        "directed_relations.csv": "68f2f14b908d2d0cb85d370e81c46dc9eaab2a1c92b63d9c310b1e1b3da3689f",
+        "map_identity.json": "3626202855c6b21aad568542ae9a1b767f8a793f09f374dad811c70f21bfb4b6",
+        "occupancy_grid.bin": "8061340c50224feea3fc117220afe88d66aaadf9433135cbe18b4d1e5cd134e9",
+        "planner_configuration.json": "3b66ce1c340c60a79d88ff9f43d584fece914bc7118987dfbdba278311366460",
+        "query_configuration.json": "1ad33fa1488cb551ba89943e8fc4d1f4c0082248f0b1f62ff910ea164e87ceb2",
+        "raw_costmap.bin": "eb4a65eabb1b919e636a9738a1f3e18706436a53085e82e577d47df575798cc9"
+      },
+      "c1_validation_status": "PASS",
+      "candidate_batch_id": "3",
+      "candidate_count_M": 10,
+      "candidate_session_id": "frontier-explorer-1797179037482439539-1",
+      "capture_sequence": 3,
+      "effective_horizon_K": 8,
+      "episode_id": "TAG_CH2_CORRIDOR_S1_RETURN_V2_94001",
+      "fixed_problem_data_qualification": "ELIGIBLE_FOR_CONTROLLED_OFFLINE_ANALYSIS",
+      "formal_l3_qualification": "NOT_GRANTED",
+      "historical_exploration_status": "FULL_EXPLORATION_RETURN_COMPLETED",
+      "legal_relations": [
+        {
+          "source_node_id": 0,
+          "target_node_id": 1
+        },
+        {
+          "source_node_id": 0,
+          "target_node_id": 2
+        },
+        {
+          "source_node_id": 0,
+          "target_node_id": 3
+        },
+        {
+          "source_node_id": 0,
+          "target_node_id": 4
+        },
+        {
+          "source_node_id": 0,
+          "target_node_id": 5
+        },
+        {
+          "source_node_id": 0,
+          "target_node_id": 6
+        },
+        {
+          "source_node_id": 0,
+          "target_node_id": 7
+        },
+        {
+          "source_node_id": 0,
+          "target_node_id": 8
+        },
+        {
+          "source_node_id": 0,
+          "target_node_id": 9
+        },
+        {
+          "source_node_id": 0,
+          "target_node_id": 10
+        },
+        {
+          "source_node_id": 1,
+          "target_node_id": 2
+        },
+        {
+          "source_node_id": 1,
+          "target_node_id": 3
+        },
+        {
+          "source_node_id": 1,
+          "target_node_id": 4
+        },
+        {
+          "source_node_id": 1,
+          "target_node_id": 5
+        },
+        {
+          "source_node_id": 1,
+          "target_node_id": 6
+        },
+        {
+          "source_node_id": 1,
+          "target_node_id": 7
+        },
+        {
+          "source_node_id": 1,
+          "target_node_id": 8
+        },
+        {
+          "source_node_id": 1,
+          "target_node_id": 9
+        },
+        {
+          "source_node_id": 1,
+          "target_node_id": 10
+        },
+        {
+          "source_node_id": 2,
+          "target_node_id": 1
+        },
+        {
+          "source_node_id": 2,
+          "target_node_id": 3
+        },
+        {
+          "source_node_id": 2,
+          "target_node_id": 4
+        },
+        {
+          "source_node_id": 2,
+          "target_node_id": 5
+        },
+        {
+          "source_node_id": 2,
+          "target_node_id": 6
+        },
+        {
+          "source_node_id": 2,
+          "target_node_id": 7
+        },
+        {
+          "source_node_id": 2,
+          "target_node_id": 8
+        },
+        {
+          "source_node_id": 2,
+          "target_node_id": 9
+        },
+        {
+          "source_node_id": 2,
+          "target_node_id": 10
+        },
+        {
+          "source_node_id": 3,
+          "target_node_id": 1
+        },
+        {
+          "source_node_id": 3,
+          "target_node_id": 2
+        },
+        {
+          "source_node_id": 3,
+          "target_node_id": 4
+        },
+        {
+          "source_node_id": 3,
+          "target_node_id": 5
+        },
+        {
+          "source_node_id": 3,
+          "target_node_id": 6
+        },
+        {
+          "source_node_id": 3,
+          "target_node_id": 7
+        },
+        {
+          "source_node_id": 3,
+          "target_node_id": 8
+        },
+        {
+          "source_node_id": 3,
+          "target_node_id": 9
+        },
+        {
+          "source_node_id": 3,
+          "target_node_id": 10
+        },
+        {
+          "source_node_id": 4,
+          "target_node_id": 1
+        },
+        {
+          "source_node_id": 4,
+          "target_node_id": 2
+        },
+        {
+          "source_node_id": 4,
+          "target_node_id": 3
+        },
+        {
+          "source_node_id": 4,
+          "target_node_id": 5
+        },
+        {
+          "source_node_id": 4,
+          "target_node_id": 6
+        },
+        {
+          "source_node_id": 4,
+          "target_node_id": 7
+        },
+        {
+          "source_node_id": 4,
+          "target_node_id": 8
+        },
+        {
+          "source_node_id": 4,
+          "target_node_id": 9
+        },
+        {
+          "source_node_id": 4,
+          "target_node_id": 10
+        },
+        {
+          "source_node_id": 5,
+          "target_node_id": 1
+        },
+        {
+          "source_node_id": 5,
+          "target_node_id": 2
+        },
+        {
+          "source_node_id": 5,
+          "target_node_id": 3
+        },
+        {
+          "source_node_id": 5,
+          "target_node_id": 4
+        },
+        {
+          "source_node_id": 5,
+          "target_node_id": 6
+        },
+        {
+          "source_node_id": 5,
+          "target_node_id": 7
+        },
+        {
+          "source_node_id": 5,
+          "target_node_id": 8
+        },
+        {
+          "source_node_id": 5,
+          "target_node_id": 9
+        },
+        {
+          "source_node_id": 5,
+          "target_node_id": 10
+        },
+        {
+          "source_node_id": 6,
+          "target_node_id": 1
+        },
+        {
+          "source_node_id": 6,
+          "target_node_id": 2
+        },
+        {
+          "source_node_id": 6,
+          "target_node_id": 3
+        },
+        {
+          "source_node_id": 6,
+          "target_node_id": 4
+        },
+        {
+          "source_node_id": 6,
+          "target_node_id": 5
+        },
+        {
+          "source_node_id": 6,
+          "target_node_id": 7
+        },
+        {
+          "source_node_id": 6,
+          "target_node_id": 8
+        },
+        {
+          "source_node_id": 6,
+          "target_node_id": 9
+        },
+        {
+          "source_node_id": 6,
+          "target_node_id": 10
+        },
+        {
+          "source_node_id": 7,
+          "target_node_id": 1
+        },
+        {
+          "source_node_id": 7,
+          "target_node_id": 2
+        },
+        {
+          "source_node_id": 7,
+          "target_node_id": 3
+        },
+        {
+          "source_node_id": 7,
+          "target_node_id": 4
+        },
+        {
+          "source_node_id": 7,
+          "target_node_id": 5
+        },
+        {
+          "source_node_id": 7,
+          "target_node_id": 6
+        },
+        {
+          "source_node_id": 7,
+          "target_node_id": 8
+        },
+        {
+          "source_node_id": 7,
+          "target_node_id": 9
+        },
+        {
+          "source_node_id": 7,
+          "target_node_id": 10
+        },
+        {
+          "source_node_id": 8,
+          "target_node_id": 1
+        },
+        {
+          "source_node_id": 8,
+          "target_node_id": 2
+        },
+        {
+          "source_node_id": 8,
+          "target_node_id": 3
+        },
+        {
+          "source_node_id": 8,
+          "target_node_id": 4
+        },
+        {
+          "source_node_id": 8,
+          "target_node_id": 5
+        },
+        {
+          "source_node_id": 8,
+          "target_node_id": 6
+        },
+        {
+          "source_node_id": 8,
+          "target_node_id": 7
+        },
+        {
+          "source_node_id": 8,
+          "target_node_id": 9
+        },
+        {
+          "source_node_id": 8,
+          "target_node_id": 10
+        },
+        {
+          "source_node_id": 9,
+          "target_node_id": 1
+        },
+        {
+          "source_node_id": 9,
+          "target_node_id": 2
+        },
+        {
+          "source_node_id": 9,
+          "target_node_id": 3
+        },
+        {
+          "source_node_id": 9,
+          "target_node_id": 4
+        },
+        {
+          "source_node_id": 9,
+          "target_node_id": 5
+        },
+        {
+          "source_node_id": 9,
+          "target_node_id": 6
+        },
+        {
+          "source_node_id": 9,
+          "target_node_id": 7
+        },
+        {
+          "source_node_id": 9,
+          "target_node_id": 8
+        },
+        {
+          "source_node_id": 9,
+          "target_node_id": 10
+        },
+        {
+          "source_node_id": 10,
+          "target_node_id": 1
+        },
+        {
+          "source_node_id": 10,
+          "target_node_id": 2
+        },
+        {
+          "source_node_id": 10,
+          "target_node_id": 3
+        },
+        {
+          "source_node_id": 10,
+          "target_node_id": 4
+        },
+        {
+          "source_node_id": 10,
+          "target_node_id": 5
+        },
+        {
+          "source_node_id": 10,
+          "target_node_id": 6
+        },
+        {
+          "source_node_id": 10,
+          "target_node_id": 7
+        },
+        {
+          "source_node_id": 10,
+          "target_node_id": 8
+        },
+        {
+          "source_node_id": 10,
+          "target_node_id": 9
+        }
+      ],
+      "planned_relation_count": 100,
+      "problem_id": "1393b49c9f8e76e2fe596a62dccf0e1dc24bfa8afa14ebb87dfc694675505073",
+      "problem_manifest_sha256": "226c4d840d0fc4007c0e1754aa81b28c993e47b01a1ff7b6b991fe48213cbe25",
+      "raw_c1_path": "/home/robot/TAG_CH2_CORRIDOR_S1_RETURN_V2_20261214_RUN94001/corridor/attempt/c1_export/problem_1393b49c9f8e76e2fe596a62dccf0e1dc24bfa8afa14ebb87dfc694675505073",
+      "raw_c1_sha256": "b83a6011d4beab6d935eb5bf296b9d976b337b69315236170e93319881cfbcff",
+      "reference_query_status": "NOT_QUERIED",
+      "run_id": 94001,
+      "scene": "corridor",
+      "selection_protocol_status": "PASS",
+      "selection_status": "SELECTED",
+      "sequence": 8,
+      "snapshot_pool_admission_status": "PASS",
+      "source_identity": {
+        "candidate_batch_id": "3",
+        "candidate_pool_snapshot_id": "3",
+        "candidate_session_id": "frontier-explorer-1797179037482439539-1",
+        "cost_content_version": "28",
+        "decision_id": "3",
+        "explorer_parameter_fingerprint": "2957709570153887629",
+        "freeze_id": "3",
+        "joint_snapshot_id": "3",
+        "local_parameter_version": "7375773507831967558",
+        "map_epoch": "0",
+        "map_snapshot_id": "3",
+        "occupancy_content_version": "35",
+        "planner": {
+          "action_name": "/compute_path_to_pose",
+          "configuration_identity": "tag_ch2_local_config_v1|1|0|0|REQUEST_ENDPOINT_ADJUSTED|0|0|1.0000000000000001e-09|0.5|65|0.40000000000000002|0.20000000000000001|0.40000000000000002|12|2000000000",
+          "configuration_source": "controlled_node_parameters",
+          "configuration_version": "1",
+          "planner_id": "GridBased",
+          "use_start": true
+        },
+        "run_id": "94001",
+        "source_revision": "11bf6c2a542d05c924d1902e1e72588f9932ece2"
+      },
+      "source_identity_status": "PASS",
+      "source_map_association": "NOT_VERIFIED",
+      "stage": "Early",
+      "start_id": "CORRIDOR_S1"
+    },
+    {
+      "c1_file_sha256": {
+        "candidate_pool.json": "75c64176df29f9d26af955c6370730fae4ba79fcbf125e9d94a1fcd6f1fb05c5",
+        "directed_relations.csv": "4b382a52e0e824955fa177ee1bc0d5cfa69c9e6fe2feebb14245de45fe1bf4a1",
+        "map_identity.json": "d64c142b035fb50b786857ea1080ab460b1e9a3637529546d14ebe48385aaa6f",
+        "occupancy_grid.bin": "5477ad65379d70c050c2ef060957ec472cd8d7285102a830caad6d2cfae49d4e",
+        "planner_configuration.json": "34dc5f555c520ae084d7e7d9d321fcf8bb1e3318af6bd0dfc4b2491ac46ce8fd",
+        "query_configuration.json": "e63543a547ada561c8dcd74700aea8093518825f99a0a979ea3fc5c64c51b740",
+        "raw_costmap.bin": "dadea79e2a95a5a77962ea4655e562c6ab86bdcbbb5001e3ea96217d4f3db85b"
+      },
+      "c1_validation_status": "PASS",
+      "candidate_batch_id": "5",
+      "candidate_count_M": 5,
+      "candidate_session_id": "frontier-explorer-1797179037482439539-1",
+      "capture_sequence": 5,
+      "effective_horizon_K": 5,
+      "episode_id": "TAG_CH2_CORRIDOR_S1_RETURN_V2_94001",
+      "fixed_problem_data_qualification": "ELIGIBLE_FOR_CONTROLLED_OFFLINE_ANALYSIS",
+      "formal_l3_qualification": "NOT_GRANTED",
+      "historical_exploration_status": "FULL_EXPLORATION_RETURN_COMPLETED",
+      "legal_relations": [
+        {
+          "source_node_id": 0,
+          "target_node_id": 1
+        },
+        {
+          "source_node_id": 0,
+          "target_node_id": 2
+        },
+        {
+          "source_node_id": 0,
+          "target_node_id": 3
+        },
+        {
+          "source_node_id": 0,
+          "target_node_id": 4
+        },
+        {
+          "source_node_id": 0,
+          "target_node_id": 5
+        },
+        {
+          "source_node_id": 1,
+          "target_node_id": 2
+        },
+        {
+          "source_node_id": 1,
+          "target_node_id": 3
+        },
+        {
+          "source_node_id": 1,
+          "target_node_id": 4
+        },
+        {
+          "source_node_id": 1,
+          "target_node_id": 5
+        },
+        {
+          "source_node_id": 2,
+          "target_node_id": 1
+        },
+        {
+          "source_node_id": 2,
+          "target_node_id": 3
+        },
+        {
+          "source_node_id": 2,
+          "target_node_id": 4
+        },
+        {
+          "source_node_id": 2,
+          "target_node_id": 5
+        },
+        {
+          "source_node_id": 3,
+          "target_node_id": 1
+        },
+        {
+          "source_node_id": 3,
+          "target_node_id": 2
+        },
+        {
+          "source_node_id": 3,
+          "target_node_id": 4
+        },
+        {
+          "source_node_id": 3,
+          "target_node_id": 5
+        },
+        {
+          "source_node_id": 4,
+          "target_node_id": 1
+        },
+        {
+          "source_node_id": 4,
+          "target_node_id": 2
+        },
+        {
+          "source_node_id": 4,
+          "target_node_id": 3
+        },
+        {
+          "source_node_id": 4,
+          "target_node_id": 5
+        },
+        {
+          "source_node_id": 5,
+          "target_node_id": 1
+        },
+        {
+          "source_node_id": 5,
+          "target_node_id": 2
+        },
+        {
+          "source_node_id": 5,
+          "target_node_id": 3
+        },
+        {
+          "source_node_id": 5,
+          "target_node_id": 4
+        }
+      ],
+      "planned_relation_count": 25,
+      "problem_id": "f2a0aa4cfc8af457969abb6c0a203fa3e97b578cd079f291230e1effbdf633ce",
+      "problem_manifest_sha256": "cac3f1c37781b9bf5784f1494fde874b3a96542b5ebdd9444ed6cbfdda58143f",
+      "raw_c1_path": "/home/robot/TAG_CH2_CORRIDOR_S1_RETURN_V2_20261214_RUN94001/corridor/attempt/c1_export/problem_f2a0aa4cfc8af457969abb6c0a203fa3e97b578cd079f291230e1effbdf633ce",
+      "raw_c1_sha256": "d4f1d4d4a521832b45662fc7973b910d64c9a1a53cd9ce4a3dfd127fa543938a",
+      "reference_query_status": "NOT_QUERIED",
+      "run_id": 94001,
+      "scene": "corridor",
+      "selection_protocol_status": "PASS",
+      "selection_status": "SELECTED",
+      "sequence": 9,
+      "snapshot_pool_admission_status": "PASS",
+      "source_identity": {
+        "candidate_batch_id": "5",
+        "candidate_pool_snapshot_id": "5",
+        "candidate_session_id": "frontier-explorer-1797179037482439539-1",
+        "cost_content_version": "38",
+        "decision_id": "5",
+        "explorer_parameter_fingerprint": "2957709570153887629",
+        "freeze_id": "5",
+        "joint_snapshot_id": "5",
+        "local_parameter_version": "7375773507831967558",
+        "map_epoch": "0",
+        "map_snapshot_id": "5",
+        "occupancy_content_version": "59",
+        "planner": {
+          "action_name": "/compute_path_to_pose",
+          "configuration_identity": "tag_ch2_local_config_v1|1|0|0|REQUEST_ENDPOINT_ADJUSTED|0|0|1.0000000000000001e-09|0.5|65|0.40000000000000002|0.20000000000000001|0.40000000000000002|12|2000000000",
+          "configuration_source": "controlled_node_parameters",
+          "configuration_version": "1",
+          "planner_id": "GridBased",
+          "use_start": true
+        },
+        "run_id": "94001",
+        "source_revision": "11bf6c2a542d05c924d1902e1e72588f9932ece2"
+      },
+      "source_identity_status": "PASS",
+      "source_map_association": "NOT_VERIFIED",
+      "stage": "Middle",
+      "start_id": "CORRIDOR_S1"
+    },
+    {
+      "c1_file_sha256": {
+        "candidate_pool.json": "cebd4ea8694c4ac54426df40ae398282761b87766c10407785d1c90a758745ac",
+        "directed_relations.csv": "d48a4373c5ebc52653ebbef92f3b0dfa2af11afe03e10b6bf85dfcf18afc14a9",
+        "map_identity.json": "f2049b6330fbb70db8a2ca64b44149b22e9e9db7f3227ebf02b687b8e43d7989",
+        "occupancy_grid.bin": "d5fd0db9c492acf45ffe2d4f20cb3362cc82b43d9be2c0b396edaeacf0a533b7",
+        "planner_configuration.json": "caf04ccbd52ec6898351387d18252d30a8a8f9139db457f7f2536ab08d2b843b",
+        "query_configuration.json": "4a8516ae3a94aaef509635aadfb39ee4bed329aaef0285fe3e136613920dd3d5",
+        "raw_costmap.bin": "6ae237b9f7b6b41dadbb6ef6610eaa8aea97ecbca9dfa7fbc15afceaf3ba1098"
+      },
+      "c1_validation_status": "PASS",
+      "candidate_batch_id": "6",
+      "candidate_count_M": 2,
+      "candidate_session_id": "frontier-explorer-1797179037482439539-1",
+      "capture_sequence": 6,
+      "effective_horizon_K": 2,
+      "episode_id": "TAG_CH2_CORRIDOR_S1_RETURN_V2_94001",
+      "fixed_problem_data_qualification": "ELIGIBLE_FOR_CONTROLLED_OFFLINE_ANALYSIS",
+      "formal_l3_qualification": "NOT_GRANTED",
+      "historical_exploration_status": "FULL_EXPLORATION_RETURN_COMPLETED",
+      "legal_relations": [
+        {
+          "source_node_id": 0,
+          "target_node_id": 1
+        },
+        {
+          "source_node_id": 0,
+          "target_node_id": 2
+        },
+        {
+          "source_node_id": 1,
+          "target_node_id": 2
+        },
+        {
+          "source_node_id": 2,
+          "target_node_id": 1
+        }
+      ],
+      "planned_relation_count": 4,
+      "problem_id": "be3ae85ad2b0eacc10ae9daa23c7ec0b22ca2b5a6d84a6f46baeefbb85294a78",
+      "problem_manifest_sha256": "3feeea23954d5496d6f16e69f20dcccf555b38fff6f915952ffcaf6b02538e32",
+      "raw_c1_path": "/home/robot/TAG_CH2_CORRIDOR_S1_RETURN_V2_20261214_RUN94001/corridor/attempt/c1_export/problem_be3ae85ad2b0eacc10ae9daa23c7ec0b22ca2b5a6d84a6f46baeefbb85294a78",
+      "raw_c1_sha256": "5a9c222613a8298fb33c1013780b48ee6b0158f79e379097daca4f35b69cc647",
+      "reference_query_status": "NOT_QUERIED",
+      "run_id": 94001,
+      "scene": "corridor",
+      "selection_protocol_status": "PASS",
+      "selection_status": "SELECTED",
+      "sequence": 10,
+      "snapshot_pool_admission_status": "PASS",
+      "source_identity": {
+        "candidate_batch_id": "6",
+        "candidate_pool_snapshot_id": "6",
+        "candidate_session_id": "frontier-explorer-1797179037482439539-1",
+        "cost_content_version": "47",
+        "decision_id": "6",
+        "explorer_parameter_fingerprint": "2957709570153887629",
+        "freeze_id": "6",
+        "joint_snapshot_id": "6",
+        "local_parameter_version": "7375773507831967558",
+        "map_epoch": "0",
+        "map_snapshot_id": "6",
+        "occupancy_content_version": "79",
+        "planner": {
+          "action_name": "/compute_path_to_pose",
+          "configuration_identity": "tag_ch2_local_config_v1|1|0|0|REQUEST_ENDPOINT_ADJUSTED|0|0|1.0000000000000001e-09|0.5|65|0.40000000000000002|0.20000000000000001|0.40000000000000002|12|2000000000",
+          "configuration_source": "controlled_node_parameters",
+          "configuration_version": "1",
+          "planner_id": "GridBased",
+          "use_start": true
+        },
+        "run_id": "94001",
+        "source_revision": "11bf6c2a542d05c924d1902e1e72588f9932ece2"
+      },
+      "source_identity_status": "PASS",
+      "source_map_association": "NOT_VERIFIED",
+      "stage": "Middle",
+      "start_id": "CORRIDOR_S1"
+    },
+    {
+      "c1_file_sha256": {
+        "candidate_pool.json": "864a8e36314f8eecf784f6e19139fdbf48bf36df6173c70fcfea1ac56cf4e3cb",
+        "directed_relations.csv": "963f7144792eee0276004ed6f43d4ab715e5124efa97b67cfc8e14fe75edb7e3",
+        "map_identity.json": "3b32f56d563a9170993cb4a1a8b95c66fe4ab0804bb8d418835247f348d86936",
+        "occupancy_grid.bin": "a83abcd6517e83916769533e5705472afb6b09bbe1aa4762ded6828af71ad0b3",
+        "planner_configuration.json": "95b07b1286639aa4229e9c543e041abcbd47f72aed4c7641d04c2b77914ac18d",
+        "query_configuration.json": "a6451ded9db57825997d51cd6f896c5f2385e3dbcc524bcbd79e723476933edf",
+        "raw_costmap.bin": "756c118a03325b3069c74b5334610b05ec423041ec59717162ee74b51ec9176d"
+      },
+      "c1_validation_status": "PASS",
+      "candidate_batch_id": "1",
+      "candidate_count_M": 8,
+      "candidate_session_id": "frontier-explorer-1797186983045630488-1",
+      "capture_sequence": 1,
+      "effective_horizon_K": 8,
+      "episode_id": "TAG_CH2_BOOKSTORE_S1_R1_C1_96103",
+      "fixed_problem_data_qualification": "ELIGIBLE_FOR_CONTROLLED_OFFLINE_ANALYSIS",
+      "formal_l3_qualification": "NOT_GRANTED",
+      "historical_exploration_status": "FULL_EXPLORATION_RETURN_COMPLETED",
+      "legal_relations": [
+        {
+          "source_node_id": 0,
+          "target_node_id": 1
+        },
+        {
+          "source_node_id": 0,
+          "target_node_id": 2
+        },
+        {
+          "source_node_id": 0,
+          "target_node_id": 3
+        },
+        {
+          "source_node_id": 0,
+          "target_node_id": 4
+        },
+        {
+          "source_node_id": 0,
+          "target_node_id": 5
+        },
+        {
+          "source_node_id": 0,
+          "target_node_id": 6
+        },
+        {
+          "source_node_id": 0,
+          "target_node_id": 7
+        },
+        {
+          "source_node_id": 0,
+          "target_node_id": 8
+        },
+        {
+          "source_node_id": 1,
+          "target_node_id": 2
+        },
+        {
+          "source_node_id": 1,
+          "target_node_id": 3
+        },
+        {
+          "source_node_id": 1,
+          "target_node_id": 4
+        },
+        {
+          "source_node_id": 1,
+          "target_node_id": 5
+        },
+        {
+          "source_node_id": 1,
+          "target_node_id": 6
+        },
+        {
+          "source_node_id": 1,
+          "target_node_id": 7
+        },
+        {
+          "source_node_id": 1,
+          "target_node_id": 8
+        },
+        {
+          "source_node_id": 2,
+          "target_node_id": 1
+        },
+        {
+          "source_node_id": 2,
+          "target_node_id": 3
+        },
+        {
+          "source_node_id": 2,
+          "target_node_id": 4
+        },
+        {
+          "source_node_id": 2,
+          "target_node_id": 5
+        },
+        {
+          "source_node_id": 2,
+          "target_node_id": 6
+        },
+        {
+          "source_node_id": 2,
+          "target_node_id": 7
+        },
+        {
+          "source_node_id": 2,
+          "target_node_id": 8
+        },
+        {
+          "source_node_id": 3,
+          "target_node_id": 1
+        },
+        {
+          "source_node_id": 3,
+          "target_node_id": 2
+        },
+        {
+          "source_node_id": 3,
+          "target_node_id": 4
+        },
+        {
+          "source_node_id": 3,
+          "target_node_id": 5
+        },
+        {
+          "source_node_id": 3,
+          "target_node_id": 6
+        },
+        {
+          "source_node_id": 3,
+          "target_node_id": 7
+        },
+        {
+          "source_node_id": 3,
+          "target_node_id": 8
+        },
+        {
+          "source_node_id": 4,
+          "target_node_id": 1
+        },
+        {
+          "source_node_id": 4,
+          "target_node_id": 2
+        },
+        {
+          "source_node_id": 4,
+          "target_node_id": 3
+        },
+        {
+          "source_node_id": 4,
+          "target_node_id": 5
+        },
+        {
+          "source_node_id": 4,
+          "target_node_id": 6
+        },
+        {
+          "source_node_id": 4,
+          "target_node_id": 7
+        },
+        {
+          "source_node_id": 4,
+          "target_node_id": 8
+        },
+        {
+          "source_node_id": 5,
+          "target_node_id": 1
+        },
+        {
+          "source_node_id": 5,
+          "target_node_id": 2
+        },
+        {
+          "source_node_id": 5,
+          "target_node_id": 3
+        },
+        {
+          "source_node_id": 5,
+          "target_node_id": 4
+        },
+        {
+          "source_node_id": 5,
+          "target_node_id": 6
+        },
+        {
+          "source_node_id": 5,
+          "target_node_id": 7
+        },
+        {
+          "source_node_id": 5,
+          "target_node_id": 8
+        },
+        {
+          "source_node_id": 6,
+          "target_node_id": 1
+        },
+        {
+          "source_node_id": 6,
+          "target_node_id": 2
+        },
+        {
+          "source_node_id": 6,
+          "target_node_id": 3
+        },
+        {
+          "source_node_id": 6,
+          "target_node_id": 4
+        },
+        {
+          "source_node_id": 6,
+          "target_node_id": 5
+        },
+        {
+          "source_node_id": 6,
+          "target_node_id": 7
+        },
+        {
+          "source_node_id": 6,
+          "target_node_id": 8
+        },
+        {
+          "source_node_id": 7,
+          "target_node_id": 1
+        },
+        {
+          "source_node_id": 7,
+          "target_node_id": 2
+        },
+        {
+          "source_node_id": 7,
+          "target_node_id": 3
+        },
+        {
+          "source_node_id": 7,
+          "target_node_id": 4
+        },
+        {
+          "source_node_id": 7,
+          "target_node_id": 5
+        },
+        {
+          "source_node_id": 7,
+          "target_node_id": 6
+        },
+        {
+          "source_node_id": 7,
+          "target_node_id": 8
+        },
+        {
+          "source_node_id": 8,
+          "target_node_id": 1
+        },
+        {
+          "source_node_id": 8,
+          "target_node_id": 2
+        },
+        {
+          "source_node_id": 8,
+          "target_node_id": 3
+        },
+        {
+          "source_node_id": 8,
+          "target_node_id": 4
+        },
+        {
+          "source_node_id": 8,
+          "target_node_id": 5
+        },
+        {
+          "source_node_id": 8,
+          "target_node_id": 6
+        },
+        {
+          "source_node_id": 8,
+          "target_node_id": 7
+        }
+      ],
+      "planned_relation_count": 64,
+      "problem_id": "1dc71c082e3109eae26b9a6ce16afce7b03fd90bb86962894114395d7ae180bd",
+      "problem_manifest_sha256": "991b6f3ee296f37fddbe67966e3776fa9bba4f509fc16a226f0aaf5b5bf7956b",
+      "raw_c1_path": "/home/robot/TAG_CH2_BOOKSTORE_START_POSE_CORRECTION_C1_RUN96103/bookstore/attempt/c1_export/problem_1dc71c082e3109eae26b9a6ce16afce7b03fd90bb86962894114395d7ae180bd",
+      "raw_c1_sha256": "92d28537427599d4a35c3454a000ae3fa1cf9beafc20acf316096da17ad7cccc",
+      "reference_query_status": "NOT_QUERIED",
+      "run_id": 96103,
+      "scene": "bookstore",
+      "selection_protocol_status": "PASS",
+      "selection_status": "SELECTED",
+      "sequence": 11,
+      "snapshot_pool_admission_status": "PASS",
+      "source_identity": {
+        "candidate_batch_id": "1",
+        "candidate_pool_snapshot_id": "1",
+        "candidate_session_id": "frontier-explorer-1797186983045630488-1",
+        "cost_content_version": "9",
+        "decision_id": "1",
+        "explorer_parameter_fingerprint": "2957709570153887629",
+        "freeze_id": "1",
+        "joint_snapshot_id": "1",
+        "local_parameter_version": "7375773507831967558",
+        "map_epoch": "0",
+        "map_snapshot_id": "1",
+        "occupancy_content_version": "1",
+        "planner": {
+          "action_name": "/compute_path_to_pose",
+          "configuration_identity": "tag_ch2_local_config_v1|1|0|0|REQUEST_ENDPOINT_ADJUSTED|0|0|1.0000000000000001e-09|0.5|65|0.40000000000000002|0.20000000000000001|0.40000000000000002|12|2000000000",
+          "configuration_source": "controlled_node_parameters",
+          "configuration_version": "1",
+          "planner_id": "GridBased",
+          "use_start": true
+        },
+        "run_id": "96103",
+        "source_revision": "11bf6c2a542d05c924d1902e1e72588f9932ece2"
+      },
+      "source_identity_status": "PASS",
+      "source_map_association": "NOT_VERIFIED",
+      "stage": "Early",
+      "start_id": "BOOKSTORE_S1_R1"
+    },
+    {
+      "c1_file_sha256": {
+        "candidate_pool.json": "de4295cfcf02271cfd9b2eeb75bcb3887bdeb560ea289254a80706b2386c6132",
+        "directed_relations.csv": "ad3175d6ff006393e09aef79c363ef51cb43520c8793ce988aad226322749b96",
+        "map_identity.json": "854ecb3b26d5f7b19339162e9cddd4ff36ea6acd5500bd8eb57c0a0de08ba067",
+        "occupancy_grid.bin": "52df42395b3c55b79a6f588e22f45a7eed037dde95b226b66056dd1ec447ac0f",
+        "planner_configuration.json": "19c5e048eb3fb3c04b05e7ab17760b03e7c334e9f6b4459ff4aa87285ac9ff1e",
+        "query_configuration.json": "19ddc05125f6ad50dbc3f9bd8f93298b8056f5366cbcf82ec401f6b6f88bc6e7",
+        "raw_costmap.bin": "bc95d31537ef30a9077674028a3f22f9d313f3ba1ccefd9cb0c9d4aa5d6c86a3"
+      },
+      "c1_validation_status": "PASS",
+      "candidate_batch_id": "2",
+      "candidate_count_M": 9,
+      "candidate_session_id": "frontier-explorer-1797186983045630488-1",
+      "capture_sequence": 2,
+      "effective_horizon_K": 8,
+      "episode_id": "TAG_CH2_BOOKSTORE_S1_R1_C1_96103",
+      "fixed_problem_data_qualification": "ELIGIBLE_FOR_CONTROLLED_OFFLINE_ANALYSIS",
+      "formal_l3_qualification": "NOT_GRANTED",
+      "historical_exploration_status": "FULL_EXPLORATION_RETURN_COMPLETED",
+      "legal_relations": [
+        {
+          "source_node_id": 0,
+          "target_node_id": 1
+        },
+        {
+          "source_node_id": 0,
+          "target_node_id": 2
+        },
+        {
+          "source_node_id": 0,
+          "target_node_id": 3
+        },
+        {
+          "source_node_id": 0,
+          "target_node_id": 4
+        },
+        {
+          "source_node_id": 0,
+          "target_node_id": 5
+        },
+        {
+          "source_node_id": 0,
+          "target_node_id": 6
+        },
+        {
+          "source_node_id": 0,
+          "target_node_id": 7
+        },
+        {
+          "source_node_id": 0,
+          "target_node_id": 8
+        },
+        {
+          "source_node_id": 0,
+          "target_node_id": 9
+        },
+        {
+          "source_node_id": 1,
+          "target_node_id": 2
+        },
+        {
+          "source_node_id": 1,
+          "target_node_id": 3
+        },
+        {
+          "source_node_id": 1,
+          "target_node_id": 4
+        },
+        {
+          "source_node_id": 1,
+          "target_node_id": 5
+        },
+        {
+          "source_node_id": 1,
+          "target_node_id": 6
+        },
+        {
+          "source_node_id": 1,
+          "target_node_id": 7
+        },
+        {
+          "source_node_id": 1,
+          "target_node_id": 8
+        },
+        {
+          "source_node_id": 1,
+          "target_node_id": 9
+        },
+        {
+          "source_node_id": 2,
+          "target_node_id": 1
+        },
+        {
+          "source_node_id": 2,
+          "target_node_id": 3
+        },
+        {
+          "source_node_id": 2,
+          "target_node_id": 4
+        },
+        {
+          "source_node_id": 2,
+          "target_node_id": 5
+        },
+        {
+          "source_node_id": 2,
+          "target_node_id": 6
+        },
+        {
+          "source_node_id": 2,
+          "target_node_id": 7
+        },
+        {
+          "source_node_id": 2,
+          "target_node_id": 8
+        },
+        {
+          "source_node_id": 2,
+          "target_node_id": 9
+        },
+        {
+          "source_node_id": 3,
+          "target_node_id": 1
+        },
+        {
+          "source_node_id": 3,
+          "target_node_id": 2
+        },
+        {
+          "source_node_id": 3,
+          "target_node_id": 4
+        },
+        {
+          "source_node_id": 3,
+          "target_node_id": 5
+        },
+        {
+          "source_node_id": 3,
+          "target_node_id": 6
+        },
+        {
+          "source_node_id": 3,
+          "target_node_id": 7
+        },
+        {
+          "source_node_id": 3,
+          "target_node_id": 8
+        },
+        {
+          "source_node_id": 3,
+          "target_node_id": 9
+        },
+        {
+          "source_node_id": 4,
+          "target_node_id": 1
+        },
+        {
+          "source_node_id": 4,
+          "target_node_id": 2
+        },
+        {
+          "source_node_id": 4,
+          "target_node_id": 3
+        },
+        {
+          "source_node_id": 4,
+          "target_node_id": 5
+        },
+        {
+          "source_node_id": 4,
+          "target_node_id": 6
+        },
+        {
+          "source_node_id": 4,
+          "target_node_id": 7
+        },
+        {
+          "source_node_id": 4,
+          "target_node_id": 8
+        },
+        {
+          "source_node_id": 4,
+          "target_node_id": 9
+        },
+        {
+          "source_node_id": 5,
+          "target_node_id": 1
+        },
+        {
+          "source_node_id": 5,
+          "target_node_id": 2
+        },
+        {
+          "source_node_id": 5,
+          "target_node_id": 3
+        },
+        {
+          "source_node_id": 5,
+          "target_node_id": 4
+        },
+        {
+          "source_node_id": 5,
+          "target_node_id": 6
+        },
+        {
+          "source_node_id": 5,
+          "target_node_id": 7
+        },
+        {
+          "source_node_id": 5,
+          "target_node_id": 8
+        },
+        {
+          "source_node_id": 5,
+          "target_node_id": 9
+        },
+        {
+          "source_node_id": 6,
+          "target_node_id": 1
+        },
+        {
+          "source_node_id": 6,
+          "target_node_id": 2
+        },
+        {
+          "source_node_id": 6,
+          "target_node_id": 3
+        },
+        {
+          "source_node_id": 6,
+          "target_node_id": 4
+        },
+        {
+          "source_node_id": 6,
+          "target_node_id": 5
+        },
+        {
+          "source_node_id": 6,
+          "target_node_id": 7
+        },
+        {
+          "source_node_id": 6,
+          "target_node_id": 8
+        },
+        {
+          "source_node_id": 6,
+          "target_node_id": 9
+        },
+        {
+          "source_node_id": 7,
+          "target_node_id": 1
+        },
+        {
+          "source_node_id": 7,
+          "target_node_id": 2
+        },
+        {
+          "source_node_id": 7,
+          "target_node_id": 3
+        },
+        {
+          "source_node_id": 7,
+          "target_node_id": 4
+        },
+        {
+          "source_node_id": 7,
+          "target_node_id": 5
+        },
+        {
+          "source_node_id": 7,
+          "target_node_id": 6
+        },
+        {
+          "source_node_id": 7,
+          "target_node_id": 8
+        },
+        {
+          "source_node_id": 7,
+          "target_node_id": 9
+        },
+        {
+          "source_node_id": 8,
+          "target_node_id": 1
+        },
+        {
+          "source_node_id": 8,
+          "target_node_id": 2
+        },
+        {
+          "source_node_id": 8,
+          "target_node_id": 3
+        },
+        {
+          "source_node_id": 8,
+          "target_node_id": 4
+        },
+        {
+          "source_node_id": 8,
+          "target_node_id": 5
+        },
+        {
+          "source_node_id": 8,
+          "target_node_id": 6
+        },
+        {
+          "source_node_id": 8,
+          "target_node_id": 7
+        },
+        {
+          "source_node_id": 8,
+          "target_node_id": 9
+        },
+        {
+          "source_node_id": 9,
+          "target_node_id": 1
+        },
+        {
+          "source_node_id": 9,
+          "target_node_id": 2
+        },
+        {
+          "source_node_id": 9,
+          "target_node_id": 3
+        },
+        {
+          "source_node_id": 9,
+          "target_node_id": 4
+        },
+        {
+          "source_node_id": 9,
+          "target_node_id": 5
+        },
+        {
+          "source_node_id": 9,
+          "target_node_id": 6
+        },
+        {
+          "source_node_id": 9,
+          "target_node_id": 7
+        },
+        {
+          "source_node_id": 9,
+          "target_node_id": 8
+        }
+      ],
+      "planned_relation_count": 81,
+      "problem_id": "7523f59432d401c3db6608d44ba43be0da4082e3b92e89280368b0b7a9b33bf8",
+      "problem_manifest_sha256": "2738a077fbf95171ec83c2ddad58387fdfe4a81d75677d8881bdff4bd3182787",
+      "raw_c1_path": "/home/robot/TAG_CH2_BOOKSTORE_START_POSE_CORRECTION_C1_RUN96103/bookstore/attempt/c1_export/problem_7523f59432d401c3db6608d44ba43be0da4082e3b92e89280368b0b7a9b33bf8",
+      "raw_c1_sha256": "66df14ed69099986dab7af1b765f3b1d46561a5a7e2526cf7e20e6c41c122f5b",
+      "reference_query_status": "NOT_QUERIED",
+      "run_id": 96103,
+      "scene": "bookstore",
+      "selection_protocol_status": "PASS",
+      "selection_status": "SELECTED",
+      "sequence": 12,
+      "snapshot_pool_admission_status": "PASS",
+      "source_identity": {
+        "candidate_batch_id": "2",
+        "candidate_pool_snapshot_id": "2",
+        "candidate_session_id": "frontier-explorer-1797186983045630488-1",
+        "cost_content_version": "15",
+        "decision_id": "2",
+        "explorer_parameter_fingerprint": "2957709570153887629",
+        "freeze_id": "2",
+        "joint_snapshot_id": "2",
+        "local_parameter_version": "7375773507831967558",
+        "map_epoch": "0",
+        "map_snapshot_id": "2",
+        "occupancy_content_version": "10",
+        "planner": {
+          "action_name": "/compute_path_to_pose",
+          "configuration_identity": "tag_ch2_local_config_v1|1|0|0|REQUEST_ENDPOINT_ADJUSTED|0|0|1.0000000000000001e-09|0.5|65|0.40000000000000002|0.20000000000000001|0.40000000000000002|12|2000000000",
+          "configuration_source": "controlled_node_parameters",
+          "configuration_version": "1",
+          "planner_id": "GridBased",
+          "use_start": true
+        },
+        "run_id": "96103",
+        "source_revision": "11bf6c2a542d05c924d1902e1e72588f9932ece2"
+      },
+      "source_identity_status": "PASS",
+      "source_map_association": "NOT_VERIFIED",
+      "stage": "Early",
+      "start_id": "BOOKSTORE_S1_R1"
+    },
+    {
+      "c1_file_sha256": {
+        "candidate_pool.json": "50abe181860d8bd5316b8b83327e9a908df883bf30aadce8946ce0c09218c9df",
+        "directed_relations.csv": "2d450b9d5bf07cb704c980a318e1fd8edea8346991e7759c46a1a5ee6cb4ab1b",
+        "map_identity.json": "f44292987daef040b3e74bf752c47ee2357583f3f483aa60459f4add9064806b",
+        "occupancy_grid.bin": "4196b61d03511ecb4d6fe0f066fe26081aafaeeca37cf2adf0baac83edf4b810",
+        "planner_configuration.json": "245e66308b97fd5bf8eca8c73e5993050e4160f236e83a1032227525751b685b",
+        "query_configuration.json": "1e46c85f886ba598a9636948439029506a9d1748ae906608340b6c0616eb6de4",
+        "raw_costmap.bin": "5afe93e4359facadb2f8c87250ab36b74a39ffae17c14dfde3558c73b5820d68"
+      },
+      "c1_validation_status": "PASS",
+      "candidate_batch_id": "13",
+      "candidate_count_M": 11,
+      "candidate_session_id": "frontier-explorer-1797186983045630488-1",
+      "capture_sequence": 13,
+      "effective_horizon_K": 8,
+      "episode_id": "TAG_CH2_BOOKSTORE_S1_R1_C1_96103",
+      "fixed_problem_data_qualification": "ELIGIBLE_FOR_CONTROLLED_OFFLINE_ANALYSIS",
+      "formal_l3_qualification": "NOT_GRANTED",
+      "historical_exploration_status": "FULL_EXPLORATION_RETURN_COMPLETED",
+      "legal_relations": [
+        {
+          "source_node_id": 0,
+          "target_node_id": 1
+        },
+        {
+          "source_node_id": 0,
+          "target_node_id": 2
+        },
+        {
+          "source_node_id": 0,
+          "target_node_id": 3
+        },
+        {
+          "source_node_id": 0,
+          "target_node_id": 4
+        },
+        {
+          "source_node_id": 0,
+          "target_node_id": 5
+        },
+        {
+          "source_node_id": 0,
+          "target_node_id": 6
+        },
+        {
+          "source_node_id": 0,
+          "target_node_id": 7
+        },
+        {
+          "source_node_id": 0,
+          "target_node_id": 8
+        },
+        {
+          "source_node_id": 0,
+          "target_node_id": 9
+        },
+        {
+          "source_node_id": 0,
+          "target_node_id": 10
+        },
+        {
+          "source_node_id": 0,
+          "target_node_id": 11
+        },
+        {
+          "source_node_id": 1,
+          "target_node_id": 2
+        },
+        {
+          "source_node_id": 1,
+          "target_node_id": 3
+        },
+        {
+          "source_node_id": 1,
+          "target_node_id": 4
+        },
+        {
+          "source_node_id": 1,
+          "target_node_id": 5
+        },
+        {
+          "source_node_id": 1,
+          "target_node_id": 6
+        },
+        {
+          "source_node_id": 1,
+          "target_node_id": 7
+        },
+        {
+          "source_node_id": 1,
+          "target_node_id": 8
+        },
+        {
+          "source_node_id": 1,
+          "target_node_id": 9
+        },
+        {
+          "source_node_id": 1,
+          "target_node_id": 10
+        },
+        {
+          "source_node_id": 1,
+          "target_node_id": 11
+        },
+        {
+          "source_node_id": 2,
+          "target_node_id": 1
+        },
+        {
+          "source_node_id": 2,
+          "target_node_id": 3
+        },
+        {
+          "source_node_id": 2,
+          "target_node_id": 4
+        },
+        {
+          "source_node_id": 2,
+          "target_node_id": 5
+        },
+        {
+          "source_node_id": 2,
+          "target_node_id": 6
+        },
+        {
+          "source_node_id": 2,
+          "target_node_id": 7
+        },
+        {
+          "source_node_id": 2,
+          "target_node_id": 8
+        },
+        {
+          "source_node_id": 2,
+          "target_node_id": 9
+        },
+        {
+          "source_node_id": 2,
+          "target_node_id": 10
+        },
+        {
+          "source_node_id": 2,
+          "target_node_id": 11
+        },
+        {
+          "source_node_id": 3,
+          "target_node_id": 1
+        },
+        {
+          "source_node_id": 3,
+          "target_node_id": 2
+        },
+        {
+          "source_node_id": 3,
+          "target_node_id": 4
+        },
+        {
+          "source_node_id": 3,
+          "target_node_id": 5
+        },
+        {
+          "source_node_id": 3,
+          "target_node_id": 6
+        },
+        {
+          "source_node_id": 3,
+          "target_node_id": 7
+        },
+        {
+          "source_node_id": 3,
+          "target_node_id": 8
+        },
+        {
+          "source_node_id": 3,
+          "target_node_id": 9
+        },
+        {
+          "source_node_id": 3,
+          "target_node_id": 10
+        },
+        {
+          "source_node_id": 3,
+          "target_node_id": 11
+        },
+        {
+          "source_node_id": 4,
+          "target_node_id": 1
+        },
+        {
+          "source_node_id": 4,
+          "target_node_id": 2
+        },
+        {
+          "source_node_id": 4,
+          "target_node_id": 3
+        },
+        {
+          "source_node_id": 4,
+          "target_node_id": 5
+        },
+        {
+          "source_node_id": 4,
+          "target_node_id": 6
+        },
+        {
+          "source_node_id": 4,
+          "target_node_id": 7
+        },
+        {
+          "source_node_id": 4,
+          "target_node_id": 8
+        },
+        {
+          "source_node_id": 4,
+          "target_node_id": 9
+        },
+        {
+          "source_node_id": 4,
+          "target_node_id": 10
+        },
+        {
+          "source_node_id": 4,
+          "target_node_id": 11
+        },
+        {
+          "source_node_id": 5,
+          "target_node_id": 1
+        },
+        {
+          "source_node_id": 5,
+          "target_node_id": 2
+        },
+        {
+          "source_node_id": 5,
+          "target_node_id": 3
+        },
+        {
+          "source_node_id": 5,
+          "target_node_id": 4
+        },
+        {
+          "source_node_id": 5,
+          "target_node_id": 6
+        },
+        {
+          "source_node_id": 5,
+          "target_node_id": 7
+        },
+        {
+          "source_node_id": 5,
+          "target_node_id": 8
+        },
+        {
+          "source_node_id": 5,
+          "target_node_id": 9
+        },
+        {
+          "source_node_id": 5,
+          "target_node_id": 10
+        },
+        {
+          "source_node_id": 5,
+          "target_node_id": 11
+        },
+        {
+          "source_node_id": 6,
+          "target_node_id": 1
+        },
+        {
+          "source_node_id": 6,
+          "target_node_id": 2
+        },
+        {
+          "source_node_id": 6,
+          "target_node_id": 3
+        },
+        {
+          "source_node_id": 6,
+          "target_node_id": 4
+        },
+        {
+          "source_node_id": 6,
+          "target_node_id": 5
+        },
+        {
+          "source_node_id": 6,
+          "target_node_id": 7
+        },
+        {
+          "source_node_id": 6,
+          "target_node_id": 8
+        },
+        {
+          "source_node_id": 6,
+          "target_node_id": 9
+        },
+        {
+          "source_node_id": 6,
+          "target_node_id": 10
+        },
+        {
+          "source_node_id": 6,
+          "target_node_id": 11
+        },
+        {
+          "source_node_id": 7,
+          "target_node_id": 1
+        },
+        {
+          "source_node_id": 7,
+          "target_node_id": 2
+        },
+        {
+          "source_node_id": 7,
+          "target_node_id": 3
+        },
+        {
+          "source_node_id": 7,
+          "target_node_id": 4
+        },
+        {
+          "source_node_id": 7,
+          "target_node_id": 5
+        },
+        {
+          "source_node_id": 7,
+          "target_node_id": 6
+        },
+        {
+          "source_node_id": 7,
+          "target_node_id": 8
+        },
+        {
+          "source_node_id": 7,
+          "target_node_id": 9
+        },
+        {
+          "source_node_id": 7,
+          "target_node_id": 10
+        },
+        {
+          "source_node_id": 7,
+          "target_node_id": 11
+        },
+        {
+          "source_node_id": 8,
+          "target_node_id": 1
+        },
+        {
+          "source_node_id": 8,
+          "target_node_id": 2
+        },
+        {
+          "source_node_id": 8,
+          "target_node_id": 3
+        },
+        {
+          "source_node_id": 8,
+          "target_node_id": 4
+        },
+        {
+          "source_node_id": 8,
+          "target_node_id": 5
+        },
+        {
+          "source_node_id": 8,
+          "target_node_id": 6
+        },
+        {
+          "source_node_id": 8,
+          "target_node_id": 7
+        },
+        {
+          "source_node_id": 8,
+          "target_node_id": 9
+        },
+        {
+          "source_node_id": 8,
+          "target_node_id": 10
+        },
+        {
+          "source_node_id": 8,
+          "target_node_id": 11
+        },
+        {
+          "source_node_id": 9,
+          "target_node_id": 1
+        },
+        {
+          "source_node_id": 9,
+          "target_node_id": 2
+        },
+        {
+          "source_node_id": 9,
+          "target_node_id": 3
+        },
+        {
+          "source_node_id": 9,
+          "target_node_id": 4
+        },
+        {
+          "source_node_id": 9,
+          "target_node_id": 5
+        },
+        {
+          "source_node_id": 9,
+          "target_node_id": 6
+        },
+        {
+          "source_node_id": 9,
+          "target_node_id": 7
+        },
+        {
+          "source_node_id": 9,
+          "target_node_id": 8
+        },
+        {
+          "source_node_id": 9,
+          "target_node_id": 10
+        },
+        {
+          "source_node_id": 9,
+          "target_node_id": 11
+        },
+        {
+          "source_node_id": 10,
+          "target_node_id": 1
+        },
+        {
+          "source_node_id": 10,
+          "target_node_id": 2
+        },
+        {
+          "source_node_id": 10,
+          "target_node_id": 3
+        },
+        {
+          "source_node_id": 10,
+          "target_node_id": 4
+        },
+        {
+          "source_node_id": 10,
+          "target_node_id": 5
+        },
+        {
+          "source_node_id": 10,
+          "target_node_id": 6
+        },
+        {
+          "source_node_id": 10,
+          "target_node_id": 7
+        },
+        {
+          "source_node_id": 10,
+          "target_node_id": 8
+        },
+        {
+          "source_node_id": 10,
+          "target_node_id": 9
+        },
+        {
+          "source_node_id": 10,
+          "target_node_id": 11
+        },
+        {
+          "source_node_id": 11,
+          "target_node_id": 1
+        },
+        {
+          "source_node_id": 11,
+          "target_node_id": 2
+        },
+        {
+          "source_node_id": 11,
+          "target_node_id": 3
+        },
+        {
+          "source_node_id": 11,
+          "target_node_id": 4
+        },
+        {
+          "source_node_id": 11,
+          "target_node_id": 5
+        },
+        {
+          "source_node_id": 11,
+          "target_node_id": 6
+        },
+        {
+          "source_node_id": 11,
+          "target_node_id": 7
+        },
+        {
+          "source_node_id": 11,
+          "target_node_id": 8
+        },
+        {
+          "source_node_id": 11,
+          "target_node_id": 9
+        },
+        {
+          "source_node_id": 11,
+          "target_node_id": 10
+        }
+      ],
+      "planned_relation_count": 121,
+      "problem_id": "9c2d6a1a2f2648595172cc8c1207c4f587621584ad7a32a89ebafa5e7a59f3e7",
+      "problem_manifest_sha256": "6bc4b57b44c7732dea11fe347326bbca6968955e7132958226465a437efccbe9",
+      "raw_c1_path": "/home/robot/TAG_CH2_BOOKSTORE_START_POSE_CORRECTION_C1_RUN96103/bookstore/attempt/c1_export/problem_9c2d6a1a2f2648595172cc8c1207c4f587621584ad7a32a89ebafa5e7a59f3e7",
+      "raw_c1_sha256": "220a24f7cbc92dca57a7684c6a860149b72179071ac9c61a124943a009c6a81a",
+      "reference_query_status": "NOT_QUERIED",
+      "run_id": 96103,
+      "scene": "bookstore",
+      "selection_protocol_status": "PASS",
+      "selection_status": "SELECTED",
+      "sequence": 13,
+      "snapshot_pool_admission_status": "PASS",
+      "source_identity": {
+        "candidate_batch_id": "13",
+        "candidate_pool_snapshot_id": "13",
+        "candidate_session_id": "frontier-explorer-1797186983045630488-1",
+        "cost_content_version": "53",
+        "decision_id": "13",
+        "explorer_parameter_fingerprint": "2957709570153887629",
+        "freeze_id": "13",
+        "joint_snapshot_id": "13",
+        "local_parameter_version": "7375773507831967558",
+        "map_epoch": "0",
+        "map_snapshot_id": "13",
+        "occupancy_content_version": "86",
+        "planner": {
+          "action_name": "/compute_path_to_pose",
+          "configuration_identity": "tag_ch2_local_config_v1|1|0|0|REQUEST_ENDPOINT_ADJUSTED|0|0|1.0000000000000001e-09|0.5|65|0.40000000000000002|0.20000000000000001|0.40000000000000002|12|2000000000",
+          "configuration_source": "controlled_node_parameters",
+          "configuration_version": "1",
+          "planner_id": "GridBased",
+          "use_start": true
+        },
+        "run_id": "96103",
+        "source_revision": "11bf6c2a542d05c924d1902e1e72588f9932ece2"
+      },
+      "source_identity_status": "PASS",
+      "source_map_association": "NOT_VERIFIED",
+      "stage": "Middle",
+      "start_id": "BOOKSTORE_S1_R1"
+    },
+    {
+      "c1_file_sha256": {
+        "candidate_pool.json": "59b089d3cd00a23b3886fbaac0d5e63c2ecf6464e83ab2709d734f5e0800b6b6",
+        "directed_relations.csv": "98e3f6d5e15981ce806cc4b72239e6df5852b59e443b50220cdfa9d43479a3b5",
+        "map_identity.json": "f362694df6513d7445955420b31d066742e994dd7ad58b67a95a63c93665ef02",
+        "occupancy_grid.bin": "2f926b21ddbd8bb365f858a93e9e2e5bebeb347c6bfadd34f95173bdff0fdf66",
+        "planner_configuration.json": "a4a48a8997a74ea2b5e997ffab20209205f964f22d8b5851224d31c41d856c36",
+        "query_configuration.json": "85518c749f19f99989ed624c40eb085be37d71a7205a31deff0b25d8e5bbdde7",
+        "raw_costmap.bin": "7a5ae97332f5921a38ee346a375622cd2379bc6f104f288cefd9a28e56fadfa7"
+      },
+      "c1_validation_status": "PASS",
+      "candidate_batch_id": "14",
+      "candidate_count_M": 12,
+      "candidate_session_id": "frontier-explorer-1797186983045630488-1",
+      "capture_sequence": 14,
+      "effective_horizon_K": 8,
+      "episode_id": "TAG_CH2_BOOKSTORE_S1_R1_C1_96103",
+      "fixed_problem_data_qualification": "ELIGIBLE_FOR_CONTROLLED_OFFLINE_ANALYSIS",
+      "formal_l3_qualification": "NOT_GRANTED",
+      "historical_exploration_status": "FULL_EXPLORATION_RETURN_COMPLETED",
+      "legal_relations": [
+        {
+          "source_node_id": 0,
+          "target_node_id": 1
+        },
+        {
+          "source_node_id": 0,
+          "target_node_id": 2
+        },
+        {
+          "source_node_id": 0,
+          "target_node_id": 3
+        },
+        {
+          "source_node_id": 0,
+          "target_node_id": 4
+        },
+        {
+          "source_node_id": 0,
+          "target_node_id": 5
+        },
+        {
+          "source_node_id": 0,
+          "target_node_id": 6
+        },
+        {
+          "source_node_id": 0,
+          "target_node_id": 7
+        },
+        {
+          "source_node_id": 0,
+          "target_node_id": 8
+        },
+        {
+          "source_node_id": 0,
+          "target_node_id": 9
+        },
+        {
+          "source_node_id": 0,
+          "target_node_id": 10
+        },
+        {
+          "source_node_id": 0,
+          "target_node_id": 11
+        },
+        {
+          "source_node_id": 0,
+          "target_node_id": 12
+        },
+        {
+          "source_node_id": 1,
+          "target_node_id": 2
+        },
+        {
+          "source_node_id": 1,
+          "target_node_id": 3
+        },
+        {
+          "source_node_id": 1,
+          "target_node_id": 4
+        },
+        {
+          "source_node_id": 1,
+          "target_node_id": 5
+        },
+        {
+          "source_node_id": 1,
+          "target_node_id": 6
+        },
+        {
+          "source_node_id": 1,
+          "target_node_id": 7
+        },
+        {
+          "source_node_id": 1,
+          "target_node_id": 8
+        },
+        {
+          "source_node_id": 1,
+          "target_node_id": 9
+        },
+        {
+          "source_node_id": 1,
+          "target_node_id": 10
+        },
+        {
+          "source_node_id": 1,
+          "target_node_id": 11
+        },
+        {
+          "source_node_id": 1,
+          "target_node_id": 12
+        },
+        {
+          "source_node_id": 2,
+          "target_node_id": 1
+        },
+        {
+          "source_node_id": 2,
+          "target_node_id": 3
+        },
+        {
+          "source_node_id": 2,
+          "target_node_id": 4
+        },
+        {
+          "source_node_id": 2,
+          "target_node_id": 5
+        },
+        {
+          "source_node_id": 2,
+          "target_node_id": 6
+        },
+        {
+          "source_node_id": 2,
+          "target_node_id": 7
+        },
+        {
+          "source_node_id": 2,
+          "target_node_id": 8
+        },
+        {
+          "source_node_id": 2,
+          "target_node_id": 9
+        },
+        {
+          "source_node_id": 2,
+          "target_node_id": 10
+        },
+        {
+          "source_node_id": 2,
+          "target_node_id": 11
+        },
+        {
+          "source_node_id": 2,
+          "target_node_id": 12
+        },
+        {
+          "source_node_id": 3,
+          "target_node_id": 1
+        },
+        {
+          "source_node_id": 3,
+          "target_node_id": 2
+        },
+        {
+          "source_node_id": 3,
+          "target_node_id": 4
+        },
+        {
+          "source_node_id": 3,
+          "target_node_id": 5
+        },
+        {
+          "source_node_id": 3,
+          "target_node_id": 6
+        },
+        {
+          "source_node_id": 3,
+          "target_node_id": 7
+        },
+        {
+          "source_node_id": 3,
+          "target_node_id": 8
+        },
+        {
+          "source_node_id": 3,
+          "target_node_id": 9
+        },
+        {
+          "source_node_id": 3,
+          "target_node_id": 10
+        },
+        {
+          "source_node_id": 3,
+          "target_node_id": 11
+        },
+        {
+          "source_node_id": 3,
+          "target_node_id": 12
+        },
+        {
+          "source_node_id": 4,
+          "target_node_id": 1
+        },
+        {
+          "source_node_id": 4,
+          "target_node_id": 2
+        },
+        {
+          "source_node_id": 4,
+          "target_node_id": 3
+        },
+        {
+          "source_node_id": 4,
+          "target_node_id": 5
+        },
+        {
+          "source_node_id": 4,
+          "target_node_id": 6
+        },
+        {
+          "source_node_id": 4,
+          "target_node_id": 7
+        },
+        {
+          "source_node_id": 4,
+          "target_node_id": 8
+        },
+        {
+          "source_node_id": 4,
+          "target_node_id": 9
+        },
+        {
+          "source_node_id": 4,
+          "target_node_id": 10
+        },
+        {
+          "source_node_id": 4,
+          "target_node_id": 11
+        },
+        {
+          "source_node_id": 4,
+          "target_node_id": 12
+        },
+        {
+          "source_node_id": 5,
+          "target_node_id": 1
+        },
+        {
+          "source_node_id": 5,
+          "target_node_id": 2
+        },
+        {
+          "source_node_id": 5,
+          "target_node_id": 3
+        },
+        {
+          "source_node_id": 5,
+          "target_node_id": 4
+        },
+        {
+          "source_node_id": 5,
+          "target_node_id": 6
+        },
+        {
+          "source_node_id": 5,
+          "target_node_id": 7
+        },
+        {
+          "source_node_id": 5,
+          "target_node_id": 8
+        },
+        {
+          "source_node_id": 5,
+          "target_node_id": 9
+        },
+        {
+          "source_node_id": 5,
+          "target_node_id": 10
+        },
+        {
+          "source_node_id": 5,
+          "target_node_id": 11
+        },
+        {
+          "source_node_id": 5,
+          "target_node_id": 12
+        },
+        {
+          "source_node_id": 6,
+          "target_node_id": 1
+        },
+        {
+          "source_node_id": 6,
+          "target_node_id": 2
+        },
+        {
+          "source_node_id": 6,
+          "target_node_id": 3
+        },
+        {
+          "source_node_id": 6,
+          "target_node_id": 4
+        },
+        {
+          "source_node_id": 6,
+          "target_node_id": 5
+        },
+        {
+          "source_node_id": 6,
+          "target_node_id": 7
+        },
+        {
+          "source_node_id": 6,
+          "target_node_id": 8
+        },
+        {
+          "source_node_id": 6,
+          "target_node_id": 9
+        },
+        {
+          "source_node_id": 6,
+          "target_node_id": 10
+        },
+        {
+          "source_node_id": 6,
+          "target_node_id": 11
+        },
+        {
+          "source_node_id": 6,
+          "target_node_id": 12
+        },
+        {
+          "source_node_id": 7,
+          "target_node_id": 1
+        },
+        {
+          "source_node_id": 7,
+          "target_node_id": 2
+        },
+        {
+          "source_node_id": 7,
+          "target_node_id": 3
+        },
+        {
+          "source_node_id": 7,
+          "target_node_id": 4
+        },
+        {
+          "source_node_id": 7,
+          "target_node_id": 5
+        },
+        {
+          "source_node_id": 7,
+          "target_node_id": 6
+        },
+        {
+          "source_node_id": 7,
+          "target_node_id": 8
+        },
+        {
+          "source_node_id": 7,
+          "target_node_id": 9
+        },
+        {
+          "source_node_id": 7,
+          "target_node_id": 10
+        },
+        {
+          "source_node_id": 7,
+          "target_node_id": 11
+        },
+        {
+          "source_node_id": 7,
+          "target_node_id": 12
+        },
+        {
+          "source_node_id": 8,
+          "target_node_id": 1
+        },
+        {
+          "source_node_id": 8,
+          "target_node_id": 2
+        },
+        {
+          "source_node_id": 8,
+          "target_node_id": 3
+        },
+        {
+          "source_node_id": 8,
+          "target_node_id": 4
+        },
+        {
+          "source_node_id": 8,
+          "target_node_id": 5
+        },
+        {
+          "source_node_id": 8,
+          "target_node_id": 6
+        },
+        {
+          "source_node_id": 8,
+          "target_node_id": 7
+        },
+        {
+          "source_node_id": 8,
+          "target_node_id": 9
+        },
+        {
+          "source_node_id": 8,
+          "target_node_id": 10
+        },
+        {
+          "source_node_id": 8,
+          "target_node_id": 11
+        },
+        {
+          "source_node_id": 8,
+          "target_node_id": 12
+        },
+        {
+          "source_node_id": 9,
+          "target_node_id": 1
+        },
+        {
+          "source_node_id": 9,
+          "target_node_id": 2
+        },
+        {
+          "source_node_id": 9,
+          "target_node_id": 3
+        },
+        {
+          "source_node_id": 9,
+          "target_node_id": 4
+        },
+        {
+          "source_node_id": 9,
+          "target_node_id": 5
+        },
+        {
+          "source_node_id": 9,
+          "target_node_id": 6
+        },
+        {
+          "source_node_id": 9,
+          "target_node_id": 7
+        },
+        {
+          "source_node_id": 9,
+          "target_node_id": 8
+        },
+        {
+          "source_node_id": 9,
+          "target_node_id": 10
+        },
+        {
+          "source_node_id": 9,
+          "target_node_id": 11
+        },
+        {
+          "source_node_id": 9,
+          "target_node_id": 12
+        },
+        {
+          "source_node_id": 10,
+          "target_node_id": 1
+        },
+        {
+          "source_node_id": 10,
+          "target_node_id": 2
+        },
+        {
+          "source_node_id": 10,
+          "target_node_id": 3
+        },
+        {
+          "source_node_id": 10,
+          "target_node_id": 4
+        },
+        {
+          "source_node_id": 10,
+          "target_node_id": 5
+        },
+        {
+          "source_node_id": 10,
+          "target_node_id": 6
+        },
+        {
+          "source_node_id": 10,
+          "target_node_id": 7
+        },
+        {
+          "source_node_id": 10,
+          "target_node_id": 8
+        },
+        {
+          "source_node_id": 10,
+          "target_node_id": 9
+        },
+        {
+          "source_node_id": 10,
+          "target_node_id": 11
+        },
+        {
+          "source_node_id": 10,
+          "target_node_id": 12
+        },
+        {
+          "source_node_id": 11,
+          "target_node_id": 1
+        },
+        {
+          "source_node_id": 11,
+          "target_node_id": 2
+        },
+        {
+          "source_node_id": 11,
+          "target_node_id": 3
+        },
+        {
+          "source_node_id": 11,
+          "target_node_id": 4
+        },
+        {
+          "source_node_id": 11,
+          "target_node_id": 5
+        },
+        {
+          "source_node_id": 11,
+          "target_node_id": 6
+        },
+        {
+          "source_node_id": 11,
+          "target_node_id": 7
+        },
+        {
+          "source_node_id": 11,
+          "target_node_id": 8
+        },
+        {
+          "source_node_id": 11,
+          "target_node_id": 9
+        },
+        {
+          "source_node_id": 11,
+          "target_node_id": 10
+        },
+        {
+          "source_node_id": 11,
+          "target_node_id": 12
+        },
+        {
+          "source_node_id": 12,
+          "target_node_id": 1
+        },
+        {
+          "source_node_id": 12,
+          "target_node_id": 2
+        },
+        {
+          "source_node_id": 12,
+          "target_node_id": 3
+        },
+        {
+          "source_node_id": 12,
+          "target_node_id": 4
+        },
+        {
+          "source_node_id": 12,
+          "target_node_id": 5
+        },
+        {
+          "source_node_id": 12,
+          "target_node_id": 6
+        },
+        {
+          "source_node_id": 12,
+          "target_node_id": 7
+        },
+        {
+          "source_node_id": 12,
+          "target_node_id": 8
+        },
+        {
+          "source_node_id": 12,
+          "target_node_id": 9
+        },
+        {
+          "source_node_id": 12,
+          "target_node_id": 10
+        },
+        {
+          "source_node_id": 12,
+          "target_node_id": 11
+        }
+      ],
+      "planned_relation_count": 144,
+      "problem_id": "b69869210e5007cb847d47a729fbf0818c326f035bc08546a623c72f6e5c76a8",
+      "problem_manifest_sha256": "0d08543d877530fd02255c594c8373c8ecc08f0022629d1565827adc8cec046f",
+      "raw_c1_path": "/home/robot/TAG_CH2_BOOKSTORE_START_POSE_CORRECTION_C1_RUN96103/bookstore/attempt/c1_export/problem_b69869210e5007cb847d47a729fbf0818c326f035bc08546a623c72f6e5c76a8",
+      "raw_c1_sha256": "e8ef1307fa356aa76eeb364614ee0b749bcc3176c40eff4bf58d132b2820ae9b",
+      "reference_query_status": "NOT_QUERIED",
+      "run_id": 96103,
+      "scene": "bookstore",
+      "selection_protocol_status": "PASS",
+      "selection_status": "SELECTED",
+      "sequence": 14,
+      "snapshot_pool_admission_status": "PASS",
+      "source_identity": {
+        "candidate_batch_id": "14",
+        "candidate_pool_snapshot_id": "14",
+        "candidate_session_id": "frontier-explorer-1797186983045630488-1",
+        "cost_content_version": "57",
+        "decision_id": "14",
+        "explorer_parameter_fingerprint": "2957709570153887629",
+        "freeze_id": "14",
+        "joint_snapshot_id": "14",
+        "local_parameter_version": "7375773507831967558",
+        "map_epoch": "0",
+        "map_snapshot_id": "14",
+        "occupancy_content_version": "94",
+        "planner": {
+          "action_name": "/compute_path_to_pose",
+          "configuration_identity": "tag_ch2_local_config_v1|1|0|0|REQUEST_ENDPOINT_ADJUSTED|0|0|1.0000000000000001e-09|0.5|65|0.40000000000000002|0.20000000000000001|0.40000000000000002|12|2000000000",
+          "configuration_source": "controlled_node_parameters",
+          "configuration_version": "1",
+          "planner_id": "GridBased",
+          "use_start": true
+        },
+        "run_id": "96103",
+        "source_revision": "11bf6c2a542d05c924d1902e1e72588f9932ece2"
+      },
+      "source_identity_status": "PASS",
+      "source_map_association": "NOT_VERIFIED",
+      "stage": "Middle",
+      "start_id": "BOOKSTORE_S1_R1"
+    },
+    {
+      "c1_file_sha256": {
+        "candidate_pool.json": "18e14164a116f49a2b27e9fadda06d6d53b18f3bd20d0515dddea3249189637f",
+        "directed_relations.csv": "85b55ebb83a224d4f6b9200e6d6ca3d7f05726c67e132987a2e705db6879befb",
+        "map_identity.json": "cbf132099ebafc5204cbdbf425e11581ed555a5c1b7b5b765954fadc2f9ba01b",
+        "occupancy_grid.bin": "60c158c74a0f7943f0affb66c02c1285590699babfeb0f85c67f482017e5b3b1",
+        "planner_configuration.json": "0dd373f5b9a474d735a5b61f5295c2391835da42e858355e50a1b0357269506e",
+        "query_configuration.json": "3a049f5315b9d8290273d643447516e81a62e80752e181f777208f72de9adf83",
+        "raw_costmap.bin": "3cdc1cb28873ff335fcaec22578dd66d85cb1d98b501e2391f166a7f0c114e9e"
+      },
+      "c1_validation_status": "PASS",
+      "candidate_batch_id": "21",
+      "candidate_count_M": 3,
+      "candidate_session_id": "frontier-explorer-1797186983045630488-1",
+      "capture_sequence": 21,
+      "effective_horizon_K": 3,
+      "episode_id": "TAG_CH2_BOOKSTORE_S1_R1_C1_96103",
+      "fixed_problem_data_qualification": "ELIGIBLE_FOR_CONTROLLED_OFFLINE_ANALYSIS",
+      "formal_l3_qualification": "NOT_GRANTED",
+      "historical_exploration_status": "FULL_EXPLORATION_RETURN_COMPLETED",
+      "legal_relations": [
+        {
+          "source_node_id": 0,
+          "target_node_id": 1
+        },
+        {
+          "source_node_id": 0,
+          "target_node_id": 2
+        },
+        {
+          "source_node_id": 0,
+          "target_node_id": 3
+        },
+        {
+          "source_node_id": 1,
+          "target_node_id": 2
+        },
+        {
+          "source_node_id": 1,
+          "target_node_id": 3
+        },
+        {
+          "source_node_id": 2,
+          "target_node_id": 1
+        },
+        {
+          "source_node_id": 2,
+          "target_node_id": 3
+        },
+        {
+          "source_node_id": 3,
+          "target_node_id": 1
+        },
+        {
+          "source_node_id": 3,
+          "target_node_id": 2
+        }
+      ],
+      "planned_relation_count": 9,
+      "problem_id": "8a73c09820a13113f5df546290a9692cb9ea03ce87c1a8311c1e04c6f65566e7",
+      "problem_manifest_sha256": "594e5df14316c094753b46c88622c0e301d30c6d3f5b8cf2a369a70ac26b44d0",
+      "raw_c1_path": "/home/robot/TAG_CH2_BOOKSTORE_START_POSE_CORRECTION_C1_RUN96103/bookstore/attempt/c1_export/problem_8a73c09820a13113f5df546290a9692cb9ea03ce87c1a8311c1e04c6f65566e7",
+      "raw_c1_sha256": "43d07a66063f9be8dbc3739847f1ccfef295ea5d21e8960e103f8eeb085d22f7",
+      "reference_query_status": "NOT_QUERIED",
+      "run_id": 96103,
+      "scene": "bookstore",
+      "selection_protocol_status": "PASS",
+      "selection_status": "SELECTED",
+      "sequence": 15,
+      "snapshot_pool_admission_status": "PASS",
+      "source_identity": {
+        "candidate_batch_id": "21",
+        "candidate_pool_snapshot_id": "21",
+        "candidate_session_id": "frontier-explorer-1797186983045630488-1",
+        "cost_content_version": "80",
+        "decision_id": "21",
+        "explorer_parameter_fingerprint": "2957709570153887629",
+        "freeze_id": "21",
+        "joint_snapshot_id": "21",
+        "local_parameter_version": "7375773507831967558",
+        "map_epoch": "0",
+        "map_snapshot_id": "21",
+        "occupancy_content_version": "133",
+        "planner": {
+          "action_name": "/compute_path_to_pose",
+          "configuration_identity": "tag_ch2_local_config_v1|1|0|0|REQUEST_ENDPOINT_ADJUSTED|0|0|1.0000000000000001e-09|0.5|65|0.40000000000000002|0.20000000000000001|0.40000000000000002|12|2000000000",
+          "configuration_source": "controlled_node_parameters",
+          "configuration_version": "1",
+          "planner_id": "GridBased",
+          "use_start": true
+        },
+        "run_id": "96103",
+        "source_revision": "11bf6c2a542d05c924d1902e1e72588f9932ece2"
+      },
+      "source_identity_status": "PASS",
+      "source_map_association": "NOT_VERIFIED",
+      "stage": "Late",
+      "start_id": "BOOKSTORE_S1_R1"
+    },
+    {
+      "c1_file_sha256": {
+        "candidate_pool.json": "a5eff93f24a1c9c030f9ef394c4b2b92f0112e2968ad202e0efcffa4fd82b0c1",
+        "directed_relations.csv": "abcd2e9d5a142995964a851886c4bce2b8a0ea10a6d6c5efec25eeaa420170f9",
+        "map_identity.json": "00b5f68c34bbbd7303c9b183787986cfc43581262f71a7220811292033d15109",
+        "occupancy_grid.bin": "0b69ac6ba1f604418e5c3ebbdfa3de7efaf1eb30d75482fbb5d7256b47e42f5f",
+        "planner_configuration.json": "6d4aaa102b0dc63c999fac715afdaf8fa5537e30d9187c879329072ba86176ad",
+        "query_configuration.json": "8dccd9fe2c63e0d86b86ffa47fc0f3d79184c340ab2566025344bdbc1c13ff6a",
+        "raw_costmap.bin": "7de1d7b85219191ca58c2182df894c307a79a4faca7e4b9a2c1622d6da0ba9f1"
+      },
+      "c1_validation_status": "PASS",
+      "candidate_batch_id": "22",
+      "candidate_count_M": 3,
+      "candidate_session_id": "frontier-explorer-1797186983045630488-1",
+      "capture_sequence": 22,
+      "effective_horizon_K": 3,
+      "episode_id": "TAG_CH2_BOOKSTORE_S1_R1_C1_96103",
+      "fixed_problem_data_qualification": "ELIGIBLE_FOR_CONTROLLED_OFFLINE_ANALYSIS",
+      "formal_l3_qualification": "NOT_GRANTED",
+      "historical_exploration_status": "FULL_EXPLORATION_RETURN_COMPLETED",
+      "legal_relations": [
+        {
+          "source_node_id": 0,
+          "target_node_id": 1
+        },
+        {
+          "source_node_id": 0,
+          "target_node_id": 2
+        },
+        {
+          "source_node_id": 0,
+          "target_node_id": 3
+        },
+        {
+          "source_node_id": 1,
+          "target_node_id": 2
+        },
+        {
+          "source_node_id": 1,
+          "target_node_id": 3
+        },
+        {
+          "source_node_id": 2,
+          "target_node_id": 1
+        },
+        {
+          "source_node_id": 2,
+          "target_node_id": 3
+        },
+        {
+          "source_node_id": 3,
+          "target_node_id": 1
+        },
+        {
+          "source_node_id": 3,
+          "target_node_id": 2
+        }
+      ],
+      "planned_relation_count": 9,
+      "problem_id": "48f2de04779ce7134aa3db0115cbef777c144cf710d05c3ee4d6a5a814f65a5a",
+      "problem_manifest_sha256": "f44bc4a9bf9628f3d632077135aa70731309fce5b05078be7f72f568e6cdb291",
+      "raw_c1_path": "/home/robot/TAG_CH2_BOOKSTORE_START_POSE_CORRECTION_C1_RUN96103/bookstore/attempt/c1_export/problem_48f2de04779ce7134aa3db0115cbef777c144cf710d05c3ee4d6a5a814f65a5a",
+      "raw_c1_sha256": "8fefa1e75f124dae5dc51074b157643297a218458ccf3be6d80325cb2892108f",
+      "reference_query_status": "NOT_QUERIED",
+      "run_id": 96103,
+      "scene": "bookstore",
+      "selection_protocol_status": "PASS",
+      "selection_status": "SELECTED",
+      "sequence": 16,
+      "snapshot_pool_admission_status": "PASS",
+      "source_identity": {
+        "candidate_batch_id": "22",
+        "candidate_pool_snapshot_id": "22",
+        "candidate_session_id": "frontier-explorer-1797186983045630488-1",
+        "cost_content_version": "83",
+        "decision_id": "22",
+        "explorer_parameter_fingerprint": "2957709570153887629",
+        "freeze_id": "22",
+        "joint_snapshot_id": "22",
+        "local_parameter_version": "7375773507831967558",
+        "map_epoch": "0",
+        "map_snapshot_id": "22",
+        "occupancy_content_version": "138",
+        "planner": {
+          "action_name": "/compute_path_to_pose",
+          "configuration_identity": "tag_ch2_local_config_v1|1|0|0|REQUEST_ENDPOINT_ADJUSTED|0|0|1.0000000000000001e-09|0.5|65|0.40000000000000002|0.20000000000000001|0.40000000000000002|12|2000000000",
+          "configuration_source": "controlled_node_parameters",
+          "configuration_version": "1",
+          "planner_id": "GridBased",
+          "use_start": true
+        },
+        "run_id": "96103",
+        "source_revision": "11bf6c2a542d05c924d1902e1e72588f9932ece2"
+      },
+      "source_identity_status": "PASS",
+      "source_map_association": "NOT_VERIFIED",
+      "stage": "Late",
+      "start_id": "BOOKSTORE_S1_R1"
+    }
+  ],
+  "qualified_problem_count": 16,
+  "schema": "tag_ch2_experiment1_second_batch_c1_cohort_v1",
+  "source_map_association": "NOT_VERIFIED",
+  "status": "SECOND_BATCH_C1_ADMISSION_COMPLETE"
+}
