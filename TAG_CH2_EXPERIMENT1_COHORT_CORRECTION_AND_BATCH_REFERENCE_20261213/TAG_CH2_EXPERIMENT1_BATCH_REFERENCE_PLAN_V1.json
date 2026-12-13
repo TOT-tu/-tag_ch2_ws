@@ -1,0 +1,111 @@
+{
+  "algorithm_source_revision": "529b455311d69a5e4b9bcfadcbef88cd35f17c94",
+  "explorer_source_revision": "11bf6c2a542d05c924d1902e1e72588f9932ece2",
+  "formal_action_budget": 195,
+  "formal_reference_matrix": false,
+  "historical_m3_m6_requery": "FORBIDDEN",
+  "l3_granted": false,
+  "ordered_problems": [
+    {
+      "c2_source_map_association": "NOT_VERIFIED",
+      "candidate_batch_id": "1",
+      "candidate_count_M": 2,
+      "capture_sequence": 1,
+      "episode": "EP02",
+      "historical_requery": false,
+      "legal_action_budget": 4,
+      "problem_id": "85c36f4d497fa9473d9e1f52248cbe2d8683cf1ad8c1ac0e7496317b1ec313d5",
+      "problem_source": "/home/robot/TAG_CH2_EXPERIMENT1_BOOKSTORE_CORRIDOR_BATCH_C1_CAPTURE_EVIDENCE_20261213/delivery_revalidation/EP02/real_c1_records.json",
+      "sequence": 1
+    },
+    {
+      "c2_source_map_association": "NOT_VERIFIED",
+      "candidate_batch_id": "1",
+      "candidate_count_M": 2,
+      "capture_sequence": 1,
+      "episode": "EP05",
+      "historical_requery": false,
+      "legal_action_budget": 4,
+      "problem_id": "3a62573af95d95af2799bd0520e5e1749a5425502de2aa41e81b2c850765beed",
+      "problem_source": "/home/robot/TAG_CH2_EXPERIMENT1_BOOKSTORE_CORRIDOR_BATCH_C1_CAPTURE_EVIDENCE_20261213/delivery_revalidation/EP05/real_c1_records.json",
+      "sequence": 2
+    },
+    {
+      "c2_source_map_association": "NOT_VERIFIED",
+      "candidate_batch_id": "2",
+      "candidate_count_M": 4,
+      "capture_sequence": 2,
+      "episode": "EP02",
+      "historical_requery": false,
+      "legal_action_budget": 16,
+      "problem_id": "93fff76b345fcfe933f1ecfad9fdb6fc3138f30be3ec94d212cf3bc2a4704d71",
+      "problem_source": "/home/robot/TAG_CH2_EXPERIMENT1_BOOKSTORE_CORRIDOR_BATCH_C1_CAPTURE_EVIDENCE_20261213/delivery_revalidation/EP02/real_c1_records.json",
+      "sequence": 3
+    },
+    {
+      "c2_source_map_association": "NOT_VERIFIED",
+      "candidate_batch_id": "2",
+      "candidate_count_M": 5,
+      "capture_sequence": 2,
+      "episode": "EP04",
+      "historical_requery": false,
+      "legal_action_budget": 25,
+      "problem_id": "884ab96416df3e9bd2fb15ef6bbaff390602a545ee7b52d60c6910d539d3559b",
+      "problem_source": "/home/robot/TAG_CH2_EXPERIMENT1_BOOKSTORE_CORRIDOR_BATCH_C1_CAPTURE_EVIDENCE_20261213/delivery_revalidation/EP04/real_c1_records.json",
+      "sequence": 4
+    },
+    {
+      "c2_source_map_association": "NOT_VERIFIED",
+      "candidate_batch_id": "3",
+      "candidate_count_M": 5,
+      "capture_sequence": 3,
+      "episode": "EP04",
+      "historical_requery": false,
+      "legal_action_budget": 25,
+      "problem_id": "87894a7e3e51ba0d738509ea2b52bf96a06c0bb820d106b5d9a1d21be8b41579",
+      "problem_source": "/home/robot/TAG_CH2_EXPERIMENT1_BOOKSTORE_CORRIDOR_BATCH_C1_CAPTURE_EVIDENCE_20261213/delivery_revalidation/EP04/real_c1_records.json",
+      "sequence": 5
+    },
+    {
+      "c2_source_map_association": "NOT_VERIFIED",
+      "candidate_batch_id": "2",
+      "candidate_count_M": 6,
+      "capture_sequence": 2,
+      "episode": "EP05",
+      "historical_requery": false,
+      "legal_action_budget": 36,
+      "problem_id": "68234a02d7beea9999157434de5eff71880f4a5a034eb7d1a8bd596323d51e6d",
+      "problem_source": "/home/robot/TAG_CH2_EXPERIMENT1_BOOKSTORE_CORRIDOR_BATCH_C1_CAPTURE_EVIDENCE_20261213/delivery_revalidation/EP05/real_c1_records.json",
+      "sequence": 6
+    },
+    {
+      "c2_source_map_association": "NOT_VERIFIED",
+      "candidate_batch_id": "3",
+      "candidate_count_M": 6,
+      "capture_sequence": 3,
+      "episode": "EP03",
+      "historical_requery": false,
+      "legal_action_budget": 36,
+      "problem_id": "481e85077e5ab86c1febc09500d059aa52d674db61aeab9f468effdfaa2255c9",
+      "problem_source": "/home/robot/TAG_CH2_EXPERIMENT1_BOOKSTORE_CORRIDOR_BATCH_C1_CAPTURE_EVIDENCE_20261213/delivery_revalidation/EP03/real_c1_records.json",
+      "sequence": 7
+    },
+    {
+      "c2_source_map_association": "NOT_VERIFIED",
+      "candidate_batch_id": "2",
+      "candidate_count_M": 7,
+      "capture_sequence": 2,
+      "episode": "EP03",
+      "historical_requery": false,
+      "legal_action_budget": 49,
+      "problem_id": "60f86ab6ccded832a84dfc1c51487e7aa9086bb93a2a59f6011d9012fc809897",
+      "problem_source": "/home/robot/TAG_CH2_EXPERIMENT1_BOOKSTORE_CORRIDOR_BATCH_C1_CAPTURE_EVIDENCE_20261213/delivery_revalidation/EP03/real_c1_records.json",
+      "sequence": 8
+    }
+  ],
+  "planned_problem_count": 8,
+  "planner_queries_are_c2c3_reference_only": true,
+  "schema": "tag_ch2_experiment1_batch_c2c3_reference_plan_v1",
+  "selection_source": "TAG_CH2_EXPERIMENT1_COHORT_CORRECTION_AND_BATCH_REFERENCE_20261213/TAG_CH2_EXPERIMENT1_BATCH_C1_PROBLEM_INDEX_V1_1.csv",
+  "status": "FROZEN_BEFORE_ACTION"
+}
