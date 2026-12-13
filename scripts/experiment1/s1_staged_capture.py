@@ -230,6 +230,8 @@ def validate_s1_config(config: dict[str, Any]) -> None:
         expected_parameters = dict(return_to_start_on_complete=True, autostart=False,
             control_service_enabled=True, tag_ch2_candidate_export_enabled=True,
             dp_solver_candidate_limit=12, dp_planning_horizon=8, tag_ch2_decision_mode='original_mrtsp')
+        if config.get("configuration_version") == "V3":
+            expected_parameters["tag_ch2_max_navigate_submissions"] = 30
         if any(type(parameters.get(k)) is not type(v) or parameters[k] != v
                for k, v in expected_parameters.items()):
             raise ValueError("RETURN_CONFIGURATION_GATE_FAIL")

@@ -56,6 +56,7 @@ class StartPoseLibraryV3(unittest.TestCase):
         self.assertEqual(config["scenes"]["bookstore"]["start_id"], "BOOKSTORE_S1_R1")
         self.assertNotEqual(config["scenes"]["bookstore"]["start_id"], "BOOKSTORE_S1")
         self.assertEqual(config["configuration_version"], "V3")
+        self.assertEqual(config["runtime_parameter_contract"]["frontier_explorer"]["tag_ch2_max_navigate_submissions"], 30)
 
 
 if __name__ == "__main__":

@@ -10,6 +10,8 @@ def explorer_overrides(config):
     values = {'dp_solver_candidate_limit': 12, 'tag_ch2_decision_mode': 'original_mrtsp'}
     if is_v2(config):
         values['return_to_start_on_complete'] = True
+    if config.get('configuration_version') == 'V3':
+        values['tag_ch2_max_navigate_submissions'] = 30
     return [part for key, value in values.items()
             for part in ('-p', f'{key}:={str(value).lower() if type(value) is bool else value}')]
 
