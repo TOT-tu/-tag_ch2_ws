@@ -1,0 +1,13 @@
+{
+  "controlled_input_variant": "NOT_RUN_C2_CONTENT_NOT_AVAILABLE",
+  "independence_note": "relations are nested within 10 Problems and 5 Episodes; descriptive only",
+  "input_policy": "ORIGINAL_FROZEN_INPUT",
+  "no_valid_path_by_scene": {
+    "bookstore": 9,
+    "corridor": 6
+  },
+  "spearman_risk_relative_bias": 0.45771056787534564,
+  "status": "EXPERIMENT1_RISK_ANALYSIS_COMPLETE",
+  "total_rows": 240,
+  "valid_feature_rows": 222
+}

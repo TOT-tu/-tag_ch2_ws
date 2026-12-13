@@ -55,9 +55,8 @@ void validate_problem(const OfflineProblem & problem)
     }
   }
   for (const auto & edge : expected) {
-    if (!finite_nonnegative(problem.heuristic_costs(edge.source, edge.target)) ||
-      !finite_nonnegative(problem.reference_costs(edge.source, edge.target))) {
-      throw std::invalid_argument("offline problem has an invalid legal relation cost");
+    if (!finite_nonnegative(problem.heuristic_costs(edge.source, edge.target))) {
+      throw std::invalid_argument("offline problem has an invalid heuristic relation cost");
     }
   }
   CostMatrix derived(m);
@@ -108,7 +107,10 @@ void score_result(
     reference.competition.tied_first_targets.begin(),
     reference.competition.tied_first_targets.end(), *result.selected_first) !=
     reference.competition.tied_first_targets.end();
-  result.sequence_reference_cost = sequence_cost(problem.reference_costs, result.selected_sequence);
+  const double selected_sequence_cost = sequence_cost(problem.reference_costs, result.selected_sequence);
+  if (std::isfinite(selected_sequence_cost)) {
+    result.sequence_reference_cost = selected_sequence_cost;
+  }
 }
 
 void score_with_reference(const OfflineProblem & problem, OfflineRunResult & result)
@@ -243,18 +245,28 @@ OfflineRunResult run_manual(
       std::uniform_int_distribution<std::size_t> distribution(0U, random_candidates.size() - 1U);
       chosen = random_candidates[distribution(generator)];
     } else if (config.strategy == OfflineStrategy::RISK_ONLY) {
+      bool all_risk_valid = true;
       for (const auto & edge : candidates) {
         const auto risk = visible.risks.find(edge);
         if (risk == visible.risks.end() || !finite_nonnegative(risk->second) ||
           risk->second > 1.0) {
-          throw std::invalid_argument("risk-only requires every dynamic candidate risk");
+          all_risk_valid = false;
+          break;
         }
       }
-      chosen = *std::max_element(candidates.begin(), candidates.end(), [&](const Edge & lhs, const Edge & rhs) {
-          const double l = visible.risks.at(lhs), r = visible.risks.at(rhs);
-          if (l != r) {return l < r;}
-          return rhs < lhs;
-        });
+      if (!all_risk_valid) {
+        result.risk_valid = false;
+        result.risk_mode_downgraded = true;
+        result.fallback_reason = "MISSING_RISK_FALLBACK";
+        result.selection_basis = "DETERMINISTIC_MISSING_RISK_FALLBACK";
+        chosen = candidates.front();
+      } else {
+        chosen = *std::max_element(candidates.begin(), candidates.end(), [&](const Edge & lhs, const Edge & rhs) {
+            const double l = visible.risks.at(lhs), r = visible.risks.at(rhs);
+            if (l != r) {return l < r;}
+            return rhs < lhs;
+          });
+      }
     } else {
       std::vector<std::pair<Edge, EdgeSensitivity>> evaluated;
       const auto remaining = context.B_dp > context.dp_solver_count ?
@@ -300,9 +312,16 @@ OfflineRunResult run_manual(
     const auto response = oracle.submit_query(chosen, identity, SteadyTimePoint{});
     result.oracle_replay_time_ms += std::chrono::duration<double, std::milli>(
       std::chrono::steady_clock::now() - oracle_start).count();
-    if (!response.query_submitted || !response.admitted_cost) {
+    if (!response.query_submitted || !response.query_finished) {
       result.stop_reason = "QUERY_REJECTED";
       break;
+    }
+    if (!response.admitted_cost) {
+      ++result.no_valid_path_queries;
+      result.query_trace.push_back({result.query_trace.size(), chosen, QuerySelectionPhase::PHASE2,
+        before, kInfinity, before, "NO_VALID_PATH", AdmissionKind::NO_RESULT,
+        frozen.matrix_revision, context.submitted_q});
+      continue;
     }
     const double returned = *response.admitted_cost;
     const auto admission = apply_admitted_cost(
@@ -316,7 +335,7 @@ OfflineRunResult run_manual(
     ++result.successful_admissions;
     result.query_trace.push_back({result.query_trace.size(), chosen,
       QuerySelectionPhase::PHASE2, before, returned,
-      frozen.C_work(chosen.source, chosen.target), AdmissionKind::ONLINE_ESTIMATE,
+      frozen.C_work(chosen.source, chosen.target), "SUCCESS", AdmissionKind::ONLINE_ESTIMATE,
       frozen.matrix_revision, context.submitted_q});
   }
   if (result.stop_reason.empty()) {
@@ -405,6 +424,10 @@ OfflineRunResult run_production(
     projected.phase = to_string(trace.phase);
     projected.mode = to_string(trace.mode);
     projected.selection_basis = to_string(trace.basis);
+    projected.sensitivity_state = trace.sensitivity_state ?
+      to_string(*trace.sensitivity_state) : "NOT_COMPUTED";
+    projected.sensitivity_score = trace.sensitivity_score;
+    projected.critical_delta = trace.critical_delta;
     projected.sensitivity_partial = trace.sensitivity_partial;
     projected.matrix_revision = trace.matrix_revision_before;
     if (trace.selected_edge) {projected.selected_edge = trace.selected_edge;}
@@ -456,11 +479,19 @@ OfflineRunResult run_production(
   result.stop_reason = to_string(production.stop_reason);
   std::set<Edge> unique;
   for (const auto & trace : production.query_trace) {
-    if (!trace.submitted || !trace.cost_after) {++result.rejected_admissions; continue;}
+    if (!trace.submitted) {++result.rejected_admissions; continue;}
+    if (!trace.cost_after) {
+      ++result.no_valid_path_queries;
+      result.query_trace.push_back({result.query_trace.size(), trace.edge, trace.phase,
+        trace.cost_before, kInfinity, trace.cost_before, "NO_VALID_PATH", AdmissionKind::NO_RESULT,
+        trace.matrix_revision, result.query_trace.size() + 1U});
+      unique.insert(trace.edge);
+      continue;
+    }
     unique.insert(trace.edge);
     ++result.successful_admissions;
     result.query_trace.push_back({result.query_trace.size(), trace.edge, trace.phase,
-      trace.cost_before, *trace.cost_after, *trace.cost_after, trace.admission_kind,
+      trace.cost_before, *trace.cost_after, *trace.cost_after, "SUCCESS", trace.admission_kind,
       trace.matrix_revision, result.query_trace.size() + 1U});
   }
   result.unique_queried_relations = unique.size();
@@ -531,7 +562,7 @@ OracleQueryResponse FixedReferenceDecisionOracle::submit_query(
     std::find(requested_edges_.begin(), requested_edges_.end(), edge) != requested_edges_.end() ||
     edge.source > reference_costs_.candidate_count() ||
     edge.target > reference_costs_.candidate_count() || edge.target == 0U ||
-    edge.source == edge.target || !finite_nonnegative(reference_costs_(edge.source, edge.target))) {
+    edge.source == edge.target) {
     response.reason = "offline reference edge rejected";
     finish_measurement();
     return response;
@@ -540,15 +571,22 @@ OracleQueryResponse FixedReferenceDecisionOracle::submit_query(
   response.state = OracleQueryState::COMPLETED;
   response.query_submitted = true;
   response.query_finished = true;
-  response.original_b3_status = OracleB3Status::SUCCESS;
-  // Internal compatibility with the production admission contract.  The CLI and
-  // artifacts label this source OFFLINE_REFERENCE_REPLAY, never real B3 evidence.
-  response.admission_kind = AdmissionKind::B3_CURRENT;
-  response.admitted_cost = reference_costs_(edge.source, edge.target);
+  if (finite_nonnegative(reference_costs_(edge.source, edge.target))) {
+    response.original_b3_status = OracleB3Status::SUCCESS;
+    // Internal compatibility with the production admission contract.  The CLI
+    // and artifacts label this source OFFLINE_REFERENCE_REPLAY, never real B3
+    // evidence.
+    response.admission_kind = AdmissionKind::B3_CURRENT;
+    response.admitted_cost = reference_costs_(edge.source, edge.target);
+    response.reason = "OFFLINE_REFERENCE_REPLAY";
+  } else {
+    response.original_b3_status = OracleB3Status::FAILURE;
+    response.admission_kind = AdmissionKind::NO_RESULT;
+    response.reason = "NO_VALID_PATH";
+  }
   response.source_identity = identity;
   response.submitted_at = at;
   response.completed_at = at + std::chrono::microseconds(1);
-  response.reason = "OFFLINE_REFERENCE_REPLAY";
   now_ = response.completed_at;
   finish_measurement();
   return response;

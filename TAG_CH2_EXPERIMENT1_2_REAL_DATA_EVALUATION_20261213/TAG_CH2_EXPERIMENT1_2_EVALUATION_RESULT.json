@@ -1,0 +1,18 @@
+{
+  "controlled_input_variant": "NOT_RUN_C2_CONTENT_NOT_AVAILABLE",
+  "dataset_status": "REAL_DATASET_PREPARATION_PASS",
+  "decision_quality_verified": false,
+  "leakage_status": "PASS",
+  "new_runtime_queries": 0,
+  "problems": 10,
+  "reference_matrix_formal_l3": false,
+  "relations": 240,
+  "risk_status": "EXPERIMENT1_RISK_ANALYSIS_COMPLETE",
+  "schema": "tag_ch2_experiment1_2_evaluation_result_v1",
+  "sensitivity_status": "EXPERIMENT1_SENSITIVITY_ANALYSIS_COMPLETE",
+  "source_identity_file": "TAG_CH2_EXPERIMENT1_2_SOURCE_IDENTITY.json",
+  "source_revision": "795e62754dc34d5fe54c174e8ebeb9baf1b56bb2",
+  "status": "EXPERIMENT1_2_REAL_DATA_EVALUATION_COMPLETE_PENDING_GPT_REVIEW",
+  "strategy_status": "EXPERIMENT2_OFFLINE_COMPARISON_COMPLETE",
+  "two_stage_ours_better_than_heuristic": "NO_CONSISTENT_ADVANTAGE_ON_FIXED_REAL_DATA"
+}

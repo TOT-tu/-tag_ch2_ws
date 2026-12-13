@@ -1,0 +1,14 @@
+{
+  "audit_basis": "C++ strategy visible input excludes reference matrix",
+  "no_valid_path_consumes_budget": true,
+  "ours_alpha_tuned_to_reference": false,
+  "pre_query_unqueried_reference_edges_exposed": false,
+  "problem_selection_after_results": false,
+  "random_seed_tuned_to_reference": false,
+  "reference_matrix_used_only_by_oracle_and_final_scoring": true,
+  "risk_uses_reference_path_or_status": false,
+  "same_problem_candidate_and_input_binding": true,
+  "schema": "tag_ch2_experiment1_2_leakage_audit_v1",
+  "sensitivity_uses_working_matrix_only": true,
+  "status": "PASS"
+}

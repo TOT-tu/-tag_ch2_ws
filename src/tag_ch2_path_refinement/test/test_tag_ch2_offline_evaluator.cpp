@@ -117,6 +117,30 @@ int main()
   }
   assert(answer.competition.selected_first == 2U);
   assert(answer.competition.tied_first_targets == std::vector<std::size_t>{2U});
+
+  // DE-T4: an observed NO_VALID_PATH is a consumed query, not a finite cost.
+  auto unreachable_reference = reference();
+  unreachable_reference(0U, 1U) = kInfinity;
+  FixedReferenceDecisionOracle unreachable_oracle(
+    {identity(), pool()}, unreachable_reference, p.risks, SteadyTimePoint{}, 1U);
+  const auto unreachable = unreachable_oracle.submit_query(
+    {0U, 1U}, identity(), SteadyTimePoint{});
+  assert(unreachable.query_submitted && unreachable.query_finished);
+  assert(!unreachable.admitted_cost && unreachable.original_b3_status == OracleB3Status::FAILURE);
+  assert(unreachable.reason == "NO_VALID_PATH");
+  assert(!unreachable_oracle.submit_query({0U, 2U}, identity(), SteadyTimePoint{}).query_submitted);
+  const auto unreachable_run = run_offline_strategy(
+    problem(unreachable_reference), {OfflineStrategy::FULL_QUERY_REFERENCE, 0U, 32U, 0.4, 0U});
+  assert(unreachable_run.reference_optimal_first_targets.size() == 1U);
+
+  // DE-T5: if every exact-K sequence uses an unreachable edge, the reference
+  // answer is explicitly infeasible and never receives a penalty number.
+  auto infeasible_reference = reference();
+  infeasible_reference(1U, 2U) = kInfinity;
+  infeasible_reference(2U, 1U) = kInfinity;
+  const auto infeasible = compute_offline_reference_answer(problem(infeasible_reference));
+  assert(!infeasible.competition.has_exact_k_sequence);
+  assert(!std::isfinite(infeasible.optimal_cost));
   const auto heuristic_run = run_offline_strategy(p, {OfflineStrategy::HEURISTIC_DP, 0U, 32U, 0.4, 0U});
   assert(heuristic_run.selected_first && *heuristic_run.selected_first == 1U);
   assert(heuristic_run.decision_loss && *heuristic_run.decision_loss > 0.0);
@@ -184,13 +208,6 @@ int main()
       changed.query_trace.front().returned_reference_cost);
     assert(base.query_trace.front().cost_after != changed.query_trace.front().cost_after);
   }
-  auto invalid_reference = reference(); invalid_reference(0, 1) = kInfinity;
-  bool invalid_rejected = false;
-  try {static_cast<void>(run_offline_strategy(problem(invalid_reference),
-      {OfflineStrategy::RANDOM, 1U, 32U, 0.4, 0U}));}
-  catch (const std::invalid_argument &) {invalid_rejected = true;}
-  assert(invalid_rejected);
-
   // DE-T3: all seven strategies execute; production modes retain their phase semantics.
   for (const auto s : {OfflineStrategy::HEURISTIC_DP, OfflineStrategy::RANDOM,
       OfflineStrategy::RISK_ONLY, OfflineStrategy::SENSITIVITY_ONLY,
@@ -273,7 +290,8 @@ int main()
     assert(downgraded.decision_mode == "SENSITIVITY_ONLY");
     assert(!downgraded.selection_trace.empty());
   }
-  std::cout << "DE-T1 PASS\nDE-T2 PASS\nDE-T3 PASS\n"
+  std::cout << "DE-T1 PASS\nDE-T2 PASS\nDE-T3 PASS\nDE-T4 NO_VALID_PATH PASS\n"
+            << "DE-T5 INFEASIBLE_REFERENCE PASS\n"
             << "production_two_stage_parity PASS\nlow_dp_budget PASS\n"
             << "production_risk_downgrade PASS\n";
   return 0;

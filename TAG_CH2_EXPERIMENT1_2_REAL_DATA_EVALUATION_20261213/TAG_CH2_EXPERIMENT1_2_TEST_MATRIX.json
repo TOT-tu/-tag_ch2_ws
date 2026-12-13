@@ -1,0 +1,71 @@
+{
+  "entries": [
+    {
+      "evidence": "generated dataset and independent Python check",
+      "id": "A1",
+      "requirement": "10 Problems / 240 directed relations",
+      "status": "PASS"
+    },
+    {
+      "evidence": "dataset counts plus C++ DE-T4/DE-T5",
+      "id": "A2",
+      "requirement": "220 SUCCESS / 20 NO_VALID_PATH semantics",
+      "status": "PASS"
+    },
+    {
+      "evidence": "LEAKAGE_AUDIT_REPORT.json",
+      "id": "A3",
+      "requirement": "identity and leakage isolation",
+      "status": "PASS"
+    },
+    {
+      "evidence": "240 worker rows; 222 VALID, 18 TRUNCATED",
+      "id": "B1",
+      "requirement": "C1 ORIGINAL_FROZEN_INPUT risk features",
+      "status": "PASS"
+    },
+    {
+      "evidence": "C2 content files unavailable outside raw evidence",
+      "id": "B2",
+      "requirement": "controlled C2 risk variant",
+      "status": "NOT_RUN"
+    },
+    {
+      "evidence": "168 production selection traces",
+      "id": "C1",
+      "requirement": "production DP sensitivity replay",
+      "status": "PASS"
+    },
+    {
+      "evidence": "800 strategy runs",
+      "id": "D1",
+      "requirement": "seven strategies and Bq={0,1,2,3,6}",
+      "status": "PASS"
+    },
+    {
+      "evidence": "independent Python budget assertions",
+      "id": "D2",
+      "requirement": "budget and NO_VALID_PATH accounting",
+      "status": "PASS"
+    },
+    {
+      "evidence": "test_tag_ch2_offline_evaluator",
+      "id": "F1",
+      "requirement": "C++ offline regression and unreachable tests",
+      "status": "PASS"
+    },
+    {
+      "evidence": "test_real_data_offline_evaluation.py",
+      "id": "F2",
+      "requirement": "Python dataset/statistics/figure checks",
+      "status": "PASS"
+    },
+    {
+      "evidence": "scripts/d_eval/test_d_eval.py",
+      "id": "F3",
+      "requirement": "legacy D0-EVAL finite-input regression",
+      "status": "PASS"
+    }
+  ],
+  "schema": "tag_ch2_experiment1_2_test_matrix_v1"
+}

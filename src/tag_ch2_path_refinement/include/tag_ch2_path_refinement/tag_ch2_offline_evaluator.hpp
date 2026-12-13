@@ -65,6 +65,7 @@ struct OfflineQueryTrace
   double cost_before{};
   double returned_reference_cost{};
   double cost_after{};
+  std::string reference_status{"SUCCESS"};
   AdmissionKind admission_status{AdmissionKind::NO_RESULT};
   std::uint64_t matrix_revision{};
   std::size_t query_budget_used{};
@@ -81,6 +82,9 @@ struct OfflineSelectionTrace
   std::vector<Edge> missing_or_invalid_risk_relations;
   std::optional<Edge> selected_edge;
   std::string selection_basis;
+  std::string sensitivity_state;
+  std::optional<double> sensitivity_score;
+  std::optional<double> critical_delta;
   bool sensitivity_partial{};
   std::uint64_t matrix_revision{};
 };
@@ -109,6 +113,7 @@ struct OfflineRunResult
   std::size_t unique_queried_relations{};
   std::size_t successful_admissions{};
   std::size_t rejected_admissions{};
+  std::size_t no_valid_path_queries{};
   std::size_t phase1_queries{};
   std::size_t phase2_queries{};
   std::size_t baseline_dp_count{};

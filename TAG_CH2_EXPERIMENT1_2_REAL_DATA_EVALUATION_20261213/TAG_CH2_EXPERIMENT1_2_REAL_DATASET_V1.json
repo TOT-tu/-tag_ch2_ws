@@ -1,0 +1,809 @@
+{
+  "formal_reference_matrix": false,
+  "input_sources": {
+    "batch_dataset": "cecb94050ab7b464c18025092976fd16723235396e85b1b9eaeed969a5c562de",
+    "batch_relations": "155f0591032bd49000e3209b97982aab9c4d9447bd1293e592bc68b3fa820c9c",
+    "historical_m3": "9ab89fda9a4a71cfc09dd929d131373763eea9d4fad2e6b3192ded9fe010458f",
+    "historical_m6": "1a1e77bea6bf5288b4e3f24ec96d14a6ec5685b8d27d02fbea7229887205fe52"
+  },
+  "l3_granted": false,
+  "legal_relation_rule": "M^2 directed relations",
+  "problems": [
+    {
+      "c1_map_identity_sha256": "9193d45d8c0f2c6fc20318944e6db5acc9e288086123d851060bc91cc1c4eda7",
+      "c1_occupancy_identity": {
+        "content_version": "1",
+        "encoding": "int8-row-major",
+        "epoch": "0",
+        "frame_id": "map",
+        "geometry": {
+          "height": 139,
+          "origin_x": -1.210851719475654,
+          "origin_y": -1.252579348005356,
+          "origin_yaw": 0.0,
+          "origin_z": 0.0,
+          "resolution": 0.05000000074505806,
+          "width": 203
+        },
+        "header_stamp_ns": "12050000000",
+        "map_load_time_ns": "0",
+        "quaternion_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "receive_version": "18",
+        "received_sim_time_ns": "12150000000",
+        "received_steady_time_ns": "7478497150676",
+        "update_time_ns": "0"
+      },
+      "c1_raw_costmap_identity": {
+        "content_version": "7",
+        "encoding": "uint8-row-major",
+        "epoch": "0",
+        "frame_id": "map",
+        "geometry": {
+          "height": 139,
+          "origin_x": -1.210851719475654,
+          "origin_y": -1.252579348005356,
+          "origin_yaw": 0.0,
+          "origin_z": 0.0,
+          "resolution": 0.05000000074505806,
+          "width": 203
+        },
+        "header_stamp_ns": "11910000000",
+        "map_load_time_ns": "0",
+        "quaternion_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "receive_version": "7",
+        "received_sim_time_ns": "11910000000",
+        "received_steady_time_ns": "7478183269081",
+        "update_time_ns": "0"
+      },
+      "c1_source_directory": "/home/robot/TAG_CH2_EXPERIMENT1_FIRST_BOOKSTORE_REAL_C1_PILOT_20261213/attempt_02/attempt/c1_export/problem_5b0099ccfddc4278ebda0e75c9c7619f5e6c863cfc8698aed5488324dff9eee1",
+      "c2_context_id": "a52708cb19e90a822cc39ed19cf748fd6bf08ed4aea30798c5776d93faef007d",
+      "c2_costmap_content_id": "4bb5d055b20107bcb59cc69220538fb5feccb1b15c84cd2d9b5e5611b12a8f6b",
+      "candidate_batch_id": "1",
+      "candidate_count_M": 3,
+      "configured_K": 8,
+      "effective_K": 3,
+      "episode_id": "EXPERIMENT1_BOOKSTORE_S0_C1_85002",
+      "evidence_level": "L2_QUERY_VALIDATION;NOT_L3",
+      "l3_qualification": false,
+      "problem_id": "5b0099ccfddc4278ebda0e75c9c7619f5e6c863cfc8698aed5488324dff9eee1",
+      "reference_matrix_id": "234fc6b0770ce31f9515d08bdd1f93f488b4b5dd77aa1a8924fbec4eedd587f2",
+      "reference_matrix_state": "OBSERVED_STATUS_MATRIX_NOT_FORMAL_L3",
+      "reference_source_sha256": "9ab89fda9a4a71cfc09dd929d131373763eea9d4fad2e6b3192ded9fe010458f",
+      "reference_status_counts": {
+        "NO_VALID_PATH": 1,
+        "SUCCESS": 8
+      },
+      "relation_count": 9,
+      "run_id": "85002",
+      "scene": "bookstore",
+      "source_map_association": "NOT_VERIFIED"
+    },
+    {
+      "c1_map_identity_sha256": "4878f920335ca9493407d656422044597e72a07033ae72e5148d2977979a7cb7",
+      "c1_occupancy_identity": {
+        "content_version": "8",
+        "encoding": "int8-row-major",
+        "epoch": "0",
+        "frame_id": "map",
+        "geometry": {
+          "height": 178,
+          "origin_x": -1.2192474310598507,
+          "origin_y": -1.3054989931486634,
+          "origin_yaw": 0.0,
+          "origin_z": 0.0,
+          "resolution": 0.05000000074505806,
+          "width": 203
+        },
+        "header_stamp_ns": "14500000000",
+        "map_load_time_ns": "0",
+        "quaternion_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "receive_version": "32",
+        "received_sim_time_ns": "14600000000",
+        "received_steady_time_ns": "7482698069461",
+        "update_time_ns": "0"
+      },
+      "c1_raw_costmap_identity": {
+        "content_version": "11",
+        "encoding": "uint8-row-major",
+        "epoch": "0",
+        "frame_id": "map",
+        "geometry": {
+          "height": 178,
+          "origin_x": -1.2192474310598507,
+          "origin_y": -1.2817719789659356,
+          "origin_yaw": 0.0,
+          "origin_z": 0.0,
+          "resolution": 0.05000000074505806,
+          "width": 203
+        },
+        "header_stamp_ns": "14350000000",
+        "map_load_time_ns": "0",
+        "quaternion_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "receive_version": "11",
+        "received_sim_time_ns": "14350000000",
+        "received_steady_time_ns": "7482182733002",
+        "update_time_ns": "0"
+      },
+      "c1_source_directory": "/home/robot/TAG_CH2_EXPERIMENT1_FIRST_BOOKSTORE_REAL_C1_PILOT_20261213/attempt_02/attempt/c1_export/problem_954080848dfea73aae1edd38b592535bed06ad1cee8f4c0d9be93f0de014982c",
+      "c2_context_id": "1cb31452d45165b8720c501bf6cdd004541f4184fe643b9d8f58a0fd7635c5bd",
+      "c2_costmap_content_id": "NOT_REPORTED",
+      "candidate_batch_id": "2",
+      "candidate_count_M": 6,
+      "configured_K": 8,
+      "effective_K": 6,
+      "episode_id": "EXPERIMENT1_BOOKSTORE_S0_C1_85002",
+      "evidence_level": "L2_QUERY_VALIDATION;NOT_L3",
+      "l3_qualification": false,
+      "problem_id": "954080848dfea73aae1edd38b592535bed06ad1cee8f4c0d9be93f0de014982c",
+      "reference_matrix_id": "8c1524ada6a1bdfec59cf3b2521e1f66443fd033a9f048583d5f8ec10d8e9cf9",
+      "reference_matrix_state": "OBSERVED_STATUS_MATRIX_NOT_FORMAL_L3",
+      "reference_source_sha256": "1a1e77bea6bf5288b4e3f24ec96d14a6ec5685b8d27d02fbea7229887205fe52",
+      "reference_status_counts": {
+        "NO_VALID_PATH": 11,
+        "SUCCESS": 25
+      },
+      "relation_count": 36,
+      "run_id": "85002",
+      "scene": "bookstore",
+      "source_map_association": "NOT_VERIFIED"
+    },
+    {
+      "c1_map_identity_sha256": "fd97dfec0ceb30a52ef537ce2b777100f22fe64f3de13ef1162b2b651b66e496",
+      "c1_occupancy_identity": {
+        "content_version": "1",
+        "encoding": "int8-row-major",
+        "epoch": "0",
+        "frame_id": "map",
+        "geometry": {
+          "height": 138,
+          "origin_x": -1.2109909937640222,
+          "origin_y": -1.2490439011804595,
+          "origin_yaw": 0.0,
+          "origin_z": 0.0,
+          "resolution": 0.05000000074505806,
+          "width": 203
+        },
+        "header_stamp_ns": "9950000000",
+        "map_load_time_ns": "0",
+        "quaternion_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "receive_version": "13",
+        "received_sim_time_ns": "10050000000",
+        "received_steady_time_ns": "16289450036703",
+        "update_time_ns": "0"
+      },
+      "c1_raw_costmap_identity": {
+        "content_version": "4",
+        "encoding": "uint8-row-major",
+        "epoch": "0",
+        "frame_id": "map",
+        "geometry": {
+          "height": 138,
+          "origin_x": -1.2109909937640222,
+          "origin_y": -1.2490439011804595,
+          "origin_yaw": 0.0,
+          "origin_z": 0.0,
+          "resolution": 0.05000000074505806,
+          "width": 203
+        },
+        "header_stamp_ns": "10140000000",
+        "map_load_time_ns": "0",
+        "quaternion_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "receive_version": "4",
+        "received_sim_time_ns": "10140000000",
+        "received_steady_time_ns": "16289575782183",
+        "update_time_ns": "0"
+      },
+      "c1_source_directory": "/home/robot/TAG_CH2_EXPERIMENT1_BOOKSTORE_CORRIDOR_BATCH_C1_CAPTURE_EVIDENCE_20261213/EP02/attempt/c1_export/problem_85c36f4d497fa9473d9e1f52248cbe2d8683cf1ad8c1ac0e7496317b1ec313d5",
+      "c2_context_id": "851523e29ebcc6613d3633315255278f1e2b6aea3591f80054b236e969d5e0c8",
+      "c2_costmap_content_id": "8a97e5c8862933bbac3ca8f4fce921a7c4cc73e62a6678ea4c10a61de1dd4add",
+      "candidate_batch_id": "1",
+      "candidate_count_M": 2,
+      "configured_K": 8,
+      "effective_K": 2,
+      "episode_id": "EP02",
+      "evidence_level": "L2_QUERY_VALIDATION;NOT_L3",
+      "l3_qualification": false,
+      "problem_id": "85c36f4d497fa9473d9e1f52248cbe2d8683cf1ad8c1ac0e7496317b1ec313d5",
+      "reference_matrix_id": "REFERENCE_BATCH_2a35c595-e5cd-4464-88b5-d267556e6b91",
+      "reference_matrix_state": "OBSERVED_STATUS_MATRIX_NOT_FORMAL_L3",
+      "reference_source_sha256": "155f0591032bd49000e3209b97982aab9c4d9447bd1293e592bc68b3fa820c9c",
+      "reference_status_counts": {
+        "SUCCESS": 4
+      },
+      "relation_count": 4,
+      "run_id": "87003",
+      "scene": "bookstore",
+      "source_map_association": "NOT_VERIFIED"
+    },
+    {
+      "c1_map_identity_sha256": "fb19b5a1cc23bd22f12d114d580bf6a3eee97cabaae19f92208e7468c882c26b",
+      "c1_occupancy_identity": {
+        "content_version": "1",
+        "encoding": "int8-row-major",
+        "epoch": "0",
+        "frame_id": "map",
+        "geometry": {
+          "height": 148,
+          "origin_x": -0.8551000006105997,
+          "origin_y": -3.629250603916789,
+          "origin_yaw": 0.0,
+          "origin_z": 0.0,
+          "resolution": 0.05000000074505806,
+          "width": 206
+        },
+        "header_stamp_ns": "18100000000",
+        "map_load_time_ns": "0",
+        "quaternion_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "receive_version": "24",
+        "received_sim_time_ns": "18140000000",
+        "received_steady_time_ns": "16637675220617",
+        "update_time_ns": "0"
+      },
+      "c1_raw_costmap_identity": {
+        "content_version": "7",
+        "encoding": "uint8-row-major",
+        "epoch": "0",
+        "frame_id": "map",
+        "geometry": {
+          "height": 148,
+          "origin_x": -0.8551000006105997,
+          "origin_y": -3.629250603916789,
+          "origin_yaw": 0.0,
+          "origin_z": 0.0,
+          "resolution": 0.05000000074505806,
+          "width": 206
+        },
+        "header_stamp_ns": "18220000000",
+        "map_load_time_ns": "0",
+        "quaternion_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "receive_version": "7",
+        "received_sim_time_ns": "18220000000",
+        "received_steady_time_ns": "16637748078507",
+        "update_time_ns": "0"
+      },
+      "c1_source_directory": "/home/robot/TAG_CH2_EXPERIMENT1_BOOKSTORE_CORRIDOR_BATCH_C1_CAPTURE_EVIDENCE_20261213/EP05/attempt/c1_export/problem_3a62573af95d95af2799bd0520e5e1749a5425502de2aa41e81b2c850765beed",
+      "c2_context_id": "973a0f096b00103bf8d796cdd8436d907cd594fb6e4f60be3ead405e14ce5748",
+      "c2_costmap_content_id": "727665dec07489771d9e4032a84791b55027d007c9c08dab79f60e1c0a21523d",
+      "candidate_batch_id": "1",
+      "candidate_count_M": 2,
+      "configured_K": 8,
+      "effective_K": 2,
+      "episode_id": "EP05",
+      "evidence_level": "L2_QUERY_VALIDATION;NOT_L3",
+      "l3_qualification": false,
+      "problem_id": "3a62573af95d95af2799bd0520e5e1749a5425502de2aa41e81b2c850765beed",
+      "reference_matrix_id": "REFERENCE_BATCH_af42c866-68b8-4078-b913-c146568ad487",
+      "reference_matrix_state": "OBSERVED_STATUS_MATRIX_NOT_FORMAL_L3",
+      "reference_source_sha256": "155f0591032bd49000e3209b97982aab9c4d9447bd1293e592bc68b3fa820c9c",
+      "reference_status_counts": {
+        "SUCCESS": 4
+      },
+      "relation_count": 4,
+      "run_id": "87006",
+      "scene": "corridor",
+      "source_map_association": "NOT_VERIFIED"
+    },
+    {
+      "c1_map_identity_sha256": "4c2aee7cffad19b5f9a52581fb86bd4f4ca0ad77672a53b2cd43b28649d3ca66",
+      "c1_occupancy_identity": {
+        "content_version": "8",
+        "encoding": "int8-row-major",
+        "epoch": "0",
+        "frame_id": "map",
+        "geometry": {
+          "height": 178,
+          "origin_x": -1.2112465736706568,
+          "origin_y": -1.283700892178052,
+          "origin_yaw": 0.0,
+          "origin_z": 0.0,
+          "resolution": 0.05000000074505806,
+          "width": 203
+        },
+        "header_stamp_ns": "12600000000",
+        "map_load_time_ns": "0",
+        "quaternion_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "receive_version": "27",
+        "received_sim_time_ns": "12670000000",
+        "received_steady_time_ns": "16293652238370",
+        "update_time_ns": "0"
+      },
+      "c1_raw_costmap_identity": {
+        "content_version": "8",
+        "encoding": "uint8-row-major",
+        "epoch": "0",
+        "frame_id": "map",
+        "geometry": {
+          "height": 178,
+          "origin_x": -1.2112465736706568,
+          "origin_y": -1.28161740075025,
+          "origin_yaw": 0.0,
+          "origin_z": 0.0,
+          "resolution": 0.05000000074505806,
+          "width": 203
+        },
+        "header_stamp_ns": "12640000000",
+        "map_load_time_ns": "0",
+        "quaternion_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "receive_version": "8",
+        "received_sim_time_ns": "12640000000",
+        "received_steady_time_ns": "16293577349116",
+        "update_time_ns": "0"
+      },
+      "c1_source_directory": "/home/robot/TAG_CH2_EXPERIMENT1_BOOKSTORE_CORRIDOR_BATCH_C1_CAPTURE_EVIDENCE_20261213/EP02/attempt/c1_export/problem_93fff76b345fcfe933f1ecfad9fdb6fc3138f30be3ec94d212cf3bc2a4704d71",
+      "c2_context_id": "b80c74a2121d7bd67df689d690f4f9fe10d147ca90ceb5af9675d9cda85d701c",
+      "c2_costmap_content_id": "d8484345a2e2e656904a83858510843a12babf16025b5bb4e3cb8db242bdd781",
+      "candidate_batch_id": "2",
+      "candidate_count_M": 4,
+      "configured_K": 8,
+      "effective_K": 4,
+      "episode_id": "EP02",
+      "evidence_level": "L2_QUERY_VALIDATION;NOT_L3",
+      "l3_qualification": false,
+      "problem_id": "93fff76b345fcfe933f1ecfad9fdb6fc3138f30be3ec94d212cf3bc2a4704d71",
+      "reference_matrix_id": "REFERENCE_BATCH_628c5bae-760c-4928-9e28-aff8d0289646",
+      "reference_matrix_state": "OBSERVED_STATUS_MATRIX_NOT_FORMAL_L3",
+      "reference_source_sha256": "155f0591032bd49000e3209b97982aab9c4d9447bd1293e592bc68b3fa820c9c",
+      "reference_status_counts": {
+        "SUCCESS": 16
+      },
+      "relation_count": 16,
+      "run_id": "87003",
+      "scene": "bookstore",
+      "source_map_association": "NOT_VERIFIED"
+    },
+    {
+      "c1_map_identity_sha256": "3fd2463546f1791a50fb8254fc80201ecceaca3675e829da8b962b8c50d9b1e9",
+      "c1_occupancy_identity": {
+        "content_version": "8",
+        "encoding": "int8-row-major",
+        "epoch": "0",
+        "frame_id": "map",
+        "geometry": {
+          "height": 178,
+          "origin_x": -1.2299582374510545,
+          "origin_y": -1.3027031539593865,
+          "origin_yaw": 0.0,
+          "origin_z": 0.0,
+          "resolution": 0.05000000074505806,
+          "width": 203
+        },
+        "header_stamp_ns": "11500000000",
+        "map_load_time_ns": "0",
+        "quaternion_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "receive_version": "32",
+        "received_sim_time_ns": "11600000000",
+        "received_steady_time_ns": "16482027456823",
+        "update_time_ns": "0"
+      },
+      "c1_raw_costmap_identity": {
+        "content_version": "10",
+        "encoding": "uint8-row-major",
+        "epoch": "0",
+        "frame_id": "map",
+        "geometry": {
+          "height": 178,
+          "origin_x": -1.2299582374510545,
+          "origin_y": -1.3027031539593865,
+          "origin_yaw": 0.0,
+          "origin_z": 0.0,
+          "resolution": 0.05000000074505806,
+          "width": 203
+        },
+        "header_stamp_ns": "11480000000",
+        "map_load_time_ns": "0",
+        "quaternion_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "receive_version": "10",
+        "received_sim_time_ns": "11480000000",
+        "received_steady_time_ns": "16481819515300",
+        "update_time_ns": "0"
+      },
+      "c1_source_directory": "/home/robot/TAG_CH2_EXPERIMENT1_BOOKSTORE_CORRIDOR_BATCH_C1_CAPTURE_EVIDENCE_20261213/EP04/attempt/c1_export/problem_884ab96416df3e9bd2fb15ef6bbaff390602a545ee7b52d60c6910d539d3559b",
+      "c2_context_id": "acbdce1c98097dbe9e56cb37993aa681f4bf9755cdf44a69a0883dc9502ba018",
+      "c2_costmap_content_id": "9e25ce0182f4cbaeeb7f3698a87df9d9889ae60afa58367818ef5d0ae1071c37",
+      "candidate_batch_id": "2",
+      "candidate_count_M": 5,
+      "configured_K": 8,
+      "effective_K": 5,
+      "episode_id": "EP04",
+      "evidence_level": "L2_QUERY_VALIDATION;NOT_L3",
+      "l3_qualification": false,
+      "problem_id": "884ab96416df3e9bd2fb15ef6bbaff390602a545ee7b52d60c6910d539d3559b",
+      "reference_matrix_id": "REFERENCE_BATCH_56c7d592-0d29-43b1-8c0e-bf79de1f9620",
+      "reference_matrix_state": "OBSERVED_STATUS_MATRIX_NOT_FORMAL_L3",
+      "reference_source_sha256": "155f0591032bd49000e3209b97982aab9c4d9447bd1293e592bc68b3fa820c9c",
+      "reference_status_counts": {
+        "NO_VALID_PATH": 1,
+        "SUCCESS": 24
+      },
+      "relation_count": 25,
+      "run_id": "87005",
+      "scene": "bookstore",
+      "source_map_association": "NOT_VERIFIED"
+    },
+    {
+      "c1_map_identity_sha256": "616a3ac0abcbf4fa21ba38ef6f793a97f2555de931faf048486482924c669b59",
+      "c1_occupancy_identity": {
+        "content_version": "12",
+        "encoding": "int8-row-major",
+        "epoch": "0",
+        "frame_id": "map",
+        "geometry": {
+          "height": 207,
+          "origin_x": -1.5182399861552673,
+          "origin_y": -1.3081467439245227,
+          "origin_yaw": 0.0,
+          "origin_z": 0.0,
+          "resolution": 0.05000000074505806,
+          "width": 209
+        },
+        "header_stamp_ns": "12650000000",
+        "map_load_time_ns": "0",
+        "quaternion_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "receive_version": "39",
+        "received_sim_time_ns": "12720000000",
+        "received_steady_time_ns": "16484132587383",
+        "update_time_ns": "0"
+      },
+      "c1_raw_costmap_identity": {
+        "content_version": "12",
+        "encoding": "uint8-row-major",
+        "epoch": "0",
+        "frame_id": "map",
+        "geometry": {
+          "height": 207,
+          "origin_x": -1.2299582374510545,
+          "origin_y": -1.3081467439245227,
+          "origin_yaw": 0.0,
+          "origin_z": 0.0,
+          "resolution": 0.05000000074505806,
+          "width": 203
+        },
+        "header_stamp_ns": "12550000000",
+        "map_load_time_ns": "0",
+        "quaternion_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "receive_version": "12",
+        "received_sim_time_ns": "12550000000",
+        "received_steady_time_ns": "16483820696225",
+        "update_time_ns": "0"
+      },
+      "c1_source_directory": "/home/robot/TAG_CH2_EXPERIMENT1_BOOKSTORE_CORRIDOR_BATCH_C1_CAPTURE_EVIDENCE_20261213/EP04/attempt/c1_export/problem_87894a7e3e51ba0d738509ea2b52bf96a06c0bb820d106b5d9a1d21be8b41579",
+      "c2_context_id": "e2f68358b28465530e0f9331463f55f20ef7eee760dd5bfb9d7376d1c296b848",
+      "c2_costmap_content_id": "12f861d4e1552dd20890dabc1ce13ad4bb2627895e3a8605fd74b73e3378f2c0",
+      "candidate_batch_id": "3",
+      "candidate_count_M": 5,
+      "configured_K": 8,
+      "effective_K": 5,
+      "episode_id": "EP04",
+      "evidence_level": "L2_QUERY_VALIDATION;NOT_L3",
+      "l3_qualification": false,
+      "problem_id": "87894a7e3e51ba0d738509ea2b52bf96a06c0bb820d106b5d9a1d21be8b41579",
+      "reference_matrix_id": "REFERENCE_BATCH_42c5996b-6a73-4c93-9603-a654d04338b9",
+      "reference_matrix_state": "OBSERVED_STATUS_MATRIX_NOT_FORMAL_L3",
+      "reference_source_sha256": "155f0591032bd49000e3209b97982aab9c4d9447bd1293e592bc68b3fa820c9c",
+      "reference_status_counts": {
+        "NO_VALID_PATH": 1,
+        "SUCCESS": 24
+      },
+      "relation_count": 25,
+      "run_id": "87005",
+      "scene": "bookstore",
+      "source_map_association": "NOT_VERIFIED"
+    },
+    {
+      "c1_map_identity_sha256": "412cbbd1d6643262bddbd5debdafef636ca2b3671e665a66d06b1107dc0a9215",
+      "c1_occupancy_identity": {
+        "content_version": "13",
+        "encoding": "int8-row-major",
+        "epoch": "0",
+        "frame_id": "map",
+        "geometry": {
+          "height": 226,
+          "origin_x": -0.8646987738885037,
+          "origin_y": -5.149577255097927,
+          "origin_yaw": 0.0,
+          "origin_z": 0.0,
+          "resolution": 0.05000000074505806,
+          "width": 246
+        },
+        "header_stamp_ns": "22300000000",
+        "map_load_time_ns": "0",
+        "quaternion_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "receive_version": "38",
+        "received_sim_time_ns": "22350000000",
+        "received_steady_time_ns": "16641881773309",
+        "update_time_ns": "0"
+      },
+      "c1_raw_costmap_identity": {
+        "content_version": "13",
+        "encoding": "uint8-row-major",
+        "epoch": "0",
+        "frame_id": "map",
+        "geometry": {
+          "height": 222,
+          "origin_x": -0.8646987738885037,
+          "origin_y": -4.92163503733773,
+          "origin_yaw": 0.0,
+          "origin_z": 0.0,
+          "resolution": 0.05000000074505806,
+          "width": 245
+        },
+        "header_stamp_ns": "22220000000",
+        "map_load_time_ns": "0",
+        "quaternion_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "receive_version": "13",
+        "received_sim_time_ns": "22220000000",
+        "received_steady_time_ns": "16641748964361",
+        "update_time_ns": "0"
+      },
+      "c1_source_directory": "/home/robot/TAG_CH2_EXPERIMENT1_BOOKSTORE_CORRIDOR_BATCH_C1_CAPTURE_EVIDENCE_20261213/EP05/attempt/c1_export/problem_68234a02d7beea9999157434de5eff71880f4a5a034eb7d1a8bd596323d51e6d",
+      "c2_context_id": "2ca8576bac3b5c576147674f1027c6a5eb99137e1b451df4270fb4e56c0c2357",
+      "c2_costmap_content_id": "4a17b6dff9bea7566f2c8d4f0f0671ccf7934942efdbf4b039eaa08ef5813928",
+      "candidate_batch_id": "2",
+      "candidate_count_M": 6,
+      "configured_K": 8,
+      "effective_K": 6,
+      "episode_id": "EP05",
+      "evidence_level": "L2_QUERY_VALIDATION;NOT_L3",
+      "l3_qualification": false,
+      "problem_id": "68234a02d7beea9999157434de5eff71880f4a5a034eb7d1a8bd596323d51e6d",
+      "reference_matrix_id": "REFERENCE_BATCH_3fb6c916-c462-44f9-917b-01356db2f84c",
+      "reference_matrix_state": "OBSERVED_STATUS_MATRIX_NOT_FORMAL_L3",
+      "reference_source_sha256": "155f0591032bd49000e3209b97982aab9c4d9447bd1293e592bc68b3fa820c9c",
+      "reference_status_counts": {
+        "SUCCESS": 36
+      },
+      "relation_count": 36,
+      "run_id": "87006",
+      "scene": "corridor",
+      "source_map_association": "NOT_VERIFIED"
+    },
+    {
+      "c1_map_identity_sha256": "ff4b3da5ca064e974c974daa6890b889f21d5a623fb8347902dc534106d38431",
+      "c1_occupancy_identity": {
+        "content_version": "13",
+        "encoding": "int8-row-major",
+        "epoch": "0",
+        "frame_id": "map",
+        "geometry": {
+          "height": 223,
+          "origin_x": -0.8649037696339701,
+          "origin_y": -5.011798461872343,
+          "origin_yaw": 0.0,
+          "origin_z": 0.0,
+          "resolution": 0.05000000074505806,
+          "width": 247
+        },
+        "header_stamp_ns": "22150000000",
+        "map_load_time_ns": "0",
+        "quaternion_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "receive_version": "29",
+        "received_sim_time_ns": "22200000000",
+        "received_steady_time_ns": "16393506922065",
+        "update_time_ns": "0"
+      },
+      "c1_raw_costmap_identity": {
+        "content_version": "16",
+        "encoding": "uint8-row-major",
+        "epoch": "0",
+        "frame_id": "map",
+        "geometry": {
+          "height": 219,
+          "origin_x": -0.8649037696339701,
+          "origin_y": -4.789357664774414,
+          "origin_yaw": 0.0,
+          "origin_z": 0.0,
+          "resolution": 0.05000000074505806,
+          "width": 242
+        },
+        "header_stamp_ns": "22000000000",
+        "map_load_time_ns": "0",
+        "quaternion_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "receive_version": "16",
+        "received_sim_time_ns": "22000000000",
+        "received_steady_time_ns": "16393298161739",
+        "update_time_ns": "0"
+      },
+      "c1_source_directory": "/home/robot/TAG_CH2_EXPERIMENT1_BOOKSTORE_CORRIDOR_BATCH_C1_CAPTURE_EVIDENCE_20261213/EP03/attempt/c1_export/problem_481e85077e5ab86c1febc09500d059aa52d674db61aeab9f468effdfaa2255c9",
+      "c2_context_id": "55d3b182563bd366563b8a625ff5fc756ab6e910af1ee021be686b83e5312bca",
+      "c2_costmap_content_id": "ab026839c5b482a33085c4b9f3a991eb4d73eab37a8860a8cd0c3b9e8abb734c",
+      "candidate_batch_id": "3",
+      "candidate_count_M": 6,
+      "configured_K": 8,
+      "effective_K": 6,
+      "episode_id": "EP03",
+      "evidence_level": "L2_QUERY_VALIDATION;NOT_L3",
+      "l3_qualification": false,
+      "problem_id": "481e85077e5ab86c1febc09500d059aa52d674db61aeab9f468effdfaa2255c9",
+      "reference_matrix_id": "REFERENCE_BATCH_9cf8726e-8f64-41d8-a10e-d779bb78426a",
+      "reference_matrix_state": "OBSERVED_STATUS_MATRIX_NOT_FORMAL_L3",
+      "reference_source_sha256": "155f0591032bd49000e3209b97982aab9c4d9447bd1293e592bc68b3fa820c9c",
+      "reference_status_counts": {
+        "SUCCESS": 36
+      },
+      "relation_count": 36,
+      "run_id": "87004",
+      "scene": "corridor",
+      "source_map_association": "NOT_VERIFIED"
+    },
+    {
+      "c1_map_identity_sha256": "738aa389461aea4b1ea75be2b1ef8211a2a15244525d36d8dd8453aa48d840ce",
+      "c1_occupancy_identity": {
+        "content_version": "9",
+        "encoding": "int8-row-major",
+        "epoch": "0",
+        "frame_id": "map",
+        "geometry": {
+          "height": 208,
+          "origin_x": -0.8616122003068609,
+          "origin_y": -4.260599376894797,
+          "origin_yaw": 0.0,
+          "origin_z": 0.0,
+          "resolution": 0.05000000074505806,
+          "width": 235
+        },
+        "header_stamp_ns": "20950000000",
+        "map_load_time_ns": "0",
+        "quaternion_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "receive_version": "25",
+        "received_sim_time_ns": "21000000000",
+        "received_steady_time_ns": "16392305544514",
+        "update_time_ns": "0"
+      },
+      "c1_raw_costmap_identity": {
+        "content_version": "14",
+        "encoding": "uint8-row-major",
+        "epoch": "0",
+        "frame_id": "map",
+        "geometry": {
+          "height": 188,
+          "origin_x": -0.8616122003068609,
+          "origin_y": -3.984791564975591,
+          "origin_yaw": 0.0,
+          "origin_z": 0.0,
+          "resolution": 0.05000000074505806,
+          "width": 227
+        },
+        "header_stamp_ns": "20660000000",
+        "map_load_time_ns": "0",
+        "quaternion_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "receive_version": "14",
+        "received_sim_time_ns": "20660000000",
+        "received_steady_time_ns": "16391964088101",
+        "update_time_ns": "0"
+      },
+      "c1_source_directory": "/home/robot/TAG_CH2_EXPERIMENT1_BOOKSTORE_CORRIDOR_BATCH_C1_CAPTURE_EVIDENCE_20261213/EP03/attempt/c1_export/problem_60f86ab6ccded832a84dfc1c51487e7aa9086bb93a2a59f6011d9012fc809897",
+      "c2_context_id": "17dfe7027658ad7ea735cfbf52ffd63299f45ab5c66014f975be014830144ded",
+      "c2_costmap_content_id": "81b55d7d5f0aa6d255bb39d7c5db7510ee077fdc5cac818e9786b146c1ffdc92",
+      "candidate_batch_id": "2",
+      "candidate_count_M": 7,
+      "configured_K": 8,
+      "effective_K": 7,
+      "episode_id": "EP03",
+      "evidence_level": "L2_QUERY_VALIDATION;NOT_L3",
+      "l3_qualification": false,
+      "problem_id": "60f86ab6ccded832a84dfc1c51487e7aa9086bb93a2a59f6011d9012fc809897",
+      "reference_matrix_id": "REFERENCE_BATCH_1e9af34f-44dd-45da-b16b-09404ed22a63",
+      "reference_matrix_state": "OBSERVED_STATUS_MATRIX_NOT_FORMAL_L3",
+      "reference_source_sha256": "155f0591032bd49000e3209b97982aab9c4d9447bd1293e592bc68b3fa820c9c",
+      "reference_status_counts": {
+        "NO_VALID_PATH": 6,
+        "SUCCESS": 43
+      },
+      "relation_count": 49,
+      "run_id": "87004",
+      "scene": "corridor",
+      "source_map_association": "NOT_VERIFIED"
+    }
+  ],
+  "raw_evidence_mutated": false,
+  "reference_query_source": "OFFLINE_REFERENCE_REPLAY_ONLY",
+  "relation_status_totals": {
+    "NO_VALID_PATH": 20,
+    "SUCCESS": 220
+  },
+  "schema": "tag_ch2_experiment1_2_real_dataset_v1",
+  "source_map_association": "NOT_VERIFIED",
+  "status": "REAL_DATASET_PREPARATION_PASS",
+  "total_problem_count": 10,
+  "total_relation_count": 240
+}

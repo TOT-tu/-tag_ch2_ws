@@ -1,6 +1,7 @@
 #include "tag_ch2_path_refinement/tag_ch2_offline_evaluator.hpp"
 
 #include <algorithm>
+#include <cmath>
 #include <fstream>
 #include <iomanip>
 #include <iostream>
@@ -24,6 +25,7 @@ struct Input
   std::map<Edge, double> heuristic;
   std::map<Edge, double> reference;
   std::map<Edge, double> risks;
+  bool allow_unreachable_reference{false};
 };
 
 std::vector<std::string> split(const std::string & line)
@@ -42,6 +44,10 @@ Input load(const std::string & path)
   Input result;
   std::string line;
   while (std::getline(input, line)) {
+    if (line.rfind("# tag_ch2_experiment1_2_real_input_v1", 0) == 0) {
+      result.allow_unreachable_reference = true;
+      continue;
+    }
     if (line.empty() || line.front() == '#') {continue;}
     const auto f = split(line);
     if (f.empty()) {continue;}
@@ -58,8 +64,25 @@ Input load(const std::string & path)
     } else if ((f[0] == "heuristic" || f[0] == "reference" || f[0] == "risk") && f.size() == 4U) {
       auto & target = f[0] == "heuristic" ? result.heuristic :
         (f[0] == "reference" ? result.reference : result.risks);
-      target[{std::stoull(f[1]), std::stoull(f[2])}] = std::stod(f[3]);
+      const Edge edge{std::stoull(f[1]), std::stoull(f[2])};
+      target[edge] = f[3] == "NO_VALID_PATH" ? kInfinity : std::stod(f[3]);
     } else {throw std::runtime_error("invalid evaluator input line: " + line);}
+  }
+  if (!result.allow_unreachable_reference) {
+    for (std::size_t target = 1U; target <= result.candidate_count; ++target) {
+      const auto found = result.reference.find({0U, target});
+      if (found == result.reference.end() || !std::isfinite(found->second)) {
+        throw std::runtime_error("legacy D0 input requires finite reference relations");
+      }
+    }
+    for (std::size_t source = 1U; source <= result.candidate_count; ++source) {
+      for (std::size_t target = 1U; target <= result.candidate_count; ++target) {
+        const auto found = result.reference.find({source, target});
+        if (source != target && (found == result.reference.end() || !std::isfinite(found->second))) {
+          throw std::runtime_error("legacy D0 input requires finite reference relations");
+        }
+      }
+    }
   }
   return result;
 }
@@ -160,7 +183,7 @@ void json_string(std::ostream & out, const std::string & value)
 
 void optional_number(std::ostream & out, const std::optional<double> & value)
 {
-  if (value) {out << std::setprecision(17) << *value;} else {out << "null";}
+  if (value && std::isfinite(*value)) {out << std::setprecision(17) << *value;} else {out << "null";}
 }
 
 void emit(const OfflineProblem & problem, const OfflineRunConfig & config,
@@ -184,9 +207,15 @@ void emit(const OfflineProblem & problem, const OfflineRunConfig & config,
   }
   std::cout << "],\"reference_fixed_first_costs\":[";
   for (std::size_t i = 1; i < result.reference_fixed_first_costs.size(); ++i) {
-    if (i > 1) {std::cout << ',';} std::cout << std::setprecision(17) << result.reference_fixed_first_costs[i];
+    if (i > 1) {std::cout << ',';}
+    if (std::isfinite(result.reference_fixed_first_costs[i])) {
+      std::cout << std::setprecision(17) << result.reference_fixed_first_costs[i];
+    } else {std::cout << "null";}
   }
-  std::cout << "],\"reference_optimal_cost\":" << std::setprecision(17) << result.reference_optimal_cost;
+  std::cout << "],\"reference_optimal_cost\":";
+  if (std::isfinite(result.reference_optimal_cost)) {
+    std::cout << std::setprecision(17) << result.reference_optimal_cost;
+  } else {std::cout << "null";}
   std::cout << ",\"reference_relation_count\":" <<
     problem.reference_costs.candidate_count() * problem.reference_costs.candidate_count();
   std::cout << ",\"first_target_consistent\":" << (result.first_target_consistent ? "true" : "false");
@@ -198,6 +227,7 @@ void emit(const OfflineProblem & problem, const OfflineRunConfig & config,
   std::cout << ",\"unique_queried_relations\":" << result.unique_queried_relations;
   std::cout << ",\"successful_admissions\":" << result.successful_admissions;
   std::cout << ",\"rejected_admissions\":" << result.rejected_admissions;
+  std::cout << ",\"no_valid_path_queries\":" << result.no_valid_path_queries;
   std::cout << ",\"phase1_queries\":" << result.phase1_queries << ",\"phase2_queries\":" << result.phase2_queries;
   std::cout << ",\"baseline_dp_count\":" << result.baseline_dp_count;
   std::cout << ",\"additional_dp_budget_units\":" << result.additional_dp_budget_units;
@@ -258,6 +288,9 @@ void emit(const OfflineProblem & problem, const OfflineRunConfig & config,
       std::cout << "[" << trace.selected_edge->source << ',' << trace.selected_edge->target << "]";
     } else {std::cout << "null";}
     std::cout << ",\"selection_basis\":"; json_string(std::cout, trace.selection_basis);
+    std::cout << ",\"sensitivity_state\":"; json_string(std::cout, trace.sensitivity_state);
+    std::cout << ",\"sensitivity_score\":"; optional_number(std::cout, trace.sensitivity_score);
+    std::cout << ",\"critical_delta\":"; optional_number(std::cout, trace.critical_delta);
     std::cout << ",\"sensitivity_partial\":" << (trace.sensitivity_partial ? "true" : "false");
     std::cout << ",\"matrix_revision\":" << trace.matrix_revision << '}';
   }
@@ -269,9 +302,14 @@ void emit(const OfflineProblem & problem, const OfflineRunConfig & config,
     std::cout << "{\"query_index\":" << q.query_index << ",\"source_node_id\":" << q.edge.source
               << ",\"target_node_id\":" << q.edge.target << ",\"phase\":\""
               << to_string(q.phase) << "\",\"cost_before\":" << std::setprecision(17) << q.cost_before
-              << ",\"returned_reference_cost\":" << q.returned_reference_cost
-              << ",\"cost_after\":" << q.cost_after
-              << ",\"admission_status\":\"OFFLINE_REFERENCE_REPLAY_ACCEPTED\""
+              << ",\"returned_reference_cost\":";
+    if (std::isfinite(q.returned_reference_cost)) {std::cout << std::setprecision(17) << q.returned_reference_cost;}
+    else {std::cout << "null";}
+    std::cout << ",\"cost_after\":";
+    if (std::isfinite(q.cost_after)) {std::cout << std::setprecision(17) << q.cost_after;}
+    else {std::cout << "null";}
+    std::cout << ",\"reference_status\":\"" << q.reference_status << "\""
+              << ",\"admission_status\":\"" << to_string(q.admission_status) << "\""
               << ",\"matrix_revision\":" << q.matrix_revision
               << ",\"query_budget_used\":" << q.query_budget_used << '}';
   }

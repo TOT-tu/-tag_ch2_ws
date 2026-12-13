@@ -1,0 +1,19 @@
+{
+  "algorithm_repository_head_before_delivery": "795e62754dc34d5fe54c174e8ebeb9baf1b56bb2",
+  "evaluator_binary_sha256": "e91fd977749267f40ac330e35dbc1f92ad1c84df00b5deffe99e26988cdeee71",
+  "external_input_sha256": {
+    "TAG_CH2_EXPERIMENT1_BOOKSTORE_M6_REFERENCE_RESULT.json": "1a1e77bea6bf5288b4e3f24ec96d14a6ec5685b8d27d02fbea7229887205fe52",
+    "TAG_CH2_EXPERIMENT1_COHORT_CORRECTION_AND_BATCH_REFERENCE_20261213/TAG_CH2_EXPERIMENT1_BATCH_REFERENCE_DATASET_V1.json": "cecb94050ab7b464c18025092976fd16723235396e85b1b9eaeed969a5c562de",
+    "TAG_CH2_EXPERIMENT1_COHORT_CORRECTION_AND_BATCH_REFERENCE_20261213/TAG_CH2_EXPERIMENT1_BATCH_REFERENCE_RELATIONS.csv": "155f0591032bd49000e3209b97982aab9c4d9447bd1293e592bc68b3fa820c9c",
+    "TAG_CH2_EXPERIMENT1_FIRST_M3_C2C3_REFERENCE_RESULT.json": "9ab89fda9a4a71cfc09dd929d131373763eea9d4fad2e6b3192ded9fe010458f"
+  },
+  "risk_worker_binary_sha256": "e73de118a7fdf62ad2d9382f3dee29caa9ea6a66d6bf511982b2f60cd7ed0418",
+  "runtime_status": "OFFLINE_ONLY_NO_ROS_OR_PLANNER_QUERY",
+  "schema": "tag_ch2_experiment1_2_source_identity_v1",
+  "source_sha256": {
+    "scripts/experiment1_2/real_data_offline_evaluation.py": "dad45cb819a90341207baa79b99c7c3c4480984b26cc2c28666e9e064742ead2",
+    "src/tag_ch2_path_refinement/include/tag_ch2_path_refinement/tag_ch2_offline_evaluator.hpp": "5d76b42239524b7fdcfbc8ebca8d0e0eaa6b88c682f34e6e4bc8d7d9f3eb0cb6",
+    "src/tag_ch2_path_refinement/src/tag_ch2_offline_evaluator.cpp": "b252b16e8abdae88ffcfb14c9b392c51a86b9a8af2e89d36357e8b87ec9e02d5",
+    "src/tag_ch2_path_refinement/tools/tag_ch2_offline_strategy_evaluator.cpp": "e249a3a7828061b4af257bfc52554ee33e2a9e680b143cf831023e7440bbf408"
+  }
+}

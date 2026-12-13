@@ -1,0 +1,6 @@
+{
+  "critical_delta_not_computed_for_non_sensitivity_traces": true,
+  "reference_oracle_not_used_for_online_score": true,
+  "row_count": 168,
+  "status": "EXPERIMENT1_SENSITIVITY_ANALYSIS_COMPLETE"
+}
