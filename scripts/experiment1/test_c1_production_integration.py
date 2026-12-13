@@ -137,7 +137,7 @@ class ProductionIntegrationTest(unittest.TestCase):
             self.assertFalse(identity["overall_configuration_match"])
             self.assertNotEqual(identity["deployment_validation"]["status"], "PASS")
 
-    def test_experiment1_runner_forwards_k8_and_keeps_real_gate_closed(self):
+    def test_experiment1_runner_forwards_k8_and_requires_real_preflight_inputs(self):
         config = load_config()
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
@@ -169,8 +169,8 @@ class ProductionIntegrationTest(unittest.TestCase):
                 str(ROOT / "scripts/experiment1/run_experiment1_capture.sh"),
                 "--scene", "bookstore", "--real-execution-authorized"],
                 capture_output=True, text=True, check=False)
-            self.assertEqual(blocked.returncode, 3)
-            self.assertIn("REAL_EXECUTION_NOT_ENABLED_IN_THIS_TASK", blocked.stderr)
+            self.assertEqual(blocked.returncode, 1)
+            self.assertNotIn("REAL_EXECUTION_NOT_ENABLED_IN_THIS_TASK", blocked.stderr)
 
 
 if __name__ == "__main__":

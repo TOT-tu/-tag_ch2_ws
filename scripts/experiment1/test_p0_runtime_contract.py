@@ -261,13 +261,31 @@ class P0RuntimeContractTest(unittest.TestCase):
             root = Path(directory); attempt = root / "attempt"
             (attempt / "runtime").mkdir(parents=True)
             (attempt / "c1_export").mkdir()
-            (attempt / "runtime/capture_configuration.json").write_text("{}\n")
+            config = load_config()
+            (attempt / "runtime/capture_configuration.json").write_text(json.dumps({
+                "run_id": 990005, "experiment1_mode": True,
+                "capture_sampling_mode": "DISTINCT_CANDIDATE_BATCH_FIRST_SUCCESS",
+                "planning_horizon": 8, "max_candidates": 12,
+                "max_navigate_goals": 3, "max_exported_problems": 3,
+                "capture_configuration_id": config["configuration_id"],
+            }) + "\n")
             (attempt / "c1_export/capture_events.jsonl").write_text("")
+            (attempt / "runtime/environment_ready.json").write_text(json.dumps({"status": "PASS"}))
+            (attempt / "runtime/pre_start_gate.json").write_text(json.dumps({"status": "PASS"}))
             (attempt / "runtime/real_execution_summary.json").write_text(json.dumps({
-                "stop_status": "PASS", "active_nonterminal_goals_after_stop": {},
+                "start_requested": True, "stop_status": "PASS",
+                "active_nonterminal_goals_after_stop": {},
+                "navigate_to_pose_dispatch_counts": {"dispatch_requests": 0},
+                "capture_window_start_monotonic_ns": 1,
+                "capture_window_end_monotonic_ns": 2,
+                "successful_export_count": 0,
             }))
-            (attempt / "runtime/process_cleanup.json").write_text(json.dumps([{"returncode": 0}]))
-            result = finalize_capture(attempt, "bookstore", load_config())
+            (attempt / "runtime/process_cleanup.json").write_text(json.dumps([
+                {"name": "benchmark", "pid": 101, "returncode": 0},
+                {"name": "explorer", "pid": 102, "returncode": 0},
+                {"name": "c1_exporter", "pid": 103, "returncode": 0},
+            ]))
+            result = finalize_capture(attempt, "bookstore", config)
             self.assertEqual(result["status"], "CAPTURE_ENGINEERING_PASS / NO_ELIGIBLE_PROBLEM")
             self.assertTrue(result["engineering_success"])
             self.assertFalse(result["problem_data_success"])

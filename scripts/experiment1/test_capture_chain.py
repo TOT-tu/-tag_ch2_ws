@@ -144,7 +144,7 @@ class CaptureChainTest(unittest.TestCase):
             data = json.loads(output.read_text())
             self.assertEqual(data["compute_path_submissions"], 0)
             blocked = subprocess.run([str(runner), "--real-execution-authorized", "--scene", "bookstore"], capture_output=True, text=True)
-            self.assertEqual(blocked.returncode, 3)
+            self.assertEqual(blocked.returncode, 1)
 
 
 if __name__ == "__main__":

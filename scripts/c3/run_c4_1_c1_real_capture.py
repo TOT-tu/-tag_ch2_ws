@@ -1048,11 +1048,9 @@ def run_capture(args: argparse.Namespace) -> int:
         )
         (runtime / "explorer_parameters.yaml").write_text(parameter_dump, encoding="utf-8")
         if frozen_config is not None and args.experiment1_mode:
+            from experiment1_capture_chain import validate_runtime_parameter_contract
             identity = json.loads(args.experiment1_runtime_identity.read_text(encoding="utf-8"))
-            explorer_validation = identity.get("explorer_parameter_validation", {
-                "status": "NOT_VERIFIED",
-                "evidence_scope": "EXPERIMENT1_RUNNER_PRESTART"
-            })
+            explorer_validation = validate_runtime_parameter_contract(effective_parameters, frozen_config)
             configuration["explorer_parameters_validation"] = explorer_validation
             experiment1_overall = bool(
                 deployment_validation and

@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Offline Experiment 1 capture-chain contract and preflight primitives.
+"""Experiment 1 capture-chain contract and preflight primitives.
 
 This module intentionally has no ROS imports and never starts a process.  The
-real-execution switch is represented in the contract but rejected by this
-task's offline runner.
+real execution path is owned by ``experiment1_real_runner.py``; these helpers
+only validate its immutable contract and captured data.
 """
 from __future__ import annotations
 
@@ -72,10 +72,33 @@ def validate_config(config: dict[str, Any]) -> None:
         raise ValueError("EXPERIMENT1_CAPTURE_DECISION_MODE_INVALID")
     if config.get("offline_evaluation_method") != "OURS_RISK_SENSITIVITY_ON_FROZEN_C1":
         raise ValueError("EXPERIMENT1_OFFLINE_EVALUATION_METHOD_INVALID")
+    parameter_contract = config.get("runtime_parameter_contract", {}).get("frontier_explorer")
+    if not isinstance(parameter_contract, dict) or not parameter_contract:
+        raise ValueError("EXPERIMENT1_RUNTIME_PARAMETER_CONTRACT_INVALID")
     entrypoints = config.get("production_entrypoints", {})
     required_entrypoints = {"c1_runner", "c1_loader", "c1_exporter_launch", "c1_exporter_source", "c2_context", "c3_reference_data"}
     if set(entrypoints) != required_entrypoints or not all(isinstance(v, str) and v for v in entrypoints.values()):
         raise ValueError("EXPERIMENT1_PRODUCTION_ENTRYPOINTS_INVALID")
+
+
+def validate_runtime_parameter_contract(parameters: dict[str, Any],
+                                        config: dict[str, Any] | None = None) -> dict[str, Any]:
+    """Recompute the Experiment1 parameter gate from live ROS readback."""
+    config = config or load_config()
+    actual = parameters.get("/frontier_explorer", {}).get("ros__parameters", parameters)
+    expected = config["runtime_parameter_contract"]["frontier_explorer"]
+    fields = {
+        name: {"expected": value, "actual": actual.get(name),
+               "type_match": type(actual.get(name)) is type(value),
+               "match": type(actual.get(name)) is type(value) and actual.get(name) == value}
+        for name, value in expected.items()
+    }
+    return {
+        "schema": "tag_ch2_experiment1_runtime_parameter_validation_v1",
+        "status": "PASS" if all(item["match"] for item in fields.values()) else "FAIL",
+        "fields": fields,
+        "evidence_scope": "LIVE_ROS_PARAMETER_SERVICE_READBACK",
+    }
 
 
 def effective_horizon(candidate_count: int, configured_horizon: int = 8) -> int:

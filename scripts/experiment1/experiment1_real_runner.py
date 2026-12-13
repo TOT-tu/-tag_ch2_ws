@@ -135,7 +135,8 @@ def build_delegated_c1_command(args: argparse.Namespace, identity_path: Path,
                "--capture-configuration", str(config_path.resolve()),
                "--capture-configuration-id", config["configuration_id"],
                "--experiment1-runtime-identity", str(identity_path),
-               "--expected-explorer-revision", config["explorer_source_revision"]]
+               "--expected-explorer-revision", config["explorer_source_revision"],
+               "--engineering-verification"]
     return command
 
 
@@ -160,6 +161,8 @@ def execute_real_capture(args: argparse.Namespace, config: dict[str, Any],
     """
     if not args.real_execution_authorized:
         raise RuntimeError("REAL_EXECUTION_FLAG_REQUIRED")
+    if config.get("real_execution", {}).get("enabled_in_this_task") is not True:
+        raise RuntimeError("REAL_EXECUTION_DISABLED_BY_CONFIGURATION")
     if args.attempt_root is None:
         raise RuntimeError("REAL_EXECUTION_REQUIRES_ATTEMPT_ROOT")
     attempt_root = Path(args.attempt_root).resolve()
@@ -256,11 +259,35 @@ def finalize_capture(attempt_root: Path, scene: str, config: dict[str, Any]) -> 
     cleanup_path = attempt_root / "runtime/process_cleanup.json"
     summary = json.loads(summary_path.read_text(encoding="utf-8")) if summary_path.is_file() else {}
     cleanup = json.loads(cleanup_path.read_text(encoding="utf-8")) if cleanup_path.is_file() else []
-    cleanup_ok = bool(cleanup) and all(item.get("returncode") in (0, 130)
-                                      for item in cleanup if isinstance(item, dict))
-    stop_ok = summary.get("stop_status") == "PASS"
-    actions_ok = not summary.get("active_nonterminal_goals_after_stop")
-    engineering_ok = stop_ok and actions_ok and cleanup_ok
+    cleanup_ok = _credible_process_cleanup(cleanup)
+    required_summary = {
+        "start_requested", "stop_status", "active_nonterminal_goals_after_stop",
+        "navigate_to_pose_dispatch_counts", "capture_window_start_monotonic_ns",
+        "capture_window_end_monotonic_ns", "successful_export_count",
+    }
+    summary_complete = required_summary.issubset(summary)
+    readiness_ok = False
+    try:
+        readiness_ok = json.loads(
+            (attempt_root / "runtime/environment_ready.json").read_text(encoding="utf-8")
+        ).get("status") == "PASS"
+    except (OSError, json.JSONDecodeError):
+        pass
+    runtime_config_ok = _runtime_configuration_matches(attempt_root, config, scene)
+    stop_ok = summary_complete and summary.get("stop_status") == "PASS"
+    actions_ok = (summary_complete and
+                  isinstance(summary.get("active_nonterminal_goals_after_stop"), dict) and
+                  not summary["active_nonterminal_goals_after_stop"])
+    dispatch = summary.get("navigate_to_pose_dispatch_counts", {})
+    limits_ok = (summary_complete and summary.get("start_requested") is True and
+                 isinstance(dispatch, dict) and
+                 isinstance(dispatch.get("dispatch_requests"), int) and
+                 dispatch["dispatch_requests"] <= config["capture_limits"]["max_navigate_goals"] and
+                 summary.get("successful_export_count") <= config["capture_limits"]["max_exported_problems"])
+    engineering_ok = (summary_complete and cleanup_ok and stop_ok and actions_ok and
+                      readiness_ok and
+                      (attempt_root / "runtime/pre_start_gate.json").is_file() and
+                      runtime_config_ok and limits_ok)
     problem_ok = any(item.get("selection_status") == "SELECTED" for item in selected)
     if engineering_ok and problem_ok:
         status = "CAPTURE_ENGINEERING_PASS / PROBLEM_DATA_PASS"
@@ -275,8 +302,49 @@ def finalize_capture(attempt_root: Path, scene: str, config: dict[str, Any]) -> 
             "engineering_success": engineering_ok, "problem_data_success": problem_ok,
             "stop_success": stop_ok, "navigation_terminality_success": actions_ok,
             "cleanup_success": cleanup_ok,
+            "readiness_success": readiness_ok,
+            "runtime_configuration_success": runtime_config_ok,
+            "summary_complete": summary_complete,
             "strict_loader_records": len(records),
             "selected_records": sum(item.get("selection_status") == "SELECTED" for item in selected)}
+
+
+def _credible_process_cleanup(cleanup: Any) -> bool:
+    """Require identities for every owned C1 process and a non-fatal exit."""
+    if not isinstance(cleanup, list) or len(cleanup) != 3:
+        return False
+    expected = {"benchmark", "explorer", "c1_exporter"}
+    observed = set()
+    accepted = {0, 130, 143, -2, -15}
+    for item in cleanup:
+        if not isinstance(item, dict) or item.get("name") not in expected:
+            return False
+        if item["name"] in observed or type(item.get("pid")) is not int or item["pid"] <= 0:
+            return False
+        if item.get("returncode") not in accepted:
+            return False
+        observed.add(item["name"])
+    return observed == expected
+
+
+def _runtime_configuration_matches(attempt_root: Path, config: dict[str, Any],
+                                   scene: str) -> bool:
+    try:
+        observed = json.loads(
+            (Path(attempt_root) / "runtime/capture_configuration.json").read_text(encoding="utf-8")
+        )
+    except (OSError, json.JSONDecodeError):
+        return False
+    return (
+        observed.get("experiment1_mode") is True and
+        observed.get("capture_sampling_mode") == "DISTINCT_CANDIDATE_BATCH_FIRST_SUCCESS" and
+        observed.get("planning_horizon") == config["planning"]["configured_planning_horizon"] and
+        observed.get("max_candidates") == config["planning"]["max_candidates"] and
+        observed.get("max_navigate_goals") == config["capture_limits"]["max_navigate_goals"] and
+        observed.get("max_exported_problems") == config["capture_limits"]["max_exported_problems"] and
+        observed.get("capture_configuration_id") == config["configuration_id"] and
+        scene == "bookstore"
+    )
 
 
 def offline_runner_preflight(scene: str, output: Path | None, config_path: Path) -> dict[str, Any]:
@@ -361,8 +429,15 @@ def main() -> int:
         print(json.dumps(result, sort_keys=True))
         return 0
     if args.real_execution_authorized:
-        print("REAL_EXECUTION_NOT_ENABLED_IN_THIS_TASK", file=sys.stderr)
-        return 3
+        result = execute_real_capture(args, config)
+        if args.output:
+            args.output.parent.mkdir(parents=True, exist_ok=True)
+            args.output.write_text(json.dumps(result, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+        print(json.dumps(result, sort_keys=True))
+        return 0 if result["status"] in {
+            "CAPTURE_ENGINEERING_PASS / PROBLEM_DATA_PASS",
+            "CAPTURE_ENGINEERING_PASS / NO_ELIGIBLE_PROBLEM",
+        } else 2
     raise SystemExit("OFFLINE_PREFLIGHT_OR_PLAN_REQUIRED")
 
 
