@@ -120,6 +120,7 @@ class ProductionIntegrationTest(unittest.TestCase):
                 "explorer_source_root": ROOT.parent,
                 "explorer_params_file": files["params"],
                 "benchmark_launch_script": files["benchmark"],
+                "world_file": files["benchmark"],
                 "deployment_probe": None,
                 "expected_algorithm_git_sha": "0" * 40,
                 "expected_image_id": "sha256:" + "a" * 64,

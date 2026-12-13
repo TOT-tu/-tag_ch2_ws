@@ -80,7 +80,7 @@ def runtime_identity_preflight(args: argparse.Namespace, config: dict[str, Any])
         "required_runtime_inputs": {},
     }
     names = ("explorer_executable", "control_executable", "exporter_binary",
-             "explorer_params_file", "benchmark_launch_script")
+             "explorer_params_file", "benchmark_launch_script", "world_file")
     all_inputs = True
     for name in names:
         value = getattr(args, name)
@@ -384,6 +384,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--explorer-source-root", type=Path)
     parser.add_argument("--explorer-params-file", type=Path)
     parser.add_argument("--benchmark-launch-script", type=Path)
+    parser.add_argument("--world-file", type=Path)
     parser.add_argument("--image-id")
     parser.add_argument("--actual-rmw")
     parser.add_argument("--explorer-binary-sha")

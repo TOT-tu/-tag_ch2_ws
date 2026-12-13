@@ -67,6 +67,7 @@ class P0RuntimeContractTest(unittest.TestCase):
             explorer_executable=files["explorer"], control_executable=files["control"],
             exporter_binary=files["exporter"], explorer_params_file=files["params"],
             benchmark_launch_script=Path("/home/robot/autonomous-exploration-demo-benchmark/launch.sh"),
+            world_file=Path("/home/robot/autonomous-exploration-demo-benchmark/simulation/worlds/bookstore/bookstore.world"),
             deployment_probe=probe, expected_algorithm_git_sha=current_algorithm,
             expected_image_id="sha256:" + "a" * 64, expected_actual_rmw="rmw_fastrtps_cpp",
             expected_explorer_binary_sha=sha(files["explorer"]),

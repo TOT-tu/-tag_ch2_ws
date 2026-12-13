@@ -88,8 +88,10 @@ def validate_deployment_identity(args: Any, config: dict[str, Any]) -> dict[str,
         getattr(args, "explorer_params_file", None), getattr(args, "expected_explorer_params_sha", None), "sha256 Explorer params")
     checks["benchmark_launch_script"] = _file_check(
         getattr(args, "benchmark_launch_script", None), scene_config.get("benchmark_launch_sha256"), "sha256 benchmark launch")
+    world_path = getattr(args, "world_file", None)
     checks["bookstore_world"] = _file_check(
-        Path(scene_config["world_path"]) if scene_config.get("world_path") else None,
+        Path(world_path).expanduser().resolve() if world_path else
+        (Path(scene_config["world_path"]) if scene_config.get("world_path") else None),
         scene_config.get("world_sha256"), "sha256 Bookstore/Corridor world")
 
     checks["image_id"] = _check(probe.get("image_id"), getattr(args, "expected_image_id", None), "trusted deployment probe")
