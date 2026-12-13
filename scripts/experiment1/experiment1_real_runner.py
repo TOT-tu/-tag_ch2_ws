@@ -209,6 +209,7 @@ def execute_real_capture(args: argparse.Namespace, config: dict[str, Any],
         start_id = config["scenes"][args.scene]["start_id"]
         return {"status": "BOOKSTORE_S0_BASELINE_READINESS_PASS" if start_id == "BOOKSTORE_S0"
                 else "BOOKSTORE_S1_BASELINE_READINESS_PASS" if start_id == "BOOKSTORE_S1"
+                else "BOOKSTORE_S1_R1_BASELINE_READINESS_PASS" if start_id == "BOOKSTORE_S1_R1"
                 else "BOOKSTORE_HISTORICAL_S1_READINESS_PASS", "command": command,
                 **counts, "compute_path_submissions": 0,
                 "formal_explorer_start": False, "formal_episode": False}
@@ -314,7 +315,7 @@ def finalize_staged_capture(attempt_root: Path, scene: str,
     selection_result: dict[str, Any] | None = None
     pool_manifest: dict[str, Any] | None = None
     pool_verification: dict[str, Any] = {"status": "NOT_APPLICABLE"}
-    if config.get("configuration_version") == "V2":
+    if config.get("configuration_version") in {"V2", "V3"}:
         from s1_staged_capture import select_staged_v2
         try:
             pool_manifest, pool_verification = _load_authoritative_pool_manifest(
@@ -704,6 +705,7 @@ def main() -> int:
             "S1_FULL_EXPLORATION_ENGINEERING_PASS",
             "BOOKSTORE_S0_BASELINE_READINESS_PASS",
             "BOOKSTORE_S1_BASELINE_READINESS_PASS",
+            "BOOKSTORE_S1_R1_BASELINE_READINESS_PASS",
             "BOOKSTORE_HISTORICAL_S1_READINESS_PASS",
         } else 2
     raise SystemExit("OFFLINE_PREFLIGHT_OR_PLAN_REQUIRED")

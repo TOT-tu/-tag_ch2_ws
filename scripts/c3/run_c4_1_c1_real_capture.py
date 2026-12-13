@@ -858,7 +858,7 @@ def run_capture(args: argparse.Namespace) -> int:
         observation["clock_advancing"] = clock_progresses(
             seen["readiness_observations"] + [observation])
         observation["readiness_failures"] = navigation_readiness_failures(observation)
-        if args.s1_staged_mode and frozen_config.get("configuration_version") in {"V2", "S0_BASELINE_READINESS"}:
+        if args.s1_staged_mode and frozen_config.get("configuration_version") in {"V2", "V3", "S0_BASELINE_READINESS"}:
             observation["lifecycle_gate_mode"] = "persistent"
             observation["laser_scan"] = dict(scan_evidence)
             if not scan_evidence["valid"] or time.monotonic_ns() - scan_evidence["received_ns"] > 2_000_000_000:
@@ -1299,7 +1299,7 @@ def run_capture(args: argparse.Namespace) -> int:
             return True
         wait(read_explorer_parameters, 10.0, "Explorer parameter services")
         effective_parameters = parameter_holder["value"]
-        if args.s1_staged_mode and frozen_config.get("configuration_version") == "V2":
+        if args.s1_staged_mode and frozen_config.get("configuration_version") in {"V2", "V3"}:
             from s1_return_contract import return_readback
             readback = return_readback(effective_parameters, frozen_config)
             readback["readback_completed_monotonic_ns"] = str(time.monotonic_ns())
@@ -1765,7 +1765,7 @@ def run_capture(args: argparse.Namespace) -> int:
             cleanup.append({"name": name, "pid": process.pid, "returncode": process.poll()})
             stream.close()
         save("process_cleanup.json", cleanup)
-        if args.s1_staged_mode and frozen_config.get("configuration_version") == "V2":
+        if args.s1_staged_mode and frozen_config.get("configuration_version") in {"V2", "V3"}:
             from s1_return_contract import terminal_contract
             from experiment1_real_runner import _credible_process_cleanup
             verdict = terminal_contract(outcome, _credible_process_cleanup(cleanup),

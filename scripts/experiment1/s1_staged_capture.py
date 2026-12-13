@@ -225,7 +225,7 @@ def validate_s1_config(config: dict[str, Any]) -> None:
         raise ValueError("S1_CONFIGURATION_FAMILY_INVALID")
     if config.get("configuration_id") != canonical_configuration_id(config):
         raise ValueError("S1_CONFIGURATION_ID_INVALID")
-    if config.get("configuration_version") == "V2":
+    if config.get("configuration_version") in {"V2", "V3"}:
         parameters = config.get("runtime_parameter_contract", {}).get("frontier_explorer", {})
         expected_parameters = dict(return_to_start_on_complete=True, autostart=False,
             control_service_enabled=True, tag_ch2_candidate_export_enabled=True,
@@ -233,8 +233,9 @@ def validate_s1_config(config: dict[str, Any]) -> None:
         if any(type(parameters.get(k)) is not type(v) or parameters[k] != v
                for k, v in expected_parameters.items()):
             raise ValueError("RETURN_CONFIGURATION_GATE_FAIL")
-        if config.get("stage_definition", {}).get("basis") != "NONEMPTY_DECISION_ORDINAL_V2":
-            raise ValueError("S1_V2_STAGE_BASIS_INVALID")
+        if config.get("stage_definition", {}).get("basis") not in {
+                "NONEMPTY_DECISION_ORDINAL_V2", "NONEMPTY_DECISION_ORDINAL_V3"}:
+            raise ValueError("S1_STAGED_STAGE_BASIS_INVALID")
     limits = config.get("capture_limits", {})
     expected = {
         "full_exploration_wall_limit_s": 900,
@@ -258,13 +259,20 @@ def validate_s1_config(config: dict[str, Any]) -> None:
     for scene, entry in config["scenes"].items():
         pose = entry.get("start_pose", {})
         expected_start_id = (config.get("readiness_start_id") or f"{scene.upper()}_S0") \
-            if baseline_readiness and scene == "bookstore" else f"{scene.upper()}_S1"
+            if baseline_readiness and scene == "bookstore" else (
+                "BOOKSTORE_S1_R1" if config.get("configuration_version") == "V3" and scene == "bookstore"
+                else f"{scene.upper()}_S1")
         if entry.get("start_id") != expected_start_id:
             raise ValueError(f"S1_{scene.upper()}_START_ID_INVALID")
         if any(type(pose.get(name)) not in (int, float) for name in ("x", "y", "z", "yaw")):
             raise ValueError(f"S1_{scene.upper()}_START_POSE_INVALID")
         if entry.get("start_geometry_validation") != "STATIC_CLEARANCE_REVIEW_PASS_RUNTIME_READINESS_REQUIRED":
             raise ValueError(f"S1_{scene.upper()}_GEOMETRY_STATUS_INVALID")
+        if config.get("configuration_version") == "V3" and scene == "bookstore":
+            expected_pose = {"x": -4.956198621824216, "y": 5.530404044356381,
+                             "z": 0.11, "yaw": -2.653717756491}
+            if entry.get("start_id") != "BOOKSTORE_S1_R1" or entry.get("start_pose") != expected_pose:
+                raise ValueError("BOOKSTORE_S1_R1_POSE_IDENTITY_MISMATCH")
 
 
 def select_staged_v2(records, decision_events, retained=None):

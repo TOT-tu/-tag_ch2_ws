@@ -88,7 +88,7 @@ ARGS=(
   --expected-explorer-revision "${EXP_SHA}"
   --selection-protocol-id EARLIEST_ELIGIBLE_DISTINCT_BATCH_PER_COMPLETE_EVENT_STAGE
 )
-if [[ "${MODE}" == "bookstore-prestart" || "${MODE}" == "bookstore-baseline-s0" || "${MODE}" == "bookstore-historical-s1" ]]; then
+if [[ "${MODE}" == "bookstore-prestart" || "${MODE}" == "bookstore-baseline-s0" || "${MODE}" == "bookstore-historical-s1" || "${MODE}" == "bookstore-r1-prestart" ]]; then
   [[ "${SCENE}" == "bookstore" ]] || { echo "PRESTART_SCENE_INVALID" >&2; exit 2; }
   ARGS+=(--prestart-recovery-only)
 elif [[ "${MODE}" == "bookstore-full" && "${SCENE}" == "bookstore" ]]; then

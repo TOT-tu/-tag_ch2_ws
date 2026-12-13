@@ -3,7 +3,7 @@ import re
 
 
 def is_v2(config):
-    return config.get('configuration_version') == 'V2'
+    return config.get('configuration_version') in {'V2', 'V3'}
 
 
 def explorer_overrides(config):

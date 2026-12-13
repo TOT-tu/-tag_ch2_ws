@@ -18,7 +18,7 @@ ROOT = Path(__file__).resolve().parents[2]
 IMAGE = 'autonomous-exploration-benchmark:jazzy-harmonic'
 IMAGE_ID = 'sha256:8a4fb7bc31bc7ea81893e34e5d979acd02bf8f220ed95f17c56500242c2a1e59'
 BUILD = Path('/tmp/tag_ch2_multi_start_runtime_build_20261213')
-CONFIG_REL = 'scripts/experiment1/config/experiment1_s1_staged_capture_v2.json'
+CONFIG_REL = 'scripts/experiment1/config/experiment1_s1_staged_capture_v3.json'
 
 
 def save(path, data):
@@ -30,13 +30,14 @@ def main():
     p = argparse.ArgumentParser()
     p.add_argument('--output', type=Path, required=True)
     p.add_argument('--scene', choices=('bookstore', 'corridor'), default='bookstore')
-    p.add_argument('--mode', choices=('bookstore-prestart', 'bookstore-baseline-s0', 'bookstore-historical-s1', 'bookstore-full', 'corridor-full'))
+    p.add_argument('--mode', choices=('bookstore-prestart', 'bookstore-baseline-s0', 'bookstore-historical-s1',
+                                      'bookstore-r1-prestart', 'bookstore-full', 'corridor-full'))
     p.add_argument('--real-execution-authorized', action='store_true')
     p.add_argument('--run-id', type=int, required=True)
     p.add_argument('--episode-id')
     args = p.parse_args()
     mode = args.mode or ('bookstore-full' if args.scene == 'bookstore' else 'corridor-full')
-    if mode in {'bookstore-prestart', 'bookstore-baseline-s0', 'bookstore-historical-s1'} and args.scene != 'bookstore':
+    if mode in {'bookstore-prestart', 'bookstore-baseline-s0', 'bookstore-historical-s1', 'bookstore-r1-prestart'} and args.scene != 'bookstore':
         raise SystemExit('PRESTART_SCENE_INVALID')
     if mode == 'bookstore-full' and args.scene != 'bookstore':
         raise SystemExit('RUNTIME_MODE_INVALID')
@@ -52,7 +53,7 @@ def main():
     identity_dir.mkdir(parents=True, exist_ok=True)
 
     config_container = f'/workspace/tag_ch2_ws/{CONFIG_REL}'
-    if mode in {'bookstore-prestart', 'bookstore-baseline-s0', 'bookstore-historical-s1'}:
+    if mode in {'bookstore-prestart', 'bookstore-baseline-s0', 'bookstore-historical-s1', 'bookstore-r1-prestart'}:
         from copy import deepcopy
         base_config = json.loads((ROOT / CONFIG_REL).read_text(encoding='utf-8'))
         base_config['readiness_only_baseline'] = True
@@ -64,7 +65,7 @@ def main():
                 'x': 1.23, 'y': 6.35, 'z': 0.11, 'yaw': -3.10,
             }
             base_config['scenes']['bookstore']['start_selection_reason'] = 'HISTORICAL_BOOKSTORE_S0_BASELINE'
-        elif mode == 'bookstore-historical-s1':
+        elif mode in {'bookstore-historical-s1', 'bookstore-r1-prestart'}:
             base_config['readiness_start_id'] = 'E2_BOOKSTORE_S1_77002'
             base_config['scenes']['bookstore']['start_id'] = 'E2_BOOKSTORE_S1_77002'
             base_config['scenes']['bookstore']['start_pose'] = {
@@ -72,6 +73,10 @@ def main():
                 'z': 0.11, 'yaw': -2.653717756491,
             }
             base_config['scenes']['bookstore']['start_selection_reason'] = 'HISTORICAL_E2_S1_DIAGNOSTIC_ONLY'
+            if mode == 'bookstore-r1-prestart':
+                base_config['readiness_start_id'] = 'BOOKSTORE_S1_R1'
+                base_config['scenes']['bookstore']['start_id'] = 'BOOKSTORE_S1_R1'
+                base_config['scenes']['bookstore']['start_selection_reason'] = 'BOOKSTORE_S1_R1_CURRENT_RUNTIME_READINESS'
         else:
             base_config['readiness_start_id'] = 'BOOKSTORE_S1'
         from s1_staged_capture import canonical_configuration_id
@@ -167,7 +172,7 @@ def main():
         'historical_reference_run': 94001 if args.scene == 'corridor' else None,
     })
 
-    plan_mode = mode in {'bookstore-prestart', 'bookstore-baseline-s0', 'bookstore-historical-s1'} and not args.real_execution_authorized
+    plan_mode = mode in {'bookstore-prestart', 'bookstore-baseline-s0', 'bookstore-historical-s1', 'bookstore-r1-prestart'} and not args.real_execution_authorized
     plan_env = [*common, '-e', 'TAG_CH2_PLAN_ONLY=1']
     plan_cmd = ('bash /workspace/tag_ch2_ws/scripts/experiment1/'
                 f'run_multi_start_runtime_recovery.sh {mode} {args.run_id} {episode} '
