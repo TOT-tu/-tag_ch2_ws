@@ -68,14 +68,41 @@ def _find_event(events_path: Path, problem_id: str) -> tuple[dict[str, Any], int
     return matches[0]
 
 
-def _validate_scene(scene: str, config: dict[str, Any]) -> dict[str, Any]:
+def _validate_scene(scene: str, config: dict[str, Any], runtime: dict[str, Any]) -> dict[str, Any]:
     try:
         preflight = scene_preflight(scene, config)
     except Exception as error:
         raise AdapterError(f"SCENE_ID_NOT_ACCEPTED:{error}") from error
-    if preflight["status"] != "PASS":
+    if preflight["status"] == "PASS":
+        return preflight
+
+    # The real runner executes in a container where the frozen configuration's
+    # host paths are intentionally not mounted.  In that deployment, accept
+    # the scene only when the runtime identity gate independently verified the
+    # actual container paths and their frozen SHA-256 values.  Missing paths
+    # alone never qualify; this fallback is bound to the saved PASS gate.
+    deployment = runtime.get("deployment_configuration_validation", {})
+    checks = deployment.get("checks", {}) if isinstance(deployment, dict) else {}
+    entry = config["scenes"][scene]
+    world_check = checks.get("bookstore_world") if scene == "bookstore" else None
+    launch_check = checks.get("benchmark_launch_script")
+    runtime_identity_ok = (
+        deployment.get("overall_configuration_match") is True and
+        runtime.get("capture_configuration_id") == config.get("configuration_id") and
+        isinstance(world_check, dict) and world_check.get("match") is True and
+        world_check.get("actual_sha256") == entry.get("world_sha256") and
+        isinstance(launch_check, dict) and launch_check.get("match") is True and
+        launch_check.get("actual_sha256") == entry.get("benchmark_launch_sha256")
+    )
+    if not runtime_identity_ok:
         raise AdapterError("SCENE_STATIC_IDENTITY_NOT_VERIFIED")
-    return preflight
+    return {
+        **preflight,
+        "status": "PASS",
+        "evidence_scope": "REAL_RUNTIME_DEPLOYMENT_IDENTITY_FALLBACK",
+        "runtime_world_check": world_check,
+        "runtime_benchmark_launch_check": launch_check,
+    }
 
 
 def _identity_fields(identity: dict[str, Any]) -> dict[str, Any]:
@@ -147,7 +174,7 @@ def adapt_real_c1_problem(problem_directory: Path, capture_events_path: Path,
     identity = manifest["source_identity"]
     event, event_line, event_hash = _find_event(Path(capture_events_path), verified.problem_id)
     runtime = _json(Path(runtime_configuration_path))
-    scene_evidence = _validate_scene(scene, config)
+    scene_evidence = _validate_scene(scene, config, runtime)
     query = plain(verified.loaded["configuration"])
     candidates_payload = plain(verified.loaded["candidates"])
     relations = [plain(row) for row in verified.loaded["relations"]]

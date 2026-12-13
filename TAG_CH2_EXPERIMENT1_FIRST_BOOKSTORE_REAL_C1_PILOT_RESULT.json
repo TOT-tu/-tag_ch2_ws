@@ -1,0 +1,58 @@
+{
+  "schema": "tag_ch2_experiment1_first_bookstore_real_c1_pilot_result_v1",
+  "task": "TAG_CH2-EXPERIMENT1-FIRST-BOOKSTORE-REAL-C1-CAPTURE-PILOT",
+  "status": "COMPLETE",
+  "engineering_status": "PASS",
+  "data_status": "PASS",
+  "runner_original_status": "CAPTURE_ENGINEERING_PASS / NO_ELIGIBLE_PROBLEM",
+  "post_capture_revalidation_status": "PASS",
+  "post_capture_revalidation_records": 2,
+  "post_capture_revalidation_selected": 2,
+  "thesis_sample_admission": "NOT_GRANTED",
+  "ours_method_participation": "NOT_TESTED",
+  "c2_formal_reference_queries": 0,
+  "c3_formal_episodes": 0,
+  "compute_path_to_pose_submissions": 0,
+  "actual_runs": {
+    "prestart_environment_attempts": 2,
+    "gazebo_starts": 1,
+    "explorer_starts": 1,
+    "navigate_to_pose_dispatches": 1,
+    "c1_successful_exports": 2,
+    "c1_selected_distinct_batches": 2
+  },
+  "candidate_batches": [
+    {"batch_id": "1", "candidate_count": 3, "freeze_elapsed_s": 5.133110043, "export_elapsed_s": 5.507241891},
+    {"batch_id": "2", "candidate_count": 6, "freeze_elapsed_s": 9.213423425, "export_elapsed_s": 9.507670371}
+  ],
+  "navigation": {
+    "accepted_callbacks": 1,
+    "rejected_callbacks": 0,
+    "cancel_requests": 0,
+    "terminal_status": 5,
+    "active_nonterminal_goals_after_stop": {},
+    "no_post_stop_goal_dispatch": true,
+    "goal_gap_to_successor_s": "NOT_APPLICABLE"
+  },
+  "identity": {
+    "algorithm_runtime_source_sha": "3c7bf1921d64d88f0701214768416767f2e34629",
+    "configuration_id": "eac7d7baf8b02792936667bc9581ee793ee0814edcb16d27180584314eabfc33",
+    "explorer_source_sha": "11bf6c2a542d05c924d1902e1e72588f9932ece2",
+    "image_id": "sha256:8a4fb7bc31bc7ea81893e34e5d979acd02bf8f220ed95f17c56500242c2a1e59",
+    "actual_rmw": "rmw_fastrtps_cpp",
+    "run_id": 85002,
+    "episode_id": "EXPERIMENT1_BOOKSTORE_S0_C1_85002"
+  },
+  "evidence": {
+    "external_root": "/home/robot/TAG_CH2_EXPERIMENT1_FIRST_BOOKSTORE_REAL_C1_PILOT_20261213",
+    "index": "/home/robot/TAG_CH2_EXPERIMENT1_FIRST_BOOKSTORE_REAL_C1_PILOT_20261213/evidence_index.json",
+    "index_sha256": "8f892708cfa29871134c58596bfacab5c4cab7d9e2af2eb891cd542ae5101f67",
+    "raw_logs_preserved_unchanged": true,
+    "post_capture_revalidation": "/home/robot/TAG_CH2_EXPERIMENT1_FIRST_BOOKSTORE_REAL_C1_PILOT_20261213/attempt_02/post_capture_revalidation"
+  },
+  "acceptance": {
+    "runtime_dependency_git_coverage": "PASS",
+    "acceptance_evidence_integrity": "PASS_WITH_EXPLICIT_LIMITS",
+    "next_real_run_started": false
+  }
+}

@@ -8,6 +8,7 @@ configuration is expected to be rejected by the new K=8 selection gate.
 from __future__ import annotations
 
 import json
+import copy
 import shutil
 import subprocess
 import tempfile
@@ -48,6 +49,23 @@ HISTORICAL_CASES = {
 
 
 class ProductionIntegrationTest(unittest.TestCase):
+    def test_real_runtime_scene_identity_fallback_is_hash_bound(self):
+        """Container path differences use the saved runtime identity, not path existence."""
+        problem, events, runtime_path = (
+            Path("/home/robot/TAG_CH2_EXPERIMENT1_FIRST_BOOKSTORE_REAL_C1_PILOT_20261213/attempt_02/attempt/c1_export/problem_5b0099ccfddc4278ebda0e75c9c7619f5e6c863cfc8698aed5488324dff9eee1"),
+            Path("/home/robot/TAG_CH2_EXPERIMENT1_FIRST_BOOKSTORE_REAL_C1_PILOT_20261213/attempt_02/attempt/c1_export/capture_events.jsonl"),
+            Path("/home/robot/TAG_CH2_EXPERIMENT1_FIRST_BOOKSTORE_REAL_C1_PILOT_20261213/attempt_02/attempt/runtime/capture_configuration.json"),
+        )
+        if not all(path.exists() for path in (problem, events, runtime_path)):
+            self.skipTest("real pilot evidence is external and unavailable")
+        config = copy.deepcopy(load_config())
+        config["scenes"]["bookstore"]["world_path"] = "/container-only/missing/bookstore.world"
+        config["scenes"]["bookstore"]["benchmark_launch_path"] = "/container-only/missing/launch.sh"
+        record = adapt_real_c1_problem(problem, events, runtime_path, "bookstore", config)
+        self.assertEqual(record["scene_static_preflight"]["status"], "PASS")
+        self.assertEqual(record["scene_static_preflight"]["evidence_scope"],
+                         "REAL_RUNTIME_DEPLOYMENT_IDENTITY_FALLBACK")
+
     def test_real_historical_c1_m2_m5_m6_m7_adapter_and_strict_loader(self):
         config = load_config()
         records = []
