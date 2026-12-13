@@ -14,6 +14,7 @@ import json
 from pathlib import Path
 import subprocess
 import sys
+import tempfile
 from typing import Any
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -21,6 +22,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from experiment1_capture_chain import load_config, offline_preflight, scene_preflight  # noqa: E402
 from experiment1_c1_adapter import AdapterError, adapt_real_c1_problem  # noqa: E402
+from experiment1_deployment_identity import validate_deployment_identity  # noqa: E402
 from experiment1_problem_selector import select_problems  # noqa: E402
 
 
@@ -77,7 +79,8 @@ def runtime_identity_preflight(args: argparse.Namespace, config: dict[str, Any])
         "production_entrypoints": production_entrypoint_review(config),
         "required_runtime_inputs": {},
     }
-    names = ("explorer_executable", "control_executable", "explorer_params_file", "benchmark_launch_script")
+    names = ("explorer_executable", "control_executable", "exporter_binary",
+             "explorer_params_file", "benchmark_launch_script")
     all_inputs = True
     for name in names:
         value = getattr(args, name)
@@ -90,30 +93,29 @@ def runtime_identity_preflight(args: argparse.Namespace, config: dict[str, Any])
                     "sha256": sha256_file(path) if path.is_file() else None}
             checks["required_runtime_inputs"][name] = item
             all_inputs = all_inputs and item["exists"]
-    checks["image_id"] = args.image_id or "NOT_VERIFIED"
-    checks["actual_rmw"] = args.actual_rmw or "NOT_VERIFIED"
-    checks["binary_sha_inputs"] = {
-        "explorer": args.explorer_binary_sha or "NOT_VERIFIED",
-        "control": args.control_binary_sha or "NOT_VERIFIED",
-        "exporter": args.exporter_binary_sha or "NOT_VERIFIED",
-    }
-    checks["identity_fields_complete"] = bool(
-        args.image_id and args.actual_rmw and args.explorer_binary_sha and
-        args.control_binary_sha and args.exporter_binary_sha
-    )
+    checks["deployment_validation"] = validate_deployment_identity(args, config)
+    checks["overall_configuration_match"] = checks["deployment_validation"]["overall_configuration_match"]
+    # Compatibility adapter for the old C1 runner.  These are copied from
+    # the independently computed result; no PASS field is synthesized here.
+    checks["checks"] = checks["deployment_validation"]["checks"]
+    checks["explorer_parameter_validation"] = checks["deployment_validation"]["explorer_parameter_validation"]
+    checks["failure_reasons"] = checks["deployment_validation"]["failure_reasons"]
     checks["run_identity"] = {
         "run_id": args.run_id,
         "episode_id": args.episode_id,
         "registry": str(Path(args.run_identity_registry).resolve()),
         "helper": str(RUN_IDENTITY_HELPER),
     }
-    checks["status"] = "PASS" if all_inputs and checks["identity_fields_complete"] else "NOT_VERIFIED"
+    checks["status"] = ("PASS" if all_inputs and
+                         checks["deployment_validation"]["status"] == "PASS" else
+                         checks["deployment_validation"]["status"])
     return checks
 
 
 def build_delegated_c1_command(args: argparse.Namespace, identity_path: Path,
                                attempt_root: Path) -> list[str]:
-    config_path = Path(getattr(args, "config", ROOT / "scripts/experiment1/config/experiment1_capture_v1.json"))
+    configured_path = getattr(args, "config", None)
+    config_path = Path(configured_path or ROOT / "scripts/experiment1/config/experiment1_capture_v1.json")
     config = load_config(config_path)
     command = [sys.executable, str(C1_RUNNER),
                "--experiment1-mode",
@@ -137,17 +139,18 @@ def build_delegated_c1_command(args: argparse.Namespace, identity_path: Path,
     return command
 
 
-def reserve_run_identity(args: argparse.Namespace, attempt_root: Path) -> None:
+def reserve_run_identity(args: argparse.Namespace, reservation_output: Path) -> None:
     registry = Path(args.run_identity_registry).expanduser().resolve()
     command = [sys.executable, str(RUN_IDENTITY_HELPER), "--run-id", str(args.run_id),
-               "--episode-id", args.episode_id, "--output", str(attempt_root),
+               "--episode-id", args.episode_id, "--output", str(reservation_output),
                "--registry", str(registry)]
     completed = subprocess.run(command, cwd=ROOT, capture_output=True, text=True, check=False)
     if completed.returncode != 0:
         raise RuntimeError(f"RUN_IDENTITY_RESERVATION_FAILED:{completed.stdout}{completed.stderr}")
 
 
-def execute_real_capture(args: argparse.Namespace, config: dict[str, Any]) -> dict[str, Any]:
+def execute_real_capture(args: argparse.Namespace, config: dict[str, Any],
+                         command_runner=subprocess.run) -> dict[str, Any]:
     """Execute the delegated production C1 path after all runtime gates pass.
 
     The current task never calls this function: ``main`` keeps the task-level
@@ -165,23 +168,56 @@ def execute_real_capture(args: argparse.Namespace, config: dict[str, Any]) -> di
     identity = runtime_identity_preflight(args, config)
     if identity["status"] != "PASS":
         raise RuntimeError("RUNTIME_IDENTITY_NOT_VERIFIED")
-    attempt_root.mkdir(parents=True, exist_ok=False)
-    reserve_run_identity(args, attempt_root)
-    identity_path = attempt_root / "runtime_identity" / "experiment1_runtime_identity.json"
-    identity_path.parent.mkdir(parents=True, exist_ok=False)
+    reservation_root = (Path(args.reservation_root).resolve() if args.reservation_root else
+                        attempt_root.parent / ".experiment1_identity_reservations" /
+                        f"{args.run_id}_{args.episode_id}")
+    if reservation_root.exists():
+        raise RuntimeError("IDENTITY_RESERVATION_ROOT_ALREADY_EXISTS")
+    reserve_run_identity(args, reservation_root)
+    reservation_root.mkdir(parents=True, exist_ok=False)
+    identity_path = reservation_root / "experiment1_runtime_identity.json"
     identity_path.write_text(json.dumps(identity, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     command = build_delegated_c1_command(args, identity_path, attempt_root)
-    completed = subprocess.run(command, cwd=ROOT, text=True, check=False)
+    completed = command_runner(command, cwd=ROOT, text=True, check=False)
+    counts = execution_counts_from_evidence(attempt_root)
     if completed.returncode != 0:
         return {"status": "C1_RUNNER_FAILED", "returncode": completed.returncode,
-                "command": command, "gazebo_starts": 1, "explorer_starts": 1,
-                "compute_path_submissions": 0}
+                "command": command, **counts, "compute_path_submissions": 0}
     finalized = finalize_capture(attempt_root, args.scene, config)
     return {"status": finalized["status"], "command": command,
             "records": finalized.get("strict_loader_records", 0),
             "selected_records": finalized.get("selected_records", 0),
-            "gazebo_starts": 1, "explorer_starts": 1,
-            "compute_path_submissions": 0}
+            **counts, "compute_path_submissions": 0}
+
+
+def execution_counts_from_evidence(attempt_root: Path) -> dict[str, Any]:
+    """Never infer a Start from calling the child process."""
+    summary_path = Path(attempt_root) / "runtime/real_execution_summary.json"
+    if not Path(attempt_root).exists():
+        return {"gazebo_starts": 0, "explorer_starts": 0,
+                "navigate_to_pose_submissions": 0, "counter_evidence": "CHILD_DID_NOT_CREATE_ATTEMPT_ROOT"}
+    if not summary_path.is_file():
+        return {"gazebo_starts": "NOT_VERIFIED", "explorer_starts": "NOT_VERIFIED",
+                "navigate_to_pose_submissions": "NOT_VERIFIED", "counter_evidence": "EXECUTION_SUMMARY_MISSING"}
+    try:
+        summary = json.loads(summary_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {"gazebo_starts": "NOT_VERIFIED", "explorer_starts": "NOT_VERIFIED",
+                "navigate_to_pose_submissions": "NOT_VERIFIED", "counter_evidence": "EXECUTION_SUMMARY_INVALID"}
+    cleanup_path = Path(attempt_root) / "runtime/process_cleanup.json"
+    try:
+        cleanup = json.loads(cleanup_path.read_text(encoding="utf-8")) if cleanup_path.is_file() else None
+    except (OSError, json.JSONDecodeError):
+        cleanup = None
+    if not isinstance(cleanup, list):
+        return {"gazebo_starts": "NOT_VERIFIED", "explorer_starts": "NOT_VERIFIED",
+                "navigate_to_pose_submissions": "NOT_VERIFIED", "counter_evidence": "PROCESS_CLEANUP_MISSING"}
+    process_names = {item.get("name") for item in cleanup if isinstance(item, dict)}
+    dispatch = summary.get("navigate_to_pose_dispatch_counts", {})
+    return {"gazebo_starts": 1 if "benchmark" in process_names else 0,
+            "explorer_starts": 1 if "explorer" in process_names else 0,
+            "navigate_to_pose_submissions": dispatch.get("dispatch_requests", "NOT_VERIFIED"),
+            "counter_evidence": str(summary_path)}
 
 
 def _problem_path(attempt_root: Path, event_directory: str) -> Path:
@@ -196,6 +232,7 @@ def finalize_capture(attempt_root: Path, scene: str, config: dict[str, Any]) -> 
     events = attempt_root / "c1_export" / "capture_events.jsonl"
     runtime_config = attempt_root / "runtime" / "capture_configuration.json"
     records: list[dict[str, Any]] = []
+    adaptation_failures: list[dict[str, Any]] = []
     if not events.is_file() or not runtime_config.is_file():
         return {"status": "C1_CAPTURE_OUTPUT_UNAVAILABLE", "records": [], "selected": []}
     for line in events.read_text(encoding="utf-8").splitlines():
@@ -205,13 +242,39 @@ def finalize_capture(attempt_root: Path, scene: str, config: dict[str, Any]) -> 
         if event.get("export_status") != "C1_FIXED_PROBLEM_CAPTURED":
             continue
         problem = _problem_path(attempt_root, event["directory"])
-        records.append(adapt_real_c1_problem(problem, events, runtime_config, scene, config))
+        try:
+            records.append(adapt_real_c1_problem(problem, events, runtime_config, scene, config))
+        except (AdapterError, OSError, ValueError) as error:
+            adaptation_failures.append({"problem": str(problem), "status": "FAIL",
+                                        "reason": str(error)})
     selected = select_problems(records, config)
     output = attempt_root / "experiment1_adapter"
     output.mkdir(parents=True, exist_ok=False)
     (output / "real_c1_records.json").write_text(json.dumps(records, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     (output / "selection_manifest.json").write_text(json.dumps(selected, indent=2, sort_keys=True) + "\n", encoding="utf-8")
-    return {"status": "PASS", "records": records, "selected": selected,
+    summary_path = attempt_root / "runtime/real_execution_summary.json"
+    cleanup_path = attempt_root / "runtime/process_cleanup.json"
+    summary = json.loads(summary_path.read_text(encoding="utf-8")) if summary_path.is_file() else {}
+    cleanup = json.loads(cleanup_path.read_text(encoding="utf-8")) if cleanup_path.is_file() else []
+    cleanup_ok = bool(cleanup) and all(item.get("returncode") in (0, 130)
+                                      for item in cleanup if isinstance(item, dict))
+    stop_ok = summary.get("stop_status") == "PASS"
+    actions_ok = not summary.get("active_nonterminal_goals_after_stop")
+    engineering_ok = stop_ok and actions_ok and cleanup_ok
+    problem_ok = any(item.get("selection_status") == "SELECTED" for item in selected)
+    if engineering_ok and problem_ok:
+        status = "CAPTURE_ENGINEERING_PASS / PROBLEM_DATA_PASS"
+    elif engineering_ok:
+        status = "CAPTURE_ENGINEERING_PASS / NO_ELIGIBLE_PROBLEM"
+    elif records:
+        status = "PROBLEM_DATA_PRESENT / ENGINEERING_INCOMPLETE"
+    else:
+        status = "CAPTURE_ENGINEERING_INCOMPLETE"
+    return {"status": status, "records": records, "selected": selected,
+            "adaptation_failures": adaptation_failures,
+            "engineering_success": engineering_ok, "problem_data_success": problem_ok,
+            "stop_success": stop_ok, "navigation_terminality_success": actions_ok,
+            "cleanup_success": cleanup_ok,
             "strict_loader_records": len(records),
             "selected_records": sum(item.get("selection_status") == "SELECTED" for item in selected)}
 
@@ -243,11 +306,14 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--plan-real-execution", action="store_true")
     parser.add_argument("--output", type=Path)
     parser.add_argument("--attempt-root", type=Path)
+    parser.add_argument("--reservation-root", type=Path)
     parser.add_argument("--run-id", type=int, default=1)
     parser.add_argument("--episode-id", default="experiment1-bookstore-preflight")
     parser.add_argument("--run-identity-registry", type=Path, default=ROOT / "run_identity_registry.json")
     parser.add_argument("--explorer-executable", type=Path)
     parser.add_argument("--control-executable", type=Path)
+    parser.add_argument("--exporter-binary", type=Path)
+    parser.add_argument("--explorer-source-root", type=Path)
     parser.add_argument("--explorer-params-file", type=Path)
     parser.add_argument("--benchmark-launch-script", type=Path)
     parser.add_argument("--image-id")
@@ -255,6 +321,14 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--explorer-binary-sha")
     parser.add_argument("--control-binary-sha")
     parser.add_argument("--exporter-binary-sha")
+    parser.add_argument("--deployment-probe", type=Path)
+    parser.add_argument("--expected-algorithm-git-sha")
+    parser.add_argument("--expected-image-id")
+    parser.add_argument("--expected-actual-rmw")
+    parser.add_argument("--expected-explorer-binary-sha")
+    parser.add_argument("--expected-control-binary-sha")
+    parser.add_argument("--expected-exporter-binary-sha")
+    parser.add_argument("--expected-explorer-params-sha")
     return parser
 
 
@@ -266,18 +340,21 @@ def main() -> int:
         print(json.dumps(result, sort_keys=True))
         return 0 if result["status"] in {"PASS", "PARTIAL"} else 2
     if args.plan_real_execution:
-        if args.attempt_root is None:
-            raise SystemExit("PLAN_REAL_EXECUTION_REQUIRES_ATTEMPT_ROOT")
         identity = runtime_identity_preflight(args, config)
-        identity_path = Path(args.attempt_root) / "runtime_identity" / "experiment1_runtime_identity.json"
-        identity_path.parent.mkdir(parents=True, exist_ok=True)
-        identity["status"] = "PASS" if identity["status"] == "PASS" else "NOT_VERIFIED"
-        identity["configuration_id"] = config["configuration_id"]
-        identity_path.write_text(json.dumps(identity, indent=2, sort_keys=True) + "\n", encoding="utf-8")
-        command = build_delegated_c1_command(args, identity_path, Path(args.attempt_root))
-        result = {"status": "PLAN_ONLY", "identity": identity, "identity_path": str(identity_path),
+        with tempfile.TemporaryDirectory(prefix="tag-ch2-experiment1-plan-") as plan_dir:
+            identity_path = Path(plan_dir) / "experiment1_runtime_identity.json"
+            identity["configuration_id"] = config["configuration_id"]
+            identity_path.write_text(json.dumps(identity, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+            command = build_delegated_c1_command(
+                args, Path("<PLAN_ONLY_RUNTIME_IDENTITY>"),
+                Path("<UNRESERVED_ATTEMPT_ROOT>"))
+        result = {"status": "PLAN_ONLY", "identity": identity,
+                  "identity_path": "<TEMPORARY_PLAN_IDENTITY_DELETED>",
                   "run_identity_helper": str(RUN_IDENTITY_HELPER), "delegated_c1_command": command,
-                  "gazebo_starts": 0, "explorer_starts": 0, "compute_path_submissions": 0}
+                  "reservation_status": "NOT_RESERVED",
+                  "attempt_root_status": "NOT_CREATED",
+                  "gazebo_starts": 0, "explorer_starts": 0,
+                  "navigate_to_pose_submissions": 0, "compute_path_submissions": 0}
         if args.output:
             args.output.parent.mkdir(parents=True, exist_ok=True)
             args.output.write_text(json.dumps(result, indent=2, sort_keys=True) + "\n", encoding="utf-8")

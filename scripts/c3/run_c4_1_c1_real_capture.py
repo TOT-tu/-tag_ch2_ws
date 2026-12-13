@@ -1050,10 +1050,14 @@ def run_capture(args: argparse.Namespace) -> int:
         if frozen_config is not None and args.experiment1_mode:
             identity = json.loads(args.experiment1_runtime_identity.read_text(encoding="utf-8"))
             explorer_validation = identity.get("explorer_parameter_validation", {
-                "status": "PRESTART_PARAMETER_CONTENT_NOT_VERIFIED",
+                "status": "NOT_VERIFIED",
                 "evidence_scope": "EXPERIMENT1_RUNNER_PRESTART"
             })
             configuration["explorer_parameters_validation"] = explorer_validation
+            experiment1_overall = bool(
+                deployment_validation and
+                deployment_validation.get("overall_configuration_match") is True and
+                explorer_validation.get("status") == "PASS")
             save("effective_capture_configuration_validation.json", {
                 "schema": "tag_ch2_experiment1_effective_configuration_validation_v1",
                 "deployment": deployment_validation,
@@ -1064,8 +1068,10 @@ def run_capture(args: argparse.Namespace) -> int:
                     "max_candidates": args.max_candidates,
                     "capture_sampling_mode": "DISTINCT_CANDIDATE_BATCH_FIRST_SUCCESS",
                 },
-                "overall_configuration_match": True,
+                "overall_configuration_match": experiment1_overall,
             })
+            if not experiment1_overall:
+                raise RuntimeError("EXPERIMENT1_EFFECTIVE_CONFIGURATION_NOT_VERIFIED")
         elif frozen_config is not None:
             effective = yaml.safe_load(parameter_dump) or {}
             explorer_validation = validate_explorer_parameters(effective, frozen_config)

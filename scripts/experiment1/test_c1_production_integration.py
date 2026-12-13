@@ -103,34 +103,63 @@ class ProductionIntegrationTest(unittest.TestCase):
         self.assertIn("capture_sampling_mode", exporter)
         self.assertEqual(C1_RUNNER.name, "run_c4_1_c1_real_capture.py")
 
-    def test_experiment1_runner_forwards_k8_and_keeps_real_gate_closed(self):
+    def test_experiment1_identity_fails_closed_without_trusted_deployment_probe(self):
         config = load_config()
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             files = {}
-            for name in ("explorer", "control", "params", "benchmark"):
+            for name in ("explorer", "control", "exporter", "params", "benchmark"):
                 path = root / name
                 path.write_text("stub\n", encoding="utf-8")
                 files[name] = path
             args = type("Args", (), {
+                "scene": "bookstore",
                 "explorer_executable": files["explorer"],
                 "control_executable": files["control"],
+                "exporter_binary": files["exporter"],
+                "explorer_source_root": ROOT.parent,
                 "explorer_params_file": files["params"],
                 "benchmark_launch_script": files["benchmark"],
-                "image_id": "sha256:" + "a" * 64,
-                "actual_rmw": "rmw_fastrtps_cpp",
-                "explorer_binary_sha": "a" * 64,
-                "control_binary_sha": "b" * 64,
-                "exporter_binary_sha": "c" * 64,
+                "deployment_probe": None,
+                "expected_algorithm_git_sha": "0" * 40,
+                "expected_image_id": "sha256:" + "a" * 64,
+                "expected_actual_rmw": "rmw_fastrtps_cpp",
+                "expected_explorer_binary_sha": "a" * 64,
+                "expected_control_binary_sha": "b" * 64,
+                "expected_exporter_binary_sha": "c" * 64,
+                "expected_explorer_params_sha": "d" * 64,
                 "run_id": 999001,
                 "episode_id": "e1-test",
                 "run_identity_registry": root / "registry.json",
             })()
             identity = runtime_identity_preflight(args, config)
-            self.assertEqual(identity["status"], "PASS")
+            self.assertIn(identity["status"], {"FAIL", "NOT_VERIFIED"})
+            self.assertFalse(identity["overall_configuration_match"])
+            self.assertNotEqual(identity["deployment_validation"]["status"], "PASS")
+
+    def test_experiment1_runner_forwards_k8_and_keeps_real_gate_closed(self):
+        config = load_config()
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            files = {}
+            for name in ("explorer", "control", "exporter", "params", "benchmark"):
+                path = root / name
+                path.write_text("stub\n", encoding="utf-8")
+                files[name] = path
+            args = type("Args", (), {
+                "config": None,
+                "explorer_executable": files["explorer"],
+                "control_executable": files["control"],
+                "exporter_binary": files["exporter"],
+                "explorer_source_root": ROOT.parent,
+                "explorer_params_file": files["params"],
+                "benchmark_launch_script": files["benchmark"],
+                "run_id": 999002,
+                "episode_id": "e1-test-command",
+            })()
             identity_path = root / "identity.json"
-            identity["configuration_id"] = config["configuration_id"]
-            identity_path.write_text(json.dumps(identity), encoding="utf-8")
+            identity_path.write_text(json.dumps({"status": "OFFLINE_CONTROLLED_MOCK",
+                                                  "configuration_id": config["configuration_id"]}), encoding="utf-8")
             command = build_delegated_c1_command(args, identity_path, root / "attempt")
             self.assertIn("--experiment1-mode", command)
             self.assertIn("--configured-planning-horizon", command)

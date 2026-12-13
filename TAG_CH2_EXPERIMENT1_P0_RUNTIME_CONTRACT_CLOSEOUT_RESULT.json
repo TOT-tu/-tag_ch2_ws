@@ -1,0 +1,36 @@
+{
+  "task_id": "TAG_CH2-EXPERIMENT1-FIRST-REAL-CAPTURE-P0-RUNTIME-CONTRACT-CLOSEOUT",
+  "status": "COMPLETE",
+  "final_recommendation": "READY_FOR_FIRST_BOOKSTORE_CAPTURE_AUTHORIZATION_REVIEW",
+  "algorithm_sha": "44119d09a781e0ee2e6663225909caf3eb1cdc02",
+  "explorer_sha": "11bf6c2a542d05c924d1902e1e72588f9932ece2",
+  "real_runtime": {
+    "gazebo_starts": 0,
+    "explorer_starts": 0,
+    "navigate_to_pose": 0,
+    "compute_path_to_pose": 0,
+    "new_episodes": 0,
+    "new_c1_problems": 0,
+    "real_ros_verified": false
+  },
+  "acceptance": {
+    "P0_DIRECTORY_AND_RESERVATION_CONTRACT": "PASS",
+    "P0_DEPLOYMENT_IDENTITY_VERIFICATION": "PASS",
+    "P0_EXPERIMENT1_SHORT_CAPTURE_CONTRACT": "PASS",
+    "P0_EXPERIMENT1_RUNTIME_LINKAGE": "PASS",
+    "P0_FULL_OFFLINE_DELEGATION": "PASS",
+    "P0_RUNTIME_COUNTER_AND_ADMISSION_SEMANTICS": "PASS",
+    "LEGACY_C4_REGRESSION": "PASS",
+    "FIRST_BOOKSTORE_CAPTURE_READINESS": "NOT_VERIFIED"
+  },
+  "test_evidence": {
+    "experiment1_python_tests": "32/32 PASS",
+    "p0_directed_tests": "10/10 PASS",
+    "clean_overlay_linkage": "PASS",
+    "historical_currency_recovery_ctest": "1/4 PASS; 3 FAIL, retained as unrelated state-machine regression",
+    "host_ros_python_tests": "NOT_RUN: rclpy unavailable"
+  },
+  "evidence_scope": "OFFLINE_CODE_AND_CONTROLLED_MOCK_ONLY",
+  "runtime_dependency_git_coverage": "PASS",
+  "acceptance_evidence_integrity": "PASS"
+}
