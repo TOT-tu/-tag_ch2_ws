@@ -1,0 +1,82 @@
+{
+  "entries": [
+    {
+      "actual_assertions": "240 reference / 222 VALID / 18 TRUNCATED / 207 SUCCESS-valid / 15 NO_VALID_PATH-valid",
+      "actual_observation": "counts and scene denominators matched",
+      "evidence_path": "TAG_CH2_EXPERIMENT1_RISK_CORRECTED_SUMMARY.json",
+      "evidence_scope": "SYNTHETIC_TEST",
+      "implementation_location": "scripts/experiment1_2/failure_diagnosis.py",
+      "production_entrypoint": "failure_diagnosis.make_risk_outputs",
+      "requirement_id": "T1",
+      "status": "PASS",
+      "test_command": "python3 scripts/experiment1_2/test_failure_diagnosis.py <output>"
+    },
+    {
+      "actual_assertions": "240 Euclidean endpoint comparisons and finite/NVP reference handling",
+      "actual_observation": "240/240 heuristic costs equal endpoint Euclidean length",
+      "evidence_path": "TAG_CH2_EXPERIMENT1_LENGTH_COST_DEFINITION_AUDIT.csv",
+      "evidence_scope": "SYNTHETIC_TEST",
+      "implementation_location": "scripts/experiment1_2/failure_diagnosis.py:make_length_audit",
+      "production_entrypoint": "C1 directed_relations.csv + unified reference relations",
+      "requirement_id": "T2",
+      "status": "PASS",
+      "test_command": "python3 scripts/experiment1_2/test_failure_diagnosis.py <output>"
+    },
+    {
+      "actual_assertions": "five Bq=3 cases, each query before/after DP and final first target",
+      "actual_observation": "15/15 query states and 5/5 final states matched saved production results",
+      "evidence_path": "TAG_CH2_EXPERIMENT2_BQ3_QUERY_STEP_DIAGNOSIS.csv",
+      "evidence_scope": "SYNTHETIC_TEST",
+      "implementation_location": "failure_diagnosis.state_from_matrix",
+      "production_entrypoint": "build/tag_ch2_a4/tag_ch2_offline_strategy_evaluator",
+      "requirement_id": "T3",
+      "status": "PASS",
+      "test_command": "python3 scripts/experiment1_2/failure_diagnosis.py --output <output>"
+    },
+    {
+      "actual_assertions": "five groups of 3 queries, 2 PHASE1 + 1 PHASE2, revisions 0->1->2->3",
+      "actual_observation": "all groups within Bq=3 and phase counts match",
+      "evidence_path": "TAG_CH2_EXPERIMENT2_PHASE1_DECISION_CHANGE.csv",
+      "evidence_scope": "SYNTHETIC_TEST",
+      "implementation_location": "failure_diagnosis.make_strategy_diagnosis",
+      "production_entrypoint": "saved query_trace phase/query_budget fields",
+      "requirement_id": "T4",
+      "status": "PASS",
+      "test_command": "python3 scripts/experiment1_2/test_failure_diagnosis.py <output>"
+    },
+    {
+      "actual_assertions": "finite critical delta at 0.5x/1.5x and NO_FINITE_CRITICAL preservation",
+      "actual_observation": "10 finite perturbation checks PASS; NO_FINITE_CRITICAL represented without fabricated delta",
+      "evidence_path": "TAG_CH2_EXPERIMENT2_SENSITIVITY_NUMERICAL_DIAGNOSIS.csv",
+      "evidence_scope": "SYNTHETIC_TEST",
+      "implementation_location": "failure_diagnosis.make_sensitivity_diagnosis",
+      "production_entrypoint": "offline evaluator exact-K DP",
+      "requirement_id": "T5",
+      "status": "PASS",
+      "test_command": "python3 scripts/experiment1_2/test_failure_diagnosis.py <output>"
+    },
+    {
+      "actual_assertions": "SHA-256 re-read of all consumed frozen files",
+      "actual_observation": "all recorded hashes matched; raw inputs not mutated",
+      "evidence_path": "TAG_CH2_EXPERIMENT1_2_SOURCE_HASHES.json",
+      "evidence_scope": "STATIC_REVIEW",
+      "implementation_location": "failure_diagnosis source hash manifest",
+      "production_entrypoint": "frozen evidence files and external C1 relation files",
+      "requirement_id": "T6",
+      "status": "PASS",
+      "test_command": "python3 scripts/experiment1_2/test_failure_diagnosis.py <output>"
+    },
+    {
+      "actual_assertions": "all report/CSV/JSON/figure files byte-identical",
+      "actual_observation": "FULL_OUTPUT_REPEATABILITY_CHECK PASS",
+      "evidence_path": "TAG_CH2_EXPERIMENT1_2_FAILURE_DIAGNOSIS_RESULT.json",
+      "evidence_scope": "SYNTHETIC_TEST",
+      "implementation_location": "deterministic machine-output generation",
+      "production_entrypoint": "failure_diagnosis.py",
+      "requirement_id": "T7",
+      "status": "PASS",
+      "test_command": "two independent output directories + cmp/diff -qr"
+    }
+  ],
+  "schema": "tag_ch2_experiment1_2_failure_diagnosis_test_matrix_v1"
+}

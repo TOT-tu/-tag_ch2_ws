@@ -1,0 +1,25 @@
+{
+  "acceptance_evidence_integrity": "PASS",
+  "experiment2_status": "EXPERIMENT2_FAILURE_DIAGNOSIS_PASS",
+  "focused_problem_count": 5,
+  "problems": 10,
+  "production_algorithm_modified": false,
+  "raw_inputs_mutated": false,
+  "real_ros_verified": false,
+  "relations": 240,
+  "risk_status": "EXPERIMENT1_RISK_CLOSEOUT_PASS",
+  "runtime_dependency_git_coverage": "PASS",
+  "runtime_queries": 0,
+  "s1_status": "S1_FULL_EXPLORATION_REQUIREMENTS_READY",
+  "schema": "tag_ch2_experiment1_2_failure_diagnosis_result_v1",
+  "sensitivity_trace_rows": 21,
+  "source_hash_file": "TAG_CH2_EXPERIMENT1_2_SOURCE_HASHES.json",
+  "state_reconstruction_status": {
+    "481e85077e5ab86c1febc09500d059aa52d674db61aeab9f468effdfaa2255c9": "VERIFIED",
+    "60f86ab6ccded832a84dfc1c51487e7aa9086bb93a2a59f6011d9012fc809897": "VERIFIED",
+    "68234a02d7beea9999157434de5eff71880f4a5a034eb7d1a8bd596323d51e6d": "VERIFIED",
+    "87894a7e3e51ba0d738509ea2b52bf96a06c0bb820d106b5d9a1d21be8b41579": "VERIFIED",
+    "93fff76b345fcfe933f1ecfad9fdb6fc3138f30be3ec94d212cf3bc2a4704d71": "VERIFIED"
+  },
+  "status": "EXPERIMENT1_2_FAILURE_DIAGNOSIS_COMPLETE_PENDING_GPT_REVIEW"
+}

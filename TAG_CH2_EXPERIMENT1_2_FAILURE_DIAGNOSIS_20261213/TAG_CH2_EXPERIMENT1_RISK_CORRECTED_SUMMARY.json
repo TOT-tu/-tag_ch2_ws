@@ -1,0 +1,43 @@
+{
+  "continuous_bias_denominator": "heuristic_cost_equals_endpoint_euclidean_length_for_all_240_relations",
+  "controlled_variant": "NOT_RUN_C2_CONTENT_NOT_AVAILABLE",
+  "raw_inputs_mutated": false,
+  "reference_no_valid_path_by_scene": {
+    "bookstore": 14,
+    "corridor": 6
+  },
+  "reference_path_length_bias": "(reference_path_length - heuristic_cost) / max(heuristic_cost, 1e-9)",
+  "reference_relation_counts": {
+    "NO_VALID_PATH": 20,
+    "SUCCESS": 220
+  },
+  "reference_relation_total": 240,
+  "risk_distribution_no_valid_path_valid": {
+    "max": 0.48641179427039705,
+    "mean": 0.3000069485442904,
+    "median": 0.2791315001184276,
+    "min": 0.1629268292682927,
+    "n": 15
+  },
+  "risk_distribution_success_valid": {
+    "max": 0.48641179427039705,
+    "mean": 0.22025882360948196,
+    "median": 0.19360822815707796,
+    "min": 0.056084415885913674,
+    "n": 207
+  },
+  "risk_feature_counts": {
+    "TRUNCATED": 18,
+    "VALID": 222
+  },
+  "risk_truncated_count": 18,
+  "risk_valid_no_valid_path_by_scene": {
+    "bookstore": 9,
+    "corridor": 6
+  },
+  "risk_valid_no_valid_path_count": 15,
+  "risk_valid_success_count": 207,
+  "schema": "tag_ch2_experiment1_risk_corrected_summary_v1",
+  "statistics_unit_warning": "Relations are observations; Problem is decision unit; only 5 Episodes are independent.",
+  "status": "EXPERIMENT1_RISK_CLOSEOUT_PASS"
+}

@@ -1,0 +1,1122 @@
+{
+  "481e85077e5ab86c1febc09500d059aa52d674db61aeab9f468effdfaa2255c9": {
+    "A_INITIAL_LOW": {
+      "decision_loss": 0,
+      "first_target_consistent": true,
+      "reference_fixed_first_costs": [
+        16.69155482022744,
+        18.732891025837443,
+        19.593007687986578,
+        21.020527873807712,
+        17.761422419477913,
+        20.74828558526083
+      ],
+      "reference_optimal_cost": 16.69155482022744,
+      "reference_optimal_first_targets": [
+        1
+      ],
+      "reference_relation_count": 36,
+      "relative_decision_loss": 0,
+      "selected_first_target": 1,
+      "selected_sequence": [
+        1,
+        6,
+        4,
+        3,
+        2,
+        5
+      ],
+      "selection_status": "REFERENCE_SELECTED",
+      "sequence_reference_cost": 16.69155482022744
+    },
+    "B_PHASE1_ONLY": {
+      "decision_loss": 0,
+      "first_target_consistent": true,
+      "reference_fixed_first_costs": [
+        19.590754573470054,
+        18.732891025837443,
+        19.593007687986578,
+        21.020527873807712,
+        17.761422419477913,
+        20.74828558526083
+      ],
+      "reference_optimal_cost": 17.761422419477913,
+      "reference_optimal_first_targets": [
+        5
+      ],
+      "reference_relation_count": 36,
+      "relative_decision_loss": 0,
+      "selected_first_target": 5,
+      "selected_sequence": [
+        5,
+        2,
+        3,
+        4,
+        6,
+        1
+      ],
+      "selection_status": "REFERENCE_SELECTED",
+      "sequence_reference_cost": 17.761422419477913
+    },
+    "C_ACTUAL_OURS_SEQUENCE": {
+      "decision_loss": 0,
+      "first_target_consistent": true,
+      "reference_fixed_first_costs": [
+        19.590754573470054,
+        18.732891025837443,
+        19.593007687986578,
+        21.020527873807712,
+        17.774237226277577,
+        20.74828558526083
+      ],
+      "reference_optimal_cost": 17.774237226277577,
+      "reference_optimal_first_targets": [
+        5
+      ],
+      "reference_relation_count": 36,
+      "relative_decision_loss": 0,
+      "selected_first_target": 5,
+      "selected_sequence": [
+        5,
+        2,
+        3,
+        4,
+        6,
+        1
+      ],
+      "selection_status": "REFERENCE_SELECTED",
+      "sequence_reference_cost": 17.774237226277577
+    },
+    "D_FULL_REFERENCE": {
+      "decision_loss": 0,
+      "first_target_consistent": true,
+      "reference_fixed_first_costs": [
+        21.472899464517912,
+        27.567564679985423,
+        27.578301809478873,
+        25.781087376086,
+        25.612829950522006,
+        26.518312779619194
+      ],
+      "reference_optimal_cost": 21.472899464517912,
+      "reference_optimal_first_targets": [
+        1
+      ],
+      "reference_relation_count": 36,
+      "relative_decision_loss": 0,
+      "selected_first_target": 1,
+      "selected_sequence": [
+        1,
+        6,
+        4,
+        3,
+        2,
+        5
+      ],
+      "selection_status": "REFERENCE_SELECTED",
+      "sequence_reference_cost": 21.472899464517912
+    },
+    "E_ONE_STAGE_SEQUENCE": {
+      "decision_loss": 0,
+      "first_target_consistent": true,
+      "reference_fixed_first_costs": [
+        19.21679330745695,
+        21.189694366491842,
+        22.049811028640978,
+        23.47733121446211,
+        20.231040566931977,
+        22.85752992620605
+      ],
+      "reference_optimal_cost": 19.21679330745695,
+      "reference_optimal_first_targets": [
+        1
+      ],
+      "reference_relation_count": 36,
+      "relative_decision_loss": 0,
+      "selected_first_target": 1,
+      "selected_sequence": [
+        1,
+        6,
+        4,
+        3,
+        2,
+        5
+      ],
+      "selection_status": "REFERENCE_SELECTED",
+      "sequence_reference_cost": 19.21679330745695
+    },
+    "evidence_scope": "POST_HOC_DIAGNOSTIC",
+    "one_stage_recorded_result": {
+      "admission_rejected_count": "0",
+      "admission_statuses": "B3_CURRENT",
+      "admission_success_count": "3",
+      "decision_feasible": "True",
+      "decision_loss": "0",
+      "decision_output_available": "True",
+      "decision_quality_verified": "False",
+      "dp_budget": "32",
+      "dp_budget_used": "20",
+      "dp_compute_count": "22",
+      "episode_id": "EP03",
+      "fallback_reason": "",
+      "first_target_consistent": "True",
+      "infeasible_first_target": "False",
+      "no_valid_path_queries": "0",
+      "oracle_replay_time_ms": "0.00866",
+      "phase1_queries": "0",
+      "phase2_queries": "3",
+      "problem_id": "481e85077e5ab86c1febc09500d059aa52d674db61aeab9f468effdfaa2255c9",
+      "queries_used": "3",
+      "query_budget": "3",
+      "random_seed": "0",
+      "reference_optimal_cost": "21.472899464517912",
+      "reference_optimal_first_targets": "1",
+      "risk_compute_time_ms": "0.0",
+      "risk_input_policy": "ORIGINAL_FROZEN_INPUT",
+      "risk_mode_downgraded": "False",
+      "risk_valid": "True",
+      "scene": "corridor",
+      "selected_first_target": "1",
+      "selection_basis": "RISK_SENSITIVITY",
+      "selection_status": "ONLINE_SELECTED",
+      "sensitivity_compute_time_ms": "1.635996",
+      "stop_reason": "QUERY_BUDGET_EXHAUSTED",
+      "strategy_id": "ONE_STAGE_ADAPTIVE",
+      "strategy_total_wall_time_ms": "2.657967",
+      "successful_query_count": "3",
+      "working_matrix_update_count": "3"
+    },
+    "ours_recorded_result": {
+      "admission_rejected_count": "0",
+      "admission_statuses": "B3_CURRENT",
+      "admission_success_count": "3",
+      "decision_feasible": "True",
+      "decision_loss": "4.1399304860040935",
+      "decision_output_available": "True",
+      "decision_quality_verified": "False",
+      "dp_budget": "32",
+      "dp_budget_used": "9",
+      "dp_compute_count": "11",
+      "episode_id": "EP03",
+      "fallback_reason": "",
+      "first_target_consistent": "False",
+      "infeasible_first_target": "False",
+      "no_valid_path_queries": "0",
+      "oracle_replay_time_ms": "0.008589",
+      "phase1_queries": "2",
+      "phase2_queries": "1",
+      "problem_id": "481e85077e5ab86c1febc09500d059aa52d674db61aeab9f468effdfaa2255c9",
+      "queries_used": "3",
+      "query_budget": "3",
+      "random_seed": "0",
+      "reference_optimal_cost": "21.472899464517912",
+      "reference_optimal_first_targets": "1",
+      "risk_compute_time_ms": "0.0",
+      "risk_input_policy": "ORIGINAL_FROZEN_INPUT",
+      "risk_mode_downgraded": "False",
+      "risk_valid": "True",
+      "scene": "corridor",
+      "selected_first_target": "5",
+      "selection_basis": "PHASE1_SEQUENCE_PREFIX",
+      "selection_status": "ONLINE_SELECTED",
+      "sensitivity_compute_time_ms": "0.64504",
+      "stop_reason": "QUERY_BUDGET_EXHAUSTED",
+      "strategy_id": "TWO_STAGE_OURS",
+      "strategy_total_wall_time_ms": "1.519577",
+      "successful_query_count": "3",
+      "working_matrix_update_count": "3"
+    }
+  },
+  "60f86ab6ccded832a84dfc1c51487e7aa9086bb93a2a59f6011d9012fc809897": {
+    "A_INITIAL_LOW": {
+      "decision_loss": 0,
+      "first_target_consistent": true,
+      "reference_fixed_first_costs": [
+        18.766796390999577,
+        21.274595080142895,
+        22.146000622042422,
+        21.43538215407662,
+        21.091743755214473,
+        21.578428145988823,
+        22.158412770076183
+      ],
+      "reference_optimal_cost": 18.766796390999577,
+      "reference_optimal_first_targets": [
+        1
+      ],
+      "reference_relation_count": 49,
+      "relative_decision_loss": 0,
+      "selected_first_target": 1,
+      "selected_sequence": [
+        1,
+        7,
+        4,
+        3,
+        2,
+        5,
+        6
+      ],
+      "selection_status": "REFERENCE_SELECTED",
+      "sequence_reference_cost": 18.766796390999577
+    },
+    "B_PHASE1_ONLY": {
+      "decision_loss": 0,
+      "first_target_consistent": true,
+      "reference_fixed_first_costs": [
+        19.797660241534224,
+        21.409100525330494,
+        22.268186934958656,
+        21.43538215407662,
+        21.226249200402073,
+        21.712933591176423,
+        22.158412770076183
+      ],
+      "reference_optimal_cost": 19.797660241534224,
+      "reference_optimal_first_targets": [
+        1
+      ],
+      "reference_relation_count": 49,
+      "relative_decision_loss": 0,
+      "selected_first_target": 1,
+      "selected_sequence": [
+        1,
+        4,
+        7,
+        3,
+        2,
+        5,
+        6
+      ],
+      "selection_status": "REFERENCE_SELECTED",
+      "sequence_reference_cost": 19.797660241534224
+    },
+    "C_ACTUAL_OURS_SEQUENCE": {
+      "decision_loss": 0,
+      "first_target_consistent": true,
+      "reference_fixed_first_costs": [
+        21.42555678802947,
+        21.409100525330494,
+        22.268186934958656,
+        21.43538215407662,
+        21.226249200402073,
+        21.712933591176423,
+        22.158412770076183
+      ],
+      "reference_optimal_cost": 21.226249200402073,
+      "reference_optimal_first_targets": [
+        5
+      ],
+      "reference_relation_count": 49,
+      "relative_decision_loss": 0,
+      "selected_first_target": 5,
+      "selected_sequence": [
+        5,
+        6,
+        2,
+        3,
+        4,
+        7,
+        1
+      ],
+      "selection_status": "REFERENCE_SELECTED",
+      "sequence_reference_cost": 21.226249200402073
+    },
+    "D_FULL_REFERENCE": {
+      "decision_loss": 0,
+      "first_target_consistent": true,
+      "reference_fixed_first_costs": [
+        31.28863055999658,
+        35.5552985592082,
+        37.98662237069874,
+        31.651536257431946,
+        34.58585612909712,
+        null,
+        31.71358320619325
+      ],
+      "reference_optimal_cost": 31.28863055999658,
+      "reference_optimal_first_targets": [
+        1
+      ],
+      "reference_relation_count": 49,
+      "relative_decision_loss": 0,
+      "selected_first_target": 1,
+      "selected_sequence": [
+        1,
+        7,
+        4,
+        5,
+        2,
+        3,
+        6
+      ],
+      "selection_status": "REFERENCE_SELECTED",
+      "sequence_reference_cost": 31.28863055999658
+    },
+    "E_ONE_STAGE_SEQUENCE": {
+      "decision_loss": 0,
+      "first_target_consistent": true,
+      "reference_fixed_first_costs": [
+        21.42555678802947,
+        21.409100525330494,
+        22.268186934958656,
+        21.43538215407662,
+        21.226249200402073,
+        21.712933591176423,
+        22.158412770076183
+      ],
+      "reference_optimal_cost": 21.226249200402073,
+      "reference_optimal_first_targets": [
+        5
+      ],
+      "reference_relation_count": 49,
+      "relative_decision_loss": 0,
+      "selected_first_target": 5,
+      "selected_sequence": [
+        5,
+        6,
+        2,
+        3,
+        4,
+        7,
+        1
+      ],
+      "selection_status": "REFERENCE_SELECTED",
+      "sequence_reference_cost": 21.226249200402073
+    },
+    "evidence_scope": "POST_HOC_DIAGNOSTIC",
+    "one_stage_recorded_result": {
+      "admission_rejected_count": "0",
+      "admission_statuses": "B3_CURRENT",
+      "admission_success_count": "3",
+      "decision_feasible": "True",
+      "decision_loss": "3.2972255691005365",
+      "decision_output_available": "True",
+      "decision_quality_verified": "False",
+      "dp_budget": "32",
+      "dp_budget_used": "22",
+      "dp_compute_count": "24",
+      "episode_id": "EP03",
+      "fallback_reason": "",
+      "first_target_consistent": "False",
+      "infeasible_first_target": "False",
+      "no_valid_path_queries": "0",
+      "oracle_replay_time_ms": "0.010616",
+      "phase1_queries": "0",
+      "phase2_queries": "3",
+      "problem_id": "60f86ab6ccded832a84dfc1c51487e7aa9086bb93a2a59f6011d9012fc809897",
+      "queries_used": "3",
+      "query_budget": "3",
+      "random_seed": "0",
+      "reference_optimal_cost": "31.28863055999658",
+      "reference_optimal_first_targets": "1",
+      "risk_compute_time_ms": "0.0",
+      "risk_input_policy": "ORIGINAL_FROZEN_INPUT",
+      "risk_mode_downgraded": "False",
+      "risk_valid": "True",
+      "scene": "corridor",
+      "selected_first_target": "5",
+      "selection_basis": "RISK_SENSITIVITY",
+      "selection_status": "ONLINE_SELECTED",
+      "sensitivity_compute_time_ms": "6.036124",
+      "stop_reason": "QUERY_BUDGET_EXHAUSTED",
+      "strategy_id": "ONE_STAGE_ADAPTIVE",
+      "strategy_total_wall_time_ms": "8.021252",
+      "successful_query_count": "3",
+      "working_matrix_update_count": "3"
+    },
+    "ours_recorded_result": {
+      "admission_rejected_count": "0",
+      "admission_statuses": "B3_CURRENT",
+      "admission_success_count": "3",
+      "decision_feasible": "True",
+      "decision_loss": "3.2972255691005365",
+      "decision_output_available": "True",
+      "decision_quality_verified": "False",
+      "dp_budget": "32",
+      "dp_budget_used": "9",
+      "dp_compute_count": "11",
+      "episode_id": "EP03",
+      "fallback_reason": "",
+      "first_target_consistent": "False",
+      "infeasible_first_target": "False",
+      "no_valid_path_queries": "0",
+      "oracle_replay_time_ms": "0.008031",
+      "phase1_queries": "2",
+      "phase2_queries": "1",
+      "problem_id": "60f86ab6ccded832a84dfc1c51487e7aa9086bb93a2a59f6011d9012fc809897",
+      "queries_used": "3",
+      "query_budget": "3",
+      "random_seed": "0",
+      "reference_optimal_cost": "31.28863055999658",
+      "reference_optimal_first_targets": "1",
+      "risk_compute_time_ms": "0.0",
+      "risk_input_policy": "ORIGINAL_FROZEN_INPUT",
+      "risk_mode_downgraded": "False",
+      "risk_valid": "True",
+      "scene": "corridor",
+      "selected_first_target": "5",
+      "selection_basis": "PHASE1_SEQUENCE_PREFIX",
+      "selection_status": "ONLINE_SELECTED",
+      "sensitivity_compute_time_ms": "1.918362",
+      "stop_reason": "QUERY_BUDGET_EXHAUSTED",
+      "strategy_id": "TWO_STAGE_OURS",
+      "strategy_total_wall_time_ms": "3.654233",
+      "successful_query_count": "3",
+      "working_matrix_update_count": "3"
+    }
+  },
+  "68234a02d7beea9999157434de5eff71880f4a5a034eb7d1a8bd596323d51e6d": {
+    "A_INITIAL_LOW": {
+      "decision_loss": 0,
+      "first_target_consistent": true,
+      "reference_fixed_first_costs": [
+        16.945718091411763,
+        18.920189028858985,
+        19.83518130314171,
+        21.17125585038916,
+        18.057219032189682,
+        20.817277758209208
+      ],
+      "reference_optimal_cost": 16.945718091411763,
+      "reference_optimal_first_targets": [
+        1
+      ],
+      "reference_relation_count": 36,
+      "relative_decision_loss": 0,
+      "selected_first_target": 1,
+      "selected_sequence": [
+        1,
+        6,
+        4,
+        3,
+        2,
+        5
+      ],
+      "selection_status": "REFERENCE_SELECTED",
+      "sequence_reference_cost": 16.945718091411763
+    },
+    "B_PHASE1_ONLY": {
+      "decision_loss": 0,
+      "first_target_consistent": true,
+      "reference_fixed_first_costs": [
+        20.123135044146892,
+        18.920189028858985,
+        19.83518130314171,
+        21.17125585038916,
+        18.057219032189682,
+        20.817277758209208
+      ],
+      "reference_optimal_cost": 18.057219032189682,
+      "reference_optimal_first_targets": [
+        5
+      ],
+      "reference_relation_count": 36,
+      "relative_decision_loss": 0,
+      "selected_first_target": 5,
+      "selected_sequence": [
+        5,
+        2,
+        3,
+        4,
+        6,
+        1
+      ],
+      "selection_status": "REFERENCE_SELECTED",
+      "sequence_reference_cost": 18.057219032189682
+    },
+    "C_ACTUAL_OURS_SEQUENCE": {
+      "decision_loss": 0,
+      "first_target_consistent": true,
+      "reference_fixed_first_costs": [
+        20.123135044146892,
+        18.920189028858985,
+        19.83518130314171,
+        21.17125585038916,
+        18.066848630294285,
+        20.817277758209208
+      ],
+      "reference_optimal_cost": 18.066848630294285,
+      "reference_optimal_first_targets": [
+        5
+      ],
+      "reference_relation_count": 36,
+      "relative_decision_loss": 0,
+      "selected_first_target": 5,
+      "selected_sequence": [
+        5,
+        2,
+        3,
+        4,
+        6,
+        1
+      ],
+      "selection_status": "REFERENCE_SELECTED",
+      "sequence_reference_cost": 18.066848630294285
+    },
+    "D_FULL_REFERENCE": {
+      "decision_loss": 0,
+      "first_target_consistent": true,
+      "reference_fixed_first_costs": [
+        22.030748538301737,
+        24.779733156306627,
+        24.865218720005068,
+        26.01903643267225,
+        22.993324336518366,
+        27.016681841990533
+      ],
+      "reference_optimal_cost": 22.030748538301737,
+      "reference_optimal_first_targets": [
+        1
+      ],
+      "reference_relation_count": 36,
+      "relative_decision_loss": 0,
+      "selected_first_target": 1,
+      "selected_sequence": [
+        1,
+        6,
+        4,
+        3,
+        2,
+        5
+      ],
+      "selection_status": "REFERENCE_SELECTED",
+      "sequence_reference_cost": 22.030748538301737
+    },
+    "E_ONE_STAGE_SEQUENCE": {
+      "decision_loss": 0,
+      "first_target_consistent": true,
+      "reference_fixed_first_costs": [
+        19.831129847145576,
+        21.54976375555872,
+        22.46475602984144,
+        23.800830577088888,
+        20.696423356994018,
+        23.225617362524808
+      ],
+      "reference_optimal_cost": 19.831129847145576,
+      "reference_optimal_first_targets": [
+        1
+      ],
+      "reference_relation_count": 36,
+      "relative_decision_loss": 0,
+      "selected_first_target": 1,
+      "selected_sequence": [
+        1,
+        6,
+        4,
+        3,
+        2,
+        5
+      ],
+      "selection_status": "REFERENCE_SELECTED",
+      "sequence_reference_cost": 19.831129847145576
+    },
+    "evidence_scope": "POST_HOC_DIAGNOSTIC",
+    "one_stage_recorded_result": {
+      "admission_rejected_count": "0",
+      "admission_statuses": "B3_CURRENT",
+      "admission_success_count": "3",
+      "decision_feasible": "True",
+      "decision_loss": "0",
+      "decision_output_available": "True",
+      "decision_quality_verified": "False",
+      "dp_budget": "32",
+      "dp_budget_used": "20",
+      "dp_compute_count": "22",
+      "episode_id": "EP05",
+      "fallback_reason": "",
+      "first_target_consistent": "True",
+      "infeasible_first_target": "False",
+      "no_valid_path_queries": "0",
+      "oracle_replay_time_ms": "0.005726",
+      "phase1_queries": "0",
+      "phase2_queries": "3",
+      "problem_id": "68234a02d7beea9999157434de5eff71880f4a5a034eb7d1a8bd596323d51e6d",
+      "queries_used": "3",
+      "query_budget": "3",
+      "random_seed": "0",
+      "reference_optimal_cost": "22.030748538301737",
+      "reference_optimal_first_targets": "1",
+      "risk_compute_time_ms": "0.0",
+      "risk_input_policy": "ORIGINAL_FROZEN_INPUT",
+      "risk_mode_downgraded": "False",
+      "risk_valid": "True",
+      "scene": "corridor",
+      "selected_first_target": "1",
+      "selection_basis": "RISK_SENSITIVITY",
+      "selection_status": "ONLINE_SELECTED",
+      "sensitivity_compute_time_ms": "0.575549",
+      "stop_reason": "QUERY_BUDGET_EXHAUSTED",
+      "strategy_id": "ONE_STAGE_ADAPTIVE",
+      "strategy_total_wall_time_ms": "0.978108",
+      "successful_query_count": "3",
+      "working_matrix_update_count": "3"
+    },
+    "ours_recorded_result": {
+      "admission_rejected_count": "0",
+      "admission_statuses": "B3_CURRENT",
+      "admission_success_count": "3",
+      "decision_feasible": "True",
+      "decision_loss": "0.9625757982166299",
+      "decision_output_available": "True",
+      "decision_quality_verified": "False",
+      "dp_budget": "32",
+      "dp_budget_used": "9",
+      "dp_compute_count": "11",
+      "episode_id": "EP05",
+      "fallback_reason": "",
+      "first_target_consistent": "False",
+      "infeasible_first_target": "False",
+      "no_valid_path_queries": "0",
+      "oracle_replay_time_ms": "0.008171",
+      "phase1_queries": "2",
+      "phase2_queries": "1",
+      "problem_id": "68234a02d7beea9999157434de5eff71880f4a5a034eb7d1a8bd596323d51e6d",
+      "queries_used": "3",
+      "query_budget": "3",
+      "random_seed": "0",
+      "reference_optimal_cost": "22.030748538301737",
+      "reference_optimal_first_targets": "1",
+      "risk_compute_time_ms": "0.0",
+      "risk_input_policy": "ORIGINAL_FROZEN_INPUT",
+      "risk_mode_downgraded": "False",
+      "risk_valid": "True",
+      "scene": "corridor",
+      "selected_first_target": "5",
+      "selection_basis": "PHASE1_SEQUENCE_PREFIX",
+      "selection_status": "ONLINE_SELECTED",
+      "sensitivity_compute_time_ms": "0.63778",
+      "stop_reason": "QUERY_BUDGET_EXHAUSTED",
+      "strategy_id": "TWO_STAGE_OURS",
+      "strategy_total_wall_time_ms": "1.514129",
+      "successful_query_count": "3",
+      "working_matrix_update_count": "3"
+    }
+  },
+  "87894a7e3e51ba0d738509ea2b52bf96a06c0bb820d106b5d9a1d21be8b41579": {
+    "A_INITIAL_LOW": {
+      "decision_loss": 0,
+      "first_target_consistent": true,
+      "reference_fixed_first_costs": [
+        15.897861783061954,
+        18.883931979309914,
+        16.46248990996842,
+        19.680729826155925,
+        19.680466186386372
+      ],
+      "reference_optimal_cost": 15.897861783061954,
+      "reference_optimal_first_targets": [
+        1
+      ],
+      "reference_relation_count": 25,
+      "relative_decision_loss": 0,
+      "selected_first_target": 1,
+      "selected_sequence": [
+        1,
+        2,
+        5,
+        4,
+        3
+      ],
+      "selection_status": "REFERENCE_SELECTED",
+      "sequence_reference_cost": 15.897861783061954
+    },
+    "B_PHASE1_ONLY": {
+      "decision_loss": 0,
+      "first_target_consistent": true,
+      "reference_fixed_first_costs": [
+        16.3927537595249,
+        18.883931979309914,
+        16.46248990996842,
+        19.680729826155925,
+        19.680466186386372
+      ],
+      "reference_optimal_cost": 16.3927537595249,
+      "reference_optimal_first_targets": [
+        1
+      ],
+      "reference_relation_count": 25,
+      "relative_decision_loss": 0,
+      "selected_first_target": 1,
+      "selected_sequence": [
+        1,
+        5,
+        4,
+        2,
+        3
+      ],
+      "selection_status": "REFERENCE_SELECTED",
+      "sequence_reference_cost": 16.3927537595249
+    },
+    "C_ACTUAL_OURS_SEQUENCE": {
+      "decision_loss": 0,
+      "first_target_consistent": true,
+      "reference_fixed_first_costs": [
+        16.560856729842968,
+        18.883931979309914,
+        16.46248990996842,
+        19.680729826155925,
+        19.680466186386372
+      ],
+      "reference_optimal_cost": 16.46248990996842,
+      "reference_optimal_first_targets": [
+        3
+      ],
+      "reference_relation_count": 25,
+      "relative_decision_loss": 0,
+      "selected_first_target": 3,
+      "selected_sequence": [
+        3,
+        4,
+        5,
+        2,
+        1
+      ],
+      "selection_status": "REFERENCE_SELECTED",
+      "sequence_reference_cost": 16.46248990996842
+    },
+    "D_FULL_REFERENCE": {
+      "decision_loss": 0,
+      "first_target_consistent": true,
+      "reference_fixed_first_costs": [
+        23.16372253535232,
+        25.662274354007533,
+        19.731414482114104,
+        25.42688297277155,
+        28.759131187733836
+      ],
+      "reference_optimal_cost": 19.731414482114104,
+      "reference_optimal_first_targets": [
+        3
+      ],
+      "reference_relation_count": 25,
+      "relative_decision_loss": 0,
+      "selected_first_target": 3,
+      "selected_sequence": [
+        3,
+        4,
+        5,
+        2,
+        1
+      ],
+      "selection_status": "REFERENCE_SELECTED",
+      "sequence_reference_cost": 19.731414482114104
+    },
+    "E_ONE_STAGE_SEQUENCE": {
+      "decision_loss": 0,
+      "first_target_consistent": true,
+      "reference_fixed_first_costs": [
+        16.560856729842968,
+        18.883931979309914,
+        16.46248990996842,
+        19.680729826155925,
+        19.680466186386372
+      ],
+      "reference_optimal_cost": 16.46248990996842,
+      "reference_optimal_first_targets": [
+        3
+      ],
+      "reference_relation_count": 25,
+      "relative_decision_loss": 0,
+      "selected_first_target": 3,
+      "selected_sequence": [
+        3,
+        4,
+        5,
+        2,
+        1
+      ],
+      "selection_status": "REFERENCE_SELECTED",
+      "sequence_reference_cost": 16.46248990996842
+    },
+    "evidence_scope": "POST_HOC_DIAGNOSTIC",
+    "one_stage_recorded_result": {
+      "admission_rejected_count": "0",
+      "admission_statuses": "B3_CURRENT",
+      "admission_success_count": "3",
+      "decision_feasible": "True",
+      "decision_loss": "0",
+      "decision_output_available": "True",
+      "decision_quality_verified": "False",
+      "dp_budget": "32",
+      "dp_budget_used": "16",
+      "dp_compute_count": "18",
+      "episode_id": "EP04",
+      "fallback_reason": "",
+      "first_target_consistent": "True",
+      "infeasible_first_target": "False",
+      "no_valid_path_queries": "0",
+      "oracle_replay_time_ms": "0.00859",
+      "phase1_queries": "0",
+      "phase2_queries": "3",
+      "problem_id": "87894a7e3e51ba0d738509ea2b52bf96a06c0bb820d106b5d9a1d21be8b41579",
+      "queries_used": "3",
+      "query_budget": "3",
+      "random_seed": "0",
+      "reference_optimal_cost": "19.731414482114104",
+      "reference_optimal_first_targets": "3",
+      "risk_compute_time_ms": "0.0",
+      "risk_input_policy": "ORIGINAL_FROZEN_INPUT",
+      "risk_mode_downgraded": "False",
+      "risk_valid": "True",
+      "scene": "bookstore",
+      "selected_first_target": "3",
+      "selection_basis": "RISK_SENSITIVITY",
+      "selection_status": "ONLINE_SELECTED",
+      "sensitivity_compute_time_ms": "0.397809",
+      "stop_reason": "QUERY_BUDGET_EXHAUSTED",
+      "strategy_id": "ONE_STAGE_ADAPTIVE",
+      "strategy_total_wall_time_ms": "0.954781",
+      "successful_query_count": "3",
+      "working_matrix_update_count": "3"
+    },
+    "ours_recorded_result": {
+      "admission_rejected_count": "0",
+      "admission_statuses": "B3_CURRENT",
+      "admission_success_count": "3",
+      "decision_feasible": "True",
+      "decision_loss": "0",
+      "decision_output_available": "True",
+      "decision_quality_verified": "False",
+      "dp_budget": "32",
+      "dp_budget_used": "7",
+      "dp_compute_count": "9",
+      "episode_id": "EP04",
+      "fallback_reason": "",
+      "first_target_consistent": "True",
+      "infeasible_first_target": "False",
+      "no_valid_path_queries": "0",
+      "oracle_replay_time_ms": "0.005238",
+      "phase1_queries": "2",
+      "phase2_queries": "1",
+      "problem_id": "87894a7e3e51ba0d738509ea2b52bf96a06c0bb820d106b5d9a1d21be8b41579",
+      "queries_used": "3",
+      "query_budget": "3",
+      "random_seed": "0",
+      "reference_optimal_cost": "19.731414482114104",
+      "reference_optimal_first_targets": "3",
+      "risk_compute_time_ms": "0.0",
+      "risk_input_policy": "ORIGINAL_FROZEN_INPUT",
+      "risk_mode_downgraded": "False",
+      "risk_valid": "True",
+      "scene": "bookstore",
+      "selected_first_target": "3",
+      "selection_basis": "PHASE1_SEQUENCE_PREFIX",
+      "selection_status": "ONLINE_SELECTED",
+      "sensitivity_compute_time_ms": "0.060133",
+      "stop_reason": "QUERY_BUDGET_EXHAUSTED",
+      "strategy_id": "TWO_STAGE_OURS",
+      "strategy_total_wall_time_ms": "0.258128",
+      "successful_query_count": "3",
+      "working_matrix_update_count": "3"
+    }
+  },
+  "93fff76b345fcfe933f1ecfad9fdb6fc3138f30be3ec94d212cf3bc2a4704d71": {
+    "A_INITIAL_LOW": {
+      "decision_loss": 0,
+      "first_target_consistent": true,
+      "reference_fixed_first_costs": [
+        13.071529127793568,
+        16.071812092246162,
+        16.421610002710676,
+        15.007042697063795
+      ],
+      "reference_optimal_cost": 13.071529127793568,
+      "reference_optimal_first_targets": [
+        1
+      ],
+      "reference_relation_count": 16,
+      "relative_decision_loss": 0,
+      "selected_first_target": 1,
+      "selected_sequence": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "selection_status": "REFERENCE_SELECTED",
+      "sequence_reference_cost": 13.071529127793568
+    },
+    "B_PHASE1_ONLY": {
+      "decision_loss": 0,
+      "first_target_consistent": true,
+      "reference_fixed_first_costs": [
+        13.509952732217759,
+        16.071812092246162,
+        16.421610002710676,
+        15.007042697063795
+      ],
+      "reference_optimal_cost": 13.509952732217759,
+      "reference_optimal_first_targets": [
+        1
+      ],
+      "reference_relation_count": 16,
+      "relative_decision_loss": 0,
+      "selected_first_target": 1,
+      "selected_sequence": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "selection_status": "REFERENCE_SELECTED",
+      "sequence_reference_cost": 13.509952732217759
+    },
+    "C_ACTUAL_OURS_SEQUENCE": {
+      "decision_loss": 0,
+      "first_target_consistent": true,
+      "reference_fixed_first_costs": [
+        15.147886966408437,
+        16.071812092246162,
+        16.421610002710676,
+        15.007042697063795
+      ],
+      "reference_optimal_cost": 15.007042697063795,
+      "reference_optimal_first_targets": [
+        4
+      ],
+      "reference_relation_count": 16,
+      "relative_decision_loss": 0,
+      "selected_first_target": 4,
+      "selected_sequence": [
+        4,
+        3,
+        2,
+        1
+      ],
+      "selection_status": "REFERENCE_SELECTED",
+      "sequence_reference_cost": 15.007042697063795
+    },
+    "D_FULL_REFERENCE": {
+      "decision_loss": 0,
+      "first_target_consistent": true,
+      "reference_fixed_first_costs": [
+        18.876069216510313,
+        19.166215549256197,
+        19.9665299293574,
+        20.069871741133923
+      ],
+      "reference_optimal_cost": 18.876069216510313,
+      "reference_optimal_first_targets": [
+        1
+      ],
+      "reference_relation_count": 16,
+      "relative_decision_loss": 0,
+      "selected_first_target": 1,
+      "selected_sequence": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "selection_status": "REFERENCE_SELECTED",
+      "sequence_reference_cost": 18.876069216510313
+    },
+    "E_ONE_STAGE_SEQUENCE": {
+      "decision_loss": 0,
+      "first_target_consistent": true,
+      "reference_fixed_first_costs": [
+        15.147886966408437,
+        16.071812092246162,
+        16.421610002710676,
+        15.007042697063795
+      ],
+      "reference_optimal_cost": 15.007042697063795,
+      "reference_optimal_first_targets": [
+        4
+      ],
+      "reference_relation_count": 16,
+      "relative_decision_loss": 0,
+      "selected_first_target": 4,
+      "selected_sequence": [
+        4,
+        3,
+        2,
+        1
+      ],
+      "selection_status": "REFERENCE_SELECTED",
+      "sequence_reference_cost": 15.007042697063795
+    },
+    "evidence_scope": "POST_HOC_DIAGNOSTIC",
+    "one_stage_recorded_result": {
+      "admission_rejected_count": "0",
+      "admission_statuses": "B3_CURRENT",
+      "admission_success_count": "3",
+      "decision_feasible": "True",
+      "decision_loss": "1.1938025246236101",
+      "decision_output_available": "True",
+      "decision_quality_verified": "False",
+      "dp_budget": "32",
+      "dp_budget_used": "12",
+      "dp_compute_count": "14",
+      "episode_id": "EP02",
+      "fallback_reason": "",
+      "first_target_consistent": "False",
+      "infeasible_first_target": "False",
+      "no_valid_path_queries": "0",
+      "oracle_replay_time_ms": "0.007122",
+      "phase1_queries": "0",
+      "phase2_queries": "3",
+      "problem_id": "93fff76b345fcfe933f1ecfad9fdb6fc3138f30be3ec94d212cf3bc2a4704d71",
+      "queries_used": "3",
+      "query_budget": "3",
+      "random_seed": "0",
+      "reference_optimal_cost": "18.876069216510313",
+      "reference_optimal_first_targets": "1",
+      "risk_compute_time_ms": "0.0",
+      "risk_input_policy": "ORIGINAL_FROZEN_INPUT",
+      "risk_mode_downgraded": "True",
+      "risk_valid": "False",
+      "scene": "bookstore",
+      "selected_first_target": "4",
+      "selection_basis": "SENSITIVITY_ONLY",
+      "selection_status": "ONLINE_SELECTED",
+      "sensitivity_compute_time_ms": "0.084573",
+      "stop_reason": "QUERY_BUDGET_EXHAUSTED",
+      "strategy_id": "ONE_STAGE_ADAPTIVE",
+      "strategy_total_wall_time_ms": "0.38405",
+      "successful_query_count": "3",
+      "working_matrix_update_count": "3"
+    },
+    "ours_recorded_result": {
+      "admission_rejected_count": "0",
+      "admission_statuses": "B3_CURRENT",
+      "admission_success_count": "3",
+      "decision_feasible": "True",
+      "decision_loss": "1.1938025246236101",
+      "decision_output_available": "True",
+      "decision_quality_verified": "False",
+      "dp_budget": "32",
+      "dp_budget_used": "5",
+      "dp_compute_count": "7",
+      "episode_id": "EP02",
+      "fallback_reason": "",
+      "first_target_consistent": "False",
+      "infeasible_first_target": "False",
+      "no_valid_path_queries": "0",
+      "oracle_replay_time_ms": "0.004191",
+      "phase1_queries": "2",
+      "phase2_queries": "1",
+      "problem_id": "93fff76b345fcfe933f1ecfad9fdb6fc3138f30be3ec94d212cf3bc2a4704d71",
+      "queries_used": "3",
+      "query_budget": "3",
+      "random_seed": "0",
+      "reference_optimal_cost": "18.876069216510313",
+      "reference_optimal_first_targets": "1",
+      "risk_compute_time_ms": "0.0",
+      "risk_input_policy": "ORIGINAL_FROZEN_INPUT",
+      "risk_mode_downgraded": "True",
+      "risk_valid": "False",
+      "scene": "bookstore",
+      "selected_first_target": "4",
+      "selection_basis": "PHASE1_SEQUENCE_PREFIX",
+      "selection_status": "ONLINE_SELECTED",
+      "sensitivity_compute_time_ms": "0.015854",
+      "stop_reason": "QUERY_BUDGET_EXHAUSTED",
+      "strategy_id": "TWO_STAGE_OURS",
+      "strategy_total_wall_time_ms": "0.146874",
+      "successful_query_count": "3",
+      "working_matrix_update_count": "3"
+    }
+  }
+}

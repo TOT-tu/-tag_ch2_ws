@@ -1,0 +1,33 @@
+{
+  "data_distribution_factors": [
+    "10 Problems are nested in 5 Episodes and are descriptive, not 240 independent experiments",
+    "focused cases span two scenes and M=4..7 but do not establish all exploration stages"
+  ],
+  "mechanism_limitations": [
+    "PARTIAL_REFINEMENT_DECISION_REGRESSION where low-cost first target is reference-optimal but actual partial Working Matrix is not",
+    "COMPETITIVE_EDGE_COVERAGE_LIMITATION where Phase1 prefix and the single Phase2 query do not fully correct the ranking",
+    "RISK_MISSINGNESS_DOWNGRADE_PRESENT where TRUNCATED candidate risk prevents fused risk mode"
+  ],
+  "next_step": "S1_FULL_EXPLORATION_REQUIREMENTS_READY",
+  "phase1_introduced_regression_problems": [
+    "68234a02d7beea9999157434de5eff71880f4a5a034eb7d1a8bd596323d51e6d",
+    "481e85077e5ab86c1febc09500d059aa52d674db61aeab9f468effdfaa2255c9"
+  ],
+  "phase2_corrected_problems": [],
+  "phase2_new_regression_problems": [
+    "93fff76b345fcfe933f1ecfad9fdb6fc3138f30be3ec94d212cf3bc2a4704d71",
+    "60f86ab6ccded832a84dfc1c51487e7aa9086bb93a2a59f6011d9012fc809897"
+  ],
+  "phase2_persistent_regression_problems": [
+    "68234a02d7beea9999157434de5eff71880f4a5a034eb7d1a8bd596323d51e6d",
+    "481e85077e5ab86c1febc09500d059aa52d674db61aeab9f468effdfaa2255c9"
+  ],
+  "schema": "tag_ch2_experiment1_2_failure_classification_v1",
+  "software_implementation_errors": [],
+  "status": "EXPERIMENT2_FAILURE_DIAGNOSIS_PASS",
+  "unverified_hypotheses": [
+    "Unselected Phase2 candidate scores were not serialized, so their complete priority ordering is NOT_VERIFIED",
+    "The trace proves observed partial-refinement regression but does not establish a universal causal dominance of Phase1",
+    "No TIED or NO_COMPETITOR sensitivity state was observed in the saved trace set"
+  ]
+}
