@@ -1,0 +1,58 @@
+{
+  "c2_formal_queries": 0,
+  "c3_formal_queries": 0,
+  "explorer_start_requests": 2,
+  "gazebo_or_ros_engineering_starts": 2,
+  "rows": [
+    {
+      "evidence": "V3 builder + original 96008 evidence",
+      "id": "T1",
+      "status": "PASS",
+      "type": "STATIC_REVIEW"
+    },
+    {
+      "command": "test_start_pose_library_v3.py + focused regression",
+      "id": "T2",
+      "result": "21/21",
+      "status": "PASS",
+      "type": "SYNTHETIC_TEST"
+    },
+    {
+      "id": "T3",
+      "result": "identity/readiness-only plan, 0 Start",
+      "run_id": 96101,
+      "status": "PASS",
+      "type": "REAL_ROS_VERIFIED"
+    },
+    {
+      "id": "T4",
+      "result": "budget 10 prevented return; cleaned",
+      "run_id": 96102,
+      "status": "FAIL_EXPECTED_DIAGNOSED",
+      "type": "REAL_ROS_VERIFIED"
+    },
+    {
+      "id": "T5",
+      "result": "Readiness, full return, C1 and cleanup",
+      "run_id": 96103,
+      "status": "PASS",
+      "type": "REAL_ROS_VERIFIED"
+    },
+    {
+      "id": "T6",
+      "result": "V1 test stale launcher SHA; V1 intentionally not overwritten",
+      "status": "FAIL_PREEXISTING_BASELINE",
+      "type": "REGRESSION"
+    },
+    {
+      "command": "bash scripts/verification/verify_stage.sh --stage c1_fixed_problem",
+      "evidence": "/tmp/tag_ch2_verification/c1_fixed_problem/20261213T184319Z-157687/verification_result.json",
+      "id": "T7",
+      "result": "machine report PASS",
+      "status": "PASS",
+      "type": "JAZZY_DEBUG_STAGE_VERIFY"
+    }
+  ],
+  "schema": "tag_ch2_task_test_matrix_v1",
+  "successful_formal_c1_episodes": 1
+}

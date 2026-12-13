@@ -38,6 +38,9 @@ def build(source, output):
             for neighbour in ((i-1,j),(i+1,j),(i,j-1),(i,j+1)):
                 if neighbour in free and neighbour not in components:
                     components[neighbour]=count;q.append(neighbour)
+    primary_pose = next((p for p in scene['candidates'] if p.get('start_id') == 'BOOKSTORE_S0'), scene['candidates'][0])
+    primary_cell = (round((primary_pose['x']-lower)/step), round((primary_pose['y']-lower)/step))
+    primary_component = components.get(primary_cell)
     rows=[]
     for p in scene['candidates']:
         cell=(round((p['x']-lower)/step),round((p['y']-lower)/step))
@@ -46,8 +49,25 @@ def build(source, output):
         # Verify the continuous short connector from actual pose to grid centre.
         connected=component is not None and all(clearance(p['x']+(lower+cell[0]*step-p['x'])*k/10,
                            p['y']+(lower+cell[1]*step-p['y'])*k/10,boxes)[0][0]>=ROBOT_RADIUS_M for k in range(11))
-        p['connectivity_status']='PASS' if connected else 'CONNECTIVITY_NOT_VERIFIED'
-        rows.append(dict(start_id=p['start_id'],component_id=component,status=p['connectivity_status']))
+        p['local_free_space_status']='PASS' if connected else 'LOCAL_FREE_SPACE_NOT_VERIFIED'
+        p['local_component_id']=component
+        p['primary_component_id']=primary_component
+        p['same_primary_component']=(component is not None and primary_component is not None and component == primary_component)
+        p['primary_component_status']=(
+            'CONSERVATIVE_GRID_SAME_PRIMARY_COMPONENT' if p['same_primary_component'] else
+            'CONSERVATIVE_GRID_DIFFERENT_COMPONENT_UNRESOLVED' if component is not None and primary_component is not None else
+            'NOT_VERIFIED')
+        p['connectivity_evidence']={
+            'local_free_space_valid': connected,
+            'primary_component_id': primary_component,
+            'same_primary_component': p['same_primary_component'],
+            'false_negative_caveat': 'CONSERVATIVE_GRID_FALSE_NEGATIVE_POSSIBLE',
+        }
+        rows.append(dict(start_id=p['start_id'], local_component_id=component,
+                         primary_component_id=primary_component,
+                         same_primary_component=p['same_primary_component'],
+                         local_free_space_status=p['local_free_space_status'],
+                         primary_component_status=p['primary_component_status']))
     write(output/'TAG_CH2_EXPERIMENT_START_POSES_V2.json',library)
     write(output/'TAG_CH2_BOOKSTORE_CONNECTIVITY_V2.json',dict(method='conservative_cell_inflation_four_neighbour_BFS',
         grid_step_m=step,world_sha256=scene['world_sha256'],safe_radius_m=ROBOT_RADIUS_M,

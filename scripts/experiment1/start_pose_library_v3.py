@@ -236,7 +236,7 @@ def build(source: Path, output: Path, runtime_result: Path | None = None) -> dic
                   "primary_component_status", "runtime_readiness_status", "explorer_dispatch_status",
                   "full_exploration_status", "formal_experiment_eligibility", "rejection_reason"]
     with (output / "TAG_CH2_EXPERIMENT_START_POSES_V3.csv").open("w", newline="", encoding="utf-8") as stream:
-        writer = csv.DictWriter(stream, fieldnames=csv_fields)
+        writer = csv.DictWriter(stream, fieldnames=csv_fields, lineterminator="\n")
         writer.writeheader()
         for scene, data in result["scenes"].items():
             for row in data["candidates"]:

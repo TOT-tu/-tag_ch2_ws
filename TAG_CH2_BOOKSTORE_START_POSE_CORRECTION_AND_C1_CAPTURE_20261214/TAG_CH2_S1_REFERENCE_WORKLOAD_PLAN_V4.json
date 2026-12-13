@@ -1,0 +1,23 @@
+{
+  "bookstore": {
+    "candidate_counts": [
+      8,
+      9,
+      11,
+      12,
+      3,
+      3
+    ],
+    "formal_queries_submitted": 0,
+    "planned_m_squared_relations": 428,
+    "problem_count": 6
+  },
+  "corridor": {
+    "formal_queries_submitted": 0,
+    "planned_relations": 242,
+    "problem_count": 10
+  },
+  "next_stage": "SECOND_BATCH_REFERENCE_QUERY_AUTHORIZATION_REQUIRED",
+  "schema": "tag_ch2_s1_reference_workload_plan_v4",
+  "total_planned_relations": 670
+}

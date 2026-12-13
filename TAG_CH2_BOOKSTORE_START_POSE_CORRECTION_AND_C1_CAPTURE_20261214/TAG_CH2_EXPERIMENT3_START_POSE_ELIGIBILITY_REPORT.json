@@ -1,0 +1,32 @@
+{
+  "original_bookstore_s1_isolated": true,
+  "scenes": {
+    "bookstore": {
+      "formal_eligible_start_ids": [
+        "BOOKSTORE_S0",
+        "BOOKSTORE_S1_R1"
+      ],
+      "pending_or_excluded_start_ids": [
+        "BOOKSTORE_S1",
+        "BOOKSTORE_S2",
+        "BOOKSTORE_CANDIDATE_05",
+        "BOOKSTORE_CANDIDATE_06"
+      ]
+    },
+    "corridor": {
+      "formal_eligible_start_ids": [
+        "CORRIDOR_S1"
+      ],
+      "pending_or_excluded_start_ids": [
+        "CORRIDOR_S0",
+        "CORRIDOR_CANDIDATE_03",
+        "CORRIDOR_CANDIDATE_04",
+        "CORRIDOR_CANDIDATE_05",
+        "CORRIDOR_CANDIDATE_06"
+      ]
+    }
+  },
+  "schema": "tag_ch2_experiment3_start_pose_eligibility_v1",
+  "source": "TAG_CH2_EXPERIMENT_START_POSES_V3.json",
+  "status": "EXPERIMENT3_START_LIBRARY_REVISED_PENDING_FULL_VALIDATION"
+}

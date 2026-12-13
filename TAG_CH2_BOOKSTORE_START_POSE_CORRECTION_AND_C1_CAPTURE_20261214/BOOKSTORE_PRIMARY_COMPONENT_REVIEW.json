@@ -1,0 +1,76 @@
+{
+  "interpretation": "local_free_space_validity and connected_to_primary_exploration_component are separate fields",
+  "primary_component_definition": "BOOKSTORE_S0_CONSERVATIVE_GRID_COMPONENT_2",
+  "rows": [
+    {
+      "connectivity_evidence": {
+        "method": "V2_CONSERVATIVE_FOUR_NEIGHBOUR_GRID",
+        "status": "CONSERVATIVE_GRID_SAME_PRIMARY_COMPONENT"
+      },
+      "local_component_id": 2,
+      "primary_component_id": 2,
+      "primary_component_status": "PRIMARY_COMPONENT_VALIDATED",
+      "same_primary_component": true,
+      "start_id": "BOOKSTORE_S0"
+    },
+    {
+      "connectivity_evidence": {
+        "caveat": "CONSERVATIVE_GRID_FALSE_NEGATIVE_POSSIBLE",
+        "method": "V2_CONSERVATIVE_FOUR_NEIGHBOUR_GRID",
+        "status": "CONSERVATIVE_GRID_DIFFERENT_COMPONENT"
+      },
+      "local_component_id": 1,
+      "primary_component_id": 2,
+      "primary_component_status": "DIFFERENT_CONSERVATIVE_COMPONENT_UNRESOLVED",
+      "same_primary_component": false,
+      "start_id": "BOOKSTORE_S1"
+    },
+    {
+      "connectivity_evidence": {
+        "grid_component_id": null,
+        "historical_trajectory": "77002_REAL_EXPLORATION_REACHED_FRONTIER_AND_RETURNED",
+        "interpretation": "grid_does_not_prove_primary_component_but_historical_trajectory_is_physical_evidence",
+        "status": "CONSERVATIVE_GRID_FALSE_NEGATIVE_POSSIBLE"
+      },
+      "local_component_id": null,
+      "primary_component_id": 2,
+      "primary_component_status": "HISTORICAL_TRAJECTORY_PRIMARY_COMPONENT",
+      "same_primary_component": null,
+      "start_id": "BOOKSTORE_S1_R1"
+    },
+    {
+      "connectivity_evidence": {
+        "method": "V2_CONSERVATIVE_FOUR_NEIGHBOUR_GRID",
+        "status": "CONSERVATIVE_GRID_SAME_PRIMARY_COMPONENT"
+      },
+      "local_component_id": 2,
+      "primary_component_id": 2,
+      "primary_component_status": "PRIMARY_COMPONENT_VALIDATED",
+      "same_primary_component": true,
+      "start_id": "BOOKSTORE_S2"
+    },
+    {
+      "connectivity_evidence": {
+        "method": "NO_RELIABLE_PRIMARY_COMPONENT_MODEL",
+        "status": "NOT_VERIFIED"
+      },
+      "local_component_id": null,
+      "primary_component_id": 2,
+      "primary_component_status": "NOT_VERIFIED",
+      "same_primary_component": null,
+      "start_id": "BOOKSTORE_CANDIDATE_05"
+    },
+    {
+      "connectivity_evidence": {
+        "method": "NO_RELIABLE_PRIMARY_COMPONENT_MODEL",
+        "status": "NOT_VERIFIED"
+      },
+      "local_component_id": null,
+      "primary_component_id": 2,
+      "primary_component_status": "NOT_VERIFIED",
+      "same_primary_component": null,
+      "start_id": "BOOKSTORE_CANDIDATE_06"
+    }
+  ],
+  "schema": "tag_ch2_bookstore_primary_component_review_v1"
+}

@@ -1,0 +1,47 @@
+{
+  "original_bookstore_s1_present": true,
+  "original_bookstore_s1_selected": false,
+  "scenes": {
+    "bookstore": {
+      "excluded_non_formal": [
+        "BOOKSTORE_S1",
+        "BOOKSTORE_S1_R1",
+        "BOOKSTORE_S2",
+        "BOOKSTORE_CANDIDATE_05",
+        "BOOKSTORE_CANDIDATE_06"
+      ],
+      "selected": [
+        {
+          "formal_experiment_eligibility": "FORMAL_ELIGIBLE",
+          "start_id": "BOOKSTORE_S0",
+          "x": 1.23,
+          "y": 6.35,
+          "yaw": -3.1,
+          "z": 0.11
+        }
+      ]
+    },
+    "corridor": {
+      "excluded_non_formal": [
+        "CORRIDOR_S0",
+        "CORRIDOR_CANDIDATE_03",
+        "CORRIDOR_CANDIDATE_04",
+        "CORRIDOR_CANDIDATE_05",
+        "CORRIDOR_CANDIDATE_06"
+      ],
+      "selected": [
+        {
+          "formal_experiment_eligibility": "FORMAL_ELIGIBLE",
+          "start_id": "CORRIDOR_S1",
+          "x": 8.11,
+          "y": -0.31,
+          "yaw": 3.141592653589793,
+          "z": 0.1
+        }
+      ]
+    }
+  },
+  "schema": "tag_ch2_experiment3_start_poses_v1",
+  "source_schema": "tag_ch2_experiment_start_poses_v3",
+  "status": "READY_FOR_EXPERIMENT3_ONLY_WITH_FORMAL_ELIGIBLE_STARTS"
+}

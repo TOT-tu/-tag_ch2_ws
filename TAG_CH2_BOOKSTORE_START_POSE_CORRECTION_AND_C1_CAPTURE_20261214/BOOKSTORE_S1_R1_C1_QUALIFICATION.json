@@ -1,0 +1,32 @@
+{
+  "c2c3_formal_queries": 0,
+  "candidate_event_count": 30,
+  "capture_summary_status": "C1_FIXED_PROBLEM_CAPTURED",
+  "capture_terminal_reason": "UNEXPECTED_EXPORTER_EXIT",
+  "episode_id": "TAG_CH2_BOOKSTORE_S1_R1_C1_96103",
+  "evidence_scope": "REAL_ROS_VERIFIED_C1_STRICT_RELOAD; RAW_EXTERNAL",
+  "m_squared_planned_relations": 428,
+  "run_id": 96103,
+  "schema": "tag_ch2_bookstore_s1_r1_c1_qualification_v1",
+  "selected_by_stage": {
+    "Early": 2,
+    "Late": 2,
+    "Middle": 2
+  },
+  "selected_candidate_counts": [
+    8,
+    9,
+    11,
+    12,
+    3,
+    3
+  ],
+  "selected_problem_count": 6,
+  "selection_policy": "EARLIEST_ELIGIBLE_DISTINCT_BATCH_PER_NONEMPTY_EVENT_STAGE_V3",
+  "source_map_association": "NOT_VERIFIED",
+  "start_id": "BOOKSTORE_S1_R1",
+  "status": "BOOKSTORE_S1_R1_C1_CAPTURE_PASS",
+  "strict_loader_pass_count": 28,
+  "strict_loader_total_records": 28,
+  "thesis_sample_admitted": false
+}

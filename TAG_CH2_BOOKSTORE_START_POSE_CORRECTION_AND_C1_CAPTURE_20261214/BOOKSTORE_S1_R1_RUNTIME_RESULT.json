@@ -1,0 +1,35 @@
+{
+  "c2c3_formal_queries": 0,
+  "cleanup_status": true,
+  "compute_path_to_pose_submissions": 0,
+  "configuration_id": "f4a10248605e8c2bc9a7c20dc72d988abf2d76d906cdccc5417dbf8af35ca5da",
+  "episode_id": "TAG_CH2_BOOKSTORE_S1_R1_C1_96103",
+  "evidence_root": "/home/robot/TAG_CH2_BOOKSTORE_START_POSE_CORRECTION_C1_RUN96103",
+  "evidence_scope": "REAL_ROS_VERIFIED; RAW_EXTERNAL",
+  "evidence_sha256": {
+    "capture_summary": "a5e836d7d82c5206384965dee2a98dc6f5268f843513ef7964d7167232af4d61",
+    "environment_ready": "7743f581660d53da081c1a61ad5233de82a3ed46eaa9b45b8dcb07128753f7a5",
+    "readback": "c4c5e7c568895fc8c0d4cc2410dcf754d5fd9491d98b80b78cd33493cf17762d",
+    "real_execution_summary": "8e7f1bb02fb51899cd3696c9013ba2b5ca3a3c4e488a7663fd5a134c95c3c5ba",
+    "selection_manifest": "a3016a507caca384ac41b8e8b006ef88fd96a4ab1f7c803bcade2065e6cf599c",
+    "terminality": "c46d44fdf0fef6635e2b0ad6ad608abe488eea32ec3b104317a28b7851febeb8"
+  },
+  "explorer_dispatch_status": "PASS",
+  "frontier_exhausted": true,
+  "full_exploration_status": "PASS",
+  "navigate_to_pose_submissions": 11,
+  "return_succeeded": true,
+  "run_id": 96103,
+  "runtime_readiness_status": "PASS",
+  "scene": "bookstore",
+  "schema": "tag_ch2_bookstore_s1_r1_runtime_result_v1",
+  "start_id": "BOOKSTORE_S1_R1",
+  "start_pose": {
+    "x": -4.956198621824216,
+    "y": 5.530404044356381,
+    "yaw": -2.653717756491,
+    "z": 0.11
+  },
+  "status": "BOOKSTORE_S1_R1_RUNTIME_PASS",
+  "stop_status": true
+}

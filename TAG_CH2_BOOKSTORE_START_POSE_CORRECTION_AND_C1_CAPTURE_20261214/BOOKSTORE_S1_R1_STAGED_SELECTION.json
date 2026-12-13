@@ -1,0 +1,67 @@
+{
+  "by_stage": {
+    "Early": 2,
+    "Late": 2,
+    "Middle": 2
+  },
+  "records": [
+    {
+      "candidate_batch_id": "1",
+      "candidate_count": 8,
+      "decision_event_index": 1,
+      "problem_id": "1dc71c082e3109eae26b9a6ce16afce7b03fd90bb86962894114395d7ae180bd",
+      "selection_status": "SELECTED",
+      "stage": "Early",
+      "strict_loader_status": "PASS"
+    },
+    {
+      "candidate_batch_id": "2",
+      "candidate_count": 9,
+      "decision_event_index": 2,
+      "problem_id": "7523f59432d401c3db6608d44ba43be0da4082e3b92e89280368b0b7a9b33bf8",
+      "selection_status": "SELECTED",
+      "stage": "Early",
+      "strict_loader_status": "PASS"
+    },
+    {
+      "candidate_batch_id": "13",
+      "candidate_count": 11,
+      "decision_event_index": 13,
+      "problem_id": "9c2d6a1a2f2648595172cc8c1207c4f587621584ad7a32a89ebafa5e7a59f3e7",
+      "selection_status": "SELECTED",
+      "stage": "Middle",
+      "strict_loader_status": "PASS"
+    },
+    {
+      "candidate_batch_id": "14",
+      "candidate_count": 12,
+      "decision_event_index": 14,
+      "problem_id": "b69869210e5007cb847d47a729fbf0818c326f035bc08546a623c72f6e5c76a8",
+      "selection_status": "SELECTED",
+      "stage": "Middle",
+      "strict_loader_status": "PASS"
+    },
+    {
+      "candidate_batch_id": "21",
+      "candidate_count": 3,
+      "decision_event_index": 21,
+      "problem_id": "8a73c09820a13113f5df546290a9692cb9ea03ce87c1a8311c1e04c6f65566e7",
+      "selection_status": "SELECTED",
+      "stage": "Late",
+      "strict_loader_status": "PASS"
+    },
+    {
+      "candidate_batch_id": "22",
+      "candidate_count": 3,
+      "decision_event_index": 22,
+      "problem_id": "48f2de04779ce7134aa3db0115cbef777c144cf710d05c3ee4d6a5a814f65a5a",
+      "selection_status": "SELECTED",
+      "stage": "Late",
+      "strict_loader_status": "PASS"
+    }
+  ],
+  "run_id": 96103,
+  "schema": "tag_ch2_bookstore_s1_r1_staged_selection_v3",
+  "selected_count": 6,
+  "selection_used_method_results": false
+}

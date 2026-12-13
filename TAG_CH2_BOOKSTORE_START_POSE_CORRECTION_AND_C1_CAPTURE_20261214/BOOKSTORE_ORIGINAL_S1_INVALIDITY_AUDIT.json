@@ -1,0 +1,26 @@
+{
+  "comparison": {
+    "96007_S0_valid_scan": 713,
+    "96008_S1_final_valid_scan": 0,
+    "96009_historical_s1_valid_scan": 687
+  },
+  "conclusion": "SUSPEND_FORMAL_USE; static clearance is not sensor/runtime qualification",
+  "evidence": [
+    "/home/robot/TAG_CH2_BOOKSTORE_VERIFIED_BASELINE_RESTORE_20261214_S1_READINESS_RUN96008",
+    "/home/robot/TAG_CH2_BOOKSTORE_VERIFIED_BASELINE_RESTORE_20261214_S0_RUN96007",
+    "/home/robot/TAG_CH2_BOOKSTORE_VERIFIED_BASELINE_RESTORE_20261214_HIST_S1_RUN96009"
+  ],
+  "ground_support_root_cause": "ROOT_CAUSE_NOT_FULLY_VERIFIED",
+  "observed_failure": "LASER_SCAN_NOT_FRESH_VALID",
+  "pose": {
+    "x": 5.2,
+    "y": 5.6,
+    "yaw": -1.5707963267948966,
+    "z": 0.11
+  },
+  "schema": "tag_ch2_bookstore_original_s1_invalidity_audit_v1",
+  "sensor_or_visibility_root_cause": "HIGHLY_SUSPECTED_POSITION_DEPENDENT_FAILURE",
+  "spawn_created": "NOT_FULLY_VERIFIED_FROM_DIRECT_POSE_QUERY",
+  "start_id": "BOOKSTORE_S1",
+  "static_clearance_m": 2.7501527201619993
+}

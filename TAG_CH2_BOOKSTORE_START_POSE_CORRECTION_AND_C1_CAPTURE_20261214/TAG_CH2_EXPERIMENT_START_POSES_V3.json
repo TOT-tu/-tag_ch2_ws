@@ -1,0 +1,632 @@
+{
+  "configuration_version": "V3",
+  "formal_eligibility_rule": "runtime_readiness+explorer_dispatch+full_exploration+ground_support+primary_component_evidence",
+  "historical_records": [
+    {
+      "coordinates": {
+        "x": -4.956198621824216,
+        "y": 5.530404044356381,
+        "yaw": -2.653717756491,
+        "z": 0.11
+      },
+      "derived_replacement": "BOOKSTORE_S1_R1",
+      "evidence": "Run77002 historical identity is immutable; it is not renamed in raw evidence.",
+      "formal_experiment_eligibility": "HISTORICAL_ALIAS_NOT_SCHEDULABLE",
+      "original_start_id_preserved": true,
+      "scene": "bookstore",
+      "start_id": "BOOKSTORE_S1_HISTORICAL_76002"
+    }
+  ],
+  "robot_clearance_model": {
+    "extra_safety_margin_m": 0.15,
+    "footprint_vertices": [
+      [
+        0.22,
+        0.19
+      ],
+      [
+        0.22,
+        -0.19
+      ],
+      [
+        -0.22,
+        -0.19
+      ],
+      [
+        -0.22,
+        0.19
+      ]
+    ],
+    "padding_m": 0.01,
+    "required_center_clearance_m": 0.45068883707497265
+  },
+  "scenes": {
+    "bookstore": {
+      "candidates": [
+        {
+          "clearance_status": "PASS",
+          "connectivity_evidence": {
+            "method": "V2_CONSERVATIVE_FOUR_NEIGHBOUR_GRID",
+            "status": "CONSERVATIVE_GRID_SAME_PRIMARY_COMPONENT"
+          },
+          "connectivity_status": "PASS",
+          "derivation": "existing_S0",
+          "explorer_dispatch_status": "PASS",
+          "formal_experiment_eligibility": "FORMAL_ELIGIBLE",
+          "free_space_component_id": 2,
+          "full_exploration_status": "PASS",
+          "ground_support_status": "VALIDATED_BY_HISTORICAL_RUNTIME",
+          "local_component_id": 2,
+          "local_free_space_status": "PASS",
+          "nearest_clearance_m": 0.7060654980366445,
+          "nearest_obstacle": "InfoDesk_01_001",
+          "primary_component_id": 2,
+          "primary_component_status": "PRIMARY_COMPONENT_VALIDATED",
+          "reason": "CLEARANCE_PASS_CONNECTIVITY_REPORTED_SEPARATELY",
+          "rejection_reason": null,
+          "required_clearance_m": 0.45068883707497265,
+          "runtime_evidence": [
+            {
+              "evidence_type": "REAL_ROS_VERIFIED",
+              "role": "CURRENT_BASELINE_READINESS",
+              "root": "/home/robot/TAG_CH2_BOOKSTORE_VERIFIED_BASELINE_RESTORE_20261214_S0_RUN96007",
+              "run_id": 96007
+            },
+            {
+              "evidence_type": "HISTORICAL_REAL_EXPLORATION",
+              "role": "HISTORICAL_BASELINE_EXPLORATION",
+              "root": "/home/robot/TAG_CH2_E2_OURS_ENDGAME_BOOKSTORE_76002_EVIDENCE",
+              "run_id": 76002
+            }
+          ],
+          "runtime_readiness_status": "PASS",
+          "same_primary_component": true,
+          "start_id": "BOOKSTORE_S0",
+          "static_geometry_status": "PASS",
+          "status": "STATIC_GEOMETRY_PASS",
+          "validation_evidence": [
+            {
+              "evidence_type": "REAL_ROS_VERIFIED",
+              "role": "CURRENT_BASELINE_READINESS",
+              "root": "/home/robot/TAG_CH2_BOOKSTORE_VERIFIED_BASELINE_RESTORE_20261214_S0_RUN96007",
+              "run_id": 96007
+            },
+            {
+              "evidence_type": "HISTORICAL_REAL_EXPLORATION",
+              "role": "HISTORICAL_BASELINE_EXPLORATION",
+              "root": "/home/robot/TAG_CH2_E2_OURS_ENDGAME_BOOKSTORE_76002_EVIDENCE",
+              "run_id": 76002
+            }
+          ],
+          "x": 1.23,
+          "y": 6.35,
+          "yaw": -3.1,
+          "z": 0.11
+        },
+        {
+          "clearance_status": "PASS",
+          "connectivity_evidence": {
+            "caveat": "CONSERVATIVE_GRID_FALSE_NEGATIVE_POSSIBLE",
+            "method": "V2_CONSERVATIVE_FOUR_NEIGHBOUR_GRID",
+            "status": "CONSERVATIVE_GRID_DIFFERENT_COMPONENT"
+          },
+          "connectivity_status": "PASS",
+          "derivation": "current_S1_contract",
+          "explorer_dispatch_status": "NOT_RUN",
+          "formal_experiment_eligibility": "SUSPENDED_PENDING_VALIDATION",
+          "free_space_component_id": 1,
+          "full_exploration_status": "NOT_RUN",
+          "ground_support_status": "NOT_VERIFIED",
+          "historical_validation_v1": {
+            "historical_run_id": 93006,
+            "root": "/home/robot/TAG_CH2_MULTI_START_AND_FULL_CAPTURE_RECOVERY_20261213"
+          },
+          "local_component_id": 1,
+          "local_free_space_status": "PASS",
+          "nearest_clearance_m": 2.7501527201619993,
+          "nearest_obstacle": "RetailShopWall_01_001",
+          "primary_component_id": 2,
+          "primary_component_status": "DIFFERENT_CONSERVATIVE_COMPONENT_UNRESOLVED",
+          "reason": "CLEARANCE_PASS_CONNECTIVITY_REPORTED_SEPARATELY",
+          "rejection_reason": "REPEATED_REAL_READINESS_FAILURE_LASER_SCAN_INVALID;_KEEP_SUSPENDED_PENDING_GEOMETRIC_ROOT_CAUSE",
+          "required_clearance_m": 0.45068883707497265,
+          "runtime_evidence": [
+            {
+              "evidence_type": "REAL_ROS_VERIFIED",
+              "failure": "LASER_SCAN_NOT_FRESH_VALID",
+              "final_scan": "0/720",
+              "role": "AUTHORITATIVE_FAILURE",
+              "root": "/home/robot/TAG_CH2_BOOKSTORE_VERIFIED_BASELINE_RESTORE_20261214_S1_READINESS_RUN96008",
+              "run_id": 96008
+            }
+          ],
+          "runtime_readiness_status": "FAIL",
+          "same_primary_component": false,
+          "start_id": "BOOKSTORE_S1",
+          "static_geometry_status": "PASS",
+          "status": "STATIC_GEOMETRY_PASS",
+          "validation_evidence": [
+            {
+              "evidence_type": "REAL_ROS_VERIFIED",
+              "failure": "LASER_SCAN_NOT_FRESH_VALID",
+              "final_scan": "0/720",
+              "role": "AUTHORITATIVE_FAILURE",
+              "root": "/home/robot/TAG_CH2_BOOKSTORE_VERIFIED_BASELINE_RESTORE_20261214_S1_READINESS_RUN96008",
+              "run_id": 96008
+            }
+          ],
+          "x": 5.2,
+          "y": 5.6,
+          "yaw": -1.5707963267948966,
+          "z": 0.11
+        },
+        {
+          "clearance_status": "PASS",
+          "connectivity_evidence": {
+            "grid_component_id": null,
+            "historical_trajectory": "77002_REAL_EXPLORATION_REACHED_FRONTIER_AND_RETURNED",
+            "interpretation": "grid_does_not_prove_primary_component_but_historical_trajectory_is_physical_evidence",
+            "status": "CONSERVATIVE_GRID_FALSE_NEGATIVE_POSSIBLE"
+          },
+          "connectivity_status": "CONNECTIVITY_NOT_VERIFIED",
+          "derivation": "replacement_for_BOOKSTORE_S1_from_BOOKSTORE_S1_HISTORICAL_76002",
+          "derived_from": "BOOKSTORE_S1_HISTORICAL_76002",
+          "explorer_dispatch_status": "PASS",
+          "formal_experiment_eligibility": "FORMAL_ELIGIBLE",
+          "free_space_component_id": null,
+          "full_exploration_status": "PASS",
+          "ground_support_status": "VALIDATED_BY_RUNTIME",
+          "local_component_id": null,
+          "local_free_space_status": "PASS",
+          "nearest_clearance_m": 0.4772944899482452,
+          "nearest_obstacle": "DeskB_01_002",
+          "primary_component_id": 2,
+          "primary_component_status": "HISTORICAL_TRAJECTORY_PRIMARY_COMPONENT",
+          "reason": "CLEARANCE_PASS_CONNECTIVITY_REPORTED_SEPARATELY",
+          "rejection_reason": null,
+          "replaces_for_future_experiments": "BOOKSTORE_S1",
+          "required_clearance_m": 0.45068883707497265,
+          "runtime_evidence": [
+            {
+              "c2c3_formal_queries": 0,
+              "cleanup_status": true,
+              "compute_path_to_pose_submissions": 0,
+              "configuration_id": "f4a10248605e8c2bc9a7c20dc72d988abf2d76d906cdccc5417dbf8af35ca5da",
+              "episode_id": "TAG_CH2_BOOKSTORE_S1_R1_C1_96103",
+              "evidence_root": "/home/robot/TAG_CH2_BOOKSTORE_START_POSE_CORRECTION_C1_RUN96103",
+              "evidence_scope": "REAL_ROS_VERIFIED; RAW_EXTERNAL",
+              "evidence_sha256": {
+                "capture_summary": "a5e836d7d82c5206384965dee2a98dc6f5268f843513ef7964d7167232af4d61",
+                "environment_ready": "7743f581660d53da081c1a61ad5233de82a3ed46eaa9b45b8dcb07128753f7a5",
+                "readback": "c4c5e7c568895fc8c0d4cc2410dcf754d5fd9491d98b80b78cd33493cf17762d",
+                "real_execution_summary": "8e7f1bb02fb51899cd3696c9013ba2b5ca3a3c4e488a7663fd5a134c95c3c5ba",
+                "selection_manifest": "a3016a507caca384ac41b8e8b006ef88fd96a4ab1f7c803bcade2065e6cf599c",
+                "terminality": "c46d44fdf0fef6635e2b0ad6ad608abe488eea32ec3b104317a28b7851febeb8"
+              },
+              "explorer_dispatch_status": "PASS",
+              "frontier_exhausted": true,
+              "full_exploration_status": "PASS",
+              "navigate_to_pose_submissions": 11,
+              "return_succeeded": true,
+              "run_id": 96103,
+              "runtime_readiness_status": "PASS",
+              "scene": "bookstore",
+              "schema": "tag_ch2_bookstore_s1_r1_runtime_result_v1",
+              "start_id": "BOOKSTORE_S1_R1",
+              "start_pose": {
+                "x": -4.956198621824216,
+                "y": 5.530404044356381,
+                "yaw": -2.653717756491,
+                "z": 0.11
+              },
+              "status": "BOOKSTORE_S1_R1_RUNTIME_PASS",
+              "stop_status": true
+            }
+          ],
+          "runtime_readiness_status": "PASS",
+          "same_primary_component": null,
+          "start_id": "BOOKSTORE_S1_R1",
+          "static_geometry_status": "PASS",
+          "status": "STATIC_GEOMETRY_PASS",
+          "validation_evidence": [
+            {
+              "c2c3_formal_queries": 0,
+              "cleanup_status": true,
+              "compute_path_to_pose_submissions": 0,
+              "configuration_id": "f4a10248605e8c2bc9a7c20dc72d988abf2d76d906cdccc5417dbf8af35ca5da",
+              "episode_id": "TAG_CH2_BOOKSTORE_S1_R1_C1_96103",
+              "evidence_root": "/home/robot/TAG_CH2_BOOKSTORE_START_POSE_CORRECTION_C1_RUN96103",
+              "evidence_scope": "REAL_ROS_VERIFIED; RAW_EXTERNAL",
+              "evidence_sha256": {
+                "capture_summary": "a5e836d7d82c5206384965dee2a98dc6f5268f843513ef7964d7167232af4d61",
+                "environment_ready": "7743f581660d53da081c1a61ad5233de82a3ed46eaa9b45b8dcb07128753f7a5",
+                "readback": "c4c5e7c568895fc8c0d4cc2410dcf754d5fd9491d98b80b78cd33493cf17762d",
+                "real_execution_summary": "8e7f1bb02fb51899cd3696c9013ba2b5ca3a3c4e488a7663fd5a134c95c3c5ba",
+                "selection_manifest": "a3016a507caca384ac41b8e8b006ef88fd96a4ab1f7c803bcade2065e6cf599c",
+                "terminality": "c46d44fdf0fef6635e2b0ad6ad608abe488eea32ec3b104317a28b7851febeb8"
+              },
+              "explorer_dispatch_status": "PASS",
+              "frontier_exhausted": true,
+              "full_exploration_status": "PASS",
+              "navigate_to_pose_submissions": 11,
+              "return_succeeded": true,
+              "run_id": 96103,
+              "runtime_readiness_status": "PASS",
+              "scene": "bookstore",
+              "schema": "tag_ch2_bookstore_s1_r1_runtime_result_v1",
+              "start_id": "BOOKSTORE_S1_R1",
+              "start_pose": {
+                "x": -4.956198621824216,
+                "y": 5.530404044356381,
+                "yaw": -2.653717756491,
+                "z": 0.11
+              },
+              "status": "BOOKSTORE_S1_R1_RUNTIME_PASS",
+              "stop_status": true
+            }
+          ],
+          "x": -4.956198621824216,
+          "y": 5.530404044356381,
+          "yaw": -2.653717756491,
+          "z": 0.11
+        },
+        {
+          "clearance_status": "PASS",
+          "connectivity_evidence": {
+            "method": "V2_CONSERVATIVE_FOUR_NEIGHBOUR_GRID",
+            "status": "CONSERVATIVE_GRID_SAME_PRIMARY_COMPONENT"
+          },
+          "connectivity_status": "PASS",
+          "derivation": "historical_76002_pose",
+          "explorer_dispatch_status": "NOT_RUN",
+          "formal_experiment_eligibility": "PENDING_RUNTIME_VALIDATION",
+          "free_space_component_id": 2,
+          "full_exploration_status": "NOT_RUN",
+          "ground_support_status": "NOT_VERIFIED",
+          "local_component_id": 2,
+          "local_free_space_status": "PASS",
+          "nearest_clearance_m": 0.6894891751047911,
+          "nearest_obstacle": "BookshelfB_01_003",
+          "primary_component_id": 2,
+          "primary_component_status": "PRIMARY_COMPONENT_VALIDATED",
+          "reason": "CLEARANCE_PASS_CONNECTIVITY_REPORTED_SEPARATELY",
+          "rejection_reason": null,
+          "required_clearance_m": 0.45068883707497265,
+          "runtime_evidence": [],
+          "runtime_readiness_status": "NOT_RUN",
+          "same_primary_component": true,
+          "start_id": "BOOKSTORE_S2",
+          "static_geometry_status": "PASS",
+          "status": "STATIC_GEOMETRY_PASS",
+          "validation_evidence": [],
+          "x": 1.3212591970558576,
+          "y": -6.202719720052776,
+          "yaw": -0.05417250159,
+          "z": 0.11
+        },
+        {
+          "clearance_status": "FAIL",
+          "connectivity_evidence": {
+            "method": "NO_RELIABLE_PRIMARY_COMPONENT_MODEL",
+            "status": "NOT_VERIFIED"
+          },
+          "connectivity_status": "CONNECTIVITY_NOT_VERIFIED",
+          "derivation": "new_static_candidate",
+          "explorer_dispatch_status": "NOT_RUN",
+          "formal_experiment_eligibility": "PENDING_RUNTIME_VALIDATION",
+          "free_space_component_id": null,
+          "full_exploration_status": "NOT_RUN",
+          "ground_support_status": "NOT_VERIFIED",
+          "local_component_id": null,
+          "local_free_space_status": "FAIL",
+          "nearest_clearance_m": 0.0,
+          "nearest_obstacle": "DeskA_01_005",
+          "primary_component_id": 2,
+          "primary_component_status": "NOT_VERIFIED",
+          "reason": "CLEARANCE_INSUFFICIENT",
+          "rejection_reason": "STATIC_COLLISION_CLEARANCE_FAIL",
+          "required_clearance_m": 0.45068883707497265,
+          "runtime_evidence": [],
+          "runtime_readiness_status": "NOT_RUN",
+          "same_primary_component": null,
+          "start_id": "BOOKSTORE_CANDIDATE_05",
+          "static_geometry_status": "FAIL",
+          "status": "CANDIDATE",
+          "validation_evidence": [],
+          "x": 0.0,
+          "y": 0.0,
+          "yaw": 0.0,
+          "z": 0.11
+        },
+        {
+          "clearance_status": "FAIL",
+          "connectivity_evidence": {
+            "method": "NO_RELIABLE_PRIMARY_COMPONENT_MODEL",
+            "status": "NOT_VERIFIED"
+          },
+          "connectivity_status": "CONNECTIVITY_NOT_VERIFIED",
+          "derivation": "new_static_candidate",
+          "explorer_dispatch_status": "NOT_RUN",
+          "formal_experiment_eligibility": "PENDING_RUNTIME_VALIDATION",
+          "free_space_component_id": null,
+          "full_exploration_status": "NOT_RUN",
+          "ground_support_status": "NOT_VERIFIED",
+          "local_component_id": null,
+          "local_free_space_status": "FAIL",
+          "nearest_clearance_m": 0.1529164260543604,
+          "nearest_obstacle": "DeskA_01_004",
+          "primary_component_id": 2,
+          "primary_component_status": "NOT_VERIFIED",
+          "reason": "CLEARANCE_INSUFFICIENT",
+          "rejection_reason": "STATIC_COLLISION_CLEARANCE_FAIL",
+          "required_clearance_m": 0.45068883707497265,
+          "runtime_evidence": [],
+          "runtime_readiness_status": "NOT_RUN",
+          "same_primary_component": null,
+          "start_id": "BOOKSTORE_CANDIDATE_06",
+          "static_geometry_status": "FAIL",
+          "status": "CANDIDATE",
+          "validation_evidence": [],
+          "x": 0.0,
+          "y": -5.0,
+          "yaw": 0.0,
+          "z": 0.11
+        }
+      ],
+      "formal_candidates": [
+        "BOOKSTORE_S0",
+        "BOOKSTORE_S1_R1"
+      ],
+      "pending_candidates": [
+        "BOOKSTORE_S2",
+        "BOOKSTORE_CANDIDATE_05",
+        "BOOKSTORE_CANDIDATE_06"
+      ],
+      "scene": "bookstore",
+      "world": "/home/robot/autonomous-exploration-demo-benchmark/simulation/worlds/bookstore/bookstore.world",
+      "world_sha256": "ff40af6491f64be438fbf6d40298d981ef7a5f5ffb7f4489aeee00d885121498"
+    },
+    "corridor": {
+      "candidates": [
+        {
+          "clearance_status": "PASS",
+          "connectivity_evidence": {
+            "method": "NO_RELIABLE_PRIMARY_COMPONENT_MODEL",
+            "status": "NOT_VERIFIED"
+          },
+          "derivation": "existing_S0",
+          "explorer_dispatch_status": "NOT_RUN",
+          "formal_experiment_eligibility": "PENDING_RUNTIME_VALIDATION",
+          "full_exploration_status": "NOT_RUN",
+          "ground_support_status": "NOT_VERIFIED",
+          "local_component_id": null,
+          "local_free_space_status": "PASS",
+          "nearest_clearance_m": 0.8299999999984826,
+          "nearest_obstacle": "wall_layout/corridor_left_side/collision",
+          "primary_component_id": null,
+          "primary_component_status": "NOT_VERIFIED",
+          "reason": "CLEARANCE_PASS_CONNECTIVITY_REPORTED_SEPARATELY",
+          "rejection_reason": null,
+          "required_clearance_m": 0.45068883707497265,
+          "runtime_evidence": [],
+          "runtime_readiness_status": "NOT_RUN",
+          "same_primary_component": null,
+          "start_id": "CORRIDOR_S0",
+          "static_geometry_status": "PASS",
+          "status": "STATIC_GEOMETRY_PASS",
+          "validation_evidence": [],
+          "x": -8.11,
+          "y": 0.31,
+          "yaw": 0.0,
+          "z": 0.1
+        },
+        {
+          "clearance_status": "PASS",
+          "connectivity_evidence": {
+            "grid_component_id": null,
+            "historical_trajectory": "FULL_EXPLORATION_AND_RETURN_EVIDENCE",
+            "interpretation": "runtime_trajectory_supports_reachability;_grid_component_not_available",
+            "status": "PRIMARY_COMPONENT_SUPPORTED_BY_REAL_TRAJECTORY"
+          },
+          "derivation": "current_S1_contract",
+          "explorer_dispatch_status": "PASS",
+          "formal_experiment_eligibility": "FORMAL_ELIGIBLE",
+          "frontier_exhaustion": "OBSERVED",
+          "full_exploration_status": "PASS",
+          "ground_support_status": "VALIDATED_BY_HISTORICAL_RUNTIME",
+          "historical_validation_v1": {
+            "historical_run_id": 93007,
+            "root": "/home/robot/TAG_CH2_MULTI_START_AND_FULL_CAPTURE_RECOVERY_20261213"
+          },
+          "local_component_id": null,
+          "local_free_space_status": "PASS",
+          "nearest_clearance_m": 0.8299999999984826,
+          "nearest_obstacle": "wall_layout/corridor_right_side/collision",
+          "primary_component_id": null,
+          "primary_component_status": "HISTORICAL_TRAJECTORY_PRIMARY_COMPONENT",
+          "reason": "CLEARANCE_PASS_CONNECTIVITY_REPORTED_SEPARATELY",
+          "rejection_reason": null,
+          "required_clearance_m": 0.45068883707497265,
+          "return_to_start": "SUCCEEDED",
+          "runtime_evidence": [
+            {
+              "evidence_type": "REAL_ROS_VERIFIED",
+              "role": "FULL_EXPLORATION",
+              "root": "/home/robot/TAG_CH2_CORRIDOR_S1_RETURN_V2_20261214_RUN94001",
+              "run_id": 94001
+            }
+          ],
+          "runtime_readiness_status": "PASS",
+          "same_primary_component": null,
+          "start_id": "CORRIDOR_S1",
+          "static_geometry_status": "PASS",
+          "status": "STATIC_GEOMETRY_PASS",
+          "v2_runtime_validation": {
+            "episode_id": "TAG_CH2_CORRIDOR_S1_RETURN_V2_94001",
+            "evidence": "/home/robot/TAG_CH2_CORRIDOR_S1_RETURN_V2_20261214_RUN94001",
+            "full_exploration": "FULL_EXPLORATION_PASS",
+            "run_id": 94001
+          },
+          "validation_evidence": [
+            {
+              "evidence_type": "REAL_ROS_VERIFIED",
+              "role": "FULL_EXPLORATION",
+              "root": "/home/robot/TAG_CH2_CORRIDOR_S1_RETURN_V2_20261214_RUN94001",
+              "run_id": 94001
+            }
+          ],
+          "x": 8.11,
+          "y": -0.31,
+          "yaw": 3.141592653589793,
+          "z": 0.1
+        },
+        {
+          "clearance_status": "PASS",
+          "connectivity_evidence": {
+            "method": "NO_RELIABLE_PRIMARY_COMPONENT_MODEL",
+            "status": "NOT_VERIFIED"
+          },
+          "derivation": "new_static_candidate",
+          "explorer_dispatch_status": "NOT_RUN",
+          "formal_experiment_eligibility": "PENDING_RUNTIME_VALIDATION",
+          "full_exploration_status": "NOT_RUN",
+          "ground_support_status": "NOT_VERIFIED",
+          "local_component_id": null,
+          "local_free_space_status": "PASS",
+          "nearest_clearance_m": 1.94,
+          "nearest_obstacle": "wall_layout/top_room_left_center_wall/collision",
+          "primary_component_id": null,
+          "primary_component_status": "NOT_VERIFIED",
+          "reason": "CLEARANCE_PASS_CONNECTIVITY_REPORTED_SEPARATELY",
+          "rejection_reason": null,
+          "required_clearance_m": 0.45068883707497265,
+          "runtime_evidence": [],
+          "runtime_readiness_status": "NOT_RUN",
+          "same_primary_component": null,
+          "start_id": "CORRIDOR_CANDIDATE_03",
+          "static_geometry_status": "PASS",
+          "status": "STATIC_GEOMETRY_PASS",
+          "validation_evidence": [],
+          "x": -4.0,
+          "y": 0.0,
+          "yaw": 0.0,
+          "z": 0.1
+        },
+        {
+          "clearance_status": "PASS",
+          "connectivity_evidence": {
+            "method": "NO_RELIABLE_PRIMARY_COMPONENT_MODEL",
+            "status": "NOT_VERIFIED"
+          },
+          "derivation": "new_static_candidate",
+          "explorer_dispatch_status": "NOT_RUN",
+          "formal_experiment_eligibility": "PENDING_RUNTIME_VALIDATION",
+          "full_exploration_status": "NOT_RUN",
+          "ground_support_status": "NOT_VERIFIED",
+          "local_component_id": null,
+          "local_free_space_status": "PASS",
+          "nearest_clearance_m": 1.94,
+          "nearest_obstacle": "wall_layout/top_gap_center/collision",
+          "primary_component_id": null,
+          "primary_component_status": "NOT_VERIFIED",
+          "reason": "CLEARANCE_PASS_CONNECTIVITY_REPORTED_SEPARATELY",
+          "rejection_reason": null,
+          "required_clearance_m": 0.45068883707497265,
+          "runtime_evidence": [],
+          "runtime_readiness_status": "NOT_RUN",
+          "same_primary_component": null,
+          "start_id": "CORRIDOR_CANDIDATE_04",
+          "static_geometry_status": "PASS",
+          "status": "STATIC_GEOMETRY_PASS",
+          "validation_evidence": [],
+          "x": 0.0,
+          "y": 0.0,
+          "yaw": 0.0,
+          "z": 0.1
+        },
+        {
+          "clearance_status": "FAIL",
+          "connectivity_evidence": {
+            "method": "NO_RELIABLE_PRIMARY_COMPONENT_MODEL",
+            "status": "NOT_VERIFIED"
+          },
+          "derivation": "new_static_candidate",
+          "explorer_dispatch_status": "NOT_RUN",
+          "formal_experiment_eligibility": "PENDING_RUNTIME_VALIDATION",
+          "full_exploration_status": "NOT_RUN",
+          "ground_support_status": "NOT_VERIFIED",
+          "local_component_id": null,
+          "local_free_space_status": "FAIL",
+          "nearest_clearance_m": 0.24000000000000005,
+          "nearest_obstacle": "wall_layout/top_room_right_center_wall/collision",
+          "primary_component_id": null,
+          "primary_component_status": "NOT_VERIFIED",
+          "reason": "CLEARANCE_INSUFFICIENT",
+          "rejection_reason": "STATIC_COLLISION_CLEARANCE_FAIL",
+          "required_clearance_m": 0.45068883707497265,
+          "runtime_evidence": [],
+          "runtime_readiness_status": "NOT_RUN",
+          "same_primary_component": null,
+          "start_id": "CORRIDOR_CANDIDATE_05",
+          "static_geometry_status": "FAIL",
+          "status": "CANDIDATE",
+          "validation_evidence": [],
+          "x": 4.0,
+          "y": 1.7,
+          "yaw": 0.0,
+          "z": 0.1
+        },
+        {
+          "clearance_status": "FAIL",
+          "connectivity_evidence": {
+            "method": "NO_RELIABLE_PRIMARY_COMPONENT_MODEL",
+            "status": "NOT_VERIFIED"
+          },
+          "derivation": "new_static_candidate",
+          "explorer_dispatch_status": "NOT_RUN",
+          "formal_experiment_eligibility": "PENDING_RUNTIME_VALIDATION",
+          "full_exploration_status": "NOT_RUN",
+          "ground_support_status": "NOT_VERIFIED",
+          "local_component_id": null,
+          "local_free_space_status": "FAIL",
+          "nearest_clearance_m": 0.24000000000000005,
+          "nearest_obstacle": "wall_layout/top_gap_center/collision",
+          "primary_component_id": null,
+          "primary_component_status": "NOT_VERIFIED",
+          "reason": "CLEARANCE_INSUFFICIENT",
+          "rejection_reason": "STATIC_COLLISION_CLEARANCE_FAIL",
+          "required_clearance_m": 0.45068883707497265,
+          "runtime_evidence": [],
+          "runtime_readiness_status": "NOT_RUN",
+          "same_primary_component": null,
+          "start_id": "CORRIDOR_CANDIDATE_06",
+          "static_geometry_status": "FAIL",
+          "status": "CANDIDATE",
+          "validation_evidence": [],
+          "x": 0.0,
+          "y": 1.7,
+          "yaw": 0.0,
+          "z": 0.1
+        }
+      ],
+      "formal_candidates": [
+        "CORRIDOR_S1"
+      ],
+      "pending_candidates": [
+        "CORRIDOR_S0",
+        "CORRIDOR_CANDIDATE_03",
+        "CORRIDOR_CANDIDATE_04",
+        "CORRIDOR_CANDIDATE_05",
+        "CORRIDOR_CANDIDATE_06"
+      ],
+      "scene": "corridor",
+      "world": "/home/robot/autonomous-exploration-demo-benchmark/simulation/worlds/corridor/corridor.world",
+      "world_sha256": "2b52a0ad88202c2f2b72f39a9101340ae9b9443c4245356c7a2c6ea11a5c07de"
+    }
+  },
+  "schema": "tag_ch2_experiment_start_poses_v3",
+  "source_versions": [
+    "TAG_CH2_EXPERIMENT_START_POSES_V1",
+    "TAG_CH2_EXPERIMENT_START_POSES_V2"
+  ]
+}

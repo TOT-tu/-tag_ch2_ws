@@ -1,0 +1,8 @@
+{
+  "formal_experiment_eligibility": "SUSPENDED_PENDING_VALIDATION",
+  "new_c1_and_experiment3_use": "FORBIDDEN",
+  "raw_history_preserved": true,
+  "reason": "persistent real Readiness failure; unique physical root cause remains unproven",
+  "schema": "tag_ch2_bookstore_original_s1_disposition_v1",
+  "status": "BOOKSTORE_ORIGINAL_S1_DISPOSITION_PASS"
+}
