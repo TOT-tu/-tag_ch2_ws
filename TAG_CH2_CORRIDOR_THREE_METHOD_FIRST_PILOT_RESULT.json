@@ -1,0 +1,169 @@
+{
+  "schema": "tag_ch2_corridor_three_method_first_pilot_result_v1",
+  "task": "TAG_CH2-CORRIDOR-THREE-METHOD-FIRST-PILOT",
+  "delivery_status": "INCOMPLETE",
+  "pilot_result_status": "CORRIDOR_THREE_METHOD_PILOT_COMPLETE_PENDING_GPT_REVIEW",
+  "acceptance_evidence_integrity": "FAIL",
+  "core_readiness_evidence_complete": "PASS",
+  "runtime_dependency_git_coverage": "PASS",
+  "client_date": "2026-12-13",
+  "algorithm": {
+    "branch": "main",
+    "sha": "a16b59baa3268b24565737b5e9fe90f2eb8195b7"
+  },
+  "explorer": {
+    "branch": "tag-ch2-dev",
+    "sha": "11bf6c2a542d05c924d1902e1e72588f9932ece2"
+  },
+  "runtime": {
+    "image": "autonomous-exploration-benchmark:jazzy-harmonic",
+    "image_id": "sha256:8a4fb7bc31bc7ea81893e34e5d979acd02bf8f220ed95f17c56500242c2a1e59",
+    "build_type": "Debug",
+    "deployment_manifest": "/home/robot/TAG_CH2_CORRIDOR_THREE_METHOD_FIRST_PILOT_EVIDENCE_20261213/deployment_manifest.json",
+    "deployment_manifest_sha256": "44d6be16990ee86b573d708537082c89ffaaa65e530f1fcfa1bc8c1b0d9bd342",
+    "benchmark_launch_sha256": "8813cea52654d9c1c880886f18f6007addbf59a55d0bdce9c29f7862dc829fdb",
+    "corridor_world_sha256": "2b52a0ad88202c2f2b72f39a9101340ae9b9443c4245356c7a2c6ea11a5c07de",
+    "requested_spawn": {
+      "x": -8.11,
+      "y": 0.31,
+      "z": 0.10,
+      "yaw": 0.0,
+      "direct_world_pose_verified": false
+    }
+  },
+  "authorization_and_counts": {
+    "confirmed_explorer_starts": 3,
+    "real_exploration_episodes": 3,
+    "formal_episode_count": 0,
+    "start_retry_after_confirmed_start": 0,
+    "later_formal_runs_started": false
+  },
+  "gates": {
+    "G0_identity": "PASS",
+    "G1_source_and_binary_identity": "PASS",
+    "G2_debug_build_and_manifest": "PASS",
+    "G3_no_gazebo_preflight": "PASS",
+    "G4_persistent_readiness": "PASS",
+    "G5_parameter_readback_and_start_gate": "PASS",
+    "G6_unique_explorer_start": "PASS",
+    "G7_real_exploration_and_stop": "PASS",
+    "G8_cleanup": "PASS"
+  },
+  "methods": [
+    {
+      "name": "Original",
+      "algorithm_id": "ORIGINAL_MRTSP",
+      "run_id": "CORRIDOR-P01-ORIGINAL-R2-20261213",
+      "evidence_dir": "/home/robot/TAG_CH2_CORRIDOR_THREE_METHOD_FIRST_PILOT_EVIDENCE_20261213/P01_ORIGINAL_R2",
+      "frontier_exhausted": true,
+      "return_succeeded": true,
+      "return_terminal_status": 4,
+      "navigate_submission_count": 6,
+      "planner_submission_count": 0,
+      "total_sim_time_s": 68.91,
+      "explore_sim_time_s": 41.93,
+      "return_sim_time_s": 26.98,
+      "total_distance_m": 38.48766809828497,
+      "explore_distance_m": 22.82887092866252,
+      "return_distance_m": 15.65879716962245,
+      "metric_admission": "PASS",
+      "cleanup": "PASS",
+      "coverage": "NOT_VERIFIED"
+    },
+    {
+      "name": "Heuristic",
+      "algorithm_id": "HEURISTIC_DP_ONLINE",
+      "selection_strategy": "heuristic_dp",
+      "run_id": "CORRIDOR-P02-HEURISTIC-20261213",
+      "evidence_dir": "/home/robot/TAG_CH2_CORRIDOR_THREE_METHOD_FIRST_PILOT_EVIDENCE_20261213/P02_HEURISTIC",
+      "frontier_exhausted": true,
+      "return_succeeded": true,
+      "return_terminal_status": 4,
+      "navigate_submission_count": 6,
+      "planner_submission_count": 0,
+      "formal_decision_request_count": 10,
+      "lightweight_noncertified_decision_count": 1,
+      "baseline_dp_adoption_count": 6,
+      "total_sim_time_s": 79.35,
+      "explore_sim_time_s": 52.9,
+      "return_sim_time_s": 26.45,
+      "total_distance_m": 42.76039886969269,
+      "explore_distance_m": 27.277806321289585,
+      "return_distance_m": 15.482592548403108,
+      "metric_admission": "PASS",
+      "cleanup": "PASS",
+      "coverage": "NOT_VERIFIED"
+    },
+    {
+      "name": "Ours",
+      "algorithm_id": "TWO_STAGE_OURS_ONLINE",
+      "selection_strategy": "two_stage_ours",
+      "run_id": "CORRIDOR-P03-OURS-20261213",
+      "evidence_dir": "/home/robot/TAG_CH2_CORRIDOR_THREE_METHOD_FIRST_PILOT_EVIDENCE_20261213/P03_OURS",
+      "frontier_exhausted": true,
+      "return_succeeded": true,
+      "return_terminal_status": 4,
+      "navigate_submission_count": 7,
+      "planner_submission_count": 18,
+      "trusted_planning_result_count": 15,
+      "trusted_admission_count": 15,
+      "planner_pre_submit_rejection_count": 3,
+      "formal_decision_request_count": 11,
+      "phase1_query_count": 14,
+      "phase2_query_count": 7,
+      "total_query_count": 21,
+      "actual_matrix_update_count": 14,
+      "final_working_matrix_decision_count": 6,
+      "final_dp_working_matrix_revisions": [1, 3],
+      "baseline_fallback_decision_count": 0,
+      "total_sim_time_s": 99.28,
+      "explore_sim_time_s": 72.06,
+      "return_sim_time_s": 27.22,
+      "total_distance_m": 51.08158137221494,
+      "explore_distance_m": 35.471713857848684,
+      "return_distance_m": 15.609867514366258,
+      "metric_admission": "PASS",
+      "cleanup": "PASS",
+      "coverage": "NOT_VERIFIED"
+    }
+  ],
+  "test_matrix": {
+    "path_refinement_ctest": "PASS_17_OF_17",
+    "ros_adapter_task_scoped_ctest": "23_PASS_3_FAIL_OF_26",
+    "ros_adapter_broader_ctest": "23_PASS_5_FAIL_OF_28",
+    "runner_syntax": "PASS",
+    "no_gazebo_preflight": "PASS_3_OF_3",
+    "real_metric_admission": "PASS_3_OF_3",
+    "coverage_qualification": "NOT_VERIFIED",
+    "scene_screenshot": "NOT_VERIFIED",
+    "direct_world_to_map_pose": "NOT_VERIFIED"
+  },
+  "evidence": {
+    "root": "/home/robot/TAG_CH2_CORRIDOR_THREE_METHOD_FIRST_PILOT_EVIDENCE_20261213",
+    "raw_logs_retained_outside_git": true,
+    "key_files": [
+      "deployment_manifest.json",
+      "P01_ORIGINAL_R2/episode/prestart_parameter_readback.json",
+      "P01_ORIGINAL_R2/episode/runtime_stop_trigger.json",
+      "P02_HEURISTIC/episode/decision_navigation_closure_summary.json",
+      "P03_OURS/episode/decision_navigation_closure_summary.json",
+      "P03_OURS/episode/decision_1_traces.json",
+      "P03_OURS/episode/decision_3_traces.json",
+      "P03_OURS/episode/decision_6_traces.json",
+      "P03_OURS/episode/decision_8_traces.json",
+      "P03_OURS/episode/decision_10_traces.json",
+      "P03_OURS/episode/frontier_explorer.log",
+      "P03_OURS/episode/metrics/episode_metric_admission.json",
+      "P03_OURS/episode/process_cleanup_summary.txt"
+    ],
+    "missing_contract_evidence": [
+      "recognizable_robot_scene_screenshot",
+      "direct_world_to_map_actual_pose"
+    ]
+  },
+  "stop_boundary": {
+    "next_formal_corridor_runs_started": false,
+    "next_bookstore_or_thesis_experiment_started": false,
+    "awaiting_independent_review": true
+  }
+}
