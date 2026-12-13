@@ -1,10 +1,10 @@
 {
-  "configuration_id": "3b8b851b1f66afe578078e109015abb5a97d12d98fb60debcb55f58b3b17e61a",
+  "configuration_id": "f4a10248605e8c2bc9a7c20dc72d988abf2d76d906cdccc5417dbf8af35ca5da",
   "schema": "tag_ch2_s1_full_exploration_staged_c1_v1",
   "configuration_family": "TAG_CH2_S1_FULL_EXPLORATION_STAGED_C1_V1",
   "configuration_version": "V3",
   "algorithm_mode": "TWO_STAGE_OURS_OFFLINE_EVALUATION",
-  "algorithm_source_revision": "59d3771e1d80086831b5631e38a6972bbe0104a0",
+  "algorithm_source_revision": "4bdd8c4ccb92861ad48e14270712095fe8ac9d52",
   "explorer_source_revision": "11bf6c2a542d05c924d1902e1e72588f9932ece2",
   "capture_state_generation_strategy": "COMMON_EXPLORER_CANDIDATE_BATCH_CAPTURE",
   "capture_explorer_decision_mode": "COMMON_EXPLORER_RUNTIME_NOT_OURS_EVALUATION",
@@ -23,6 +23,7 @@
       "dp_solver_candidate_limit": 12,
       "dp_planning_horizon": 8,
       "tag_ch2_decision_mode": "original_mrtsp",
+      "tag_ch2_max_navigate_submissions": 30,
       "return_to_start_on_complete": true
     }
   },
