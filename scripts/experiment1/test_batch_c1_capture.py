@@ -15,6 +15,8 @@ from experiment1_capture_chain import (  # noqa: E402
     BATCH_CONFIG_PATH,
     load_config,
     scene_preflight,
+    select_problems,
+    validate_problem_record,
     validate_runtime_scene_identity,
 )
 from experiment1_real_runner import (  # noqa: E402
@@ -30,6 +32,90 @@ from run_c4_1_c1_real_capture import (  # noqa: E402
 
 
 class BatchC1CaptureTest(unittest.TestCase):
+    @staticmethod
+    def _record(problem_id, batch_id, m, sequence):
+        return {
+            "problem_id": problem_id,
+            "episode_id": "EP-test",
+            "scene_id": "bookstore",
+            "candidate_batch_id": batch_id,
+            "map_identity": "map-test",
+            "costmap_identity": "costmap-test",
+            "planner_identity": "planner-test",
+            "c1_validation_status": "PASS",
+            "source_format": "TEST_FIXTURE",
+            "candidate_count": m,
+            "configured_planning_horizon": 8,
+            "effective_horizon": min(m, 8),
+            "capture_sequence": sequence,
+            "candidates": [{"candidate_id": f"candidate-{i}", "information_gain": float(i)}
+                           for i in range(1, m + 1)],
+            "relations": [
+                {"source_node_id": 0, "target_node_id": i}
+                for i in range(1, m + 1)
+            ] + [
+                {"source_node_id": i, "target_node_id": j}
+                for i in range(1, m + 1)
+                for j in range(1, m + 1) if i != j
+            ],
+        }
+
+    def test_m1_is_structurally_valid_but_rejected_by_selection_gate(self):
+        config = load_config(BATCH_CONFIG_PATH)
+        record = self._record("m1", "batch-m1", 1, 1)
+        self.assertEqual(validate_problem_record(record, config)["status"], "PASS")
+        result = select_problems([record], config)
+        self.assertEqual(result[0]["selection_status"], "NOT_SELECTED")
+        self.assertEqual(result[0]["selection_reason"], "BELOW_MIN_CANDIDATE_COUNT")
+
+    def test_m2_and_m12_are_accepted_and_selection_is_capture_ordered(self):
+        config = load_config(BATCH_CONFIG_PATH)
+        records = [
+            self._record("m12", "batch-12", 12, 3),
+            self._record("m2", "batch-2", 2, 1),
+        ]
+        selected = select_problems(records, config)
+        by_id = {item["problem_id"]: item for item in selected}
+        self.assertEqual(by_id["m2"]["selection_status"], "SELECTED")
+        self.assertEqual(by_id["m12"]["selection_status"], "SELECTED")
+        self.assertEqual(by_id["m2"]["selected_rank"], 1)
+        self.assertEqual(by_id["m12"]["selected_rank"], 2)
+
+    def test_distinct_batch_requirement_and_duplicate_problem_id_are_explicit(self):
+        config = load_config(BATCH_CONFIG_PATH)
+        first = self._record("first", "same", 2, 1)
+        same_batch = self._record("same-batch", "same", 2, 2)
+        distinct = self._record("distinct", "other", 2, 3)
+        duplicate = copy.deepcopy(first)
+        result = select_problems([first, same_batch, distinct, duplicate], config)
+        self.assertEqual(result[0]["selection_status"], "SELECTED")
+        by_id = {item["problem_id"]: item for item in result}
+        self.assertEqual(by_id["same-batch"]["selection_reason"], "SAME_CANDIDATE_BATCH")
+        self.assertEqual(by_id["distinct"]["selection_status"], "SELECTED")
+        duplicate_result = next(item for item in result if item["selection_status"] == "DUPLICATE")
+        self.assertEqual(duplicate_result["selection_reason"], "DUPLICATE_PROBLEM_ID")
+
+    def test_selection_does_not_depend_on_planner_risk_or_sensitivity_fields(self):
+        config = load_config(BATCH_CONFIG_PATH)
+        clean = self._record("clean", "batch-clean", 2, 1)
+        decorated = self._record("decorated", "batch-decorated", 2, 2)
+        decorated.update({
+            "reference_result": {"status": "FAIL"},
+            "reference_cost": 999999.0,
+            "risk_score": -1.0,
+            "sensitivity": 999.0,
+            "planner_result": {"status": "ABORTED"},
+        })
+        clean_result = select_problems([clean, decorated], config)
+        decorated_result = select_problems([clean, copy.deepcopy(decorated)], config)
+        self.assertEqual(
+            [(x["problem_id"], x["selection_status"], x["selection_reason"])
+             for x in clean_result],
+            [(x["problem_id"], x["selection_status"], x["selection_reason"])
+             for x in decorated_result],
+        )
+        self.assertNotIn("reference_result", decorated_result[1])
+
     def test_both_scene_preflights_and_corridor_identity_are_real_configured(self):
         config = load_config(BATCH_CONFIG_PATH)
         self.assertEqual(scene_preflight("bookstore", config)["status"], "PASS")

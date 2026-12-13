@@ -1,0 +1,114 @@
+{
+  "algorithm_source_revision": "339c65fa59b4d0c3b825cbd45dc08a77e90682fd",
+  "checks": {
+    "expected_problem_ids_match": true,
+    "historical_selected_count": 2,
+    "new_selected_count": 8,
+    "raw_c1_records_preserved": true,
+    "selection_result_dependencies_absent": true,
+    "total_selected_count": 10
+  },
+  "explorer_source_revision": "11bf6c2a542d05c924d1902e1e72588f9932ece2",
+  "problem_index": "TAG_CH2_EXPERIMENT1_BATCH_C1_PROBLEM_INDEX_V1_1.csv",
+  "schema": "tag_ch2_experiment1_cohort_correction_result_v1",
+  "selected_problem_ids": [
+    "85c36f4d497fa9473d9e1f52248cbe2d8683cf1ad8c1ac0e7496317b1ec313d5",
+    "93fff76b345fcfe933f1ecfad9fdb6fc3138f30be3ec94d212cf3bc2a4704d71",
+    "60f86ab6ccded832a84dfc1c51487e7aa9086bb93a2a59f6011d9012fc809897",
+    "481e85077e5ab86c1febc09500d059aa52d674db61aeab9f468effdfaa2255c9",
+    "884ab96416df3e9bd2fb15ef6bbaff390602a545ee7b52d60c6910d539d3559b",
+    "87894a7e3e51ba0d738509ea2b52bf96a06c0bb820d106b5d9a1d21be8b41579",
+    "3a62573af95d95af2799bd0520e5e1749a5425502de2aa41e81b2c850765beed",
+    "68234a02d7beea9999157434de5eff71880f4a5a034eb7d1a8bd596323d51e6d",
+    "5b0099ccfddc4278ebda0e75c9c7619f5e6c863cfc8698aed5488324dff9eee1",
+    "954080848dfea73aae1edd38b592535bed06ad1cee8f4c0d9be93f0de014982c"
+  ],
+  "selection_manifest": {
+    "algorithm_source_revision": "339c65fa59b4d0c3b825cbd45dc08a77e90682fd",
+    "configuration_family": "TAG_CH2_EXPERIMENT1_BATCH_C1_CAPTURE_V1",
+    "configuration_id": "87ea94f36f40ca46988938cc63d031acba390c3e3bdacd417cdca34547cab255",
+    "configuration_sha256": "d5ff7e483e444bff22757c488efa0a8ee80c510363e5e3958636ceaade3c0800",
+    "correction_rule": "STRUCTURALLY_VALID_C1_M1_REJECTED_FROM_SELECTION_AS_BELOW_MIN_CANDIDATE_COUNT",
+    "episodes": [
+      {
+        "corrected_selected_count": 2,
+        "corrected_selected_problem_ids": [
+          "85c36f4d497fa9473d9e1f52248cbe2d8683cf1ad8c1ac0e7496317b1ec313d5",
+          "93fff76b345fcfe933f1ecfad9fdb6fc3138f30be3ec94d212cf3bc2a4704d71"
+        ],
+        "episode": "EP02",
+        "raw_record_count": 3,
+        "run_id": 87003,
+        "scene": "bookstore",
+        "source_records": "/home/robot/TAG_CH2_EXPERIMENT1_BOOKSTORE_CORRIDOR_BATCH_C1_CAPTURE_EVIDENCE_20261213/delivery_revalidation/EP02/real_c1_records.json"
+      },
+      {
+        "corrected_selected_count": 2,
+        "corrected_selected_problem_ids": [
+          "60f86ab6ccded832a84dfc1c51487e7aa9086bb93a2a59f6011d9012fc809897",
+          "481e85077e5ab86c1febc09500d059aa52d674db61aeab9f468effdfaa2255c9"
+        ],
+        "episode": "EP03",
+        "raw_record_count": 3,
+        "run_id": 87004,
+        "scene": "corridor",
+        "source_records": "/home/robot/TAG_CH2_EXPERIMENT1_BOOKSTORE_CORRIDOR_BATCH_C1_CAPTURE_EVIDENCE_20261213/delivery_revalidation/EP03/real_c1_records.json"
+      },
+      {
+        "corrected_selected_count": 2,
+        "corrected_selected_problem_ids": [
+          "884ab96416df3e9bd2fb15ef6bbaff390602a545ee7b52d60c6910d539d3559b",
+          "87894a7e3e51ba0d738509ea2b52bf96a06c0bb820d106b5d9a1d21be8b41579"
+        ],
+        "episode": "EP04",
+        "raw_record_count": 3,
+        "run_id": 87005,
+        "scene": "bookstore",
+        "source_records": "/home/robot/TAG_CH2_EXPERIMENT1_BOOKSTORE_CORRIDOR_BATCH_C1_CAPTURE_EVIDENCE_20261213/delivery_revalidation/EP04/real_c1_records.json"
+      },
+      {
+        "corrected_selected_count": 2,
+        "corrected_selected_problem_ids": [
+          "3a62573af95d95af2799bd0520e5e1749a5425502de2aa41e81b2c850765beed",
+          "68234a02d7beea9999157434de5eff71880f4a5a034eb7d1a8bd596323d51e6d"
+        ],
+        "episode": "EP05",
+        "raw_record_count": 3,
+        "run_id": 87006,
+        "scene": "corridor",
+        "source_records": "/home/robot/TAG_CH2_EXPERIMENT1_BOOKSTORE_CORRIDOR_BATCH_C1_CAPTURE_EVIDENCE_20261213/delivery_revalidation/EP05/real_c1_records.json"
+      },
+      {
+        "corrected_selected_count": 2,
+        "corrected_selected_problem_ids": [
+          "5b0099ccfddc4278ebda0e75c9c7619f5e6c863cfc8698aed5488324dff9eee1",
+          "954080848dfea73aae1edd38b592535bed06ad1cee8f4c0d9be93f0de014982c"
+        ],
+        "episode": "HISTORICAL_85002",
+        "raw_record_count": 2,
+        "reference_requery": "FORBIDDEN_NOT_PERFORMED",
+        "run_id": 85002,
+        "scene": "bookstore",
+        "source_records": "/home/robot/TAG_CH2_EXPERIMENT1_FIRST_BOOKSTORE_REAL_C1_PILOT_20261213/attempt_02/post_capture_revalidation/real_c1_records.json"
+      }
+    ],
+    "explorer_source_revision": "11bf6c2a542d05c924d1902e1e72588f9932ece2",
+    "historical_selected_problem_count": 2,
+    "max_selected_problems_per_episode": 2,
+    "min_candidate_count": 2,
+    "new_selected_problem_count": 8,
+    "preserved_original_manifest": "TAG_CH2_EXPERIMENT1_BATCH_C1_DATASET_MANIFEST_V1.json",
+    "preserved_original_problem_index": "TAG_CH2_EXPERIMENT1_BATCH_C1_PROBLEM_INDEX.csv",
+    "problem_count": 14,
+    "problem_index": "TAG_CH2_EXPERIMENT1_BATCH_C1_PROBLEM_INDEX_V1_1.csv",
+    "raw_evidence_policy": "LARGE_RAW_TREES_EXTERNAL_INDEXED_BY_PATH",
+    "reference_requery": "HISTORICAL_M3_M6_NOT_REQUERIED",
+    "schema": "tag_ch2_experiment1_batch_c1_dataset_manifest_v1_1",
+    "selected_problem_count": 10,
+    "selection_policy": "FIRST_TWO_DISTINCT_ELIGIBLE_DECISION_STATES",
+    "source_map_association": "NOT_VERIFIED",
+    "status": "COHORT_CORRECTION_PASS",
+    "thesis_sample_admission": "NOT_GRANTED"
+  },
+  "status": "COHORT_CORRECTION_PASS"
+}

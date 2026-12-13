@@ -213,6 +213,10 @@ def select_problems(records: Iterable[dict[str, Any]], config: dict[str, Any] | 
             eligible, reason = _eligible(record, config)
             if not eligible:
                 status = "SOURCE_MISMATCH" if reason == "SOURCE_MISMATCH" else "INVALID"
+            elif record["candidate_count"] < config["selection"]["min_candidate_count"]:
+                # M=1 remains a structurally valid C1 record.  It is not a
+                # selectable decision state under the frozen cohort policy.
+                status, reason = "NOT_SELECTED", "BELOW_MIN_CANDIDATE_COUNT"
             elif selected_count >= config["selection"]["max_selected_problems_per_episode"]:
                 status, reason = "NOT_SELECTED", "SELECTION_LIMIT_REACHED"
             elif selected_count == 1 and record.get("candidate_batch_id") in selected_batches:
