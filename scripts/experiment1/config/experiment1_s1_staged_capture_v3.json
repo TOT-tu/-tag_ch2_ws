@@ -1,10 +1,10 @@
 {
-  "configuration_id": "459af2856cf917fdf75772bd953041abfd9de148f9ecb6e61214fd8789554f30",
+  "configuration_id": "f9e91c4ae034d4d07641e192cd5c6b371938df38fa2dc584325b2a180a3f133c",
   "schema": "tag_ch2_s1_full_exploration_staged_c1_v1",
   "configuration_family": "TAG_CH2_S1_FULL_EXPLORATION_STAGED_C1_V1",
   "configuration_version": "V3",
   "algorithm_mode": "TWO_STAGE_OURS_OFFLINE_EVALUATION",
-  "algorithm_source_revision": "d7fbbac69bcff4d1e953dc4a508abafdd0025a07",
+  "algorithm_source_revision": "59d3771e1d80086831b5631e38a6972bbe0104a0",
   "explorer_source_revision": "11bf6c2a542d05c924d1902e1e72588f9932ece2",
   "capture_state_generation_strategy": "COMMON_EXPLORER_CANDIDATE_BATCH_CAPTURE",
   "capture_explorer_decision_mode": "COMMON_EXPLORER_RUNTIME_NOT_OURS_EVALUATION",
