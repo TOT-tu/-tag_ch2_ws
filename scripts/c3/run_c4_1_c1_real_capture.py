@@ -168,6 +168,48 @@ def parse_dispatch_log(text: str) -> dict[str, int]:
     }
 
 
+def distinct_eligible_problem_records(records: list[dict[str, Any]],
+                                      required_count: int = 2) -> list[dict[str, Any]]:
+    """Return the first strict records from distinct Candidate Batches."""
+    selected: list[dict[str, Any]] = []
+    batches: set[str] = set()
+    for record in records:
+        if record.get("is_strict_target") is not True:
+            continue
+        batch = record.get("candidate_batch_id")
+        if not isinstance(batch, str) or not batch or batch in batches:
+            continue
+        batches.add(batch)
+        selected.append(record)
+        if len(selected) >= required_count:
+            break
+    return selected
+
+
+def experiment1_capture_stop_reason(*, eligible_count: int, elapsed_s: float,
+                                    exported_count: int, navigate_count: int,
+                                    capture_limit_s: float = 90.0,
+                                    export_limit: int = 3,
+                                    navigate_limit: int = 3) -> str | None:
+    """Apply the frozen bounded C1 stop protocol in precedence order."""
+    if eligible_count >= 2:
+        return "TWO_DISTINCT_ELIGIBLE_PROBLEMS"
+    if elapsed_s >= capture_limit_s:
+        return "CAPTURE_DEADLINE_REACHED"
+    if exported_count >= export_limit:
+        return "C1_EXPORT_LIMIT_REACHED"
+    if navigate_count >= navigate_limit:
+        return "NAVIGATE_GOAL_LIMIT_REACHED"
+    return None
+
+
+def benchmark_launch_command(benchmark_launch_script: Path, scene: str = "bookstore") -> list[str]:
+    """Build the legacy-compatible benchmark launch command for one scene."""
+    if scene not in {"bookstore", "corridor"}:
+        raise ValueError("UNKNOWN_SCENE")
+    return ["bash", str(benchmark_launch_script), scene]
+
+
 def relation_edges(csv_path: Path) -> set[tuple[int, int]]:
     import csv
 
@@ -309,6 +351,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--configured-planning-horizon", type=int, default=3)
     parser.add_argument("--pilot-slot-id")
     parser.add_argument("--episode-id")
+    parser.add_argument("--scene", choices=("bookstore", "corridor"), default="bookstore")
     parser.add_argument("--selection-protocol-id")
     parser.add_argument("--capture-configuration-id")
     parser.add_argument("--capture-configuration", type=Path)
@@ -526,6 +569,9 @@ def run_capture(args: argparse.Namespace) -> int:
     configuration = {
         "run_id": args.run_id,
         "capture_duration_s": args.capture_duration_s,
+        "requested_scene": args.scene,
+        "runtime_scene": args.scene,
+        "configuration_family": frozen_config.get("configuration_family") if frozen_config else None,
         "max_navigate_goals": args.max_navigate_goals,
         "max_exported_problems": args.max_exported_problems,
         "planning_horizon": args.configured_planning_horizon,
@@ -541,6 +587,11 @@ def run_capture(args: argparse.Namespace) -> int:
         "episode_id": args.episode_id,
         "selection_protocol_id": args.selection_protocol_id,
         "capture_configuration_id": args.capture_configuration_id,
+        "start_id": (frozen_config or {}).get("scenes", {}).get(args.scene, {}).get("start_id"),
+        "start_pose": (frozen_config or {}).get("scenes", {}).get(args.scene, {}).get("start_pose"),
+        "world_path": (frozen_config or {}).get("scenes", {}).get(args.scene, {}).get("world_path"),
+        "world_sha256": (frozen_config or {}).get("scenes", {}).get(args.scene, {}).get("world_sha256"),
+        "benchmark_launch_sha256": (frozen_config or {}).get("scenes", {}).get(args.scene, {}).get("benchmark_launch_sha256"),
         "max_candidates": 12,
         "required_source_revision": args.expected_explorer_revision,
         "occupancy_topic": "/map",
@@ -980,7 +1031,7 @@ def run_capture(args: argparse.Namespace) -> int:
         if unexpected:
             raise RuntimeError(f"ROS domain is not isolated: {unexpected}")
 
-        start("benchmark", ["bash", str(args.benchmark_launch_script), "bookstore"])
+        start("benchmark", benchmark_launch_command(args.benchmark_launch_script, args.scene))
         run_start_monotonic = time.monotonic()
         readiness_deadline = run_start_monotonic + args.readiness_timeout_s
         wait(lambda: (readiness_probe(), ensure_slam_active())[1], args.readiness_timeout_s,
@@ -1215,7 +1266,15 @@ def run_capture(args: argparse.Namespace) -> int:
 
             known_problems, records = inspect_new_problems(known_problems)
             discovered_problems.extend(records)
-            if (not args.simplified_pilot and
+            eligible_records = distinct_eligible_problem_records(discovered_problems)
+            if args.experiment1_mode and len(eligible_records) >= 2:
+                termination_reason = "TWO_DISTINCT_ELIGIBLE_PROBLEMS"
+                outcome["target_problem_obtained"] = True
+                outcome["eligible_problem_count_at_stop"] = len(eligible_records)
+                outcome["eligible_problem_ids_at_stop"] = [item["problem_id"] for item in eligible_records]
+                outcome["eligible_candidate_batch_ids_at_stop"] = [item["candidate_batch_id"] for item in eligible_records]
+                break
+            if (not args.simplified_pilot and not args.experiment1_mode and
                     any(record.get("is_strict_target") for record in discovered_problems)):
                 matched = next(r for r in discovered_problems if r.get("is_strict_target"))
                 termination_reason = (
@@ -1231,11 +1290,17 @@ def run_capture(args: argparse.Namespace) -> int:
             explorer_log = (runtime / "explorer.log").read_text(encoding="utf-8", errors="replace")
             dispatch = parse_dispatch_log(explorer_log)
             observed_goals = len(goal_states)
-            if max(dispatch["dispatch_requests"], observed_goals) >= args.max_navigate_goals:
-                termination_reason = "NAVIGATE_GOAL_LIMIT_REACHED"
-                break
-            if len(known_problems) >= args.max_exported_problems:
-                termination_reason = "C1_EXPORT_LIMIT_REACHED"
+            stop_reason = experiment1_capture_stop_reason(
+                eligible_count=len(eligible_records),
+                elapsed_s=elapsed_capture_s,
+                exported_count=len(known_problems),
+                navigate_count=max(dispatch["dispatch_requests"], observed_goals),
+                capture_limit_s=args.capture_duration_s,
+                export_limit=args.max_exported_problems,
+                navigate_limit=args.max_navigate_goals,
+            )
+            if stop_reason is not None:
+                termination_reason = stop_reason
                 break
             if exporter.poll() is not None:
                 summary_path = runtime / "../c1_export/capture_summary.json"

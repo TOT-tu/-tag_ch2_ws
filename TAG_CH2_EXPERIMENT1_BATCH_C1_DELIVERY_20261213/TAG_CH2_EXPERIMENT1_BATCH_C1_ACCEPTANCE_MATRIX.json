@@ -1,0 +1,71 @@
+{
+  "items": [
+    {
+      "actual_assertions": "bookstore and corridor commands plus legacy default",
+      "actual_observation": "PASS",
+      "evidence_path": "scripts/experiment1/test_batch_c1_capture.py",
+      "evidence_scope": "SYNTHETIC_TEST",
+      "implementation_location": "benchmark_launch_command",
+      "production_entrypoint": "run_c4_1_c1_real_capture.py",
+      "requirement_id": "A1_SCENE_FORWARDING",
+      "status": "PASS",
+      "test_command": "python3 -m unittest scripts/experiment1/test_batch_c1_capture.py"
+    },
+    {
+      "actual_assertions": "scene/world/launch/start/config/image/RMW and binary hashes",
+      "actual_observation": "PASS",
+      "evidence_path": "/home/robot/TAG_CH2_EXPERIMENT1_BOOKSTORE_CORRIDOR_BATCH_C1_CAPTURE_EVIDENCE_20261213/deployment_probe_command_output.txt",
+      "evidence_scope": "REAL_ROS_VERIFIED",
+      "implementation_location": "validate_deployment_identity and validate_runtime_scene_identity",
+      "production_entrypoint": "experiment1_real_runner.py",
+      "requirement_id": "A2_RUNTIME_IDENTITY",
+      "status": "PASS",
+      "test_command": "corridor plan preflight plus deployment probe"
+    },
+    {
+      "actual_assertions": "two distinct batches, duplicate rejection, deadline/export/nav bounds",
+      "actual_observation": "PASS",
+      "evidence_path": "scripts/experiment1/test_batch_c1_capture.py",
+      "evidence_scope": "SYNTHETIC_TEST",
+      "implementation_location": "experiment1_capture_stop_reason",
+      "production_entrypoint": "run_c4_1_c1_real_capture.py",
+      "requirement_id": "A3_STOP_RULE",
+      "status": "PASS",
+      "test_command": "python3 -m unittest scripts/experiment1/test_batch_c1_capture.py"
+    },
+    {
+      "actual_assertions": "first Corridor Explorer Start plus four subsequent episodes",
+      "actual_observation": "EP01 no Explorer Start; EP02-EP05 four Explorer Starts",
+      "evidence_path": "TAG_CH2_EXPERIMENT1_BATCH_C1_DELIVERY_20261213/TAG_CH2_EXPERIMENT1_BATCH_C1_CAPTURE_REPORT.md",
+      "evidence_scope": "REAL_ROS_VERIFIED",
+      "implementation_location": "G0-G8 execution loop",
+      "production_entrypoint": "experiment1_real_runner.py",
+      "requirement_id": "B1_FIVE_EPISODE_SEQUENCE",
+      "status": "FAIL",
+      "test_command": "five bounded slot records"
+    },
+    {
+      "actual_assertions": "12 new strict C1 records and historical 2 records indexed",
+      "actual_observation": "PASS",
+      "evidence_path": "TAG_CH2_EXPERIMENT1_BATCH_C1_DELIVERY_20261213/TAG_CH2_EXPERIMENT1_BATCH_C1_PROBLEM_INDEX.csv",
+      "evidence_scope": "REAL_ROS_VERIFIED",
+      "implementation_location": "adapt_real_c1_problem and delivery revalidation",
+      "production_entrypoint": "experiment1_c1_adapter.py",
+      "requirement_id": "B2_STRICT_C1_LEDGER",
+      "status": "PASS",
+      "test_command": "build_batch_c1_delivery.py"
+    },
+    {
+      "actual_assertions": "all five credible loops and required first Corridor episode",
+      "actual_observation": "not satisfied",
+      "evidence_path": "TAG_CH2_EXPERIMENT1_BATCH_C1_DELIVERY_20261213/TAG_CH2_EXPERIMENT1_BATCH_C1_DATASET_MANIFEST_V1.json",
+      "evidence_scope": "REPORT_SUMMARY",
+      "implementation_location": "dataset manifest and acceptance matrix",
+      "production_entrypoint": "batch C1 contract",
+      "requirement_id": "B3_FORMAL_COMPLETION",
+      "status": "INCOMPLETE",
+      "test_command": "verify_stage and delivery audit"
+    }
+  ],
+  "schema": "tag_ch2_experiment1_batch_c1_acceptance_matrix_v1"
+}

@@ -1,0 +1,80 @@
+{
+  "episodes": [
+    {
+      "attempt_root": "/home/robot/TAG_CH2_EXPERIMENT1_BOOKSTORE_CORRIDOR_BATCH_C1_CAPTURE_EVIDENCE_20261213/EP01/attempt_02",
+      "candidate_problem_count": 0,
+      "cleanup_status": "PASS",
+      "episode_id": "EXPERIMENT1_CORRIDOR_S0_C1_87002",
+      "expected_or_observed_status": "INFRASTRUCTURE_FAILED_BEFORE_EXPLORER_START",
+      "explorer_start": false,
+      "gazebo_start": true,
+      "run_id": 87002,
+      "scene": "corridor",
+      "selected_problem_count": 0,
+      "slot": "EP01",
+      "stop_status": "NOT_REQUESTED"
+    },
+    {
+      "attempt_root": "/home/robot/TAG_CH2_EXPERIMENT1_BOOKSTORE_CORRIDOR_BATCH_C1_CAPTURE_EVIDENCE_20261213/EP02/attempt",
+      "candidate_problem_count": 3,
+      "cleanup_status": "PASS",
+      "episode_id": "EXPERIMENT1_BOOKSTORE_S0_C1_87003",
+      "expected_or_observed_status": "CAPTURE_ENGINEERING_PASS_NO_ELIGIBLE_PRE_FIX_RELOAD",
+      "explorer_start": true,
+      "gazebo_start": true,
+      "run_id": 87003,
+      "scene": "bookstore",
+      "selected_problem_count": 2,
+      "slot": "EP02",
+      "stop_status": "PASS"
+    },
+    {
+      "attempt_root": "/home/robot/TAG_CH2_EXPERIMENT1_BOOKSTORE_CORRIDOR_BATCH_C1_CAPTURE_EVIDENCE_20261213/EP03/attempt",
+      "candidate_problem_count": 3,
+      "cleanup_status": "PASS",
+      "episode_id": "EXPERIMENT1_CORRIDOR_S0_C1_87004",
+      "expected_or_observed_status": "CAPTURE_ENGINEERING_PASS_NO_ELIGIBLE_PRE_FIX_RELOAD",
+      "explorer_start": true,
+      "gazebo_start": true,
+      "run_id": 87004,
+      "scene": "corridor",
+      "selected_problem_count": 2,
+      "slot": "EP03",
+      "stop_status": "PASS"
+    },
+    {
+      "attempt_root": "/home/robot/TAG_CH2_EXPERIMENT1_BOOKSTORE_CORRIDOR_BATCH_C1_CAPTURE_EVIDENCE_20261213/EP04/attempt",
+      "candidate_problem_count": 3,
+      "cleanup_status": "PASS",
+      "episode_id": "EXPERIMENT1_BOOKSTORE_S0_C1_87005",
+      "expected_or_observed_status": "CAPTURE_ENGINEERING_PASS_NO_ELIGIBLE_PRE_FIX_RELOAD",
+      "explorer_start": true,
+      "gazebo_start": true,
+      "run_id": 87005,
+      "scene": "bookstore",
+      "selected_problem_count": 2,
+      "slot": "EP04",
+      "stop_status": "PASS"
+    },
+    {
+      "attempt_root": "/home/robot/TAG_CH2_EXPERIMENT1_BOOKSTORE_CORRIDOR_BATCH_C1_CAPTURE_EVIDENCE_20261213/EP05/attempt",
+      "candidate_problem_count": 3,
+      "cleanup_status": "PASS",
+      "episode_id": "EXPERIMENT1_CORRIDOR_S0_C1_87006",
+      "expected_or_observed_status": "CAPTURE_ENGINEERING_PASS_PROBLEM_DATA_PASS",
+      "explorer_start": true,
+      "gazebo_start": true,
+      "run_id": 87006,
+      "scene": "corridor",
+      "selected_problem_count": 2,
+      "slot": "EP05",
+      "stop_status": "PASS"
+    }
+  ],
+  "manifest": "TAG_CH2_EXPERIMENT1_BATCH_C1_DELIVERY_20261213/TAG_CH2_EXPERIMENT1_BATCH_C1_DATASET_MANIFEST_V1.json",
+  "new_problem_count": 12,
+  "problem_count": 14,
+  "schema": "tag_ch2_experiment1_batch_c1_capture_result_v1",
+  "selected_problem_count": 10,
+  "status": "INCOMPLETE_PENDING_MISSING_FIRST_CORRIDOR_AND_STRICT_REFERENCE_REVIEW"
+}

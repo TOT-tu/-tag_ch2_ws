@@ -20,7 +20,9 @@ sys.path[:0] = [str(ROOT / "scripts" / "c2"), str(ROOT / "scripts" / "verificati
 from c1_problem_reader import plain, read_c1_problem  # noqa: E402
 import validate_c1_problem as c1  # noqa: E402
 
-from experiment1_capture_chain import expected_edges, load_config, scene_preflight  # noqa: E402
+from experiment1_capture_chain import (  # noqa: E402
+    expected_edges, load_config, scene_preflight, validate_runtime_scene_identity,
+)
 
 
 class AdapterError(ValueError):
@@ -73,8 +75,18 @@ def _validate_scene(scene: str, config: dict[str, Any], runtime: dict[str, Any])
         preflight = scene_preflight(scene, config)
     except Exception as error:
         raise AdapterError(f"SCENE_ID_NOT_ACCEPTED:{error}") from error
+    if (config.get("configuration_family") == "TAG_CH2_EXPERIMENT1_BATCH_C1_CAPTURE_V1" or
+            any(key in runtime for key in ("requested_scene", "runtime_scene", "world_sha256"))):
+        try:
+            runtime_scene = validate_runtime_scene_identity(scene, config, runtime)
+        except ValueError as error:
+            raise AdapterError(f"SCENE_RUNTIME_IDENTITY_INVALID:{error}") from error
+        if runtime_scene["status"] != "PASS":
+            raise AdapterError("SCENE_RUNTIME_IDENTITY_NOT_VERIFIED")
+    else:
+        runtime_scene = {"status": "NOT_APPLICABLE", "evidence_scope": "LEGACY_BOOKSTORE_RECORD"}
     if preflight["status"] == "PASS":
-        return preflight
+        return {**preflight, "runtime_scene_identity": runtime_scene}
 
     # The real runner executes in a container where the frozen configuration's
     # host paths are intentionally not mounted.  In that deployment, accept
@@ -84,7 +96,7 @@ def _validate_scene(scene: str, config: dict[str, Any], runtime: dict[str, Any])
     deployment = runtime.get("deployment_configuration_validation", {})
     checks = deployment.get("checks", {}) if isinstance(deployment, dict) else {}
     entry = config["scenes"][scene]
-    world_check = checks.get("bookstore_world") if scene == "bookstore" else None
+    world_check = checks.get(f"{scene}_world")
     launch_check = checks.get("benchmark_launch_script")
     runtime_identity_ok = (
         deployment.get("overall_configuration_match") is True and
@@ -100,6 +112,7 @@ def _validate_scene(scene: str, config: dict[str, Any], runtime: dict[str, Any])
         **preflight,
         "status": "PASS",
         "evidence_scope": "REAL_RUNTIME_DEPLOYMENT_IDENTITY_FALLBACK",
+        "runtime_scene_identity": runtime_scene,
         "runtime_world_check": world_check,
         "runtime_benchmark_launch_check": launch_check,
     }

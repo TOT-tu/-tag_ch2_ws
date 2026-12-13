@@ -1,0 +1,352 @@
+{
+  "conclusion": "MAP_SIMILARITY_NOT_COMPARABLE_WITHOUT_EXPLICIT_FRAME_AND_MAP_ALIGNMENT",
+  "map_alignment_available": false,
+  "method": "SAME_SCENE_IDENTITY_AND_CANDIDATE_POSITION_AUDIT",
+  "pairs": [
+    {
+      "candidate_position_comparison": "NOT_COMPARABLE_WITHOUT_MAP_ALIGNMENT",
+      "left_problem_id": "85c36f4d497fa9473d9e1f52248cbe2d8683cf1ad8c1ac0e7496317b1ec313d5",
+      "map_identity_comparable": false,
+      "right_problem_id": "93fff76b345fcfe933f1ecfad9fdb6fc3138f30be3ec94d212cf3bc2a4704d71",
+      "scene": "bookstore",
+      "status": "MAP_SIMILARITY_NOT_COMPARABLE"
+    },
+    {
+      "candidate_position_comparison": "NOT_COMPARABLE_WITHOUT_MAP_ALIGNMENT",
+      "left_problem_id": "85c36f4d497fa9473d9e1f52248cbe2d8683cf1ad8c1ac0e7496317b1ec313d5",
+      "map_identity_comparable": false,
+      "right_problem_id": "846bdb4338e882a5f01975bdf8dce57050c44b8550f80785ab7579dbd3f39923",
+      "scene": "bookstore",
+      "status": "MAP_SIMILARITY_NOT_COMPARABLE"
+    },
+    {
+      "candidate_position_comparison": "NOT_COMPARABLE_WITHOUT_MAP_ALIGNMENT",
+      "left_problem_id": "85c36f4d497fa9473d9e1f52248cbe2d8683cf1ad8c1ac0e7496317b1ec313d5",
+      "map_identity_comparable": false,
+      "right_problem_id": "a9d4c27ca493d5173fd22d2fcf8b344b52375438a4b48de4c6eea6246a65e7bc",
+      "scene": "bookstore",
+      "status": "MAP_SIMILARITY_NOT_COMPARABLE"
+    },
+    {
+      "candidate_position_comparison": "NOT_COMPARABLE_WITHOUT_MAP_ALIGNMENT",
+      "left_problem_id": "85c36f4d497fa9473d9e1f52248cbe2d8683cf1ad8c1ac0e7496317b1ec313d5",
+      "map_identity_comparable": false,
+      "right_problem_id": "884ab96416df3e9bd2fb15ef6bbaff390602a545ee7b52d60c6910d539d3559b",
+      "scene": "bookstore",
+      "status": "MAP_SIMILARITY_NOT_COMPARABLE"
+    },
+    {
+      "candidate_position_comparison": "NOT_COMPARABLE_WITHOUT_MAP_ALIGNMENT",
+      "left_problem_id": "85c36f4d497fa9473d9e1f52248cbe2d8683cf1ad8c1ac0e7496317b1ec313d5",
+      "map_identity_comparable": false,
+      "right_problem_id": "87894a7e3e51ba0d738509ea2b52bf96a06c0bb820d106b5d9a1d21be8b41579",
+      "scene": "bookstore",
+      "status": "MAP_SIMILARITY_NOT_COMPARABLE"
+    },
+    {
+      "candidate_position_comparison": "NOT_COMPARABLE_WITHOUT_MAP_ALIGNMENT",
+      "left_problem_id": "85c36f4d497fa9473d9e1f52248cbe2d8683cf1ad8c1ac0e7496317b1ec313d5",
+      "map_identity_comparable": false,
+      "right_problem_id": "5b0099ccfddc4278ebda0e75c9c7619f5e6c863cfc8698aed5488324dff9eee1",
+      "scene": "bookstore",
+      "status": "MAP_SIMILARITY_NOT_COMPARABLE"
+    },
+    {
+      "candidate_position_comparison": "NOT_COMPARABLE_WITHOUT_MAP_ALIGNMENT",
+      "left_problem_id": "85c36f4d497fa9473d9e1f52248cbe2d8683cf1ad8c1ac0e7496317b1ec313d5",
+      "map_identity_comparable": false,
+      "right_problem_id": "954080848dfea73aae1edd38b592535bed06ad1cee8f4c0d9be93f0de014982c",
+      "scene": "bookstore",
+      "status": "MAP_SIMILARITY_NOT_COMPARABLE"
+    },
+    {
+      "candidate_position_comparison": "NOT_COMPARABLE_WITHOUT_MAP_ALIGNMENT",
+      "left_problem_id": "93fff76b345fcfe933f1ecfad9fdb6fc3138f30be3ec94d212cf3bc2a4704d71",
+      "map_identity_comparable": false,
+      "right_problem_id": "846bdb4338e882a5f01975bdf8dce57050c44b8550f80785ab7579dbd3f39923",
+      "scene": "bookstore",
+      "status": "MAP_SIMILARITY_NOT_COMPARABLE"
+    },
+    {
+      "candidate_position_comparison": "NOT_COMPARABLE_WITHOUT_MAP_ALIGNMENT",
+      "left_problem_id": "93fff76b345fcfe933f1ecfad9fdb6fc3138f30be3ec94d212cf3bc2a4704d71",
+      "map_identity_comparable": false,
+      "right_problem_id": "a9d4c27ca493d5173fd22d2fcf8b344b52375438a4b48de4c6eea6246a65e7bc",
+      "scene": "bookstore",
+      "status": "MAP_SIMILARITY_NOT_COMPARABLE"
+    },
+    {
+      "candidate_position_comparison": "NOT_COMPARABLE_WITHOUT_MAP_ALIGNMENT",
+      "left_problem_id": "93fff76b345fcfe933f1ecfad9fdb6fc3138f30be3ec94d212cf3bc2a4704d71",
+      "map_identity_comparable": false,
+      "right_problem_id": "884ab96416df3e9bd2fb15ef6bbaff390602a545ee7b52d60c6910d539d3559b",
+      "scene": "bookstore",
+      "status": "MAP_SIMILARITY_NOT_COMPARABLE"
+    },
+    {
+      "candidate_position_comparison": "NOT_COMPARABLE_WITHOUT_MAP_ALIGNMENT",
+      "left_problem_id": "93fff76b345fcfe933f1ecfad9fdb6fc3138f30be3ec94d212cf3bc2a4704d71",
+      "map_identity_comparable": false,
+      "right_problem_id": "87894a7e3e51ba0d738509ea2b52bf96a06c0bb820d106b5d9a1d21be8b41579",
+      "scene": "bookstore",
+      "status": "MAP_SIMILARITY_NOT_COMPARABLE"
+    },
+    {
+      "candidate_position_comparison": "NOT_COMPARABLE_WITHOUT_MAP_ALIGNMENT",
+      "left_problem_id": "93fff76b345fcfe933f1ecfad9fdb6fc3138f30be3ec94d212cf3bc2a4704d71",
+      "map_identity_comparable": false,
+      "right_problem_id": "5b0099ccfddc4278ebda0e75c9c7619f5e6c863cfc8698aed5488324dff9eee1",
+      "scene": "bookstore",
+      "status": "MAP_SIMILARITY_NOT_COMPARABLE"
+    },
+    {
+      "candidate_position_comparison": "NOT_COMPARABLE_WITHOUT_MAP_ALIGNMENT",
+      "left_problem_id": "93fff76b345fcfe933f1ecfad9fdb6fc3138f30be3ec94d212cf3bc2a4704d71",
+      "map_identity_comparable": false,
+      "right_problem_id": "954080848dfea73aae1edd38b592535bed06ad1cee8f4c0d9be93f0de014982c",
+      "scene": "bookstore",
+      "status": "MAP_SIMILARITY_NOT_COMPARABLE"
+    },
+    {
+      "candidate_position_comparison": "NOT_COMPARABLE_WITHOUT_MAP_ALIGNMENT",
+      "left_problem_id": "846bdb4338e882a5f01975bdf8dce57050c44b8550f80785ab7579dbd3f39923",
+      "map_identity_comparable": false,
+      "right_problem_id": "a9d4c27ca493d5173fd22d2fcf8b344b52375438a4b48de4c6eea6246a65e7bc",
+      "scene": "bookstore",
+      "status": "MAP_SIMILARITY_NOT_COMPARABLE"
+    },
+    {
+      "candidate_position_comparison": "NOT_COMPARABLE_WITHOUT_MAP_ALIGNMENT",
+      "left_problem_id": "846bdb4338e882a5f01975bdf8dce57050c44b8550f80785ab7579dbd3f39923",
+      "map_identity_comparable": false,
+      "right_problem_id": "884ab96416df3e9bd2fb15ef6bbaff390602a545ee7b52d60c6910d539d3559b",
+      "scene": "bookstore",
+      "status": "MAP_SIMILARITY_NOT_COMPARABLE"
+    },
+    {
+      "candidate_position_comparison": "NOT_COMPARABLE_WITHOUT_MAP_ALIGNMENT",
+      "left_problem_id": "846bdb4338e882a5f01975bdf8dce57050c44b8550f80785ab7579dbd3f39923",
+      "map_identity_comparable": false,
+      "right_problem_id": "87894a7e3e51ba0d738509ea2b52bf96a06c0bb820d106b5d9a1d21be8b41579",
+      "scene": "bookstore",
+      "status": "MAP_SIMILARITY_NOT_COMPARABLE"
+    },
+    {
+      "candidate_position_comparison": "NOT_COMPARABLE_WITHOUT_MAP_ALIGNMENT",
+      "left_problem_id": "846bdb4338e882a5f01975bdf8dce57050c44b8550f80785ab7579dbd3f39923",
+      "map_identity_comparable": false,
+      "right_problem_id": "5b0099ccfddc4278ebda0e75c9c7619f5e6c863cfc8698aed5488324dff9eee1",
+      "scene": "bookstore",
+      "status": "MAP_SIMILARITY_NOT_COMPARABLE"
+    },
+    {
+      "candidate_position_comparison": "NOT_COMPARABLE_WITHOUT_MAP_ALIGNMENT",
+      "left_problem_id": "846bdb4338e882a5f01975bdf8dce57050c44b8550f80785ab7579dbd3f39923",
+      "map_identity_comparable": false,
+      "right_problem_id": "954080848dfea73aae1edd38b592535bed06ad1cee8f4c0d9be93f0de014982c",
+      "scene": "bookstore",
+      "status": "MAP_SIMILARITY_NOT_COMPARABLE"
+    },
+    {
+      "candidate_position_comparison": "NOT_COMPARABLE_WITHOUT_MAP_ALIGNMENT",
+      "left_problem_id": "a9d4c27ca493d5173fd22d2fcf8b344b52375438a4b48de4c6eea6246a65e7bc",
+      "map_identity_comparable": false,
+      "right_problem_id": "884ab96416df3e9bd2fb15ef6bbaff390602a545ee7b52d60c6910d539d3559b",
+      "scene": "bookstore",
+      "status": "MAP_SIMILARITY_NOT_COMPARABLE"
+    },
+    {
+      "candidate_position_comparison": "NOT_COMPARABLE_WITHOUT_MAP_ALIGNMENT",
+      "left_problem_id": "a9d4c27ca493d5173fd22d2fcf8b344b52375438a4b48de4c6eea6246a65e7bc",
+      "map_identity_comparable": false,
+      "right_problem_id": "87894a7e3e51ba0d738509ea2b52bf96a06c0bb820d106b5d9a1d21be8b41579",
+      "scene": "bookstore",
+      "status": "MAP_SIMILARITY_NOT_COMPARABLE"
+    },
+    {
+      "candidate_position_comparison": "NOT_COMPARABLE_WITHOUT_MAP_ALIGNMENT",
+      "left_problem_id": "a9d4c27ca493d5173fd22d2fcf8b344b52375438a4b48de4c6eea6246a65e7bc",
+      "map_identity_comparable": false,
+      "right_problem_id": "5b0099ccfddc4278ebda0e75c9c7619f5e6c863cfc8698aed5488324dff9eee1",
+      "scene": "bookstore",
+      "status": "MAP_SIMILARITY_NOT_COMPARABLE"
+    },
+    {
+      "candidate_position_comparison": "NOT_COMPARABLE_WITHOUT_MAP_ALIGNMENT",
+      "left_problem_id": "a9d4c27ca493d5173fd22d2fcf8b344b52375438a4b48de4c6eea6246a65e7bc",
+      "map_identity_comparable": false,
+      "right_problem_id": "954080848dfea73aae1edd38b592535bed06ad1cee8f4c0d9be93f0de014982c",
+      "scene": "bookstore",
+      "status": "MAP_SIMILARITY_NOT_COMPARABLE"
+    },
+    {
+      "candidate_position_comparison": "NOT_COMPARABLE_WITHOUT_MAP_ALIGNMENT",
+      "left_problem_id": "884ab96416df3e9bd2fb15ef6bbaff390602a545ee7b52d60c6910d539d3559b",
+      "map_identity_comparable": false,
+      "right_problem_id": "87894a7e3e51ba0d738509ea2b52bf96a06c0bb820d106b5d9a1d21be8b41579",
+      "scene": "bookstore",
+      "status": "MAP_SIMILARITY_NOT_COMPARABLE"
+    },
+    {
+      "candidate_position_comparison": "NOT_COMPARABLE_WITHOUT_MAP_ALIGNMENT",
+      "left_problem_id": "884ab96416df3e9bd2fb15ef6bbaff390602a545ee7b52d60c6910d539d3559b",
+      "map_identity_comparable": false,
+      "right_problem_id": "5b0099ccfddc4278ebda0e75c9c7619f5e6c863cfc8698aed5488324dff9eee1",
+      "scene": "bookstore",
+      "status": "MAP_SIMILARITY_NOT_COMPARABLE"
+    },
+    {
+      "candidate_position_comparison": "NOT_COMPARABLE_WITHOUT_MAP_ALIGNMENT",
+      "left_problem_id": "884ab96416df3e9bd2fb15ef6bbaff390602a545ee7b52d60c6910d539d3559b",
+      "map_identity_comparable": false,
+      "right_problem_id": "954080848dfea73aae1edd38b592535bed06ad1cee8f4c0d9be93f0de014982c",
+      "scene": "bookstore",
+      "status": "MAP_SIMILARITY_NOT_COMPARABLE"
+    },
+    {
+      "candidate_position_comparison": "NOT_COMPARABLE_WITHOUT_MAP_ALIGNMENT",
+      "left_problem_id": "87894a7e3e51ba0d738509ea2b52bf96a06c0bb820d106b5d9a1d21be8b41579",
+      "map_identity_comparable": false,
+      "right_problem_id": "5b0099ccfddc4278ebda0e75c9c7619f5e6c863cfc8698aed5488324dff9eee1",
+      "scene": "bookstore",
+      "status": "MAP_SIMILARITY_NOT_COMPARABLE"
+    },
+    {
+      "candidate_position_comparison": "NOT_COMPARABLE_WITHOUT_MAP_ALIGNMENT",
+      "left_problem_id": "87894a7e3e51ba0d738509ea2b52bf96a06c0bb820d106b5d9a1d21be8b41579",
+      "map_identity_comparable": false,
+      "right_problem_id": "954080848dfea73aae1edd38b592535bed06ad1cee8f4c0d9be93f0de014982c",
+      "scene": "bookstore",
+      "status": "MAP_SIMILARITY_NOT_COMPARABLE"
+    },
+    {
+      "candidate_position_comparison": "NOT_COMPARABLE_WITHOUT_MAP_ALIGNMENT",
+      "left_problem_id": "5b0099ccfddc4278ebda0e75c9c7619f5e6c863cfc8698aed5488324dff9eee1",
+      "map_identity_comparable": false,
+      "right_problem_id": "954080848dfea73aae1edd38b592535bed06ad1cee8f4c0d9be93f0de014982c",
+      "scene": "bookstore",
+      "status": "MAP_SIMILARITY_NOT_COMPARABLE"
+    },
+    {
+      "candidate_position_comparison": "NOT_COMPARABLE_WITHOUT_MAP_ALIGNMENT",
+      "left_problem_id": "62861d0e4854c981a5eeb36f8c5d41af03a9f91f3d7b04f54b12c4e58c86cea6",
+      "map_identity_comparable": false,
+      "right_problem_id": "60f86ab6ccded832a84dfc1c51487e7aa9086bb93a2a59f6011d9012fc809897",
+      "scene": "corridor",
+      "status": "MAP_SIMILARITY_NOT_COMPARABLE"
+    },
+    {
+      "candidate_position_comparison": "NOT_COMPARABLE_WITHOUT_MAP_ALIGNMENT",
+      "left_problem_id": "62861d0e4854c981a5eeb36f8c5d41af03a9f91f3d7b04f54b12c4e58c86cea6",
+      "map_identity_comparable": false,
+      "right_problem_id": "481e85077e5ab86c1febc09500d059aa52d674db61aeab9f468effdfaa2255c9",
+      "scene": "corridor",
+      "status": "MAP_SIMILARITY_NOT_COMPARABLE"
+    },
+    {
+      "candidate_position_comparison": "NOT_COMPARABLE_WITHOUT_MAP_ALIGNMENT",
+      "left_problem_id": "62861d0e4854c981a5eeb36f8c5d41af03a9f91f3d7b04f54b12c4e58c86cea6",
+      "map_identity_comparable": false,
+      "right_problem_id": "3a62573af95d95af2799bd0520e5e1749a5425502de2aa41e81b2c850765beed",
+      "scene": "corridor",
+      "status": "MAP_SIMILARITY_NOT_COMPARABLE"
+    },
+    {
+      "candidate_position_comparison": "NOT_COMPARABLE_WITHOUT_MAP_ALIGNMENT",
+      "left_problem_id": "62861d0e4854c981a5eeb36f8c5d41af03a9f91f3d7b04f54b12c4e58c86cea6",
+      "map_identity_comparable": false,
+      "right_problem_id": "68234a02d7beea9999157434de5eff71880f4a5a034eb7d1a8bd596323d51e6d",
+      "scene": "corridor",
+      "status": "MAP_SIMILARITY_NOT_COMPARABLE"
+    },
+    {
+      "candidate_position_comparison": "NOT_COMPARABLE_WITHOUT_MAP_ALIGNMENT",
+      "left_problem_id": "62861d0e4854c981a5eeb36f8c5d41af03a9f91f3d7b04f54b12c4e58c86cea6",
+      "map_identity_comparable": false,
+      "right_problem_id": "b7498de211070c941bf7dfd16841789b32c5bd9c7c6d16d71581cafb7c5ba805",
+      "scene": "corridor",
+      "status": "MAP_SIMILARITY_NOT_COMPARABLE"
+    },
+    {
+      "candidate_position_comparison": "NOT_COMPARABLE_WITHOUT_MAP_ALIGNMENT",
+      "left_problem_id": "60f86ab6ccded832a84dfc1c51487e7aa9086bb93a2a59f6011d9012fc809897",
+      "map_identity_comparable": false,
+      "right_problem_id": "481e85077e5ab86c1febc09500d059aa52d674db61aeab9f468effdfaa2255c9",
+      "scene": "corridor",
+      "status": "MAP_SIMILARITY_NOT_COMPARABLE"
+    },
+    {
+      "candidate_position_comparison": "NOT_COMPARABLE_WITHOUT_MAP_ALIGNMENT",
+      "left_problem_id": "60f86ab6ccded832a84dfc1c51487e7aa9086bb93a2a59f6011d9012fc809897",
+      "map_identity_comparable": false,
+      "right_problem_id": "3a62573af95d95af2799bd0520e5e1749a5425502de2aa41e81b2c850765beed",
+      "scene": "corridor",
+      "status": "MAP_SIMILARITY_NOT_COMPARABLE"
+    },
+    {
+      "candidate_position_comparison": "NOT_COMPARABLE_WITHOUT_MAP_ALIGNMENT",
+      "left_problem_id": "60f86ab6ccded832a84dfc1c51487e7aa9086bb93a2a59f6011d9012fc809897",
+      "map_identity_comparable": false,
+      "right_problem_id": "68234a02d7beea9999157434de5eff71880f4a5a034eb7d1a8bd596323d51e6d",
+      "scene": "corridor",
+      "status": "MAP_SIMILARITY_NOT_COMPARABLE"
+    },
+    {
+      "candidate_position_comparison": "NOT_COMPARABLE_WITHOUT_MAP_ALIGNMENT",
+      "left_problem_id": "60f86ab6ccded832a84dfc1c51487e7aa9086bb93a2a59f6011d9012fc809897",
+      "map_identity_comparable": false,
+      "right_problem_id": "b7498de211070c941bf7dfd16841789b32c5bd9c7c6d16d71581cafb7c5ba805",
+      "scene": "corridor",
+      "status": "MAP_SIMILARITY_NOT_COMPARABLE"
+    },
+    {
+      "candidate_position_comparison": "NOT_COMPARABLE_WITHOUT_MAP_ALIGNMENT",
+      "left_problem_id": "481e85077e5ab86c1febc09500d059aa52d674db61aeab9f468effdfaa2255c9",
+      "map_identity_comparable": false,
+      "right_problem_id": "3a62573af95d95af2799bd0520e5e1749a5425502de2aa41e81b2c850765beed",
+      "scene": "corridor",
+      "status": "MAP_SIMILARITY_NOT_COMPARABLE"
+    },
+    {
+      "candidate_position_comparison": "NOT_COMPARABLE_WITHOUT_MAP_ALIGNMENT",
+      "left_problem_id": "481e85077e5ab86c1febc09500d059aa52d674db61aeab9f468effdfaa2255c9",
+      "map_identity_comparable": false,
+      "right_problem_id": "68234a02d7beea9999157434de5eff71880f4a5a034eb7d1a8bd596323d51e6d",
+      "scene": "corridor",
+      "status": "MAP_SIMILARITY_NOT_COMPARABLE"
+    },
+    {
+      "candidate_position_comparison": "NOT_COMPARABLE_WITHOUT_MAP_ALIGNMENT",
+      "left_problem_id": "481e85077e5ab86c1febc09500d059aa52d674db61aeab9f468effdfaa2255c9",
+      "map_identity_comparable": false,
+      "right_problem_id": "b7498de211070c941bf7dfd16841789b32c5bd9c7c6d16d71581cafb7c5ba805",
+      "scene": "corridor",
+      "status": "MAP_SIMILARITY_NOT_COMPARABLE"
+    },
+    {
+      "candidate_position_comparison": "NOT_COMPARABLE_WITHOUT_MAP_ALIGNMENT",
+      "left_problem_id": "3a62573af95d95af2799bd0520e5e1749a5425502de2aa41e81b2c850765beed",
+      "map_identity_comparable": false,
+      "right_problem_id": "68234a02d7beea9999157434de5eff71880f4a5a034eb7d1a8bd596323d51e6d",
+      "scene": "corridor",
+      "status": "MAP_SIMILARITY_NOT_COMPARABLE"
+    },
+    {
+      "candidate_position_comparison": "NOT_COMPARABLE_WITHOUT_MAP_ALIGNMENT",
+      "left_problem_id": "3a62573af95d95af2799bd0520e5e1749a5425502de2aa41e81b2c850765beed",
+      "map_identity_comparable": false,
+      "right_problem_id": "b7498de211070c941bf7dfd16841789b32c5bd9c7c6d16d71581cafb7c5ba805",
+      "scene": "corridor",
+      "status": "MAP_SIMILARITY_NOT_COMPARABLE"
+    },
+    {
+      "candidate_position_comparison": "NOT_COMPARABLE_WITHOUT_MAP_ALIGNMENT",
+      "left_problem_id": "68234a02d7beea9999157434de5eff71880f4a5a034eb7d1a8bd596323d51e6d",
+      "map_identity_comparable": false,
+      "right_problem_id": "b7498de211070c941bf7dfd16841789b32c5bd9c7c6d16d71581cafb7c5ba805",
+      "scene": "corridor",
+      "status": "MAP_SIMILARITY_NOT_COMPARABLE"
+    }
+  ],
+  "schema": "tag_ch2_experiment1_batch_c1_similarity_v1"
+}

@@ -20,7 +20,9 @@ from typing import Any
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from experiment1_capture_chain import load_config, offline_preflight, scene_preflight  # noqa: E402
+from experiment1_capture_chain import (  # noqa: E402
+    BATCH_CONFIG_PATH, load_config, offline_preflight, scene_preflight,
+)
 from experiment1_c1_adapter import AdapterError, adapt_real_c1_problem  # noqa: E402
 from experiment1_deployment_identity import validate_deployment_identity  # noqa: E402
 from experiment1_problem_selector import select_problems  # noqa: E402
@@ -115,13 +117,14 @@ def runtime_identity_preflight(args: argparse.Namespace, config: dict[str, Any])
 def build_delegated_c1_command(args: argparse.Namespace, identity_path: Path,
                                attempt_root: Path) -> list[str]:
     configured_path = getattr(args, "config", None)
-    config_path = Path(configured_path or ROOT / "scripts/experiment1/config/experiment1_capture_v1.json")
+    config_path = Path(configured_path or BATCH_CONFIG_PATH)
     config = load_config(config_path)
     command = [sys.executable, str(C1_RUNNER),
                "--experiment1-mode",
                "--attempt-root", str(attempt_root),
                "--run-id", str(args.run_id),
                "--episode-id", args.episode_id,
+               "--scene", getattr(args, "scene", "bookstore"),
                "--explorer-executable", str(_resolve_existing(args.explorer_executable, "explorer_executable")),
                "--control-executable", str(_resolve_existing(args.control_executable, "control_executable")),
                "--explorer-params-file", str(_resolve_existing(args.explorer_params_file, "explorer_params_file")),
@@ -136,6 +139,7 @@ def build_delegated_c1_command(args: argparse.Namespace, identity_path: Path,
                "--capture-configuration-id", config["configuration_id"],
                "--experiment1-runtime-identity", str(identity_path),
                "--expected-explorer-revision", config["explorer_source_revision"],
+               "--selection-protocol-id", config["selection"]["selection_policy"],
                "--engineering-verification"]
     return command
 
@@ -225,7 +229,16 @@ def execution_counts_from_evidence(attempt_root: Path) -> dict[str, Any]:
 
 def _problem_path(attempt_root: Path, event_directory: str) -> Path:
     if event_directory.startswith("/episode/"):
-        return attempt_root / event_directory.removeprefix("/episode/")
+        # The exporter records the container-visible absolute path.  With a
+        # host evidence root such as ``.../EP04/attempt``, that path may
+        # include the episode directory again (``/episode/EP04/attempt``).
+        # Anchor at the immutable C1 export directory instead of blindly
+        # appending the whole container suffix to the host attempt root.
+        normalized = event_directory.replace("\\", "/")
+        marker = "/c1_export/"
+        if marker in normalized:
+            return attempt_root / "c1_export" / normalized.split(marker, 1)[1]
+        return attempt_root / normalized.removeprefix("/episode/")
     path = Path(event_directory)
     return path if path.is_absolute() else attempt_root / path
 
@@ -335,16 +348,26 @@ def _runtime_configuration_matches(attempt_root: Path, config: dict[str, Any],
         )
     except (OSError, json.JSONDecodeError):
         return False
-    return (
+    entry = config["scenes"].get(scene, {})
+    base_match = (
         observed.get("experiment1_mode") is True and
         observed.get("capture_sampling_mode") == "DISTINCT_CANDIDATE_BATCH_FIRST_SUCCESS" and
         observed.get("planning_horizon") == config["planning"]["configured_planning_horizon"] and
         observed.get("max_candidates") == config["planning"]["max_candidates"] and
         observed.get("max_navigate_goals") == config["capture_limits"]["max_navigate_goals"] and
         observed.get("max_exported_problems") == config["capture_limits"]["max_exported_problems"] and
-        observed.get("capture_configuration_id") == config["configuration_id"] and
-        scene == "bookstore"
+        observed.get("capture_configuration_id") == config["configuration_id"]
     )
+    if config.get("configuration_family") != "TAG_CH2_EXPERIMENT1_BATCH_C1_CAPTURE_V1":
+        return base_match and scene == "bookstore"
+    return base_match and all([
+        observed.get("requested_scene") == scene,
+        observed.get("runtime_scene") == scene,
+        observed.get("start_id") == entry.get("start_id"),
+        observed.get("world_sha256") == entry.get("world_sha256"),
+        observed.get("benchmark_launch_sha256") == entry.get("benchmark_launch_sha256"),
+        observed.get("configuration_family") == config.get("configuration_family"),
+    ])
 
 
 def offline_runner_preflight(scene: str, output: Path | None, config_path: Path) -> dict[str, Any]:
@@ -367,7 +390,7 @@ def offline_runner_preflight(scene: str, output: Path | None, config_path: Path)
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--config", type=Path, default=ROOT / "scripts/experiment1/config/experiment1_capture_v1.json")
+    parser.add_argument("--config", type=Path, default=BATCH_CONFIG_PATH)
     parser.add_argument("--scene", choices=("bookstore", "corridor"), required=True)
     parser.add_argument("--offline-preflight", action="store_true")
     parser.add_argument("--real-execution-authorized", action="store_true")

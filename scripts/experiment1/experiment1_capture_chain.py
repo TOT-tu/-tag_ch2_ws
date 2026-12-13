@@ -15,6 +15,7 @@ from typing import Any, Iterable
 
 ROOT = Path(__file__).resolve().parents[2]
 CONFIG_PATH = ROOT / "scripts/experiment1/config/experiment1_capture_v1.json"
+BATCH_CONFIG_PATH = ROOT / "scripts/experiment1/config/experiment1_batch_c1_capture_v1.json"
 ARCHIVE_DIRECTORIES = ("runtime_identity", "deployment_manifest", "capture_configuration",
                        "scene_evidence", "candidate_batches", "exported_problems",
                        "selection", "stop_cleanup")
@@ -66,6 +67,16 @@ def validate_config(config: dict[str, Any]) -> None:
         raise ValueError("EXPERIMENT1_RUNTIME_LIMIT_EXPANDED")
     if set(config.get("scenes", {})) != {"bookstore", "corridor"}:
         raise ValueError("EXPERIMENT1_SCENE_SET_INVALID")
+    if config.get("configuration_family") == "TAG_CH2_EXPERIMENT1_BATCH_C1_CAPTURE_V1":
+        for scene_name, scene in config["scenes"].items():
+            if not isinstance(scene.get("start_id"), str) or not scene["start_id"]:
+                raise ValueError(f"EXPERIMENT1_{scene_name.upper()}_START_ID_INVALID")
+            if scene_name == "corridor":
+                pose = scene.get("start_pose")
+                if (not isinstance(pose, dict) or
+                        any(type(pose.get(field)) not in (int, float)
+                            for field in ("x", "y", "z", "yaw"))):
+                    raise ValueError("EXPERIMENT1_CORRIDOR_START_POSE_INVALID")
     if config.get("capture_state_generation_strategy") != "COMMON_EXPLORER_CANDIDATE_BATCH_CAPTURE":
         raise ValueError("EXPERIMENT1_CAPTURE_STRATEGY_INVALID")
     if config.get("capture_explorer_decision_mode") != "COMMON_EXPLORER_RUNTIME_NOT_OURS_EVALUATION":
@@ -233,11 +244,37 @@ def scene_preflight(scene: str, config: dict[str, Any] | None = None) -> dict[st
         "benchmark_launch_sha256_match": launch.is_file() and file_sha256(launch) == entry["benchmark_launch_sha256"],
         "start_identity_present": isinstance(entry.get("start_id"), str) and bool(entry.get("start_id")),
     }
-    if scene == "corridor":
-        checks["start_identity_present"] = False
+    if config.get("configuration_family") == "TAG_CH2_EXPERIMENT1_BATCH_C1_CAPTURE_V1":
+        checks["start_pose_declared"] = (
+            scene != "corridor" or isinstance(entry.get("start_pose"), dict))
     return {"schema": "tag_ch2_experiment1_scene_preflight_v1", "scene": scene,
             "checks": checks, "world_path": str(world), "start_status": entry["start_status"],
             "status": "PASS" if all(checks.values()) else "PARTIAL"}
+
+
+def validate_runtime_scene_identity(scene: str, config: dict[str, Any],
+                                    runtime: dict[str, Any]) -> dict[str, Any]:
+    """Recompute the requested/runtime scene binding from the saved run record."""
+    if scene not in config.get("scenes", {}):
+        raise ValueError("UNKNOWN_SCENE")
+    entry = config["scenes"][scene]
+    checks = {
+        "requested_scene": runtime.get("requested_scene") == scene,
+        "runtime_scene": runtime.get("runtime_scene") == scene,
+        "start_id": runtime.get("start_id") == entry.get("start_id"),
+        "world_sha256": runtime.get("world_sha256") == entry.get("world_sha256"),
+        "benchmark_launch_sha256": runtime.get("benchmark_launch_sha256") == entry.get("benchmark_launch_sha256"),
+        "capture_configuration_id": runtime.get("capture_configuration_id") == config.get("configuration_id"),
+    }
+    if config.get("configuration_family") == "TAG_CH2_EXPERIMENT1_BATCH_C1_CAPTURE_V1":
+        checks["configuration_family"] = runtime.get("configuration_family") == config["configuration_family"]
+    return {
+        "schema": "tag_ch2_experiment1_runtime_scene_identity_v1",
+        "scene": scene,
+        "checks": checks,
+        "status": "PASS" if all(checks.values()) else "FAIL",
+        "evidence_scope": "SAVED_PRODUCTION_RUNTIME_CONFIGURATION",
+    }
 
 
 def validate_reference_context_binding(problem: dict[str, Any], context: dict[str, Any], config: dict[str, Any] | None = None) -> dict[str, Any]:
