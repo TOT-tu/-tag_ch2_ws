@@ -40,35 +40,93 @@ declare -a NAV2_PATTERNS=(
   "nav2_collision_monitor/collision_monitor"
   "nav2_smoother/smoother_server"
 )
-cleanup_existing_nav2() {
-  local pattern found=false
+OWNER_ID="${TAG_CH2_OWNER_ID:-}"
+OWNERSHIP_FILE="${TAG_CH2_OWNERSHIP_FILE:-${TAG_CH2_ATTEMPT_ROOT:-/tmp}/benchmark_launcher_ownership.json}"
+CONFLICT_FILE="${TAG_CH2_CONFLICT_FILE:-${TAG_CH2_ATTEMPT_ROOT:-/tmp}/benchmark_launcher_conflict.json}"
+if [[ -z "$OWNER_ID" ]]; then
+  echo "UNOWNED_PROCESS_CONFLICT: TAG_CH2_OWNER_ID is required" >&2
+  exit 73
+fi
+
+proc_start_ticks() {
+  local pid="$1"
+  [[ -r "/proc/${pid}/stat" ]] || return 1
+  awk '{print $22}' "/proc/${pid}/stat" 2>/dev/null
+}
+
+proc_owner_id() {
+  local pid="$1"
+  [[ -r "/proc/${pid}/environ" ]] || return 0
+  tr '\0' '\n' < "/proc/${pid}/environ" 2>/dev/null |
+    sed -n 's/^TAG_CH2_OWNER_ID=//p' | head -n 1
+}
+
+write_conflict() {
+  local reason="$1" pids="$2"
+  mkdir -p "$(dirname "$CONFLICT_FILE")"
+  printf '{"status":"UNOWNED_PROCESS_CONFLICT","reason":"%s","owner_id":"%s","pids":"%s"}\n' \
+    "$reason" "$OWNER_ID" "$pids" > "$CONFLICT_FILE"
+}
+
+check_process_ownership() {
+  local pattern pid owner conflict_pids=""
   for pattern in "${NAV2_PATTERNS[@]}"; do
-    if pgrep -f "$pattern" >/dev/null 2>&1; then found=true; break; fi
+    while read -r pid; do
+      [[ -n "$pid" && "$pid" != "$$" ]] || continue
+      owner="$(proc_owner_id "$pid")"
+      if [[ "$owner" != "$OWNER_ID" ]]; then
+        conflict_pids+="${pid},"
+      fi
+    done < <(pgrep -f "$pattern" 2>/dev/null || true)
   done
-  [[ "$found" == true ]] || return 0
-  for pattern in "${NAV2_PATTERNS[@]}"; do pkill -TERM -f "$pattern" 2>/dev/null || true; done
-  sleep 1
-  for pattern in "${NAV2_PATTERNS[@]}"; do pkill -KILL -f "$pattern" 2>/dev/null || true; done
+  if [[ -n "$conflict_pids" ]]; then
+    write_conflict "existing_navigation_process_has_no_matching_run_owner" "$conflict_pids"
+    echo "UNOWNED_PROCESS_CONFLICT: ${conflict_pids}" >&2
+    return 73
+  fi
+  return 0
+}
+
+record_owned_process() {
+  local label="$1" pid="$2" pgid
+  pgid="$(ps -o pgid= -p "$pid" | tr -d ' ' || true)"
+  printf '{"label":"%s","pid":%s,"pgid":%s,"start_ticks":%s,"owner_id":"%s"}\n' \
+    "$label" "$pid" "${pgid:-0}" "$(proc_start_ticks "$pid" || echo 0)" "$OWNER_ID" >> "$OWNERSHIP_FILE"
 }
 SPAWN_PID=""
 NAV_PID=""
 TRACKER_PID=""
 cleanup() {
   trap - EXIT INT TERM
-  [[ -n "$SPAWN_PID" ]] && kill "$SPAWN_PID" 2>/dev/null || true
-  [[ -n "$NAV_PID" ]] && kill "$NAV_PID" 2>/dev/null || true
-  [[ -n "$TRACKER_PID" ]] && kill "$TRACKER_PID" 2>/dev/null || true
+  local cleanup_status="OWNED_PROCESS_CLEANUP_PASS"
+  for pid in "$TRACKER_PID" "$NAV_PID" "$SPAWN_PID"; do
+    if [[ -n "$pid" ]] && kill -0 "$pid" 2>/dev/null; then
+      kill -TERM "$pid" 2>/dev/null || cleanup_status="OWNED_PROCESS_CLEANUP_FAILED"
+    fi
+  done
+  sleep 1
+  for pid in "$TRACKER_PID" "$NAV_PID" "$SPAWN_PID"; do
+    if [[ -n "$pid" ]] && kill -0 "$pid" 2>/dev/null; then
+      kill -KILL "$pid" 2>/dev/null || cleanup_status="OWNED_PROCESS_CLEANUP_FAILED"
+    fi
+  done
+  mkdir -p "$(dirname "$OWNERSHIP_FILE")"
+  printf '{"status":"%s","owner_id":"%s"}\n' "$cleanup_status" "$OWNER_ID" >> "$OWNERSHIP_FILE"
 }
 trap cleanup EXIT INT TERM
-cleanup_existing_nav2
+mkdir -p "$(dirname "$OWNERSHIP_FILE")"
+: > "$OWNERSHIP_FILE"
+check_process_ownership
 
 ros2 launch bme_ros2_navigation spawn_robot.launch.py \
   world:="$WORLD" x:="$SPAWN_X" y:="$SPAWN_Y" z:="$SPAWN_Z" yaw:="$SPAWN_YAW" &
 SPAWN_PID=$!
+record_owned_process "spawn_launch" "$SPAWN_PID"
 echo "S1 spawn started pid=${SPAWN_PID} world=${WORLD} x=${SPAWN_X} y=${SPAWN_Y} z=${SPAWN_Z} yaw=${SPAWN_YAW}"
 sleep 5
 ros2 launch bme_ros2_navigation navigation_with_slam.launch.py &
 NAV_PID=$!
+record_owned_process "navigation_launch" "$NAV_PID"
 TRACKER_PARAMS_FILE="${BENCHMARK_ROOT}/install/rviz_autonomous_exploration_benchmark/share/rviz_autonomous_exploration_benchmark/config/frontier_path_tracker.yaml"
 if [[ ! -f "$TRACKER_PARAMS_FILE" ]]; then
   TRACKER_PARAMS_FILE="${BENCHMARK_ROOT}/rviz/src/frontier_path_tracker.yaml"
@@ -76,5 +134,10 @@ fi
 ros2 run rviz_autonomous_exploration_benchmark frontier_path_tracker.py \
   --ros-args --params-file "$TRACKER_PARAMS_FILE" -p use_sim_time:=true &
 TRACKER_PID=$!
+record_owned_process "frontier_path_tracker" "$TRACKER_PID"
 echo "S1 benchmark world/navigation/tracker running"
-wait
+set +e
+wait "$SPAWN_PID" "$NAV_PID" "$TRACKER_PID"
+wait_status=$?
+set -e
+exit "$wait_status"

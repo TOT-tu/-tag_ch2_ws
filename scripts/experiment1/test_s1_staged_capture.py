@@ -89,6 +89,22 @@ class S1StagedCaptureTest(unittest.TestCase):
         self.assertTrue(any(item.action == "DISCARD" for item in pool.decisions))
         self.assertTrue(any(item.action == "REPLACE_MIDDLE" for item in pool.decisions))
         self.assertFalse(manifest["method_results_used"])
+        self.assertEqual(manifest["middle_stream_seen"], 44)
+
+    def test_pool_matches_standard_reservoir_and_is_reproducible_for_late_stream(self):
+        first = StagedSnapshotPool()
+        second = StagedSnapshotPool()
+        for event_index in range(1, 61):
+            first.observe(event_index)
+            second.observe(event_index)
+        self.assertEqual(first.retained_event_indices(), second.retained_event_indices())
+        self.assertEqual(
+            first.manifest(60)["middle_stream_seen"], 54,
+        )
+        # The reservoir is allowed to replace early middle entries with late
+        # entries, but the latest reservation must remain an exact suffix.
+        self.assertEqual(first.retained_event_indices()[-4:], [57, 58, 59, 60])
+        self.assertTrue(any(index > 40 for index in first.retained_event_indices()[:-4]))
 
     def test_selection_is_stage_ordered_and_does_not_use_method_results(self):
         rows = [record(1, "early-a"), record(2, "early-a"), record(3, "early-b"),

@@ -1,0 +1,126 @@
+{
+  "overall_status": "INCOMPLETE",
+  "rows": [
+    {
+      "actual_observation": "actual owned cleanup PASS; dedicated unknown-process fixture NOT_RUN",
+      "requirement": "launcher ownership and unknown-process protection",
+      "requirement_id": "T1",
+      "status": "PARTIAL"
+    },
+    {
+      "actual_observation": "shell syntax and real launcher path",
+      "requirement": "S1 startup-chain shell behavior",
+      "requirement_id": "T2",
+      "status": "PASS"
+    },
+    {
+      "actual_observation": "Python and C++ tests",
+      "requirement": "standard reservoir synthetic streams 6/10/24/40/60",
+      "requirement_id": "T3",
+      "status": "PASS"
+    },
+    {
+      "actual_observation": "real world geometry parsing and output",
+      "requirement": "static Bookstore/Corridor pose library",
+      "requirement_id": "T4",
+      "status": "PASS"
+    },
+    {
+      "actual_observation": "container build and identity evidence",
+      "requirement": "Jazzy Debug build and manifest",
+      "requirement_id": "T5",
+      "status": "PASS"
+    },
+    {
+      "actual_observation": "environment_ready.json",
+      "requirement": "Bookstore persistent readiness",
+      "requirement_id": "T6",
+      "status": "PASS"
+    },
+    {
+      "actual_observation": "0 Explorer Start, 0 action, 0 C2/C3",
+      "requirement": "Bookstore S1 prestart-only boundary",
+      "requirement_id": "T7",
+      "status": "PASS"
+    },
+    {
+      "actual_observation": "5 goals dispatched, no decision stall",
+      "requirement": "Explorer original MRTSP liveness",
+      "requirement_id": "T8",
+      "status": "PASS"
+    },
+    {
+      "actual_observation": "13 unique events, authority sequence match",
+      "requirement": "C1 production event index",
+      "requirement_id": "T9",
+      "status": "PASS"
+    },
+    {
+      "actual_observation": "10 C1 + 3 rejected; capacity 24",
+      "requirement": "C1 bounded pool and production admission",
+      "requirement_id": "T10",
+      "status": "PASS"
+    },
+    {
+      "actual_observation": "0 ComputePathToPose",
+      "requirement": "C1 exporter independent planner queries",
+      "requirement_id": "T11",
+      "status": "PASS"
+    },
+    {
+      "actual_observation": "0 C2 and 0 C3",
+      "requirement": "C2/C3 compatibility",
+      "requirement_id": "T12",
+      "status": "PASS"
+    },
+    {
+      "actual_observation": "5/5 terminal, no active goal after Stop",
+      "requirement": "NavigateToPose terminality",
+      "requirement_id": "T13",
+      "status": "PASS"
+    },
+    {
+      "actual_observation": "observed",
+      "requirement": "natural FRONTIER_EXHAUSTED",
+      "requirement_id": "T14",
+      "status": "PASS"
+    },
+    {
+      "actual_observation": "not observed; return_to_start_on_complete=false in deployed params",
+      "requirement": "natural RETURN_SUCCEEDED",
+      "requirement_id": "T15",
+      "status": "FAIL"
+    },
+    {
+      "actual_observation": "stop PASS; exporter/explorer/benchmark cleaned",
+      "requirement": "Stop and cleanup",
+      "requirement_id": "T16",
+      "status": "PASS"
+    },
+    {
+      "actual_observation": "missing RETURN_SUCCEEDED",
+      "requirement": "full exploration acceptance chain",
+      "requirement_id": "T17",
+      "status": "FAIL"
+    },
+    {
+      "actual_observation": "not promoted without complete exploration",
+      "requirement": "stage-qualified final selection",
+      "requirement_id": "T18",
+      "status": "NOT_RUN"
+    },
+    {
+      "actual_observation": "common Explorer capture by contract",
+      "requirement": "Ours method participation",
+      "requirement_id": "T19",
+      "status": "NOT_RUN"
+    },
+    {
+      "actual_observation": "small artifacts and source dependencies staged",
+      "requirement": "delivery evidence and dependency coverage",
+      "requirement_id": "T20",
+      "status": "PASS"
+    }
+  ],
+  "task_id": "TAG_CH2-MULTI-START-LIBRARY-AND-FULL-CAPTURE-RUNTIME-RECOVERY-V1"
+}

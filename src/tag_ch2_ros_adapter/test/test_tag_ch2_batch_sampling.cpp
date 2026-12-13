@@ -27,6 +27,22 @@ int main()
   assert(staged.unique_count() == 2);
   assert(staged.successful_count() == 1);
   assert(staged.duplicate_skip_count() == 1);
+  tag_ch2::ros_adapter::CandidateBatchSamplingState reservoir("FULL_EXPLORATION_STAGED_C1");
+  for (int i = 1; i <= 60; ++i) {
+    const auto observation = reservoir.observe_event("session:" + std::to_string(i));
+    assert(observation.event_index == static_cast<std::size_t>(i));
+    assert(!observation.duplicate);
+  }
+  assert(reservoir.event_count() == 60);
+  assert(reservoir.middle_seen() == 54);
+  const auto retained = reservoir.retained_event_indices();
+  assert(retained.size() == 24);
+  assert(retained[0] == 1 && retained[1] == 2);
+  assert(retained[20] == 57 && retained[21] == 58 &&
+    retained[22] == 59 && retained[23] == 60);
+  const auto duplicate = reservoir.observe_event("session:60");
+  assert(duplicate.duplicate);
+  assert(duplicate.event_index == 0);
   std::cout << "SC-T3 PASS: production sampling state transitions verified\n";
   return 0;
 }

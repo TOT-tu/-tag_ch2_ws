@@ -6,6 +6,7 @@
 #include <nlohmann/json.hpp>
 #include <fstream>
 #include <future>
+#include <deque>
 #include <set>
 #include <cmath>
 #include <iostream>
@@ -76,6 +77,8 @@ public:
     std::filesystem::create_directories(root_);
     records_.open(root_/"capture_events.jsonl",std::ios::app);
     if (!records_) {throw std::runtime_error("cannot open capture audit");}
+    decision_index_.open(root_/"decision_event_index.jsonl",std::ios::app);
+    if (!decision_index_) {throw std::runtime_error("cannot open decision event index");}
     occupancy_ = create_subscription<nav_msgs::msg::OccupancyGrid>(occupancy,rclcpp::QoS(10).reliable().transient_local(),
       [this](nav_msgs::msg::OccupancyGrid::ConstSharedPtr m) {
         try {maps_->receive_occupancy(*m,get_clock()->now().nanoseconds());++received_maps_;}
@@ -89,7 +92,31 @@ public:
     batch_ = create_subscription<frontier_exploration_ros2::msg::TagCh2FrontierBatch>(candidate,rclcpp::QoS(10).reliable(),
       [this](frontier_exploration_ros2::msg::TagCh2FrontierBatch::ConstSharedPtr m) {
         ++received_batches_;const auto result = candidates_->receive(*m);
-        if (!result.batch) {last_error_ = result.reason;++rejected_;}
+        if (!result.batch) {last_error_ = result.reason;++rejected_;return;}
+        if (capture_started_) {
+          const auto key = result.batch->metadata.session_id + std::string("\x1f") +
+            std::to_string(result.batch->metadata.batch_id);
+          const auto observation = sampling_state_->observe_event(key);
+          if (!observation.duplicate) {
+            decision_index_ << nlohmann::json({
+              {"decision_event_index", observation.event_index},
+              {"candidate_session_id", result.batch->metadata.session_id},
+              {"candidate_batch_id", result.batch->metadata.batch_id},
+              {"candidate_count", result.batch->candidates.size()},
+              {"pool_action", observation.action},
+              {"pool_reason", observation.reason},
+              {"evicted_event_index", observation.evicted_event_index},
+              {"retained_by_pool", observation.retained},
+              {"selection_basis", "EVENT_ORDER_ONLY"},
+              {"method_results_used", false}}).dump() << '\n';
+            decision_index_.flush();
+            if (observation.retained && pending_batches_.size() < maximum_) {
+              pending_batches_.push_back({result.batch, observation});
+            } else if (observation.retained) {
+              ++queue_rejection_count_;
+            }
+          }
+        }
       });
     rcl_jump_threshold_t threshold{};threshold.on_clock_change = false;threshold.min_backward.nanoseconds = -1;
     jump_ = get_clock()->create_jump_callback(nullptr,[this](const rcl_time_jump_t &) {maps_->notify_time_reset();},threshold);
@@ -142,6 +169,19 @@ private:
   }
   void write_summary()
   {
+    std::ofstream pool(root_/"snapshot_pool_manifest.json");
+    if (pool) {
+      pool << nlohmann::json({
+        {"schema", "tag_ch2_s1_snapshot_pool_manifest_v1"},
+        {"pool_capacity", 24}, {"early_reserved", 2},
+        {"middle_reservoir_capacity", 18}, {"latest_reserved", 4},
+        {"reservoir_seed", 20261213}, {"event_count", sampling_state_->event_count()},
+        {"middle_stream_seen", sampling_state_->middle_seen()},
+        {"retained_event_indices", sampling_state_->retained_event_indices()},
+        {"capacity_exceeded", sampling_state_->event_count() > 24},
+        {"selection_basis", "EVENT_ORDER_ONLY"}, {"method_results_used", false},
+        {"queue_rejection_count", queue_rejection_count_}}).dump(2) << '\n';
+    }
     std::ofstream out(root_/"capture_summary.json");
     out << nlohmann::json({{"status",passed() ? "C1_FIXED_PROBLEM_CAPTURED" : "NO_LEGAL_EXPORT"},
       {"run_id",std::to_string(run_id_)},{"problem_ids",problems_},{"received_map_messages",received_maps_},
@@ -156,6 +196,10 @@ private:
       {"successful_candidate_batch_count", sampling_state_->successful_count()},
       {"successful_export_count", successful_export_count_},
       {"duplicate_batch_skip_count", sampling_state_->duplicate_skip_count()},
+      {"decision_event_count", sampling_state_->event_count()},
+      {"middle_stream_seen", sampling_state_->middle_seen()},
+      {"snapshot_pool_capacity", 24},
+      {"snapshot_pool_queue_rejection_count", queue_rejection_count_},
       {"failed_export_attempt_count", failed_export_attempt_count_},
       {"terminal_reason",terminal_reason_}}).dump(2) << '\n';
   }
@@ -170,17 +214,21 @@ private:
       if (sampling_mode_ != "FULL_EXPLORATION_STAGED_C1" && problems_.size() >= maximum_) {
         terminal_reason_ = "EXPORT_LIMIT_REACHED"; write_summary();rclcpp::shutdown();return;
       }
-      if (sampling_mode_ == "FULL_EXPLORATION_STAGED_C1" && successful_export_count_ >= maximum_) {
-        last_error_ = "SNAPSHOT_POOL_CAPACITY_REACHED_LIGHTWEIGHT_INDEX_CONTINUES";
-        ++rejected_;
-        return;
-      }
       if (std::chrono::steady_clock::now()-capture_window_started_ >= capture_duration_) {
         terminal_reason_ = "CAPTURE_DEADLINE_REACHED"; write_summary();rclcpp::shutdown();return;
       }
-      const auto batch = candidates_->latest();if (!batch) {return;}
-      const std::string batch_key = batch->metadata.session_id + std::string("\x1f") + std::to_string(batch->metadata.batch_id);
-      if (!sampling_state_->should_process(batch_key)) { return; }
+      std::shared_ptr<const AdaptedFrontierBatch> batch;
+      CandidateBatchSamplingState::Observation batch_observation;
+      if (sampling_mode_ == "FULL_EXPLORATION_STAGED_C1") {
+        if (pending_batches_.empty()) {return;}
+        batch = pending_batches_.front().batch;
+        batch_observation = pending_batches_.front().observation;
+        pending_batches_.pop_front();
+      } else {
+        batch = candidates_->latest();if (!batch) {return;}
+        const std::string batch_key = batch->metadata.session_id + std::string("\x1f") + std::to_string(batch->metadata.batch_id);
+        if (!sampling_state_->should_process(batch_key)) { return; }
+      }
       const auto capture = maps_->capture(get_clock()->now().nanoseconds());
       if (!capture.snapshot) {last_error_ = capture.reason;return;}
       const auto & m = *capture.snapshot;
@@ -206,6 +254,11 @@ private:
         {"joint_snapshot_id",std::to_string(id.joint_snapshot_id)},{"candidate_pool_snapshot_id",std::to_string(id.candidate_pool_snapshot_id)},
         {"candidate_count",frozen.bundle->candidate_count},{"effective_horizon",frozen.bundle->effective_horizon},
         {"source_revision",id.source_revision},{"capture_status","CURRENT_FROZEN"}};
+      if (sampling_mode_ == "FULL_EXPLORATION_STAGED_C1") {
+        pending_identity_["decision_event_index"] = batch_observation.event_index;
+        pending_identity_["pool_action"] = batch_observation.action;
+        pending_identity_["pool_reason"] = batch_observation.reason;
+      }
       pending_identity_["freeze_elapsed_since_capture_start"] = elapsed_capture_s();
       // Exactly one retained immutable bundle and one bounded writer task.
       worker_ = std::async(std::launch::async,[bundle=*frozen.bundle,configuration=config_,currency,root=root_,script=validator_]() {
@@ -217,10 +270,17 @@ private:
   std::unique_ptr<MapSnapshotStore> maps_;std::unique_ptr<FrontierBatchStore> candidates_;
   FastCorridorWorkspace workspace_;std::filesystem::path root_,validator_;std::ofstream records_;
   std::future<FixedProblemExportResult> worker_;nlohmann::json pending_identity_;
+  std::ofstream decision_index_;
+  struct PendingBatch
+  {
+    std::shared_ptr<const AdaptedFrontierBatch> batch;
+    CandidateBatchSamplingState::Observation observation;
+  };
+  std::deque<PendingBatch> pending_batches_;
   std::set<std::string> problems_;
   std::unique_ptr<CandidateBatchSamplingState> sampling_state_;
   std::string revision_,last_key_,last_error_,terminal_reason_="UNEXPECTED_EXPORTER_EXIT",sampling_mode_;
-  std::uint64_t run_id_{},sequence_{},received_maps_{},received_batches_{},rejected_{},successful_export_count_{},failed_export_attempt_count_{};
+  std::uint64_t run_id_{},sequence_{},received_maps_{},received_batches_{},rejected_{},successful_export_count_{},failed_export_attempt_count_{},queue_rejection_count_{};
   std::size_t horizon_{},maximum_{};std::chrono::nanoseconds capture_duration_{};
   bool capture_started_{false};
   std::chrono::steady_clock::time_point capture_window_started_;

@@ -1,0 +1,252 @@
+{
+  "capture": {
+    "capture_summary": {
+      "compute_path_to_pose_submitted": 0,
+      "navigate_to_pose_submitted": 0,
+      "received_candidate_batch_count": 13,
+      "rejected": 3,
+      "successful_export_count": 10
+    },
+    "pool_manifest": {
+      "capacity": 24,
+      "event_count": 13,
+      "method_results_used": false,
+      "middle_stream_seen": 7,
+      "retained_event_indices": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13
+      ],
+      "selection_basis": "EVENT_ORDER_ONLY"
+    },
+    "production_sampling_authority": {
+      "event_count": 13,
+      "event_identity_sequence_match": true,
+      "external_observer_event_count": 13,
+      "source": "/episode/corridor_s1_full/attempt/c1_export/decision_event_index.jsonl",
+      "status": "PASS"
+    },
+    "rejected_events": 3,
+    "successful_c1": 10,
+    "unique_candidate_events": 13
+  },
+  "capture_events_sha256": "2d9f112ebdc7555aece796494b265a9e3f499ad9bcda064a025688a17ec87c7d",
+  "captured_event_count": 10,
+  "cleanup": [
+    {
+      "name": "c1_exporter",
+      "pid": 808,
+      "returncode": 0
+    },
+    {
+      "name": "explorer",
+      "pid": 774,
+      "returncode": 0
+    },
+    {
+      "name": "benchmark",
+      "pid": 103,
+      "returncode": 130
+    }
+  ],
+  "episode_id": "TAG_CH2_MULTI_START_CORRIDOR_S1_FULL_93007",
+  "event_index": [
+    {
+      "candidate_batch_id": 1,
+      "candidate_count": 2,
+      "candidate_session_id": "frontier-explorer-1797176525763935762-1",
+      "decision_event_index": 1,
+      "evicted_event_index": 0,
+      "method_results_used": false,
+      "pool_action": "RETAIN_EARLY",
+      "pool_reason": "EARLY_RESERVED",
+      "retained_by_pool": true,
+      "selection_basis": "EVENT_ORDER_ONLY"
+    },
+    {
+      "candidate_batch_id": 2,
+      "candidate_count": 6,
+      "candidate_session_id": "frontier-explorer-1797176525763935762-1",
+      "decision_event_index": 2,
+      "evicted_event_index": 0,
+      "method_results_used": false,
+      "pool_action": "RETAIN_EARLY",
+      "pool_reason": "EARLY_RESERVED",
+      "retained_by_pool": true,
+      "selection_basis": "EVENT_ORDER_ONLY"
+    },
+    {
+      "candidate_batch_id": 3,
+      "candidate_count": 7,
+      "candidate_session_id": "frontier-explorer-1797176525763935762-1",
+      "decision_event_index": 3,
+      "evicted_event_index": 0,
+      "method_results_used": false,
+      "pool_action": "RETAIN_LATEST",
+      "pool_reason": "LATEST_RESERVED",
+      "retained_by_pool": true,
+      "selection_basis": "EVENT_ORDER_ONLY"
+    },
+    {
+      "candidate_batch_id": 4,
+      "candidate_count": 6,
+      "candidate_session_id": "frontier-explorer-1797176525763935762-1",
+      "decision_event_index": 4,
+      "evicted_event_index": 0,
+      "method_results_used": false,
+      "pool_action": "RETAIN_LATEST",
+      "pool_reason": "LATEST_RESERVED",
+      "retained_by_pool": true,
+      "selection_basis": "EVENT_ORDER_ONLY"
+    },
+    {
+      "candidate_batch_id": 5,
+      "candidate_count": 5,
+      "candidate_session_id": "frontier-explorer-1797176525763935762-1",
+      "decision_event_index": 5,
+      "evicted_event_index": 0,
+      "method_results_used": false,
+      "pool_action": "RETAIN_LATEST",
+      "pool_reason": "LATEST_RESERVED",
+      "retained_by_pool": true,
+      "selection_basis": "EVENT_ORDER_ONLY"
+    },
+    {
+      "candidate_batch_id": 6,
+      "candidate_count": 2,
+      "candidate_session_id": "frontier-explorer-1797176525763935762-1",
+      "decision_event_index": 6,
+      "evicted_event_index": 0,
+      "method_results_used": false,
+      "pool_action": "RETAIN_LATEST",
+      "pool_reason": "LATEST_RESERVED",
+      "retained_by_pool": true,
+      "selection_basis": "EVENT_ORDER_ONLY"
+    },
+    {
+      "candidate_batch_id": 7,
+      "candidate_count": 2,
+      "candidate_session_id": "frontier-explorer-1797176525763935762-1",
+      "decision_event_index": 7,
+      "evicted_event_index": 0,
+      "method_results_used": false,
+      "pool_action": "RETAIN_LATEST",
+      "pool_reason": "LATEST_RESERVED",
+      "retained_by_pool": true,
+      "selection_basis": "EVENT_ORDER_ONLY"
+    },
+    {
+      "candidate_batch_id": 8,
+      "candidate_count": 2,
+      "candidate_session_id": "frontier-explorer-1797176525763935762-1",
+      "decision_event_index": 8,
+      "evicted_event_index": 0,
+      "method_results_used": false,
+      "pool_action": "RETAIN_LATEST",
+      "pool_reason": "LATEST_RESERVED",
+      "retained_by_pool": true,
+      "selection_basis": "EVENT_ORDER_ONLY"
+    },
+    {
+      "candidate_batch_id": 9,
+      "candidate_count": 2,
+      "candidate_session_id": "frontier-explorer-1797176525763935762-1",
+      "decision_event_index": 9,
+      "evicted_event_index": 0,
+      "method_results_used": false,
+      "pool_action": "RETAIN_LATEST",
+      "pool_reason": "LATEST_RESERVED",
+      "retained_by_pool": true,
+      "selection_basis": "EVENT_ORDER_ONLY"
+    },
+    {
+      "candidate_batch_id": 10,
+      "candidate_count": 1,
+      "candidate_session_id": "frontier-explorer-1797176525763935762-1",
+      "decision_event_index": 10,
+      "evicted_event_index": 0,
+      "method_results_used": false,
+      "pool_action": "RETAIN_LATEST",
+      "pool_reason": "LATEST_RESERVED",
+      "retained_by_pool": true,
+      "selection_basis": "EVENT_ORDER_ONLY"
+    },
+    {
+      "candidate_batch_id": 11,
+      "candidate_count": 0,
+      "candidate_session_id": "frontier-explorer-1797176525763935762-1",
+      "decision_event_index": 11,
+      "evicted_event_index": 0,
+      "method_results_used": false,
+      "pool_action": "RETAIN_LATEST",
+      "pool_reason": "LATEST_RESERVED",
+      "retained_by_pool": true,
+      "selection_basis": "EVENT_ORDER_ONLY"
+    },
+    {
+      "candidate_batch_id": 12,
+      "candidate_count": 0,
+      "candidate_session_id": "frontier-explorer-1797176525763935762-1",
+      "decision_event_index": 12,
+      "evicted_event_index": 0,
+      "method_results_used": false,
+      "pool_action": "RETAIN_LATEST",
+      "pool_reason": "LATEST_RESERVED",
+      "retained_by_pool": true,
+      "selection_basis": "EVENT_ORDER_ONLY"
+    },
+    {
+      "candidate_batch_id": 13,
+      "candidate_count": 0,
+      "candidate_session_id": "frontier-explorer-1797176525763935762-1",
+      "decision_event_index": 13,
+      "evicted_event_index": 0,
+      "method_results_used": false,
+      "pool_action": "RETAIN_LATEST",
+      "pool_reason": "LATEST_RESERVED",
+      "retained_by_pool": true,
+      "selection_basis": "EVENT_ORDER_ONLY"
+    }
+  ],
+  "event_index_sha256": "6ff1ac2507a4cf38a3df5a2b117624de7a37ba6701edb3fce438c744bd62605c",
+  "evidence_scope": "REAL_ROS_VERIFIED",
+  "exploration": {
+    "active_nonterminal_goals_after_stop": {},
+    "capture_termination_reason": "CAPTURE_DEADLINE_REACHED",
+    "frontier_exhaustion": true,
+    "full_exploration_status": "FULL_EXPLORATION_INCOMPLETE",
+    "navigate_to_pose_dispatch_counts": {
+      "accepted_callbacks": 5,
+      "cancel_requests": 0,
+      "dispatch_requests": 5,
+      "rejected_callbacks": 0
+    },
+    "return_to_start": false,
+    "return_to_start_status": "NOT_VERIFIED",
+    "stop_status": "PASS",
+    "unique_server_goals": 5
+  },
+  "explorer_revision": "11bf6c2a542d05c924d1902e1e72588f9932ece2",
+  "identity": {
+    "configuration_validation": "runtime/effective_capture_configuration_validation.json",
+    "explorer_identity": "runtime/explorer_identity.json",
+    "explorer_parameters": "runtime/explorer_parameters.yaml",
+    "pre_start_gate": "runtime/pre_start_gate.json"
+  },
+  "method_participation": "NOT_TESTED_COMMON_EXPLORER_CAPTURE",
+  "raw_evidence_root": "/home/robot/TAG_CH2_MULTI_START_AND_FULL_CAPTURE_RECOVERY_20261213/corridor_s1_full/attempt",
+  "run_id": 93007,
+  "source_revision": "d9b73d0c204a5f7b255246f3d387109a31a72554",
+  "status": "S1_FULL_EXPLORATION_INCOMPLETE",
+  "task_id": "TAG_CH2-MULTI-START-LIBRARY-AND-FULL-CAPTURE-RUNTIME-RECOVERY-V1"
+}

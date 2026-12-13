@@ -35,6 +35,10 @@ TERMINAL_GOAL_STATES = {4, 5, 6}
 ACTIVE_LIFECYCLE_STATE = 3
 
 
+class PrestartRecoveryComplete(Exception):
+    """Internal bounded exit after the environment-only readiness gate."""
+
+
 def simplified_candidate_count_eligible(candidate_count: int) -> bool:
     return 2 <= candidate_count <= 4
 
@@ -374,6 +378,8 @@ def build_parser() -> argparse.ArgumentParser:
                         help="PASS identity manifest produced by the Experiment 1 runner preflight")
     parser.add_argument("--s1-staged-mode", action="store_true",
                         help="Run the S1 full-exploration staged C1 contract; preserves legacy modes.")
+    parser.add_argument("--prestart-recovery-only", action="store_true",
+                        help="S1 environment readiness only; never starts Explorer, exporter, or actions.")
     return parser
 
 
@@ -398,6 +404,10 @@ def validate_args(args: argparse.Namespace) -> None:
             raise ValueError("S1 max-navigate-goals must be in [1, 30]")
         if not 0 < args.max_exported_problems <= 24:
             raise ValueError("S1 max-exported-problems must be in [1, 24]")
+        if args.prestart_recovery_only and args.scene != "bookstore":
+            raise ValueError("prestart-recovery-only is restricted to Bookstore S1 recovery")
+    elif args.prestart_recovery_only:
+        raise ValueError("prestart-recovery-only requires s1-staged-mode")
     else:
         if not 0 < args.capture_duration_s <= 90.0:
             raise ValueError("capture-duration-s must be in (0, 90]")
@@ -661,12 +671,22 @@ def run_capture(args: argparse.Namespace) -> int:
 
     def start(name: str, command: list[str]) -> subprocess.Popen[str]:
         stream = (runtime / f"{name}.log").open("w", encoding="utf-8")
+        child_environment = os.environ.copy()
+        if name == "benchmark":
+            owner_id = f"{args.episode_id or 'episode'}:{args.run_id}"
+            child_environment.update({
+                "TAG_CH2_OWNER_ID": owner_id,
+                "TAG_CH2_ATTEMPT_ROOT": str(attempt),
+                "TAG_CH2_OWNERSHIP_FILE": str(runtime / "benchmark_launcher_ownership.json"),
+                "TAG_CH2_CONFLICT_FILE": str(runtime / "benchmark_launcher_conflict.json"),
+            })
         process = subprocess.Popen(
             command,
             stdout=stream,
             stderr=subprocess.STDOUT,
             text=True,
             start_new_session=True,
+            env=child_environment,
         )
         owned.append((name, process, stream))
         return process
@@ -1153,6 +1173,17 @@ def run_capture(args: argparse.Namespace) -> int:
         })
         save("navigation_readiness_observations.json", seen["readiness_observations"])
 
+        if args.prestart_recovery_only:
+            outcome.update({
+                "status": "BOOKSTORE_S1_PRESTART_RECOVERY_PASS",
+                "prestart_recovery_only": True,
+                "start_requested": False,
+                "explorer_start_count": 0,
+                "navigate_to_pose_submissions": 0,
+                "c2c3_queries": 0,
+            })
+            raise PrestartRecoveryComplete()
+
         explorer_command = [
             str(args.explorer_executable),
             "--ros-args", "--params-file", str(args.explorer_params_file),
@@ -1452,6 +1483,11 @@ def run_capture(args: argparse.Namespace) -> int:
                     outcome["error"] = "EXPORTER_UNEXPECTED_EXIT"
                 break
         outcome["capture_termination_reason"] = termination_reason
+    except PrestartRecoveryComplete:
+        # The environment-only contract intentionally exits before any
+        # Explorer/Exporter creation.  The common finally block still cleans
+        # the single owned benchmark launcher.
+        pass
     except Exception as error:  # Keep full evidence and still execute Stop/cleanup.
         outcome["error"] = str(error)
         outcome["status"] = "SAFETY_GATE_BLOCKED" if started else "PRE_START_GATE_BLOCKED"
@@ -1498,12 +1534,48 @@ def run_capture(args: argparse.Namespace) -> int:
             outcome["post_stop_validation_error"] = str(error)
 
         if args.s1_staged_mode:
-            from s1_staged_capture import StagedSnapshotPool
-            pool = StagedSnapshotPool()
-            for index in range(1, len(seen.get("decision_events", [])) + 1):
-                pool.observe(index)
-            save("decision_event_index.json", seen.get("decision_events", []))
-            save("snapshot_pool_manifest.json", pool.manifest(len(seen.get("decision_events", []))))
+            # The C++ exporter is the sole production sampling authority.  The
+            # external observer is retained only for comparison and must not
+            # silently resample the stream with a second implementation.
+            production_index = output / "decision_event_index.jsonl"
+            production_pool = output / "snapshot_pool_manifest.json"
+            if production_index.is_file():
+                production_events = [
+                    json.loads(line) for line in production_index.read_text(encoding="utf-8").splitlines()
+                    if line.strip()
+                ]
+                save("decision_event_index.json", production_events)
+                authority = {
+                    "status": "PASS",
+                    "source": str(production_index),
+                    "event_count": len(production_events),
+                    "external_observer_event_count": len(seen.get("decision_events", [])),
+                    "event_identity_sequence_match": [
+                        (row.get("candidate_session_id"), str(row.get("candidate_batch_id")))
+                        for row in production_events
+                    ] == [
+                        (row.get("candidate_session_id"), str(row.get("candidate_batch_id")))
+                        for row in seen.get("decision_events", [])
+                    ],
+                }
+            else:
+                save("decision_event_index.json", [])
+                authority = {
+                    "status": "NOT_VERIFIED",
+                    "source": "PRODUCTION_INDEX_MISSING",
+                    "event_count": 0,
+                    "external_observer_event_count": len(seen.get("decision_events", [])),
+                    "event_identity_sequence_match": False,
+                }
+            if production_pool.is_file():
+                save("snapshot_pool_manifest.json", json.loads(production_pool.read_text(encoding="utf-8")))
+            else:
+                save("snapshot_pool_manifest.json", {
+                    "status": "NOT_VERIFIED",
+                    "source": "PRODUCTION_POOL_MANIFEST_MISSING",
+                })
+            save("sampling_authority.json", authority)
+            outcome["sampling_authority_status"] = authority["status"]
 
         exporter_log = runtime / "explorer.log"
         dispatch_counts = parse_dispatch_log(
@@ -1558,7 +1630,12 @@ def run_capture(args: argparse.Namespace) -> int:
             if not args.engineering_verification:
                 outcome["target_candidate_count_obtained"] = args.target_candidate_count
             outcome["matched_problem_id"] = final_match["problem_id"]
-        if args.s1_staged_mode:
+        if args.prestart_recovery_only:
+            # Preserve the production prestart verdict through the common
+            # finally block.  This mode intentionally has no Explorer,
+            # exporter, Action, or Stop path to classify.
+            outcome["status"] = "BOOKSTORE_S1_PRESTART_RECOVERY_PASS"
+        elif args.s1_staged_mode:
             outcome["status"] = (
                 "S1_FULL_EXPLORATION_CAPTURE_READY_FOR_OFFLINE_SELECTION"
                 if outcome.get("full_exploration_status") == "FRONTIER_EXHAUSTED"
@@ -1609,7 +1686,8 @@ def run_capture(args: argparse.Namespace) -> int:
         rclpy.shutdown()
 
     return 0 if outcome["status"] in {
-        "CAPTURE_COMPLETED_WITH_ELIGIBLE_PROBLEM", "NO_ELIGIBLE_CAPTURE"
+        "CAPTURE_COMPLETED_WITH_ELIGIBLE_PROBLEM", "NO_ELIGIBLE_CAPTURE",
+        "BOOKSTORE_S1_PRESTART_RECOVERY_PASS"
     } else 2
 
 

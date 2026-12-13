@@ -1,0 +1,13 @@
+{
+  "compute_path_to_pose_submitted": 0,
+  "evidence_scope": "REAL_ROS_VERIFIED",
+  "exporter_navigate_to_pose_submitted": 0,
+  "limitation": "This single real episode did not exceed 24 events; capacity-overflow behavior is covered by the synthetic 60-event production-state test.",
+  "method_results_used": false,
+  "production_entrypoint": "tag_ch2_fixed_problem_exporter",
+  "rejected_events": 3,
+  "selection_basis": "EVENT_ORDER_ONLY",
+  "status": "PARTIAL",
+  "successful_c1_exports": 10,
+  "unique_candidate_events": 13
+}

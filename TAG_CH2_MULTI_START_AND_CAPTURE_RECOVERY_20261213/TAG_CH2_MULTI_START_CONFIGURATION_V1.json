@@ -1,0 +1,24 @@
+{
+  "actual_runs": {
+    "bookstore_environment_starts": 1,
+    "c2_queries": 0,
+    "c3_queries": 0,
+    "corridor_environment_starts": 1,
+    "corridor_full_episode": 1,
+    "explorer_starts": 1
+  },
+  "algorithm_revision": "d9b73d0c204a5f7b255246f3d387109a31a72554",
+  "c1_pool": {
+    "capacity": 24,
+    "early": 2,
+    "latest": 4,
+    "middle": 18,
+    "seed": 20261213
+  },
+  "candidate_limit": 12,
+  "explorer_revision": "11bf6c2a542d05c924d1902e1e72588f9932ece2",
+  "mode": "COMMON_EXPLORER",
+  "planning_horizon": 8,
+  "raw_evidence_root": "/home/robot/TAG_CH2_MULTI_START_AND_FULL_CAPTURE_RECOVERY_20261213",
+  "task_id": "TAG_CH2-MULTI-START-LIBRARY-AND-FULL-CAPTURE-RUNTIME-RECOVERY-V1"
+}

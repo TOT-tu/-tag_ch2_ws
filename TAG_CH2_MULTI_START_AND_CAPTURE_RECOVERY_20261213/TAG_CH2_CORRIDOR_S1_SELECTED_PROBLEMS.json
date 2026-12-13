@@ -1,0 +1,10 @@
+{
+  "event_index_path": "TAG_CH2_CORRIDOR_S1_EVENT_INDEX.csv",
+  "evidence_scope": "REAL_ROS_VERIFIED",
+  "reason": "Return-to-start and natural full-exploration completion were not observed; no formal stage-qualified selection is claimed.",
+  "selected_problem_ids": [],
+  "stage_rule": "N=unique decision events; stage classification is not promoted to formal samples until full exploration completes.",
+  "status": "PARTIAL_NO_FINAL_STAGE_SELECTION",
+  "successful_c1_count": 10,
+  "unique_event_count": 13
+}

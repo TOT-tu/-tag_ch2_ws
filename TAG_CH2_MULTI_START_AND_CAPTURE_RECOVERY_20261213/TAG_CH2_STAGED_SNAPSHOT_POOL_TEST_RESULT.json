@@ -1,0 +1,20 @@
+{
+  "assertions": [
+    "all unique events indexed",
+    "capacity bounded at 24",
+    "late events have replacement opportunity",
+    "fixed seed reproducibility",
+    "production C++ state machine observed through decision_event_index.jsonl"
+  ],
+  "evidence_scope": "SYNTHETIC_TEST_AND_REAL_ROS_VERIFIED",
+  "production_evidence": "corridor_s1_full/attempt/c1_export/snapshot_pool_manifest.json",
+  "real_observation": "13 unique events remained indexed after 10 successful C1 exports and 3 rejected zero-candidate events.",
+  "status": "PASS",
+  "synthetic_streams": [
+    6,
+    10,
+    24,
+    40,
+    60
+  ]
+}

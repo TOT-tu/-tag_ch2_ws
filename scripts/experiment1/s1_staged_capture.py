@@ -105,16 +105,22 @@ class StagedSnapshotPool:
         self._rng = random.Random(seed)
         self._early: list[int] = []
         self._middle: list[int] = []
+        # Number of items that have entered the middle reservoir stream.  This
+        # is deliberately independent of the current reservoir length: once
+        # the reservoir is full, standard reservoir sampling draws from the
+        # complete stream prefix, not from ``len(_middle)``.
+        self._middle_seen = 0
         self._latest: deque[int] = deque()
         self.decisions: list[SnapshotPoolDecision] = []
 
     def _admit_middle(self, event_index: int) -> None:
+        self._middle_seen += 1
         if len(self._middle) < self.middle_capacity:
             self._middle.append(event_index)
             self.decisions.append(SnapshotPoolDecision(
                 event_index, "RETAIN_MIDDLE", "MIDDLE_RESERVOIR_FREE_SLOT"))
             return
-        draw = self._rng.randrange(len(self._middle) + 1)
+        draw = self._rng.randrange(self._middle_seen)
         if draw < self.middle_capacity:
             evicted = self._middle[draw]
             self._middle[draw] = event_index
@@ -153,6 +159,7 @@ class StagedSnapshotPool:
             "pool_capacity": self.capacity,
             "early_reserved": self.early_reserved,
             "middle_reservoir_capacity": self.middle_capacity,
+            "middle_stream_seen": self._middle_seen,
             "latest_reserved": self.latest_reserved,
             "reservoir_seed": S1_POOL_SEED,
             "event_count": event_count,

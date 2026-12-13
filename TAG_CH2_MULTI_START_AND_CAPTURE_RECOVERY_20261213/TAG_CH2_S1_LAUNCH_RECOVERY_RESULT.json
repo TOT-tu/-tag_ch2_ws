@@ -1,0 +1,18 @@
+{
+  "actual_gazebo_environment_starts": 1,
+  "c2_queries": 0,
+  "environment_ready_status": "PASS",
+  "episode_id": "TAG_CH2_MULTI_START_BOOKSTORE_S1_PRESTART_93006",
+  "evidence_scope": "REAL_ROS_VERIFIED",
+  "explorer_starts": 0,
+  "navigate_to_pose": 0,
+  "process_cleanup_evidence": "bookstore_s1_prestart/attempt_06/runtime/process_cleanup.json",
+  "raw_runner_status_before_source_correction": "NO_ELIGIBLE_CAPTURE",
+  "readiness_evidence": "bookstore_s1_prestart/attempt_06/runtime/environment_ready.json",
+  "remaining_scope": "No Explorer Start or navigation was authorized in Bookstore S1.",
+  "run_id": 93006,
+  "scene": "bookstore",
+  "source_correction": "The common finally block now preserves BOOKSTORE_S1_PRESTART_RECOVERY_PASS; no new ROS run was made after this correction.",
+  "status": "PASS",
+  "task_id": "TAG_CH2-MULTI-START-LIBRARY-AND-FULL-CAPTURE-RUNTIME-RECOVERY-V1"
+}

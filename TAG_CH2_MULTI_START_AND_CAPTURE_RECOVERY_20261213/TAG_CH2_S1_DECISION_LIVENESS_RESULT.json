@@ -1,0 +1,12 @@
+{
+  "candidate_batch": "OBSERVED",
+  "evidence": "corridor_s1_full/attempt/runtime/explorer.log",
+  "evidence_scope": "REAL_ROS_VERIFIED",
+  "explorer_start": "OBSERVED",
+  "failure_classification": "ENDGAME_RETURN_CONFIGURATION_MISMATCH",
+  "frontier_exhausted": "OBSERVED",
+  "navigate_action_terminality": "PASS",
+  "original_mrtsp_goal_dispatch": "OBSERVED",
+  "return_succeeded": "NOT_OBSERVED",
+  "status": "PARTIAL"
+}

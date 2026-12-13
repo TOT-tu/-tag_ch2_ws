@@ -1,0 +1,8 @@
+{
+  "basis": "runner outcome and capture_summary.json",
+  "c1_exporter_compute_path_to_pose": 0,
+  "c2_queries": 0,
+  "c3_queries": 0,
+  "evidence_scope": "REAL_ROS_VERIFIED",
+  "status": "PASS"
+}

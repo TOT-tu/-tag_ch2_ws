@@ -1,0 +1,104 @@
+{
+  "scenes": [
+    {
+      "schema": "tag_ch2_start_pose_connectivity_report_v1",
+      "scene": "bookstore",
+      "world_sha256": "ff40af6491f64be438fbf6d40298d981ef7a5f5ffb7f4489aeee00d885121498",
+      "checks": [
+        {
+          "start_id": "BOOKSTORE_S0",
+          "origin_start_id": "BOOKSTORE_S0",
+          "status": "PASS",
+          "method": "straight_line_sampled_at_0.20m",
+          "clearance_based": true
+        },
+        {
+          "start_id": "BOOKSTORE_S1",
+          "origin_start_id": "BOOKSTORE_S0",
+          "status": "NOT_PROVEN",
+          "method": "straight_line_sampled_at_0.20m",
+          "clearance_based": true
+        },
+        {
+          "start_id": "BOOKSTORE_S1_HISTORICAL_76002",
+          "origin_start_id": "BOOKSTORE_S0",
+          "status": "NOT_PROVEN",
+          "method": "straight_line_sampled_at_0.20m",
+          "clearance_based": true
+        },
+        {
+          "start_id": "BOOKSTORE_S2",
+          "origin_start_id": "BOOKSTORE_S0",
+          "status": "NOT_PROVEN",
+          "method": "straight_line_sampled_at_0.20m",
+          "clearance_based": true
+        },
+        {
+          "start_id": "BOOKSTORE_CANDIDATE_05",
+          "origin_start_id": "BOOKSTORE_S0",
+          "status": "NOT_PROVEN",
+          "method": "straight_line_sampled_at_0.20m",
+          "clearance_based": true
+        },
+        {
+          "start_id": "BOOKSTORE_CANDIDATE_06",
+          "origin_start_id": "BOOKSTORE_S0",
+          "status": "NOT_PROVEN",
+          "method": "straight_line_sampled_at_0.20m",
+          "clearance_based": true
+        }
+      ],
+      "status": "PARTIAL"
+    },
+    {
+      "schema": "tag_ch2_start_pose_connectivity_report_v1",
+      "scene": "corridor",
+      "world_sha256": "2b52a0ad88202c2f2b72f39a9101340ae9b9443c4245356c7a2c6ea11a5c07de",
+      "checks": [
+        {
+          "start_id": "CORRIDOR_S0",
+          "origin_start_id": "CORRIDOR_S0",
+          "status": "PASS",
+          "method": "straight_line_sampled_at_0.20m",
+          "clearance_based": true
+        },
+        {
+          "start_id": "CORRIDOR_S1",
+          "origin_start_id": "CORRIDOR_S0",
+          "status": "PASS",
+          "method": "straight_line_sampled_at_0.20m",
+          "clearance_based": true
+        },
+        {
+          "start_id": "CORRIDOR_CANDIDATE_03",
+          "origin_start_id": "CORRIDOR_S0",
+          "status": "PASS",
+          "method": "straight_line_sampled_at_0.20m",
+          "clearance_based": true
+        },
+        {
+          "start_id": "CORRIDOR_CANDIDATE_04",
+          "origin_start_id": "CORRIDOR_S0",
+          "status": "PASS",
+          "method": "straight_line_sampled_at_0.20m",
+          "clearance_based": true
+        },
+        {
+          "start_id": "CORRIDOR_CANDIDATE_05",
+          "origin_start_id": "CORRIDOR_S0",
+          "status": "NOT_PROVEN",
+          "method": "straight_line_sampled_at_0.20m",
+          "clearance_based": true
+        },
+        {
+          "start_id": "CORRIDOR_CANDIDATE_06",
+          "origin_start_id": "CORRIDOR_S0",
+          "status": "NOT_PROVEN",
+          "method": "straight_line_sampled_at_0.20m",
+          "clearance_based": true
+        }
+      ],
+      "status": "PASS"
+    }
+  ]
+}
