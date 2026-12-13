@@ -11,6 +11,8 @@ sys.path[:0] = [str(ROOT/'scripts/c2'), str(ROOT/'scripts/c3'), str(ROOT/'script
 from c1_problem_reader import read_c1_problem, plain
 from reference_context import content_payload, policy
 from s1_staged_capture import select_staged_v2
+from s1_return_contract import terminal_contract
+from experiment1_real_runner import _credible_process_cleanup
 
 
 def write(path, data):
@@ -18,11 +20,36 @@ def write(path, data):
     path.write_text(json.dumps(data, ensure_ascii=False, indent=2)+'\n')
 
 
-def audit(attempt, output, label='93007'):
+def _completion_evidence(attempt):
+    """Compute exploration qualification from the episode evidence itself."""
+    summary_path = attempt / 'runtime/real_execution_summary.json'
+    cleanup_path = attempt / 'runtime/process_cleanup.json'
+    log_path = attempt / 'runtime/explorer.log'
+    if not summary_path.is_file() or not cleanup_path.is_file():
+        return dict(status='FULL_EXPLORATION_INCOMPLETE', evidence_status='NOT_VERIFIED',
+                    reason='TERMINAL_EVIDENCE_MISSING')
+    try:
+        summary = json.loads(summary_path.read_text())
+        cleanup = json.loads(cleanup_path.read_text())
+        log = log_path.read_text(errors='replace') if log_path.is_file() else ''
+        verdict = terminal_contract(summary, _credible_process_cleanup(cleanup), log)
+        return dict(verdict, evidence_status='PASS',
+                    status=verdict['status'])
+    except (OSError, ValueError, TypeError, json.JSONDecodeError) as error:
+        return dict(status='FULL_EXPLORATION_INCOMPLETE', evidence_status='FAIL',
+                    reason=f'TERMINAL_EVIDENCE_INVALID:{error}')
+
+
+def audit(attempt, output, label='93007', scene='corridor', cohort_prefix=None):
+    attempt = Path(attempt)
+    output = Path(output)
+    cohort_prefix = cohort_prefix or f'TAG_CH2_{scene.upper()}_S1'
     events=[json.loads(x) for x in (attempt/'c1_export/decision_event_index.jsonl').read_text().splitlines() if x.strip()]
     exports=[json.loads(x) for x in (attempt/'c1_export/capture_events.jsonl').read_text().splitlines() if x.strip()]
     runtime=json.loads((attempt/'runtime/capture_configuration.json').read_text())
-    pool=json.loads((attempt/'c1_export/snapshot_pool_manifest.json').read_text())
+    pool_path = attempt/'c1_export/snapshot_pool_manifest.json'
+    pool=json.loads(pool_path.read_text())
+    completion = _completion_evidence(attempt)
     original={str(p.relative_to(attempt)):hashlib.sha256(p.read_bytes()).hexdigest()
               for p in attempt.rglob('*') if p.is_file()}
     records=[];seen=set(); preflight=[]
@@ -34,7 +61,7 @@ def audit(attempt, output, label='93007'):
                  candidate_batch_id=export['batch_id'],candidate_session_id=export['session_id'],
                  candidate_count=export['candidate_count'],effective_horizon=export['effective_horizon'],
                  strict_loader_status='NOT_RUN', source_identity_status='NOT_VERIFIED',
-                 exploration_completion_qualification='FULL_EXPLORATION_INCOMPLETE',
+                 exploration_completion_qualification=completion['status'],
                  fixed_problem_data_qualification='EVIDENCE_NOT_VERIFIED')
         try:
             p=read_c1_problem(path); manifest=plain(p.manifest); loaded=plain(p.loaded)
@@ -85,25 +112,33 @@ def audit(attempt, output, label='93007'):
     after={str(p.relative_to(attempt)):hashlib.sha256(p.read_bytes()).hexdigest()
            for p in attempt.rglob('*') if p.is_file()}
     assert original==after, 'HISTORICAL_EVIDENCE_CHANGED'
-    write(output/f'TAG_CH2_CORRIDOR_S1_{label}_STAGE_SELECTION_V2.json',selection)
-    write(output/f'TAG_CH2_CORRIDOR_S1_{label}_DATA_QUALIFICATION.json',dict(records=records,raw_file_sha256=original,
+    write(output/f'{cohort_prefix}_{label}_STAGE_SELECTION_V2.json',selection)
+    write(output/f'{cohort_prefix}_{label}_DATA_QUALIFICATION.json',dict(records=records,raw_file_sha256=original,
+        raw_manifest_sha256=hashlib.sha256(pool_path.read_bytes()).hexdigest(),
         original_unchanged=True,qualified_count=sum(r['fixed_problem_data_qualification']=='ELIGIBLE_FOR_CONTROLLED_OFFLINE_ANALYSIS' for r in records),
-        exploration_completion_qualification='FULL_EXPLORATION_INCOMPLETE' if label=='93007' else 'SEE_CURRENT_PILOT_RESULT'))
-    write(output/'TAG_CH2_CORRIDOR_S1_C2C3_PREFLIGHT.json',dict(status='INPUT_PREFLIGHT_COMPLETE_CONTEXT_NOT_CREATED',
+        exploration_completion_qualification=completion['status'], terminal_contract=completion,
+        total_candidate_event_count=len(events), nonempty_candidate_event_count=selection['nonempty_event_count'],
+        eligible_candidate_event_count=sum(1 for e in events if e.get('candidate_count', e.get('candidate_count_M', 0)) >= 2),
+        successful_c1_snapshot_count=len(records), strict_loader_pass_count=sum(r['strict_loader_status']=='PASS' for r in records)))
+    write(output/f'{cohort_prefix}_C2C3_PREFLIGHT.json',dict(status='INPUT_PREFLIGHT_COMPLETE_CONTEXT_NOT_CREATED',
         problems=preflight,problem_count=len(preflight),expected_relations=sum(r['relation_count'] for r in preflight),
         compute_path_to_pose=0,c2_formal_queries=0,c3_formal_queries=0))
-    write(output/'TAG_CH2_CORRIDOR_S1_REFERENCE_WORKLOAD_PLAN.json',dict(problem_count=len(selected),
+    write(output/f'{cohort_prefix}_REFERENCE_WORKLOAD_PLAN.json',dict(problem_count=len(selected),
         relation_count=sum(r['candidate_count']**2 for r in selected),problem_sizes=[r['candidate_count'] for r in selected],
         formal_queries_authorized=False))
-    with (output/f'TAG_CH2_CORRIDOR_S1_{label}_C1_AUDIT.csv').open('w',newline='') as stream:
+    with (output/f'{cohort_prefix}_{label}_C1_AUDIT.csv').open('w',newline='') as stream:
         fields=['problem_id','original_event_index','candidate_count','strict_loader_status','source_identity_status','fixed_problem_data_qualification','raw_evidence_path']
         writer=csv.DictWriter(stream,fieldnames=fields,lineterminator='\n');writer.writeheader()
         writer.writerows({k:r.get(k) for k in fields} for r in records)
     return dict(qualified=sum(r['fixed_problem_data_qualification']=='ELIGIBLE_FOR_CONTROLLED_OFFLINE_ANALYSIS' for r in records),
-                selected_by_stage=selection['selected_by_stage'],queries=sum(r['candidate_count']**2 for r in selected))
+                selected_by_stage=selection['selected_by_stage'],queries=sum(r['candidate_count']**2 for r in selected),
+                exploration_completion_qualification=completion['status'],
+                terminal_contract=completion)
 
 
 if __name__=='__main__':
     parser=argparse.ArgumentParser();parser.add_argument('--attempt',type=Path,required=True);parser.add_argument('--output',type=Path,required=True)
+    parser.add_argument('--label',default='93007');parser.add_argument('--scene',default='corridor',choices=('corridor','bookstore'))
+    parser.add_argument('--cohort-prefix')
     args=parser.parse_args();args.output.mkdir(parents=True,exist_ok=True)
-    print(json.dumps(audit(args.attempt,args.output)))
+    print(json.dumps(audit(args.attempt,args.output,args.label,args.scene,args.cohort_prefix)))

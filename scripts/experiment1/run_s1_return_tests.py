@@ -21,7 +21,8 @@ class Result(unittest.TextTestResult):
 
 if __name__=='__main__':
     p=argparse.ArgumentParser();p.add_argument('--output',type=Path,required=True);a=p.parse_args()
-    modules=['test_s1_return_v2','test_s1_staged_capture','test_p0_runtime_contract']
+    modules=['test_s1_return_v2','test_s1_staged_capture','test_p0_runtime_contract',
+             'test_bookstore_s1_closeout']
     suite=unittest.defaultTestLoader.loadTestsFromNames(modules)
     stream=io.StringIO();r=unittest.TextTestRunner(stream=stream,verbosity=2,resultclass=Result).run(suite)
     data=dict(status='PASS' if r.wasSuccessful() else 'FAIL',tests_run=r.testsRun,skipped=len(r.skipped),

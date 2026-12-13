@@ -1,0 +1,11 @@
+{
+  "bookstore_input_preflight": "NOT_RUN",
+  "bookstore_planned_relations": 0,
+  "corridor_input_preflight": "PASS",
+  "corridor_planned_relations": 242,
+  "formal_c2_context": "NOT_RUN",
+  "formal_c2_queries": 0,
+  "formal_c3_queries": 0,
+  "formal_c3_reference_queries": "NOT_RUN",
+  "status": "INCOMPLETE_BOOKSTORE_INPUT_NOT_AVAILABLE"
+}

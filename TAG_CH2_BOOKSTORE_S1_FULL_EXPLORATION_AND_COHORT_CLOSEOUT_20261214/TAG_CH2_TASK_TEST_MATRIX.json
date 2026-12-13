@@ -1,0 +1,15 @@
+{
+  "bookstore_blocking_gate": "G4_STABLE_READINESS_FAILED",
+  "bookstore_full_exploration": "INCOMPLETE",
+  "bookstore_plan_only": "PASS",
+  "corridor_real_data_audit": "PASS",
+  "offline_tests": "PASS",
+  "status": "INCOMPLETE",
+  "tests_run": 27,
+  "existing_regression_tests_run": 29,
+  "evidence_scope": {
+    "offline": "SYNTHETIC_TEST_AND_REAL_DATA_OFFLINE_VERIFIED",
+    "plan_only": "REAL_ROS_VERIFIED",
+    "full_bookstore": "REAL_ROS_VERIFIED_INCOMPLETE"
+  }
+}

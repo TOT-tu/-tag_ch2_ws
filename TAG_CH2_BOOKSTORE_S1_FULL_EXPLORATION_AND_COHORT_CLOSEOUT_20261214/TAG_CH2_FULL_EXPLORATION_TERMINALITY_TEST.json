@@ -1,0 +1,22 @@
+{
+  "status": "PASS",
+  "tests": [
+    {
+      "test": "test_s1_return_v2.ReturnV2.test_nine_terminal_cases_and_identity_time_counterexamples",
+      "status": "PASS"
+    },
+    {
+      "test": "test_s1_return_v2.ReturnV2.test_production_finalizer_rejects_false_full_summary",
+      "status": "PASS"
+    },
+    {
+      "test": "test_bookstore_s1_closeout.BookstoreS1CloseoutTest.test_finalizer_uses_authoritative_c1_manifest_and_nonempty_boundaries",
+      "status": "PASS"
+    },
+    {
+      "test": "test_bookstore_s1_closeout.BookstoreS1CloseoutTest.test_real_corridor_terminal_qualification_is_episode_derived",
+      "status": "PASS"
+    }
+  ],
+  "source": "TASK_OFFLINE_TEST_RESULTS.json"
+}

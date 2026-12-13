@@ -6,7 +6,7 @@ set -euo pipefail
 # unique identity, performs the no-ROS plan gate, and then delegates to the
 # existing production C1 runner.  It does not start a second ROS stack.
 
-MODE="${1:?bookstore-prestart or corridor-full}"
+MODE="${1:?bookstore-prestart, bookstore-full, or corridor-full}"
 RUN_ID="${2:?run id}"
 EPISODE_ID="${3:?episode id}"
 ATTEMPT_ROOT="${4:?container-visible attempt root}"
@@ -45,7 +45,14 @@ fi
 
 EXECUTION_ARGS=(--plan-real-execution)
 if [[ "${TAG_CH2_S1_V2:-0}" == "1" && "${TAG_CH2_PLAN_ONLY:-0}" != "1" ]]; then
-  [[ "$MODE" == "corridor-full" && "$SCENE" == "corridor" ]] || exit 2
+  if [[ "$MODE" == "bookstore-full" && "$SCENE" == "bookstore" ]]; then
+    :
+  elif [[ "$MODE" == "corridor-full" && "$SCENE" == "corridor" ]]; then
+    :
+  else
+    echo "RUNTIME_MODE_INVALID" >&2
+    exit 2
+  fi
   EXECUTION_ARGS=(--real-execution-authorized --attempt-root "$ATTEMPT_ROOT"
                   --reservation-root "$IDENTITY_DIR/reservation" --run-identity-registry "$REGISTRY")
 fi
@@ -84,7 +91,11 @@ ARGS=(
 if [[ "${MODE}" == "bookstore-prestart" ]]; then
   [[ "${SCENE}" == "bookstore" ]] || { echo "PRESTART_SCENE_INVALID" >&2; exit 2; }
   ARGS+=(--prestart-recovery-only)
-elif [[ "${MODE}" != "corridor-full" || "${SCENE}" != "corridor" ]]; then
+elif [[ "${MODE}" == "bookstore-full" && "${SCENE}" == "bookstore" ]]; then
+  :
+elif [[ "${MODE}" == "corridor-full" && "${SCENE}" == "corridor" ]]; then
+  :
+else
   echo "RUNTIME_MODE_INVALID" >&2
   exit 2
 fi

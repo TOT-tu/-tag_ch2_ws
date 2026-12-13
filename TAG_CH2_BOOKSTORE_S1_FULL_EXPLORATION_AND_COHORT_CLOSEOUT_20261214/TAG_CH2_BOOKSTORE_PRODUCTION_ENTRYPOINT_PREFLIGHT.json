@@ -1,0 +1,401 @@
+{
+  "compute_path_to_pose_submissions": 0,
+  "evidence_type": "REAL_ROS_VERIFIED",
+  "explorer_starts": 0,
+  "gazebo_starts": 0,
+  "mode": "bookstore-prestart",
+  "navigate_to_pose_submissions": 0,
+  "plan": {
+    "attempt_root_status": "NOT_CREATED",
+    "compute_path_submissions": 0,
+    "delegated_c1_command": [
+      "/usr/bin/python3",
+      "/workspace/tag_ch2_ws/scripts/c3/run_c4_1_c1_real_capture.py",
+      "--experiment1-mode",
+      "--attempt-root",
+      "<UNRESERVED_ATTEMPT_ROOT>",
+      "--run-id",
+      "95001",
+      "--episode-id",
+      "TAG_CH2_BOOKSTORE_S1_95001",
+      "--scene",
+      "bookstore",
+      "--explorer-executable",
+      "/tmp/tag_ch2_build/explorer_install/frontier_exploration_ros2/lib/frontier_exploration_ros2/frontier_explorer",
+      "--control-executable",
+      "/tmp/tag_ch2_build/explorer_install/frontier_exploration_ros2/lib/frontier_exploration_ros2/frontier_exploration_ctl",
+      "--explorer-params-file",
+      "/tmp/tag_ch2_build/explorer_install/frontier_exploration_ros2/share/frontier_exploration_ros2/config/params.yaml",
+      "--validator",
+      "/workspace/tag_ch2_ws/scripts/verification/validate_c1_problem.py",
+      "--benchmark-launch-script",
+      "/workspace/tag_ch2_ws/scripts/experiment1/s1_benchmark_launch.sh",
+      "--capture-duration-s",
+      "900",
+      "--max-navigate-goals",
+      "30",
+      "--max-exported-problems",
+      "24",
+      "--max-candidates",
+      "12",
+      "--configured-planning-horizon",
+      "8",
+      "--capture-configuration",
+      "/workspace/tag_ch2_ws/scripts/experiment1/config/experiment1_s1_staged_capture_v2.json",
+      "--capture-configuration-id",
+      "064180437270187daf19f0b12d9c6ce5e9c2faa071622ab565cc5b4fc4e64e01",
+      "--experiment1-runtime-identity",
+      "<PLAN_ONLY_RUNTIME_IDENTITY>",
+      "--expected-explorer-revision",
+      "11bf6c2a542d05c924d1902e1e72588f9932ece2",
+      "--selection-protocol-id",
+      "EARLIEST_ELIGIBLE_DISTINCT_BATCH_PER_NONEMPTY_EVENT_STAGE_V2",
+      "--s1-staged-mode"
+    ],
+    "explorer_starts": 0,
+    "gazebo_starts": 0,
+    "identity": {
+      "algorithm_source_revision": "f2d39b053edf99131e98154d30e6ff3ac3be7b5f",
+      "c1_exporter_launch_sha256": "53727974a7370b86ba8054729c83e38cec79a3f8c99a5c0bd7095a83dbf2e29a",
+      "c1_loader_source_sha256": "4c418a9f12bba511ab77a724bfda7ddb27ada88036cbd920b791741052c98e70",
+      "c1_runner_source_sha256": "0f117acf5d03a61c2b95f3d5a4af6e0a6db4654f00c860104143dd0eade34ac3",
+      "checks": {
+        "actual_rmw": {
+          "actual": "rmw_fastrtps_cpp",
+          "expected": "rmw_fastrtps_cpp",
+          "match": true,
+          "source": "trusted deployment probe"
+        },
+        "algorithm_git_sha": {
+          "actual": "4d574d5d7b0639401e522236541f14e8cf9393b0",
+          "expected": "4d574d5d7b0639401e522236541f14e8cf9393b0",
+          "match": true,
+          "source": "git rev-parse algorithm"
+        },
+        "benchmark_launch_script": {
+          "actual_sha256": "d778d15102a94e80cb383b02a8583aa56609885c829bf8d012fc178d77358088",
+          "exists": true,
+          "expected_sha256": "d778d15102a94e80cb383b02a8583aa56609885c829bf8d012fc178d77358088",
+          "match": true,
+          "path": "/workspace/tag_ch2_ws/scripts/experiment1/s1_benchmark_launch.sh",
+          "source": "sha256 benchmark launch"
+        },
+        "bookstore_world": {
+          "actual_sha256": "ff40af6491f64be438fbf6d40298d981ef7a5f5ffb7f4489aeee00d885121498",
+          "exists": true,
+          "expected_sha256": "ff40af6491f64be438fbf6d40298d981ef7a5f5ffb7f4489aeee00d885121498",
+          "match": true,
+          "path": "/opt/benchmark_ws/simulation/worlds/bookstore/bookstore.world",
+          "source": "sha256 bookstore world"
+        },
+        "control_executable": {
+          "actual_sha256": "8a199d1073b2379da03f0144e927f92202a7dd8ca4418b02e276ea8aef4bd698",
+          "exists": true,
+          "expected_sha256": "8a199d1073b2379da03f0144e927f92202a7dd8ca4418b02e276ea8aef4bd698",
+          "match": true,
+          "path": "/tmp/tag_ch2_build/explorer_install/frontier_exploration_ros2/lib/frontier_exploration_ros2/frontier_exploration_ctl",
+          "source": "sha256 control executable"
+        },
+        "embedded_source_revision_verified": {
+          "actual": "11bf6c2a542d05c924d1902e1e72588f9932ece2",
+          "expected": "11bf6c2a542d05c924d1902e1e72588f9932ece2",
+          "match": true,
+          "source": "Explorer git checkout"
+        },
+        "explorer_executable": {
+          "actual_sha256": "4c5595848721aa29b52193cc0392a5dd7bf964d76dbd6c603fc38834edec203b",
+          "exists": true,
+          "expected_sha256": "4c5595848721aa29b52193cc0392a5dd7bf964d76dbd6c603fc38834edec203b",
+          "match": true,
+          "path": "/tmp/tag_ch2_build/explorer_install/frontier_exploration_ros2/lib/frontier_exploration_ros2/frontier_explorer",
+          "source": "sha256 Explorer executable"
+        },
+        "explorer_git_sha": {
+          "actual": "11bf6c2a542d05c924d1902e1e72588f9932ece2",
+          "expected": "11bf6c2a542d05c924d1902e1e72588f9932ece2",
+          "match": true,
+          "source": "git rev-parse Explorer"
+        },
+        "explorer_params_file": {
+          "actual_sha256": "c974faf78fd3388f783ce9055ff5ec228f0a41ae62e6864e1128d5a345b03c4b",
+          "exists": true,
+          "expected_sha256": "c974faf78fd3388f783ce9055ff5ec228f0a41ae62e6864e1128d5a345b03c4b",
+          "match": true,
+          "path": "/tmp/tag_ch2_build/explorer_install/frontier_exploration_ros2/share/frontier_exploration_ros2/config/params.yaml",
+          "source": "sha256 Explorer params"
+        },
+        "exporter_binary": {
+          "actual_sha256": "83d82715a24c554332934666e0115adaf67b3c8db5b19090de2bd4973a0bce27",
+          "exists": true,
+          "expected_sha256": "83d82715a24c554332934666e0115adaf67b3c8db5b19090de2bd4973a0bce27",
+          "match": true,
+          "path": "/tmp/tag_ch2_build/install/tag_ch2_ros_adapter/lib/tag_ch2_ros_adapter/tag_ch2_fixed_problem_exporter",
+          "source": "sha256 C1 exporter executable"
+        },
+        "image_id": {
+          "actual": "sha256:8a4fb7bc31bc7ea81893e34e5d979acd02bf8f220ed95f17c56500242c2a1e59",
+          "expected": "sha256:8a4fb7bc31bc7ea81893e34e5d979acd02bf8f220ed95f17c56500242c2a1e59",
+          "match": true,
+          "source": "trusted deployment probe"
+        },
+        "probe_algorithm_git_sha": {
+          "actual": "4d574d5d7b0639401e522236541f14e8cf9393b0",
+          "expected": "4d574d5d7b0639401e522236541f14e8cf9393b0",
+          "match": true,
+          "source": "trusted deployment probe"
+        },
+        "probe_explorer_git_sha": {
+          "actual": "11bf6c2a542d05c924d1902e1e72588f9932ece2",
+          "expected": "11bf6c2a542d05c924d1902e1e72588f9932ece2",
+          "match": true,
+          "source": "trusted deployment probe"
+        }
+      },
+      "configuration_id": "064180437270187daf19f0b12d9c6ce5e9c2faa071622ab565cc5b4fc4e64e01",
+      "deployment_validation": {
+        "checks": {
+          "actual_rmw": {
+            "actual": "rmw_fastrtps_cpp",
+            "expected": "rmw_fastrtps_cpp",
+            "match": true,
+            "source": "trusted deployment probe"
+          },
+          "algorithm_git_sha": {
+            "actual": "4d574d5d7b0639401e522236541f14e8cf9393b0",
+            "expected": "4d574d5d7b0639401e522236541f14e8cf9393b0",
+            "match": true,
+            "source": "git rev-parse algorithm"
+          },
+          "benchmark_launch_script": {
+            "actual_sha256": "d778d15102a94e80cb383b02a8583aa56609885c829bf8d012fc178d77358088",
+            "exists": true,
+            "expected_sha256": "d778d15102a94e80cb383b02a8583aa56609885c829bf8d012fc178d77358088",
+            "match": true,
+            "path": "/workspace/tag_ch2_ws/scripts/experiment1/s1_benchmark_launch.sh",
+            "source": "sha256 benchmark launch"
+          },
+          "bookstore_world": {
+            "actual_sha256": "ff40af6491f64be438fbf6d40298d981ef7a5f5ffb7f4489aeee00d885121498",
+            "exists": true,
+            "expected_sha256": "ff40af6491f64be438fbf6d40298d981ef7a5f5ffb7f4489aeee00d885121498",
+            "match": true,
+            "path": "/opt/benchmark_ws/simulation/worlds/bookstore/bookstore.world",
+            "source": "sha256 bookstore world"
+          },
+          "control_executable": {
+            "actual_sha256": "8a199d1073b2379da03f0144e927f92202a7dd8ca4418b02e276ea8aef4bd698",
+            "exists": true,
+            "expected_sha256": "8a199d1073b2379da03f0144e927f92202a7dd8ca4418b02e276ea8aef4bd698",
+            "match": true,
+            "path": "/tmp/tag_ch2_build/explorer_install/frontier_exploration_ros2/lib/frontier_exploration_ros2/frontier_exploration_ctl",
+            "source": "sha256 control executable"
+          },
+          "embedded_source_revision_verified": {
+            "actual": "11bf6c2a542d05c924d1902e1e72588f9932ece2",
+            "expected": "11bf6c2a542d05c924d1902e1e72588f9932ece2",
+            "match": true,
+            "source": "Explorer git checkout"
+          },
+          "explorer_executable": {
+            "actual_sha256": "4c5595848721aa29b52193cc0392a5dd7bf964d76dbd6c603fc38834edec203b",
+            "exists": true,
+            "expected_sha256": "4c5595848721aa29b52193cc0392a5dd7bf964d76dbd6c603fc38834edec203b",
+            "match": true,
+            "path": "/tmp/tag_ch2_build/explorer_install/frontier_exploration_ros2/lib/frontier_exploration_ros2/frontier_explorer",
+            "source": "sha256 Explorer executable"
+          },
+          "explorer_git_sha": {
+            "actual": "11bf6c2a542d05c924d1902e1e72588f9932ece2",
+            "expected": "11bf6c2a542d05c924d1902e1e72588f9932ece2",
+            "match": true,
+            "source": "git rev-parse Explorer"
+          },
+          "explorer_params_file": {
+            "actual_sha256": "c974faf78fd3388f783ce9055ff5ec228f0a41ae62e6864e1128d5a345b03c4b",
+            "exists": true,
+            "expected_sha256": "c974faf78fd3388f783ce9055ff5ec228f0a41ae62e6864e1128d5a345b03c4b",
+            "match": true,
+            "path": "/tmp/tag_ch2_build/explorer_install/frontier_exploration_ros2/share/frontier_exploration_ros2/config/params.yaml",
+            "source": "sha256 Explorer params"
+          },
+          "exporter_binary": {
+            "actual_sha256": "83d82715a24c554332934666e0115adaf67b3c8db5b19090de2bd4973a0bce27",
+            "exists": true,
+            "expected_sha256": "83d82715a24c554332934666e0115adaf67b3c8db5b19090de2bd4973a0bce27",
+            "match": true,
+            "path": "/tmp/tag_ch2_build/install/tag_ch2_ros_adapter/lib/tag_ch2_ros_adapter/tag_ch2_fixed_problem_exporter",
+            "source": "sha256 C1 exporter executable"
+          },
+          "image_id": {
+            "actual": "sha256:8a4fb7bc31bc7ea81893e34e5d979acd02bf8f220ed95f17c56500242c2a1e59",
+            "expected": "sha256:8a4fb7bc31bc7ea81893e34e5d979acd02bf8f220ed95f17c56500242c2a1e59",
+            "match": true,
+            "source": "trusted deployment probe"
+          },
+          "probe_algorithm_git_sha": {
+            "actual": "4d574d5d7b0639401e522236541f14e8cf9393b0",
+            "expected": "4d574d5d7b0639401e522236541f14e8cf9393b0",
+            "match": true,
+            "source": "trusted deployment probe"
+          },
+          "probe_explorer_git_sha": {
+            "actual": "11bf6c2a542d05c924d1902e1e72588f9932ece2",
+            "expected": "11bf6c2a542d05c924d1902e1e72588f9932ece2",
+            "match": true,
+            "source": "trusted deployment probe"
+          }
+        },
+        "deployment_probe": {
+          "reason": "REAL_DEPLOYMENT_PROBE",
+          "status": "PASS"
+        },
+        "evidence_scope": "REAL_DEPLOYMENT_IDENTITY",
+        "explorer_parameter_validation": {
+          "evidence_scope": "FILE_CONTENT_IDENTITY_ONLY",
+          "file": {
+            "actual_sha256": "c974faf78fd3388f783ce9055ff5ec228f0a41ae62e6864e1128d5a345b03c4b",
+            "exists": true,
+            "expected_sha256": "c974faf78fd3388f783ce9055ff5ec228f0a41ae62e6864e1128d5a345b03c4b",
+            "match": true,
+            "path": "/tmp/tag_ch2_build/explorer_install/frontier_exploration_ros2/share/frontier_exploration_ros2/config/params.yaml",
+            "source": "sha256 Explorer params"
+          },
+          "status": "PASS"
+        },
+        "failure_reasons": [],
+        "overall_configuration_match": true,
+        "probe_payload": {
+          "actual_rmw": "rmw_fastrtps_cpp",
+          "algorithm_git_sha": "4d574d5d7b0639401e522236541f14e8cf9393b0",
+          "evidence_type": "REAL_DEPLOYMENT_PROBE",
+          "explorer_git_sha": "11bf6c2a542d05c924d1902e1e72588f9932ece2",
+          "image_id": "sha256:8a4fb7bc31bc7ea81893e34e5d979acd02bf8f220ed95f17c56500242c2a1e59",
+          "schema": "tag_ch2_deployment_probe_v1"
+        },
+        "schema": "tag_ch2_experiment1_deployment_validation_v1",
+        "source_identity": {
+          "c1_exporter_launch_sha256": "53727974a7370b86ba8054729c83e38cec79a3f8c99a5c0bd7095a83dbf2e29a",
+          "c1_loader_sha256": "4c418a9f12bba511ab77a724bfda7ddb27ada88036cbd920b791741052c98e70",
+          "c1_runner_sha256": "0f117acf5d03a61c2b95f3d5a4af6e0a6db4654f00c860104143dd0eade34ac3",
+          "configuration_id": "064180437270187daf19f0b12d9c6ce5e9c2faa071622ab565cc5b4fc4e64e01"
+        },
+        "status": "PASS"
+      },
+      "explorer_parameter_validation": {
+        "evidence_scope": "FILE_CONTENT_IDENTITY_ONLY",
+        "file": {
+          "actual_sha256": "c974faf78fd3388f783ce9055ff5ec228f0a41ae62e6864e1128d5a345b03c4b",
+          "exists": true,
+          "expected_sha256": "c974faf78fd3388f783ce9055ff5ec228f0a41ae62e6864e1128d5a345b03c4b",
+          "match": true,
+          "path": "/tmp/tag_ch2_build/explorer_install/frontier_exploration_ros2/share/frontier_exploration_ros2/config/params.yaml",
+          "source": "sha256 Explorer params"
+        },
+        "status": "PASS"
+      },
+      "explorer_source_revision": "11bf6c2a542d05c924d1902e1e72588f9932ece2",
+      "failure_reasons": [],
+      "overall_configuration_match": true,
+      "production_entrypoints": {
+        "checks": {
+          "c1_exporter_launch": {
+            "exists": true,
+            "git_tracked": true,
+            "path": "/workspace/tag_ch2_ws/src/tag_ch2_ros_adapter/launch/tag_ch2_fixed_problem_exporter.launch.py",
+            "sha256": "53727974a7370b86ba8054729c83e38cec79a3f8c99a5c0bd7095a83dbf2e29a"
+          },
+          "c1_exporter_source": {
+            "exists": true,
+            "git_tracked": true,
+            "path": "/workspace/tag_ch2_ws/src/tag_ch2_ros_adapter/src/tag_ch2_fixed_problem_exporter.cpp",
+            "sha256": "37f8ee232f63ebcd6641c0613e44cdbc494372d6265315a0c5be8b4bce64757c"
+          },
+          "c1_loader": {
+            "exists": true,
+            "git_tracked": true,
+            "path": "/workspace/tag_ch2_ws/scripts/verification/validate_c1_problem.py",
+            "sha256": "4c418a9f12bba511ab77a724bfda7ddb27ada88036cbd920b791741052c98e70"
+          },
+          "c1_runner": {
+            "exists": true,
+            "git_tracked": true,
+            "path": "/workspace/tag_ch2_ws/scripts/c3/run_c4_1_c1_real_capture.py",
+            "sha256": "0f117acf5d03a61c2b95f3d5a4af6e0a6db4654f00c860104143dd0eade34ac3"
+          },
+          "c2_context": {
+            "exists": true,
+            "git_tracked": true,
+            "path": "/workspace/tag_ch2_ws/scripts/c2/reference_context.py",
+            "sha256": "257ce0174ed509d230b204c545e35d5a7d35c580704d7aa27edf4600a8d28a49"
+          },
+          "c3_reference_data": {
+            "exists": true,
+            "git_tracked": true,
+            "path": "/workspace/tag_ch2_ws/scripts/c3/reference_data.py",
+            "sha256": "c380d83cad1c9f9eba0d8ac62935ff858cf772b6e2c46e2c8db6b6b36f0f361b"
+          },
+          "s1_benchmark_launch": {
+            "exists": true,
+            "git_tracked": true,
+            "path": "/workspace/tag_ch2_ws/scripts/experiment1/s1_benchmark_launch.sh",
+            "sha256": "d778d15102a94e80cb383b02a8583aa56609885c829bf8d012fc178d77358088"
+          },
+          "s1_runner": {
+            "exists": true,
+            "git_tracked": true,
+            "path": "/workspace/tag_ch2_ws/scripts/experiment1/experiment1_real_runner.py",
+            "sha256": "38b3e2c17becffd556f3dc07bd3538aeb34018815a3a8e235af00e2304f81fff"
+          }
+        },
+        "status": "PASS"
+      },
+      "required_runtime_inputs": {
+        "benchmark_launch_script": {
+          "exists": true,
+          "path": "/workspace/tag_ch2_ws/scripts/experiment1/s1_benchmark_launch.sh",
+          "sha256": "d778d15102a94e80cb383b02a8583aa56609885c829bf8d012fc178d77358088"
+        },
+        "control_executable": {
+          "exists": true,
+          "path": "/tmp/tag_ch2_build/explorer_install/frontier_exploration_ros2/lib/frontier_exploration_ros2/frontier_exploration_ctl",
+          "sha256": "8a199d1073b2379da03f0144e927f92202a7dd8ca4418b02e276ea8aef4bd698"
+        },
+        "explorer_executable": {
+          "exists": true,
+          "path": "/tmp/tag_ch2_build/explorer_install/frontier_exploration_ros2/lib/frontier_exploration_ros2/frontier_explorer",
+          "sha256": "4c5595848721aa29b52193cc0392a5dd7bf964d76dbd6c603fc38834edec203b"
+        },
+        "explorer_params_file": {
+          "exists": true,
+          "path": "/tmp/tag_ch2_build/explorer_install/frontier_exploration_ros2/share/frontier_exploration_ros2/config/params.yaml",
+          "sha256": "c974faf78fd3388f783ce9055ff5ec228f0a41ae62e6864e1128d5a345b03c4b"
+        },
+        "exporter_binary": {
+          "exists": true,
+          "path": "/tmp/tag_ch2_build/install/tag_ch2_ros_adapter/lib/tag_ch2_ros_adapter/tag_ch2_fixed_problem_exporter",
+          "sha256": "83d82715a24c554332934666e0115adaf67b3c8db5b19090de2bd4973a0bce27"
+        },
+        "world_file": {
+          "exists": true,
+          "path": "/opt/benchmark_ws/simulation/worlds/bookstore/bookstore.world",
+          "sha256": "ff40af6491f64be438fbf6d40298d981ef7a5f5ffb7f4489aeee00d885121498"
+        }
+      },
+      "run_identity": {
+        "episode_id": "TAG_CH2_BOOKSTORE_S1_95001",
+        "helper": "/workspace/tag_ch2_ws/scripts/c4/check_and_reserve_run_identity.py",
+        "registry": "/workspace/tag_ch2_ws/run_identity_registry.json",
+        "run_id": 95001
+      },
+      "status": "PASS"
+    },
+    "identity_path": "<TEMPORARY_PLAN_IDENTITY_DELETED>",
+    "navigate_to_pose_submissions": 0,
+    "reservation_status": "NOT_RESERVED",
+    "run_identity_helper": "/workspace/tag_ch2_ws/scripts/c4/check_and_reserve_run_identity.py",
+    "status": "PLAN_ONLY"
+  },
+  "production_entrypoint": "run_s1_return_pilot.py → run_multi_start_runtime_recovery.sh → experiment1_real_runner.py",
+  "scene": "bookstore",
+  "status": "PASS"
+}

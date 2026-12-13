@@ -1,0 +1,16 @@
+{
+  "status": "PASS",
+  "evidence_type": "ORIGINAL_LOG_INDEX",
+  "large_raw_logs_retained_external": true,
+  "entries": [
+    {"path": "/home/robot/TAG_CH2_BOOKSTORE_S1_FULL_EXPLORATION_AND_COHORT_CLOSEOUT_20261214_PREFLIGHT_95001/bookstore/identity/plan_preflight.json", "size": 17882, "sha256": "1f4c52a1763ec7159f46c862e60fbad39832e6a54e2ae18aee458db5087670eb"},
+    {"path": "/home/robot/TAG_CH2_BOOKSTORE_S1_FULL_EXPLORATION_AND_COHORT_CLOSEOUT_20261214_PREFLIGHT_95001/container_preflight.json", "size": 4868, "sha256": "b6edecec98713aeea1173f9c66c61f207d73331c0204ca726766cd1dc7226956"},
+    {"path": "/home/robot/TAG_CH2_BOOKSTORE_S1_FULL_EXPLORATION_AND_COHORT_CLOSEOUT_20261214_RUN95002/runtime_command.json", "size": 6977, "sha256": "f31aaa29a7eb6792125bbeeb64f5ddb40b302942ea4131e8f8e89a6d76f14aef"},
+    {"path": "/home/robot/TAG_CH2_BOOKSTORE_S1_FULL_EXPLORATION_AND_COHORT_CLOSEOUT_20261214_RUN95002/container_state.json", "size": 9953, "sha256": "2e9b03552f31af46886341c2ed9db465765effb6a0e28c49b96d60eea178357c"},
+    {"path": "/home/robot/TAG_CH2_BOOKSTORE_S1_FULL_EXPLORATION_AND_COHORT_CLOSEOUT_20261214_RUN95002/container_cleanup.json", "size": 77, "sha256": "8460034dd9e0c2ce076948e22c55bef2e9245c85930654980c84fc25190f9eee"},
+    {"path": "/home/robot/TAG_CH2_BOOKSTORE_S1_FULL_EXPLORATION_AND_COHORT_CLOSEOUT_20261214_RUN95002/bookstore/attempt/runtime/readiness_failure_diagnosis.json", "size": 237082, "sha256": "a0a090c5d82e27e9ed7d2cb1337abc8dff0a12245ee1c09cccb53af2261eb75b"},
+    {"path": "/home/robot/TAG_CH2_BOOKSTORE_S1_FULL_EXPLORATION_AND_COHORT_CLOSEOUT_20261214_RUN95002/bookstore/attempt/runtime/navigation_readiness_observations.json", "size": 220777, "sha256": "ec2081402b45a2e901e86a66f9f2cb24a323f569c4e0da6dda06e770b8bf1887"},
+    {"path": "/home/robot/TAG_CH2_BOOKSTORE_S1_FULL_EXPLORATION_AND_COHORT_CLOSEOUT_20261214_RUN95002/bookstore/attempt/runtime/real_execution_summary.json", "size": 491228, "sha256": "4a8053ec8fb8a659528daddd32b4541068ed381899c437ae476c4ddfa5c6a7df"},
+    {"path": "/home/robot/TAG_CH2_BOOKSTORE_S1_FULL_EXPLORATION_AND_COHORT_CLOSEOUT_20261214_RUN95002/bookstore/attempt/runtime/capture_configuration.json", "size": 17655, "sha256": "8f0d7abf6565135e23ce4fd175f0bab45185a4ae0d462a295c502611c4141030"}
+  ]
+}

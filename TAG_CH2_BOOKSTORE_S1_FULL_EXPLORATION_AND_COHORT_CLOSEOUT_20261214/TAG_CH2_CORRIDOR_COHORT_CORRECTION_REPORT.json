@@ -1,0 +1,53 @@
+{
+  "historical_raw_files_unchanged": true,
+  "planned_relations": 242,
+  "repeatability": {
+    "first_problem_ids": [
+      "c487e0f2015249006167e92779f91068d9859567b4cee8e5c1e5f9273b58af5d",
+      "625e2a008c35d23224e204b61a10037c1ad3b0efe3888834a431fda0fb591d21",
+      "f13cf547c37c9d040b40dd1f957c350b7ed3cad8330a758b62181e2347c77226",
+      "0de0235851d77d7be08d7efe8986193e14014fe53d399665cfdcdc847ff058ce",
+      "f6d6dcc39dcc68bbcfd36cfa6e558233facbc168fbf68e30813f3d9c57a4c118",
+      "b84994027faeb930f333821bcac61b504a624eead5133aef775ab4d6ff9085b6",
+      "1ded586ac0b4336afee577f48892d31bfc2d32b99baaa174a76b616de676dfce",
+      "1393b49c9f8e76e2fe596a62dccf0e1dc24bfa8afa14ebb87dfc694675505073",
+      "f2a0aa4cfc8af457969abb6c0a203fa3e97b578cd079f291230e1effbdf633ce",
+      "be3ae85ad2b0eacc10ae9daa23c7ec0b22ca2b5a6d84a6f46baeefbb85294a78"
+    ],
+    "second_problem_ids": [
+      "c487e0f2015249006167e92779f91068d9859567b4cee8e5c1e5f9273b58af5d",
+      "625e2a008c35d23224e204b61a10037c1ad3b0efe3888834a431fda0fb591d21",
+      "f13cf547c37c9d040b40dd1f957c350b7ed3cad8330a758b62181e2347c77226",
+      "0de0235851d77d7be08d7efe8986193e14014fe53d399665cfdcdc847ff058ce",
+      "f6d6dcc39dcc68bbcfd36cfa6e558233facbc168fbf68e30813f3d9c57a4c118",
+      "b84994027faeb930f333821bcac61b504a624eead5133aef775ab4d6ff9085b6",
+      "1ded586ac0b4336afee577f48892d31bfc2d32b99baaa174a76b616de676dfce",
+      "1393b49c9f8e76e2fe596a62dccf0e1dc24bfa8afa14ebb87dfc694675505073",
+      "f2a0aa4cfc8af457969abb6c0a203fa3e97b578cd079f291230e1effbdf633ce",
+      "be3ae85ad2b0eacc10ae9daa23c7ec0b22ca2b5a6d84a6f46baeefbb85294a78"
+    ],
+    "selection_order_match": true,
+    "stage_match": true,
+    "status": "PASS"
+  },
+  "run_93007": {
+    "exploration_completion_qualification": "FULL_EXPLORATION_INCOMPLETE",
+    "planned_relations": 77,
+    "selected_by_stage": {
+      "Early": 2,
+      "Late": 2,
+      "Middle": 2
+    }
+  },
+  "run_94001": {
+    "exploration_completion_qualification": "FULL_EXPLORATION_RETURN_COMPLETED",
+    "planned_relations": 165,
+    "selected_by_stage": {
+      "Early": 2,
+      "Late": 0,
+      "Middle": 2
+    }
+  },
+  "selected_problem_count": 10,
+  "status": "CORRIDOR_S1_COHORT_CORRECTION_PASS"
+}

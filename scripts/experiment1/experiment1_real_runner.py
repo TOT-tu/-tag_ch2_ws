@@ -211,11 +211,53 @@ def execute_real_capture(args: argparse.Namespace, config: dict[str, Any],
 
 
 def _load_decision_events(attempt_root: Path) -> list[dict[str, Any]]:
-    path = Path(attempt_root) / "runtime/decision_event_index.json"
+    root = Path(attempt_root)
+    # The C1 exporter is the sampling authority.  The runtime JSON is only a
+    # pre-shutdown convenience copy and must not silently override it.
+    jsonl = root / "c1_export/decision_event_index.jsonl"
+    if jsonl.is_file():
+        return [json.loads(line) for line in jsonl.read_text(encoding="utf-8").splitlines()
+                if line.strip()]
+    path = root / "c1_export/decision_event_index.json"
+    if path.is_file():
+        value = json.loads(path.read_text(encoding="utf-8"))
+        return value if isinstance(value, list) else []
+    path = root / "runtime/decision_event_index.json"
+    if path.is_file():
+        value = json.loads(path.read_text(encoding="utf-8"))
+        return value if isinstance(value, list) else []
+    return []
+
+
+def _load_authoritative_pool_manifest(attempt_root: Path,
+                                      decision_events: list[dict[str, Any]]) -> tuple[dict[str, Any], dict[str, Any]]:
+    """Read and semantically verify the post-export C1 pool manifest.
+
+    ``runtime/snapshot_pool_manifest.json`` can be a pre-shutdown placeholder;
+    only the exporter manifest is authoritative for V2 selection and reporting.
+    """
+    path = Path(attempt_root) / "c1_export/snapshot_pool_manifest.json"
     if not path.is_file():
-        return []
-    value = json.loads(path.read_text(encoding="utf-8"))
-    return value if isinstance(value, list) else []
+        raise ValueError("SNAPSHOT_POOL_MANIFEST_NOT_VERIFIED")
+    manifest = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(manifest, dict):
+        raise ValueError("SNAPSHOT_POOL_MANIFEST_INVALID")
+    event_count = len(decision_events)
+    retained = manifest.get("retained_event_indices")
+    if (manifest.get("event_count") != event_count or not isinstance(retained, list)
+            or len(retained) != len(set(retained))
+            or any(type(i) is not int or not 1 <= i <= event_count for i in retained)):
+        raise ValueError("SNAPSHOT_POOL_MANIFEST_EVENT_BINDING_INVALID")
+    if manifest.get("retained_count", len(retained)) != len(retained):
+        raise ValueError("SNAPSHOT_POOL_MANIFEST_COUNT_INVALID")
+    return manifest, {
+        "status": "PASS",
+        "source": str(path),
+        "sha256": sha256_file(path),
+        "event_count": event_count,
+        "retained_event_indices": sorted(retained),
+        "retained_count": len(retained),
+    }
 
 
 def finalize_staged_capture(attempt_root: Path, scene: str,
@@ -258,14 +300,31 @@ def finalize_staged_capture(attempt_root: Path, scene: str,
         min_candidate_count=config["selection"]["min_candidate_count"],
         max_candidate_count=config["selection"]["max_candidate_count"],
     ) if event_count else []
+    selection_result: dict[str, Any] | None = None
+    pool_manifest: dict[str, Any] | None = None
+    pool_verification: dict[str, Any] = {"status": "NOT_APPLICABLE"}
     if config.get("configuration_version") == "V2":
         from s1_staged_capture import select_staged_v2
-        # Exporter flushes its authoritative pool on shutdown.  Finalization
-        # runs after cleanup and must read that final source rather than the
-        # runner's pre-shutdown placeholder.
-        pool = _read_json_if_present(attempt_root / "c1_export/snapshot_pool_manifest.json") or {}
-        selected = select_staged_v2(records, decision_events,
-                                   pool.get("retained_event_indices", []))["records"]
+        try:
+            pool_manifest, pool_verification = _load_authoritative_pool_manifest(
+                attempt_root, decision_events)
+            selection_result = select_staged_v2(
+                records, decision_events, pool_manifest["retained_event_indices"])
+            selected = selection_result["records"]
+        except (OSError, ValueError, json.JSONDecodeError) as error:
+            # Missing or mismatched production evidence is a failed admission,
+            # not an exception that can be mistaken for a successful run.
+            pool_manifest = None
+            pool_verification = {"status": "FAIL", "reason": str(error)}
+            selection_result = {
+                "nonempty_event_count": sum(
+                    1 for item in decision_events
+                    if item.get("candidate_count", item.get("candidate_count_M", 0)) >= 1),
+                "stage_boundaries": stage_boundaries(sum(
+                    1 for item in decision_events
+                    if item.get("candidate_count", item.get("candidate_count_M", 0)) >= 1)),
+            }
+            selected = []
     output = output_directory or attempt_root / "experiment1_s1_adapter"
     if output.exists():
         raise FileExistsError("S1_ADAPTER_OUTPUT_ALREADY_EXISTS")
@@ -293,7 +352,8 @@ def finalize_staged_capture(attempt_root: Path, scene: str,
                                  if (attempt_root / "runtime/explorer.log").is_file() else "")
     full_ok = terminal["status"] == "FULL_EXPLORATION_RETURN_COMPLETED"
     config_ok = _runtime_configuration_matches_s1(attempt_root, config, scene)
-    engineering = bool(cleanup_ok and readiness_ok and stop_ok and actions_ok and config_ok)
+    engineering = bool(cleanup_ok and readiness_ok and stop_ok and actions_ok and config_ok
+                       and pool_verification.get("status") in {"PASS", "NOT_APPLICABLE"})
     selected_count = sum(item.get("selection_status") == "SELECTED" for item in selected)
     stages = {stage: sum(item.get("selection_status") == "SELECTED" and item.get("stage") == stage
                          for item in selected) for stage in ("Early", "Middle", "Late")}
@@ -312,11 +372,21 @@ def finalize_staged_capture(attempt_root: Path, scene: str,
         "selected": selected,
         "strict_loader_failures": failures,
         "decision_event_count": event_count,
-        "stage_boundaries": stage_boundaries(event_count),
+        "total_candidate_event_count": event_count,
+        "nonempty_candidate_event_count": (selection_result or {}).get("nonempty_event_count", sum(
+            1 for item in decision_events if item.get("candidate_count", item.get("candidate_count_M", 0)) >= 1)),
+        "eligible_candidate_event_count": sum(
+            1 for item in decision_events if item.get("candidate_count", item.get("candidate_count_M", 0)) >= 2),
+        "successful_c1_snapshot_count": len(records),
+        "strict_loader_pass_count": sum(item.get("strict_loader_status") == "PASS" for item in records),
+        "stage_boundaries": (selection_result or {}).get("stage_boundaries", stage_boundaries(event_count)),
         "selected_count": selected_count,
         "selected_by_stage": stages,
         "stage_shortage": [stage for stage, count in stages.items() if count < 2],
-        "snapshot_pool_manifest": _read_json_if_present(attempt_root / "runtime/snapshot_pool_manifest.json"),
+        "snapshot_pool_manifest": pool_manifest if pool_manifest is not None else
+            _read_json_if_present(attempt_root / "runtime/snapshot_pool_manifest.json"),
+        "snapshot_pool_manifest_verification": pool_verification,
+        "snapshot_pool_manifest_sha256": pool_verification.get("sha256"),
         "c2c3_formal_queries": 0,
         "compute_path_submissions": 0,
         "cleanup_success": cleanup_ok,

@@ -1,0 +1,53 @@
+{
+  "blocking_evidence": "/home/robot/TAG_CH2_BOOKSTORE_S1_FULL_EXPLORATION_AND_COHORT_CLOSEOUT_20261214_RUN95002/bookstore/attempt/runtime/readiness_failure_diagnosis.json",
+  "candidate_event_count": 0,
+  "cleanup_status": "INCOMPLETE",
+  "compute_path_to_pose_submissions": 0,
+  "episode_id": "TAG_CH2_BOOKSTORE_S1_95002",
+  "explorer_starts": 0,
+  "first_blocking_event": "G4_STABLE_READINESS_FAILED",
+  "formal_c2_queries": 0,
+  "formal_c3_queries": 0,
+  "frontier_exhausted": "NOT_OBSERVED",
+  "gazebo_starts": 1,
+  "navigate_to_pose_submissions": 0,
+  "qualification": "NOT_ELIGIBLE",
+  "raw_evidence_root": "/home/robot/TAG_CH2_BOOKSTORE_S1_FULL_EXPLORATION_AND_COHORT_CLOSEOUT_20261214_RUN95002",
+  "readiness_failures": [
+    "PLANNER_STATE_NOT_ACTIVE",
+    "CONTROLLER_STATE_NOT_ACTIVE",
+    "BT_NAVIGATOR_STATE_NOT_ACTIVE",
+    "OCCUPANCY_MESSAGE_COUNT_ZERO",
+    "RAW_COSTMAP_MESSAGE_COUNT_ZERO",
+    "GLOBAL_COSTMAP_MESSAGE_COUNT_ZERO",
+    "LOCAL_COSTMAP_MESSAGE_COUNT_ZERO",
+    "CLOCK_NOT_ADVANCING",
+    "MAP_TO_ODOM_TRANSFORM_STATUS_UNAVAILABLE",
+    "ODOM_TO_BASE_FOOTPRINT_TRANSFORM_STATUS_UNAVAILABLE",
+    "MAP_TO_BASE_FOOTPRINT_TRANSFORM_STATUS_UNAVAILABLE"
+  ],
+  "return_succeeded": "NOT_OBSERVED",
+  "run_id": 95002,
+  "scene": "bookstore",
+  "selected_by_stage": {
+    "Early": 0,
+    "Late": 0,
+    "Middle": 0
+  },
+  "selected_problem_count": 0,
+  "start_id": "BOOKSTORE_S1",
+  "status": "INCOMPLETE",
+  "stop_status": "NOT_REQUESTED",
+  "successful_c1_snapshot_count": 0,
+  "terminal_contract": {
+    "action_terminality_pass": false,
+    "at_start_no_return_goal_observed": false,
+    "cleanup_pass": false,
+    "frontier_exhausted": false,
+    "return_events": [],
+    "return_succeeded": false,
+    "status": "FULL_EXPLORATION_INCOMPLETE",
+    "stop_pass": false,
+    "termination_reason": null
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "historical_raw_files_modified": false,
+  "raw_root_inventory_sha256": {
+    "/home/robot/TAG_CH2_CORRIDOR_S1_RETURN_V2_20261214_RUN94001/corridor/attempt": "39fae18d243940f2f90bcdf3f7ae68a9f0e1dfc35153b2c801fafcc3ebe0a133",
+    "/home/robot/TAG_CH2_MULTI_START_AND_FULL_CAPTURE_RECOVERY_20261213/corridor_s1_full/attempt": "acb01a45943ce45693579e6b0576e56229488fbd4353238f792df02403809e90"
+  },
+  "raw_roots": [
+    "/home/robot/TAG_CH2_MULTI_START_AND_FULL_CAPTURE_RECOVERY_20261213/corridor_s1_full/attempt",
+    "/home/robot/TAG_CH2_CORRIDOR_S1_RETURN_V2_20261214_RUN94001/corridor/attempt"
+  ],
+  "status": "PASS"
+}

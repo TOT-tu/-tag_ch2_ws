@@ -1,0 +1,6 @@
+{
+  "authoritative_source": "c1_export/snapshot_pool_manifest.json",
+  "negative_missing_manifest": "PASS",
+  "nonempty_stage_boundary_test": "PASS",
+  "status": "PASS"
+}
