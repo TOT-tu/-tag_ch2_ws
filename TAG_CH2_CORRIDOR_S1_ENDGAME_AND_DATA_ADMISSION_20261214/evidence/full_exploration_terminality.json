@@ -1,0 +1,24 @@
+{
+  "action_terminality_pass": true,
+  "at_start_no_return_goal_observed": false,
+  "cleanup_pass": true,
+  "frontier_exhausted": true,
+  "return_events": [
+    {
+      "clock_domain": "ROS_SIM_TIME",
+      "dispatch_id": 6,
+      "episode_id": "TAG_CH2_CORRIDOR_S1_RETURN_V2_94001",
+      "event": "RETURN_SUCCEEDED",
+      "event_seq": 3,
+      "goal_uuid": "5923b5629ced743b7e2e9a6da7bd84e9",
+      "received_steady_ns": "36851980782258",
+      "schema": "tag_ch2_episode_boundary_event_v1",
+      "sim_time_ns": 85540000000,
+      "terminal_status": 4
+    }
+  ],
+  "return_succeeded": true,
+  "status": "FULL_EXPLORATION_RETURN_COMPLETED",
+  "stop_pass": true,
+  "termination_reason": "FRONTIER_EXHAUSTED"
+}

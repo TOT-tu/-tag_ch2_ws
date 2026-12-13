@@ -1,0 +1,20 @@
+{
+  "image": "sha256:8a4fb7bc31bc7ea81893e34e5d979acd02bf8f220ed95f17c56500242c2a1e59",
+  "network": "bridge",
+  "shm_bytes": 1073741824,
+  "uid": 1000,
+  "gid": 1000,
+  "display": ":0",
+  "xauthority_read_only": true,
+  "configured_rmw": "rmw_fastrtps_cpp",
+  "actual_rmw_source": "container_preflight.json",
+  "historical_run": 93007,
+  "changes": [
+    "V2 return parameter true",
+    "nonempty stage ordinal",
+    "domain 231",
+    "new run identity"
+  ],
+  "build_reused": "Jazzy Debug; no C++ changes in current task",
+  "all_preflight_process_starts": 0
+}

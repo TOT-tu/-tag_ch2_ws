@@ -1,0 +1,43 @@
+{
+  "status": "CORRIDOR_S1_FULL_EXPLORATION_PASS",
+  "run_id": 94001,
+  "episode_id": "TAG_CH2_CORRIDOR_S1_RETURN_V2_94001",
+  "raw_evidence_root": "/home/robot/TAG_CH2_CORRIDOR_S1_RETURN_V2_20261214_RUN94001",
+  "terminal": {
+    "status": "FULL_EXPLORATION_RETURN_COMPLETED",
+    "frontier_exhausted": true,
+    "return_succeeded": true,
+    "return_events": [
+      {
+        "clock_domain": "ROS_SIM_TIME",
+        "dispatch_id": 6,
+        "episode_id": "TAG_CH2_CORRIDOR_S1_RETURN_V2_94001",
+        "event": "RETURN_SUCCEEDED",
+        "event_seq": 3,
+        "goal_uuid": "5923b5629ced743b7e2e9a6da7bd84e9",
+        "received_steady_ns": "36851980782258",
+        "schema": "tag_ch2_episode_boundary_event_v1",
+        "sim_time_ns": 85540000000,
+        "terminal_status": 4
+      }
+    ],
+    "action_terminality_pass": true,
+    "cleanup_pass": true,
+    "stop_pass": true,
+    "at_start_no_return_goal_observed": false,
+    "termination_reason": "FRONTIER_EXHAUSTED"
+  },
+  "container_cleanup": {
+    "rm_returncode": 0,
+    "post_inspect_returncode": 1,
+    "status": "PASS"
+  },
+  "configuration_readback_status": "PASS",
+  "gazebo_starts": 1,
+  "explorer_starts": 1,
+  "navigate_goals": 6,
+  "c2_queries": 0,
+  "c3_queries": 0,
+  "snapshot_success_count": 11,
+  "candidate_event_count": 15
+}

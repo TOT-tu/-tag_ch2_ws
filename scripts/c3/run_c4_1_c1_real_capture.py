@@ -540,6 +540,7 @@ def run_capture(args: argparse.Namespace) -> int:
     from nav2_msgs.msg import Costmap
     from nav2_msgs.action import NavigateToPose
     from nav_msgs.msg import OccupancyGrid
+    from sensor_msgs.msg import LaserScan
     from rosgraph_msgs.msg import Clock
     from std_msgs.msg import String
     from tf2_ros import Buffer, TransformListener
@@ -818,6 +819,11 @@ def run_capture(args: argparse.Namespace) -> int:
         observation["clock_advancing"] = clock_progresses(
             seen["readiness_observations"] + [observation])
         observation["readiness_failures"] = navigation_readiness_failures(observation)
+        if args.s1_staged_mode and frozen_config.get("configuration_version") == "V2":
+            observation["lifecycle_gate_mode"] = "persistent"
+            observation["laser_scan"] = dict(scan_evidence)
+            if not scan_evidence["valid"] or time.monotonic_ns() - scan_evidence["received_ns"] > 2_000_000_000:
+                observation["readiness_failures"].append("LASER_SCAN_NOT_FRESH_VALID")
         seen["readiness_observations"].append(observation)
         return observation
 
@@ -908,6 +914,13 @@ def run_capture(args: argparse.Namespace) -> int:
         durability=DurabilityPolicy.TRANSIENT_LOCAL,
         reliability=ReliabilityPolicy.RELIABLE,
     )
+    scan_evidence = {"valid": False, "received_ns": 0}
+    def scan_callback(message):
+        import math
+        scan_evidence.update(valid=any(math.isfinite(v) and message.range_min <= v <= message.range_max
+                                       for v in message.ranges), received_ns=time.monotonic_ns())
+    from rclpy.qos import qos_profile_sensor_data
+    node.create_subscription(LaserScan, "/scan", scan_callback, qos_profile_sensor_data)
     node.create_subscription(OccupancyGrid, "/map", map_callback, transient)
     node.create_subscription(Costmap, "/global_costmap/costmap_raw", cost_callback, 10)
     node.create_subscription(OccupancyGrid, "/global_costmap/costmap", global_costmap_callback, 10)
@@ -928,8 +941,17 @@ def run_capture(args: argparse.Namespace) -> int:
         finally:
             node.destroy_client(client)
 
+    lifecycle_clients = {}
     def lifecycle_state(name: str) -> int | None:
-        response = service(GetState, name + "/get_state", GetState.Request())
+        client = lifecycle_clients.get(name)
+        if client is None:
+            client = node.create_client(GetState, name + "/get_state")
+            lifecycle_clients[name] = client
+        if not client.wait_for_service(timeout_sec=3.0):
+            return None
+        future = client.call_async(GetState.Request())
+        rclpy.spin_until_future_complete(node, future, timeout_sec=3.0)
+        response = future.result() if future.done() else None
         return response.current_state.id if response else None
 
     def explorer_parameters() -> dict[str, Any] | None:
@@ -1202,10 +1224,8 @@ def run_capture(args: argparse.Namespace) -> int:
             # S1 is a common-Explorer capture, not an online Ours decision
             # episode: the exporter records candidate batches while the
             # Explorer's native MRTSP dispatch keeps the robot moving.
-            explorer_command.extend([
-                "-p", "dp_solver_candidate_limit:=12",
-                "-p", "tag_ch2_decision_mode:=original_mrtsp",
-            ])
+            from s1_return_contract import explorer_overrides
+            explorer_command.extend(explorer_overrides(frozen_config or {}))
         explorer = start("explorer", explorer_command)
         wait(unique_explorer, 20.0, "owned unique Explorer process, node, and control service")
         spin(0.5)
@@ -1226,6 +1246,13 @@ def run_capture(args: argparse.Namespace) -> int:
             return True
         wait(read_explorer_parameters, 10.0, "Explorer parameter services")
         effective_parameters = parameter_holder["value"]
+        if args.s1_staged_mode and frozen_config.get("configuration_version") == "V2":
+            from s1_return_contract import return_readback
+            readback = return_readback(effective_parameters, frozen_config)
+            readback["readback_completed_monotonic_ns"] = str(time.monotonic_ns())
+            save("PRESTART_RETURN_CONFIGURATION_READBACK.json", readback)
+            if readback["status"] != "PASS":
+                raise RuntimeError("RETURN_CONFIGURATION_GATE_FAIL")
         import yaml
         parameter_dump = yaml.safe_dump(
             {"/frontier_explorer": {"ros__parameters": effective_parameters}},
@@ -1331,6 +1358,8 @@ def run_capture(args: argparse.Namespace) -> int:
         # A request may have reached the service even if the control utility
         # exits or returns malformed text; mark cleanup as required first.
         outcome["start_requested"] = True
+        outcome["episode_id"] = args.episode_id
+        outcome["explorer_start_requested_monotonic_ns"] = str(time.monotonic_ns())
         started = True
         control_start_text = command("control_start.log", [str(args.control_executable), "start"])
         control_start_response = parse_control_response(control_start_text)
@@ -1682,12 +1711,21 @@ def run_capture(args: argparse.Namespace) -> int:
             cleanup.append({"name": name, "pid": process.pid, "returncode": process.poll()})
             stream.close()
         save("process_cleanup.json", cleanup)
+        if args.s1_staged_mode and frozen_config.get("configuration_version") == "V2":
+            from s1_return_contract import terminal_contract
+            from experiment1_real_runner import _credible_process_cleanup
+            verdict = terminal_contract(outcome, _credible_process_cleanup(cleanup),
+                                        (runtime / "explorer.log").read_text() if (runtime / "explorer.log").exists() else "")
+            save("full_exploration_terminality.json", verdict)
+            outcome["full_exploration_status"] = verdict["status"]
+            outcome["status"] = verdict["status"]
+            save("real_execution_summary.json", outcome)
         node.destroy_node()
         rclpy.shutdown()
 
     return 0 if outcome["status"] in {
         "CAPTURE_COMPLETED_WITH_ELIGIBLE_PROBLEM", "NO_ELIGIBLE_CAPTURE",
-        "BOOKSTORE_S1_PRESTART_RECOVERY_PASS"
+        "BOOKSTORE_S1_PRESTART_RECOVERY_PASS", "FULL_EXPLORATION_RETURN_COMPLETED"
     } else 2
 
 

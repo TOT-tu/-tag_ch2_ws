@@ -1,0 +1,4 @@
+Exploration started [state=running, accepted=true, scheduled=false]
+[WARN] [1797179046.204094145] [rcl]: ROS_LOCALHOST_ONLY is deprecated but still honored if it is enabled. Use ROS_AUTOMATIC_DISCOVERY_RANGE and ROS_STATIC_PEERS instead.
+[WARN] [1797179046.204117541] [rcl]: 'localhost_only' is disabled, 'automatic_discovery_range' and 'static_peers' will be used.
+Waiting for control service discovery on 'control_exploration'...

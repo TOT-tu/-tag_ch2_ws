@@ -1,0 +1,46 @@
+{
+  "method": "conservative_cell_inflation_four_neighbour_BFS",
+  "grid_step_m": 0.2,
+  "world_sha256": "ff40af6491f64be438fbf6d40298d981ef7a5f5ffb7f4489aeee00d885121498",
+  "safe_radius_m": 0.45068883707497265,
+  "cell_half_diagonal_inflation": 0.1414213562373095,
+  "bounds": [
+    -9.0,
+    9.0
+  ],
+  "component_count": 2,
+  "free_cell_count": 3737,
+  "checks": [
+    {
+      "start_id": "BOOKSTORE_S0",
+      "component_id": 2,
+      "status": "PASS"
+    },
+    {
+      "start_id": "BOOKSTORE_S1",
+      "component_id": 1,
+      "status": "PASS"
+    },
+    {
+      "start_id": "BOOKSTORE_S1_HISTORICAL_76002",
+      "component_id": null,
+      "status": "CONNECTIVITY_NOT_VERIFIED"
+    },
+    {
+      "start_id": "BOOKSTORE_S2",
+      "component_id": 2,
+      "status": "PASS"
+    },
+    {
+      "start_id": "BOOKSTORE_CANDIDATE_05",
+      "component_id": null,
+      "status": "CONNECTIVITY_NOT_VERIFIED"
+    },
+    {
+      "start_id": "BOOKSTORE_CANDIDATE_06",
+      "component_id": null,
+      "status": "CONNECTIVITY_NOT_VERIFIED"
+    }
+  ],
+  "unproven_not_equivalent_to_unreachable": true
+}

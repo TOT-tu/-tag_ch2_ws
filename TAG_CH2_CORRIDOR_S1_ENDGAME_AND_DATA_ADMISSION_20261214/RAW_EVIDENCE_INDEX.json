@@ -1,0 +1,149 @@
+[
+  {
+    "path": "/home/robot/TAG_CH2_CORRIDOR_S1_RETURN_V2_20261214_RUN94001/container_cleanup.json",
+    "delivery_path": "TAG_CH2_CORRIDOR_S1_ENDGAME_AND_DATA_ADMISSION_20261214/evidence/container_cleanup.json",
+    "evidence_type": "ORIGINAL_LOG",
+    "size": 77,
+    "sha256": "f152155fc1f817ac5d2081bd97bf69c07456530447b767a623a1e74440cbdd3f"
+  },
+  {
+    "path": "/home/robot/TAG_CH2_CORRIDOR_S1_RETURN_V2_20261214_RUN94001/container_preflight.json",
+    "delivery_path": "TAG_CH2_CORRIDOR_S1_ENDGAME_AND_DATA_ADMISSION_20261214/evidence/container_preflight.json",
+    "evidence_type": "ORIGINAL_LOG",
+    "size": 4839,
+    "sha256": "d5f5aea1733c58a2ba2254a98955c111cfdead2d8de46f1a705cd2c8a9a1bc80"
+  },
+  {
+    "path": "/home/robot/TAG_CH2_CORRIDOR_S1_RETURN_V2_20261214_RUN94001/runtime_environment_comparison.json",
+    "delivery_path": "TAG_CH2_CORRIDOR_S1_ENDGAME_AND_DATA_ADMISSION_20261214/evidence/runtime_environment_comparison.json",
+    "evidence_type": "ORIGINAL_LOG",
+    "size": 563,
+    "sha256": "e80ffad6f42ddbb668552fca7235a1b3040c46155b583c98d2b86b09eec83505"
+  },
+  {
+    "path": "/home/robot/TAG_CH2_CORRIDOR_S1_RETURN_V2_20261214_RUN94001/runtime_command.json",
+    "delivery_path": "TAG_CH2_CORRIDOR_S1_ENDGAME_AND_DATA_ADMISSION_20261214/evidence/runtime_command.json",
+    "evidence_type": "ORIGINAL_LOG",
+    "size": 6437,
+    "sha256": "7f28721d2d6c9b1bfd4fba078b875a58b45268455ccef79d333c1e9b2ba0f690"
+  },
+  {
+    "path": "/home/robot/TAG_CH2_CORRIDOR_S1_RETURN_V2_20261214_RUN94001/production_no_gazebo_preflight.json",
+    "delivery_path": "TAG_CH2_CORRIDOR_S1_ENDGAME_AND_DATA_ADMISSION_20261214/evidence/production_no_gazebo_preflight.json",
+    "evidence_type": "ORIGINAL_LOG",
+    "size": 18637,
+    "sha256": "8adcef5dfc3533c9981587e4cd64a7060ba01182641eefa7b2e38353e0274215"
+  },
+  {
+    "path": "/home/robot/TAG_CH2_CORRIDOR_S1_RETURN_V2_20261214_RUN94001/deployment_binary_sha256.json",
+    "delivery_path": "TAG_CH2_CORRIDOR_S1_ENDGAME_AND_DATA_ADMISSION_20261214/evidence/deployment_binary_sha256.json",
+    "evidence_type": "ORIGINAL_LOG",
+    "size": 406,
+    "sha256": "4a2112453e50b4c16a9122291f330be8be7dc7110651fab4e1dedca59485b04c"
+  },
+  {
+    "path": "/home/robot/TAG_CH2_CORRIDOR_S1_RETURN_V2_20261214_RUN94001/runner_exit.json",
+    "delivery_path": "TAG_CH2_CORRIDOR_S1_ENDGAME_AND_DATA_ADMISSION_20261214/evidence/runner_exit.json",
+    "evidence_type": "ORIGINAL_LOG",
+    "size": 22,
+    "sha256": "1e3f6691f455051e8adb15d961e4bf3c7a17e83dd88b2afdd13315cc288250bb"
+  },
+  {
+    "path": "/home/robot/TAG_CH2_CORRIDOR_S1_RETURN_V2_20261214_RUN94001/corridor/attempt/runtime/environment_ready.json",
+    "delivery_path": "TAG_CH2_CORRIDOR_S1_ENDGAME_AND_DATA_ADMISSION_20261214/evidence/environment_ready.json",
+    "evidence_type": "ORIGINAL_LOG",
+    "size": 3540,
+    "sha256": "c96bcc227b1379d117a325649b60247b874e3967cd92ca6810dee55e2b18b5e2"
+  },
+  {
+    "path": "/home/robot/TAG_CH2_CORRIDOR_S1_RETURN_V2_20261214_RUN94001/corridor/attempt/runtime/PRESTART_RETURN_CONFIGURATION_READBACK.json",
+    "delivery_path": "TAG_CH2_CORRIDOR_S1_ENDGAME_AND_DATA_ADMISSION_20261214/evidence/PRESTART_RETURN_CONFIGURATION_READBACK.json",
+    "evidence_type": "ORIGINAL_LOG",
+    "size": 1157,
+    "sha256": "be8b0fe55134ca1408235d2117de276841f9382ffb01e3ce0d9e9973fcc730a7"
+  },
+  {
+    "path": "/home/robot/TAG_CH2_CORRIDOR_S1_RETURN_V2_20261214_RUN94001/corridor/attempt/runtime/process_cleanup.json",
+    "delivery_path": "TAG_CH2_CORRIDOR_S1_ENDGAME_AND_DATA_ADMISSION_20261214/evidence/process_cleanup.json",
+    "evidence_type": "ORIGINAL_LOG",
+    "size": 215,
+    "sha256": "534dc92566887c0f2ee1d58cae6f97221679ba973a03e2bc4dd4d2106a275d17"
+  },
+  {
+    "path": "/home/robot/TAG_CH2_CORRIDOR_S1_RETURN_V2_20261214_RUN94001/corridor/attempt/runtime/control_start.log",
+    "delivery_path": "TAG_CH2_CORRIDOR_S1_ENDGAME_AND_DATA_ADMISSION_20261214/evidence/control_start.log",
+    "evidence_type": "ORIGINAL_LOG",
+    "size": 432,
+    "sha256": "3ef27ff6febfe8efcc139c0e2641e12c633322e88e0684bb28d3480a9ccd1ac4"
+  },
+  {
+    "path": "/home/robot/TAG_CH2_CORRIDOR_S1_RETURN_V2_20261214_RUN94001/corridor/attempt/runtime/control_stop.log",
+    "delivery_path": "TAG_CH2_CORRIDOR_S1_ENDGAME_AND_DATA_ADMISSION_20261214/evidence/control_stop.log",
+    "evidence_type": "ORIGINAL_LOG",
+    "size": 364,
+    "sha256": "7da676d80798b778e6e87bb548d0f75ca22171a85f7e21504813aed0131c7cc1"
+  },
+  {
+    "path": "/home/robot/TAG_CH2_CORRIDOR_S1_RETURN_V2_20261214_RUN94001/corridor/attempt/runtime/explorer.log",
+    "delivery_path": "TAG_CH2_CORRIDOR_S1_ENDGAME_AND_DATA_ADMISSION_20261214/evidence/explorer.log",
+    "evidence_type": "ORIGINAL_LOG",
+    "size": 12915,
+    "sha256": "26f470027908600100dcb757c85409672fa6fe2d37f1178d3284f40d93657a54"
+  },
+  {
+    "path": "/home/robot/TAG_CH2_CORRIDOR_S1_RETURN_V2_20261214_RUN94001/corridor/attempt/runtime/full_exploration_terminality.json",
+    "delivery_path": "TAG_CH2_CORRIDOR_S1_ENDGAME_AND_DATA_ADMISSION_20261214/evidence/full_exploration_terminality.json",
+    "evidence_type": "ORIGINAL_LOG",
+    "size": 712,
+    "sha256": "acd964e8a37ceab03b98592d7be3848f690055d61a71769a939eef8d136f6379"
+  },
+  {
+    "path": "/home/robot/TAG_CH2_CORRIDOR_S1_RETURN_V2_20261214_RUN94001/corridor/attempt/runtime/explorer_parameters.yaml",
+    "delivery_path": "TAG_CH2_CORRIDOR_S1_ENDGAME_AND_DATA_ADMISSION_20261214/evidence/explorer_parameters.yaml",
+    "evidence_type": "ORIGINAL_LOG",
+    "size": 4220,
+    "sha256": "22124e520a10e5095bbf10733e86139f2ddd3e6427b24005169b3a441d4dc86b"
+  },
+  {
+    "path": "/home/robot/TAG_CH2_CORRIDOR_S1_RETURN_V2_20261214_RUN94001/corridor/attempt/runtime/effective_capture_configuration_validation.json",
+    "delivery_path": "TAG_CH2_CORRIDOR_S1_ENDGAME_AND_DATA_ADMISSION_20261214/evidence/effective_capture_configuration_validation.json",
+    "evidence_type": "ORIGINAL_LOG",
+    "size": 17364,
+    "sha256": "069db4ed40d1ade2c506068ef9258f81115125d87056d22da958ac4db0dffb08"
+  },
+  {
+    "path": "/home/robot/TAG_CH2_CORRIDOR_S1_RETURN_V2_20261214_RUN94001/corridor/attempt/runtime/navigate_goal_status_history.json",
+    "delivery_path": "TAG_CH2_CORRIDOR_S1_ENDGAME_AND_DATA_ADMISSION_20261214/evidence/navigate_goal_status_history.json",
+    "evidence_type": "ORIGINAL_LOG",
+    "size": 6179,
+    "sha256": "f15c548865dc95c266ab7156adc6bb8ef78150915fe174a70ffa8c87e8e63bc3"
+  },
+  {
+    "path": "/home/robot/TAG_CH2_CORRIDOR_S1_RETURN_V2_20261214_RUN94001/corridor/attempt/runtime/benchmark.log",
+    "delivery_path": "TAG_CH2_CORRIDOR_S1_ENDGAME_AND_DATA_ADMISSION_20261214/evidence/benchmark.log",
+    "evidence_type": "ORIGINAL_LOG",
+    "size": 62137,
+    "sha256": "bb77e24b644be4cd8b820ee6ed883764126ad2be63764ed2082b8f292f0b210c"
+  },
+  {
+    "path": "/home/robot/TAG_CH2_CORRIDOR_S1_RETURN_V2_20261214_RUN94001/corridor/attempt/c1_export/snapshot_pool_manifest.json",
+    "delivery_path": "TAG_CH2_CORRIDOR_S1_ENDGAME_AND_DATA_ADMISSION_20261214/evidence/snapshot_pool_manifest.json",
+    "evidence_type": "ORIGINAL_LOG",
+    "size": 516,
+    "sha256": "f2d6ae09dbfa340115278cb52d032833943b07c3a9e1981bc09b0c26b50fd847"
+  },
+  {
+    "path": "/home/robot/TAG_CH2_CORRIDOR_S1_RETURN_V2_20261214_RUN94001/corridor/attempt/c1_export/capture_summary.json",
+    "delivery_path": "TAG_CH2_CORRIDOR_S1_ENDGAME_AND_DATA_ADMISSION_20261214/evidence/capture_summary.json",
+    "evidence_type": "ORIGINAL_LOG",
+    "size": 1754,
+    "sha256": "c57d5cedb2bd351ff768ed1b77d2074d00b88a60bb584a275ff0cb12f9921b62"
+  },
+  {
+    "path": "/home/robot/TAG_CH2_CORRIDOR_S1_RETURN_V2_20261214_RUN94001/corridor/attempt/c1_export/decision_event_index.jsonl",
+    "delivery_path": "TAG_CH2_CORRIDOR_S1_ENDGAME_AND_DATA_ADMISSION_20261214/evidence/decision_event_index.jsonl",
+    "evidence_type": "ORIGINAL_LOG",
+    "size": 4659,
+    "sha256": "2c00215620fc414ec820737807c46c78dbec6538027583ebf469355b0de03310"
+  }
+]

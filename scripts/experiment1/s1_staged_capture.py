@@ -225,6 +225,16 @@ def validate_s1_config(config: dict[str, Any]) -> None:
         raise ValueError("S1_CONFIGURATION_FAMILY_INVALID")
     if config.get("configuration_id") != canonical_configuration_id(config):
         raise ValueError("S1_CONFIGURATION_ID_INVALID")
+    if config.get("configuration_version") == "V2":
+        parameters = config.get("runtime_parameter_contract", {}).get("frontier_explorer", {})
+        expected_parameters = dict(return_to_start_on_complete=True, autostart=False,
+            control_service_enabled=True, tag_ch2_candidate_export_enabled=True,
+            dp_solver_candidate_limit=12, dp_planning_horizon=8, tag_ch2_decision_mode='original_mrtsp')
+        if any(type(parameters.get(k)) is not type(v) or parameters[k] != v
+               for k, v in expected_parameters.items()):
+            raise ValueError("RETURN_CONFIGURATION_GATE_FAIL")
+        if config.get("stage_definition", {}).get("basis") != "NONEMPTY_DECISION_ORDINAL_V2":
+            raise ValueError("S1_V2_STAGE_BASIS_INVALID")
     limits = config.get("capture_limits", {})
     expected = {
         "full_exploration_wall_limit_s": 900,
@@ -250,3 +260,55 @@ def validate_s1_config(config: dict[str, Any]) -> None:
             raise ValueError(f"S1_{scene.upper()}_START_POSE_INVALID")
         if entry.get("start_geometry_validation") != "STATIC_CLEARANCE_REVIEW_PASS_RUNTIME_READINESS_REQUIRED":
             raise ValueError(f"S1_{scene.upper()}_GEOMETRY_STATUS_INVALID")
+
+
+def select_staged_v2(records, decision_events, retained=None):
+    """Versioned derived selection; preserve original event IDs, deduplicate globally."""
+    events, keys, ordinal = [], set(), 0
+    for event in decision_events:
+        key = candidate_batch_key(event.get('candidate_session_id'), event.get('candidate_batch_id'))
+        if key in keys:
+            continue
+        keys.add(key)
+        item = dict(event)
+        m = item.get('candidate_count', item.get('candidate_count_M'))
+        if type(m) is not int or m < 0:
+            raise ValueError('CANDIDATE_COUNT_INVALID')
+        if m >= 1:
+            ordinal += 1
+        item['nonempty_decision_ordinal'] = ordinal if m >= 1 else None
+        events.append(item)
+    by_key = {candidate_batch_key(e['candidate_session_id'], e['candidate_batch_id']): e for e in events}
+    counts = dict.fromkeys(('Early', 'Middle', 'Late'), 0)
+    selected_ids, output = set(), []
+    for record in sorted(records, key=lambda r: r['decision_event_index']):
+        item = dict(record)
+        event = by_key.get(candidate_batch_key(item['candidate_session_id'], item['candidate_batch_id']))
+        index = event.get('nonempty_decision_ordinal') if event else None
+        stage = event_stage(index, ordinal) if index else None
+        item.update(nonempty_decision_ordinal=index, stage=stage, selection_status='NOT_SELECTED')
+        reason = 'NOT_ELIGIBLE'
+        if (not event or event['decision_event_index'] != item['decision_event_index']
+                or event.get('candidate_count', event.get('candidate_count_M')) != item['candidate_count']):
+            reason = 'EVENT_IDENTITY_MISMATCH'
+        elif item.get('strict_loader_status') != 'PASS':
+            reason = 'STRICT_C1_LOADER_NOT_PASS'
+        elif item.get('fixed_problem_data_qualification', 'ELIGIBLE_FOR_CONTROLLED_OFFLINE_ANALYSIS') != 'ELIGIBLE_FOR_CONTROLLED_OFFLINE_ANALYSIS':
+            reason = 'DATA_QUALIFICATION_NOT_GRANTED'
+        elif not 2 <= item['candidate_count'] <= 12 or stage is None:
+            reason = 'CANDIDATE_COUNT_OUT_OF_SELECTION_RANGE'
+        elif retained is not None and item['decision_event_index'] not in retained:
+            reason = 'NOT_RETAINED_BY_POOL'
+        elif item['problem_id'] in selected_ids:
+            reason = 'DUPLICATE_PROBLEM_ID'
+        elif counts[stage] >= 2:
+            reason = 'STAGE_SELECTION_LIMIT_REACHED'
+        else:
+            counts[stage] += 1
+            selected_ids.add(item['problem_id'])
+            item['selection_status'] = 'SELECTED'
+            reason = 'EARLIEST_ELIGIBLE_IN_STAGE'
+        item['selection_reason'] = reason
+        output.append(item)
+    return {'nonempty_event_count': ordinal, 'events': events, 'records': output,
+            'selected_by_stage': counts, 'stage_boundaries': stage_boundaries(ordinal)}

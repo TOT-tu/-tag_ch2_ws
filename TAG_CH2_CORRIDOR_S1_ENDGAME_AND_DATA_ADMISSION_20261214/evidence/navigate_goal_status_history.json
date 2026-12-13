@@ -1,0 +1,306 @@
+[
+  {
+    "goals": [
+      {
+        "goal_id": "19b147925c4e0fb3662db6ea9808ac13",
+        "status": 2
+      }
+    ],
+    "steady_ns": "36783388310244"
+  },
+  {
+    "goals": [
+      {
+        "goal_id": "19b147925c4e0fb3662db6ea9808ac13",
+        "status": 4
+      }
+    ],
+    "steady_ns": "36787277207189"
+  },
+  {
+    "goals": [
+      {
+        "goal_id": "19b147925c4e0fb3662db6ea9808ac13",
+        "status": 4
+      },
+      {
+        "goal_id": "c837367c83e04494d19540592b78d021",
+        "status": 2
+      }
+    ],
+    "steady_ns": "36787415841292"
+  },
+  {
+    "goals": [
+      {
+        "goal_id": "19b147925c4e0fb3662db6ea9808ac13",
+        "status": 4
+      },
+      {
+        "goal_id": "c837367c83e04494d19540592b78d021",
+        "status": 3
+      }
+    ],
+    "steady_ns": "36794325579614"
+  },
+  {
+    "goals": [
+      {
+        "goal_id": "19b147925c4e0fb3662db6ea9808ac13",
+        "status": 4
+      },
+      {
+        "goal_id": "c837367c83e04494d19540592b78d021",
+        "status": 5
+      }
+    ],
+    "steady_ns": "36794353528250"
+  },
+  {
+    "goals": [
+      {
+        "goal_id": "19b147925c4e0fb3662db6ea9808ac13",
+        "status": 4
+      },
+      {
+        "goal_id": "c837367c83e04494d19540592b78d021",
+        "status": 5
+      },
+      {
+        "goal_id": "651199a6cfe1849ef1127028061311de",
+        "status": 2
+      }
+    ],
+    "steady_ns": "36794549749179"
+  },
+  {
+    "goals": [
+      {
+        "goal_id": "19b147925c4e0fb3662db6ea9808ac13",
+        "status": 4
+      },
+      {
+        "goal_id": "c837367c83e04494d19540592b78d021",
+        "status": 5
+      },
+      {
+        "goal_id": "651199a6cfe1849ef1127028061311de",
+        "status": 3
+      }
+    ],
+    "steady_ns": "36801324339836"
+  },
+  {
+    "goals": [
+      {
+        "goal_id": "19b147925c4e0fb3662db6ea9808ac13",
+        "status": 4
+      },
+      {
+        "goal_id": "c837367c83e04494d19540592b78d021",
+        "status": 5
+      },
+      {
+        "goal_id": "651199a6cfe1849ef1127028061311de",
+        "status": 5
+      }
+    ],
+    "steady_ns": "36801348590279"
+  },
+  {
+    "goals": [
+      {
+        "goal_id": "19b147925c4e0fb3662db6ea9808ac13",
+        "status": 4
+      },
+      {
+        "goal_id": "c837367c83e04494d19540592b78d021",
+        "status": 5
+      },
+      {
+        "goal_id": "651199a6cfe1849ef1127028061311de",
+        "status": 5
+      },
+      {
+        "goal_id": "35c87c163bac023d00f7b6945eaa9cb7",
+        "status": 2
+      }
+    ],
+    "steady_ns": "36801485555221"
+  },
+  {
+    "goals": [
+      {
+        "goal_id": "19b147925c4e0fb3662db6ea9808ac13",
+        "status": 4
+      },
+      {
+        "goal_id": "c837367c83e04494d19540592b78d021",
+        "status": 5
+      },
+      {
+        "goal_id": "651199a6cfe1849ef1127028061311de",
+        "status": 5
+      },
+      {
+        "goal_id": "35c87c163bac023d00f7b6945eaa9cb7",
+        "status": 3
+      }
+    ],
+    "steady_ns": "36808321033865"
+  },
+  {
+    "goals": [
+      {
+        "goal_id": "19b147925c4e0fb3662db6ea9808ac13",
+        "status": 4
+      },
+      {
+        "goal_id": "c837367c83e04494d19540592b78d021",
+        "status": 5
+      },
+      {
+        "goal_id": "651199a6cfe1849ef1127028061311de",
+        "status": 5
+      },
+      {
+        "goal_id": "35c87c163bac023d00f7b6945eaa9cb7",
+        "status": 5
+      }
+    ],
+    "steady_ns": "36808350746361"
+  },
+  {
+    "goals": [
+      {
+        "goal_id": "19b147925c4e0fb3662db6ea9808ac13",
+        "status": 4
+      },
+      {
+        "goal_id": "c837367c83e04494d19540592b78d021",
+        "status": 5
+      },
+      {
+        "goal_id": "651199a6cfe1849ef1127028061311de",
+        "status": 5
+      },
+      {
+        "goal_id": "35c87c163bac023d00f7b6945eaa9cb7",
+        "status": 5
+      },
+      {
+        "goal_id": "57a06a6ed2080db4daf887e403efb3d6",
+        "status": 2
+      }
+    ],
+    "steady_ns": "36808506607731"
+  },
+  {
+    "goals": [
+      {
+        "goal_id": "19b147925c4e0fb3662db6ea9808ac13",
+        "status": 4
+      },
+      {
+        "goal_id": "c837367c83e04494d19540592b78d021",
+        "status": 5
+      },
+      {
+        "goal_id": "651199a6cfe1849ef1127028061311de",
+        "status": 5
+      },
+      {
+        "goal_id": "35c87c163bac023d00f7b6945eaa9cb7",
+        "status": 5
+      },
+      {
+        "goal_id": "57a06a6ed2080db4daf887e403efb3d6",
+        "status": 3
+      }
+    ],
+    "steady_ns": "36825322483742"
+  },
+  {
+    "goals": [
+      {
+        "goal_id": "19b147925c4e0fb3662db6ea9808ac13",
+        "status": 4
+      },
+      {
+        "goal_id": "c837367c83e04494d19540592b78d021",
+        "status": 5
+      },
+      {
+        "goal_id": "651199a6cfe1849ef1127028061311de",
+        "status": 5
+      },
+      {
+        "goal_id": "35c87c163bac023d00f7b6945eaa9cb7",
+        "status": 5
+      },
+      {
+        "goal_id": "57a06a6ed2080db4daf887e403efb3d6",
+        "status": 5
+      }
+    ],
+    "steady_ns": "36825331462201"
+  },
+  {
+    "goals": [
+      {
+        "goal_id": "19b147925c4e0fb3662db6ea9808ac13",
+        "status": 4
+      },
+      {
+        "goal_id": "c837367c83e04494d19540592b78d021",
+        "status": 5
+      },
+      {
+        "goal_id": "651199a6cfe1849ef1127028061311de",
+        "status": 5
+      },
+      {
+        "goal_id": "35c87c163bac023d00f7b6945eaa9cb7",
+        "status": 5
+      },
+      {
+        "goal_id": "57a06a6ed2080db4daf887e403efb3d6",
+        "status": 5
+      },
+      {
+        "goal_id": "5923b5629ced743b7e2e9a6da7bd84e9",
+        "status": 2
+      }
+    ],
+    "steady_ns": "36825527388489"
+  },
+  {
+    "goals": [
+      {
+        "goal_id": "19b147925c4e0fb3662db6ea9808ac13",
+        "status": 4
+      },
+      {
+        "goal_id": "c837367c83e04494d19540592b78d021",
+        "status": 5
+      },
+      {
+        "goal_id": "651199a6cfe1849ef1127028061311de",
+        "status": 5
+      },
+      {
+        "goal_id": "35c87c163bac023d00f7b6945eaa9cb7",
+        "status": 5
+      },
+      {
+        "goal_id": "57a06a6ed2080db4daf887e403efb3d6",
+        "status": 5
+      },
+      {
+        "goal_id": "5923b5629ced743b7e2e9a6da7bd84e9",
+        "status": 4
+      }
+    ],
+    "steady_ns": "36851976865618"
+  }
+]

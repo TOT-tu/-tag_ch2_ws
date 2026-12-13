@@ -205,8 +205,8 @@ def execute_real_capture(args: argparse.Namespace, config: dict[str, Any],
                  if config.get("configuration_family") == S1_CONFIGURATION_FAMILY
                  else finalize_capture(attempt_root, args.scene, config))
     return {"status": finalized["status"], "command": command,
-            "records": finalized.get("strict_loader_records", 0),
-            "selected_records": finalized.get("selected_records", 0),
+            "records": finalized.get("strict_loader_records", len(finalized.get("records", []))),
+            "selected_records": finalized.get("selected_records", finalized.get("selected_count", 0)),
             **counts, "compute_path_submissions": 0}
 
 
@@ -219,7 +219,7 @@ def _load_decision_events(attempt_root: Path) -> list[dict[str, Any]]:
 
 
 def finalize_staged_capture(attempt_root: Path, scene: str,
-                           config: dict[str, Any]) -> dict[str, Any]:
+                           config: dict[str, Any], output_directory: Path | None = None) -> dict[str, Any]:
     """Reload retained C1 snapshots and select Early/Middle/Late records."""
     validate_s1_config(config)
     events = attempt_root / "c1_export" / "capture_events.jsonl"
@@ -258,7 +258,15 @@ def finalize_staged_capture(attempt_root: Path, scene: str,
         min_candidate_count=config["selection"]["min_candidate_count"],
         max_candidate_count=config["selection"]["max_candidate_count"],
     ) if event_count else []
-    output = attempt_root / "experiment1_s1_adapter"
+    if config.get("configuration_version") == "V2":
+        from s1_staged_capture import select_staged_v2
+        # Exporter flushes its authoritative pool on shutdown.  Finalization
+        # runs after cleanup and must read that final source rather than the
+        # runner's pre-shutdown placeholder.
+        pool = _read_json_if_present(attempt_root / "c1_export/snapshot_pool_manifest.json") or {}
+        selected = select_staged_v2(records, decision_events,
+                                   pool.get("retained_event_indices", []))["records"]
+    output = output_directory or attempt_root / "experiment1_s1_adapter"
     if output.exists():
         raise FileExistsError("S1_ADAPTER_OUTPUT_ALREADY_EXISTS")
     output.mkdir(parents=True, exist_ok=False)
@@ -280,7 +288,10 @@ def finalize_staged_capture(attempt_root: Path, scene: str,
         pass
     stop_ok = summary.get("stop_status") == "PASS"
     actions_ok = isinstance(summary.get("active_nonterminal_goals_after_stop"), dict) and not summary["active_nonterminal_goals_after_stop"]
-    full_ok = summary.get("full_exploration_status") == "FRONTIER_EXHAUSTED"
+    from s1_return_contract import terminal_contract
+    terminal = terminal_contract(summary, cleanup_ok, (attempt_root / "runtime/explorer.log").read_text()
+                                 if (attempt_root / "runtime/explorer.log").is_file() else "")
+    full_ok = terminal["status"] == "FULL_EXPLORATION_RETURN_COMPLETED"
     config_ok = _runtime_configuration_matches_s1(attempt_root, config, scene)
     engineering = bool(cleanup_ok and readiness_ok and stop_ok and actions_ok and config_ok)
     selected_count = sum(item.get("selection_status") == "SELECTED" for item in selected)
@@ -296,6 +307,7 @@ def finalize_staged_capture(attempt_root: Path, scene: str,
         "status": status,
         "engineering_success": engineering,
         "full_exploration_success": full_ok,
+        "terminal_contract": terminal,
         "records": records,
         "selected": selected,
         "strict_loader_failures": failures,
@@ -369,7 +381,8 @@ def execution_counts_from_evidence(attempt_root: Path) -> dict[str, Any]:
     dispatch = summary.get("navigate_to_pose_dispatch_counts", {})
     return {"gazebo_starts": 1 if "benchmark" in process_names else 0,
             "explorer_starts": 1 if "explorer" in process_names else 0,
-            "navigate_to_pose_submissions": dispatch.get("dispatch_requests", "NOT_VERIFIED"),
+            "navigate_to_pose_submissions": summary.get("navigate_to_pose_unique_server_goals",
+                                                        dispatch.get("dispatch_requests", "NOT_VERIFIED")),
             "counter_evidence": str(summary_path)}
 
 
@@ -607,6 +620,7 @@ def main() -> int:
         return 0 if result["status"] in {
             "CAPTURE_ENGINEERING_PASS / PROBLEM_DATA_PASS",
             "CAPTURE_ENGINEERING_PASS / NO_ELIGIBLE_PROBLEM",
+            "S1_FULL_EXPLORATION_ENGINEERING_PASS",
         } else 2
     raise SystemExit("OFFLINE_PREFLIGHT_OR_PLAN_REQUIRED")
 

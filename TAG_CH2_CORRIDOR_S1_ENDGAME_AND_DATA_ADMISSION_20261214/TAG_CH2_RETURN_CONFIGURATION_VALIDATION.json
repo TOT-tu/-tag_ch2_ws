@@ -1,0 +1,50 @@
+{
+  "evidence_scope": "LIVE_ROS_PARAMETER_SERVICE_READBACK",
+  "fields": {
+    "autostart": {
+      "actual": false,
+      "expected": false,
+      "match": true,
+      "type_match": true
+    },
+    "control_service_enabled": {
+      "actual": true,
+      "expected": true,
+      "match": true,
+      "type_match": true
+    },
+    "dp_planning_horizon": {
+      "actual": 8,
+      "expected": 8,
+      "match": true,
+      "type_match": true
+    },
+    "dp_solver_candidate_limit": {
+      "actual": 12,
+      "expected": 12,
+      "match": true,
+      "type_match": true
+    },
+    "return_to_start_on_complete": {
+      "actual": true,
+      "expected": true,
+      "match": true,
+      "type_match": true
+    },
+    "tag_ch2_candidate_export_enabled": {
+      "actual": true,
+      "expected": true,
+      "match": true,
+      "type_match": true
+    },
+    "tag_ch2_decision_mode": {
+      "actual": "original_mrtsp",
+      "expected": "original_mrtsp",
+      "match": true,
+      "type_match": true
+    }
+  },
+  "readback_completed_monotonic_ns": "36773087402036",
+  "schema": "tag_ch2_experiment1_runtime_parameter_validation_v1",
+  "status": "PASS"
+}

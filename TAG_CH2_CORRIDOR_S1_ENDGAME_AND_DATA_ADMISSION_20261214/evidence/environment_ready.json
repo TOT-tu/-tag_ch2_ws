@@ -1,0 +1,130 @@
+{
+  "final_observation": {
+    "benchmark_process_alive": true,
+    "bt_navigator_state": 3,
+    "clock_advancing": true,
+    "clock_first_ns": 1480000000,
+    "clock_last_ns": 6080000000,
+    "clock_message_count": 237,
+    "controller_state": 3,
+    "global_costmap_message_count": 3,
+    "laser_scan": {
+      "received_ns": 36771676895193,
+      "valid": true
+    },
+    "lifecycle_gate_mode": "persistent",
+    "local_costmap_message_count": 9,
+    "map_to_base_footprint_transform_status": "AVAILABLE",
+    "map_to_odom_transform_status": "AVAILABLE",
+    "navigate_to_pose_server_ready": true,
+    "occupancy_message_count": 8,
+    "odom_to_base_footprint_transform_status": "AVAILABLE",
+    "owned_process_liveness": {
+      "benchmark": true
+    },
+    "planner_state": 3,
+    "publishers": {
+      "/clock": [
+        {
+          "node_name": "ros_gz_bridge",
+          "node_namespace": "/",
+          "publisher_gid": "010feb7d900055680000000000001503",
+          "qos": {
+            "depth": 0,
+            "durability": 2,
+            "history": 3,
+            "reliability": 1
+          },
+          "topic_type": "rosgraph_msgs/msg/Clock"
+        }
+      ],
+      "/global_costmap/costmap": [
+        {
+          "node_name": "global_costmap",
+          "node_namespace": "/global_costmap",
+          "publisher_gid": "010feb7de901c3930000000000004803",
+          "qos": {
+            "depth": 0,
+            "durability": 1,
+            "history": 3,
+            "reliability": 1
+          },
+          "topic_type": "nav_msgs/msg/OccupancyGrid"
+        }
+      ],
+      "/global_costmap/costmap_raw": [
+        {
+          "node_name": "global_costmap",
+          "node_namespace": "/global_costmap",
+          "publisher_gid": "010feb7de901c3930000000000004903",
+          "qos": {
+            "depth": 0,
+            "durability": 1,
+            "history": 3,
+            "reliability": 1
+          },
+          "topic_type": "nav2_msgs/msg/Costmap"
+        }
+      ],
+      "/local_costmap/costmap": [
+        {
+          "node_name": "local_costmap",
+          "node_namespace": "/local_costmap",
+          "publisher_gid": "010feb7de7010dbc0000000000004903",
+          "qos": {
+            "depth": 0,
+            "durability": 1,
+            "history": 3,
+            "reliability": 1
+          },
+          "topic_type": "nav_msgs/msg/OccupancyGrid"
+        }
+      ],
+      "/map": [
+        {
+          "node_name": "slam_toolbox",
+          "node_namespace": "/",
+          "publisher_gid": "010feb7de601973d0000000000003803",
+          "qos": {
+            "depth": 0,
+            "durability": 1,
+            "history": 3,
+            "reliability": 1
+          },
+          "topic_type": "nav_msgs/msg/OccupancyGrid"
+        }
+      ]
+    },
+    "raw_costmap_message_count": 3,
+    "readiness_failures": [],
+    "relative_steady_time_ms": 11844,
+    "slam_state": 3,
+    "transforms": [
+      {
+        "age_ns": 0,
+        "ros_now_ns": 6070000000,
+        "source": "odom",
+        "stamp_ns": 6300000000,
+        "status": "AVAILABLE",
+        "target": "map"
+      },
+      {
+        "age_ns": 30000000,
+        "ros_now_ns": 6070000000,
+        "source": "base_footprint",
+        "stamp_ns": 6040000000,
+        "status": "AVAILABLE",
+        "target": "odom"
+      },
+      {
+        "age_ns": 30000000,
+        "ros_now_ns": 6070000000,
+        "source": "base_footprint",
+        "stamp_ns": 6040000000,
+        "status": "AVAILABLE",
+        "target": "map"
+      }
+    ]
+  },
+  "status": "PASS"
+}

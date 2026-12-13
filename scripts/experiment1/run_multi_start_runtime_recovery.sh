@@ -16,7 +16,7 @@ RAW_ROOT="${TAG_CH2_RAW_ROOT:-/episode}"
 ALG_ROOT="/workspace/tag_ch2_ws"
 EXP_ROOT="/workspace/frontier_exploration_ros2"
 BUILD_ROOT="${TAG_CH2_RUNTIME_BUILD_ROOT:-/runtime_build}"
-CONFIG="${ALG_ROOT}/scripts/experiment1/config/experiment1_s1_staged_capture_v1.json"
+CONFIG="${TAG_CH2_CAPTURE_CONFIG:-${ALG_ROOT}/scripts/experiment1/config/experiment1_s1_staged_capture_v1.json}"
 EXPLORER="${BUILD_ROOT}/explorer_install/frontier_exploration_ros2/lib/frontier_exploration_ros2/frontier_explorer"
 CONTROL="${BUILD_ROOT}/explorer_install/frontier_exploration_ros2/lib/frontier_exploration_ros2/frontier_exploration_ctl"
 EXPORTER="${BUILD_ROOT}/install/tag_ch2_ros_adapter/lib/tag_ch2_ros_adapter/tag_ch2_fixed_problem_exporter"
@@ -33,16 +33,25 @@ mkdir -p "${IDENTITY_DIR}" "${ATTEMPT_PARENT}"
 ALG_SHA="$(git -C "${ALG_ROOT}" rev-parse HEAD)"
 EXP_SHA="$(git -C "${EXP_ROOT}" rev-parse HEAD)"
 IMAGE_ID="${TAG_CH2_IMAGE_ID:?TAG_CH2_IMAGE_ID is required}"
-ACTUAL_RMW="${RMW_IMPLEMENTATION:?RMW_IMPLEMENTATION is required}"
+ACTUAL_RMW="$(python3 -c 'from rclpy.utilities import get_rmw_implementation_identifier; print(get_rmw_implementation_identifier())')"
 ALG_SHA="$ALG_SHA" EXP_SHA="$EXP_SHA" IMAGE_ID="$IMAGE_ID" ACTUAL_RMW="$ACTUAL_RMW" PROBE="$PROBE" \
 python3 -c 'import json,os; json.dump({"schema":"tag_ch2_deployment_probe_v1","evidence_type":"REAL_DEPLOYMENT_PROBE","image_id":os.environ["IMAGE_ID"],"actual_rmw":os.environ["ACTUAL_RMW"],"algorithm_git_sha":os.environ["ALG_SHA"],"explorer_git_sha":os.environ["EXP_SHA"]},open(os.environ["PROBE"],"w"),indent=2); open(os.environ["PROBE"],"a").write("\n")'
 
+if [[ "${TAG_CH2_S1_V2:-0}" != "1" ]]; then
 python3 "${ALG_ROOT}/scripts/c4/check_and_reserve_run_identity.py" \
   --run-id "${RUN_ID}" --episode-id "${EPISODE_ID}" \
   --output "${IDENTITY_DIR}/run_identity.json" --registry "${REGISTRY}"
+fi
+
+EXECUTION_ARGS=(--plan-real-execution)
+if [[ "${TAG_CH2_S1_V2:-0}" == "1" && "${TAG_CH2_PLAN_ONLY:-0}" != "1" ]]; then
+  [[ "$MODE" == "corridor-full" && "$SCENE" == "corridor" ]] || exit 2
+  EXECUTION_ARGS=(--real-execution-authorized --attempt-root "$ATTEMPT_ROOT"
+                  --reservation-root "$IDENTITY_DIR/reservation" --run-identity-registry "$REGISTRY")
+fi
 
 python3 "${ALG_ROOT}/scripts/experiment1/experiment1_real_runner.py" \
-  --config "${CONFIG}" --scene "${SCENE}" --plan-real-execution --output "${PLAN}" \
+  --config "${CONFIG}" --scene "${SCENE}" "${EXECUTION_ARGS[@]}" --output "${PLAN}" \
   --run-id "${RUN_ID}" --episode-id "${EPISODE_ID}" \
   --explorer-executable "${EXPLORER}" --control-executable "${CONTROL}" \
   --exporter-binary "${EXPORTER}" --explorer-source-root "${EXP_ROOT}" \
@@ -54,6 +63,9 @@ python3 "${ALG_ROOT}/scripts/experiment1/experiment1_real_runner.py" \
   --expected-control-binary-sha "${TAG_CH2_CONTROL_BINARY_SHA:?}" \
   --expected-exporter-binary-sha "${TAG_CH2_EXPORTER_BINARY_SHA:?}" \
   --expected-explorer-params-sha "${TAG_CH2_EXPLORER_PARAMS_SHA:?}"
+if [[ "${TAG_CH2_S1_V2:-0}" == "1" ]]; then
+  exit 0
+fi
 PLAN="${PLAN}" IDENTITY="${IDENTITY}" python3 -c 'import json,os; x=json.load(open(os.environ["PLAN"])); json.dump(x["identity"],open(os.environ["IDENTITY"],"w"),indent=2); open(os.environ["IDENTITY"],"a").write("\n")'
 
 ARGS=(

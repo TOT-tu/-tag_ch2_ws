@@ -1,0 +1,117 @@
+{
+  "status": "PASS",
+  "rows": [
+    {
+      "requirement_id": "F1",
+      "production_entrypoint": "C1 runner explorer_overrides → live return_readback",
+      "implementation_location": "scripts/experiment1/s1_return_contract.py",
+      "test_command": "PYTHONPATH=scripts/experiment1:scripts/c3:scripts/c2 python3 scripts/experiment1/run_s1_return_tests.py --output <delivery>",
+      "actual_assertions": "true accepted; false/missing/int/string rejected; V1 unchanged",
+      "actual_observation": [
+        {
+          "test": "test_s1_return_v2.ReturnV2.test_gate_parameter_types_and_launch_binding",
+          "status": "PASS"
+        }
+      ],
+      "status": "PASS",
+      "evidence_scope": "SYNTHETIC_TEST_AND_REAL_ROS_VERIFIED",
+      "evidence_path": "TAG_CH2_RETURN_CONFIGURATION_VALIDATION.json"
+    },
+    {
+      "requirement_id": "F2",
+      "production_entrypoint": "C1 runner terminal_contract → experiment1 finalize",
+      "implementation_location": "scripts/experiment1/s1_return_contract.py",
+      "test_command": "PYTHONPATH=scripts/experiment1:scripts/c3:scripts/c2 python3 scripts/experiment1/run_s1_return_tests.py --output <delivery>",
+      "actual_assertions": "episode, UUID, times, goal kind, action terminality, Stop/Cleanup; nine required cases",
+      "actual_observation": [
+        {
+          "test": "test_s1_return_v2.ReturnV2.test_nine_terminal_cases_and_identity_time_counterexamples",
+          "status": "PASS"
+        }
+      ],
+      "status": "PASS",
+      "evidence_scope": "SYNTHETIC_TEST_AND_REAL_ROS_VERIFIED",
+      "evidence_path": "TAG_CH2_FULL_EXPLORATION_TERMINALITY_TEST.json"
+    },
+    {
+      "requirement_id": "F3",
+      "production_entrypoint": "experiment1 finalize_staged_capture → select_staged_v2",
+      "implementation_location": "scripts/experiment1/s1_staged_capture.py",
+      "test_command": "PYTHONPATH=scripts/experiment1:scripts/c3:scripts/c2 python3 scripts/experiment1/run_s1_return_tests.py --output <delivery>",
+      "actual_assertions": "N=0/1/3/6/10/13; M0/M1; duplicates; Loader failure; no cross-stage filling; result-independent",
+      "actual_observation": [
+        {
+          "test": "test_s1_return_v2.ReturnV2.test_stages_nonempty_duplicates_loader_failure_shortage",
+          "status": "PASS"
+        }
+      ],
+      "status": "PASS",
+      "evidence_scope": "SYNTHETIC_TEST_AND_REAL_ROS_VERIFIED",
+      "evidence_path": "TASK_OFFLINE_TEST_RESULTS.json"
+    },
+    {
+      "requirement_id": "F5",
+      "production_entrypoint": "execute_real_capture → C1 parser → finalize",
+      "implementation_location": "scripts/experiment1/experiment1_real_runner.py",
+      "test_command": "PYTHONPATH=scripts/experiment1:scripts/c3:scripts/c2 python3 scripts/experiment1/run_s1_return_tests.py --output <delivery>",
+      "actual_assertions": "actual delegated parser accepts V2; child failure propagates with zero starts; real production gate and finalization",
+      "actual_observation": [
+        {
+          "test": "test_s1_return_v2.ReturnV2.test_v2_delegate_enters_actual_c1_parser_without_creating_ros",
+          "status": "PASS"
+        }
+      ],
+      "status": "PASS",
+      "evidence_scope": "SYNTHETIC_TEST_AND_REAL_ROS_VERIFIED",
+      "evidence_path": "TAG_CH2_CURRENT_SOURCE_FINALIZATION.json"
+    },
+    {
+      "requirement_id": "F4",
+      "production_entrypoint": "s1_data_admission_v2.audit → read_c1_problem",
+      "implementation_location": "scripts/experiment1/s1_data_admission_v2.py",
+      "test_command": "s1_data_admission_v2.py --attempt <93007> --output <V2 derived>",
+      "actual_assertions": "each raw file hash before/after; strict loader and freshness binding",
+      "actual_observation": {
+        "qualified": 10,
+        "unchanged": true
+      },
+      "status": "PASS",
+      "evidence_scope": "REAL_DATA_OFFLINE_VERIFIED",
+      "evidence_path": "TAG_CH2_CORRIDOR_S1_93007_DATA_QUALIFICATION.json"
+    },
+    {
+      "requirement_id": "G",
+      "production_entrypoint": "run_s1_return_pilot → production runner → C1 runner",
+      "implementation_location": "scripts/experiment1/run_s1_return_pilot.py",
+      "test_command": "run_s1_return_pilot.py --real-execution-authorized --run-id 94001 --output <raw>",
+      "actual_assertions": "one environment/Start, real return Goal and UUID success, Stop, terminality, cleanup",
+      "actual_observation": {
+        "status": "FULL_EXPLORATION_RETURN_COMPLETED",
+        "frontier_exhausted": true,
+        "return_succeeded": true,
+        "return_events": [
+          {
+            "clock_domain": "ROS_SIM_TIME",
+            "dispatch_id": 6,
+            "episode_id": "TAG_CH2_CORRIDOR_S1_RETURN_V2_94001",
+            "event": "RETURN_SUCCEEDED",
+            "event_seq": 3,
+            "goal_uuid": "5923b5629ced743b7e2e9a6da7bd84e9",
+            "received_steady_ns": "36851980782258",
+            "schema": "tag_ch2_episode_boundary_event_v1",
+            "sim_time_ns": 85540000000,
+            "terminal_status": 4
+          }
+        ],
+        "action_terminality_pass": true,
+        "cleanup_pass": true,
+        "stop_pass": true,
+        "at_start_no_return_goal_observed": false,
+        "termination_reason": "FRONTIER_EXHAUSTED"
+      },
+      "status": "PASS",
+      "evidence_scope": "REAL_ROS_VERIFIED",
+      "evidence_path": "TAG_CH2_CORRIDOR_S1_RETURN_PILOT_RESULT.json"
+    }
+  ]
+}

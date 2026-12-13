@@ -1,0 +1,27 @@
+{
+  "historical_93007": {
+    "problem_count": 6,
+    "relation_count": 77,
+    "problem_sizes": [
+      2,
+      6,
+      5,
+      2,
+      2,
+      2
+    ],
+    "formal_queries_authorized": false
+  },
+  "new_94001": {
+    "qualified": 11,
+    "selected_by_stage": {
+      "Early": 2,
+      "Middle": 2,
+      "Late": 0
+    },
+    "queries": 165
+  },
+  "total_planned_relations": 242,
+  "planner_actions_in_this_task": 0,
+  "reference_queries_authorized": false
+}

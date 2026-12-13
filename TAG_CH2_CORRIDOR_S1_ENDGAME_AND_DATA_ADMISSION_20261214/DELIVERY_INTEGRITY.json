@@ -1,0 +1,145 @@
+{
+  "RUNTIME_DEPENDENCY_GIT_COVERAGE": "PASS",
+  "ACCEPTANCE_EVIDENCE_INTEGRITY": "PASS",
+  "dependencies": [
+    {
+      "path": "scripts/c3/run_c4_1_c1_real_capture.py",
+      "tracked": true,
+      "staged_or_baseline": true,
+      "sha256": "0f117acf5d03a61c2b95f3d5a4af6e0a6db4654f00c860104143dd0eade34ac3"
+    },
+    {
+      "path": "scripts/experiment1/experiment1_real_runner.py",
+      "tracked": true,
+      "staged_or_baseline": true,
+      "sha256": "ea3198cc4da9122d9c2ed79e16fb6fe07426e480c99279376816d3d52cb1f840"
+    },
+    {
+      "path": "scripts/experiment1/run_multi_start_runtime_recovery.sh",
+      "tracked": true,
+      "staged_or_baseline": true,
+      "sha256": "431ffc7e7573528f807e508147bfdee16993b3fe0e6b02d4a15f4ec471610db5"
+    },
+    {
+      "path": "scripts/experiment1/s1_staged_capture.py",
+      "tracked": true,
+      "staged_or_baseline": true,
+      "sha256": "384c5e534f63181fca2421d6ba036e431f44b4782b5db2f383f869bee2fe70d5"
+    },
+    {
+      "path": "scripts/experiment1/test_s1_staged_capture.py",
+      "tracked": true,
+      "staged_or_baseline": true,
+      "sha256": "ae4e7a05fdc4687a48a7e0dcd83eff0abded50d207730de2aec1b82973456824"
+    },
+    {
+      "path": "scripts/experiment1/build_s1_return_delivery.py",
+      "tracked": true,
+      "staged_or_baseline": true,
+      "sha256": "a886c3f8c1a67464e9350338bf59600c0581f1ea67a318269d6eacea659eccf0"
+    },
+    {
+      "path": "scripts/experiment1/config/experiment1_s1_staged_capture_v2.json",
+      "tracked": true,
+      "staged_or_baseline": true,
+      "sha256": "01ba41ab803555dab197c49ac26838e109b316d5589a77a411d3ea0850d4d97b"
+    },
+    {
+      "path": "scripts/experiment1/run_s1_return_pilot.py",
+      "tracked": true,
+      "staged_or_baseline": true,
+      "sha256": "ded8c7c424697be5d114e40f0b9eb88c4501890286bb138689b7531f503b9f7f"
+    },
+    {
+      "path": "scripts/experiment1/run_s1_return_tests.py",
+      "tracked": true,
+      "staged_or_baseline": true,
+      "sha256": "0b4a5154c83cc0aaa52b49cc5c02a092306309a44ec68fed5ce00c2572b5922f"
+    },
+    {
+      "path": "scripts/experiment1/s1_data_admission_v2.py",
+      "tracked": true,
+      "staged_or_baseline": true,
+      "sha256": "f09321c72c98c481f83032a2f35841d225db1e3ce0a95b39ed814acfc05fbeb5"
+    },
+    {
+      "path": "scripts/experiment1/s1_pose_library_v2.py",
+      "tracked": true,
+      "staged_or_baseline": true,
+      "sha256": "0b053c6e007af3f0f935d9d50dd02c4a38bce0c752b488992047ae92b94cefe6"
+    },
+    {
+      "path": "scripts/experiment1/s1_return_contract.py",
+      "tracked": true,
+      "staged_or_baseline": true,
+      "sha256": "851aa07519c1d1c8e1a31192bc9846f7915c29259b7a34f47d14003d867fc140"
+    },
+    {
+      "path": "scripts/experiment1/test_s1_return_v2.py",
+      "tracked": true,
+      "staged_or_baseline": true,
+      "sha256": "4a0731f86cefbc38a3a5fada91fe8a434d4d837b64a6e8951e218c0505bdc465"
+    },
+    {
+      "path": "scripts/verification/validate_c1_problem.py",
+      "tracked": true,
+      "staged_or_baseline": true,
+      "sha256": "4c418a9f12bba511ab77a724bfda7ddb27ada88036cbd920b791741052c98e70"
+    },
+    {
+      "path": "scripts/c2/c1_problem_reader.py",
+      "tracked": true,
+      "staged_or_baseline": true,
+      "sha256": "7af5ff84c1c08c509b0c64c6c1e3598425180cfa80489e1dea2379031518f224"
+    },
+    {
+      "path": "scripts/c2/reference_context.py",
+      "tracked": true,
+      "staged_or_baseline": true,
+      "sha256": "257ce0174ed509d230b204c545e35d5a7d35c580704d7aa27edf4600a8d28a49"
+    },
+    {
+      "path": "scripts/experiment1/experiment1_capture_chain.py",
+      "tracked": true,
+      "staged_or_baseline": true,
+      "sha256": "85481afa8526068b72e3fed8427cbe70a5209fa33027b077dd37a668ce6eff85"
+    },
+    {
+      "path": "scripts/experiment1/experiment1_c1_adapter.py",
+      "tracked": true,
+      "staged_or_baseline": true,
+      "sha256": "3bc6f9ee09da04dd582058ed03841240fb0a50480cbd24c17fc3fda3315cdad9"
+    },
+    {
+      "path": "scripts/experiment1/experiment1_deployment_identity.py",
+      "tracked": true,
+      "staged_or_baseline": true,
+      "sha256": "61db9e1709c9d40148118eb6e704b8c5588300d9bb99f93359145cb148035353"
+    },
+    {
+      "path": "scripts/experiment1/s1_benchmark_launch.sh",
+      "tracked": true,
+      "staged_or_baseline": true,
+      "sha256": "d778d15102a94e80cb383b02a8583aa56609885c829bf8d012fc178d77358088"
+    },
+    {
+      "path": "scripts/e2/verify_bookstore_spawn_clearance.py",
+      "tracked": true,
+      "staged_or_baseline": true,
+      "sha256": "48fa725ea1f79012c34eec2dc1eb06b730da0bcb544c1e3305eacd82dafa140f"
+    },
+    {
+      "path": "scripts/c4/check_and_reserve_run_identity.py",
+      "tracked": true,
+      "staged_or_baseline": true,
+      "sha256": "708bbd04dcb01e98dff17ca3c1e60400b6ae1b8492162fa9f6006ce889509958"
+    }
+  ],
+  "raw_original_hashes_match": true,
+  "SKILL_ACTIVE_PATH": "/home/robot/.agents/skills/tag-ch2-delivery/SKILL.md",
+  "SKILL_ACTIVE_SHA256": "1f5869bfe21f08498673e081fb62416ffa93b826e05d0a3b28a773772c2007f2",
+  "SKILL_CONTENT_MATCH": true,
+  "SKILL_RUNTIME_ACTIVATION": "READ_IN_CURRENT_TASK",
+  "SOURCE_DIFF_CHECK": "PASS",
+  "RAW_LOG_WHITESPACE": "Original benchmark log retains whitespace; exempt from formatting, content unchanged"
+}

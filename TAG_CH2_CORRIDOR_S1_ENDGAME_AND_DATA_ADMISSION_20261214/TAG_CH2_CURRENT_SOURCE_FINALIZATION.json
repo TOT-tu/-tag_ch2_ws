@@ -1,0 +1,72 @@
+{
+  "status": "S1_FULL_EXPLORATION_ENGINEERING_PASS",
+  "engineering_success": true,
+  "full_exploration_success": true,
+  "terminal_contract": {
+    "status": "FULL_EXPLORATION_RETURN_COMPLETED",
+    "frontier_exhausted": true,
+    "return_succeeded": true,
+    "return_events": [
+      {
+        "clock_domain": "ROS_SIM_TIME",
+        "dispatch_id": 6,
+        "episode_id": "TAG_CH2_CORRIDOR_S1_RETURN_V2_94001",
+        "event": "RETURN_SUCCEEDED",
+        "event_seq": 3,
+        "goal_uuid": "5923b5629ced743b7e2e9a6da7bd84e9",
+        "received_steady_ns": "36851980782258",
+        "schema": "tag_ch2_episode_boundary_event_v1",
+        "sim_time_ns": 85540000000,
+        "terminal_status": 4
+      }
+    ],
+    "action_terminality_pass": true,
+    "cleanup_pass": true,
+    "stop_pass": true,
+    "at_start_no_return_goal_observed": false,
+    "termination_reason": "FRONTIER_EXHAUSTED"
+  },
+  "strict_loader_failures": [],
+  "decision_event_count": 15,
+  "stage_boundaries": {
+    "Early": [
+      1,
+      5
+    ],
+    "Middle": [
+      6,
+      10
+    ],
+    "Late": [
+      11,
+      15
+    ]
+  },
+  "selected_count": 4,
+  "selected_by_stage": {
+    "Early": 2,
+    "Middle": 2,
+    "Late": 0
+  },
+  "stage_shortage": [
+    "Late"
+  ],
+  "snapshot_pool_manifest": {
+    "source": "PRODUCTION_POOL_MANIFEST_MISSING",
+    "status": "NOT_VERIFIED"
+  },
+  "c2c3_formal_queries": 0,
+  "compute_path_submissions": 0,
+  "cleanup_success": true,
+  "stop_success": true,
+  "navigation_terminality_success": true,
+  "readiness_success": true,
+  "runtime_configuration_success": true,
+  "strict_loader_record_count": 11,
+  "selected_problem_ids": [
+    "1ded586ac0b4336afee577f48892d31bfc2d32b99baaa174a76b616de676dfce",
+    "1393b49c9f8e76e2fe596a62dccf0e1dc24bfa8afa14ebb87dfc694675505073",
+    "f2a0aa4cfc8af457969abb6c0a203fa3e97b578cd079f291230e1effbdf633ce",
+    "be3ae85ad2b0eacc10ae9daa23c7ec0b22ca2b5a6d84a6f46baeefbb85294a78"
+  ]
+}

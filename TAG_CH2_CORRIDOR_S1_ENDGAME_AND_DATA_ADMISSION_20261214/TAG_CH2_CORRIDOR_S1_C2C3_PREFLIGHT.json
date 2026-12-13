@@ -1,0 +1,2074 @@
+{
+  "status": "INPUT_PREFLIGHT_COMPLETE_CONTEXT_NOT_CREATED",
+  "problems": [
+    {
+      "problem_id": "c487e0f2015249006167e92779f91068d9859567b4cee8e5c1e5f9273b58af5d",
+      "M": 2,
+      "relation_count": 4,
+      "c2_input_schema": "PASS",
+      "occupancy_payload": {
+        "schema": "occupancy_content_v1",
+        "encoding": "int8-row-major",
+        "frame_id": "map",
+        "geometry": {
+          "height": 156,
+          "origin_x": -0.8507137429083674,
+          "origin_y": -5.19884704937019,
+          "origin_yaw": 0.0,
+          "origin_z": 0.0,
+          "resolution": 0.05000000074505806,
+          "width": 206,
+          "quaternion_xyzw": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        },
+        "raw_values_sha256": "fda18dae7feaaca1657e7bbf0d016c46a588d8480c987ea3bfd4a0955348aa04"
+      },
+      "costmap_payload": {
+        "schema": "costmap_content_v1",
+        "encoding": "uint8-row-major",
+        "frame_id": "map",
+        "geometry": {
+          "height": 156,
+          "origin_x": -0.8507137429083674,
+          "origin_y": -5.19884704937019,
+          "origin_yaw": 0.0,
+          "origin_z": 0.0,
+          "resolution": 0.05000000074505806,
+          "width": 206,
+          "quaternion_xyzw": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        },
+        "raw_values_sha256": "7324b494c29991a69dd845f65180e60dce49e90704be81cf86c4c0196e2ee892"
+      },
+      "construction": {
+        "schema": "c2_map_construction_v1",
+        "map_topic": "/reference/map",
+        "map_frame": "map",
+        "base_frame": "c2_reference_base",
+        "fixed_tf": {
+          "x": -0.0008594524063916768,
+          "y": 1.8387452621041626e-16,
+          "z": 0.0,
+          "yaw": -8.304468224196171e-14
+        },
+        "source_time_policy": "PRESERVE_C1_HEADER_AND_LOAD_TIME",
+        "use_sim_time": false,
+        "geometry_tolerance_rad_m": 1e-12,
+        "qos": {
+          "depth": 1,
+          "reliability": "RELIABLE",
+          "durability": "TRANSIENT_LOCAL"
+        },
+        "layers": [
+          "static_layer",
+          "inflation_layer"
+        ],
+        "action": "/reference/compute_path_to_pose",
+        "static_footprint_clearing": false,
+        "subscribe_to_updates": false
+      },
+      "planner": {
+        "planner_action_name": "/compute_path_to_pose",
+        "planner_configuration_source": "controlled_node_parameters",
+        "planner_configuration_version": "1",
+        "planner_id": "GridBased",
+        "planner_runtime_configuration_status": "NOT_VERIFIED",
+        "planner_use_start": true,
+        "relevant_configuration_identity": "tag_ch2_local_config_v1|1|0|0|REQUEST_ENDPOINT_ADJUSTED|0|0|1.0000000000000001e-09|0.5|65|0.40000000000000002|0.20000000000000001|0.40000000000000002|12|2000000000",
+        "source_identity": {
+          "candidate_batch_id": "1",
+          "candidate_pool_snapshot_id": "1",
+          "candidate_session_id": "frontier-explorer-1797176525763935762-1",
+          "cost_content_version": "6",
+          "decision_id": "1",
+          "explorer_parameter_fingerprint": "2957709570153887629",
+          "freeze_id": "1",
+          "joint_snapshot_id": "1",
+          "local_parameter_version": "7375773507831967558",
+          "map_epoch": "0",
+          "map_snapshot_id": "1",
+          "occupancy_content_version": "1",
+          "planner": {
+            "action_name": "/compute_path_to_pose",
+            "configuration_identity": "tag_ch2_local_config_v1|1|0|0|REQUEST_ENDPOINT_ADJUSTED|0|0|1.0000000000000001e-09|0.5|65|0.40000000000000002|0.20000000000000001|0.40000000000000002|12|2000000000",
+            "configuration_source": "controlled_node_parameters",
+            "configuration_version": "1",
+            "planner_id": "GridBased",
+            "use_start": true
+          },
+          "run_id": "93007",
+          "source_revision": "11bf6c2a542d05c924d1902e1e72588f9932ece2"
+        }
+      },
+      "request_plan": [
+        {
+          "relation_index": 0,
+          "source_node_id": 0,
+          "target_node_id": 1,
+          "start": {
+            "x": -0.0008594524063916768,
+            "y": 1.8387452621041626e-16,
+            "yaw": -8.304468224196171e-14
+          },
+          "goal": {
+            "x": 1.8742862976972967,
+            "y": -0.3738469774720876,
+            "yaw": -0.19678929120968983
+          },
+          "frame_id": "map",
+          "planner_id": "GridBased",
+          "use_start": true
+        },
+        {
+          "relation_index": 1,
+          "source_node_id": 0,
+          "target_node_id": 2,
+          "start": {
+            "x": -0.0008594524063916768,
+            "y": 1.8387452621041626e-16,
+            "yaw": -8.304468224196171e-14
+          },
+          "goal": {
+            "x": 1.7242862954621225,
+            "y": 1.1761530456247122,
+            "yaw": 0.5983861711500492
+          },
+          "frame_id": "map",
+          "planner_id": "GridBased",
+          "use_start": true
+        },
+        {
+          "relation_index": 2,
+          "source_node_id": 1,
+          "target_node_id": 2,
+          "start": {
+            "x": 1.8742862976972967,
+            "y": -0.3738469774720876,
+            "yaw": 1.6672701019774836
+          },
+          "goal": {
+            "x": 1.7242862954621225,
+            "y": 1.1761530456247122,
+            "yaw": 1.6672701019774836
+          },
+          "frame_id": "map",
+          "planner_id": "GridBased",
+          "use_start": true
+        },
+        {
+          "relation_index": 3,
+          "source_node_id": 2,
+          "target_node_id": 1,
+          "start": {
+            "x": 1.7242862954621225,
+            "y": 1.1761530456247122,
+            "yaw": -1.4743225516123097
+          },
+          "goal": {
+            "x": 1.8742862976972967,
+            "y": -0.3738469774720876,
+            "yaw": -1.4743225516123097
+          },
+          "frame_id": "map",
+          "planner_id": "GridBased",
+          "use_start": true
+        }
+      ],
+      "c3_request_construction_status": "FROZEN_ENDPOINT_PLAN_READY_CONTEXT_REQUIRED",
+      "formal_c2_context_qualification": "NOT_RUN",
+      "formal_c3_request_qualification": "NOT_RUN"
+    },
+    {
+      "problem_id": "625e2a008c35d23224e204b61a10037c1ad3b0efe3888834a431fda0fb591d21",
+      "M": 6,
+      "relation_count": 36,
+      "c2_input_schema": "PASS",
+      "occupancy_payload": {
+        "schema": "occupancy_content_v1",
+        "encoding": "int8-row-major",
+        "frame_id": "map",
+        "geometry": {
+          "height": 233,
+          "origin_x": -0.8624041873006795,
+          "origin_y": -6.773421142678629,
+          "origin_yaw": 0.0,
+          "origin_z": 0.0,
+          "resolution": 0.05000000074505806,
+          "width": 244,
+          "quaternion_xyzw": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        },
+        "raw_values_sha256": "c9284e699cf761bfcb1277324f87520664e2436f40327a0b68591acac44a15e4"
+      },
+      "costmap_payload": {
+        "schema": "costmap_content_v1",
+        "encoding": "uint8-row-major",
+        "frame_id": "map",
+        "geometry": {
+          "height": 220,
+          "origin_x": -0.8624041873006795,
+          "origin_y": -6.767099085586918,
+          "origin_yaw": 0.0,
+          "origin_z": 0.0,
+          "resolution": 0.05000000074505806,
+          "width": 240,
+          "quaternion_xyzw": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        },
+        "raw_values_sha256": "c6297fdafe432efd907618ea45d0e99a5e8d0462aa4dc59896e4404ba525e749"
+      },
+      "construction": {
+        "schema": "c2_map_construction_v1",
+        "map_topic": "/reference/map",
+        "map_frame": "map",
+        "base_frame": "c2_reference_base",
+        "fixed_tf": {
+          "x": 1.730989555640789,
+          "y": -0.3968111636615875,
+          "z": 0.0,
+          "yaw": -0.11955174579415202
+        },
+        "source_time_policy": "PRESERVE_C1_HEADER_AND_LOAD_TIME",
+        "use_sim_time": false,
+        "geometry_tolerance_rad_m": 1e-12,
+        "qos": {
+          "depth": 1,
+          "reliability": "RELIABLE",
+          "durability": "TRANSIENT_LOCAL"
+        },
+        "layers": [
+          "static_layer",
+          "inflation_layer"
+        ],
+        "action": "/reference/compute_path_to_pose",
+        "static_footprint_clearing": false,
+        "subscribe_to_updates": false
+      },
+      "planner": {
+        "planner_action_name": "/compute_path_to_pose",
+        "planner_configuration_source": "controlled_node_parameters",
+        "planner_configuration_version": "1",
+        "planner_id": "GridBased",
+        "planner_runtime_configuration_status": "NOT_VERIFIED",
+        "planner_use_start": true,
+        "relevant_configuration_identity": "tag_ch2_local_config_v1|1|0|0|REQUEST_ENDPOINT_ADJUSTED|0|0|1.0000000000000001e-09|0.5|65|0.40000000000000002|0.20000000000000001|0.40000000000000002|12|2000000000",
+        "source_identity": {
+          "candidate_batch_id": "2",
+          "candidate_pool_snapshot_id": "2",
+          "candidate_session_id": "frontier-explorer-1797176525763935762-1",
+          "cost_content_version": "12",
+          "decision_id": "2",
+          "explorer_parameter_fingerprint": "2957709570153887629",
+          "freeze_id": "2",
+          "joint_snapshot_id": "2",
+          "local_parameter_version": "7375773507831967558",
+          "map_epoch": "0",
+          "map_snapshot_id": "2",
+          "occupancy_content_version": "13",
+          "planner": {
+            "action_name": "/compute_path_to_pose",
+            "configuration_identity": "tag_ch2_local_config_v1|1|0|0|REQUEST_ENDPOINT_ADJUSTED|0|0|1.0000000000000001e-09|0.5|65|0.40000000000000002|0.20000000000000001|0.40000000000000002|12|2000000000",
+            "configuration_source": "controlled_node_parameters",
+            "configuration_version": "1",
+            "planner_id": "GridBased",
+            "use_start": true
+          },
+          "run_id": "93007",
+          "source_revision": "11bf6c2a542d05c924d1902e1e72588f9932ece2"
+        }
+      },
+      "request_plan": [
+        {
+          "relation_index": 0,
+          "source_node_id": 0,
+          "target_node_id": 1,
+          "start": {
+            "x": 1.730989555640789,
+            "y": -0.3968111636615875,
+            "yaw": -0.11955174579415202
+          },
+          "goal": {
+            "x": 4.662595895028236,
+            "y": -2.492099021884454,
+            "yaw": -0.6205392918427655
+          },
+          "frame_id": "map",
+          "planner_id": "GridBased",
+          "use_start": true
+        },
+        {
+          "relation_index": 1,
+          "source_node_id": 0,
+          "target_node_id": 2,
+          "start": {
+            "x": 1.730989555640789,
+            "y": -0.3968111636615875,
+            "yaw": -0.11955174579415202
+          },
+          "goal": {
+            "x": 4.062595886087539,
+            "y": -3.292099033805383,
+            "yaw": -0.8928255252506956
+          },
+          "frame_id": "map",
+          "planner_id": "GridBased",
+          "use_start": true
+        },
+        {
+          "relation_index": 2,
+          "source_node_id": 0,
+          "target_node_id": 3,
+          "start": {
+            "x": 1.730989555640789,
+            "y": -0.3968111636615875,
+            "yaw": -0.11955174579415202
+          },
+          "goal": {
+            "x": 3.762595881617191,
+            "y": 2.9579010593268746,
+            "yaw": 1.0262709636296001
+          },
+          "frame_id": "map",
+          "planner_id": "GridBased",
+          "use_start": true
+        },
+        {
+          "relation_index": 3,
+          "source_node_id": 0,
+          "target_node_id": 4,
+          "start": {
+            "x": 1.730989555640789,
+            "y": -0.3968111636615875,
+            "yaw": -0.11955174579415202
+          },
+          "goal": {
+            "x": 6.11259591663492,
+            "y": 0.5579010235640878,
+            "yaw": 0.2145376921421617
+          },
+          "frame_id": "map",
+          "planner_id": "GridBased",
+          "use_start": true
+        },
+        {
+          "relation_index": 4,
+          "source_node_id": 0,
+          "target_node_id": 5,
+          "start": {
+            "x": 1.730989555640789,
+            "y": -0.3968111636615875,
+            "yaw": -0.11955174579415202
+          },
+          "goal": {
+            "x": 3.112595871931436,
+            "y": -4.6920990546670085,
+            "yaw": -1.2595916760529358
+          },
+          "frame_id": "map",
+          "planner_id": "GridBased",
+          "use_start": true
+        },
+        {
+          "relation_index": 5,
+          "source_node_id": 0,
+          "target_node_id": 6,
+          "start": {
+            "x": 1.730989555640789,
+            "y": -0.3968111636615875,
+            "yaw": -0.11955174579415202
+          },
+          "goal": {
+            "x": 8.262595948672416,
+            "y": 1.9579010444257134,
+            "yaw": 0.34600737209439114
+          },
+          "frame_id": "map",
+          "planner_id": "GridBased",
+          "use_start": true
+        },
+        {
+          "relation_index": 6,
+          "source_node_id": 1,
+          "target_node_id": 2,
+          "start": {
+            "x": 4.662595895028236,
+            "y": -2.492099021884454,
+            "yaw": -2.214297435588181
+          },
+          "goal": {
+            "x": 4.062595886087539,
+            "y": -3.292099033805383,
+            "yaw": -2.214297435588181
+          },
+          "frame_id": "map",
+          "planner_id": "GridBased",
+          "use_start": true
+        },
+        {
+          "relation_index": 7,
+          "source_node_id": 1,
+          "target_node_id": 3,
+          "start": {
+            "x": 4.662595895028236,
+            "y": -2.492099021884454,
+            "yaw": 1.734456910069853
+          },
+          "goal": {
+            "x": 3.762595881617191,
+            "y": 2.9579010593268746,
+            "yaw": 1.734456910069853
+          },
+          "frame_id": "map",
+          "planner_id": "GridBased",
+          "use_start": true
+        },
+        {
+          "relation_index": 8,
+          "source_node_id": 1,
+          "target_node_id": 4,
+          "start": {
+            "x": 4.662595895028236,
+            "y": -2.492099021884454,
+            "yaw": 1.1270136540452556
+          },
+          "goal": {
+            "x": 6.11259591663492,
+            "y": 0.5579010235640878,
+            "yaw": 1.1270136540452556
+          },
+          "frame_id": "map",
+          "planner_id": "GridBased",
+          "use_start": true
+        },
+        {
+          "relation_index": 9,
+          "source_node_id": 1,
+          "target_node_id": 5,
+          "start": {
+            "x": 4.662595895028236,
+            "y": -2.492099021884454,
+            "yaw": -2.184566421811465
+          },
+          "goal": {
+            "x": 3.112595871931436,
+            "y": -4.6920990546670085,
+            "yaw": -2.184566421811465
+          },
+          "frame_id": "map",
+          "planner_id": "GridBased",
+          "use_start": true
+        },
+        {
+          "relation_index": 10,
+          "source_node_id": 1,
+          "target_node_id": 6,
+          "start": {
+            "x": 4.662595895028236,
+            "y": -2.492099021884454,
+            "yaw": 0.8905984128180012
+          },
+          "goal": {
+            "x": 8.262595948672416,
+            "y": 1.9579010444257134,
+            "yaw": 0.8905984128180012
+          },
+          "frame_id": "map",
+          "planner_id": "GridBased",
+          "use_start": true
+        },
+        {
+          "relation_index": 11,
+          "source_node_id": 2,
+          "target_node_id": 1,
+          "start": {
+            "x": 4.062595886087539,
+            "y": -3.292099033805383,
+            "yaw": 0.9272952180016122
+          },
+          "goal": {
+            "x": 4.662595895028236,
+            "y": -2.492099021884454,
+            "yaw": 0.9272952180016122
+          },
+          "frame_id": "map",
+          "planner_id": "GridBased",
+          "use_start": true
+        },
+        {
+          "relation_index": 12,
+          "source_node_id": 2,
+          "target_node_id": 3,
+          "start": {
+            "x": 4.062595886087539,
+            "y": -3.292099033805383,
+            "yaw": 1.6187595136719732
+          },
+          "goal": {
+            "x": 3.762595881617191,
+            "y": 2.9579010593268746,
+            "yaw": 1.6187595136719732
+          },
+          "frame_id": "map",
+          "planner_id": "GridBased",
+          "use_start": true
+        },
+        {
+          "relation_index": 13,
+          "source_node_id": 2,
+          "target_node_id": 4,
+          "start": {
+            "x": 4.062595886087539,
+            "y": -3.292099033805383,
+            "yaw": 1.081513309272413
+          },
+          "goal": {
+            "x": 6.11259591663492,
+            "y": 0.5579010235640878,
+            "yaw": 1.081513309272413
+          },
+          "frame_id": "map",
+          "planner_id": "GridBased",
+          "use_start": true
+        },
+        {
+          "relation_index": 14,
+          "source_node_id": 2,
+          "target_node_id": 5,
+          "start": {
+            "x": 4.062595886087539,
+            "y": -3.292099033805383,
+            "yaw": -2.166995468092377
+          },
+          "goal": {
+            "x": 3.112595871931436,
+            "y": -4.6920990546670085,
+            "yaw": -2.166995468092377
+          },
+          "frame_id": "map",
+          "planner_id": "GridBased",
+          "use_start": true
+        },
+        {
+          "relation_index": 15,
+          "source_node_id": 2,
+          "target_node_id": 6,
+          "start": {
+            "x": 4.062595886087539,
+            "y": -3.292099033805383,
+            "yaw": 0.8960553845713439
+          },
+          "goal": {
+            "x": 8.262595948672416,
+            "y": 1.9579010444257134,
+            "yaw": 0.8960553845713439
+          },
+          "frame_id": "map",
+          "planner_id": "GridBased",
+          "use_start": true
+        },
+        {
+          "relation_index": 16,
+          "source_node_id": 3,
+          "target_node_id": 1,
+          "start": {
+            "x": 3.762595881617191,
+            "y": 2.9579010593268746,
+            "yaw": -1.40713574351994
+          },
+          "goal": {
+            "x": 4.662595895028236,
+            "y": -2.492099021884454,
+            "yaw": -1.40713574351994
+          },
+          "frame_id": "map",
+          "planner_id": "GridBased",
+          "use_start": true
+        },
+        {
+          "relation_index": 17,
+          "source_node_id": 3,
+          "target_node_id": 2,
+          "start": {
+            "x": 3.762595881617191,
+            "y": 2.9579010593268746,
+            "yaw": -1.5228331399178199
+          },
+          "goal": {
+            "x": 4.062595886087539,
+            "y": -3.292099033805383,
+            "yaw": -1.5228331399178199
+          },
+          "frame_id": "map",
+          "planner_id": "GridBased",
+          "use_start": true
+        },
+        {
+          "relation_index": 18,
+          "source_node_id": 3,
+          "target_node_id": 4,
+          "start": {
+            "x": 3.762595881617191,
+            "y": 2.9579010593268746,
+            "yaw": -0.7959240904291737
+          },
+          "goal": {
+            "x": 6.11259591663492,
+            "y": 0.5579010235640878,
+            "yaw": -0.7959240904291737
+          },
+          "frame_id": "map",
+          "planner_id": "GridBased",
+          "use_start": true
+        },
+        {
+          "relation_index": 19,
+          "source_node_id": 3,
+          "target_node_id": 5,
+          "start": {
+            "x": 3.762595881617191,
+            "y": 2.9579010593268746,
+            "yaw": -1.6555600559075143
+          },
+          "goal": {
+            "x": 3.112595871931436,
+            "y": -4.6920990546670085,
+            "yaw": -1.6555600559075143
+          },
+          "frame_id": "map",
+          "planner_id": "GridBased",
+          "use_start": true
+        },
+        {
+          "relation_index": 20,
+          "source_node_id": 3,
+          "target_node_id": 6,
+          "start": {
+            "x": 3.762595881617191,
+            "y": 2.9579010593268746,
+            "yaw": -0.21866894587394195
+          },
+          "goal": {
+            "x": 8.262595948672416,
+            "y": 1.9579010444257134,
+            "yaw": -0.21866894587394195
+          },
+          "frame_id": "map",
+          "planner_id": "GridBased",
+          "use_start": true
+        },
+        {
+          "relation_index": 21,
+          "source_node_id": 4,
+          "target_node_id": 1,
+          "start": {
+            "x": 6.11259591663492,
+            "y": 0.5579010235640878,
+            "yaw": -2.0145789995445376
+          },
+          "goal": {
+            "x": 4.662595895028236,
+            "y": -2.492099021884454,
+            "yaw": -2.0145789995445376
+          },
+          "frame_id": "map",
+          "planner_id": "GridBased",
+          "use_start": true
+        },
+        {
+          "relation_index": 22,
+          "source_node_id": 4,
+          "target_node_id": 2,
+          "start": {
+            "x": 6.11259591663492,
+            "y": 0.5579010235640878,
+            "yaw": -2.0600793443173804
+          },
+          "goal": {
+            "x": 4.062595886087539,
+            "y": -3.292099033805383,
+            "yaw": -2.0600793443173804
+          },
+          "frame_id": "map",
+          "planner_id": "GridBased",
+          "use_start": true
+        },
+        {
+          "relation_index": 23,
+          "source_node_id": 4,
+          "target_node_id": 3,
+          "start": {
+            "x": 6.11259591663492,
+            "y": 0.5579010235640878,
+            "yaw": 2.3456685631606193
+          },
+          "goal": {
+            "x": 3.762595881617191,
+            "y": 2.9579010593268746,
+            "yaw": 2.3456685631606193
+          },
+          "frame_id": "map",
+          "planner_id": "GridBased",
+          "use_start": true
+        },
+        {
+          "relation_index": 24,
+          "source_node_id": 4,
+          "target_node_id": 5,
+          "start": {
+            "x": 6.11259591663492,
+            "y": 0.5579010235640878,
+            "yaw": -2.0899424410414196
+          },
+          "goal": {
+            "x": 3.112595871931436,
+            "y": -4.6920990546670085,
+            "yaw": -2.0899424410414196
+          },
+          "frame_id": "map",
+          "planner_id": "GridBased",
+          "use_start": true
+        },
+        {
+          "relation_index": 25,
+          "source_node_id": 4,
+          "target_node_id": 6,
+          "start": {
+            "x": 6.11259591663492,
+            "y": 0.5579010235640878,
+            "yaw": 0.5771922138734609
+          },
+          "goal": {
+            "x": 8.262595948672416,
+            "y": 1.9579010444257134,
+            "yaw": 0.5771922138734609
+          },
+          "frame_id": "map",
+          "planner_id": "GridBased",
+          "use_start": true
+        },
+        {
+          "relation_index": 26,
+          "source_node_id": 5,
+          "target_node_id": 1,
+          "start": {
+            "x": 3.112595871931436,
+            "y": -4.6920990546670085,
+            "yaw": 0.9570262317783282
+          },
+          "goal": {
+            "x": 4.662595895028236,
+            "y": -2.492099021884454,
+            "yaw": 0.9570262317783282
+          },
+          "frame_id": "map",
+          "planner_id": "GridBased",
+          "use_start": true
+        },
+        {
+          "relation_index": 27,
+          "source_node_id": 5,
+          "target_node_id": 2,
+          "start": {
+            "x": 3.112595871931436,
+            "y": -4.6920990546670085,
+            "yaw": 0.9745971854974165
+          },
+          "goal": {
+            "x": 4.062595886087539,
+            "y": -3.292099033805383,
+            "yaw": 0.9745971854974165
+          },
+          "frame_id": "map",
+          "planner_id": "GridBased",
+          "use_start": true
+        },
+        {
+          "relation_index": 28,
+          "source_node_id": 5,
+          "target_node_id": 3,
+          "start": {
+            "x": 3.112595871931436,
+            "y": -4.6920990546670085,
+            "yaw": 1.486032597682279
+          },
+          "goal": {
+            "x": 3.762595881617191,
+            "y": 2.9579010593268746,
+            "yaw": 1.486032597682279
+          },
+          "frame_id": "map",
+          "planner_id": "GridBased",
+          "use_start": true
+        },
+        {
+          "relation_index": 29,
+          "source_node_id": 5,
+          "target_node_id": 4,
+          "start": {
+            "x": 3.112595871931436,
+            "y": -4.6920990546670085,
+            "yaw": 1.0516502125483738
+          },
+          "goal": {
+            "x": 6.11259591663492,
+            "y": 0.5579010235640878,
+            "yaw": 1.0516502125483738
+          },
+          "frame_id": "map",
+          "planner_id": "GridBased",
+          "use_start": true
+        },
+        {
+          "relation_index": 30,
+          "source_node_id": 5,
+          "target_node_id": 6,
+          "start": {
+            "x": 3.112595871931436,
+            "y": -4.6920990546670085,
+            "yaw": 0.911838660655838
+          },
+          "goal": {
+            "x": 8.262595948672416,
+            "y": 1.9579010444257134,
+            "yaw": 0.911838660655838
+          },
+          "frame_id": "map",
+          "planner_id": "GridBased",
+          "use_start": true
+        },
+        {
+          "relation_index": 31,
+          "source_node_id": 6,
+          "target_node_id": 1,
+          "start": {
+            "x": 8.262595948672416,
+            "y": 1.9579010444257134,
+            "yaw": -2.250994240771792
+          },
+          "goal": {
+            "x": 4.662595895028236,
+            "y": -2.492099021884454,
+            "yaw": -2.250994240771792
+          },
+          "frame_id": "map",
+          "planner_id": "GridBased",
+          "use_start": true
+        },
+        {
+          "relation_index": 32,
+          "source_node_id": 6,
+          "target_node_id": 2,
+          "start": {
+            "x": 8.262595948672416,
+            "y": 1.9579010444257134,
+            "yaw": -2.2455372690184494
+          },
+          "goal": {
+            "x": 4.062595886087539,
+            "y": -3.292099033805383,
+            "yaw": -2.2455372690184494
+          },
+          "frame_id": "map",
+          "planner_id": "GridBased",
+          "use_start": true
+        },
+        {
+          "relation_index": 33,
+          "source_node_id": 6,
+          "target_node_id": 3,
+          "start": {
+            "x": 8.262595948672416,
+            "y": 1.9579010444257134,
+            "yaw": 2.922923707715851
+          },
+          "goal": {
+            "x": 3.762595881617191,
+            "y": 2.9579010593268746,
+            "yaw": 2.922923707715851
+          },
+          "frame_id": "map",
+          "planner_id": "GridBased",
+          "use_start": true
+        },
+        {
+          "relation_index": 34,
+          "source_node_id": 6,
+          "target_node_id": 4,
+          "start": {
+            "x": 8.262595948672416,
+            "y": 1.9579010444257134,
+            "yaw": -2.5644004397163322
+          },
+          "goal": {
+            "x": 6.11259591663492,
+            "y": 0.5579010235640878,
+            "yaw": -2.5644004397163322
+          },
+          "frame_id": "map",
+          "planner_id": "GridBased",
+          "use_start": true
+        },
+        {
+          "relation_index": 35,
+          "source_node_id": 6,
+          "target_node_id": 5,
+          "start": {
+            "x": 8.262595948672416,
+            "y": 1.9579010444257134,
+            "yaw": -2.229753992933955
+          },
+          "goal": {
+            "x": 3.112595871931436,
+            "y": -4.6920990546670085,
+            "yaw": -2.229753992933955
+          },
+          "frame_id": "map",
+          "planner_id": "GridBased",
+          "use_start": true
+        }
+      ],
+      "c3_request_construction_status": "FROZEN_ENDPOINT_PLAN_READY_CONTEXT_REQUIRED",
+      "formal_c2_context_qualification": "NOT_RUN",
+      "formal_c3_request_qualification": "NOT_RUN"
+    },
+    {
+      "problem_id": "f13cf547c37c9d040b40dd1f957c350b7ed3cad8330a758b62181e2347c77226",
+      "M": 5,
+      "relation_count": 25,
+      "c2_input_schema": "PASS",
+      "occupancy_payload": {
+        "schema": "occupancy_content_v1",
+        "encoding": "int8-row-major",
+        "frame_id": "map",
+        "geometry": {
+          "height": 259,
+          "origin_x": -0.8669628591577414,
+          "origin_y": -6.789416387423561,
+          "origin_yaw": 0.0,
+          "origin_z": 0.0,
+          "resolution": 0.05000000074505806,
+          "width": 359,
+          "quaternion_xyzw": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        },
+        "raw_values_sha256": "5f2587c62bbc34297a6188b90e5be0dae0bf6c6e894817b1cecebddfc2cfcf01"
+      },
+      "costmap_payload": {
+        "schema": "costmap_content_v1",
+        "encoding": "uint8-row-major",
+        "frame_id": "map",
+        "geometry": {
+          "height": 259,
+          "origin_x": -0.8669628591577414,
+          "origin_y": -6.789416387423561,
+          "origin_yaw": 0.0,
+          "origin_z": 0.0,
+          "resolution": 0.05000000074505806,
+          "width": 359,
+          "quaternion_xyzw": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        },
+        "raw_values_sha256": "90863d763be1181f5fa4cab5c0457b114e4554cd94a60d8be2f6f3be084d67eb"
+      },
+      "construction": {
+        "schema": "c2_map_construction_v1",
+        "map_topic": "/reference/map",
+        "map_frame": "map",
+        "base_frame": "c2_reference_base",
+        "fixed_tf": {
+          "x": 9.869933130089443,
+          "y": -0.5386518965975475,
+          "z": 0.0,
+          "yaw": -0.34216292316367597
+        },
+        "source_time_policy": "PRESERVE_C1_HEADER_AND_LOAD_TIME",
+        "use_sim_time": false,
+        "geometry_tolerance_rad_m": 1e-12,
+        "qos": {
+          "depth": 1,
+          "reliability": "RELIABLE",
+          "durability": "TRANSIENT_LOCAL"
+        },
+        "layers": [
+          "static_layer",
+          "inflation_layer"
+        ],
+        "action": "/reference/compute_path_to_pose",
+        "static_footprint_clearing": false,
+        "subscribe_to_updates": false
+      },
+      "planner": {
+        "planner_action_name": "/compute_path_to_pose",
+        "planner_configuration_source": "controlled_node_parameters",
+        "planner_configuration_version": "1",
+        "planner_id": "GridBased",
+        "planner_runtime_configuration_status": "NOT_VERIFIED",
+        "planner_use_start": true,
+        "relevant_configuration_identity": "tag_ch2_local_config_v1|1|0|0|REQUEST_ENDPOINT_ADJUSTED|0|0|1.0000000000000001e-09|0.5|65|0.40000000000000002|0.20000000000000001|0.40000000000000002|12|2000000000",
+        "source_identity": {
+          "candidate_batch_id": "5",
+          "candidate_pool_snapshot_id": "5",
+          "candidate_session_id": "frontier-explorer-1797176525763935762-1",
+          "cost_content_version": "34",
+          "decision_id": "5",
+          "explorer_parameter_fingerprint": "2957709570153887629",
+          "freeze_id": "5",
+          "joint_snapshot_id": "5",
+          "local_parameter_version": "7375773507831967558",
+          "map_epoch": "0",
+          "map_snapshot_id": "5",
+          "occupancy_content_version": "59",
+          "planner": {
+            "action_name": "/compute_path_to_pose",
+            "configuration_identity": "tag_ch2_local_config_v1|1|0|0|REQUEST_ENDPOINT_ADJUSTED|0|0|1.0000000000000001e-09|0.5|65|0.40000000000000002|0.20000000000000001|0.40000000000000002|12|2000000000",
+            "configuration_source": "controlled_node_parameters",
+            "configuration_version": "1",
+            "planner_id": "GridBased",
+            "use_start": true
+          },
+          "run_id": "93007",
+          "source_revision": "11bf6c2a542d05c924d1902e1e72588f9932ece2"
+        }
+      },
+      "request_plan": [
+        {
+          "relation_index": 0,
+          "source_node_id": 0,
+          "target_node_id": 1,
+          "start": {
+            "x": 9.869933130089443,
+            "y": -0.5386518965975475,
+            "yaw": -0.34216292316367597
+          },
+          "goal": {
+            "x": 13.208037350576102,
+            "y": -2.864416328936503,
+            "yaw": -0.608529387984967
+          },
+          "frame_id": "map",
+          "planner_id": "GridBased",
+          "use_start": true
+        },
+        {
+          "relation_index": 1,
+          "source_node_id": 0,
+          "target_node_id": 2,
+          "start": {
+            "x": 9.869933130089443,
+            "y": -0.5386518965975475,
+            "yaw": -0.34216292316367597
+          },
+          "goal": {
+            "x": 12.808037344615638,
+            "y": 2.435583750039651,
+            "yaw": 0.7915092773005105
+          },
+          "frame_id": "map",
+          "planner_id": "GridBased",
+          "use_start": true
+        },
+        {
+          "relation_index": 2,
+          "source_node_id": 0,
+          "target_node_id": 3,
+          "start": {
+            "x": 9.869933130089443,
+            "y": -0.5386518965975475,
+            "yaw": -0.34216292316367597
+          },
+          "goal": {
+            "x": 12.658037342380464,
+            "y": -3.7644163423475483,
+            "yaw": -0.8580452489143674
+          },
+          "frame_id": "map",
+          "planner_id": "GridBased",
+          "use_start": true
+        },
+        {
+          "relation_index": 3,
+          "source_node_id": 0,
+          "target_node_id": 4,
+          "start": {
+            "x": 9.869933130089443,
+            "y": -0.5386518965975475,
+            "yaw": -0.34216292316367597
+          },
+          "goal": {
+            "x": 13.708037358026683,
+            "y": -2.4644163229760387,
+            "yaw": -0.4650457191847519
+          },
+          "frame_id": "map",
+          "planner_id": "GridBased",
+          "use_start": true
+        },
+        {
+          "relation_index": 4,
+          "source_node_id": 0,
+          "target_node_id": 5,
+          "start": {
+            "x": 9.869933130089443,
+            "y": -0.5386518965975475,
+            "yaw": -0.34216292316367597
+          },
+          "goal": {
+            "x": 3.4580372052897808,
+            "y": -2.664416325956271,
+            "yaw": -2.8214619612759435
+          },
+          "frame_id": "map",
+          "planner_id": "GridBased",
+          "use_start": true
+        },
+        {
+          "relation_index": 5,
+          "source_node_id": 1,
+          "target_node_id": 2,
+          "start": {
+            "x": 13.208037350576102,
+            "y": -2.864416328936503,
+            "yaw": 1.6461252176232368
+          },
+          "goal": {
+            "x": 12.808037344615638,
+            "y": 2.435583750039651,
+            "yaw": 1.6461252176232368
+          },
+          "frame_id": "map",
+          "planner_id": "GridBased",
+          "use_start": true
+        },
+        {
+          "relation_index": 6,
+          "source_node_id": 1,
+          "target_node_id": 3,
+          "start": {
+            "x": 13.208037350576102,
+            "y": -2.864416328936503,
+            "yaw": -2.1193457292454245
+          },
+          "goal": {
+            "x": 12.658037342380464,
+            "y": -3.7644163423475483,
+            "yaw": -2.1193457292454245
+          },
+          "frame_id": "map",
+          "planner_id": "GridBased",
+          "use_start": true
+        },
+        {
+          "relation_index": 7,
+          "source_node_id": 1,
+          "target_node_id": 4,
+          "start": {
+            "x": 13.208037350576102,
+            "y": -2.864416328936503,
+            "yaw": 0.6747409422235526
+          },
+          "goal": {
+            "x": 13.708037358026683,
+            "y": -2.4644163229760387,
+            "yaw": 0.6747409422235526
+          },
+          "frame_id": "map",
+          "planner_id": "GridBased",
+          "use_start": true
+        },
+        {
+          "relation_index": 8,
+          "source_node_id": 1,
+          "target_node_id": 5,
+          "start": {
+            "x": 13.208037350576102,
+            "y": -2.864416328936503,
+            "yaw": 3.121082709450347
+          },
+          "goal": {
+            "x": 3.4580372052897808,
+            "y": -2.664416325956271,
+            "yaw": 3.121082709450347
+          },
+          "frame_id": "map",
+          "planner_id": "GridBased",
+          "use_start": true
+        },
+        {
+          "relation_index": 9,
+          "source_node_id": 2,
+          "target_node_id": 1,
+          "start": {
+            "x": 12.808037344615638,
+            "y": 2.435583750039651,
+            "yaw": -1.4954674359665565
+          },
+          "goal": {
+            "x": 13.208037350576102,
+            "y": -2.864416328936503,
+            "yaw": -1.4954674359665565
+          },
+          "frame_id": "map",
+          "planner_id": "GridBased",
+          "use_start": true
+        },
+        {
+          "relation_index": 10,
+          "source_node_id": 2,
+          "target_node_id": 3,
+          "start": {
+            "x": 12.808037344615638,
+            "y": 2.435583750039651,
+            "yaw": -1.594985156453733
+          },
+          "goal": {
+            "x": 12.658037342380464,
+            "y": -3.7644163423475483,
+            "yaw": -1.594985156453733
+          },
+          "frame_id": "map",
+          "planner_id": "GridBased",
+          "use_start": true
+        },
+        {
+          "relation_index": 11,
+          "source_node_id": 2,
+          "target_node_id": 4,
+          "start": {
+            "x": 12.808037344615638,
+            "y": 2.435583750039651,
+            "yaw": -1.3891474967948847
+          },
+          "goal": {
+            "x": 13.708037358026683,
+            "y": -2.4644163229760387,
+            "yaw": -1.3891474967948847
+          },
+          "frame_id": "map",
+          "planner_id": "GridBased",
+          "use_start": true
+        },
+        {
+          "relation_index": 12,
+          "source_node_id": 2,
+          "target_node_id": 5,
+          "start": {
+            "x": 12.808037344615638,
+            "y": 2.435583750039651,
+            "yaw": -2.642245931909663
+          },
+          "goal": {
+            "x": 3.4580372052897808,
+            "y": -2.664416325956271,
+            "yaw": -2.642245931909663
+          },
+          "frame_id": "map",
+          "planner_id": "GridBased",
+          "use_start": true
+        },
+        {
+          "relation_index": 13,
+          "source_node_id": 3,
+          "target_node_id": 1,
+          "start": {
+            "x": 12.658037342380464,
+            "y": -3.7644163423475483,
+            "yaw": 1.0222469243443686
+          },
+          "goal": {
+            "x": 13.208037350576102,
+            "y": -2.864416328936503,
+            "yaw": 1.0222469243443686
+          },
+          "frame_id": "map",
+          "planner_id": "GridBased",
+          "use_start": true
+        },
+        {
+          "relation_index": 14,
+          "source_node_id": 3,
+          "target_node_id": 2,
+          "start": {
+            "x": 12.658037342380464,
+            "y": -3.7644163423475483,
+            "yaw": 1.5466074971360604
+          },
+          "goal": {
+            "x": 12.808037344615638,
+            "y": 2.435583750039651,
+            "yaw": 1.5466074971360604
+          },
+          "frame_id": "map",
+          "planner_id": "GridBased",
+          "use_start": true
+        },
+        {
+          "relation_index": 15,
+          "source_node_id": 3,
+          "target_node_id": 4,
+          "start": {
+            "x": 12.658037342380464,
+            "y": -3.7644163423475483,
+            "yaw": 0.8913825213870482
+          },
+          "goal": {
+            "x": 13.708037358026683,
+            "y": -2.4644163229760387,
+            "yaw": 0.8913825213870482
+          },
+          "frame_id": "map",
+          "planner_id": "GridBased",
+          "use_start": true
+        },
+        {
+          "relation_index": 16,
+          "source_node_id": 3,
+          "target_node_id": 5,
+          "start": {
+            "x": 12.658037342380464,
+            "y": -3.7644163423475483,
+            "yaw": 3.0225923602070135
+          },
+          "goal": {
+            "x": 3.4580372052897808,
+            "y": -2.664416325956271,
+            "yaw": 3.0225923602070135
+          },
+          "frame_id": "map",
+          "planner_id": "GridBased",
+          "use_start": true
+        },
+        {
+          "relation_index": 17,
+          "source_node_id": 4,
+          "target_node_id": 1,
+          "start": {
+            "x": 13.708037358026683,
+            "y": -2.4644163229760387,
+            "yaw": -2.4668517113662407
+          },
+          "goal": {
+            "x": 13.208037350576102,
+            "y": -2.864416328936503,
+            "yaw": -2.4668517113662407
+          },
+          "frame_id": "map",
+          "planner_id": "GridBased",
+          "use_start": true
+        },
+        {
+          "relation_index": 18,
+          "source_node_id": 4,
+          "target_node_id": 2,
+          "start": {
+            "x": 13.708037358026683,
+            "y": -2.4644163229760387,
+            "yaw": 1.7524451567949086
+          },
+          "goal": {
+            "x": 12.808037344615638,
+            "y": 2.435583750039651,
+            "yaw": 1.7524451567949086
+          },
+          "frame_id": "map",
+          "planner_id": "GridBased",
+          "use_start": true
+        },
+        {
+          "relation_index": 19,
+          "source_node_id": 4,
+          "target_node_id": 3,
+          "start": {
+            "x": 13.708037358026683,
+            "y": -2.4644163229760387,
+            "yaw": -2.2502101322027452
+          },
+          "goal": {
+            "x": 12.658037342380464,
+            "y": -3.7644163423475483,
+            "yaw": -2.2502101322027452
+          },
+          "frame_id": "map",
+          "planner_id": "GridBased",
+          "use_start": true
+        },
+        {
+          "relation_index": 20,
+          "source_node_id": 4,
+          "target_node_id": 5,
+          "start": {
+            "x": 13.708037358026683,
+            "y": -2.4644163229760387,
+            "yaw": -3.122082934167425
+          },
+          "goal": {
+            "x": 3.4580372052897808,
+            "y": -2.664416325956271,
+            "yaw": -3.122082934167425
+          },
+          "frame_id": "map",
+          "planner_id": "GridBased",
+          "use_start": true
+        },
+        {
+          "relation_index": 21,
+          "source_node_id": 5,
+          "target_node_id": 1,
+          "start": {
+            "x": 3.4580372052897808,
+            "y": -2.664416325956271,
+            "yaw": -0.02050994413944655
+          },
+          "goal": {
+            "x": 13.208037350576102,
+            "y": -2.864416328936503,
+            "yaw": -0.02050994413944655
+          },
+          "frame_id": "map",
+          "planner_id": "GridBased",
+          "use_start": true
+        },
+        {
+          "relation_index": 22,
+          "source_node_id": 5,
+          "target_node_id": 2,
+          "start": {
+            "x": 3.4580372052897808,
+            "y": -2.664416325956271,
+            "yaw": 0.4993467216801301
+          },
+          "goal": {
+            "x": 12.808037344615638,
+            "y": 2.435583750039651,
+            "yaw": 0.4993467216801301
+          },
+          "frame_id": "map",
+          "planner_id": "GridBased",
+          "use_start": true
+        },
+        {
+          "relation_index": 23,
+          "source_node_id": 5,
+          "target_node_id": 3,
+          "start": {
+            "x": 3.4580372052897808,
+            "y": -2.664416325956271,
+            "yaw": -0.11900029338277994
+          },
+          "goal": {
+            "x": 12.658037342380464,
+            "y": -3.7644163423475483,
+            "yaw": -0.11900029338277994
+          },
+          "frame_id": "map",
+          "planner_id": "GridBased",
+          "use_start": true
+        },
+        {
+          "relation_index": 24,
+          "source_node_id": 5,
+          "target_node_id": 4,
+          "start": {
+            "x": 3.4580372052897808,
+            "y": -2.664416325956271,
+            "yaw": 0.019509719422368392
+          },
+          "goal": {
+            "x": 13.708037358026683,
+            "y": -2.4644163229760387,
+            "yaw": 0.019509719422368392
+          },
+          "frame_id": "map",
+          "planner_id": "GridBased",
+          "use_start": true
+        }
+      ],
+      "c3_request_construction_status": "FROZEN_ENDPOINT_PLAN_READY_CONTEXT_REQUIRED",
+      "formal_c2_context_qualification": "NOT_RUN",
+      "formal_c3_request_qualification": "NOT_RUN"
+    },
+    {
+      "problem_id": "0de0235851d77d7be08d7efe8986193e14014fe53d399665cfdcdc847ff058ce",
+      "M": 2,
+      "relation_count": 4,
+      "c2_input_schema": "PASS",
+      "occupancy_payload": {
+        "schema": "occupancy_content_v1",
+        "encoding": "int8-row-major",
+        "frame_id": "map",
+        "geometry": {
+          "height": 259,
+          "origin_x": -0.8669628591577414,
+          "origin_y": -6.789416387423561,
+          "origin_yaw": 0.0,
+          "origin_z": 0.0,
+          "resolution": 0.05000000074505806,
+          "width": 359,
+          "quaternion_xyzw": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        },
+        "raw_values_sha256": "86c5c2b345f06d7d61fef4af7b7f006db939f785e99408b3fa9cdc94402f6e79"
+      },
+      "costmap_payload": {
+        "schema": "costmap_content_v1",
+        "encoding": "uint8-row-major",
+        "frame_id": "map",
+        "geometry": {
+          "height": 259,
+          "origin_x": -0.8669628591577414,
+          "origin_y": -6.789416387423561,
+          "origin_yaw": 0.0,
+          "origin_z": 0.0,
+          "resolution": 0.05000000074505806,
+          "width": 359,
+          "quaternion_xyzw": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        },
+        "raw_values_sha256": "e02c9d6dff0fb4cb9bf6c2e6f2edddc7175a2e42c7da500a8af25dbbb8e26036"
+      },
+      "construction": {
+        "schema": "c2_map_construction_v1",
+        "map_topic": "/reference/map",
+        "map_frame": "map",
+        "base_frame": "c2_reference_base",
+        "fixed_tf": {
+          "x": 11.982949163623456,
+          "y": -3.1875499655693957,
+          "z": 0.0,
+          "yaw": -0.7856219791251474
+        },
+        "source_time_policy": "PRESERVE_C1_HEADER_AND_LOAD_TIME",
+        "use_sim_time": false,
+        "geometry_tolerance_rad_m": 1e-12,
+        "qos": {
+          "depth": 1,
+          "reliability": "RELIABLE",
+          "durability": "TRANSIENT_LOCAL"
+        },
+        "layers": [
+          "static_layer",
+          "inflation_layer"
+        ],
+        "action": "/reference/compute_path_to_pose",
+        "static_footprint_clearing": false,
+        "subscribe_to_updates": false
+      },
+      "planner": {
+        "planner_action_name": "/compute_path_to_pose",
+        "planner_configuration_source": "controlled_node_parameters",
+        "planner_configuration_version": "1",
+        "planner_id": "GridBased",
+        "planner_runtime_configuration_status": "NOT_VERIFIED",
+        "planner_use_start": true,
+        "relevant_configuration_identity": "tag_ch2_local_config_v1|1|0|0|REQUEST_ENDPOINT_ADJUSTED|0|0|1.0000000000000001e-09|0.5|65|0.40000000000000002|0.20000000000000001|0.40000000000000002|12|2000000000",
+        "source_identity": {
+          "candidate_batch_id": "6",
+          "candidate_pool_snapshot_id": "6",
+          "candidate_session_id": "frontier-explorer-1797176525763935762-1",
+          "cost_content_version": "43",
+          "decision_id": "6",
+          "explorer_parameter_fingerprint": "2957709570153887629",
+          "freeze_id": "6",
+          "joint_snapshot_id": "6",
+          "local_parameter_version": "7375773507831967558",
+          "map_epoch": "0",
+          "map_snapshot_id": "6",
+          "occupancy_content_version": "79",
+          "planner": {
+            "action_name": "/compute_path_to_pose",
+            "configuration_identity": "tag_ch2_local_config_v1|1|0|0|REQUEST_ENDPOINT_ADJUSTED|0|0|1.0000000000000001e-09|0.5|65|0.40000000000000002|0.20000000000000001|0.40000000000000002|12|2000000000",
+            "configuration_source": "controlled_node_parameters",
+            "configuration_version": "1",
+            "planner_id": "GridBased",
+            "use_start": true
+          },
+          "run_id": "93007",
+          "source_revision": "11bf6c2a542d05c924d1902e1e72588f9932ece2"
+        }
+      },
+      "request_plan": [
+        {
+          "relation_index": 0,
+          "source_node_id": 0,
+          "target_node_id": 1,
+          "start": {
+            "x": 11.982949163623456,
+            "y": -3.1875499655693957,
+            "yaw": -0.7856219791251474
+          },
+          "goal": {
+            "x": 12.008037332694709,
+            "y": 4.035583773881509,
+            "yaw": 1.5673230326416732
+          },
+          "frame_id": "map",
+          "planner_id": "GridBased",
+          "use_start": true
+        },
+        {
+          "relation_index": 1,
+          "source_node_id": 0,
+          "target_node_id": 2,
+          "start": {
+            "x": 11.982949163623456,
+            "y": -3.1875499655693957,
+            "yaw": -0.7856219791251474
+          },
+          "goal": {
+            "x": 3.3580372037996646,
+            "y": -2.564416324466155,
+            "yaw": 3.069469851870553
+          },
+          "frame_id": "map",
+          "planner_id": "GridBased",
+          "use_start": true
+        },
+        {
+          "relation_index": 2,
+          "source_node_id": 1,
+          "target_node_id": 2,
+          "start": {
+            "x": 12.008037332694709,
+            "y": 4.035583773881509,
+            "yaw": -2.489819674642505
+          },
+          "goal": {
+            "x": 3.3580372037996646,
+            "y": -2.564416324466155,
+            "yaw": -2.489819674642505
+          },
+          "frame_id": "map",
+          "planner_id": "GridBased",
+          "use_start": true
+        },
+        {
+          "relation_index": 3,
+          "source_node_id": 2,
+          "target_node_id": 1,
+          "start": {
+            "x": 3.3580372037996646,
+            "y": -2.564416324466155,
+            "yaw": 0.6517729789472881
+          },
+          "goal": {
+            "x": 12.008037332694709,
+            "y": 4.035583773881509,
+            "yaw": 0.6517729789472881
+          },
+          "frame_id": "map",
+          "planner_id": "GridBased",
+          "use_start": true
+        }
+      ],
+      "c3_request_construction_status": "FROZEN_ENDPOINT_PLAN_READY_CONTEXT_REQUIRED",
+      "formal_c2_context_qualification": "NOT_RUN",
+      "formal_c3_request_qualification": "NOT_RUN"
+    },
+    {
+      "problem_id": "f6d6dcc39dcc68bbcfd36cfa6e558233facbc168fbf68e30813f3d9c57a4c118",
+      "M": 2,
+      "relation_count": 4,
+      "c2_input_schema": "PASS",
+      "occupancy_payload": {
+        "schema": "occupancy_content_v1",
+        "encoding": "int8-row-major",
+        "frame_id": "map",
+        "geometry": {
+          "height": 259,
+          "origin_x": -0.8669628591577414,
+          "origin_y": -6.789416387423561,
+          "origin_yaw": 0.0,
+          "origin_z": 0.0,
+          "resolution": 0.05000000074505806,
+          "width": 359,
+          "quaternion_xyzw": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        },
+        "raw_values_sha256": "e1379c74834b71b90708a5ef0515152d31b8d7962d41056dad7d223a5f7e23af"
+      },
+      "costmap_payload": {
+        "schema": "costmap_content_v1",
+        "encoding": "uint8-row-major",
+        "frame_id": "map",
+        "geometry": {
+          "height": 259,
+          "origin_x": -0.8669628591577414,
+          "origin_y": -6.789416387423561,
+          "origin_yaw": 0.0,
+          "origin_z": 0.0,
+          "resolution": 0.05000000074505806,
+          "width": 359,
+          "quaternion_xyzw": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        },
+        "raw_values_sha256": "ff331f8a2269f97d5bdb6fc4733b5f6d0545d0e2a82e19c45137d53e9c7ccbc5"
+      },
+      "construction": {
+        "schema": "c2_map_construction_v1",
+        "map_topic": "/reference/map",
+        "map_frame": "map",
+        "base_frame": "c2_reference_base",
+        "fixed_tf": {
+          "x": 12.484969141767147,
+          "y": -3.791766947913395,
+          "z": 0.0,
+          "yaw": -3.0368246692735856
+        },
+        "source_time_policy": "PRESERVE_C1_HEADER_AND_LOAD_TIME",
+        "use_sim_time": false,
+        "geometry_tolerance_rad_m": 1e-12,
+        "qos": {
+          "depth": 1,
+          "reliability": "RELIABLE",
+          "durability": "TRANSIENT_LOCAL"
+        },
+        "layers": [
+          "static_layer",
+          "inflation_layer"
+        ],
+        "action": "/reference/compute_path_to_pose",
+        "static_footprint_clearing": false,
+        "subscribe_to_updates": false
+      },
+      "planner": {
+        "planner_action_name": "/compute_path_to_pose",
+        "planner_configuration_source": "controlled_node_parameters",
+        "planner_configuration_version": "1",
+        "planner_id": "GridBased",
+        "planner_runtime_configuration_status": "NOT_VERIFIED",
+        "planner_use_start": true,
+        "relevant_configuration_identity": "tag_ch2_local_config_v1|1|0|0|REQUEST_ENDPOINT_ADJUSTED|0|0|1.0000000000000001e-09|0.5|65|0.40000000000000002|0.20000000000000001|0.40000000000000002|12|2000000000",
+        "source_identity": {
+          "candidate_batch_id": "8",
+          "candidate_pool_snapshot_id": "8",
+          "candidate_session_id": "frontier-explorer-1797176525763935762-1",
+          "cost_content_version": "48",
+          "decision_id": "8",
+          "explorer_parameter_fingerprint": "2957709570153887629",
+          "freeze_id": "8",
+          "joint_snapshot_id": "8",
+          "local_parameter_version": "7375773507831967558",
+          "map_epoch": "0",
+          "map_snapshot_id": "8",
+          "occupancy_content_version": "86",
+          "planner": {
+            "action_name": "/compute_path_to_pose",
+            "configuration_identity": "tag_ch2_local_config_v1|1|0|0|REQUEST_ENDPOINT_ADJUSTED|0|0|1.0000000000000001e-09|0.5|65|0.40000000000000002|0.20000000000000001|0.40000000000000002|12|2000000000",
+            "configuration_source": "controlled_node_parameters",
+            "configuration_version": "1",
+            "planner_id": "GridBased",
+            "use_start": true
+          },
+          "run_id": "93007",
+          "source_revision": "11bf6c2a542d05c924d1902e1e72588f9932ece2"
+        }
+      },
+      "request_plan": [
+        {
+          "relation_index": 0,
+          "source_node_id": 0,
+          "target_node_id": 1,
+          "start": {
+            "x": 12.484969141767147,
+            "y": -3.791766947913395,
+            "yaw": -3.0368246692735856
+          },
+          "goal": {
+            "x": 12.008037332694709,
+            "y": 4.035583773881509,
+            "yaw": 1.6316525362236987
+          },
+          "frame_id": "map",
+          "planner_id": "GridBased",
+          "use_start": true
+        },
+        {
+          "relation_index": 1,
+          "source_node_id": 0,
+          "target_node_id": 2,
+          "start": {
+            "x": 12.484969141767147,
+            "y": -3.791766947913395,
+            "yaw": -3.0368246692735856
+          },
+          "goal": {
+            "x": 3.3580372037996646,
+            "y": -2.564416324466155,
+            "yaw": 3.007918870352157
+          },
+          "frame_id": "map",
+          "planner_id": "GridBased",
+          "use_start": true
+        },
+        {
+          "relation_index": 2,
+          "source_node_id": 1,
+          "target_node_id": 2,
+          "start": {
+            "x": 12.008037332694709,
+            "y": 4.035583773881509,
+            "yaw": -2.489819674642505
+          },
+          "goal": {
+            "x": 3.3580372037996646,
+            "y": -2.564416324466155,
+            "yaw": -2.489819674642505
+          },
+          "frame_id": "map",
+          "planner_id": "GridBased",
+          "use_start": true
+        },
+        {
+          "relation_index": 3,
+          "source_node_id": 2,
+          "target_node_id": 1,
+          "start": {
+            "x": 3.3580372037996646,
+            "y": -2.564416324466155,
+            "yaw": 0.6517729789472881
+          },
+          "goal": {
+            "x": 12.008037332694709,
+            "y": 4.035583773881509,
+            "yaw": 0.6517729789472881
+          },
+          "frame_id": "map",
+          "planner_id": "GridBased",
+          "use_start": true
+        }
+      ],
+      "c3_request_construction_status": "FROZEN_ENDPOINT_PLAN_READY_CONTEXT_REQUIRED",
+      "formal_c2_context_qualification": "NOT_RUN",
+      "formal_c3_request_qualification": "NOT_RUN"
+    },
+    {
+      "problem_id": "b84994027faeb930f333821bcac61b504a624eead5133aef775ab4d6ff9085b6",
+      "M": 2,
+      "relation_count": 4,
+      "c2_input_schema": "PASS",
+      "occupancy_payload": {
+        "schema": "occupancy_content_v1",
+        "encoding": "int8-row-major",
+        "frame_id": "map",
+        "geometry": {
+          "height": 259,
+          "origin_x": -0.8669628591577414,
+          "origin_y": -6.789416387423561,
+          "origin_yaw": 0.0,
+          "origin_z": 0.0,
+          "resolution": 0.05000000074505806,
+          "width": 359,
+          "quaternion_xyzw": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        },
+        "raw_values_sha256": "f5f201bb6b2635a3e84925d2671ae2f533b9ede95909e97e32c9d3b0de0b8249"
+      },
+      "costmap_payload": {
+        "schema": "costmap_content_v1",
+        "encoding": "uint8-row-major",
+        "frame_id": "map",
+        "geometry": {
+          "height": 259,
+          "origin_x": -0.8669628591577414,
+          "origin_y": -6.789416387423561,
+          "origin_yaw": 0.0,
+          "origin_z": 0.0,
+          "resolution": 0.05000000074505806,
+          "width": 359,
+          "quaternion_xyzw": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        },
+        "raw_values_sha256": "e7fa0072cd6b9b4985dec61af4eba1d4e49e8a008bcbab82ba242d83029ed831"
+      },
+      "construction": {
+        "schema": "c2_map_construction_v1",
+        "map_topic": "/reference/map",
+        "map_frame": "map",
+        "base_frame": "c2_reference_base",
+        "fixed_tf": {
+          "x": 11.86582761043424,
+          "y": -3.0789548471393307,
+          "z": 0.0,
+          "yaw": 2.048592135189537
+        },
+        "source_time_policy": "PRESERVE_C1_HEADER_AND_LOAD_TIME",
+        "use_sim_time": false,
+        "geometry_tolerance_rad_m": 1e-12,
+        "qos": {
+          "depth": 1,
+          "reliability": "RELIABLE",
+          "durability": "TRANSIENT_LOCAL"
+        },
+        "layers": [
+          "static_layer",
+          "inflation_layer"
+        ],
+        "action": "/reference/compute_path_to_pose",
+        "static_footprint_clearing": false,
+        "subscribe_to_updates": false
+      },
+      "planner": {
+        "planner_action_name": "/compute_path_to_pose",
+        "planner_configuration_source": "controlled_node_parameters",
+        "planner_configuration_version": "1",
+        "planner_id": "GridBased",
+        "planner_runtime_configuration_status": "NOT_VERIFIED",
+        "planner_use_start": true,
+        "relevant_configuration_identity": "tag_ch2_local_config_v1|1|0|0|REQUEST_ENDPOINT_ADJUSTED|0|0|1.0000000000000001e-09|0.5|65|0.40000000000000002|0.20000000000000001|0.40000000000000002|12|2000000000",
+        "source_identity": {
+          "candidate_batch_id": "9",
+          "candidate_pool_snapshot_id": "9",
+          "candidate_session_id": "frontier-explorer-1797176525763935762-1",
+          "cost_content_version": "51",
+          "decision_id": "9",
+          "explorer_parameter_fingerprint": "2957709570153887629",
+          "freeze_id": "9",
+          "joint_snapshot_id": "9",
+          "local_parameter_version": "7375773507831967558",
+          "map_epoch": "0",
+          "map_snapshot_id": "9",
+          "occupancy_content_version": "93",
+          "planner": {
+            "action_name": "/compute_path_to_pose",
+            "configuration_identity": "tag_ch2_local_config_v1|1|0|0|REQUEST_ENDPOINT_ADJUSTED|0|0|1.0000000000000001e-09|0.5|65|0.40000000000000002|0.20000000000000001|0.40000000000000002|12|2000000000",
+            "configuration_source": "controlled_node_parameters",
+            "configuration_version": "1",
+            "planner_id": "GridBased",
+            "use_start": true
+          },
+          "run_id": "93007",
+          "source_revision": "11bf6c2a542d05c924d1902e1e72588f9932ece2"
+        }
+      },
+      "request_plan": [
+        {
+          "relation_index": 0,
+          "source_node_id": 0,
+          "target_node_id": 1,
+          "start": {
+            "x": 11.86582761043424,
+            "y": -3.0789548471393307,
+            "yaw": 2.048592135189537
+          },
+          "goal": {
+            "x": 12.008037332694709,
+            "y": 4.035583773881509,
+            "yaw": 1.5508103804570672
+          },
+          "frame_id": "map",
+          "planner_id": "GridBased",
+          "use_start": true
+        },
+        {
+          "relation_index": 1,
+          "source_node_id": 0,
+          "target_node_id": 2,
+          "start": {
+            "x": 11.86582761043424,
+            "y": -3.0789548471393307,
+            "yaw": 2.048592135189537
+          },
+          "goal": {
+            "x": 3.3580372037996646,
+            "y": -2.564416324466155,
+            "yaw": 3.0811877144450124
+          },
+          "frame_id": "map",
+          "planner_id": "GridBased",
+          "use_start": true
+        },
+        {
+          "relation_index": 2,
+          "source_node_id": 1,
+          "target_node_id": 2,
+          "start": {
+            "x": 12.008037332694709,
+            "y": 4.035583773881509,
+            "yaw": -2.489819674642505
+          },
+          "goal": {
+            "x": 3.3580372037996646,
+            "y": -2.564416324466155,
+            "yaw": -2.489819674642505
+          },
+          "frame_id": "map",
+          "planner_id": "GridBased",
+          "use_start": true
+        },
+        {
+          "relation_index": 3,
+          "source_node_id": 2,
+          "target_node_id": 1,
+          "start": {
+            "x": 3.3580372037996646,
+            "y": -2.564416324466155,
+            "yaw": 0.6517729789472881
+          },
+          "goal": {
+            "x": 12.008037332694709,
+            "y": 4.035583773881509,
+            "yaw": 0.6517729789472881
+          },
+          "frame_id": "map",
+          "planner_id": "GridBased",
+          "use_start": true
+        }
+      ],
+      "c3_request_construction_status": "FROZEN_ENDPOINT_PLAN_READY_CONTEXT_REQUIRED",
+      "formal_c2_context_qualification": "NOT_RUN",
+      "formal_c3_request_qualification": "NOT_RUN"
+    }
+  ],
+  "problem_count": 6,
+  "expected_relations": 77,
+  "compute_path_to_pose": 0,
+  "c2_formal_queries": 0,
+  "c3_formal_queries": 0
+}

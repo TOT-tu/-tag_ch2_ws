@@ -138,7 +138,8 @@ class S1StagedCaptureTest(unittest.TestCase):
         command = build_delegated_c1_command(args, Path("/identity.json"), Path("/attempt"))
         self.assertIn("--s1-staged-mode", command)
         source = (ROOT / "scripts/c3/run_c4_1_c1_real_capture.py").read_text(encoding="utf-8")
-        self.assertIn("tag_ch2_decision_mode:=original_mrtsp", source)
+        from s1_return_contract import explorer_overrides
+        self.assertIn("tag_ch2_decision_mode:=original_mrtsp", explorer_overrides(config))
         self.assertNotIn("--engineering-verification", command)
         pose = config["scenes"]["corridor"]["start_pose"]
         self.assertEqual(
