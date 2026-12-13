@@ -1,0 +1,19 @@
+{
+  "bookstore_current_S1": {
+    "problems": 0,
+    "status": "NOT_RUN"
+  },
+  "corridor_93007": {
+    "planned_relations": 77,
+    "problems": 6
+  },
+  "corridor_94001": {
+    "planned_relations": 165,
+    "problems": 4
+  },
+  "corridor_total": {
+    "planned_relations": 242,
+    "problems": 10
+  },
+  "status": "NOT_READY_FOR_C2C3_REVIEW"
+}

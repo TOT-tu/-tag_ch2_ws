@@ -21,7 +21,7 @@ EXPLORER="${BUILD_ROOT}/explorer_install/frontier_exploration_ros2/lib/frontier_
 CONTROL="${BUILD_ROOT}/explorer_install/frontier_exploration_ros2/lib/frontier_exploration_ros2/frontier_exploration_ctl"
 EXPORTER="${BUILD_ROOT}/install/tag_ch2_ros_adapter/lib/tag_ch2_ros_adapter/tag_ch2_fixed_problem_exporter"
 PARAMS="${BUILD_ROOT}/explorer_install/frontier_exploration_ros2/share/frontier_exploration_ros2/config/params.yaml"
-LAUNCH="${ALG_ROOT}/scripts/experiment1/s1_benchmark_launch.sh"
+LAUNCH="${TAG_CH2_BENCHMARK_LAUNCH_SCRIPT:-${ALG_ROOT}/scripts/experiment1/verified_bookstore_benchmark_launch.sh}"
 WORLD="/opt/benchmark_ws/simulation/worlds/${SCENE}/${SCENE}.world"
 IDENTITY_DIR="${ATTEMPT_PARENT}/identity"
 PLAN="${IDENTITY_DIR}/plan_preflight.json"
@@ -45,7 +45,7 @@ fi
 
 EXECUTION_ARGS=(--plan-real-execution)
 if [[ "${TAG_CH2_S1_V2:-0}" == "1" && "${TAG_CH2_PLAN_ONLY:-0}" != "1" ]]; then
-  if [[ "$MODE" == "bookstore-full" && "$SCENE" == "bookstore" ]]; then
+  if [[ "$SCENE" == "bookstore" && "$MODE" =~ ^bookstore-(full|prestart|baseline-s0|historical-s1)$ ]]; then
     :
   elif [[ "$MODE" == "corridor-full" && "$SCENE" == "corridor" ]]; then
     :
@@ -81,14 +81,14 @@ ARGS=(
   --explorer-executable "${EXPLORER}" --control-executable "${CONTROL}"
   --explorer-params-file "${PARAMS}" --validator "${ALG_ROOT}/scripts/verification/validate_c1_problem.py"
   --benchmark-launch-script "${LAUNCH}" --capture-duration-s 900 --max-navigate-goals 30
-  --max-exported-problems 24 --max-candidates 12 --readiness-timeout-s 120
+  --max-exported-problems 24 --max-candidates 12 --readiness-timeout-s 180
   --configured-planning-horizon 8 --capture-configuration "${CONFIG}"
   --capture-configuration-id dfd185d7db609213cdfc98cfe5c17d770a262eb57c1292554f51d4bf2ae9dc61
   --experiment1-runtime-identity "${IDENTITY}"
   --expected-explorer-revision "${EXP_SHA}"
   --selection-protocol-id EARLIEST_ELIGIBLE_DISTINCT_BATCH_PER_COMPLETE_EVENT_STAGE
 )
-if [[ "${MODE}" == "bookstore-prestart" ]]; then
+if [[ "${MODE}" == "bookstore-prestart" || "${MODE}" == "bookstore-baseline-s0" || "${MODE}" == "bookstore-historical-s1" ]]; then
   [[ "${SCENE}" == "bookstore" ]] || { echo "PRESTART_SCENE_INVALID" >&2; exit 2; }
   ARGS+=(--prestart-recovery-only)
 elif [[ "${MODE}" == "bookstore-full" && "${SCENE}" == "bookstore" ]]; then

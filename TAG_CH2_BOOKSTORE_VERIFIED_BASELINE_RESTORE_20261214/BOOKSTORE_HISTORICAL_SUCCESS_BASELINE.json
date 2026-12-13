@@ -1,0 +1,19 @@
+{
+  "historical_76002": {
+    "launch": "/opt/benchmark_ws/launch.sh bookstore",
+    "source": "TAG_CH2_OURS_ENDGAME_BOOKSTORE_PILOT_REPORT.md",
+    "status": "HISTORICAL_SUCCESS"
+  },
+  "historical_77002": {
+    "source": "TAG_CH2_E2_ENDGAME_MULTI_START_IMPLEMENTATION_REPORT.md",
+    "spawn": [
+      -4.956198621824216,
+      5.530404044356381,
+      0.11,
+      -2.653717756491
+    ],
+    "status": "HISTORICAL_SUCCESS"
+  },
+  "image_id": "sha256:8a4fb7bc31bc7ea81893e34e5d979acd02bf8f220ed95f17c56500242c2a1e59",
+  "launch_sha256": "8813cea52654d9c1c880886f18f6007addbf59a55d0bdce9c29f7862dc829fdb"
+}

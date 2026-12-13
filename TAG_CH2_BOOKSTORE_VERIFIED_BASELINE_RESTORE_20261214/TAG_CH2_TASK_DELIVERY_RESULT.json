@@ -1,0 +1,9 @@
+{
+  "algorithm_runtime_base_sha": "0f97f7d3784d1fd0519276976d5aa35aabe6f914",
+  "explorer_sha": "11bf6c2a542d05c924d1902e1e72588f9932ece2",
+  "explorer_starts": 0,
+  "final_gate": "PARTIAL_BASELINE_RESTORE",
+  "gazebo_starts": 5,
+  "git_delivery": "INCOMPLETE_RESULT_DELIVERY",
+  "status": "INCOMPLETE"
+}

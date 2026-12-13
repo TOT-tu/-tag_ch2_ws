@@ -1,0 +1,763 @@
+{
+  "attempts": [
+    {
+      "container_cleanup": {
+        "post_inspect_returncode": 1,
+        "rm_returncode": 0,
+        "status": "PASS"
+      },
+      "error": null,
+      "explorer_start_requested": false,
+      "green_observation_count": 0,
+      "green_span_ms": 0,
+      "last_readiness_failures": null,
+      "last_scan": {
+        "finite_count": null,
+        "in_range_count": null,
+        "message_count": null,
+        "nonfinite_count": null,
+        "valid": null
+      },
+      "raw_root": "/home/robot/TAG_CH2_BOOKSTORE_VERIFIED_BASELINE_RESTORE_20261214_S0_RUN96003",
+      "readiness": null,
+      "recorded_summary_status": null,
+      "run_id": 96003,
+      "runner_exit": {
+        "returncode": 2
+      },
+      "source": {
+        "benchmark_log": "/home/robot/TAG_CH2_BOOKSTORE_VERIFIED_BASELINE_RESTORE_20261214_S0_RUN96003/bookstore/attempt/runtime/benchmark.log",
+        "failure_diagnosis": "/home/robot/TAG_CH2_BOOKSTORE_VERIFIED_BASELINE_RESTORE_20261214_S0_RUN96003/bookstore/attempt/runtime/readiness_failure_diagnosis.json",
+        "readiness_observations": "/home/robot/TAG_CH2_BOOKSTORE_VERIFIED_BASELINE_RESTORE_20261214_S0_RUN96003/bookstore/attempt/runtime/navigation_readiness_observations.json",
+        "summary": "/home/robot/TAG_CH2_BOOKSTORE_VERIFIED_BASELINE_RESTORE_20261214_S0_RUN96003/bookstore/attempt/runtime/real_execution_summary.json"
+      },
+      "source_integrity": {},
+      "summary_status_caveat": null
+    },
+    {
+      "container_cleanup": {
+        "post_inspect_returncode": 0,
+        "rm_returncode": 1,
+        "status": "FAIL"
+      },
+      "error": null,
+      "explorer_start_requested": false,
+      "green_observation_count": 0,
+      "green_span_ms": 0,
+      "last_readiness_failures": null,
+      "last_scan": {
+        "finite_count": null,
+        "in_range_count": null,
+        "message_count": null,
+        "nonfinite_count": null,
+        "valid": null
+      },
+      "raw_root": "/home/robot/TAG_CH2_BOOKSTORE_VERIFIED_BASELINE_RESTORE_20261214_S0_RUN96004",
+      "readiness": null,
+      "recorded_summary_status": null,
+      "run_id": 96004,
+      "runner_exit": {
+        "returncode": 137
+      },
+      "source": {
+        "benchmark_log": "/home/robot/TAG_CH2_BOOKSTORE_VERIFIED_BASELINE_RESTORE_20261214_S0_RUN96004/bookstore/attempt/runtime/benchmark.log",
+        "failure_diagnosis": "/home/robot/TAG_CH2_BOOKSTORE_VERIFIED_BASELINE_RESTORE_20261214_S0_RUN96004/bookstore/attempt/runtime/readiness_failure_diagnosis.json",
+        "readiness_observations": "/home/robot/TAG_CH2_BOOKSTORE_VERIFIED_BASELINE_RESTORE_20261214_S0_RUN96004/bookstore/attempt/runtime/navigation_readiness_observations.json",
+        "summary": "/home/robot/TAG_CH2_BOOKSTORE_VERIFIED_BASELINE_RESTORE_20261214_S0_RUN96004/bookstore/attempt/runtime/real_execution_summary.json"
+      },
+      "source_integrity": {
+        "benchmark_log": {
+          "bytes": 217,
+          "sha256": "2273ccf6caefc7412592a02da82732b7c1a104fa36e52a3bd027da838adc0c61"
+        }
+      },
+      "summary_status_caveat": null
+    },
+    {
+      "container_cleanup": {
+        "post_inspect_returncode": 1,
+        "rm_returncode": 0,
+        "status": "PASS"
+      },
+      "error": "bounded readiness timeout: SLAM ACTIVE and real OccupancyGrid",
+      "explorer_start_requested": false,
+      "green_observation_count": 0,
+      "green_span_ms": 0,
+      "last_readiness_failures": [
+        "PLANNER_STATE_NOT_ACTIVE",
+        "CONTROLLER_STATE_NOT_ACTIVE",
+        "BT_NAVIGATOR_STATE_NOT_ACTIVE",
+        "OCCUPANCY_MESSAGE_COUNT_ZERO",
+        "RAW_COSTMAP_MESSAGE_COUNT_ZERO",
+        "GLOBAL_COSTMAP_MESSAGE_COUNT_ZERO",
+        "LOCAL_COSTMAP_MESSAGE_COUNT_ZERO",
+        "CLOCK_NOT_ADVANCING",
+        "MAP_TO_ODOM_TRANSFORM_STATUS_UNAVAILABLE",
+        "ODOM_TO_BASE_FOOTPRINT_TRANSFORM_STATUS_UNAVAILABLE",
+        "MAP_TO_BASE_FOOTPRINT_TRANSFORM_STATUS_UNAVAILABLE",
+        "LASER_SCAN_NOT_FRESH_VALID"
+      ],
+      "last_scan": {
+        "finite_count": null,
+        "in_range_count": null,
+        "message_count": 0,
+        "nonfinite_count": null,
+        "valid": false
+      },
+      "raw_root": "/home/robot/TAG_CH2_BOOKSTORE_VERIFIED_BASELINE_RESTORE_20261214_S0_RUN96005",
+      "readiness": null,
+      "recorded_summary_status": "BOOKSTORE_S1_PRESTART_RECOVERY_PASS",
+      "run_id": 96005,
+      "runner_exit": {
+        "returncode": 137
+      },
+      "source": {
+        "benchmark_log": "/home/robot/TAG_CH2_BOOKSTORE_VERIFIED_BASELINE_RESTORE_20261214_S0_RUN96005/bookstore/attempt/runtime/benchmark.log",
+        "failure_diagnosis": "/home/robot/TAG_CH2_BOOKSTORE_VERIFIED_BASELINE_RESTORE_20261214_S0_RUN96005/bookstore/attempt/runtime/readiness_failure_diagnosis.json",
+        "readiness_observations": "/home/robot/TAG_CH2_BOOKSTORE_VERIFIED_BASELINE_RESTORE_20261214_S0_RUN96005/bookstore/attempt/runtime/navigation_readiness_observations.json",
+        "summary": "/home/robot/TAG_CH2_BOOKSTORE_VERIFIED_BASELINE_RESTORE_20261214_S0_RUN96005/bookstore/attempt/runtime/real_execution_summary.json"
+      },
+      "source_integrity": {
+        "benchmark_log": {
+          "bytes": 189782,
+          "sha256": "fb595405a6d987127abb38ce7a0d941c2c29c5682cee6e824af2be4f89d57c5c"
+        },
+        "failure_diagnosis": {
+          "bytes": 227786,
+          "sha256": "eb44fa5a567053fd1d884028c020dbc42fe984fb51be764a4ed1d820e2ad5d6b"
+        },
+        "readiness_observations": {
+          "bytes": 213538,
+          "sha256": "6fbd3800254897b6c21a049aa5e8b3253bc8878896d6ff1ddd1f1fe51c145ce3"
+        },
+        "summary": {
+          "bytes": 470636,
+          "sha256": "0358c23f3fa9e1f7aa1eaf69cea001e49aa46dd356dc9884a707f17a2ab975a0"
+        }
+      },
+      "summary_status_caveat": null
+    },
+    {
+      "container_cleanup": {
+        "post_inspect_returncode": 1,
+        "rm_returncode": 0,
+        "status": "PASS"
+      },
+      "error": null,
+      "explorer_start_requested": false,
+      "green_observation_count": 2,
+      "green_span_ms": 1011,
+      "last_readiness_failures": [],
+      "last_scan": {
+        "finite_count": 713,
+        "in_range_count": 713,
+        "message_count": 55,
+        "nonfinite_count": 7,
+        "valid": true
+      },
+      "raw_root": "/home/robot/TAG_CH2_BOOKSTORE_VERIFIED_BASELINE_RESTORE_20261214_S0_RUN96006",
+      "readiness": {
+        "final_observation": {
+          "benchmark_process_alive": true,
+          "bt_navigator_state": 3,
+          "clock_advancing": true,
+          "clock_first_ns": 20000000,
+          "clock_last_ns": 2760000000,
+          "clock_message_count": 275,
+          "controller_state": 3,
+          "global_costmap_message_count": 4,
+          "laser_scan": {
+            "finite_count": 713,
+            "finite_max": 8.997357368469238,
+            "finite_min": 0.870000958442688,
+            "frame_id": "scan_link",
+            "in_range_count": 713,
+            "message_count": 55,
+            "nonfinite_count": 7,
+            "range_count": 720,
+            "range_max": 10.0,
+            "range_min": 0.05000000074505806,
+            "received_ns": 42309848222468,
+            "stamp_nanosec": 700000000,
+            "stamp_sec": 2,
+            "valid": true
+          },
+          "lifecycle_gate_mode": "persistent",
+          "local_costmap_message_count": 10,
+          "map_to_base_footprint_transform_status": "AVAILABLE",
+          "map_to_odom_transform_status": "AVAILABLE",
+          "navigate_to_pose_server_ready": true,
+          "occupancy_message_count": 9,
+          "odom_to_base_footprint_transform_status": "AVAILABLE",
+          "owned_process_liveness": {
+            "benchmark": true
+          },
+          "planner_state": 3,
+          "publishers": {
+            "/clock": [
+              {
+                "node_name": "ros_gz_bridge",
+                "node_namespace": "/",
+                "publisher_gid": "010feb7d9100be370000000000001503",
+                "qos": {
+                  "depth": 0,
+                  "durability": 2,
+                  "history": 3,
+                  "reliability": 1
+                },
+                "topic_type": "rosgraph_msgs/msg/Clock"
+              }
+            ],
+            "/global_costmap/costmap": [
+              {
+                "node_name": "global_costmap",
+                "node_namespace": "/global_costmap",
+                "publisher_gid": "010feb7db80110ba0000000000004803",
+                "qos": {
+                  "depth": 0,
+                  "durability": 1,
+                  "history": 3,
+                  "reliability": 1
+                },
+                "topic_type": "nav_msgs/msg/OccupancyGrid"
+              }
+            ],
+            "/global_costmap/costmap_raw": [
+              {
+                "node_name": "global_costmap",
+                "node_namespace": "/global_costmap",
+                "publisher_gid": "010feb7db80110ba0000000000004903",
+                "qos": {
+                  "depth": 0,
+                  "durability": 1,
+                  "history": 3,
+                  "reliability": 1
+                },
+                "topic_type": "nav2_msgs/msg/Costmap"
+              }
+            ],
+            "/local_costmap/costmap": [
+              {
+                "node_name": "local_costmap",
+                "node_namespace": "/local_costmap",
+                "publisher_gid": "010feb7db6011bb30000000000004903",
+                "qos": {
+                  "depth": 0,
+                  "durability": 1,
+                  "history": 3,
+                  "reliability": 1
+                },
+                "topic_type": "nav_msgs/msg/OccupancyGrid"
+              }
+            ],
+            "/map": [
+              {
+                "node_name": "slam_toolbox",
+                "node_namespace": "/",
+                "publisher_gid": "010feb7db5018d390000000000003803",
+                "qos": {
+                  "depth": 0,
+                  "durability": 1,
+                  "history": 3,
+                  "reliability": 1
+                },
+                "topic_type": "nav_msgs/msg/OccupancyGrid"
+              }
+            ]
+          },
+          "raw_costmap_message_count": 4,
+          "readiness_failures": [],
+          "relative_steady_time_ms": 14857,
+          "slam_state": 3,
+          "transforms": [
+            {
+              "age_ns": 0,
+              "ros_now_ns": 2760000000,
+              "source": "odom",
+              "stamp_ns": 2950000000,
+              "status": "AVAILABLE",
+              "target": "map"
+            },
+            {
+              "age_ns": 40000000,
+              "ros_now_ns": 2760000000,
+              "source": "base_footprint",
+              "stamp_ns": 2720000000,
+              "status": "AVAILABLE",
+              "target": "odom"
+            },
+            {
+              "age_ns": 40000000,
+              "ros_now_ns": 2760000000,
+              "source": "base_footprint",
+              "stamp_ns": 2720000000,
+              "status": "AVAILABLE",
+              "target": "map"
+            }
+          ]
+        },
+        "status": "PASS"
+      },
+      "recorded_summary_status": "BOOKSTORE_S1_PRESTART_RECOVERY_PASS",
+      "run_id": 96006,
+      "runner_exit": {
+        "returncode": 0
+      },
+      "source": {
+        "benchmark_log": "/home/robot/TAG_CH2_BOOKSTORE_VERIFIED_BASELINE_RESTORE_20261214_S0_RUN96006/bookstore/attempt/runtime/benchmark.log",
+        "failure_diagnosis": "/home/robot/TAG_CH2_BOOKSTORE_VERIFIED_BASELINE_RESTORE_20261214_S0_RUN96006/bookstore/attempt/runtime/readiness_failure_diagnosis.json",
+        "readiness_observations": "/home/robot/TAG_CH2_BOOKSTORE_VERIFIED_BASELINE_RESTORE_20261214_S0_RUN96006/bookstore/attempt/runtime/navigation_readiness_observations.json",
+        "summary": "/home/robot/TAG_CH2_BOOKSTORE_VERIFIED_BASELINE_RESTORE_20261214_S0_RUN96006/bookstore/attempt/runtime/real_execution_summary.json"
+      },
+      "source_integrity": {
+        "benchmark_log": {
+          "bytes": 42901,
+          "sha256": "3f92cea2ad278d08ed453fd2ef605a5b675208a4b887261a30f99283195ac0af"
+        },
+        "readiness_observations": {
+          "bytes": 24360,
+          "sha256": "6508143eef425c1fd70dc77e50440a5b399e7973fc6cf096cf1d19c362969fb6"
+        },
+        "summary": {
+          "bytes": 29337,
+          "sha256": "976621f9cae18d7f9e7ab89e2ed7d12e71ba1e0aad6b7a08dd30488e17bda747"
+        }
+      },
+      "summary_status_caveat": null
+    },
+    {
+      "container_cleanup": {
+        "post_inspect_returncode": 1,
+        "rm_returncode": 0,
+        "status": "PASS"
+      },
+      "error": null,
+      "explorer_start_requested": false,
+      "green_observation_count": 11,
+      "green_span_ms": 10115,
+      "last_readiness_failures": [],
+      "last_scan": {
+        "finite_count": 713,
+        "in_range_count": 713,
+        "message_count": 207,
+        "nonfinite_count": 7,
+        "valid": true
+      },
+      "raw_root": "/home/robot/TAG_CH2_BOOKSTORE_VERIFIED_BASELINE_RESTORE_20261214_S0_RUN96007",
+      "readiness": {
+        "final_observation": {
+          "benchmark_process_alive": true,
+          "bt_navigator_state": 3,
+          "clock_advancing": true,
+          "clock_first_ns": 20000000,
+          "clock_last_ns": 10400000000,
+          "clock_message_count": 1039,
+          "controller_state": 3,
+          "global_costmap_message_count": 15,
+          "laser_scan": {
+            "finite_count": 713,
+            "finite_max": 9.026578903198242,
+            "finite_min": 0.86261385679245,
+            "frame_id": "scan_link",
+            "in_range_count": 713,
+            "message_count": 207,
+            "nonfinite_count": 7,
+            "range_count": 720,
+            "range_max": 10.0,
+            "range_min": 0.05000000074505806,
+            "received_ns": 42376378022038,
+            "stamp_nanosec": 300000000,
+            "stamp_sec": 10,
+            "valid": true
+          },
+          "lifecycle_gate_mode": "persistent",
+          "local_costmap_message_count": 40,
+          "map_to_base_footprint_transform_status": "AVAILABLE",
+          "map_to_odom_transform_status": "AVAILABLE",
+          "navigate_to_pose_server_ready": true,
+          "occupancy_message_count": 40,
+          "odom_to_base_footprint_transform_status": "AVAILABLE",
+          "owned_process_liveness": {
+            "benchmark": true
+          },
+          "planner_state": 3,
+          "publishers": {
+            "/clock": [
+              {
+                "node_name": "ros_gz_bridge",
+                "node_namespace": "/",
+                "publisher_gid": "010feb7d910073cd0000000000001503",
+                "qos": {
+                  "depth": 0,
+                  "durability": 2,
+                  "history": 3,
+                  "reliability": 1
+                },
+                "topic_type": "rosgraph_msgs/msg/Clock"
+              }
+            ],
+            "/global_costmap/costmap": [
+              {
+                "node_name": "global_costmap",
+                "node_namespace": "/global_costmap",
+                "publisher_gid": "010feb7dac019af50000000000004803",
+                "qos": {
+                  "depth": 0,
+                  "durability": 1,
+                  "history": 3,
+                  "reliability": 1
+                },
+                "topic_type": "nav_msgs/msg/OccupancyGrid"
+              }
+            ],
+            "/global_costmap/costmap_raw": [
+              {
+                "node_name": "global_costmap",
+                "node_namespace": "/global_costmap",
+                "publisher_gid": "010feb7dac019af50000000000004903",
+                "qos": {
+                  "depth": 0,
+                  "durability": 1,
+                  "history": 3,
+                  "reliability": 1
+                },
+                "topic_type": "nav2_msgs/msg/Costmap"
+              }
+            ],
+            "/local_costmap/costmap": [
+              {
+                "node_name": "local_costmap",
+                "node_namespace": "/local_costmap",
+                "publisher_gid": "010feb7daa01e00f0000000000004903",
+                "qos": {
+                  "depth": 0,
+                  "durability": 1,
+                  "history": 3,
+                  "reliability": 1
+                },
+                "topic_type": "nav_msgs/msg/OccupancyGrid"
+              }
+            ],
+            "/map": [
+              {
+                "node_name": "slam_toolbox",
+                "node_namespace": "/",
+                "publisher_gid": "010feb7da9011b890000000000003803",
+                "qos": {
+                  "depth": 0,
+                  "durability": 1,
+                  "history": 3,
+                  "reliability": 1
+                },
+                "topic_type": "nav_msgs/msg/OccupancyGrid"
+              }
+            ]
+          },
+          "raw_costmap_message_count": 15,
+          "readiness_failures": [],
+          "relative_steady_time_ms": 24456,
+          "slam_state": 3,
+          "transforms": [
+            {
+              "age_ns": 0,
+              "ros_now_ns": 10400000000,
+              "source": "odom",
+              "stamp_ns": 10600000000,
+              "status": "AVAILABLE",
+              "target": "map"
+            },
+            {
+              "age_ns": 40000000,
+              "ros_now_ns": 10400000000,
+              "source": "base_footprint",
+              "stamp_ns": 10360000000,
+              "status": "AVAILABLE",
+              "target": "odom"
+            },
+            {
+              "age_ns": 40000000,
+              "ros_now_ns": 10400000000,
+              "source": "base_footprint",
+              "stamp_ns": 10360000000,
+              "status": "AVAILABLE",
+              "target": "map"
+            }
+          ]
+        },
+        "status": "PASS"
+      },
+      "recorded_summary_status": "BOOKSTORE_S1_PRESTART_RECOVERY_PASS",
+      "run_id": 96007,
+      "runner_exit": {
+        "returncode": 0
+      },
+      "source": {
+        "benchmark_log": "/home/robot/TAG_CH2_BOOKSTORE_VERIFIED_BASELINE_RESTORE_20261214_S0_RUN96007/bookstore/attempt/runtime/benchmark.log",
+        "failure_diagnosis": "/home/robot/TAG_CH2_BOOKSTORE_VERIFIED_BASELINE_RESTORE_20261214_S0_RUN96007/bookstore/attempt/runtime/readiness_failure_diagnosis.json",
+        "readiness_observations": "/home/robot/TAG_CH2_BOOKSTORE_VERIFIED_BASELINE_RESTORE_20261214_S0_RUN96007/bookstore/attempt/runtime/navigation_readiness_observations.json",
+        "summary": "/home/robot/TAG_CH2_BOOKSTORE_VERIFIED_BASELINE_RESTORE_20261214_S0_RUN96007/bookstore/attempt/runtime/real_execution_summary.json"
+      },
+      "source_integrity": {
+        "benchmark_log": {
+          "bytes": 43310,
+          "sha256": "b02e9969df1333f1cb6e7e0eb5b54d837613c6648fe34b7f2c59625de3e16029"
+        },
+        "readiness_observations": {
+          "bytes": 62435,
+          "sha256": "d949ae1291a646087a75483ec0918ec022cf53ef9c96ee3a9461fd3eb99a6e70"
+        },
+        "summary": {
+          "bytes": 72858,
+          "sha256": "119b07229a14fa4cf951fd9a1c72b006642d99a0431224275afff8c1b6725e75"
+        }
+      },
+      "summary_status_caveat": null
+    },
+    {
+      "container_cleanup": {
+        "post_inspect_returncode": 1,
+        "rm_returncode": 0,
+        "status": "PASS"
+      },
+      "error": "bounded readiness timeout: complete navigation, messages, advancing clock, TF, and NavigateToPose server",
+      "explorer_start_requested": false,
+      "green_observation_count": 0,
+      "green_span_ms": 0,
+      "last_readiness_failures": [
+        "LASER_SCAN_NOT_FRESH_VALID"
+      ],
+      "last_scan": {
+        "finite_count": 0,
+        "in_range_count": 0,
+        "message_count": 1211,
+        "nonfinite_count": 720,
+        "valid": false
+      },
+      "raw_root": "/home/robot/TAG_CH2_BOOKSTORE_VERIFIED_BASELINE_RESTORE_20261214_S1_READINESS_RUN96008",
+      "readiness": null,
+      "recorded_summary_status": "BOOKSTORE_S1_PRESTART_RECOVERY_PASS",
+      "run_id": 96008,
+      "runner_exit": {
+        "returncode": 0
+      },
+      "source": {
+        "benchmark_log": "/home/robot/TAG_CH2_BOOKSTORE_VERIFIED_BASELINE_RESTORE_20261214_S1_READINESS_RUN96008/bookstore/attempt/runtime/benchmark.log",
+        "failure_diagnosis": "/home/robot/TAG_CH2_BOOKSTORE_VERIFIED_BASELINE_RESTORE_20261214_S1_READINESS_RUN96008/bookstore/attempt/runtime/readiness_failure_diagnosis.json",
+        "readiness_observations": "/home/robot/TAG_CH2_BOOKSTORE_VERIFIED_BASELINE_RESTORE_20261214_S1_READINESS_RUN96008/bookstore/attempt/runtime/navigation_readiness_observations.json",
+        "summary": "/home/robot/TAG_CH2_BOOKSTORE_VERIFIED_BASELINE_RESTORE_20261214_S1_READINESS_RUN96008/bookstore/attempt/runtime/real_execution_summary.json"
+      },
+      "source_integrity": {
+        "benchmark_log": {
+          "bytes": 45188,
+          "sha256": "1b9a7b066eb5ab43237b2d608ad1adf4ee0a15f2b3c96249058ce5a2a0f4c2fe"
+        },
+        "failure_diagnosis": {
+          "bytes": 275305,
+          "sha256": "429006753a5c5e7e30b37a8c0fe548e0782702873b14ffddab0633be17c8b4c3"
+        },
+        "readiness_observations": {
+          "bytes": 256546,
+          "sha256": "dd6ac5e3ee74a366acf2a7c7755717404cee21033b586225644086285f5c6044"
+        },
+        "summary": {
+          "bytes": 570136,
+          "sha256": "c0d018c5e8c2d354d11a04448230aff2c18ac9a03e66b2151f63e919af8d5d89"
+        }
+      },
+      "summary_status_caveat": "96008 false PASS overwritten by old finally block"
+    },
+    {
+      "container_cleanup": {
+        "post_inspect_returncode": 1,
+        "rm_returncode": 0,
+        "status": "PASS"
+      },
+      "error": null,
+      "explorer_start_requested": false,
+      "green_observation_count": 11,
+      "green_span_ms": 10115,
+      "last_readiness_failures": [],
+      "last_scan": {
+        "finite_count": 687,
+        "in_range_count": 687,
+        "message_count": 227,
+        "nonfinite_count": 33,
+        "valid": true
+      },
+      "raw_root": "/home/robot/TAG_CH2_BOOKSTORE_VERIFIED_BASELINE_RESTORE_20261214_HIST_S1_RUN96009",
+      "readiness": {
+        "final_observation": {
+          "benchmark_process_alive": true,
+          "bt_navigator_state": 3,
+          "clock_advancing": true,
+          "clock_first_ns": 20000000,
+          "clock_last_ns": 11370000000,
+          "clock_message_count": 1136,
+          "controller_state": 3,
+          "global_costmap_message_count": 17,
+          "laser_scan": {
+            "finite_count": 687,
+            "finite_max": 9.844306945800781,
+            "finite_min": 1.3472222089767456,
+            "frame_id": "scan_link",
+            "in_range_count": 687,
+            "message_count": 227,
+            "nonfinite_count": 33,
+            "range_count": 720,
+            "range_max": 10.0,
+            "range_min": 0.05000000074505806,
+            "received_ns": 42570319503150,
+            "stamp_nanosec": 300000000,
+            "stamp_sec": 11,
+            "valid": true
+          },
+          "lifecycle_gate_mode": "persistent",
+          "local_costmap_message_count": 41,
+          "map_to_base_footprint_transform_status": "AVAILABLE",
+          "map_to_odom_transform_status": "AVAILABLE",
+          "navigate_to_pose_server_ready": true,
+          "occupancy_message_count": 42,
+          "odom_to_base_footprint_transform_status": "AVAILABLE",
+          "owned_process_liveness": {
+            "benchmark": true
+          },
+          "planner_state": 3,
+          "publishers": {
+            "/clock": [
+              {
+                "node_name": "ros_gz_bridge",
+                "node_namespace": "/",
+                "publisher_gid": "010feb7da40012780000000000001503",
+                "qos": {
+                  "depth": 0,
+                  "durability": 2,
+                  "history": 3,
+                  "reliability": 1
+                },
+                "topic_type": "rosgraph_msgs/msg/Clock"
+              }
+            ],
+            "/global_costmap/costmap": [
+              {
+                "node_name": "global_costmap",
+                "node_namespace": "/global_costmap",
+                "publisher_gid": "010feb7dcb0185be0000000000004803",
+                "qos": {
+                  "depth": 0,
+                  "durability": 1,
+                  "history": 3,
+                  "reliability": 1
+                },
+                "topic_type": "nav_msgs/msg/OccupancyGrid"
+              }
+            ],
+            "/global_costmap/costmap_raw": [
+              {
+                "node_name": "global_costmap",
+                "node_namespace": "/global_costmap",
+                "publisher_gid": "010feb7dcb0185be0000000000004903",
+                "qos": {
+                  "depth": 0,
+                  "durability": 1,
+                  "history": 3,
+                  "reliability": 1
+                },
+                "topic_type": "nav2_msgs/msg/Costmap"
+              }
+            ],
+            "/local_costmap/costmap": [
+              {
+                "node_name": "local_costmap",
+                "node_namespace": "/local_costmap",
+                "publisher_gid": "010feb7dc90165830000000000004903",
+                "qos": {
+                  "depth": 0,
+                  "durability": 1,
+                  "history": 3,
+                  "reliability": 1
+                },
+                "topic_type": "nav_msgs/msg/OccupancyGrid"
+              }
+            ],
+            "/map": [
+              {
+                "node_name": "slam_toolbox",
+                "node_namespace": "/",
+                "publisher_gid": "010feb7dc801ab8a0000000000003803",
+                "qos": {
+                  "depth": 0,
+                  "durability": 1,
+                  "history": 3,
+                  "reliability": 1
+                },
+                "topic_type": "nav_msgs/msg/OccupancyGrid"
+              }
+            ]
+          },
+          "raw_costmap_message_count": 17,
+          "readiness_failures": [],
+          "relative_steady_time_ms": 23931,
+          "slam_state": 3,
+          "transforms": [
+            {
+              "age_ns": 0,
+              "ros_now_ns": 11360000000,
+              "source": "odom",
+              "stamp_ns": 11550000000,
+              "status": "AVAILABLE",
+              "target": "map"
+            },
+            {
+              "age_ns": 40000000,
+              "ros_now_ns": 11360000000,
+              "source": "base_footprint",
+              "stamp_ns": 11320000000,
+              "status": "AVAILABLE",
+              "target": "odom"
+            },
+            {
+              "age_ns": 40000000,
+              "ros_now_ns": 11360000000,
+              "source": "base_footprint",
+              "stamp_ns": 11320000000,
+              "status": "AVAILABLE",
+              "target": "map"
+            }
+          ]
+        },
+        "status": "PASS"
+      },
+      "recorded_summary_status": "BOOKSTORE_S1_PRESTART_RECOVERY_PASS",
+      "run_id": 96009,
+      "runner_exit": {
+        "returncode": 0
+      },
+      "source": {
+        "benchmark_log": "/home/robot/TAG_CH2_BOOKSTORE_VERIFIED_BASELINE_RESTORE_20261214_HIST_S1_RUN96009/bookstore/attempt/runtime/benchmark.log",
+        "failure_diagnosis": "/home/robot/TAG_CH2_BOOKSTORE_VERIFIED_BASELINE_RESTORE_20261214_HIST_S1_RUN96009/bookstore/attempt/runtime/readiness_failure_diagnosis.json",
+        "readiness_observations": "/home/robot/TAG_CH2_BOOKSTORE_VERIFIED_BASELINE_RESTORE_20261214_HIST_S1_RUN96009/bookstore/attempt/runtime/navigation_readiness_observations.json",
+        "summary": "/home/robot/TAG_CH2_BOOKSTORE_VERIFIED_BASELINE_RESTORE_20261214_HIST_S1_RUN96009/bookstore/attempt/runtime/real_execution_summary.json"
+      },
+      "source_integrity": {
+        "benchmark_log": {
+          "bytes": 43473,
+          "sha256": "a6efcb679e89b233c5189c903de1ea2bfcb9c8c2182f92490d3026fded99631e"
+        },
+        "readiness_observations": {
+          "bytes": 65001,
+          "sha256": "8d385b4d2cc79bcd3c5216649d47db20dbfb2a8f50f4bc8d903b70221fdcdbb5"
+        },
+        "summary": {
+          "bytes": 75740,
+          "sha256": "d23c0299c1c01c33fc9d3a757676d2ccdec969838e7027f85a43bcac69c37cb7"
+        }
+      },
+      "summary_status_caveat": null
+    }
+  ],
+  "c1_problems": 0,
+  "explorer_starts": 0,
+  "formal_c2_c3_queries": 0,
+  "formal_episodes": 0,
+  "gazebo_starts": 5
+}

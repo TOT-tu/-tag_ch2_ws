@@ -1,0 +1,8 @@
+{
+  "explorer_starts": 0,
+  "frontier_exhausted": "NOT_RUN",
+  "reason": "CURRENT_S1_READINESS_FAIL",
+  "return_succeeded": "NOT_RUN",
+  "status": "NOT_RUN",
+  "stop": "NOT_RUN"
+}

@@ -1,5 +1,5 @@
 {
-  "configuration_id": "874b93e2e2c2389ee462f2c49cd831cabd61e3b7bee4650ac98082e55ab38930",
+  "configuration_id": "ca305802c3396cbd0d793f4ef34b2ef19edc62b7bbe7abd4066df5077791d868",
   "schema": "tag_ch2_s1_full_exploration_staged_c1_v1",
   "configuration_family": "TAG_CH2_S1_FULL_EXPLORATION_STAGED_C1_V1",
   "configuration_version": "V2",
@@ -63,8 +63,8 @@
     "bookstore": {
       "world_path": "/home/robot/autonomous-exploration-demo-benchmark/simulation/worlds/bookstore/bookstore.world",
       "world_sha256": "ff40af6491f64be438fbf6d40298d981ef7a5f5ffb7f4489aeee00d885121498",
-      "benchmark_launch_path": "/home/robot/tag_ch2_ws/scripts/experiment1/s1_benchmark_launch.sh",
-      "benchmark_launch_sha256": "2a7cbe6a0daf27161363dc690997a247414ecdc6c66b9407e4635425c610b308",
+      "benchmark_launch_path": "/home/robot/tag_ch2_ws/scripts/experiment1/verified_bookstore_benchmark_launch.sh",
+      "benchmark_launch_sha256": "c71247bef2cccaca313725b1fb915e93a287ab322da6107f5f5256a913e31d35",
       "start_id": "BOOKSTORE_S1",
       "start_pose": {
         "x": 5.2,
@@ -132,7 +132,7 @@
     "c1_loader": "scripts/verification/validate_c1_problem.py",
     "c1_exporter_launch": "src/tag_ch2_ros_adapter/launch/tag_ch2_fixed_problem_exporter.launch.py",
     "c1_exporter_source": "src/tag_ch2_ros_adapter/src/tag_ch2_fixed_problem_exporter.cpp",
-    "s1_benchmark_launch": "scripts/experiment1/s1_benchmark_launch.sh",
+    "s1_benchmark_launch": "scripts/experiment1/verified_bookstore_benchmark_launch.sh",
     "c2_context": "scripts/c2/reference_context.py",
     "c3_reference_data": "scripts/c3/reference_data.py"
   }

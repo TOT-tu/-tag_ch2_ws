@@ -150,8 +150,12 @@ def build_delegated_c1_command(args: argparse.Namespace, identity_path: Path,
                "--selection-protocol-id", config["selection"]["selection_policy"]]
     if s1_mode:
         command.append("--s1-staged-mode")
+        if config.get("readiness_only_baseline") is True:
+            command.append("--prestart-recovery-only")
     else:
         command.append("--engineering-verification")
+    if getattr(args, "scene", "bookstore") == "bookstore":
+        command.extend(["--readiness-timeout-s", "180"])
     return command
 
 
@@ -201,6 +205,13 @@ def execute_real_capture(args: argparse.Namespace, config: dict[str, Any],
     if completed.returncode != 0:
         return {"status": "C1_RUNNER_FAILED", "returncode": completed.returncode,
                 "command": command, **counts, "compute_path_submissions": 0}
+    if config.get("readiness_only_baseline") is True:
+        start_id = config["scenes"][args.scene]["start_id"]
+        return {"status": "BOOKSTORE_S0_BASELINE_READINESS_PASS" if start_id == "BOOKSTORE_S0"
+                else "BOOKSTORE_S1_BASELINE_READINESS_PASS" if start_id == "BOOKSTORE_S1"
+                else "BOOKSTORE_HISTORICAL_S1_READINESS_PASS", "command": command,
+                **counts, "compute_path_submissions": 0,
+                "formal_explorer_start": False, "formal_episode": False}
     finalized = (finalize_staged_capture(attempt_root, args.scene, config)
                  if config.get("configuration_family") == S1_CONFIGURATION_FAMILY
                  else finalize_capture(attempt_root, args.scene, config))
@@ -691,6 +702,9 @@ def main() -> int:
             "CAPTURE_ENGINEERING_PASS / PROBLEM_DATA_PASS",
             "CAPTURE_ENGINEERING_PASS / NO_ELIGIBLE_PROBLEM",
             "S1_FULL_EXPLORATION_ENGINEERING_PASS",
+            "BOOKSTORE_S0_BASELINE_READINESS_PASS",
+            "BOOKSTORE_S1_BASELINE_READINESS_PASS",
+            "BOOKSTORE_HISTORICAL_S1_READINESS_PASS",
         } else 2
     raise SystemExit("OFFLINE_PREFLIGHT_OR_PLAN_REQUIRED")
 

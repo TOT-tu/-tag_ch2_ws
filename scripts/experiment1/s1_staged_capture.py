@@ -252,9 +252,14 @@ def validate_s1_config(config: dict[str, Any]) -> None:
         raise ValueError("S1_K_CONFIGURATION_INVALID")
     if set(config.get("scenes", {})) != {"bookstore", "corridor"}:
         raise ValueError("S1_SCENE_SET_INVALID")
+    baseline_readiness = config.get("readiness_only_baseline") is True
+    if baseline_readiness and config.get("configuration_version") != "S0_BASELINE_READINESS":
+        raise ValueError("S0_BASELINE_CONFIGURATION_VERSION_INVALID")
     for scene, entry in config["scenes"].items():
         pose = entry.get("start_pose", {})
-        if entry.get("start_id") != f"{scene.upper()}_S1":
+        expected_start_id = (config.get("readiness_start_id") or f"{scene.upper()}_S0") \
+            if baseline_readiness and scene == "bookstore" else f"{scene.upper()}_S1"
+        if entry.get("start_id") != expected_start_id:
             raise ValueError(f"S1_{scene.upper()}_START_ID_INVALID")
         if any(type(pose.get(name)) not in (int, float) for name in ("x", "y", "z", "yaw")):
             raise ValueError(f"S1_{scene.upper()}_START_POSE_INVALID")

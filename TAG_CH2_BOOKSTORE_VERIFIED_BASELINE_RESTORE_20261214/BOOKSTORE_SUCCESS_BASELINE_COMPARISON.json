@@ -1,0 +1,32 @@
+{
+  "cpu_lidar_override": 0,
+  "current_S1_pose": {
+    "x": 5.2,
+    "y": 5.6,
+    "yaw": -1.5707963267948966,
+    "z": 0.11
+  },
+  "current_configuration_id": "ca305802c3396cbd0d793f4ef34b2ef19edc62b7bbe7abd4066df5077791d868",
+  "current_wrapper_sha256": "c71247bef2cccaca313725b1fb915e93a287ab322da6107f5f5256a913e31d35",
+  "historical": {
+    "historical_76002": {
+      "launch": "/opt/benchmark_ws/launch.sh bookstore",
+      "source": "TAG_CH2_OURS_ENDGAME_BOOKSTORE_PILOT_REPORT.md",
+      "status": "HISTORICAL_SUCCESS"
+    },
+    "historical_77002": {
+      "source": "TAG_CH2_E2_ENDGAME_MULTI_START_IMPLEMENTATION_REPORT.md",
+      "spawn": [
+        -4.956198621824216,
+        5.530404044356381,
+        0.11,
+        -2.653717756491
+      ],
+      "status": "HISTORICAL_SUCCESS"
+    },
+    "image_id": "sha256:8a4fb7bc31bc7ea81893e34e5d979acd02bf8f220ed95f17c56500242c2a1e59",
+    "launch_sha256": "8813cea52654d9c1c880886f18f6007addbf59a55d0bdce9c29f7862dc829fdb"
+  },
+  "note": "Current wrapper uses a temporary project view and is not byte identical to historical in-place spawn override",
+  "observation": "S0 and historical E2 S1 pass; current S1 scan becomes all nonfinite"
+}

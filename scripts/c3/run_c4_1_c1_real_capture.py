@@ -858,7 +858,7 @@ def run_capture(args: argparse.Namespace) -> int:
         observation["clock_advancing"] = clock_progresses(
             seen["readiness_observations"] + [observation])
         observation["readiness_failures"] = navigation_readiness_failures(observation)
-        if args.s1_staged_mode and frozen_config.get("configuration_version") == "V2":
+        if args.s1_staged_mode and frozen_config.get("configuration_version") in {"V2", "S0_BASELINE_READINESS"}:
             observation["lifecycle_gate_mode"] = "persistent"
             observation["laser_scan"] = dict(scan_evidence)
             if not scan_evidence["valid"] or time.monotonic_ns() - scan_evidence["received_ns"] > 2_000_000_000:
@@ -1202,7 +1202,10 @@ def run_capture(args: argparse.Namespace) -> int:
             raise RuntimeError(f"ROS domain is not isolated: {unexpected}")
 
         start_pose = ((frozen_config or {}).get("scenes", {}).get(args.scene, {}).get("start_pose")
-                      if args.s1_staged_mode else None)
+                      if args.s1_staged_mode and not (
+                          args.prestart_recovery_only and
+                          (frozen_config or {}).get("scenes", {}).get(args.scene, {}).get("start_id") == "BOOKSTORE_S0"
+                      ) else None)
         start("benchmark", benchmark_launch_command(
             args.benchmark_launch_script, args.scene, start_pose=start_pose))
         run_start_monotonic = time.monotonic()
@@ -1218,15 +1221,22 @@ def run_capture(args: argparse.Namespace) -> int:
         # A transient all-green sample immediately before simulator shutdown is
         # not sufficient.  Require the same gates after a bounded stability
         # interval before creating or starting Explorer.
-        stable_deadline = min(readiness_deadline, time.monotonic() + 10.0)
+        first_readiness_time = time.monotonic()
+        stable_deadline = first_readiness_time + 10.0
+        if stable_deadline > readiness_deadline:
+            raise RuntimeError("NAVIGATION_READINESS_STABILITY_WINDOW_UNAVAILABLE")
         final_readiness = None
         while time.monotonic() < stable_deadline:
             spin(0.2)
             observation = readiness_probe()
             if observation is not None:
                 final_readiness = observation
-                if not observation["readiness_failures"]:
-                    break
+                if observation["readiness_failures"]:
+                    raise RuntimeError("NAVIGATION_READINESS_LOST_DURING_STABILITY:" +
+                                       json.dumps(observation["readiness_failures"], sort_keys=True))
+        observation = readiness_probe()
+        if observation is not None:
+            final_readiness = observation
         final_readiness = final_readiness or seen["readiness_observations"][-1]
         if final_readiness["readiness_failures"]:
             raise RuntimeError(
@@ -1238,9 +1248,9 @@ def run_capture(args: argparse.Namespace) -> int:
         })
         save("navigation_readiness_observations.json", seen["readiness_observations"])
 
-        if args.prestart_recovery_only:
+        if args.prestart_recovery_only and not outcome.get("error"):
             outcome.update({
-                "status": "BOOKSTORE_S1_PRESTART_RECOVERY_PASS",
+                "status": "BOOKSTORE_BASELINE_READINESS_PASS",
                 "prestart_recovery_only": True,
                 "start_requested": False,
                 "explorer_start_count": 0,
@@ -1706,7 +1716,8 @@ def run_capture(args: argparse.Namespace) -> int:
             # Preserve the production prestart verdict through the common
             # finally block.  This mode intentionally has no Explorer,
             # exporter, Action, or Stop path to classify.
-            outcome["status"] = "BOOKSTORE_S1_PRESTART_RECOVERY_PASS"
+            if not outcome.get("error"):
+                outcome["status"] = "BOOKSTORE_BASELINE_READINESS_PASS"
         elif args.s1_staged_mode:
             outcome["status"] = (
                 "S1_FULL_EXPLORATION_CAPTURE_READY_FOR_OFFLINE_SELECTION"
@@ -1768,7 +1779,7 @@ def run_capture(args: argparse.Namespace) -> int:
 
     return 0 if outcome["status"] in {
         "CAPTURE_COMPLETED_WITH_ELIGIBLE_PROBLEM", "NO_ELIGIBLE_CAPTURE",
-        "BOOKSTORE_S1_PRESTART_RECOVERY_PASS", "FULL_EXPLORATION_RETURN_COMPLETED"
+        "BOOKSTORE_BASELINE_READINESS_PASS", "FULL_EXPLORATION_RETURN_COMPLETED"
     } else 2
 
 

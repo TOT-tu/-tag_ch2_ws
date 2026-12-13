@@ -1,0 +1,45 @@
+{
+  "cases": [
+    {
+      "requirement": "S0 stable readiness",
+      "run": 96007,
+      "status": "PASS"
+    },
+    {
+      "cause": "LASER_SCAN_NOT_FRESH_VALID",
+      "requirement": "Current S1 stable readiness",
+      "run": 96008,
+      "status": "FAIL"
+    },
+    {
+      "requirement": "Historical S1 diagnostic readiness",
+      "run": 96009,
+      "status": "PASS"
+    },
+    {
+      "reason": "S1 gate failed",
+      "requirement": "C1 full exploration",
+      "status": "NOT_RUN"
+    },
+    {
+      "requirement": "C2/C3",
+      "status": "NOT_RUN"
+    },
+    {
+      "requirement": "ROS identity",
+      "source": "/home/robot/TAG_CH2_BOOKSTORE_VERIFIED_BASELINE_RESTORE_20261214_S0_RUN96007",
+      "status": "PASS"
+    },
+    {
+      "reason": "96008 exposed bug on previous source; fix tested statically and by passing 96009",
+      "requirement": "False PASS fix negative real ROS regression",
+      "status": "NOT_RUN"
+    },
+    {
+      "reason": "Historical V1 configuration expects old custom launcher SHA; no V1 file was altered",
+      "requirement": "Legacy V1 S1 scene preflight test",
+      "status": "FAIL"
+    }
+  ],
+  "status": "INCOMPLETE"
+}

@@ -30,13 +30,13 @@ def main():
     p = argparse.ArgumentParser()
     p.add_argument('--output', type=Path, required=True)
     p.add_argument('--scene', choices=('bookstore', 'corridor'), default='bookstore')
-    p.add_argument('--mode', choices=('bookstore-prestart', 'bookstore-full', 'corridor-full'))
+    p.add_argument('--mode', choices=('bookstore-prestart', 'bookstore-baseline-s0', 'bookstore-historical-s1', 'bookstore-full', 'corridor-full'))
     p.add_argument('--real-execution-authorized', action='store_true')
     p.add_argument('--run-id', type=int, required=True)
     p.add_argument('--episode-id')
     args = p.parse_args()
     mode = args.mode or ('bookstore-full' if args.scene == 'bookstore' else 'corridor-full')
-    if mode == 'bookstore-prestart' and args.scene != 'bookstore':
+    if mode in {'bookstore-prestart', 'bookstore-baseline-s0', 'bookstore-historical-s1'} and args.scene != 'bookstore':
         raise SystemExit('PRESTART_SCENE_INVALID')
     if mode == 'bookstore-full' and args.scene != 'bookstore':
         raise SystemExit('RUNTIME_MODE_INVALID')
@@ -44,13 +44,41 @@ def main():
         raise SystemExit('RUNTIME_MODE_INVALID')
     if mode.endswith('-full') and not args.real_execution_authorized:
         raise SystemExit('REAL_EXECUTION_FLAG_REQUIRED')
-    if mode == 'bookstore-prestart' and args.real_execution_authorized:
-        raise SystemExit('PRESTART_MUST_NOT_START_REAL_ENVIRONMENT')
 
     out = args.output.resolve()
     out.mkdir(parents=True, exist_ok=False)
-    episode = args.episode_id or f'TAG_CH2_{args.scene.upper()}_S1_{args.run_id}'
+    episode = args.episode_id or f'TAG_CH2_{args.scene.upper()}_{"S0" if mode == "bookstore-baseline-s0" else "S1"}_{args.run_id}'
     identity_dir = out / args.scene / 'identity'
+    identity_dir.mkdir(parents=True, exist_ok=True)
+
+    config_container = f'/workspace/tag_ch2_ws/{CONFIG_REL}'
+    if mode in {'bookstore-prestart', 'bookstore-baseline-s0', 'bookstore-historical-s1'}:
+        from copy import deepcopy
+        base_config = json.loads((ROOT / CONFIG_REL).read_text(encoding='utf-8'))
+        base_config['readiness_only_baseline'] = True
+        base_config['configuration_version'] = 'S0_BASELINE_READINESS'
+        if mode == 'bookstore-baseline-s0':
+            base_config['readiness_start_id'] = 'BOOKSTORE_S0'
+            base_config['scenes']['bookstore']['start_id'] = 'BOOKSTORE_S0'
+            base_config['scenes']['bookstore']['start_pose'] = {
+                'x': 1.23, 'y': 6.35, 'z': 0.11, 'yaw': -3.10,
+            }
+            base_config['scenes']['bookstore']['start_selection_reason'] = 'HISTORICAL_BOOKSTORE_S0_BASELINE'
+        elif mode == 'bookstore-historical-s1':
+            base_config['readiness_start_id'] = 'E2_BOOKSTORE_S1_77002'
+            base_config['scenes']['bookstore']['start_id'] = 'E2_BOOKSTORE_S1_77002'
+            base_config['scenes']['bookstore']['start_pose'] = {
+                'x': -4.956198621824216, 'y': 5.530404044356381,
+                'z': 0.11, 'yaw': -2.653717756491,
+            }
+            base_config['scenes']['bookstore']['start_selection_reason'] = 'HISTORICAL_E2_S1_DIAGNOSTIC_ONLY'
+        else:
+            base_config['readiness_start_id'] = 'BOOKSTORE_S1'
+        from s1_staged_capture import canonical_configuration_id
+        base_config['configuration_id'] = canonical_configuration_id(base_config)
+        readiness_config = identity_dir / 'bookstore_readiness_configuration.json'
+        readiness_config.write_text(json.dumps(base_config, indent=2, sort_keys=True) + '\n', encoding='utf-8')
+        config_container = f'/episode/{args.scene}/identity/bookstore_readiness_configuration.json'
 
     def run(cmd, name):
         result = subprocess.run(cmd, text=True, capture_output=True)
@@ -93,11 +121,12 @@ def main():
         '-e', 'ROS_LOCALHOST_ONLY=0', '-e', 'ROS_DOMAIN_ID=231',
         '-e', 'RMW_IMPLEMENTATION=rmw_fastrtps_cpp',
         '-e', f'LIBGL_ALWAYS_SOFTWARE={os.environ.get("TAG_CH2_LIBGL_ALWAYS_SOFTWARE", "0")}',
-        '-e', f'TAG_CH2_S1_CPU_LIDAR={os.environ.get("TAG_CH2_S1_CPU_LIDAR", "0")}',
+        '-e', 'TAG_CH2_S1_CPU_LIDAR=0',
         '-e', 'QT_X11_NO_MITSHM=1',
         '-e', 'NVIDIA_DRIVER_CAPABILITIES=all', '-e', f'TAG_CH2_IMAGE_ID={IMAGE_ID}',
         '-e', 'TAG_CH2_RUNTIME_BUILD_ROOT=/tmp/tag_ch2_build', '-e', 'TAG_CH2_S1_V2=1',
-        '-e', f'TAG_CH2_CAPTURE_CONFIG=/workspace/tag_ch2_ws/{CONFIG_REL}',
+        '-e', f'TAG_CH2_CAPTURE_CONFIG={config_container}',
+        '-e', f'TAG_CH2_BENCHMARK_LAUNCH_SCRIPT=/workspace/tag_ch2_ws/scripts/experiment1/{"verified_bookstore_benchmark_launch.sh" if args.scene == "bookstore" else "s1_benchmark_launch.sh"}',
         '-e', 'GIT_CONFIG_COUNT=2', '-e', 'GIT_CONFIG_KEY_0=safe.directory',
         '-e', 'GIT_CONFIG_VALUE_0=/workspace/tag_ch2_ws',
         '-e', 'GIT_CONFIG_KEY_1=safe.directory',
@@ -138,8 +167,7 @@ def main():
         'historical_reference_run': 94001 if args.scene == 'corridor' else None,
     })
 
-    identity_dir.mkdir(parents=True, exist_ok=True)
-    plan_mode = mode == 'bookstore-prestart'
+    plan_mode = mode in {'bookstore-prestart', 'bookstore-baseline-s0', 'bookstore-historical-s1'} and not args.real_execution_authorized
     plan_env = [*common, '-e', 'TAG_CH2_PLAN_ONLY=1']
     plan_cmd = ('bash /workspace/tag_ch2_ws/scripts/experiment1/'
                 f'run_multi_start_runtime_recovery.sh {mode} {args.run_id} {episode} '

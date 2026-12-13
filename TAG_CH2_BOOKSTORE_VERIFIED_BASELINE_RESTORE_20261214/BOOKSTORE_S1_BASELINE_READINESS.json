@@ -1,0 +1,57 @@
+{
+  "evidence": {
+    "container_cleanup": {
+      "post_inspect_returncode": 1,
+      "rm_returncode": 0,
+      "status": "PASS"
+    },
+    "error": "bounded readiness timeout: complete navigation, messages, advancing clock, TF, and NavigateToPose server",
+    "explorer_start_requested": false,
+    "green_observation_count": 0,
+    "green_span_ms": 0,
+    "last_readiness_failures": [
+      "LASER_SCAN_NOT_FRESH_VALID"
+    ],
+    "last_scan": {
+      "finite_count": 0,
+      "in_range_count": 0,
+      "message_count": 1211,
+      "nonfinite_count": 720,
+      "valid": false
+    },
+    "raw_root": "/home/robot/TAG_CH2_BOOKSTORE_VERIFIED_BASELINE_RESTORE_20261214_S1_READINESS_RUN96008",
+    "readiness": null,
+    "recorded_summary_status": "BOOKSTORE_S1_PRESTART_RECOVERY_PASS",
+    "run_id": 96008,
+    "runner_exit": {
+      "returncode": 0
+    },
+    "source": {
+      "benchmark_log": "/home/robot/TAG_CH2_BOOKSTORE_VERIFIED_BASELINE_RESTORE_20261214_S1_READINESS_RUN96008/bookstore/attempt/runtime/benchmark.log",
+      "failure_diagnosis": "/home/robot/TAG_CH2_BOOKSTORE_VERIFIED_BASELINE_RESTORE_20261214_S1_READINESS_RUN96008/bookstore/attempt/runtime/readiness_failure_diagnosis.json",
+      "readiness_observations": "/home/robot/TAG_CH2_BOOKSTORE_VERIFIED_BASELINE_RESTORE_20261214_S1_READINESS_RUN96008/bookstore/attempt/runtime/navigation_readiness_observations.json",
+      "summary": "/home/robot/TAG_CH2_BOOKSTORE_VERIFIED_BASELINE_RESTORE_20261214_S1_READINESS_RUN96008/bookstore/attempt/runtime/real_execution_summary.json"
+    },
+    "source_integrity": {
+      "benchmark_log": {
+        "bytes": 45188,
+        "sha256": "1b9a7b066eb5ab43237b2d608ad1adf4ee0a15f2b3c96249058ce5a2a0f4c2fe"
+      },
+      "failure_diagnosis": {
+        "bytes": 275305,
+        "sha256": "429006753a5c5e7e30b37a8c0fe548e0782702873b14ffddab0633be17c8b4c3"
+      },
+      "readiness_observations": {
+        "bytes": 256546,
+        "sha256": "dd6ac5e3ee74a366acf2a7c7755717404cee21033b586225644086285f5c6044"
+      },
+      "summary": {
+        "bytes": 570136,
+        "sha256": "c0d018c5e8c2d354d11a04448230aff2c18ac9a03e66b2151f63e919af8d5d89"
+      }
+    },
+    "summary_status_caveat": "96008 false PASS overwritten by old finally block"
+  },
+  "readiness_gate": "PERSISTENT_GETSTATE_AND_VALID_LASER_SCAN",
+  "status": "FAIL"
+}

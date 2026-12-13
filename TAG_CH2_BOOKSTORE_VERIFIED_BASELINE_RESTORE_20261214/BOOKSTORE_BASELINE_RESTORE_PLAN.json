@@ -1,0 +1,6 @@
+{
+  "forbidden_shortcut": "Do not waive LaserScan or substitute historical S1 for current S1",
+  "formal_exploration_authorized_by_readiness": false,
+  "next_gate": "CURRENT_S1_VALID_SCAN_REQUIRED",
+  "status": "PARTIAL_BASELINE_RESTORE"
+}
