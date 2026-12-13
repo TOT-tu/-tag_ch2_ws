@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Read-only independent verification of one saved M=3 C3 batch."""
+"""Read-only independent verification of one saved M^2 C3 batch."""
 from __future__ import annotations
 
 import argparse
@@ -20,27 +20,33 @@ def digest(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def verify(problem_dir: Path, run_dir: Path) -> dict:
+def verify(problem_dir: Path, run_dir: Path, expected_candidate_count: int | None = None) -> dict:
     problem = read_c1_problem(problem_dir)
     run = json.loads((run_dir / 'run_result.json').read_text())
     diagnostic = json.loads((run_dir / 'c3_full_m2_query_diagnostic.json').read_text())
     manifest = json.loads((run_dir / 'exported_attempts/batch_manifest.json').read_text())
     config = plain(problem.loaded['configuration']['values'])
-    expected = expected_edges(3)
-    if len(problem.loaded['candidates']['candidates']) != 3 or len(expected) != 9:
-        raise ValueError('C1_M3_RELATIONS_INVALID')
-    if run['status'] != 'PASS' or run['action_submission_count'] != 9 or run['cleanup']['status'] != 'PASS':
+    candidate_count = len(problem.loaded['candidates']['candidates'])
+    if expected_candidate_count is not None and candidate_count != expected_candidate_count:
+        raise ValueError('C1_CANDIDATE_COUNT_INVALID')
+    expected = expected_edges(candidate_count)
+    legal_relation_count = candidate_count * candidate_count
+    if len(expected) != legal_relation_count or len(problem.loaded['relations']) != legal_relation_count:
+        raise ValueError('C1_RELATIONS_INVALID')
+    if run['status'] != 'PASS' or run['action_submission_count'] != legal_relation_count or run['cleanup']['status'] != 'PASS':
         raise ValueError('RUN_NOT_COMPLETE_OR_CLEAN')
-    if diagnostic['action_submission_count'] != 9 or diagnostic['not_queried_count'] != 0:
+    if (diagnostic['action_submission_count'] != legal_relation_count or
+            diagnostic['legal_relation_count'] != legal_relation_count or
+            diagnostic['not_queried_count'] != 0):
         raise ValueError('ACTION_COVERAGE_INVALID')
     if manifest['problem_id'] != problem.problem_id:
         raise ValueError('BATCH_PROBLEM_MISMATCH')
     context_id = run['reference_context_id']
     relations = plain(problem.loaded['relations'])
-    if len(relations) != 9 or manifest['reference_context_id'] != context_id:
+    if len(relations) != legal_relation_count or manifest['reference_context_id'] != context_id:
         raise ValueError('RELATION_OR_CONTEXT_COUNT_INVALID')
-    cost = [[None] * 4 for _ in range(4)]
-    state = [[None] * 4 for _ in range(4)]
+    cost = [[None] * (candidate_count + 1) for _ in range(candidate_count + 1)]
+    state = [[None] * (candidate_count + 1) for _ in range(candidate_count + 1)]
     rows = []
     seen = set()
     for folder in sorted((run_dir / 'exported_attempts').iterdir()):
@@ -117,19 +123,20 @@ def verify(problem_dir: Path, run_dir: Path) -> dict:
                      'lower_cost': metrics['lower_cost'] if metrics else None,
                      'independent_reference_cost': metrics['reference_cost'] if metrics else None,
                      'reported_reference_cost': action['reference_cost']})
-    if seen != expected or sorted(row['query_id'] for row in rows) != list(range(1, 10)):
+    if seen != expected or sorted(row['query_id'] for row in rows) != list(range(1, legal_relation_count + 1)):
         raise ValueError('RELATION_OR_QUERY_COVERAGE_INVALID')
     rows.sort(key=lambda item: item['relation_index'])
     payload = {'problem_id': problem.problem_id, 'context_id': context_id,
                'batch_id': manifest['batch_id'], 'cost_matrix': cost, 'status_matrix': state}
     matrix_id = hashlib.sha256(json.dumps(payload, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
     problem.assert_source_unchanged()
-    return {'schema': 'tag_ch2_experiment1_m3_reference_independent_v1', 'status': 'PASS',
+    return {'schema': 'tag_ch2_experiment1_m2_reference_independent_v2', 'status': 'PASS',
             'problem_id': problem.problem_id, 'context_id': context_id, 'batch_id': manifest['batch_id'],
             'source_map_association': 'NOT_VERIFIED', 'relation_count': len(rows),
             'finite_cost_count': sum(row['status'] == 'SUCCESS' for row in rows),
             'no_valid_path_count': sum(row['status'] == 'NO_VALID_PATH' for row in rows),
-            'action_submission_count': 9, 'reference_matrix_id': matrix_id,
+            'candidate_count': candidate_count, 'legal_relation_count': legal_relation_count,
+            'action_submission_count': legal_relation_count, 'reference_matrix_id': matrix_id,
             'cost_matrix': cost, 'status_matrix': state, 'relations': rows}
 
 
@@ -138,7 +145,8 @@ if __name__ == '__main__':
     parser.add_argument('--problem', type=Path, required=True)
     parser.add_argument('--run', type=Path, required=True)
     parser.add_argument('--output', type=Path, required=True)
+    parser.add_argument('--candidate-count', type=int, default=None)
     args = parser.parse_args()
-    result = verify(args.problem, args.run)
+    result = verify(args.problem, args.run, args.candidate_count)
     args.output.write_text(json.dumps(result, indent=2, sort_keys=True) + '\n')
     print(result['status'], result['reference_matrix_id'])
