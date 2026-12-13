@@ -1,0 +1,35 @@
+{
+  "batch": {
+    "action_submission_count": 144,
+    "batch_id": "389ad110-e340-4be3-ac10-0b7b781721d6",
+    "batch_status": "PASS",
+    "candidate_count_M": 12,
+    "cleanup_status": "PASS",
+    "committed_attempt_count": 144,
+    "completed": true,
+    "deployment_identity_sha256": "617f6db847181b25f92e892eb1cd824d2ad0e2c10c671ba817da676675a51374",
+    "execution_proof_count": 144,
+    "formal_cost_result_path": "/home/robot/TAG_CH2_EXPERIMENT1_SECOND_BATCH_REFERENCE_20261214_RAW/14_bookstore_96103_M12/formal_cost_result.json",
+    "formal_cost_result_sha256": "f37e26d2b8f89d24e5a31f9a4b465fc3a06e6ba17c26d2aee10bf1aedaf6cf4c",
+    "formal_evidence_inventory_sha256": "55cfc0d1fb835b3b11e9d00929a88b28c737ec3cfa78dd062be53413c2b46faf",
+    "h0_restore_status": "PASS",
+    "independent_cost_status": "PASS",
+    "legal_relation_count": 144,
+    "problem_id": "b69869210e5007cb847d47a729fbf0818c326f035bc08546a623c72f6e5c76a8",
+    "query_wall_time_s": 1734.9520751460004,
+    "recovery_required": false,
+    "reference_context_id": "4130e0f4b7b33f7d1f2c14ad3483acb752de6156737e39a0cc1d45ffb2379642",
+    "run_result_sha256": "636cec4db851a95b7812580ac22141ba71b41dbebe59f40395e1f277bc5ac8fc",
+    "sequence": 14,
+    "status_counts": {
+      "NO_VALID_PATH": 11,
+      "SUCCESS": 133
+    }
+  },
+  "candidate_count_M": 12,
+  "large_m_scope": "REFERENCE_QUERY_COMPLETENESS_ONLY; NOT_METHOD_SUPERIORITY_EVIDENCE",
+  "problem_id": "b69869210e5007cb847d47a729fbf0818c326f035bc08546a623c72f6e5c76a8",
+  "relation_count": 144,
+  "schema": "tag_ch2_experiment1_second_batch_large_m_result_v1",
+  "status": "PASS"
+}

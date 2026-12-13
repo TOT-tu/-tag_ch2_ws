@@ -1,0 +1,25 @@
+{
+  "algorithm_git_sha_at_delivery": "deef79f88b4c0a036cebf4569c8d6a9e5a6fe917",
+  "algorithm_git_sha_at_query": "deef79f88b4c0a036cebf4569c8d6a9e5a6fe917",
+  "delivery_skill_runtime_activation": "UNVERIFIED",
+  "experiment1_risk_analysis": "NOT_RUN",
+  "experiment2": "NOT_RUN",
+  "experiment3": "NOT_RUN",
+  "explorer_git_sha": "11bf6c2a542d05c924d1902e1e72588f9932ece2",
+  "formal_l3_qualification": "NOT_GRANTED",
+  "next_action": "WAIT_FOR_GPT_REVIEW",
+  "planned_problem_count": 16,
+  "planned_relation_count": 670,
+  "queried_problem_count": 16,
+  "raw_evidence_is_external": true,
+  "raw_evidence_root": "/home/robot/TAG_CH2_EXPERIMENT1_SECOND_BATCH_REFERENCE_20261214_RAW",
+  "schema": "tag_ch2_task_delivery_result_v1",
+  "source_map_association": "NOT_VERIFIED",
+  "status": "COMPLETE_PENDING_GPT_REVIEW",
+  "status_counts": {
+    "NO_VALID_PATH": 35,
+    "SUCCESS": 635
+  },
+  "submitted_action_count": 670,
+  "task": "TAG_CH2-EXPERIMENT1-SECOND-BATCH-C2C3-REFERENCE-CONSTRUCTION-V1"
+}

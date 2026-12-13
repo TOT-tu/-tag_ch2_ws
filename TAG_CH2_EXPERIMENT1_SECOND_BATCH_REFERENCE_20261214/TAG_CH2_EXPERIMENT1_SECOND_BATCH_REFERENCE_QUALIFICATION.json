@@ -1,0 +1,15 @@
+{
+  "all_action_submissions_accounted": true,
+  "all_costs_independently_recomputed": true,
+  "c1_problem_count": 16,
+  "c2_context_count": 16,
+  "c3_batch_count": 16,
+  "formal_l3_qualification": "NOT_GRANTED",
+  "planned_action_count": 670,
+  "reference_dataset_admission": "READY_FOR_EXPERIMENT1_REVIEW_ONLY",
+  "relation_coverage": "16_EXACT_M_SQUARED_SETS",
+  "schema": "tag_ch2_experiment1_second_batch_reference_qualification_v1",
+  "source_map_association": "NOT_VERIFIED",
+  "status": "PASS",
+  "submitted_action_count": 670
+}

@@ -1,0 +1,60 @@
+{
+  "not_run": [
+    "RISK_ANALYSIS",
+    "EXPERIMENT2",
+    "EXPERIMENT3_REAL_RUN"
+  ],
+  "schema": "tag_ch2_task_test_matrix_v1",
+  "source_map_association": "NOT_VERIFIED",
+  "status": "PASS_WITH_BOUNDARY_NOTES",
+  "test_commands": {
+    "deterministic_delivery_rebuild": {
+      "command": "build_second_batch_reference_delivery.py followed by SHA comparison of dataset, relations, summary and Experiment3 fix",
+      "evidence_path": "TAG_CH2_EXPERIMENT1_SECOND_BATCH_REFERENCE_20261214",
+      "evidence_scope": "STRUCTURED_TEST_RESULT",
+      "exit_code": 0,
+      "status": "PASS"
+    },
+    "offline_regression_non_ros": {
+      "command": "PYTHONPATH=scripts/c2:scripts/c3:scripts/verification python3 -m unittest scripts/experiment1/test_second_batch_reference_inputs.py scripts/c3/tests/test_batch_attempt_contract.py scripts/c3/tests/test_c3_batch_coordinator.py scripts/c3/tests/test_c3_full_m2.py scripts/c3/tests/test_c3_formal_batch_cost.py",
+      "evidence_path": "/tmp/tag_ch2_second_batch_regression_nonros.log",
+      "evidence_scope": "SYNTHETIC_TEST",
+      "exit_code": 0,
+      "status": "PASS"
+    },
+    "real_batch_formal_verification": {
+      "command": "16 isolated Jazzy verifier containers invoking scripts/experiment1/verify_batch_c3_cost.py",
+      "evidence_path": "/home/robot/TAG_CH2_EXPERIMENT1_SECOND_BATCH_REFERENCE_20261214_RAW",
+      "evidence_scope": "REAL_ROS_VERIFIED+OFFLINE_VERIFIED",
+      "exit_code": 0,
+      "status": "PASS"
+    },
+    "shell_and_python_syntax": {
+      "command": "bash -n scripts/experiment1/run_second_batch_reference_query.sh; python3 -m py_compile scripts/experiment1/*.py",
+      "evidence_path": "TAG_CH2_EXPERIMENT1_SECOND_BATCH_REFERENCE_20261214/TAG_CH2_TASK_TEST_MATRIX.json",
+      "evidence_scope": "STATIC_REVIEW",
+      "exit_code": 0,
+      "status": "PASS"
+    }
+  },
+  "tests": {
+    "T1": "PASS_REAL_C1_RELOAD_16_PROBLEMS",
+    "T10": "PASS_OFFLINE_EXISTING_CONTEXT_MISMATCH_REJECTION_REGRESSION",
+    "T11": "PASS_OFFLINE_EXISTING_H0_BLOCK_REGRESSION",
+    "T12": "PASS_OFFLINE_EXISTING_DUPLICATE_RELATION_QUERY_REJECTION_REGRESSION",
+    "T13": "PASS_OFFLINE_EXISTING_UNKNOWN_TERMINAL_NO_RETRY_REGRESSION",
+    "T14": "PASS_REAL_SUCCESS_NO_VALID_PATH_SEPARATION",
+    "T15": "PASS_REAL_FORMAL_EVIDENCE_INVENTORY_IMMUTABILITY_CHECK",
+    "T16": "PASS_REAL_16_PROBLEM_RELATION_COVERAGE",
+    "T17": "PASS_DETERMINISTIC_PLAN_AND_DATASET_REBUILD_INPUTS",
+    "T18": "PASS_OFFLINE_EXPERIMENT3_V3_DERIVATION_FIX",
+    "T2": "PASS_REAL_96103_EXPORTER_AUDIT",
+    "T3": "PASS_REAL_RETENTION_24_AND_ALL_SELECTED_RETAINED",
+    "T4": "PASS_EXACT_DIRECTED_M2_SETS_670",
+    "T5": "PASS_REAL_C2_CONTEXT_INPUTS_M2_TO_M12",
+    "T6": "PASS_REAL_M2_PILOT_AND_REGRESSION",
+    "T7": "PASS_REAL_M3_PILOTS_2_PROBLEMS",
+    "T8": "PASS_REAL_M8_M9_M11_M12",
+    "T9": "PASS_OFFLINE_EXISTING_SOURCE_IDENTITY_REJECTION_REGRESSION"
+  }
+}

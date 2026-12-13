@@ -1,0 +1,27 @@
+{
+  "algorithm_configuration_changed": false,
+  "authoritative_source": "/home/robot/tag_ch2_ws/TAG_CH2_BOOKSTORE_START_POSE_CORRECTION_AND_C1_CAPTURE_20261214/TAG_CH2_EXPERIMENT_START_POSES_V3.json",
+  "authoritative_source_sha256": "a7769791313b66e2a5e79d0c83eb66b9b8dc01851a6d52e4dc7f52629c73cdbe",
+  "corrected_formal_start_ids": [
+    "BOOKSTORE_S0",
+    "BOOKSTORE_S1_R1",
+    "CORRIDOR_S1"
+  ],
+  "derivation_rule": "runtime_readiness+explorer_dispatch+full_exploration+ground_support+primary_component_evidence",
+  "experiment3_started": false,
+  "formal_eligible_start_ids_in_v3_order": [
+    "BOOKSTORE_S0",
+    "BOOKSTORE_S1_R1",
+    "CORRIDOR_S1"
+  ],
+  "old_derived_file_issue": "derived_experiment3_selection_omitted_BOOKSTORE_S1_R1_even though V3 marked it FORMAL_ELIGIBLE",
+  "qualification_standard_changed": false,
+  "repeat_count_changed": false,
+  "s2_added": false,
+  "schema": "tag_ch2_experiment3_start_library_consistency_fix_v1",
+  "source_map_association": "NOT_APPLICABLE",
+  "status": "OFFLINE_FIX_COMPLETE_NOT_RUN",
+  "suspended_start_ids_preserved": [
+    "BOOKSTORE_S1"
+  ]
+}

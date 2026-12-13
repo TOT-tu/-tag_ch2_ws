@@ -1,0 +1,2674 @@
+{
+  "algorithm_execution_sha": "deef79f88b4c0a036cebf4569c8d6a9e5a6fe917",
+  "decision_quality_verified": false,
+  "experiment2_run": false,
+  "experiment3_run": false,
+  "explorer_sha": "11bf6c2a542d05c924d1902e1e72588f9932ece2",
+  "formal_l3_qualification": "NOT_GRANTED",
+  "image_id": "sha256:8a4fb7bc31bc7ea81893e34e5d979acd02bf8f220ed95f17c56500242c2a1e59",
+  "independent_cost_pass_count": 635,
+  "no_valid_path_count": 35,
+  "other_status_count": 0,
+  "planned_relation_count": 670,
+  "probe_sha256": "cd90d5353897efae1868e081789549dd77f75fc7b6ec6c900b9eee7b9bc675ff",
+  "problem_count": 16,
+  "problems": [
+    {
+      "action_submission_count": 4,
+      "batch_id": "adcb1563-a73d-4823-8ec6-1a793a9cd78f",
+      "candidate_count_M": 2,
+      "cleanup_status": "PASS",
+      "context_id": "1ece2809641b3b8bc7d2c5faa2c5e881d18e590eb30c2196634b39fd76bd9b11",
+      "episode_id": "TAG_CH2_MULTI_START_CORRIDOR_S1_FULL_93007",
+      "formal_l3_qualification": "NOT_GRANTED",
+      "h0_after_graph": "PASS",
+      "h0_preflight": "PASS",
+      "independent_cost_status": "PASS",
+      "problem_id": "c487e0f2015249006167e92779f91068d9859567b4cee8e5c1e5f9273b58af5d",
+      "query_wall_time_s": 15.500218810004299,
+      "reference_cost_matrix": [
+        [
+          null,
+          2.096521958558659,
+          2.4257775252171903
+        ],
+        [
+          null,
+          null,
+          2.0533555622485045
+        ],
+        [
+          null,
+          1.919216052007209,
+          null
+        ]
+      ],
+      "relation_count": 4,
+      "relation_status_matrix": [
+        [
+          "NOT_APPLICABLE",
+          "SUCCESS",
+          "SUCCESS"
+        ],
+        [
+          "NOT_QUERIED",
+          "NOT_QUERIED",
+          "SUCCESS"
+        ],
+        [
+          "NOT_QUERIED",
+          "SUCCESS",
+          "NOT_QUERIED"
+        ]
+      ],
+      "run_id": 93007,
+      "scene": "corridor",
+      "sequence": 1,
+      "source_c1_path": "/home/robot/TAG_CH2_MULTI_START_AND_FULL_CAPTURE_RECOVERY_20261213/corridor_s1_full/attempt/c1_export/problem_c487e0f2015249006167e92779f91068d9859567b4cee8e5c1e5f9273b58af5d",
+      "source_c1_sha256": "3c1023106b2dba66c92f4ae8033bd56837b0cec30bbc399462af64cca9f32118",
+      "source_identity_status": "PASS",
+      "source_map_association": "NOT_VERIFIED",
+      "stage": "Early",
+      "start_id": "CORRIDOR_S1",
+      "status_counts": {
+        "SUCCESS": 4
+      }
+    },
+    {
+      "action_submission_count": 36,
+      "batch_id": "41a4b0f7-361e-4d43-ad1a-bf7c628954c7",
+      "candidate_count_M": 6,
+      "cleanup_status": "PASS",
+      "context_id": "b6a149e869c73b7d0fbaa0972c1463068cf5d6fc79cd1e58bedf716b4a42b6ff",
+      "episode_id": "TAG_CH2_MULTI_START_CORRIDOR_S1_FULL_93007",
+      "formal_l3_qualification": "NOT_GRANTED",
+      "h0_after_graph": "PASS",
+      "h0_preflight": "PASS",
+      "independent_cost_status": "PASS",
+      "problem_id": "625e2a008c35d23224e204b61a10037c1ad3b0efe3888834a431fda0fb591d21",
+      "query_wall_time_s": 111.7423944330003,
+      "reference_cost_matrix": [
+        [
+          null,
+          4.105862240796788,
+          4.5216810315955245,
+          4.207518740982499,
+          4.645504114369846,
+          4.709131452094733,
+          8.023320582494234
+        ],
+        [
+          null,
+          null,
+          1.0633416030890748,
+          8.028825109729457,
+          8.815479729721854,
+          2.771808745268382,
+          11.92434744176016
+        ],
+        [
+          null,
+          1.008347298796661,
+          null,
+          8.61961459325485,
+          9.101794193208498,
+          1.7880740670261537,
+          12.389428207322338
+        ],
+        [
+          null,
+          8.005074858641747,
+          8.50209212764123,
+          null,
+          4.51620535005721,
+          8.656117710972,
+          7.787796135257059
+        ],
+        [
+          null,
+          8.498990394020169,
+          9.051606866751973,
+          4.517677175691687,
+          null,
+          8.996783086692648,
+          9.966958633527243
+        ],
+        [
+          null,
+          2.7168078079265183,
+          1.7304519452818605,
+          8.667689604123577,
+          9.057627136050392,
+          null,
+          null
+        ],
+        [
+          null,
+          11.396047178513694,
+          12.296300539797894,
+          7.3858446930354384,
+          3.126142413534001,
+          11.969115559722738,
+          null
+        ]
+      ],
+      "relation_count": 36,
+      "relation_status_matrix": [
+        [
+          "NOT_APPLICABLE",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS"
+        ],
+        [
+          "NOT_QUERIED",
+          "NOT_QUERIED",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS"
+        ],
+        [
+          "NOT_QUERIED",
+          "SUCCESS",
+          "NOT_QUERIED",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS"
+        ],
+        [
+          "NOT_QUERIED",
+          "SUCCESS",
+          "SUCCESS",
+          "NOT_QUERIED",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS"
+        ],
+        [
+          "NOT_QUERIED",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "NOT_QUERIED",
+          "SUCCESS",
+          "SUCCESS"
+        ],
+        [
+          "NOT_QUERIED",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "NOT_QUERIED",
+          "NO_VALID_PATH"
+        ],
+        [
+          "NOT_QUERIED",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "NOT_QUERIED"
+        ]
+      ],
+      "run_id": 93007,
+      "scene": "corridor",
+      "sequence": 2,
+      "source_c1_path": "/home/robot/TAG_CH2_MULTI_START_AND_FULL_CAPTURE_RECOVERY_20261213/corridor_s1_full/attempt/c1_export/problem_625e2a008c35d23224e204b61a10037c1ad3b0efe3888834a431fda0fb591d21",
+      "source_c1_sha256": "33793b6912540b85fc597464a406312270d6e3506a7c146d3f5110c9fbb7ed85",
+      "source_identity_status": "PASS",
+      "source_map_association": "NOT_VERIFIED",
+      "stage": "Early",
+      "start_id": "CORRIDOR_S1",
+      "status_counts": {
+        "NO_VALID_PATH": 1,
+        "SUCCESS": 35
+      }
+    },
+    {
+      "action_submission_count": 25,
+      "batch_id": "74f3b631-45d4-4750-a70a-2e9b7c605c03",
+      "candidate_count_M": 5,
+      "cleanup_status": "PASS",
+      "context_id": "0f80c3ddea4ae632f4ad17669b427f2021850d91d1487d9c168e6227a5b8b20e",
+      "episode_id": "TAG_CH2_MULTI_START_CORRIDOR_S1_FULL_93007",
+      "formal_l3_qualification": "NOT_GRANTED",
+      "h0_after_graph": "PASS",
+      "h0_preflight": "PASS",
+      "independent_cost_status": "PASS",
+      "problem_id": "f13cf547c37c9d040b40dd1f957c350b7ed3cad8330a758b62181e2347c77226",
+      "query_wall_time_s": 152.67466705699917,
+      "reference_cost_matrix": [
+        [
+          null,
+          5.321893014130367,
+          4.575875435343753,
+          4.791215656940809,
+          4.819767713778419,
+          7.929357787742441
+        ],
+        [
+          null,
+          null,
+          5.746798842339406,
+          1.2769785187656235,
+          0.6423919512124325,
+          12.509333202115311
+        ],
+        [
+          null,
+          5.792238002239502,
+          null,
+          7.2756653539416805,
+          5.26091212790902,
+          12.352475059059852
+        ],
+        [
+          null,
+          1.232147601914166,
+          7.198003502750981,
+          null,
+          1.7859600313762742,
+          12.299798381177233
+        ],
+        [
+          null,
+          0.7156935833705249,
+          5.239914244505117,
+          1.8647926589131119,
+          null,
+          12.442278356438633
+        ],
+        [
+          null,
+          13.103357569736279,
+          12.703982715857052,
+          12.45325077550231,
+          12.6027135913782,
+          null
+        ]
+      ],
+      "relation_count": 25,
+      "relation_status_matrix": [
+        [
+          "NOT_APPLICABLE",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS"
+        ],
+        [
+          "NOT_QUERIED",
+          "NOT_QUERIED",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS"
+        ],
+        [
+          "NOT_QUERIED",
+          "SUCCESS",
+          "NOT_QUERIED",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS"
+        ],
+        [
+          "NOT_QUERIED",
+          "SUCCESS",
+          "SUCCESS",
+          "NOT_QUERIED",
+          "SUCCESS",
+          "SUCCESS"
+        ],
+        [
+          "NOT_QUERIED",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "NOT_QUERIED",
+          "SUCCESS"
+        ],
+        [
+          "NOT_QUERIED",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "NOT_QUERIED"
+        ]
+      ],
+      "run_id": 93007,
+      "scene": "corridor",
+      "sequence": 3,
+      "source_c1_path": "/home/robot/TAG_CH2_MULTI_START_AND_FULL_CAPTURE_RECOVERY_20261213/corridor_s1_full/attempt/c1_export/problem_f13cf547c37c9d040b40dd1f957c350b7ed3cad8330a758b62181e2347c77226",
+      "source_c1_sha256": "76240cdb6177608f911a2a7ca4e732123f74d6a55b817629f6f9510069f9dfb1",
+      "source_identity_status": "PASS",
+      "source_map_association": "NOT_VERIFIED",
+      "stage": "Middle",
+      "start_id": "CORRIDOR_S1",
+      "status_counts": {
+        "SUCCESS": 25
+      }
+    },
+    {
+      "action_submission_count": 4,
+      "batch_id": "cd55e0a9-d3e1-46eb-9be3-169f53bd3629",
+      "candidate_count_M": 2,
+      "cleanup_status": "PASS",
+      "context_id": "65e2739a3f363bb23ccea5df5774705d823d2989a380f9ee324d6970e3e7a325",
+      "episode_id": "TAG_CH2_MULTI_START_CORRIDOR_S1_FULL_93007",
+      "formal_l3_qualification": "NOT_GRANTED",
+      "h0_after_graph": "PASS",
+      "h0_preflight": "PASS",
+      "independent_cost_status": "PASS",
+      "problem_id": "0de0235851d77d7be08d7efe8986193e14014fe53d399665cfdcdc847ff058ce",
+      "query_wall_time_s": 22.890849718001846,
+      "reference_cost_matrix": [
+        [
+          null,
+          7.64736845816344,
+          11.289981799675244
+        ],
+        [
+          null,
+          null,
+          null
+        ],
+        [
+          null,
+          14.339353470622944,
+          null
+        ]
+      ],
+      "relation_count": 4,
+      "relation_status_matrix": [
+        [
+          "NOT_APPLICABLE",
+          "SUCCESS",
+          "SUCCESS"
+        ],
+        [
+          "NOT_QUERIED",
+          "NOT_QUERIED",
+          "NO_VALID_PATH"
+        ],
+        [
+          "NOT_QUERIED",
+          "SUCCESS",
+          "NOT_QUERIED"
+        ]
+      ],
+      "run_id": 93007,
+      "scene": "corridor",
+      "sequence": 4,
+      "source_c1_path": "/home/robot/TAG_CH2_MULTI_START_AND_FULL_CAPTURE_RECOVERY_20261213/corridor_s1_full/attempt/c1_export/problem_0de0235851d77d7be08d7efe8986193e14014fe53d399665cfdcdc847ff058ce",
+      "source_c1_sha256": "e75d421689a5b4e44f10a9d05865f2958f83e405b01398ecda53b1b5f0577a67",
+      "source_identity_status": "PASS",
+      "source_map_association": "NOT_VERIFIED",
+      "stage": "Middle",
+      "start_id": "CORRIDOR_S1",
+      "status_counts": {
+        "NO_VALID_PATH": 1,
+        "SUCCESS": 3
+      }
+    },
+    {
+      "action_submission_count": 4,
+      "batch_id": "b08c55ff-606f-43b2-9b5f-307239e03098",
+      "candidate_count_M": 2,
+      "cleanup_status": "PASS",
+      "context_id": "237c2343b79d02f14f0e275b54e4dd0055fcf71bfcb97f2699f29c5893084dd7",
+      "episode_id": "TAG_CH2_MULTI_START_CORRIDOR_S1_FULL_93007",
+      "formal_l3_qualification": "NOT_GRANTED",
+      "h0_after_graph": "PASS",
+      "h0_preflight": "PASS",
+      "independent_cost_status": "PASS",
+      "problem_id": "f6d6dcc39dcc68bbcfd36cfa6e558233facbc168fbf68e30813f3d9c57a4c118",
+      "query_wall_time_s": 23.050893983003334,
+      "reference_cost_matrix": [
+        [
+          null,
+          8.429063231052092,
+          12.066306312852591
+        ],
+        [
+          null,
+          null,
+          null
+        ],
+        [
+          null,
+          14.339353470622944,
+          null
+        ]
+      ],
+      "relation_count": 4,
+      "relation_status_matrix": [
+        [
+          "NOT_APPLICABLE",
+          "SUCCESS",
+          "SUCCESS"
+        ],
+        [
+          "NOT_QUERIED",
+          "NOT_QUERIED",
+          "NO_VALID_PATH"
+        ],
+        [
+          "NOT_QUERIED",
+          "SUCCESS",
+          "NOT_QUERIED"
+        ]
+      ],
+      "run_id": 93007,
+      "scene": "corridor",
+      "sequence": 5,
+      "source_c1_path": "/home/robot/TAG_CH2_MULTI_START_AND_FULL_CAPTURE_RECOVERY_20261213/corridor_s1_full/attempt/c1_export/problem_f6d6dcc39dcc68bbcfd36cfa6e558233facbc168fbf68e30813f3d9c57a4c118",
+      "source_c1_sha256": "3ce38e47d4d0bd7898113026de203b7ded3df03bc019a97f120745f256db201f",
+      "source_identity_status": "PASS",
+      "source_map_association": "NOT_VERIFIED",
+      "stage": "Late",
+      "start_id": "CORRIDOR_S1",
+      "status_counts": {
+        "NO_VALID_PATH": 1,
+        "SUCCESS": 3
+      }
+    },
+    {
+      "action_submission_count": 4,
+      "batch_id": "6122cf72-9a70-4e67-8ca5-91b35ab031c0",
+      "candidate_count_M": 2,
+      "cleanup_status": "PASS",
+      "context_id": "8cf9b40fdf628068b2c2541a13f0f51798ef8cc0f8916ed3c4b6894142d0a045",
+      "episode_id": "TAG_CH2_MULTI_START_CORRIDOR_S1_FULL_93007",
+      "formal_l3_qualification": "NOT_GRANTED",
+      "h0_after_graph": "PASS",
+      "h0_preflight": "PASS",
+      "independent_cost_status": "PASS",
+      "problem_id": "b84994027faeb930f333821bcac61b504a624eead5133aef775ab4d6ff9085b6",
+      "query_wall_time_s": 22.87918609299959,
+      "reference_cost_matrix": [
+        [
+          null,
+          7.518480072432829,
+          11.162110094452547
+        ],
+        [
+          null,
+          null,
+          null
+        ],
+        [
+          null,
+          14.339353470622944,
+          null
+        ]
+      ],
+      "relation_count": 4,
+      "relation_status_matrix": [
+        [
+          "NOT_APPLICABLE",
+          "SUCCESS",
+          "SUCCESS"
+        ],
+        [
+          "NOT_QUERIED",
+          "NOT_QUERIED",
+          "NO_VALID_PATH"
+        ],
+        [
+          "NOT_QUERIED",
+          "SUCCESS",
+          "NOT_QUERIED"
+        ]
+      ],
+      "run_id": 93007,
+      "scene": "corridor",
+      "sequence": 6,
+      "source_c1_path": "/home/robot/TAG_CH2_MULTI_START_AND_FULL_CAPTURE_RECOVERY_20261213/corridor_s1_full/attempt/c1_export/problem_b84994027faeb930f333821bcac61b504a624eead5133aef775ab4d6ff9085b6",
+      "source_c1_sha256": "525e8684c8ba97711c07149764600c84a4d15f4c2ab9b7253b6762214892e13f",
+      "source_identity_status": "PASS",
+      "source_map_association": "NOT_VERIFIED",
+      "stage": "Late",
+      "start_id": "CORRIDOR_S1",
+      "status_counts": {
+        "NO_VALID_PATH": 1,
+        "SUCCESS": 3
+      }
+    },
+    {
+      "action_submission_count": 36,
+      "batch_id": "2b8f9f79-3326-4cd3-84c3-b764fa3f7027",
+      "candidate_count_M": 6,
+      "cleanup_status": "PASS",
+      "context_id": "0bf165a38f91525a34c2a89249d1e5c1bc4d5ebf147b7ac4252537d88a7afeff",
+      "episode_id": "TAG_CH2_CORRIDOR_S1_RETURN_V2_94001",
+      "formal_l3_qualification": "NOT_GRANTED",
+      "h0_after_graph": "PASS",
+      "h0_preflight": "PASS",
+      "independent_cost_status": "PASS",
+      "problem_id": "1ded586ac0b4336afee577f48892d31bfc2d32b99baaa174a76b616de676dfce",
+      "query_wall_time_s": 115.28445087900036,
+      "reference_cost_matrix": [
+        [
+          null,
+          4.145363276640676,
+          4.512103033722638,
+          4.106269065171554,
+          5.012089671503414,
+          4.7049337486124205,
+          7.733896060122382
+        ],
+        [
+          null,
+          null,
+          1.0966101993955293,
+          7.878230845498772,
+          8.632734327577724,
+          2.81368121487983,
+          11.457912250833603
+        ],
+        [
+          null,
+          1.033076368610171,
+          null,
+          8.447159801075214,
+          8.936770961078345,
+          1.7842960529522993,
+          12.022240980631231
+        ],
+        [
+          null,
+          7.8926866115212455,
+          8.3835327019643,
+          null,
+          4.360843114191705,
+          8.51413319092288,
+          7.377977700731756
+        ],
+        [
+          null,
+          8.327643021674081,
+          9.200835943870679,
+          4.331017364873856,
+          null,
+          8.875912212204113,
+          3.277461097362131
+        ],
+        [
+          null,
+          3.3042636917750285,
+          2.428737641761885,
+          9.22920390470364,
+          10.080718260403684,
+          null,
+          12.906124984822437
+        ],
+        [
+          null,
+          11.308827067251917,
+          12.182598625626811,
+          7.1961993204646815,
+          3.0332144432537933,
+          11.950124927720761,
+          null
+        ]
+      ],
+      "relation_count": 36,
+      "relation_status_matrix": [
+        [
+          "NOT_APPLICABLE",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS"
+        ],
+        [
+          "NOT_QUERIED",
+          "NOT_QUERIED",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS"
+        ],
+        [
+          "NOT_QUERIED",
+          "SUCCESS",
+          "NOT_QUERIED",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS"
+        ],
+        [
+          "NOT_QUERIED",
+          "SUCCESS",
+          "SUCCESS",
+          "NOT_QUERIED",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS"
+        ],
+        [
+          "NOT_QUERIED",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "NOT_QUERIED",
+          "SUCCESS",
+          "SUCCESS"
+        ],
+        [
+          "NOT_QUERIED",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "NOT_QUERIED",
+          "SUCCESS"
+        ],
+        [
+          "NOT_QUERIED",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "NOT_QUERIED"
+        ]
+      ],
+      "run_id": 94001,
+      "scene": "corridor",
+      "sequence": 7,
+      "source_c1_path": "/home/robot/TAG_CH2_CORRIDOR_S1_RETURN_V2_20261214_RUN94001/corridor/attempt/c1_export/problem_1ded586ac0b4336afee577f48892d31bfc2d32b99baaa174a76b616de676dfce",
+      "source_c1_sha256": "3bd5167b2c50b0164a39807be99f8d3cd552f334e186146399e9a231c93a31a2",
+      "source_identity_status": "PASS",
+      "source_map_association": "NOT_VERIFIED",
+      "stage": "Early",
+      "start_id": "CORRIDOR_S1",
+      "status_counts": {
+        "SUCCESS": 36
+      }
+    },
+    {
+      "action_submission_count": 100,
+      "batch_id": "786fe9a0-bad1-4f91-b8c6-3403709393f5",
+      "candidate_count_M": 10,
+      "cleanup_status": "PASS",
+      "context_id": "851106829a5446cc5533ef6aaf9063a623ffe573744ced9012021f2491a8e573",
+      "episode_id": "TAG_CH2_CORRIDOR_S1_RETURN_V2_94001",
+      "formal_l3_qualification": "NOT_GRANTED",
+      "h0_after_graph": "PASS",
+      "h0_preflight": "PASS",
+      "independent_cost_status": "PASS",
+      "problem_id": "1393b49c9f8e76e2fe596a62dccf0e1dc24bfa8afa14ebb87dfc694675505073",
+      "query_wall_time_s": 892.4794770009976,
+      "reference_cost_matrix": [
+        [
+          null,
+          3.680076067431135,
+          4.663899668129576,
+          4.800803620510733,
+          6.999817685951962,
+          7.622574897448536,
+          8.234707517226225,
+          8.621334754560175,
+          8.721334756050291,
+          9.050003381934784,
+          8.72791116395299
+        ],
+        [
+          null,
+          null,
+          8.097101534949985,
+          8.237016406857798,
+          10.451115276842096,
+          6.479787694528844,
+          7.066624417418441,
+          12.02289216391756,
+          12.122892165407675,
+          7.881922662807754,
+          12.129576184724757
+        ],
+        [
+          null,
+          8.68595770381388,
+          null,
+          8.344542570358012,
+          10.56629829378614,
+          12.619536637533454,
+          13.23166927772815,
+          12.192764058634088,
+          12.292764060124204,
+          14.046968525242617,
+          12.299441626023407
+        ],
+        [
+          null,
+          8.293474941680879,
+          8.005645943359575,
+          null,
+          2.746554437702294,
+          4.158121412364466,
+          4.7715429390032265,
+          4.372034983125266,
+          4.472034984615382,
+          6.120790066174629,
+          4.4302271589819915
+        ],
+        [
+          null,
+          10.49138014360828,
+          10.012325477298097,
+          2.6968979286427097,
+          null,
+          4.528555876685917,
+          5.140099480043188,
+          1.6929492704271543,
+          1.7929492719172704,
+          5.0237816155249435,
+          2.524646774052292
+        ],
+        [
+          null,
+          6.155620909317543,
+          11.855328614942934,
+          3.9556971243475676,
+          4.5215178769167705,
+          null,
+          0.8349283762686701,
+          5.335928584302142,
+          5.118750925702517,
+          1.7589162737873025,
+          4.5684122869694495
+        ],
+        [
+          null,
+          6.74188198139136,
+          12.485907152738186,
+          4.583081414795812,
+          5.1409503386963475,
+          0.8601919022880221,
+          null,
+          5.504331826729848,
+          5.281153949155888,
+          1.3991073536256091,
+          4.704918339740953
+        ],
+        [
+          null,
+          12.124479097984763,
+          11.632372521814872,
+          4.236117635277472,
+          1.689492037766919,
+          5.295695850073655,
+          5.488642622168268,
+          null,
+          0.23452908036433429,
+          4.8161909997050385,
+          1.3157501706807102
+        ],
+        [
+          null,
+          12.27995156816781,
+          11.794416871747817,
+          4.446756348607142,
+          1.8523364480812812,
+          5.0491402622476045,
+          5.237875338560165,
+          0.2903799046217407,
+          null,
+          4.541635921594332,
+          0.7545143553111826
+        ],
+        [
+          null,
+          7.355707521363717,
+          13.096757521646534,
+          5.199925008752013,
+          5.055963475869808,
+          1.7799321603610823,
+          1.3908437145393802,
+          4.8069940861824145,
+          4.587106617066244,
+          null,
+          4.00223376992535
+        ],
+        [
+          null,
+          12.19372247566346,
+          11.681474088283498,
+          4.345469897359591,
+          2.938391458353658,
+          4.501939199566467,
+          4.6801191477194894,
+          1.0473280846255244,
+          0.8268993909756516,
+          3.9388690591183173,
+          null
+        ]
+      ],
+      "relation_count": 100,
+      "relation_status_matrix": [
+        [
+          "NOT_APPLICABLE",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS"
+        ],
+        [
+          "NOT_QUERIED",
+          "NOT_QUERIED",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS"
+        ],
+        [
+          "NOT_QUERIED",
+          "SUCCESS",
+          "NOT_QUERIED",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS"
+        ],
+        [
+          "NOT_QUERIED",
+          "SUCCESS",
+          "SUCCESS",
+          "NOT_QUERIED",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS"
+        ],
+        [
+          "NOT_QUERIED",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "NOT_QUERIED",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS"
+        ],
+        [
+          "NOT_QUERIED",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "NOT_QUERIED",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS"
+        ],
+        [
+          "NOT_QUERIED",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "NOT_QUERIED",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS"
+        ],
+        [
+          "NOT_QUERIED",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "NOT_QUERIED",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS"
+        ],
+        [
+          "NOT_QUERIED",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "NOT_QUERIED",
+          "SUCCESS",
+          "SUCCESS"
+        ],
+        [
+          "NOT_QUERIED",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "NOT_QUERIED",
+          "SUCCESS"
+        ],
+        [
+          "NOT_QUERIED",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "NOT_QUERIED"
+        ]
+      ],
+      "run_id": 94001,
+      "scene": "corridor",
+      "sequence": 8,
+      "source_c1_path": "/home/robot/TAG_CH2_CORRIDOR_S1_RETURN_V2_20261214_RUN94001/corridor/attempt/c1_export/problem_1393b49c9f8e76e2fe596a62dccf0e1dc24bfa8afa14ebb87dfc694675505073",
+      "source_c1_sha256": "b83a6011d4beab6d935eb5bf296b9d976b337b69315236170e93319881cfbcff",
+      "source_identity_status": "PASS",
+      "source_map_association": "NOT_VERIFIED",
+      "stage": "Early",
+      "start_id": "CORRIDOR_S1",
+      "status_counts": {
+        "SUCCESS": 100
+      }
+    },
+    {
+      "action_submission_count": 25,
+      "batch_id": "17ac1df4-6ed7-4fe4-a6d2-3362c3de800b",
+      "candidate_count_M": 5,
+      "cleanup_status": "PASS",
+      "context_id": "0bb9b5276033f04e7df947f9be9dc354876fb8cba01001238caf84117391cdf8",
+      "episode_id": "TAG_CH2_CORRIDOR_S1_RETURN_V2_94001",
+      "formal_l3_qualification": "NOT_GRANTED",
+      "h0_after_graph": "PASS",
+      "h0_preflight": "PASS",
+      "independent_cost_status": "PASS",
+      "problem_id": "f2a0aa4cfc8af457969abb6c0a203fa3e97b578cd079f291230e1effbdf633ce",
+      "query_wall_time_s": 152.04629619299521,
+      "reference_cost_matrix": [
+        [
+          null,
+          5.4468377739591745,
+          5.540339741362799,
+          4.763739063984508,
+          4.913372334287098,
+          7.813783953289859
+        ],
+        [
+          null,
+          null,
+          6.5488882590060165,
+          1.096503244810209,
+          0.6851777713439474,
+          12.370419414118263
+        ],
+        [
+          null,
+          5.7862962422329085,
+          null,
+          6.8218954625095645,
+          5.247252311928977,
+          12.342048020350461
+        ],
+        [
+          null,
+          1.0297176167959008,
+          7.870710624397056,
+          null,
+          1.6635690708057114,
+          12.10645444928825
+        ],
+        [
+          null,
+          0.7573603756027201,
+          6.052536465274751,
+          1.7227209121059017,
+          null,
+          12.428694583956677
+        ],
+        [
+          null,
+          13.123350703006412,
+          13.356794690830915,
+          12.315990383627868,
+          12.576595708919152,
+          null
+        ]
+      ],
+      "relation_count": 25,
+      "relation_status_matrix": [
+        [
+          "NOT_APPLICABLE",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS"
+        ],
+        [
+          "NOT_QUERIED",
+          "NOT_QUERIED",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS"
+        ],
+        [
+          "NOT_QUERIED",
+          "SUCCESS",
+          "NOT_QUERIED",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS"
+        ],
+        [
+          "NOT_QUERIED",
+          "SUCCESS",
+          "SUCCESS",
+          "NOT_QUERIED",
+          "SUCCESS",
+          "SUCCESS"
+        ],
+        [
+          "NOT_QUERIED",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "NOT_QUERIED",
+          "SUCCESS"
+        ],
+        [
+          "NOT_QUERIED",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "NOT_QUERIED"
+        ]
+      ],
+      "run_id": 94001,
+      "scene": "corridor",
+      "sequence": 9,
+      "source_c1_path": "/home/robot/TAG_CH2_CORRIDOR_S1_RETURN_V2_20261214_RUN94001/corridor/attempt/c1_export/problem_f2a0aa4cfc8af457969abb6c0a203fa3e97b578cd079f291230e1effbdf633ce",
+      "source_c1_sha256": "d4f1d4d4a521832b45662fc7973b910d64c9a1a53cd9ce4a3dfd127fa543938a",
+      "source_identity_status": "PASS",
+      "source_map_association": "NOT_VERIFIED",
+      "stage": "Middle",
+      "start_id": "CORRIDOR_S1",
+      "status_counts": {
+        "SUCCESS": 25
+      }
+    },
+    {
+      "action_submission_count": 4,
+      "batch_id": "422d0da9-7074-4ccf-85dc-a43c1516c6e5",
+      "candidate_count_M": 2,
+      "cleanup_status": "PASS",
+      "context_id": "e44506467ae9446e635cafb99fbf99420803fb7548117b6ff024e60d9955985b",
+      "episode_id": "TAG_CH2_CORRIDOR_S1_RETURN_V2_94001",
+      "formal_l3_qualification": "NOT_GRANTED",
+      "h0_after_graph": "PASS",
+      "h0_preflight": "PASS",
+      "independent_cost_status": "PASS",
+      "problem_id": "be3ae85ad2b0eacc10ae9daa23c7ec0b22ca2b5a6d84a6f46baeefbb85294a78",
+      "query_wall_time_s": 16.0873181660063,
+      "reference_cost_matrix": [
+        [
+          null,
+          7.749385302296863,
+          11.26126757830736
+        ],
+        [
+          null,
+          null,
+          14.003754358788076
+        ],
+        [
+          null,
+          14.15550641655016,
+          null
+        ]
+      ],
+      "relation_count": 4,
+      "relation_status_matrix": [
+        [
+          "NOT_APPLICABLE",
+          "SUCCESS",
+          "SUCCESS"
+        ],
+        [
+          "NOT_QUERIED",
+          "NOT_QUERIED",
+          "SUCCESS"
+        ],
+        [
+          "NOT_QUERIED",
+          "SUCCESS",
+          "NOT_QUERIED"
+        ]
+      ],
+      "run_id": 94001,
+      "scene": "corridor",
+      "sequence": 10,
+      "source_c1_path": "/home/robot/TAG_CH2_CORRIDOR_S1_RETURN_V2_20261214_RUN94001/corridor/attempt/c1_export/problem_be3ae85ad2b0eacc10ae9daa23c7ec0b22ca2b5a6d84a6f46baeefbb85294a78",
+      "source_c1_sha256": "5a9c222613a8298fb33c1013780b48ee6b0158f79e379097daca4f35b69cc647",
+      "source_identity_status": "PASS",
+      "source_map_association": "NOT_VERIFIED",
+      "stage": "Middle",
+      "start_id": "CORRIDOR_S1",
+      "status_counts": {
+        "SUCCESS": 4
+      }
+    },
+    {
+      "action_submission_count": 64,
+      "batch_id": "0c4d5253-7735-4044-8d50-c95d61e5e5d2",
+      "candidate_count_M": 8,
+      "cleanup_status": "PASS",
+      "context_id": "126b03c687c8a14bc721358d7cf130ad926b3594cd9ed27f450ce9a741dae4c5",
+      "episode_id": "TAG_CH2_BOOKSTORE_S1_R1_C1_96103",
+      "formal_l3_qualification": "NOT_GRANTED",
+      "h0_after_graph": "PASS",
+      "h0_preflight": "PASS",
+      "independent_cost_status": "PASS",
+      "problem_id": "1dc71c082e3109eae26b9a6ce16afce7b03fd90bb86962894114395d7ae180bd",
+      "query_wall_time_s": 394.7650907499992,
+      "reference_cost_matrix": [
+        [
+          null,
+          1.3696405943097973,
+          2.324618542372019,
+          2.6267796450968977,
+          2.6632042029135423,
+          2.555574033755839,
+          2.7401946191025712,
+          2.918849857242123,
+          3.4500059548208917
+        ],
+        [
+          null,
+          null,
+          3.1257195054540867,
+          1.7985052637161247,
+          2.2316867923603563,
+          3.3372685980791363,
+          2.360397451342816,
+          4.127114165559491,
+          3.0809562864550704
+        ],
+        [
+          null,
+          3.60784368480382,
+          null,
+          5.057802483140816,
+          2.7625411763854033,
+          0.41292819515996027,
+          2.962535852978064,
+          6.325562635568613,
+          5.462131509696333
+        ],
+        [
+          null,
+          1.6400929450097197,
+          4.561379790977723,
+          null,
+          4.2836772430985635,
+          4.782954207011361,
+          4.35850245664555,
+          4.985428290166732,
+          3.223852244258963
+        ],
+        [
+          null,
+          2.1354241499617044,
+          2.650348023458709,
+          4.535501655198354,
+          null,
+          1.8927879049091059,
+          0.2049988367252729,
+          5.4320155211478305,
+          1.5167991223957225
+        ],
+        [
+          null,
+          4.3151328254504495,
+          0.46173714363176116,
+          6.04011245574908,
+          2.095085483053878,
+          null,
+          2.246745243374342,
+          5.664086981436838,
+          5.537979308444638
+        ],
+        [
+          null,
+          2.2384123305417476,
+          2.8013115834411213,
+          4.634864735027156,
+          0.2536314282586919,
+          2.0544686497545404,
+          null,
+          5.532639824213875,
+          1.3033592546819726
+        ],
+        [
+          null,
+          4.751035187452966,
+          5.245565715072764,
+          6.13390631957535,
+          7.8690210919056955,
+          7.033745218725748,
+          7.458709183005755,
+          null,
+          6.844676262904186
+        ],
+        [
+          null,
+          2.5927593557464186,
+          4.952792541229603,
+          2.8764298166417617,
+          1.4914802811335242,
+          3.3423254209118767,
+          1.31618376003527,
+          6.17013771690572,
+          null
+        ]
+      ],
+      "relation_count": 64,
+      "relation_status_matrix": [
+        [
+          "NOT_APPLICABLE",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS"
+        ],
+        [
+          "NOT_QUERIED",
+          "NOT_QUERIED",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS"
+        ],
+        [
+          "NOT_QUERIED",
+          "SUCCESS",
+          "NOT_QUERIED",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS"
+        ],
+        [
+          "NOT_QUERIED",
+          "SUCCESS",
+          "SUCCESS",
+          "NOT_QUERIED",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS"
+        ],
+        [
+          "NOT_QUERIED",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "NOT_QUERIED",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS"
+        ],
+        [
+          "NOT_QUERIED",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "NOT_QUERIED",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS"
+        ],
+        [
+          "NOT_QUERIED",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "NOT_QUERIED",
+          "SUCCESS",
+          "SUCCESS"
+        ],
+        [
+          "NOT_QUERIED",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "NOT_QUERIED",
+          "SUCCESS"
+        ],
+        [
+          "NOT_QUERIED",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "NOT_QUERIED"
+        ]
+      ],
+      "run_id": 96103,
+      "scene": "bookstore",
+      "sequence": 11,
+      "source_c1_path": "/home/robot/TAG_CH2_BOOKSTORE_START_POSE_CORRECTION_C1_RUN96103/bookstore/attempt/c1_export/problem_1dc71c082e3109eae26b9a6ce16afce7b03fd90bb86962894114395d7ae180bd",
+      "source_c1_sha256": "92d28537427599d4a35c3454a000ae3fa1cf9beafc20acf316096da17ad7cccc",
+      "source_identity_status": "PASS",
+      "source_map_association": "NOT_VERIFIED",
+      "stage": "Early",
+      "start_id": "BOOKSTORE_S1_R1",
+      "status_counts": {
+        "SUCCESS": 64
+      }
+    },
+    {
+      "action_submission_count": 81,
+      "batch_id": "1ccf6504-29c3-459c-83ca-fa66d3c7dc61",
+      "candidate_count_M": 9,
+      "cleanup_status": "PASS",
+      "context_id": "88034497cc30b27e4039e11331a5b90c4f0b1e0c887710198b2a0b6845c9c55a",
+      "episode_id": "TAG_CH2_BOOKSTORE_S1_R1_C1_96103",
+      "formal_l3_qualification": "NOT_GRANTED",
+      "h0_after_graph": "PASS",
+      "h0_preflight": "PASS",
+      "independent_cost_status": "PASS",
+      "problem_id": "7523f59432d401c3db6608d44ba43be0da4082e3b92e89280368b0b7a9b33bf8",
+      "query_wall_time_s": 664.6730498399993,
+      "reference_cost_matrix": [
+        [
+          null,
+          3.0406867276473615,
+          4.398857584866306,
+          3.931744358137155,
+          4.128524376213461,
+          6.408186794788277,
+          5.815095556990492,
+          5.9667557667841455,
+          7.08453523347421,
+          6.980681480403349
+        ],
+        [
+          null,
+          null,
+          0.8928016038963145,
+          3.775941084726942,
+          2.5578369530879286,
+          9.331362532528438,
+          3.7460637533237993,
+          3.8757193041315614,
+          5.221102085422079,
+          5.339653934594296
+        ],
+        [
+          null,
+          0.9535534048023266,
+          null,
+          4.526089333907287,
+          2.562549085630854,
+          10.689270754447689,
+          2.851594921276686,
+          2.9799867570764125,
+          4.296118798984098,
+          4.984249489032825
+        ],
+        [
+          null,
+          3.872965765914848,
+          5.559796109048714,
+          null,
+          3.207740959837279,
+          9.827405586347409,
+          11.27978018920493,
+          7.297335597278583,
+          8.911229231980311,
+          6.060690246019078
+        ],
+        [
+          null,
+          null,
+          2.611134257854217,
+          3.1215148676968596,
+          null,
+          10.414352282571224,
+          2.892901772618985,
+          3.0660255382815085,
+          4.395388093593348,
+          3.0730501778073376
+        ],
+        [
+          null,
+          9.563568739314315,
+          10.786155764771257,
+          9.989431529318178,
+          10.661156769624721,
+          null,
+          12.211151291864203,
+          12.36544288431209,
+          13.834237303198472,
+          13.494734123630566
+        ],
+        [
+          null,
+          3.434561870701824,
+          2.715811317179294,
+          5.85697480601387,
+          2.8050925629599472,
+          12.035130914933656,
+          null,
+          0.8262870223406381,
+          1.3879755834387475,
+          2.93346632860152
+        ],
+        [
+          null,
+          3.575228770626116,
+          2.9436959611092988,
+          6.067549153974239,
+          2.921653525422501,
+          12.230373278327203,
+          0.8372981312125127,
+          null,
+          2.0034846207668924,
+          2.7338371607124974
+        ],
+        [
+          null,
+          4.881555761371827,
+          3.076083313768427,
+          7.3446591903583425,
+          4.3506820647775335,
+          13.544015658451267,
+          1.2806667772768643,
+          2.0148220120171993,
+          null,
+          3.3470496077114382
+        ],
+        [
+          null,
+          null,
+          4.917919889668083,
+          5.897196182922466,
+          2.9330938140509706,
+          13.187958166894843,
+          2.907414452910781,
+          2.020467656315047,
+          3.3671468681584744,
+          null
+        ]
+      ],
+      "relation_count": 81,
+      "relation_status_matrix": [
+        [
+          "NOT_APPLICABLE",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS"
+        ],
+        [
+          "NOT_QUERIED",
+          "NOT_QUERIED",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS"
+        ],
+        [
+          "NOT_QUERIED",
+          "SUCCESS",
+          "NOT_QUERIED",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS"
+        ],
+        [
+          "NOT_QUERIED",
+          "SUCCESS",
+          "SUCCESS",
+          "NOT_QUERIED",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS"
+        ],
+        [
+          "NOT_QUERIED",
+          "NO_VALID_PATH",
+          "SUCCESS",
+          "SUCCESS",
+          "NOT_QUERIED",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS"
+        ],
+        [
+          "NOT_QUERIED",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "NOT_QUERIED",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS"
+        ],
+        [
+          "NOT_QUERIED",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "NOT_QUERIED",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS"
+        ],
+        [
+          "NOT_QUERIED",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "NOT_QUERIED",
+          "SUCCESS",
+          "SUCCESS"
+        ],
+        [
+          "NOT_QUERIED",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "NOT_QUERIED",
+          "SUCCESS"
+        ],
+        [
+          "NOT_QUERIED",
+          "NO_VALID_PATH",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "NOT_QUERIED"
+        ]
+      ],
+      "run_id": 96103,
+      "scene": "bookstore",
+      "sequence": 12,
+      "source_c1_path": "/home/robot/TAG_CH2_BOOKSTORE_START_POSE_CORRECTION_C1_RUN96103/bookstore/attempt/c1_export/problem_7523f59432d401c3db6608d44ba43be0da4082e3b92e89280368b0b7a9b33bf8",
+      "source_c1_sha256": "66df14ed69099986dab7af1b765f3b1d46561a5a7e2526cf7e20e6c41c122f5b",
+      "source_identity_status": "PASS",
+      "source_map_association": "NOT_VERIFIED",
+      "stage": "Early",
+      "start_id": "BOOKSTORE_S1_R1",
+      "status_counts": {
+        "NO_VALID_PATH": 2,
+        "SUCCESS": 79
+      }
+    },
+    {
+      "action_submission_count": 121,
+      "batch_id": "aa432e62-fde8-41d8-84b1-2dd624f03836",
+      "candidate_count_M": 11,
+      "cleanup_status": "PASS",
+      "context_id": "464e10f02511b46315caca4b76720fcd381f7d3bee6f4961f53ebc2c9e5bb767",
+      "episode_id": "TAG_CH2_BOOKSTORE_S1_R1_C1_96103",
+      "formal_l3_qualification": "NOT_GRANTED",
+      "h0_after_graph": "PASS",
+      "h0_preflight": "PASS",
+      "independent_cost_status": "PASS",
+      "problem_id": "9c2d6a1a2f2648595172cc8c1207c4f587621584ad7a32a89ebafa5e7a59f3e7",
+      "query_wall_time_s": 491.7618672219978,
+      "reference_cost_matrix": [
+        [
+          null,
+          2.9841669867846585,
+          5.059294141500951,
+          4.779273156261688,
+          6.194688287738175,
+          5.584542057470148,
+          6.4091702198569935,
+          8.115422163293406,
+          8.339995181632174,
+          9.708251371703906,
+          13.04886942537439,
+          17.78916625669462
+        ],
+        [
+          null,
+          null,
+          2.1314060488047275,
+          2.0978570307597875,
+          3.5193459408886594,
+          5.227595251186485,
+          4.651539825841289,
+          5.154691749767595,
+          7.997960965901926,
+          6.732843817117603,
+          9.705634845538567,
+          17.694416473124935
+        ],
+        [
+          null,
+          2.1985088787287395,
+          null,
+          null,
+          null,
+          7.94868768516908,
+          2.6983013159556832,
+          3.186174563236905,
+          10.724165575696505,
+          4.774741318263679,
+          7.744196766456081,
+          15.748004738845712
+        ],
+        [
+          null,
+          2.1817995060892468,
+          3.250145628789763,
+          null,
+          1.4461350852882764,
+          2.636959635386646,
+          4.483829072796355,
+          6.183897189729203,
+          5.621507578237856,
+          7.937256490815984,
+          10.733896543241622,
+          18.748347698696033
+        ],
+        [
+          null,
+          3.5078597005649916,
+          4.619979964471835,
+          1.3703491699426196,
+          null,
+          1.4559032267513596,
+          4.401184902353051,
+          5.192750243350019,
+          4.585698285605576,
+          6.360346721664367,
+          12.157859590154239,
+          14.582858407461858
+        ],
+        [
+          null,
+          5.220871334762582,
+          7.299594897360762,
+          2.5911082390641322,
+          1.534950487770623,
+          null,
+          8.64898289671026,
+          10.346000482591736,
+          3.3439712986050694,
+          11.980517354121067,
+          14.93488091434865,
+          23.349167481400645
+        ],
+        [
+          null,
+          4.942970047332122,
+          2.7929689341289814,
+          null,
+          4.471542954351937,
+          null,
+          null,
+          1.4967172845292323,
+          13.679389150506694,
+          2.7496173539096525,
+          5.708118761168084,
+          8.132391860954861
+        ],
+        [
+          null,
+          5.355625553256141,
+          3.2809348680071104,
+          null,
+          5.205140804182132,
+          12.89617114691621,
+          1.4423392542070004,
+          null,
+          15.749936491923476,
+          1.4120800553784947,
+          4.106142779518095,
+          6.528580812409554
+        ],
+        [
+          null,
+          7.980872458123695,
+          10.08488756361684,
+          5.780601606871063,
+          4.864457448716568,
+          3.358746404892555,
+          12.64877177162212,
+          13.105635860708809,
+          null,
+          14.730010477297634,
+          17.679111444292047,
+          26.089132693412132
+        ],
+        [
+          null,
+          7.071809939417136,
+          4.99681367514614,
+          8.485348463704412,
+          6.573656784557057,
+          8.112248108058226,
+          2.9633910798101737,
+          1.6461129851622982,
+          16.631275307572903,
+          null,
+          3.1941473029125267,
+          5.620030624822483
+        ],
+        [
+          null,
+          9.980621656728463,
+          7.880622355788132,
+          null,
+          9.455360965039308,
+          null,
+          5.708379856211768,
+          4.090845186674671,
+          18.86106892289193,
+          3.25374536708761,
+          null,
+          3.1954743240155077
+        ],
+        [
+          null,
+          18.044000472652485,
+          15.947897623588101,
+          null,
+          20.46121914790475,
+          23.622899104885484,
+          16.34400352569081,
+          6.6361835658922415,
+          26.39789333938313,
+          5.65300649545794,
+          3.254690991845116,
+          null
+        ]
+      ],
+      "relation_count": 121,
+      "relation_status_matrix": [
+        [
+          "NOT_APPLICABLE",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS"
+        ],
+        [
+          "NOT_QUERIED",
+          "NOT_QUERIED",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS"
+        ],
+        [
+          "NOT_QUERIED",
+          "SUCCESS",
+          "NOT_QUERIED",
+          "NO_VALID_PATH",
+          "NO_VALID_PATH",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS"
+        ],
+        [
+          "NOT_QUERIED",
+          "SUCCESS",
+          "SUCCESS",
+          "NOT_QUERIED",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS"
+        ],
+        [
+          "NOT_QUERIED",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "NOT_QUERIED",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS"
+        ],
+        [
+          "NOT_QUERIED",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "NOT_QUERIED",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS"
+        ],
+        [
+          "NOT_QUERIED",
+          "SUCCESS",
+          "SUCCESS",
+          "NO_VALID_PATH",
+          "SUCCESS",
+          "NO_VALID_PATH",
+          "NOT_QUERIED",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS"
+        ],
+        [
+          "NOT_QUERIED",
+          "SUCCESS",
+          "SUCCESS",
+          "NO_VALID_PATH",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "NOT_QUERIED",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS"
+        ],
+        [
+          "NOT_QUERIED",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "NOT_QUERIED",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS"
+        ],
+        [
+          "NOT_QUERIED",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "NOT_QUERIED",
+          "SUCCESS",
+          "SUCCESS"
+        ],
+        [
+          "NOT_QUERIED",
+          "SUCCESS",
+          "SUCCESS",
+          "NO_VALID_PATH",
+          "SUCCESS",
+          "NO_VALID_PATH",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "NOT_QUERIED",
+          "SUCCESS"
+        ],
+        [
+          "NOT_QUERIED",
+          "SUCCESS",
+          "SUCCESS",
+          "NO_VALID_PATH",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "NOT_QUERIED"
+        ]
+      ],
+      "run_id": 96103,
+      "scene": "bookstore",
+      "sequence": 13,
+      "source_c1_path": "/home/robot/TAG_CH2_BOOKSTORE_START_POSE_CORRECTION_C1_RUN96103/bookstore/attempt/c1_export/problem_9c2d6a1a2f2648595172cc8c1207c4f587621584ad7a32a89ebafa5e7a59f3e7",
+      "source_c1_sha256": "220a24f7cbc92dca57a7684c6a860149b72179071ac9c61a124943a009c6a81a",
+      "source_identity_status": "PASS",
+      "source_map_association": "NOT_VERIFIED",
+      "stage": "Middle",
+      "start_id": "BOOKSTORE_S1_R1",
+      "status_counts": {
+        "NO_VALID_PATH": 8,
+        "SUCCESS": 113
+      }
+    },
+    {
+      "action_submission_count": 144,
+      "batch_id": "389ad110-e340-4be3-ac10-0b7b781721d6",
+      "candidate_count_M": 12,
+      "cleanup_status": "PASS",
+      "context_id": "4130e0f4b7b33f7d1f2c14ad3483acb752de6156737e39a0cc1d45ffb2379642",
+      "episode_id": "TAG_CH2_BOOKSTORE_S1_R1_C1_96103",
+      "formal_l3_qualification": "NOT_GRANTED",
+      "h0_after_graph": "PASS",
+      "h0_preflight": "PASS",
+      "independent_cost_status": "PASS",
+      "problem_id": "b69869210e5007cb847d47a729fbf0818c326f035bc08546a623c72f6e5c76a8",
+      "query_wall_time_s": 1734.9520751460004,
+      "reference_cost_matrix": [
+        [
+          null,
+          4.868077311704047,
+          4.886656319854085,
+          5.954157181640104,
+          6.079963549372913,
+          7.5759428097119175,
+          8.137323865051561,
+          8.56856483188586,
+          8.202374451927051,
+          8.672719207885425,
+          9.271320014170966,
+          10.482106453922066,
+          12.927592117168915
+        ],
+        [
+          null,
+          null,
+          2.118951888316556,
+          6.129894045162063,
+          1.8788830928556046,
+          3.3415308537029835,
+          3.898186537944171,
+          4.329295859870951,
+          8.374459694108962,
+          8.862865357534565,
+          5.032596674280694,
+          10.649850349717498,
+          13.099456636180113
+        ],
+        [
+          null,
+          2.1092640923652297,
+          null,
+          9.869845489800612,
+          2.866176561936895,
+          2.556207017410855,
+          4.532918924235959,
+          3.7946314287638674,
+          12.093428492686636,
+          12.585128523555568,
+          5.663974950345159,
+          14.379788673715867,
+          16.817483573509566
+        ],
+        [
+          null,
+          6.653681406474847,
+          12.175358532209742,
+          null,
+          2.548745197029044,
+          9.310159161767318,
+          3.8237203829277058,
+          10.928338870077402,
+          3.629360708620969,
+          3.7697074935973256,
+          11.227637318554025,
+          5.898883488271981,
+          8.354805412886545
+        ],
+        [
+          null,
+          2.0381226283466796,
+          6.643854969408736,
+          2.685797894934137,
+          null,
+          null,
+          null,
+          null,
+          9.935674087766301,
+          4.767097165035217,
+          null,
+          12.16025645033432,
+          14.485235624059909
+        ],
+        [
+          null,
+          3.536030330240075,
+          2.599015855727236,
+          4.606780252700419,
+          2.8409038318635154,
+          null,
+          1.7732809647344463,
+          1.4118278235294044,
+          11.307988955932826,
+          4.890998086627202,
+          2.8847456968770566,
+          13.582742796869399,
+          16.032800820305127
+        ],
+        [
+          null,
+          4.141976766931443,
+          4.742013304714869,
+          6.709167164724208,
+          3.6519942487743373,
+          1.7820609542527106,
+          null,
+          1.2634703550311284,
+          11.937730516886313,
+          3.6017147473902322,
+          1.3536283946406256,
+          14.237721621061903,
+          16.687684887714756
+        ],
+        [
+          null,
+          4.625867854657876,
+          3.8692279078481917,
+          7.3469357203522,
+          4.106117853996283,
+          1.4277573078756212,
+          1.2686072107203958,
+          null,
+          12.521566544869728,
+          4.768572624295414,
+          1.283549612572236,
+          14.796554321902244,
+          17.246569293140695
+        ],
+        [
+          null,
+          8.457700977397828,
+          12.111987472040566,
+          3.697214567752713,
+          5.661951539656595,
+          11.197247220042724,
+          6.538085549187012,
+          12.222177942385445,
+          null,
+          3.0630410431206117,
+          7.311435318018675,
+          2.593541873817557,
+          5.080004011098144
+        ],
+        [
+          null,
+          null,
+          null,
+          null,
+          null,
+          5.265581393345852,
+          3.5944027752350993,
+          4.7669308103514165,
+          null,
+          null,
+          4.334794225334274,
+          null,
+          null
+        ],
+        [
+          null,
+          5.162926026005705,
+          5.75866478928983,
+          7.753906882692783,
+          4.295822904854676,
+          2.808408627579371,
+          1.3438593879874619,
+          1.2763771886627404,
+          12.958670125680623,
+          4.348020972723608,
+          null,
+          15.233675393531149,
+          11.93737323629955
+        ],
+        [
+          null,
+          10.72389719522682,
+          14.348965285394273,
+          5.944043368693956,
+          7.901860339889969,
+          13.449840247231727,
+          8.455995591010117,
+          14.435254622546717,
+          2.523717814259355,
+          5.009067985569508,
+          9.257361495994555,
+          null,
+          3.1373996313922095
+        ],
+        [
+          null,
+          19.819724522524336,
+          23.42401634308093,
+          8.489301068485082,
+          21.044724634559067,
+          22.54472323464688,
+          11.508933045413473,
+          12.358933988969385,
+          5.123511522847367,
+          7.579644478771498,
+          12.070069018650589,
+          3.2787940248919307,
+          null
+        ]
+      ],
+      "relation_count": 144,
+      "relation_status_matrix": [
+        [
+          "NOT_APPLICABLE",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS"
+        ],
+        [
+          "NOT_QUERIED",
+          "NOT_QUERIED",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS"
+        ],
+        [
+          "NOT_QUERIED",
+          "SUCCESS",
+          "NOT_QUERIED",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS"
+        ],
+        [
+          "NOT_QUERIED",
+          "SUCCESS",
+          "SUCCESS",
+          "NOT_QUERIED",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS"
+        ],
+        [
+          "NOT_QUERIED",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "NOT_QUERIED",
+          "NO_VALID_PATH",
+          "NO_VALID_PATH",
+          "NO_VALID_PATH",
+          "SUCCESS",
+          "SUCCESS",
+          "NO_VALID_PATH",
+          "SUCCESS",
+          "SUCCESS"
+        ],
+        [
+          "NOT_QUERIED",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "NOT_QUERIED",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS"
+        ],
+        [
+          "NOT_QUERIED",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "NOT_QUERIED",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS"
+        ],
+        [
+          "NOT_QUERIED",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "NOT_QUERIED",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS"
+        ],
+        [
+          "NOT_QUERIED",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "NOT_QUERIED",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS"
+        ],
+        [
+          "NOT_QUERIED",
+          "NO_VALID_PATH",
+          "NO_VALID_PATH",
+          "NO_VALID_PATH",
+          "NO_VALID_PATH",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "NO_VALID_PATH",
+          "NOT_QUERIED",
+          "SUCCESS",
+          "NO_VALID_PATH",
+          "NO_VALID_PATH"
+        ],
+        [
+          "NOT_QUERIED",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "NOT_QUERIED",
+          "SUCCESS",
+          "SUCCESS"
+        ],
+        [
+          "NOT_QUERIED",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "NOT_QUERIED",
+          "SUCCESS"
+        ],
+        [
+          "NOT_QUERIED",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "SUCCESS",
+          "NOT_QUERIED"
+        ]
+      ],
+      "run_id": 96103,
+      "scene": "bookstore",
+      "sequence": 14,
+      "source_c1_path": "/home/robot/TAG_CH2_BOOKSTORE_START_POSE_CORRECTION_C1_RUN96103/bookstore/attempt/c1_export/problem_b69869210e5007cb847d47a729fbf0818c326f035bc08546a623c72f6e5c76a8",
+      "source_c1_sha256": "e8ef1307fa356aa76eeb364614ee0b749bcc3176c40eff4bf58d132b2820ae9b",
+      "source_identity_status": "PASS",
+      "source_map_association": "NOT_VERIFIED",
+      "stage": "Middle",
+      "start_id": "BOOKSTORE_S1_R1",
+      "status_counts": {
+        "NO_VALID_PATH": 11,
+        "SUCCESS": 133
+      }
+    },
+    {
+      "action_submission_count": 9,
+      "batch_id": "9edeb4fe-e7b0-4da3-8f1a-86df7e614a32",
+      "candidate_count_M": 3,
+      "cleanup_status": "PASS",
+      "context_id": "cf8c4dba42006b513ee0240514b9192e9de656657ee15a6d7cf00cf93d512bf7",
+      "episode_id": "TAG_CH2_BOOKSTORE_S1_R1_C1_96103",
+      "formal_l3_qualification": "NOT_GRANTED",
+      "h0_after_graph": "PASS",
+      "h0_preflight": "PASS",
+      "independent_cost_status": "PASS",
+      "problem_id": "8a73c09820a13113f5df546290a9692cb9ea03ce87c1a8311c1e04c6f65566e7",
+      "query_wall_time_s": 82.44266718599829,
+      "reference_cost_matrix": [
+        [
+          null,
+          4.095653146367262,
+          null,
+          null
+        ],
+        [
+          null,
+          null,
+          null,
+          null
+        ],
+        [
+          null,
+          null,
+          null,
+          2.522418359846431
+        ],
+        [
+          null,
+          null,
+          3.8701568444031285,
+          null
+        ]
+      ],
+      "relation_count": 9,
+      "relation_status_matrix": [
+        [
+          "NOT_APPLICABLE",
+          "SUCCESS",
+          "NO_VALID_PATH",
+          "NO_VALID_PATH"
+        ],
+        [
+          "NOT_QUERIED",
+          "NOT_QUERIED",
+          "NO_VALID_PATH",
+          "NO_VALID_PATH"
+        ],
+        [
+          "NOT_QUERIED",
+          "NO_VALID_PATH",
+          "NOT_QUERIED",
+          "SUCCESS"
+        ],
+        [
+          "NOT_QUERIED",
+          "NO_VALID_PATH",
+          "SUCCESS",
+          "NOT_QUERIED"
+        ]
+      ],
+      "run_id": 96103,
+      "scene": "bookstore",
+      "sequence": 15,
+      "source_c1_path": "/home/robot/TAG_CH2_BOOKSTORE_START_POSE_CORRECTION_C1_RUN96103/bookstore/attempt/c1_export/problem_8a73c09820a13113f5df546290a9692cb9ea03ce87c1a8311c1e04c6f65566e7",
+      "source_c1_sha256": "43d07a66063f9be8dbc3739847f1ccfef295ea5d21e8960e103f8eeb085d22f7",
+      "source_identity_status": "PASS",
+      "source_map_association": "NOT_VERIFIED",
+      "stage": "Late",
+      "start_id": "BOOKSTORE_S1_R1",
+      "status_counts": {
+        "NO_VALID_PATH": 6,
+        "SUCCESS": 3
+      }
+    },
+    {
+      "action_submission_count": 9,
+      "batch_id": "336cd6f2-2e69-4b4d-8959-1778b8f7ba57",
+      "candidate_count_M": 3,
+      "cleanup_status": "PASS",
+      "context_id": "19d3c5ea2c33e488edc533380ea2e67bcd873c5ce4c43160c4a44456df7f1939",
+      "episode_id": "TAG_CH2_BOOKSTORE_S1_R1_C1_96103",
+      "formal_l3_qualification": "NOT_GRANTED",
+      "h0_after_graph": "PASS",
+      "h0_preflight": "PASS",
+      "independent_cost_status": "PASS",
+      "problem_id": "48f2de04779ce7134aa3db0115cbef777c144cf710d05c3ee4d6a5a814f65a5a",
+      "query_wall_time_s": 87.24532239500695,
+      "reference_cost_matrix": [
+        [
+          null,
+          3.8423473718776253,
+          7.215083607488491,
+          null
+        ],
+        [
+          null,
+          null,
+          null,
+          null
+        ],
+        [
+          null,
+          5.993450559604644,
+          null,
+          null
+        ],
+        [
+          null,
+          10.123951400390467,
+          4.027291284843525,
+          null
+        ]
+      ],
+      "relation_count": 9,
+      "relation_status_matrix": [
+        [
+          "NOT_APPLICABLE",
+          "SUCCESS",
+          "SUCCESS",
+          "NO_VALID_PATH"
+        ],
+        [
+          "NOT_QUERIED",
+          "NOT_QUERIED",
+          "NO_VALID_PATH",
+          "NO_VALID_PATH"
+        ],
+        [
+          "NOT_QUERIED",
+          "SUCCESS",
+          "NOT_QUERIED",
+          "NO_VALID_PATH"
+        ],
+        [
+          "NOT_QUERIED",
+          "SUCCESS",
+          "SUCCESS",
+          "NOT_QUERIED"
+        ]
+      ],
+      "run_id": 96103,
+      "scene": "bookstore",
+      "sequence": 16,
+      "source_c1_path": "/home/robot/TAG_CH2_BOOKSTORE_START_POSE_CORRECTION_C1_RUN96103/bookstore/attempt/c1_export/problem_48f2de04779ce7134aa3db0115cbef777c144cf710d05c3ee4d6a5a814f65a5a",
+      "source_c1_sha256": "8fefa1e75f124dae5dc51074b157643297a218458ccf3be6d80325cb2892108f",
+      "source_identity_status": "PASS",
+      "source_map_association": "NOT_VERIFIED",
+      "stage": "Late",
+      "start_id": "BOOKSTORE_S1_R1",
+      "status_counts": {
+        "NO_VALID_PATH": 4,
+        "SUCCESS": 5
+      }
+    }
+  ],
+  "relation_count": 670,
+  "risk_analysis_run": false,
+  "schema": "tag_ch2_experiment1_second_batch_reference_dataset_v1",
+  "source_map_association": "NOT_VERIFIED",
+  "status": "REFERENCE_DATASET_READY_FOR_EXPERIMENT1_REVIEW",
+  "status_counts": {
+    "NO_VALID_PATH": 35,
+    "SUCCESS": 635
+  },
+  "submitted_action_count": 670,
+  "success_count": 635,
+  "timeout_count": 0
+}

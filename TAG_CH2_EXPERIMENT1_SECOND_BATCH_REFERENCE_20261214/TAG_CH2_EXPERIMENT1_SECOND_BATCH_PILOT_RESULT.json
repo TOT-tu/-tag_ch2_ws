@@ -1,0 +1,59 @@
+{
+  "pilot_a": {
+    "action_submission_count": 4,
+    "batch_id": "adcb1563-a73d-4823-8ec6-1a793a9cd78f",
+    "batch_status": "PASS",
+    "candidate_count_M": 2,
+    "cleanup_status": "PASS",
+    "committed_attempt_count": 4,
+    "completed": true,
+    "deployment_identity_sha256": "e54a0072f9bdf20fccaede0662db3e2a21e90cf2d8a08fcd9e93b5fc89197fd5",
+    "execution_proof_count": 4,
+    "formal_cost_result_path": "/home/robot/TAG_CH2_EXPERIMENT1_SECOND_BATCH_REFERENCE_20261214_RAW/00_corridor_93007_M2/formal_cost_result.json",
+    "formal_cost_result_sha256": "50438d3ea12ec835ac5130249a19ce787dca7c249e032a7293b452022792c5c3",
+    "formal_evidence_inventory_sha256": "27f0ad09785f316ac98a9f005da2a36a0ed36f0e771939740ed6913a3c1af990",
+    "h0_restore_status": "PASS",
+    "independent_cost_status": "PASS",
+    "legal_relation_count": 4,
+    "problem_id": "c487e0f2015249006167e92779f91068d9859567b4cee8e5c1e5f9273b58af5d",
+    "query_wall_time_s": 15.500218810004299,
+    "recovery_required": false,
+    "reference_context_id": "1ece2809641b3b8bc7d2c5faa2c5e881d18e590eb30c2196634b39fd76bd9b11",
+    "run_result_sha256": "bb4fd8e53e23f964fba6287141a7e3362b799850b634073427a9a88dac2a09f6",
+    "sequence": 1,
+    "status_counts": {
+      "SUCCESS": 4
+    }
+  },
+  "pilot_action_count": 13,
+  "pilot_b": {
+    "action_submission_count": 9,
+    "batch_id": "9edeb4fe-e7b0-4da3-8f1a-86df7e614a32",
+    "batch_status": "PASS",
+    "candidate_count_M": 3,
+    "cleanup_status": "PASS",
+    "committed_attempt_count": 9,
+    "completed": true,
+    "deployment_identity_sha256": "993da43122788c92cc0e23832df49dafdca72ade225f070875f6ff5edfc59cb3",
+    "execution_proof_count": 9,
+    "formal_cost_result_path": "/home/robot/TAG_CH2_EXPERIMENT1_SECOND_BATCH_REFERENCE_20261214_RAW/15_bookstore_96103_M3_pilot/formal_cost_result.json",
+    "formal_cost_result_sha256": "9ba0f0141634a07d2559d101b7b01932f1de492e5af562d48cc76a57568ecc4b",
+    "formal_evidence_inventory_sha256": "108e2fb21745249b2712e17b20d83f458073df4d66be0bf2d8bf75cf9f967370",
+    "h0_restore_status": "PASS",
+    "independent_cost_status": "PASS",
+    "legal_relation_count": 9,
+    "problem_id": "8a73c09820a13113f5df546290a9692cb9ea03ce87c1a8311c1e04c6f65566e7",
+    "query_wall_time_s": 82.44266718599829,
+    "recovery_required": false,
+    "reference_context_id": "cf8c4dba42006b513ee0240514b9192e9de656657ee15a6d7cf00cf93d512bf7",
+    "run_result_sha256": "e96fc748678d145b2297a64c0ec8236f1cb61df1225cb940552db44d7ea05c48",
+    "sequence": 15,
+    "status_counts": {
+      "NO_VALID_PATH": 6,
+      "SUCCESS": 3
+    }
+  },
+  "pilot_scope": "PILOT_ONLY; NOT_METHOD_SUPERIORITY_EVIDENCE",
+  "schema": "tag_ch2_experiment1_second_batch_pilot_result_v1",
+  "status": "PASS"
+}
