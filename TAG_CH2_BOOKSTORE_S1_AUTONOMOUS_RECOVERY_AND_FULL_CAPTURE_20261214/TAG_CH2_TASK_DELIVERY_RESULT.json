@@ -1,0 +1,14 @@
+{
+  "schema": "tag_ch2_task_delivery_result_v1",
+  "task_id": "TAG_CH2-BOOKSTORE-S1-AUTONOMOUS-RUNTIME-RECOVERY-AND-FULL-CAPTURE-V1",
+  "status": "INCOMPLETE",
+  "acceptance_status": "PARTIAL_AUTONOMOUS_RECOVERY",
+  "algorithm_repo": {"path": "/home/robot/tag_ch2_ws", "branch": "main", "commit_after_delivery": "TO_BE_FILLED_AFTER_COMMIT", "remote": "origin/main"},
+  "explorer_repo": {"path": "/home/robot/frontier_exploration_ros2", "branch": "tag-ch2-dev", "sha": "11bf6c2a542d05c924d1902e1e72588f9932ece2", "modified": false},
+  "git_delivery": {"push_required": true, "push_status": "TO_BE_FILLED_AFTER_COMMIT", "large_raw_evidence_committed": false},
+  "counts": {"gazebo_ros_starts": 6, "explorer_starts": 0, "full_exploration_attempts": 0, "successful_formal_episodes": 0, "c1_selected": 0, "compute_path_to_pose": 0, "c2_queries": 0, "c3_queries": 0},
+  "runtime_dependency_git_coverage": "PASS",
+  "acceptance_evidence_integrity": "PASS",
+  "next_stage_ready": false,
+  "report": "TAG_CH2_BOOKSTORE_S1_AUTONOMOUS_RECOVERY_AND_FULL_CAPTURE_REPORT.md"
+}

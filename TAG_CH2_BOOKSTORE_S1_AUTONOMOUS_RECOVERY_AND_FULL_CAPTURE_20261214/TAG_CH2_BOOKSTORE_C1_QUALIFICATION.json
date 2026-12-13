@@ -1,0 +1,8 @@
+{
+  "schema": "tag_ch2_bookstore_c1_qualification_v1",
+  "status": "NOT_QUALIFIED_NO_C1_CAPTURE",
+  "candidate_events": 0,
+  "selected_problems": 0,
+  "strict_validation": "NOT_RUN",
+  "reason": "G4 readiness did not authorize Explorer Start and therefore no C1 snapshot exists."
+}

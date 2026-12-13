@@ -121,6 +121,45 @@ def clock_progresses(observations: list[dict[str, Any]], *, valid_for_s: float =
     )
 
 
+def laser_scan_sample_evidence(message: Any, received_ns: int) -> dict[str, Any]:
+    """Summarize one LaserScan without retaining the unbounded range array.
+
+    A scan is usable for the readiness gate only when it contains at least one
+    finite sample inside the message's declared sensor interval.  The bounded
+    counters make a failed real gate diagnosable without changing that
+    fail-closed rule or persisting the full sensor stream.
+    """
+    import math
+
+    ranges = list(getattr(message, "ranges", ()))
+    range_min = float(getattr(message, "range_min", float("nan")))
+    range_max = float(getattr(message, "range_max", float("nan")))
+    finite_count = sum(1 for value in ranges if math.isfinite(float(value)))
+    in_range_count = sum(
+        1 for value in ranges
+        if math.isfinite(float(value)) and range_min <= float(value) <= range_max
+    )
+    finite_values = [float(value) for value in ranges if math.isfinite(float(value))]
+    stamp = getattr(getattr(message, "header", None), "stamp", None)
+    stamp_sec = int(getattr(stamp, "sec", 0)) if stamp is not None else 0
+    stamp_nanosec = int(getattr(stamp, "nanosec", 0)) if stamp is not None else 0
+    return {
+        "valid": bool(in_range_count > 0),
+        "received_ns": int(received_ns),
+        "frame_id": str(getattr(getattr(message, "header", None), "frame_id", "")),
+        "stamp_sec": stamp_sec,
+        "stamp_nanosec": stamp_nanosec,
+        "range_count": len(ranges),
+        "finite_count": finite_count,
+        "in_range_count": in_range_count,
+        "nonfinite_count": len(ranges) - finite_count,
+        "range_min": range_min,
+        "range_max": range_max,
+        "finite_min": min(finite_values) if finite_values else None,
+        "finite_max": max(finite_values) if finite_values else None,
+    }
+
+
 def parse_control_response(text: str) -> dict[str, Any]:
     """Parse the stable frontier_exploration_ctl response used by the real gate."""
     match = re.search(
@@ -914,11 +953,15 @@ def run_capture(args: argparse.Namespace) -> int:
         durability=DurabilityPolicy.TRANSIENT_LOCAL,
         reliability=ReliabilityPolicy.RELIABLE,
     )
-    scan_evidence = {"valid": False, "received_ns": 0}
+    scan_evidence = {
+        "valid": False,
+        "received_ns": 0,
+        "message_count": 0,
+    }
     def scan_callback(message):
-        import math
-        scan_evidence.update(valid=any(math.isfinite(v) and message.range_min <= v <= message.range_max
-                                       for v in message.ranges), received_ns=time.monotonic_ns())
+        sample = laser_scan_sample_evidence(message, time.monotonic_ns())
+        scan_evidence.update(sample)
+        scan_evidence["message_count"] = int(scan_evidence.get("message_count", 0)) + 1
     from rclpy.qos import qos_profile_sensor_data
     node.create_subscription(LaserScan, "/scan", scan_callback, qos_profile_sensor_data)
     node.create_subscription(OccupancyGrid, "/map", map_callback, transient)

@@ -1,0 +1,8 @@
+{
+  "schema": "tag_ch2_s1_reference_workload_plan_v2",
+  "status": "NOT_AUTHORIZED_TO_EXECUTE",
+  "corridor_controlled_relations": 242,
+  "bookstore_controlled_relations": 0,
+  "formal_c3_queries": 0,
+  "rule": "Bookstore has no qualified C1 input; no relation may be inferred from the failed runtime."
+}

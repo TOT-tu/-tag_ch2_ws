@@ -1,0 +1,7 @@
+{
+  "schema": "tag_ch2_s1_c2c3_input_preflight_v2",
+  "status": "BLOCKED_NO_BOOKSTORE_C1_INPUT",
+  "bookstore": {"c1_input": "MISSING", "candidate_count": null, "reference_query_authorized": false},
+  "corridor": {"c1_input": "AVAILABLE_FROM_PREVIOUS_DELIVERY", "new_queries_this_task": 0},
+  "reason": "The current task explicitly forbids C2/C3 formal queries and Bookstore did not pass G4/C1."
+}

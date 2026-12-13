@@ -1,0 +1,7 @@
+{
+  "schema": "tag_ch2_s1_cross_scene_cohort_v2",
+  "status": "PARTIAL_BOOKSTORE_MISSING",
+  "corridor": {"source": "previous_task_197164bacbfd6bef067474039e06b102722ffe6b", "selected_problems": 10, "formal_controlled_relations_planned": 242},
+  "bookstore": {"selected_problems": 0, "formal_controlled_relations_planned": 0, "status": "NOT_QUALIFIED"},
+  "new_corridor_runs": 0
+}

@@ -1,0 +1,10 @@
+{
+  "schema": "tag_ch2_bookstore_recovery_changelog_v1",
+  "changes": [
+    {"change_id": "C1", "observed_failure": "Laser evidence was only boolean", "change": "bounded finite/in-range/count/frame/timestamp evidence in production callback", "expected": "distinguish invalid data from observer failure", "result": "REAL_ROS_VERIFIED_FAILURE_DIAGNOSIS", "source": "scripts/c3/run_c4_1_c1_real_capture.py"},
+    {"change_id": "C2", "observed_failure": "Bookstore GPU LiDAR drawable failure with RViz context", "change": "launch S1 navigation with rviz:=false", "result": "REAL_ROS_VERIFIED_NO_IMPROVEMENT", "source": "scripts/experiment1/s1_benchmark_launch.sh"},
+    {"change_id": "C3", "observed_failure": "nvidia-drm/Dri3 path unavailable", "change": "diagnostic LIBGL_ALWAYS_SOFTWARE environment switch", "result": "REAL_ROS_VERIFIED_NO_IMPROVEMENT", "source": "scripts/experiment1/run_s1_return_pilot.py"},
+    {"change_id": "C4", "observed_failure": "GPU lidar output all nonfinite", "change": "diagnostic CPU lidar overlay preserving robot/world/topic geometry", "result": "REAL_ROS_VERIFIED_NO_SCAN_MESSAGES", "source": "scripts/experiment1/s1_benchmark_launch.sh"}
+  ],
+  "forbidden_changes_not_made": ["Ours", "Original MRTSP", "Explorer target selection", "Nav2/SLAM algorithms", "World geometry", "robot footprint", "C1/C2/C3 definitions", "readiness gate bypass"]
+}

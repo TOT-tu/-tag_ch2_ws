@@ -1,0 +1,9 @@
+{
+  "schema": "tag_ch2_bookstore_clock_tf_nav2_diagnosis_v1",
+  "clock": {"run95002": "eventually_advancing", "run95003": "eventually_advancing", "classification": "NOT_PERMANENT_CLOCK_FAILURE"},
+  "tf": {"run95002": "eventually_available", "run95003": "eventually_available", "run95008": "unavailable_after_no_scan_and_no_slam_map"},
+  "nav2": {"run95002": "planner_controller_bt_active_by_final_observation", "run95003": "planner_controller_bt_active_by_final_observation", "run95008": "SLAM/OccupancyGrid gate timed out before full readiness"},
+  "persistent_get_state": true,
+  "cli_lifecycle_gate_used": false,
+  "evidence": ["/home/robot/TAG_CH2_BOOKSTORE_S1_AUTONOMOUS_RECOVERY_AND_FULL_CAPTURE_20261214_RUN95003/bookstore/attempt/runtime/navigation_readiness_observations.json", "/home/robot/TAG_CH2_BOOKSTORE_S1_AUTONOMOUS_RECOVERY_AND_FULL_CAPTURE_20261214_RUN95003/bookstore/attempt/runtime/benchmark.log"]
+}

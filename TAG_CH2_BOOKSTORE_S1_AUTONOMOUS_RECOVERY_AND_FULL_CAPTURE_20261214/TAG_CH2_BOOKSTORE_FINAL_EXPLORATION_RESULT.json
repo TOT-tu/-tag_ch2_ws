@@ -1,0 +1,13 @@
+{
+  "schema": "tag_ch2_bookstore_final_exploration_result_v1",
+  "status": "NOT_RUN_G4_BLOCKED",
+  "frontier_exhausted": false,
+  "return_succeeded": false,
+  "stop_status": "NOT_REQUESTED",
+  "action_terminality": "NOT_APPLICABLE_NO_ACTIONS",
+  "explorer_start_count": 0,
+  "navigate_to_pose_submissions": 0,
+  "candidate_events": 0,
+  "c1_problems": 0,
+  "evidence": "/home/robot/TAG_CH2_BOOKSTORE_S1_AUTONOMOUS_RECOVERY_AND_FULL_CAPTURE_20261214_RUN95008/bookstore/attempt/runtime/real_execution_summary.json"
+}

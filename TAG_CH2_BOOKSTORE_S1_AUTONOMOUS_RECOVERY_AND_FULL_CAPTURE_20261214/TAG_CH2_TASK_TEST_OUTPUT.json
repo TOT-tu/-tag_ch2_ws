@@ -1,0 +1,13 @@
+{
+  "schema": "tag_ch2_task_test_output_v1",
+  "status": "PASS_FOR_IMPLEMENTED_SCOPE",
+  "tests": [
+    {"command": "python3 -m py_compile scripts/c3/run_c4_1_c1_real_capture.py scripts/experiment1/run_s1_return_pilot.py", "status": "PASS", "scope": "STATIC_REVIEW"},
+    {"command": "bash -n scripts/experiment1/s1_benchmark_launch.sh", "status": "PASS", "scope": "STATIC_REVIEW"},
+    {"command": "PYTHONPATH=$PWD/scripts/c3:$PWD/scripts/experiment1 python3 scripts/experiment1/test_s1_return_v2.py", "status": "PASS", "result": "5 tests OK", "scope": "SYNTHETIC_TEST"},
+    {"command": "python3 scripts/c4/tests/test_bookstore_s1_laserscan_readiness.py", "status": "PASS", "result": "14 assertions", "scope": "SYNTHETIC_TEST"},
+    {"command": "python3 scripts/c4/tests/test_c4_3_explorer_readiness_recovery.py", "status": "PASS", "scope": "SYNTHETIC_TEST"},
+    {"command": "six authorized Bookstore runtime attempts", "status": "FAIL_G4", "result": "no Explorer Start; cleanup PASS", "scope": "REAL_ROS_VERIFIED"}
+  ],
+  "not_run": ["full C1 capture", "FRONTIER_EXHAUSTED", "RETURN_SUCCEEDED", "C2", "C3"]
+}

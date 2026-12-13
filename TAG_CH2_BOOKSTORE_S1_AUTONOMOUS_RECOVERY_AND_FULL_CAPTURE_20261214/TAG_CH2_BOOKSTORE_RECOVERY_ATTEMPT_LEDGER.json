@@ -1,0 +1,15 @@
+{
+  "schema": "tag_ch2_bookstore_recovery_attempt_ledger_v1",
+  "task_id": "TAG_CH2-BOOKSTORE-S1-AUTONOMOUS-RUNTIME-RECOVERY-AND-FULL-CAPTURE-V1",
+  "budgets": {"gazebo_ros_environment_starts_max": 6, "gazebo_ros_environment_starts_used": 6, "explorer_starts_max": 2, "explorer_starts_used": 0, "full_exploration_max": 2, "full_exploration_used": 0},
+  "attempts": [
+    {"run_id": 95002, "episode_id": "TAG_CH2_BOOKSTORE_S1_95002", "gazebo_started": true, "explorer_start": false, "status": "G4_FAIL", "reason": "persistent LASER_SCAN_NOT_FRESH_VALID", "raw": "/home/robot/TAG_CH2_BOOKSTORE_S1_FULL_EXPLORATION_AND_COHORT_CLOSEOUT_20261214_RUN95002"},
+    {"run_id": 95003, "episode_id": "TAG_CH2_BOOKSTORE_S1_AUTONOMOUS_RECOVERY_95003", "gazebo_started": true, "explorer_start": false, "status": "G4_FAIL", "reason": "first scan 319/720 finite, then 0/720 finite", "raw": "/home/robot/TAG_CH2_BOOKSTORE_S1_AUTONOMOUS_RECOVERY_AND_FULL_CAPTURE_20261214_RUN95003"},
+    {"run_id": 95004, "episode_id": "TAG_CH2_BOOKSTORE_S1_AUTONOMOUS_RECOVERY_95004", "gazebo_started": false, "explorer_start": false, "status": "G2_FAIL", "reason": "launcher SHA mismatch correctly rejected before Gazebo", "raw": "/home/robot/TAG_CH2_BOOKSTORE_S1_AUTONOMOUS_RECOVERY_AND_FULL_CAPTURE_20261214_RUN95004"},
+    {"run_id": 95005, "episode_id": "TAG_CH2_BOOKSTORE_S1_AUTONOMOUS_RECOVERY_95005", "gazebo_started": true, "explorer_start": false, "status": "G4_FAIL", "reason": "RViz disabled; GPU LiDAR still all nonfinite", "raw": "/home/robot/TAG_CH2_BOOKSTORE_S1_AUTONOMOUS_RECOVERY_AND_FULL_CAPTURE_20261214_RUN95005"},
+    {"run_id": 95006, "episode_id": "TAG_CH2_BOOKSTORE_S1_AUTONOMOUS_RECOVERY_95006", "gazebo_started": true, "explorer_start": false, "status": "G4_FAIL", "reason": "Mesa software rendering explicit; drawable failure and all-nonfinite scan persist", "raw": "/home/robot/TAG_CH2_BOOKSTORE_S1_AUTONOMOUS_RECOVERY_AND_FULL_CAPTURE_20261214_RUN95006"},
+    {"run_id": 95007, "episode_id": "TAG_CH2_BOOKSTORE_S1_AUTONOMOUS_RECOVERY_95007", "gazebo_started": true, "explorer_start": false, "status": "G4_FAIL", "reason": "CPU lidar overlay path error prevented model load", "raw": "/home/robot/TAG_CH2_BOOKSTORE_S1_AUTONOMOUS_RECOVERY_AND_FULL_CAPTURE_20261214_RUN95007"},
+    {"run_id": 95008, "episode_id": "TAG_CH2_BOOKSTORE_S1_AUTONOMOUS_RECOVERY_95008", "gazebo_started": true, "explorer_start": false, "status": "G4_FAIL", "reason": "CPU lidar overlay loaded but /scan message_count=0; SLAM/OccupancyGrid timeout", "raw": "/home/robot/TAG_CH2_BOOKSTORE_S1_AUTONOMOUS_RECOVERY_AND_FULL_CAPTURE_20261214_RUN95008"}
+  ],
+  "cleanup": "All six started containers recorded container_cleanup.status=PASS; no active container remains."
+}

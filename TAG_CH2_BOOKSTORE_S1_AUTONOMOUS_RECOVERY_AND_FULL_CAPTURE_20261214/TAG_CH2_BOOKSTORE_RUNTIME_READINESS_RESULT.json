@@ -1,0 +1,9 @@
+{
+  "schema": "tag_ch2_bookstore_runtime_readiness_result_v1",
+  "status": "FAIL_G4_NO_START_AUTHORIZATION",
+  "final_attempt": "95008",
+  "persistent_lifecycle_gate": true,
+  "gates": {"G0": "PASS_WITH_EXTERNAL_RAW_EVIDENCE", "G1": "PASS", "G2": "PASS_AFTER_95004_IDENTITY_CORRECTION", "G3": "PASS_ENVIRONMENT_STARTED", "G4": "FAIL", "G5": "NOT_RUN", "G6": "NOT_RUN", "G7": "NOT_RUN", "G8": "PASS_CLEANUP"},
+  "failure": "CPU lidar overlay emitted zero /scan messages; GPU lidar variants emitted persistent all-nonfinite ranges.",
+  "evidence": ["/home/robot/TAG_CH2_BOOKSTORE_S1_AUTONOMOUS_RECOVERY_AND_FULL_CAPTURE_20261214_RUN95008/bookstore/attempt/runtime/navigation_readiness_observations.json", "/home/robot/TAG_CH2_BOOKSTORE_S1_AUTONOMOUS_RECOVERY_AND_FULL_CAPTURE_20261214_RUN95008/bookstore/attempt/runtime/readiness_failure_diagnosis.json"]
+}

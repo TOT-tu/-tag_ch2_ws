@@ -1,5 +1,5 @@
 {
-  "configuration_id": "064180437270187daf19f0b12d9c6ce5e9c2faa071622ab565cc5b4fc4e64e01",
+  "configuration_id": "874b93e2e2c2389ee462f2c49cd831cabd61e3b7bee4650ac98082e55ab38930",
   "schema": "tag_ch2_s1_full_exploration_staged_c1_v1",
   "configuration_family": "TAG_CH2_S1_FULL_EXPLORATION_STAGED_C1_V1",
   "configuration_version": "V2",
@@ -64,7 +64,7 @@
       "world_path": "/home/robot/autonomous-exploration-demo-benchmark/simulation/worlds/bookstore/bookstore.world",
       "world_sha256": "ff40af6491f64be438fbf6d40298d981ef7a5f5ffb7f4489aeee00d885121498",
       "benchmark_launch_path": "/home/robot/tag_ch2_ws/scripts/experiment1/s1_benchmark_launch.sh",
-      "benchmark_launch_sha256": "d778d15102a94e80cb383b02a8583aa56609885c829bf8d012fc178d77358088",
+      "benchmark_launch_sha256": "2a7cbe6a0daf27161363dc690997a247414ecdc6c66b9407e4635425c610b308",
       "start_id": "BOOKSTORE_S1",
       "start_pose": {
         "x": 5.2,
@@ -79,7 +79,7 @@
       "world_path": "/home/robot/autonomous-exploration-demo-benchmark/simulation/worlds/corridor/corridor.world",
       "world_sha256": "2b52a0ad88202c2f2b72f39a9101340ae9b9443c4245356c7a2c6ea11a5c07de",
       "benchmark_launch_path": "/home/robot/tag_ch2_ws/scripts/experiment1/s1_benchmark_launch.sh",
-      "benchmark_launch_sha256": "d778d15102a94e80cb383b02a8583aa56609885c829bf8d012fc178d77358088",
+      "benchmark_launch_sha256": "2a7cbe6a0daf27161363dc690997a247414ecdc6c66b9407e4635425c610b308",
       "start_id": "CORRIDOR_S1",
       "start_pose": {
         "x": 8.11,

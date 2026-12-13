@@ -96,6 +96,8 @@ record_owned_process() {
 SPAWN_PID=""
 NAV_PID=""
 TRACKER_PID=""
+S1_MODEL="mogi_bot.urdf"
+S1_MODEL_OVERLAY_DIR=""
 cleanup() {
   trap - EXIT INT TERM
   local cleanup_status="OWNED_PROCESS_CLEANUP_PASS"
@@ -118,13 +120,40 @@ mkdir -p "$(dirname "$OWNERSHIP_FILE")"
 : > "$OWNERSHIP_FILE"
 check_process_ownership
 
+if [[ "${TAG_CH2_S1_CPU_LIDAR:-0}" == "1" ]]; then
+  # The verified image's gpu_lidar publishes, but the Bookstore render path
+  # returns all-nonfinite ranges after its drawable fails.  Use the same robot
+  # description and sensor geometry with Gazebo's CPU lidar implementation;
+  # the bridge remains the unchanged LaserScan topic/type contract.
+  S1_MODEL_OVERLAY_DIR="$(mktemp -d /tmp/tag_ch2_s1_cpu_lidar.XXXXXX)"
+  BME_SHARE="$(ros2 pkg prefix bme_ros2_navigation)/share/bme_ros2_navigation"
+  cp "${BME_SHARE}/urdf/mogi_bot.urdf" "${S1_MODEL_OVERLAY_DIR}/mogi_bot_s1_cpu_lidar.urdf"
+  cp "${BME_SHARE}/urdf/mogi_bot.gazebo" "${S1_MODEL_OVERLAY_DIR}/mogi_bot_s1_cpu_lidar.gazebo"
+  sed -i "s|\$(find bme_ros2_navigation)/urdf/mogi_bot.gazebo|${S1_MODEL_OVERLAY_DIR}/mogi_bot_s1_cpu_lidar.gazebo|" \
+    "${S1_MODEL_OVERLAY_DIR}/mogi_bot_s1_cpu_lidar.urdf"
+  sed -i 's/type="gpu_lidar"/type="lidar"/' \
+    "${S1_MODEL_OVERLAY_DIR}/mogi_bot_s1_cpu_lidar.gazebo"
+  printf '{"status":"PASS","sensor_type":"lidar","source_sensor_type":"gpu_lidar","model_sha256":"%s","gazebo_fragment_sha256":"%s"}\n' \
+    "$(sha256sum "${S1_MODEL_OVERLAY_DIR}/mogi_bot_s1_cpu_lidar.urdf" | awk '{print $1}')" \
+    "$(sha256sum "${S1_MODEL_OVERLAY_DIR}/mogi_bot_s1_cpu_lidar.gazebo" | awk '{print $1}')" \
+    > "${TAG_CH2_ATTEMPT_ROOT:-/tmp}/s1_sensor_overlay_manifest.json"
+  # spawn_robot.launch.py resolves model below the installed package's urdf
+  # directory; this relative path resolves back to the container /tmp overlay
+  # without changing the verified launch file.
+  S1_MODEL="../../../../../../../${S1_MODEL_OVERLAY_DIR#/}/mogi_bot_s1_cpu_lidar.urdf"
+fi
+
 ros2 launch bme_ros2_navigation spawn_robot.launch.py \
-  world:="$WORLD" x:="$SPAWN_X" y:="$SPAWN_Y" z:="$SPAWN_Z" yaw:="$SPAWN_YAW" &
+  world:="$WORLD" model:="$S1_MODEL" x:="$SPAWN_X" y:="$SPAWN_Y" z:="$SPAWN_Z" yaw:="$SPAWN_YAW" &
 SPAWN_PID=$!
 record_owned_process "spawn_launch" "$SPAWN_PID"
 echo "S1 spawn started pid=${SPAWN_PID} world=${WORLD} x=${SPAWN_X} y=${SPAWN_Y} z=${SPAWN_Z} yaw=${SPAWN_YAW}"
 sleep 5
-ros2 launch bme_ros2_navigation navigation_with_slam.launch.py &
+# RViz is not part of the S1 production data path.  In the Bookstore world,
+# starting its second GL context races the Gazebo GPU LiDAR render context and
+# can turn an otherwise publishing scan into an all-nonfinite scan.  Keep the
+# Gazebo/SLAM/Nav2 chain unchanged while avoiding that unrelated visual client.
+ros2 launch bme_ros2_navigation navigation_with_slam.launch.py rviz:=false &
 NAV_PID=$!
 record_owned_process "navigation_launch" "$NAV_PID"
 TRACKER_PARAMS_FILE="${BENCHMARK_ROOT}/install/rviz_autonomous_exploration_benchmark/share/rviz_autonomous_exploration_benchmark/config/frontier_path_tracker.yaml"

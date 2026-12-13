@@ -1,0 +1,9 @@
+{
+  "schema": "tag_ch2_bookstore_snapshot_pool_manifest_v1",
+  "status": "EMPTY_NO_CAPTURE",
+  "early_reserved": 2,
+  "middle_reservoir_capacity": 18,
+  "latest_reserved": 4,
+  "captured": 0,
+  "method_results_used": false
+}

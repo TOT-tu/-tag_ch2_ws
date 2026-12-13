@@ -1,0 +1,14 @@
+{
+  "schema": "tag_ch2_task_test_matrix_v1",
+  "task_id": "TAG_CH2-BOOKSTORE-S1-AUTONOMOUS-RUNTIME-RECOVERY-AND-FULL-CAPTURE-V1",
+  "tests": [
+    {"requirement_id": "T1", "production_entrypoint": "scripts/c3/run_c4_1_c1_real_capture.py::laser_scan_sample_evidence", "test_command": "python3 scripts/c4/tests/test_bookstore_s1_laserscan_readiness.py", "actual_assertions": 14, "actual_observation": "valid finite scan accepted; empty/nonfinite/out-of-range rejected; bounded evidence integrated", "evidence_scope": "SYNTHETIC_TEST", "status": "PASS", "evidence_path": "scripts/c4/tests/test_bookstore_s1_laserscan_readiness.py"},
+    {"requirement_id": "T2", "production_entrypoint": "scripts/experiment1/s1_benchmark_launch.sh", "test_command": "bash -n scripts/experiment1/s1_benchmark_launch.sh", "actual_assertions": "shell parses", "actual_observation": "PASS", "evidence_scope": "STATIC_REVIEW", "status": "PASS", "evidence_path": "scripts/experiment1/s1_benchmark_launch.sh"},
+    {"requirement_id": "T3", "production_entrypoint": "S1 V2 production contract", "test_command": "PYTHONPATH=... python3 scripts/experiment1/test_s1_return_v2.py", "actual_assertions": "5 tests", "actual_observation": "OK", "evidence_scope": "SYNTHETIC_TEST", "status": "PASS", "evidence_path": "command output recorded in delivery session"},
+    {"requirement_id": "T4", "production_entrypoint": "navigation readiness production function", "test_command": "python3 scripts/c4/tests/test_c4_3_explorer_readiness_recovery.py", "actual_assertions": "XR-T1/XR-T2", "actual_observation": "PASS", "evidence_scope": "SYNTHETIC_TEST", "status": "PASS", "evidence_path": "scripts/c4/tests/test_c4_3_explorer_readiness_recovery.py"},
+    {"requirement_id": "T5", "production_entrypoint": "G0-G8 Bookstore runtime", "test_command": "run_s1_return_pilot.py runs 95002/95003/95005/95006/95007/95008", "actual_assertions": "persistent readiness and cleanup", "actual_observation": "all six started attempts G4 blocked; cleanup PASS; no Start", "evidence_scope": "REAL_ROS_VERIFIED", "status": "FAIL", "evidence_path": "TAG_CH2_BOOKSTORE_S1_AUTONOMOUS_RECOVERY_AND_FULL_CAPTURE_20261214_RUN95008/bookstore/attempt/runtime/readiness_failure_diagnosis.json"},
+    {"requirement_id": "T6", "production_entrypoint": "Explorer Start/C1/full exploration", "test_command": "not executed because G4 failed", "actual_assertions": "N/A", "actual_observation": "no Start, no C1, no goals", "evidence_scope": "NOT_VERIFIED", "status": "NOT_RUN", "evidence_path": "TAG_CH2_BOOKSTORE_FINAL_EXPLORATION_RESULT.json"},
+    {"requirement_id": "T7", "production_entrypoint": "C2/C3 reference pipeline", "test_command": "not authorized in current task", "actual_assertions": "N/A", "actual_observation": "0 queries", "evidence_scope": "NOT_VERIFIED", "status": "NOT_RUN", "evidence_path": "TAG_CH2_S1_C2C3_INPUT_PREFLIGHT.json"}
+  ],
+  "status": "PARTIAL_INCOMPLETE"
+}
