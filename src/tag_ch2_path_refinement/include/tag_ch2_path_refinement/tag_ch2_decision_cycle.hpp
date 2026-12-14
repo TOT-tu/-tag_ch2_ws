@@ -71,6 +71,15 @@ struct RefreezeActivationResult
 };
 
 enum class OracleB3Status {NOT_RUN, SUCCESS, STALE, FAILURE, TIMEOUT};
+enum class OracleFailureKind
+{
+  NONE,
+  TIMEOUT,
+  SERVICE_ERROR,
+  STALE,
+  UNTRUSTED_FAILURE,
+  TRUSTED_EXPLICIT_UNREACHABLE
+};
 enum class OracleCleanupStatus {CONFIRMED, UNCONFIRMED};
 enum class OracleQueryState {NOT_SUBMITTED, SUBMITTED, COMPLETED};
 
@@ -104,6 +113,7 @@ struct OracleQueryResponse
   bool query_submitted{};
   bool query_finished{};
   OracleB3Status original_b3_status{OracleB3Status::NOT_RUN};
+  OracleFailureKind failure_kind{OracleFailureKind::NONE};
   AdmissionKind admission_kind{AdmissionKind::NO_RESULT};
   std::optional<double> admitted_cost;
   FrozenSourceIdentity source_identity;
@@ -113,6 +123,14 @@ struct OracleQueryResponse
   OracleCurrencyObservation currency;
   bool contract_valid{true};
   std::string reason;
+
+  bool trusted_explicit_unreachable() const noexcept
+  {
+    return state == OracleQueryState::COMPLETED && query_submitted && query_finished &&
+           original_b3_status == OracleB3Status::FAILURE &&
+           failure_kind == OracleFailureKind::TRUSTED_EXPLICIT_UNREACHABLE &&
+           admission_kind == AdmissionKind::NO_RESULT && !admitted_cost;
+  }
 };
 
 class DecisionOracle
@@ -252,6 +270,7 @@ struct QueryTraceEntry
   std::optional<SteadyTimePoint> completed_at;
   std::optional<SteadyTimePoint> used_at;
   OracleB3Status original_b3_status{OracleB3Status::NOT_RUN};
+  OracleFailureKind failure_kind{OracleFailureKind::NONE};
   AdmissionKind admission_kind{AdmissionKind::NO_RESULT};
   bool admission_accepted{};
   double cost_before{};
@@ -391,5 +410,6 @@ const char * to_string(DecisionEvidenceLevel value) noexcept;
 const char * to_string(VerificationScope value) noexcept;
 const char * to_string(RefreezeAcquireStatus value) noexcept;
 const char * to_string(RefreezeActivationStatus value) noexcept;
+const char * to_string(OracleFailureKind value) noexcept;
 
 }  // namespace tag_ch2

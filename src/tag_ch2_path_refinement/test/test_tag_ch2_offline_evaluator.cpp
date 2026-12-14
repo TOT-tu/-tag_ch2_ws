@@ -129,6 +129,8 @@ int main()
     {0U, 1U}, identity(), SteadyTimePoint{});
   assert(unreachable.query_submitted && unreachable.query_finished);
   assert(!unreachable.admitted_cost && unreachable.original_b3_status == OracleB3Status::FAILURE);
+  assert(unreachable.failure_kind == OracleFailureKind::TRUSTED_EXPLICIT_UNREACHABLE &&
+    unreachable.trusted_explicit_unreachable());
   assert(unreachable.reason == "NO_VALID_PATH");
   assert(!unreachable_oracle.submit_query({0U, 2U}, identity(), SteadyTimePoint{}).query_submitted);
   const auto unreachable_run = run_offline_strategy(

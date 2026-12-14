@@ -191,6 +191,12 @@ DecisionOperationStatus apply_admitted_cost(
   const FrozenSourceIdentity & source_identity,
   SteadyDuration max_age);
 
+DecisionOperationStatus apply_trusted_explicit_unreachable(
+  FrozenDecisionContext & frozen,
+  const Edge & edge,
+  const FrozenSourceIdentity & source_identity,
+  const std::string & reason = "TRUSTED_EXPLICIT_UNREACHABLE");
+
 DecisionOperationStatus revoke_admitted_cost(
   FrozenDecisionContext & frozen,
   const Edge & edge,

@@ -251,6 +251,37 @@ int main()
     forged_result.query_trace.front().stop_or_failure_reason ==
       "B3_CURRENT requires SUCCESS");
 
+  // B4-T1: only a typed, trusted explicit-unreachable response may remove an
+  // edge from C_work.  It is still a consumed query and never B3 admission.
+  SyntheticDecisionOracle trusted_unreachable(t0);
+  trusted_unreachable.set_initial_freeze({source, pool});
+  auto unreachable_response = completed_response(source,
+    t0 + std::chrono::milliseconds(10), AdmissionKind::NO_RESULT);
+  unreachable_response.original_b3_status = OracleB3Status::FAILURE;
+  unreachable_response.failure_kind = OracleFailureKind::TRUSTED_EXPLICIT_UNREACHABLE;
+  unreachable_response.reason = "NO_VALID_PATH";
+  trusted_unreachable.enqueue_query(unreachable_response);
+  DecisionCycleConfig unreachable_config = flip_config;
+  unreachable_config.query_budget = 1U;
+  const auto trusted_result = run_decision_cycle(trusted_unreachable, unreachable_config, 1U);
+  assert(trusted_result.submitted_q == 1U && trusted_result.cost_update_trace.size() == 1U &&
+    std::isinf(trusted_result.cost_update_trace.front().cost_after) &&
+    trusted_result.query_trace.front().failure_kind ==
+      OracleFailureKind::TRUSTED_EXPLICIT_UNREACHABLE &&
+    trusted_result.query_trace.front().stop_or_failure_reason ==
+      "TRUSTED_EXPLICIT_UNREACHABLE");
+
+  // An untrusted failure with the same human-readable reason is retained as a
+  // failure observation and cannot be converted into an inaccessible edge.
+  SyntheticDecisionOracle untrusted_failure(t0);
+  untrusted_failure.set_initial_freeze({source, pool});
+  auto untrusted_response = unreachable_response;
+  untrusted_response.failure_kind = OracleFailureKind::UNTRUSTED_FAILURE;
+  untrusted_failure.enqueue_query(untrusted_response);
+  const auto untrusted_result = run_decision_cycle(untrusted_failure, unreachable_config, 1U);
+  assert(untrusted_result.submitted_q == 1U && untrusted_result.cost_update_trace.empty() &&
+    untrusted_result.query_trace.front().failure_kind == OracleFailureKind::UNTRUSTED_FAILURE);
+
   // R2: the final/current currency observation invalidates the frozen input;
   // no stale baseline answer may survive.
   DecisionCycleConfig one_query = flip_config;

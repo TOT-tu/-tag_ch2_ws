@@ -86,7 +86,8 @@ inline void write_query_trace_json(
       q.original_b3_status == OracleB3Status::TIMEOUT ? "TIMEOUT" :
       q.original_b3_status == OracleB3Status::NOT_RUN ? "NOT_RUN" : "FAILURE";
     write_currency_json_string(out, b3);
-    out << ",\"admission_kind\":\"" << to_string(q.admission_kind)
+    out << ",\"failure_kind\":\"" << to_string(q.failure_kind)
+      << "\",\"admission_kind\":\"" << to_string(q.admission_kind)
       << "\",\"admission_accepted\":" << (q.admission_accepted ? "true" : "false")
       << ",\"cost_before\":" << q.cost_before << ",\"cost_after\":";
     if (q.cost_after) {out << *q.cost_after;} else {out << "null";}

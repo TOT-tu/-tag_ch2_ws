@@ -295,6 +295,32 @@ DecisionOperationStatus apply_admitted_cost(
   return DecisionOperationStatus::ACCEPTED;
 }
 
+DecisionOperationStatus apply_trusted_explicit_unreachable(
+  FrozenDecisionContext & frozen, const Edge & edge,
+  const FrozenSourceIdentity & source_identity, const std::string & reason)
+{
+  if (frozen.hard_invalidated || !same_frozen_source_identity(source_identity, frozen.source_identity)) {
+    return frozen.hard_invalidated ? DecisionOperationStatus::HARD_INVALID :
+      DecisionOperationStatus::REJECTED;
+  }
+  const auto found = frozen.edge_states.find(edge);
+  if (found == frozen.edge_states.end() || !found->second.attempted) {
+    return DecisionOperationStatus::REJECTED;
+  }
+  auto & state = found->second;
+  const bool changed = !std::isinf(frozen.C_work(edge.source, edge.target));
+  state.admitted = false;
+  state.admission_kind = AdmissionKind::NO_RESULT;
+  state.online_cost.reset();
+  state.cost_source_identity = source_identity;
+  state.rejection_or_revocation_reason = reason;
+  if (changed) {
+    frozen.C_work(edge.source, edge.target) = kInfinity;
+    ++frozen.matrix_revision;
+  }
+  return DecisionOperationStatus::ACCEPTED;
+}
+
 DecisionOperationStatus revoke_admitted_cost(
   FrozenDecisionContext & frozen, const Edge & edge,
   const std::string & reason, SteadyTimePoint now)

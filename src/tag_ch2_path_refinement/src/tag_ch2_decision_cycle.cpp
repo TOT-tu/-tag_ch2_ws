@@ -140,6 +140,16 @@ bool valid_query_response(
     reason = "B3_CURRENT requires SUCCESS";
     return false;
   }
+  if (response.failure_kind == OracleFailureKind::TRUSTED_EXPLICIT_UNREACHABLE &&
+    !response.trusted_explicit_unreachable()) {
+    reason = "trusted unreachable qualification is inconsistent";
+    return false;
+  }
+  if (response.failure_kind != OracleFailureKind::NONE &&
+    response.original_b3_status == OracleB3Status::SUCCESS) {
+    reason = "success response carries a failure kind";
+    return false;
+  }
   if (response.admission_kind == AdmissionKind::ONLINE_ESTIMATE) {
     const bool stale_b3 = response.original_b3_status == OracleB3Status::STALE;
     const bool success_then_occupancy_only =
@@ -559,6 +569,7 @@ DecisionResult run_decision_cycle(
     trace.cost_before = cost_before;
     trace.submitted = response.query_submitted;
     trace.original_b3_status = response.original_b3_status;
+    trace.failure_kind = response.failure_kind;
     trace.admission_kind = response.admission_kind;
     if (response.query_submitted) {trace.submitted_at = response.submitted_at;}
     if (response.query_finished) {
@@ -625,6 +636,22 @@ DecisionResult run_decision_cycle(
         }
         break;
       }
+      continue;
+    }
+
+    if (response.trusted_explicit_unreachable()) {
+      const auto unreachable = apply_trusted_explicit_unreachable(
+        *frozen, edge, response.source_identity);
+      if (unreachable == DecisionOperationStatus::ACCEPTED) {
+        trace.stop_or_failure_reason = "TRUSTED_EXPLICIT_UNREACHABLE";
+        trace.matrix_revision = frozen->matrix_revision;
+        result.cost_update_trace.push_back(
+          CostUpdateTraceEntry{frozen->source_identity.freeze_id, edge, cost_before,
+            kInfinity, frozen->matrix_revision, "TRUSTED_EXPLICIT_UNREACHABLE"});
+      } else {
+        trace.stop_or_failure_reason = "trusted unreachable admission rejected";
+      }
+      result.query_trace.push_back(std::move(trace));
       continue;
     }
 
@@ -858,6 +885,20 @@ const char * to_string(RefreezeActivationStatus value) noexcept
     case RefreezeActivationStatus::DEADLINE_EXPIRED: return "DEADLINE_EXPIRED";
     case RefreezeActivationStatus::STOPPED: return "STOPPED";
     case RefreezeActivationStatus::NO_PENDING_FREEZE: return "NO_PENDING_FREEZE";
+  }
+  return "UNKNOWN";
+}
+
+const char * to_string(OracleFailureKind value) noexcept
+{
+  switch (value) {
+    case OracleFailureKind::NONE: return "NONE";
+    case OracleFailureKind::TIMEOUT: return "TIMEOUT";
+    case OracleFailureKind::SERVICE_ERROR: return "SERVICE_ERROR";
+    case OracleFailureKind::STALE: return "STALE";
+    case OracleFailureKind::UNTRUSTED_FAILURE: return "UNTRUSTED_FAILURE";
+    case OracleFailureKind::TRUSTED_EXPLICIT_UNREACHABLE:
+      return "TRUSTED_EXPLICIT_UNREACHABLE";
   }
   return "UNKNOWN";
 }

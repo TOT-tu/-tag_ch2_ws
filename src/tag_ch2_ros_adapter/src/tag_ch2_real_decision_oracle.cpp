@@ -34,6 +34,24 @@ OracleB3Status oracle_b3_status(PlannerQueryStatus status)
   }
 }
 
+OracleFailureKind oracle_failure_kind(PlannerQueryStatus status)
+{
+  switch (status) {
+    case PlannerQueryStatus::STALE: return OracleFailureKind::STALE;
+    case PlannerQueryStatus::TIMEOUT: return OracleFailureKind::TIMEOUT;
+    case PlannerQueryStatus::NO_VALID_PATH: return OracleFailureKind::UNTRUSTED_FAILURE;
+    case PlannerQueryStatus::SERVER_UNAVAILABLE:
+    case PlannerQueryStatus::PLANNER_FAILURE:
+    case PlannerQueryStatus::CANCELED:
+    case PlannerQueryStatus::INVALID_REQUEST:
+    case PlannerQueryStatus::INVALID_ENDPOINT:
+    case PlannerQueryStatus::INVALID_RESULT:
+      return OracleFailureKind::SERVICE_ERROR;
+    case PlannerQueryStatus::SUCCESS: return OracleFailureKind::NONE;
+  }
+  return OracleFailureKind::UNTRUSTED_FAILURE;
+}
+
 AdmissionKind admission_kind(CostAdmission admission)
 {
   switch (admission) {
@@ -925,6 +943,7 @@ OracleQueryResponse RealRosDecisionOracle::make_response(
   }
   if (!completion->query_result || !at_submit || !at_complete) {
     response.original_b3_status = oracle_b3_status(completion->status);
+    response.failure_kind = oracle_failure_kind(completion->status);
     std::lock_guard<std::mutex> diagnostic_lock(diagnostic_mutex_);
     RealRosQueryDiagnostic diagnostic{
       completion->query_id, *completion, at_submit, at_complete, std::nullopt, std::nullopt,
@@ -951,6 +970,14 @@ OracleQueryResponse RealRosDecisionOracle::make_response(
     gated, response.submitted_at, response.completed_at, used_at, source,
     response_planner, *at_submit, *at_complete, at_use,
     completion->cleanup, completion->action_terminal_confirmed);
+  response.failure_kind = oracle_failure_kind(gated.result.status);
+  if (gated.result.status == PlannerQueryStatus::NO_VALID_PATH &&
+    observation.identity_compatible && observation.query_identity_complete &&
+    observation.action_cleanup_confirmed && completion->action_terminal_confirmed &&
+    completion->execution.status == PlannerExecutionStatus::NO_VALID_PATH &&
+    completion->execution.planner_error_code == 0) {
+    response.failure_kind = OracleFailureKind::TRUSTED_EXPLICIT_UNREACHABLE;
+  }
   const auto admission_started = std::chrono::steady_clock::now();
   const auto admission = admit_cost(observation, config_.cost_admission);
   const auto admission_duration = std::chrono::steady_clock::now() - admission_started;

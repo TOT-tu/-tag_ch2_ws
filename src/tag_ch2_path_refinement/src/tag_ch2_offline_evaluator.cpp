@@ -587,6 +587,7 @@ OracleQueryResponse FixedReferenceDecisionOracle::submit_query(
   } else {
     response.original_b3_status = OracleB3Status::FAILURE;
     response.admission_kind = AdmissionKind::NO_RESULT;
+    response.failure_kind = OracleFailureKind::TRUSTED_EXPLICIT_UNREACHABLE;
     response.reason = "NO_VALID_PATH";
   }
   response.source_identity = identity;
