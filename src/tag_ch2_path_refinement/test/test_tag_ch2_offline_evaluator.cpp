@@ -29,6 +29,7 @@ CandidatePoolSnapshot pool()
   r.max_candidates = 3U;
   r.unified_cost = {1.0, 0.0, 0.0, EndpointPolicy::REQUEST_ENDPOINT_ADJUSTED,
     0.0, 0.0, 1.0e-9};
+  r.unified_cost.profile = UnifiedCostProfile::LEGACY_HISTORICAL_V1;
   r.parameter_version = 1U;
   const std::vector<Point2d> points{{1.0, 0.0}, {2.0, 0.0}, {3.0, 1.0}};
   for (std::size_t i = 0U; i < points.size(); ++i) {
@@ -41,6 +42,7 @@ CandidatePoolSnapshot pool()
   }
   const auto b = build_candidate_pool_snapshot(r);
   assert(b.status == CandidatePoolBuildStatus::VALID && b.snapshot);
+  assert(b.snapshot->unified_cost().profile == UnifiedCostProfile::LEGACY_HISTORICAL_V1);
   return *b.snapshot;
 }
 
@@ -136,8 +138,14 @@ int main()
   // DE-T5: if every exact-K sequence uses an unreachable edge, the reference
   // answer is explicitly infeasible and never receives a penalty number.
   auto infeasible_reference = reference();
-  infeasible_reference(1U, 2U) = kInfinity;
-  infeasible_reference(2U, 1U) = kInfinity;
+  // A two-edge sequence may use any first target and any other second target;
+  // invalidate the complete inter-candidate relation set rather than only one
+  // pair, otherwise the fixture still has a valid exact-K sequence.
+  for (std::size_t source = 1U; source <= 3U; ++source) {
+    for (std::size_t target = 1U; target <= 3U; ++target) {
+      if (source != target) {infeasible_reference(source, target) = kInfinity;}
+    }
+  }
   const auto infeasible = compute_offline_reference_answer(problem(infeasible_reference));
   assert(!infeasible.competition.has_exact_k_sequence);
   assert(!std::isfinite(infeasible.optimal_cost));

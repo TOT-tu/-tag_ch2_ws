@@ -25,6 +25,14 @@ int main()
     adjusted.sensor_range = 0.4;
     adjusted.gain_exponent = 0.5;
     adjusted.endpoint_policy = EndpointPolicy::REQUEST_ENDPOINT_ADJUSTED;
+    adjusted.profile = UnifiedCostProfile::PAPER_ALIGNED_PROFILE;
+    require(validate_unified_cost_config(adjusted, true), "declared paper profile rejected");
+    require(std::string(to_string(adjusted.profile)) == "PAPER_ALIGNED_PROFILE",
+      "paper profile identity was not serializable");
+
+    UnifiedCostConfig undeclared;
+    require(!validate_unified_cost_config(undeclared, true),
+      "undeclared profile passed required identity validation");
 
     std::mt19937 generator(42U);
     std::uniform_real_distribution<double> coordinate(-10.0, 10.0);
@@ -62,6 +70,10 @@ int main()
       "sensor-range clamp failed");
     require(transform_path_length(5.0, 4.0, adjusted) <
       transform_path_length(5.0, 1.0, adjusted), "gain scaling is not monotone");
+
+    UnifiedCostConfig invalid = adjusted;
+    invalid.gain_exponent = -1.0;
+    require(!validate_unified_cost_config(invalid), "negative gain exponent accepted");
   } catch (const std::exception & error) {
     std::cerr << "test_tag_ch2_cost_model: " << error.what() << '\n';
     return 1;

@@ -2,6 +2,7 @@
 
 #include "tag_ch2_path_refinement/tag_ch2_types.hpp"
 
+#include <string>
 #include <vector>
 
 namespace tag_ch2
@@ -19,6 +20,17 @@ enum class EndpointPolicy
   PLANNER_TOLERANCE_AWARE
 };
 
+// A profile identity is part of the reproducibility contract.  The numerical
+// fields remain the source of truth for the formula; this identity prevents a
+// historical offline configuration from being silently presented as the
+// paper-aligned online configuration.
+enum class UnifiedCostProfile
+{
+  UNDECLARED,
+  LEGACY_HISTORICAL_V1,
+  PAPER_ALIGNED_PROFILE
+};
+
 struct UnifiedCostConfig
 {
   double distance_weight{1.0};
@@ -28,6 +40,7 @@ struct UnifiedCostConfig
   double start_tolerance{0.0};
   double goal_tolerance{0.0};
   double epsilon{kDefaultEpsilon};
+  UnifiedCostProfile profile{UnifiedCostProfile::UNDECLARED};
 };
 
 struct UnifiedEdgeCost
@@ -44,6 +57,10 @@ struct UnifiedEdgeCost
 
 double euclidean_distance(const Point2d & lhs, const Point2d & rhs);
 double path_polyline_length(const std::vector<Point2d> & path);
+bool validate_unified_cost_config(
+  const UnifiedCostConfig & config, bool require_declared_profile = false,
+  std::string * reason = nullptr) noexcept;
+const char * to_string(UnifiedCostProfile profile) noexcept;
 double transform_path_length(double length, double information_gain, const UnifiedCostConfig & config);
 
 UnifiedEdgeCost compute_unified_edge_cost(

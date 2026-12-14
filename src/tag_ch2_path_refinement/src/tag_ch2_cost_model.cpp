@@ -37,13 +37,51 @@ double path_polyline_length(const std::vector<Point2d> & path)
   return length;
 }
 
+bool validate_unified_cost_config(
+  const UnifiedCostConfig & config, bool require_declared_profile, std::string * reason) noexcept
+{
+  const auto fail = [reason](const char * message) {
+      if (reason) {*reason = message;}
+      return false;
+    };
+  if (!std::isfinite(config.distance_weight) || config.distance_weight < 0.0) {
+    return fail("distance_weight must be finite and non-negative");
+  }
+  if (!std::isfinite(config.sensor_range) || config.sensor_range < 0.0) {
+    return fail("sensor_range must be finite and non-negative");
+  }
+  if (!std::isfinite(config.gain_exponent) || config.gain_exponent < 0.0) {
+    return fail("gain_exponent must be finite and non-negative");
+  }
+  if (!std::isfinite(config.start_tolerance) || config.start_tolerance < 0.0 ||
+    !std::isfinite(config.goal_tolerance) || config.goal_tolerance < 0.0) {
+    return fail("endpoint tolerances must be finite and non-negative");
+  }
+  if (!std::isfinite(config.epsilon) || config.epsilon < 0.0) {
+    return fail("epsilon must be finite and non-negative");
+  }
+  if (require_declared_profile && config.profile == UnifiedCostProfile::UNDECLARED) {
+    return fail("cost profile identity is undeclared");
+  }
+  return true;
+}
+
+const char * to_string(UnifiedCostProfile profile) noexcept
+{
+  switch (profile) {
+    case UnifiedCostProfile::UNDECLARED: return "UNDECLARED";
+    case UnifiedCostProfile::LEGACY_HISTORICAL_V1: return "LEGACY_HISTORICAL_V1";
+    case UnifiedCostProfile::PAPER_ALIGNED_PROFILE: return "PAPER_ALIGNED_PROFILE";
+  }
+  return "UNKNOWN";
+}
+
 double transform_path_length(
   double length, double information_gain, const UnifiedCostConfig & config)
 {
-  if (config.distance_weight < 0.0 || config.sensor_range < 0.0 ||
-    config.gain_exponent < 0.0 || config.epsilon < 0.0)
-  {
-    throw std::invalid_argument("unified-cost parameters must be non-negative");
+  std::string validation_reason;
+  if (!validate_unified_cost_config(config, false, &validation_reason)) {
+    throw std::invalid_argument("invalid unified-cost configuration: " + validation_reason);
   }
   if (!std::isfinite(length) || length < 0.0 || !std::isfinite(information_gain)) {
     return kInfinity;

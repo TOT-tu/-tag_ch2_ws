@@ -125,13 +125,8 @@ std::optional<std::string> validate_request(const CandidatePoolBuildRequest & re
   }
 
   const UnifiedCostConfig & config = request.unified_cost;
-  const double values[]{config.distance_weight, config.sensor_range, config.gain_exponent,
-    config.start_tolerance, config.goal_tolerance, config.epsilon};
-  for (const double value : values) {
-    if (!std::isfinite(value) || value < 0.0) {
-      return "all unified-cost parameters must be finite and non-negative";
-    }
-  }
+  std::string cost_reason;
+  if (!validate_unified_cost_config(config, false, &cost_reason)) {return cost_reason;}
   if (!valid_endpoint_policy(config.endpoint_policy)) {
     return "unified-cost endpoint_policy is invalid";
   }
