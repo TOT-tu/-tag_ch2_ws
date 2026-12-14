@@ -21,6 +21,18 @@ int sensitivity_rank(SensitivityState state)
   return 5;
 }
 
+int paper_layer_rank(SensitivityState state)
+{
+  switch (state) {
+    case SensitivityState::STRICT_FLIP: return 0;
+    case SensitivityState::TIED:
+    case SensitivityState::TIE_ONLY:
+    case SensitivityState::NO_COMPETITOR: return 1;
+    case SensitivityState::NO_FINITE_CRITICAL: return 2;
+  }
+  return 3;
+}
+
 bool valid_risk(
   const RiskEligibility & risk, const FrozenSourceIdentity & identity, SteadyTimePoint now)
 {
@@ -61,7 +73,7 @@ QuerySelectionResult base_result(
 QuerySelectionResult select_next_query(
   DecisionContext & context, FrozenDecisionContext & frozen, DpBudgetExecutor & executor,
   QuerySelectionState & state, const std::map<Edge, RiskEligibility> & risk_eligibility,
-  SteadyTimePoint now, SteadyDuration online_cost_max_age)
+  SteadyTimePoint now, SteadyDuration online_cost_max_age, QuerySelectionPolicy policy)
 {
   QuerySelectionResult result = base_result(frozen, state);
   if (frozen.hard_invalidated) {
@@ -99,6 +111,7 @@ QuerySelectionResult select_next_query(
   result.matrix_revision = frozen.matrix_revision;
   result.phase = state.phase;
   result.mode = state.mode;
+  const bool paper_layered = policy == QuerySelectionPolicy::PAPER_LAYERED_OURS_V2;
   const bool matrices_equal = [&]() {
       if (frozen.C_work.node_count() != frozen.C_lower.node_count()) {return false;}
       for (std::size_t source = 0U; source < frozen.C_work.node_count(); ++source) {
@@ -140,7 +153,13 @@ QuerySelectionResult select_next_query(
   result.current_selected_sequence = dp.competition->selected_sequence;
   const bool sequence_changed = !state.last_sequence.empty() &&
     state.last_sequence != dp.competition->selected_sequence;
-  if (state.phase == QuerySelectionPhase::PHASE1 &&
+  if (paper_layered) {
+    // The paper policy has no legacy prefix phase.  Keep the public phase
+    // field explicit for downstream traces, but use a separate policy identity
+    // so historical two-stage records retain their original semantics.
+    state.phase = QuerySelectionPhase::PHASE2;
+    state.entered_phase2 = true;
+  } else if (state.phase == QuerySelectionPhase::PHASE1 &&
     (state.entered_phase2 || context.phase1_limit == 0U ||
     context.phase1_used >= context.phase1_limit || sequence_changed)) {
     state.phase = QuerySelectionPhase::PHASE2;
@@ -154,7 +173,12 @@ QuerySelectionResult select_next_query(
   std::vector<Edge> candidates;
   bool saw_deadline = false;
   bool saw_query_budget = false;
-  for (const auto & edge : sequence_edges(dp.competition->selected_sequence)) {
+  const auto candidate_edges = paper_layered ? [&]() {
+      std::vector<Edge> all;
+      for (const auto & item : frozen.edge_states) {all.push_back(item.first);}
+      return all;
+    }() : sequence_edges(dp.competition->selected_sequence);
+  for (const auto & edge : candidate_edges) {
     const auto found = frozen.edge_states.find(edge);
     if (found == frozen.edge_states.end() || found->second.attempted || found->second.admitted ||
       !std::isfinite(frozen.C_work(edge.source, edge.target))) {
@@ -194,7 +218,7 @@ QuerySelectionResult select_next_query(
     result.reason = "no DP unit remains for post-query re-optimization";
     return result;
   }
-  if (state.phase == QuerySelectionPhase::PHASE1) {
+  if (!paper_layered && state.phase == QuerySelectionPhase::PHASE1) {
     result.status = QuerySelectionStatus::SELECTED;
     result.selected_edge = candidates.front();
     result.candidate_trace.front().selected = true;
@@ -211,7 +235,7 @@ QuerySelectionResult select_next_query(
       break;
     }
   }
-  if (state.risk_mode_downgraded || !all_risk_valid) {
+  if (!paper_layered && (state.risk_mode_downgraded || !all_risk_valid)) {
     state.risk_mode_downgraded = true;
     state.mode = QuerySelectionMode::SENSITIVITY_ONLY;
   } else {
@@ -264,13 +288,36 @@ QuerySelectionResult select_next_query(
     result.status = QuerySelectionStatus::SELECTED;
     result.selected_edge = candidates.front();
     result.candidate_trace.front().selected = true;
-    result.basis = SelectionBasis::DETERMINISTIC_BUDGET_FALLBACK;
+    result.basis = paper_layered ? SelectionBasis::PAPER_LAYERED_FALLBACK :
+      SelectionBasis::DETERMINISTIC_BUDGET_FALLBACK;
     result.mode = state.mode;
     result.reason = "sensitivity not evaluated; deterministic budget fallback";
     return result;
   }
 
   std::sort(evaluated.begin(), evaluated.end(), [&](const auto & lhs, const auto & rhs) {
+    if (paper_layered) {
+      const int lhs_paper_rank = paper_layer_rank(lhs.second.state);
+      const int rhs_paper_rank = paper_layer_rank(rhs.second.state);
+      if (lhs_paper_rank != rhs_paper_rank) {return lhs_paper_rank < rhs_paper_rank;}
+      const auto lhs_risk = risk_eligibility.find(lhs.first);
+      const auto rhs_risk = risk_eligibility.find(rhs.first);
+      const bool lhs_valid = lhs_risk != risk_eligibility.end() &&
+        valid_risk(lhs_risk->second, frozen.source_identity, now);
+      const bool rhs_valid = rhs_risk != risk_eligibility.end() &&
+        valid_risk(rhs_risk->second, frozen.source_identity, now);
+      if (lhs_valid != rhs_valid) {return lhs_valid;}
+      if (lhs_paper_rank == 0 && lhs_valid && rhs_valid) {
+        const double lhs_score = lhs.second.score * *lhs_risk->second.score;
+        const double rhs_score = rhs.second.score * *rhs_risk->second.score;
+        if (lhs_score != rhs_score) {return lhs_score > rhs_score;}
+      } else if (lhs_valid && rhs_valid &&
+        *lhs_risk->second.score != *rhs_risk->second.score) {
+        if (lhs_paper_rank > 0) {return *lhs_risk->second.score > *rhs_risk->second.score;}
+      }
+      return std::tie(lhs.first.source, lhs.first.target) <
+        std::tie(rhs.first.source, rhs.first.target);
+    }
     const int lhs_rank = sensitivity_rank(lhs.second.state);
     const int rhs_rank = sensitivity_rank(rhs.second.state);
     if (lhs_rank != rhs_rank) {return lhs_rank < rhs_rank;}
@@ -292,21 +339,34 @@ QuerySelectionResult select_next_query(
       trace.selected = true;
       if (trace.sensitivity_score) {
         double score = *trace.sensitivity_score;
-        if (state.mode == QuerySelectionMode::RISK_SENSITIVITY && trace.risk_score) {
+        if ((!paper_layered && state.mode == QuerySelectionMode::RISK_SENSITIVITY) ||
+          (paper_layered && trace.risk_valid)) {
           score *= *trace.risk_score;
         }
         trace.priority_score = score;
       }
     } else if (trace.sensitivity_score) {
       double score = *trace.sensitivity_score;
-      if (state.mode == QuerySelectionMode::RISK_SENSITIVITY && trace.risk_score) {
+        if ((!paper_layered && state.mode == QuerySelectionMode::RISK_SENSITIVITY) ||
+          (paper_layered && trace.risk_valid)) {
         score *= *trace.risk_score;
       }
       trace.priority_score = score;
     }
   }
   result.sensitivity = chosen.second;
-  if (state.mode == QuerySelectionMode::RISK_SENSITIVITY) {
+  if (paper_layered) {
+    const auto selected_risk = risk_eligibility.find(chosen.first);
+    if (selected_risk != risk_eligibility.end() &&
+      valid_risk(selected_risk->second, frozen.source_identity, now)) {
+      result.risk_score = selected_risk->second.score;
+      result.basis = SelectionBasis::PAPER_LAYERED_RISK_SENSITIVITY;
+    } else {
+      result.basis = SelectionBasis::PAPER_LAYERED_SENSITIVITY_ONLY;
+    }
+    result.reason = partial ? "paper layered ranking; partial sensitivity" :
+      "paper layered risk/sensitivity ranking";
+  } else if (state.mode == QuerySelectionMode::RISK_SENSITIVITY) {
     result.risk_score = risk_eligibility.at(chosen.first).score;
     result.basis = SelectionBasis::RISK_SENSITIVITY;
   } else {
@@ -326,6 +386,15 @@ const char * to_string(QuerySelectionMode value) noexcept
   switch (value) {
     case QuerySelectionMode::RISK_SENSITIVITY: return "RISK_SENSITIVITY";
     case QuerySelectionMode::SENSITIVITY_ONLY: return "SENSITIVITY_ONLY";
+  }
+  return "UNKNOWN";
+}
+
+const char * to_string(QuerySelectionPolicy value) noexcept
+{
+  switch (value) {
+    case QuerySelectionPolicy::LEGACY_TWO_STAGE_OURS_V1: return "LEGACY_TWO_STAGE_OURS_V1";
+    case QuerySelectionPolicy::PAPER_LAYERED_OURS_V2: return "PAPER_LAYERED_OURS_V2";
   }
   return "UNKNOWN";
 }
@@ -364,6 +433,9 @@ const char * to_string(SelectionBasis value) noexcept
     case SelectionBasis::RISK_SENSITIVITY: return "RISK_SENSITIVITY";
     case SelectionBasis::SENSITIVITY_ONLY: return "SENSITIVITY_ONLY";
     case SelectionBasis::DETERMINISTIC_BUDGET_FALLBACK: return "DETERMINISTIC_BUDGET_FALLBACK";
+    case SelectionBasis::PAPER_LAYERED_RISK_SENSITIVITY: return "PAPER_LAYERED_RISK_SENSITIVITY";
+    case SelectionBasis::PAPER_LAYERED_SENSITIVITY_ONLY: return "PAPER_LAYERED_SENSITIVITY_ONLY";
+    case SelectionBasis::PAPER_LAYERED_FALLBACK: return "PAPER_LAYERED_FALLBACK";
     case SelectionBasis::NONE: return "NONE";
   }
   return "UNKNOWN";

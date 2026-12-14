@@ -422,7 +422,96 @@ int main()
   assert(expired.status == QuerySelectionStatus::DEADLINE_EXPIRED);
   assert(deadline_context.submitted_q == 0U && deadline_context.dp_solver_count == 0U);
 
+  auto paper_context = make_decision_context(7U, 128U, 2U, 32U, 0.4, 2U, 0U,
+    std::chrono::seconds(5), std::chrono::seconds(20), t0);
+  auto paper_source = identity(71U, 1U, "session", 128U, 1U);
+  auto paper_freeze = freeze_decision(
+    paper_context, paper_source, pool, 2U, t0 + std::chrono::seconds(1));
+  assert(paper_freeze.status == DecisionOperationStatus::ACCEPTED && paper_freeze.frozen);
+  auto paper_frozen = std::move(*paper_freeze.frozen);
+  DpBudgetExecutor paper_executor(paper_context);
+  QuerySelectionState paper_state;
+  const auto paper = select_next_query(
+    paper_context, paper_frozen, paper_executor, paper_state,
+    all_risks(paper_frozen, paper_source, t0 + std::chrono::seconds(2), 0.5),
+    t0 + std::chrono::seconds(2), std::chrono::milliseconds(500),
+    QuerySelectionPolicy::PAPER_LAYERED_OURS_V2);
+  assert(paper.status == QuerySelectionStatus::SELECTED &&
+    paper.phase == QuerySelectionPhase::PHASE2 && paper.candidate_trace.size() > 2U);
+
+  // B2-T1: a tied/intermediate layer is ordered by risk, not by the legacy
+  // sensitivity score or edge order.
+  auto tied_context = make_decision_context(7U, 129U, 2U, 32U, 0.4, 2U, 0U,
+    std::chrono::seconds(5), std::chrono::seconds(20), t0);
+  auto tied_source = identity(71U, 1U, "session", 129U, 1U);
+  auto tied_freeze = freeze_decision(
+    tied_context, tied_source, pool, 2U, t0 + std::chrono::seconds(1));
+  assert(tied_freeze.status == DecisionOperationStatus::ACCEPTED && tied_freeze.frozen);
+  auto tied_frozen = std::move(*tied_freeze.frozen);
+  for (std::size_t source_node = 0U; source_node <= 3U; ++source_node) {
+    for (std::size_t target_node = 1U; target_node <= 3U; ++target_node) {
+      if (source_node != target_node) {
+        tied_frozen.C_lower(source_node, target_node) = 1.0;
+        tied_frozen.C_work(source_node, target_node) = 1.0;
+      }
+    }
+  }
+  DpBudgetExecutor tied_executor(tied_context);
+  QuerySelectionState tied_state;
+  auto tied_risks = all_risks(tied_frozen, tied_source, t0 + std::chrono::seconds(2), 0.01);
+  tied_risks.at({0U, 3U}).score = 0.99;
+  const auto tied_selection = select_next_query(
+    tied_context, tied_frozen, tied_executor, tied_state, tied_risks,
+    t0 + std::chrono::seconds(2), std::chrono::milliseconds(500),
+    QuerySelectionPolicy::PAPER_LAYERED_OURS_V2);
+  assert(tied_selection.status == QuerySelectionStatus::SELECTED &&
+    tied_selection.selected_edge && *tied_selection.selected_edge == (Edge{0U, 3U}));
+  assert(tied_selection.selected_edge && tied_selection.basis ==
+    SelectionBasis::PAPER_LAYERED_RISK_SENSITIVITY);
+  assert(tied_selection.sensitivity && tied_selection.sensitivity->state == SensitivityState::TIED);
+
+  // B2-T2: after removing the incumbent first-target edge, two no-finite-
+  // critical candidates are still ordered by their valid risk values.
+  auto no_finite_context = make_decision_context(7U, 130U, 2U, 32U, 0.4, 1U, 0U,
+    std::chrono::seconds(5), std::chrono::seconds(20), t0);
+  auto no_finite_source = identity(71U, 1U, "session", 130U, 1U);
+  auto no_finite_freeze = freeze_decision(
+    no_finite_context, no_finite_source, pool, 1U, t0 + std::chrono::seconds(1));
+  assert(no_finite_freeze.status == DecisionOperationStatus::ACCEPTED && no_finite_freeze.frozen);
+  auto no_finite_frozen = std::move(*no_finite_freeze.frozen);
+  for (std::size_t source_node = 0U; source_node <= 3U; ++source_node) {
+    for (std::size_t target_node = 1U; target_node <= 3U; ++target_node) {
+      if (source_node != target_node) {
+        no_finite_frozen.C_lower(source_node, target_node) = 10.0;
+        no_finite_frozen.C_work(source_node, target_node) = 10.0;
+      }
+    }
+  }
+  no_finite_frozen.C_lower(0U, 1U) = 1.0;
+  no_finite_frozen.C_work(0U, 1U) = 1.0;
+  no_finite_frozen.C_lower(0U, 2U) = 10.0;
+  no_finite_frozen.C_work(0U, 2U) = 10.0;
+  no_finite_frozen.C_lower(0U, 3U) = 11.0;
+  no_finite_frozen.C_work(0U, 3U) = 11.0;
+  assert(record_query_submitted(no_finite_context, no_finite_frozen, {0U, 1U}, false,
+    t0 + std::chrono::seconds(2)) == DecisionOperationStatus::ACCEPTED);
+  DpBudgetExecutor no_finite_executor(no_finite_context);
+  QuerySelectionState no_finite_state;
+  auto no_finite_risks = all_risks(
+    no_finite_frozen, no_finite_source, t0 + std::chrono::seconds(2), 0.01);
+  no_finite_risks.at({0U, 3U}).score = 0.99;
+  const auto no_finite_selection = select_next_query(
+    no_finite_context, no_finite_frozen, no_finite_executor, no_finite_state, no_finite_risks,
+    t0 + std::chrono::seconds(2), std::chrono::milliseconds(500),
+    QuerySelectionPolicy::PAPER_LAYERED_OURS_V2);
+  assert(no_finite_selection.status == QuerySelectionStatus::SELECTED &&
+    no_finite_selection.selected_edge && *no_finite_selection.selected_edge == (Edge{0U, 3U}));
+  assert(no_finite_selection.sensitivity && no_finite_selection.sensitivity->state ==
+    SensitivityState::NO_FINITE_CRITICAL);
+
   std::cout << "D-Fix-2.2 query selection tests passed\n"
+    << "paper_layered_L2_risk_order PASS\n"
+    << "paper_layered_L3_risk_order PASS\n"
     << "risk_downgrade_persistence PASS\n"
     << "noncandidate_invalidity_no_trigger PASS\n";
 }

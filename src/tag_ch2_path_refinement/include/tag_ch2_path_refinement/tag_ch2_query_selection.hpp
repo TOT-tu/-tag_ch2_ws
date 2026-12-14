@@ -19,6 +19,12 @@ enum class QuerySelectionMode
   SENSITIVITY_ONLY
 };
 
+enum class QuerySelectionPolicy
+{
+  LEGACY_TWO_STAGE_OURS_V1,
+  PAPER_LAYERED_OURS_V2
+};
+
 enum class RiskEligibilityStatus
 {
   VALID,
@@ -70,6 +76,9 @@ enum class SelectionBasis
   RISK_SENSITIVITY,
   SENSITIVITY_ONLY,
   DETERMINISTIC_BUDGET_FALLBACK,
+  PAPER_LAYERED_RISK_SENSITIVITY,
+  PAPER_LAYERED_SENSITIVITY_ONLY,
+  PAPER_LAYERED_FALLBACK,
   NONE
 };
 
@@ -112,10 +121,12 @@ QuerySelectionResult select_next_query(
   QuerySelectionState & state,
   const std::map<Edge, RiskEligibility> & risk_eligibility,
   SteadyTimePoint now = std::chrono::steady_clock::now(),
-  SteadyDuration online_cost_max_age = std::chrono::milliseconds(500));
+  SteadyDuration online_cost_max_age = std::chrono::milliseconds(500),
+  QuerySelectionPolicy policy = QuerySelectionPolicy::LEGACY_TWO_STAGE_OURS_V1);
 
 const char * to_string(QuerySelectionPhase value) noexcept;
 const char * to_string(QuerySelectionMode value) noexcept;
+const char * to_string(QuerySelectionPolicy value) noexcept;
 const char * to_string(RiskEligibilityStatus value) noexcept;
 const char * to_string(QuerySelectionStatus value) noexcept;
 const char * to_string(SelectionBasis value) noexcept;

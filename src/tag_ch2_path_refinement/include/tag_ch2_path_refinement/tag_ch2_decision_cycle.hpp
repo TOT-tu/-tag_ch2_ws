@@ -236,6 +236,8 @@ struct DecisionCycleConfig
   // Explicit online degradation path.  It uses C_lower and zero physical
   // queries, while allowing a raw-costmap-only currency change.
   bool baseline_fallback{false};
+  QuerySelectionPolicy query_selection_policy{
+    QuerySelectionPolicy::LEGACY_TWO_STAGE_OURS_V1};
 };
 
 struct QueryTraceEntry

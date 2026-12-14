@@ -504,7 +504,8 @@ DecisionResult run_decision_cycle(
     const auto matrix_revision_before = frozen->matrix_revision;
     const auto submitted_q_before = context.submitted_q;
     const auto selection = select_next_query(
-      context, *frozen, executor, selection_state, risks, now, config.cost_max_age);
+      context, *frozen, executor, selection_state, risks, now, config.cost_max_age,
+      config.query_selection_policy);
     result.dp_compute_duration += std::chrono::steady_clock::now() - selection_started;
     SelectionTraceEntry selection_trace;
     selection_trace.decision_id = decision_id;
