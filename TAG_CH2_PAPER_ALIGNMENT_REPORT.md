@@ -1,7 +1,7 @@
 # TAG_CH2 Paper-First Algorithm Alignment V1 — Final Report
 
 日期：2026-12-15（Asia/Shanghai）
-状态：`IN_PROGRESS（开发中，尚未交付）` — 本地代码、测试和报告已完成；远端之后的四个提交因 GitHub TLS 连接故障尚未核对。
+状态：`COMPLETE（正式交付）` — 代码、测试、离线评价、报告及开发分支远端核验均已完成。
 
 ## 1. 交付范围
 
@@ -27,12 +27,13 @@
 | B2 layered query | `8ac91b0bdf723f0045e1705ad2f5eb7fee151bd4` | L1/L2/L3 风险排序专项测试通过 | 已推送并核对 |
 | B3 strategy split | `eec1db9c11dc34e26e9b1b16816db5646d26ba31` | Legacy 与 Paper evaluator 身份分离 | 已推送并核对 |
 | B4 typed outcome | `af484b569aa219362f861ecc488d881b4920e166` | trusted/untrusted unreachable 边界和 trace | 已推送并核对 |
-| B4 兼容修正 | `1a10b99` | Legacy 语义恢复后历史 800/800 回归通过 | 待网络恢复后推送 |
-| D 离线评价 | `dcc14c0` | 312 条新策略/对照离线结果 | 待网络恢复后推送 |
-| 报告收尾 | `05dde4a` | 最终报告与交付状态记录 | 待网络恢复后推送 |
-| 元数据修订 | `80daeda` | 修正报告 HEAD、阶段数和空白格式 | 待网络恢复后推送 |
+| B4 兼容修正 | `1a10b99` | Legacy 语义恢复后历史 800/800 回归通过 | 已推送并核对 |
+| D 离线评价 | `dcc14c0` | 312 条新策略/对照离线结果 | 已推送并核对 |
+| 报告收尾 | `05dde4a` | 最终报告与交付状态记录 | 已推送并核对 |
+| 元数据修订 | `80daeda` | 修正报告 HEAD、阶段数和空白格式 | 已推送并核对 |
+| 交付前远端核验 | `8d50cf5` | 远端分支 SHA 与本地一致 | 已核对 |
 
-分支：`feature/tag-ch2-paper-alignment-v1`。基线：`712f16598de81c6be9f58ec885d49aed869523cf`。本地最后一个已记录收尾提交：`80daeda`。最后一次已确认远端 HEAD：`af484b569aa219362f861ecc488d881b4920e166`。`git push` 连续遭遇 `gnutls_handshake() failed`，因此当前不能诚实标记为远端交付完成，也没有强制推送或修改 `main`。
+分支：`feature/tag-ch2-paper-alignment-v1`。基线：`712f16598de81c6be9f58ec885d49aed869523cf`。交付前本地与远端已核对 HEAD：`8d50cf5352a067b9f5593ddfb31261fc3b341ed1`。本报告状态修订提交将在该父提交之上追加，并在推送后再次核对；全程没有强制推送或修改 `main`。
 
 ## 4. 测试矩阵实际结果
 
@@ -75,6 +76,6 @@
 - Explorer 实际派发端点与 Algorithm frozen endpoint 的跨仓运行级一致性未在本任务中验证。
 - Raw Costmap 持续更新下的真实 `ONLINE_ESTIMATE` liveness/safety 未重新运行；本任务没有放宽生产 Currency。
 - 新策略的结果质量仍依赖冻结离线 reference；不能推导真实地图下严格最优。
-- 远端之后的四个提交尚未因网络故障完成 SHA 核对。网络恢复后需推送 `af484b5..80daeda` 之后的本地收尾链，并核对远端最终 SHA；不得改写历史。
+- `af484b5..8d50cf5` 的五个收尾提交已经推送并通过 `git ls-remote` 与 GitHub API 核对。最后的报告状态修订只更新交付记录，不改变算法或实验数据。
 
 任务在此停止，不自动进入真实探索或论文正式实验。
