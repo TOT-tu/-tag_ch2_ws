@@ -1,0 +1,11 @@
+{
+  "no_valid_path_counts": {
+    "TRUNCATED": 5,
+    "VALID": 50
+  },
+  "score_missing": 18,
+  "status_counts": {
+    "TRUNCATED": 18,
+    "VALID": 892
+  }
+}

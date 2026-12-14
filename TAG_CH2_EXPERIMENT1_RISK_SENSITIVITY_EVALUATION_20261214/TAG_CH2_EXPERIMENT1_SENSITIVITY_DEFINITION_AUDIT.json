@@ -1,0 +1,9 @@
+{
+  "critical_delta_definition": "minimum nonnegative single-edge increase where incumbent loses strict cost advantage; TIE_ONLY separate",
+  "definition_consistency_status": "FORMULA_DIFFERENCE_MAX_VS_ADD",
+  "interpretation": "Production score is evaluated as implemented; numeric thesis formula identity is not claimed",
+  "production": "STRICT_FLIP score=1/max(critical_delta, epsilon); other states score=0",
+  "production_source": "src/tag_ch2_path_refinement/src/tag_ch2_competition.cpp compute_edge_sensitivity",
+  "thesis_2_4_2": "STRICT_FLIP score=1/(critical_delta+epsilon_s); other states score=0",
+  "thesis_2_4_2_source": "/home/robot/下载/TAG_CH2_项目书_V1.4_截至D-Fix-2离线终验_20261111.docx §2.1(3)"
+}

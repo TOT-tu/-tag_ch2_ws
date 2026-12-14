@@ -1,0 +1,12 @@
+{
+  "classification_status": "NO_PREREGISTERED_THRESHOLD;EXPLORATORY_ONLY",
+  "continuous_primary_target": "ABS_UNIFIED_COST_BIAS",
+  "epsilon_for_large_bias": null,
+  "risk_input": "C1_OCCUPANCY_AND_RAW_COSTMAP",
+  "risk_model": "PRODUCTION_THREE_FEATURE_CORRIDOR",
+  "risk_threshold": null,
+  "risk_worker_sha256": "e73de118a7fdf62ad2d9382f3dee29caa9ea6a66d6bf511982b2f60cd7ed0418",
+  "sensitivity_input": "C1_HEURISTIC_MATRIX_ONLY",
+  "sensitivity_worker_sha256": "e59d57a236d01a1b7474b867bb1a0b942d7d3ab8c46c945312c4bdf20e3d3f5f",
+  "stage_used_for_main_grouping": false
+}

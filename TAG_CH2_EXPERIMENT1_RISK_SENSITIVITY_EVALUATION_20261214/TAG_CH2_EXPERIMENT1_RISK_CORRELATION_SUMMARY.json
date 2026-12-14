@@ -1,0 +1,57 @@
+[
+  {
+    "episode_count": 8,
+    "group": "ALL",
+    "n_relations": 842,
+    "path_length_difference": {
+      "n_relations": 842,
+      "spearman_rho_descriptive": 0.21524230111430379
+    },
+    "problem_count": 26,
+    "spearman_rho_descriptive": 0.21304988100533365
+  },
+  {
+    "episode_count": 5,
+    "group": "BATCH_FIRST",
+    "n_relations": 207,
+    "path_length_difference": {
+      "n_relations": 207,
+      "spearman_rho_descriptive": 0.4048029453015159
+    },
+    "problem_count": 10,
+    "spearman_rho_descriptive": 0.4136920266172228
+  },
+  {
+    "episode_count": 3,
+    "group": "BATCH_SECOND",
+    "n_relations": 635,
+    "path_length_difference": {
+      "n_relations": 635,
+      "spearman_rho_descriptive": 0.15384556441051528
+    },
+    "problem_count": 16,
+    "spearman_rho_descriptive": 0.15384556441051528
+  },
+  {
+    "episode_count": 4,
+    "group": "SCENE_bookstore",
+    "n_relations": 485,
+    "path_length_difference": {
+      "n_relations": 485,
+      "spearman_rho_descriptive": 0.2715231284822032
+    },
+    "problem_count": 12,
+    "spearman_rho_descriptive": 0.26762833446563483
+  },
+  {
+    "episode_count": 4,
+    "group": "SCENE_corridor",
+    "n_relations": 357,
+    "path_length_difference": {
+      "n_relations": 357,
+      "spearman_rho_descriptive": 0.14618517197015166
+    },
+    "problem_count": 14,
+    "spearman_rho_descriptive": 0.14537270537507374
+  }
+]

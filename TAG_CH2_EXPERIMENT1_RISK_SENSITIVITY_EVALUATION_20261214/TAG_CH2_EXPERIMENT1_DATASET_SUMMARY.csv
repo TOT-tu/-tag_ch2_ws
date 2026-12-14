@@ -1,0 +1,5 @@
+scene,start_id,episode_count,problem_count,relation_count,success_count,no_valid_path_count
+bookstore,BOOKSTORE_S0,3,6,115,101,14
+bookstore,BOOKSTORE_S1_R1,1,6,428,397,31
+corridor,CORRIDOR_S0,2,4,125,119,6
+corridor,CORRIDOR_S1,2,10,242,238,4

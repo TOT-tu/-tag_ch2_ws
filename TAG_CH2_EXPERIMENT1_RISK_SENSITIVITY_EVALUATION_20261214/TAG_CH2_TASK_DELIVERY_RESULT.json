@@ -1,0 +1,27 @@
+{
+  "task": "TAG_CH2-EXPERIMENT1-REAL-DATA-RISK-AND-DECISION-SENSITIVITY-EVALUATION-V1",
+  "status": "EXPERIMENT1_EVALUATION_PARTIAL_WITH_EXPLICIT_LIMITATIONS",
+  "delivery_status": "INCOMPLETE",
+  "acceptance_evidence_integrity": "FAIL",
+  "runtime_dependency_git_coverage": "PASS",
+  "base_algorithm_sha": "6bce76038303627ca1ac239fd6dc572e481f4da2",
+  "ros_runs": 0,
+  "new_planner_queries": 0,
+  "cohort": {"problems": 26, "relations": 910, "episodes": 8, "success": 855, "no_valid_path": 55},
+  "risk": {"valid": 892, "truncated": 18, "comparable_success": 842, "relation_spearman_unified_cost_bias": 0.21304988100533365},
+  "sensitivity": {"finite_critical": 82, "positive_reference_correction_strict_flip": 32, "full_reference_feasible_problems": 24},
+  "acceptance": {
+    "unified_dataset": "EXPERIMENT1_UNIFIED_DATASET_PASS",
+    "risk": "EXPERIMENT1_RISK_EVALUATION_COMPLETE_CONTINUOUS_ONLY",
+    "sensitivity": "COMPUTED_WITH_DEFINITION_DIFFERENCE",
+    "figures": "EXPERIMENT1_FIGURES_READY_FOR_THESIS_REVIEW",
+    "raw_c2_c3_sha_audit": "NOT_IMPLEMENTED"
+  },
+  "unresolved": [
+    "Thesis score uses 1/(delta+epsilon_s); production uses 1/max(delta,epsilon)",
+    "Minimum corridor width feature is absent from production risk worker",
+    "No preregistered large-bias threshold for ROC/PR classification",
+    "Full raw C2/C3 archive SHA audit is not implemented",
+    "Reference source-map association remains NOT_VERIFIED"
+  ]
+}

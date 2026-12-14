@@ -1,0 +1,21 @@
+{
+  "baseline_tied_problem_count": 0,
+  "direction_counts": {
+    "POSITIVE": 855,
+    "UNREACHABLE": 55
+  },
+  "finite_critical_count": 82,
+  "flip_states": {
+    "NO_FLIP": 823,
+    "STRICT_FLIP": 32,
+    "UNREACHABLE_FIRST_TARGET_CHANGE": 4,
+    "UNREACHABLE_NO_CHANGE": 51
+  },
+  "positive_critical_delta_contingency": {
+    "predicted_0_actual_0": 823,
+    "predicted_1_actual_1": 32
+  },
+  "prediction_interpretation": "Internal consistency of the same exact-K model and single-edge perturbation; not independent external generalization",
+  "reference_feasible_problem_count": 24,
+  "reference_first_agreement_count": 13
+}

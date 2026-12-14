@@ -1,0 +1,17 @@
+{
+  "configuration": {
+    "corridor_half_width_m": 0.5,
+    "cost_epsilon": 1e-09,
+    "distance_weight": 1.0,
+    "gain_exponent": 0.0,
+    "goal_tolerance_m": 0.0,
+    "occupied_threshold": 65,
+    "risk_weight_navigation_cost": 0.4,
+    "risk_weight_occupied": 0.4,
+    "risk_weight_unknown": 0.2,
+    "sensor_range_m": 0.0,
+    "start_tolerance_m": 0.0
+  },
+  "status": "PASS",
+  "unique_configuration_count": 1
+}

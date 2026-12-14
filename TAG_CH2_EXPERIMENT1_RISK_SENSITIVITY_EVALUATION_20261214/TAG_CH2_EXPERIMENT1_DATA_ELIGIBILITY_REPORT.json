@@ -1,0 +1,11 @@
+{
+  "l3_granted": false,
+  "problem_count": 26,
+  "relation_count": 910,
+  "source_map_association": "NOT_VERIFIED",
+  "status": "EXPERIMENT1_UNIFIED_DATASET_PASS",
+  "status_counts": {
+    "NO_VALID_PATH": 55,
+    "SUCCESS": 855
+  }
+}
