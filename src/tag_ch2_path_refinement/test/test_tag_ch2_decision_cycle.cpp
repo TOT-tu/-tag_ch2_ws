@@ -263,6 +263,7 @@ int main()
   trusted_unreachable.enqueue_query(unreachable_response);
   DecisionCycleConfig unreachable_config = flip_config;
   unreachable_config.query_budget = 1U;
+  unreachable_config.query_selection_policy = QuerySelectionPolicy::PAPER_LAYERED_OURS_V2;
   const auto trusted_result = run_decision_cycle(trusted_unreachable, unreachable_config, 1U);
   assert(trusted_result.submitted_q == 1U && trusted_result.cost_update_trace.size() == 1U &&
     std::isinf(trusted_result.cost_update_trace.front().cost_after) &&

@@ -639,7 +639,8 @@ DecisionResult run_decision_cycle(
       continue;
     }
 
-    if (response.trusted_explicit_unreachable()) {
+    if (response.trusted_explicit_unreachable() &&
+      config.query_selection_policy == QuerySelectionPolicy::PAPER_LAYERED_OURS_V2) {
       const auto unreachable = apply_trusted_explicit_unreachable(
         *frozen, edge, response.source_identity);
       if (unreachable == DecisionOperationStatus::ACCEPTED) {
