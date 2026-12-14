@@ -1,0 +1,10 @@
+{
+  "l3": "NOT_GRANTED",
+  "oracle": "FixedReferenceDecisionOracle",
+  "reference_feasible_problems": 24,
+  "reference_infeasible_problems": 2,
+  "reference_matrix_access": "Evaluator input is parsed as a whole; production policy sees reference values only through Oracle.query. Final reference evaluation uses full matrix.",
+  "source_map_association": "NOT_VERIFIED",
+  "unqueried_reference_mutation_evidence": "TEST_RUN.log; test_T3_unqueried_reference_leakage",
+  "unqueried_reference_mutation_test": "PASS_T3"
+}

@@ -1,0 +1,57 @@
+{
+  "budget_count": 5,
+  "classification_by_budget": {
+    "0": {
+      "BOTH_CORRECT": 13,
+      "BOTH_INCORRECT": 8,
+      "REFERENCE_INFEASIBLE": 2,
+      "STRATEGY_REFERENCE_INFEASIBLE_TARGET": 3
+    },
+    "1": {
+      "BOTH_CORRECT": 9,
+      "BOTH_INCORRECT": 5,
+      "OURS_IMPROVES": 3,
+      "OURS_REGRESSES": 4,
+      "REFERENCE_INFEASIBLE": 2,
+      "STRATEGY_REFERENCE_INFEASIBLE_TARGET": 3
+    },
+    "2": {
+      "BOTH_CORRECT": 7,
+      "BOTH_INCORRECT": 3,
+      "OURS_IMPROVES": 5,
+      "OURS_REGRESSES": 6,
+      "REFERENCE_INFEASIBLE": 2,
+      "STRATEGY_REFERENCE_INFEASIBLE_TARGET": 3
+    },
+    "3": {
+      "BOTH_CORRECT": 4,
+      "BOTH_INCORRECT": 6,
+      "OURS_IMPROVES": 2,
+      "OURS_REGRESSES": 9,
+      "REFERENCE_INFEASIBLE": 2,
+      "STRATEGY_REFERENCE_INFEASIBLE_TARGET": 3
+    },
+    "6": {
+      "BOTH_CORRECT": 8,
+      "BOTH_INCORRECT": 4,
+      "OURS_IMPROVES": 4,
+      "OURS_REGRESSES": 5,
+      "REFERENCE_INFEASIBLE": 2,
+      "STRATEGY_REFERENCE_INFEASIBLE_TARGET": 3
+    }
+  },
+  "episode_count": 8,
+  "improvement_case_count": 14,
+  "improvement_reconstruction_match_count": 14,
+  "l3": "NOT_GRANTED",
+  "method_count": 7,
+  "problem_count": 26,
+  "random_seed_count": 10,
+  "raw_record_count": 2080,
+  "reference_infeasible_problem_count": 2,
+  "regression_case_count": 24,
+  "regression_reconstruction_match_count": 24,
+  "source_map_association": "NOT_VERIFIED",
+  "status": "EXPERIMENT2_26P_OFFLINE_EVALUATION_COMPLETE",
+  "time_semantics": "OFFLINE_ORACLE_REPLAY_NOT_REAL_PLANNER"
+}

@@ -1,0 +1,37 @@
+{
+  "budgets": [
+    0,
+    1,
+    2,
+    3,
+    6
+  ],
+  "configured_K": 8,
+  "dp_budget": 32,
+  "effective_K": "min(M,8)",
+  "methods": [
+    "HEURISTIC_DP",
+    "RANDOM",
+    "RISK_ONLY",
+    "SENSITIVITY_ONLY",
+    "ONE_STAGE_ADAPTIVE",
+    "TWO_STAGE_OURS",
+    "FULL_QUERY_REFERENCE"
+  ],
+  "no_valid_path": "budget_consumed;no_finite_cost;working_matrix_unchanged",
+  "phase1_alpha": 0.4,
+  "planned_records": 2080,
+  "random_seeds": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9
+  ],
+  "reference_source": "OFFLINE_REFERENCE_REPLAY_ONLY"
+}

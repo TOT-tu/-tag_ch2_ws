@@ -1,0 +1,11 @@
+{
+  "candidate_count_M": 12,
+  "effective_K": 8,
+  "max_dp_budget_units": 32,
+  "max_queries_used": 6,
+  "problem_id": "b69869210e5007cb847d47a729fbf0818c326f035bc08546a623c72f6e5c76a8",
+  "record_count": 80,
+  "reference_feasible": true,
+  "reference_relation_count": 144,
+  "status": "EXPERIMENT2_M12_COMPATIBILITY_PASS"
+}

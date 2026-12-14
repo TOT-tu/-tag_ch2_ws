@@ -1,0 +1,8 @@
+{
+  "algorithm_head_at_start": "39aa62b5525c189becb7716ee01cc3b606703a0b",
+  "evaluator_binary_sha256": "e91fd977749267f40ac330e35dbc1f92ad1c84df00b5deffe99e26988cdeee71",
+  "evaluator_source_sha256": "e249a3a7828061b4af257bfc52554ee33e2a9e680b143cf831023e7440bbf408",
+  "frozen_input_sha_count": 186,
+  "offline_core_sha256": "b252b16e8abdae88ffcfb14c9b392c51a86b9a8af2e89d36357e8b87ec9e02d5",
+  "risk_feature_sha256": "38f5cdc8b0d9130a5c978c3b65b1d70daf6bfa9bfc0fcd1176e09ea550fc6b34"
+}

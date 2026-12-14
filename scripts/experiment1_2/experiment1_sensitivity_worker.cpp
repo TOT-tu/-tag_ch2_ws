@@ -16,9 +16,9 @@ int main(int argc, char ** argv)
 {
   using namespace tag_ch2;
   try {
-    if (argc != 3) {throw std::runtime_error("usage: worker BASE|VALIDATE input.tsv");}
+    if (argc != 3) {throw std::runtime_error("usage: worker FIRST|BASE|VALIDATE input.tsv");}
     const std::string mode(argv[1]);
-    if (mode != "BASE" && mode != "VALIDATE") {throw std::runtime_error("unknown mode");}
+    if (mode != "FIRST" && mode != "BASE" && mode != "VALIDATE") {throw std::runtime_error("unknown mode");}
     std::ifstream in(argv[2]);
     if (!in) {throw std::runtime_error("input unavailable");}
     std::string header;
@@ -84,7 +84,7 @@ int main(int argc, char ** argv)
         if (std::isfinite(s.critical_delta)) {std::cout << s.critical_delta;} else {std::cout << "NA";}
         std::cout << '\t' << s.incumbent_first << '\t' << s.competing_first << '\n';
       }
-    } else {
+    } else if (mode == "VALIDATE") {
       const auto reference = compute_first_target_competition(full, k);
       std::cout << "FULL\t" << first(reference) << '\t' << tied(reference) << '\n';
       for (const auto & entry : references) {

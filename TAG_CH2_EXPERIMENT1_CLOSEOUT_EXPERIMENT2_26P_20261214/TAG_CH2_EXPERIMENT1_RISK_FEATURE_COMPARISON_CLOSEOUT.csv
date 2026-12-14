@@ -1,0 +1,13 @@
+scene,feature,n_relations,spearman_rho_descriptive
+ALL,risk_score,842,0.21304988100533365
+bookstore,risk_score,485,0.26762833446563483
+corridor,risk_score,357,0.14537270537507374
+ALL,occupied_ratio,842,0.25488369727471133
+bookstore,occupied_ratio,485,0.3788542832017795
+corridor,occupied_ratio,357,0.054047525497957036
+ALL,unknown_ratio,842,0.13061685091565509
+bookstore,unknown_ratio,485,0.1775511183520314
+corridor,unknown_ratio,357,0.07640759739021602
+ALL,cost_exposure,842,0.1742729515635282
+bookstore,cost_exposure,485,0.20242443705576235
+corridor,cost_exposure,357,0.12985216951485012

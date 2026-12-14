@@ -1,0 +1,8 @@
+{
+  "evaluator_binary_sha256": "e91fd977749267f40ac330e35dbc1f92ad1c84df00b5deffe99e26988cdeee71",
+  "mismatch_count": 0,
+  "mismatches": [],
+  "problem_count": 10,
+  "record_count": 800,
+  "status": "EXPERIMENT2_HISTORICAL_REGRESSION_PASS"
+}

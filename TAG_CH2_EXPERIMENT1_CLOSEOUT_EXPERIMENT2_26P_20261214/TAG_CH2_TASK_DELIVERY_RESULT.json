@@ -1,0 +1,23 @@
+{
+  "acceptance_evidence_integrity": "PASS",
+  "compute_path_to_pose": 0,
+  "experiment3": "NOT_RUN",
+  "explorer_starts": 0,
+  "formal_l3": "NOT_GRANTED",
+  "gate_a": "EXPERIMENT1_ANALYSIS_CLOSEOUT_COMPLETE_WITH_DECLARED_EVIDENCE_SCOPE",
+  "gate_b": "EXPERIMENT2_HISTORICAL_REGRESSION_PASS",
+  "gate_c": "EXPERIMENT2_SECOND_BATCH_COMPATIBILITY_PASS",
+  "gate_d": "EXPERIMENT2_26P_OFFLINE_EVALUATION_COMPLETE",
+  "gate_e": "EXPERIMENT2_RESULTS_READY_FOR_GPT_REVIEW",
+  "gazebo_starts": 0,
+  "navigate_to_pose": 0,
+  "new_c1": 0,
+  "new_c2": 0,
+  "new_c3": 0,
+  "reference_source_map_association": "NOT_VERIFIED",
+  "runtime_dependency_git_coverage": "PASS",
+  "stage_a_raw_evidence_audit": "PARTIAL_WITH_EXPLICIT_LIMITATIONS",
+  "status": "COMPLETE_PENDING_GPT_REVIEW",
+  "task": "TAG_CH2-EXPERIMENT1-CLOSEOUT-AND-EXPERIMENT2-26PROBLEM-OFFLINE-EVALUATION-V1",
+  "test_result": "16/16 PASS; prior regression 14/14 PASS"
+}

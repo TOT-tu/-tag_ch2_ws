@@ -1,0 +1,21 @@
+test_T10_random_seed_reproduction (__main__.Experiment2Tests) ... ok
+test_T11_problem_classification (__main__.Experiment2Tests) ... ok
+test_T12_phase_trace_reconstruction (__main__.Experiment2Tests) ... ok
+test_T13_offline_timing_semantics (__main__.Experiment2Tests) ... ok
+test_T14_statistical_units (__main__.Experiment2Tests) ... ok
+test_T15_frozen_inputs_unchanged (__main__.Experiment2Tests) ... ok
+test_T16_figure_recomputation (__main__.Experiment2Tests) ... ok
+test_T1_historical_800 (__main__.Experiment2Tests) ... ok
+test_T2_26_input_identity (__main__.Experiment2Tests) ... ok
+test_T3_unqueried_reference_leakage (__main__.Experiment2Tests) ... ok
+test_T4_query_budget_and_no_path (__main__.Experiment2Tests) ... ok
+test_T5_dp_budget_units (__main__.Experiment2Tests) ... ok
+test_T6_m12_k8 (__main__.Experiment2Tests) ... ok
+test_T7_unreachable_not_finite (__main__.Experiment2Tests) ... ok
+test_T8_reference_infeasible_denominator (__main__.Experiment2Tests) ... ok
+test_T9_tied_reference_targets (__main__.Experiment2Tests) ... ok
+
+----------------------------------------------------------------------
+Ran 16 tests in 0.214s
+
+OK

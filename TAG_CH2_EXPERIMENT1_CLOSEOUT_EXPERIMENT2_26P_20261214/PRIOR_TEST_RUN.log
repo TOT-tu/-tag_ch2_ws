@@ -1,0 +1,19 @@
+test_T10_statistical_units (__main__.EvaluationTests) ... ok
+test_T11_scenes_starts (__main__.EvaluationTests) ... ok
+test_T12_stage_provenance (__main__.EvaluationTests) ... ok
+test_T13_figures (__main__.EvaluationTests) ... ok
+test_T14_source_immutability (__main__.EvaluationTests) ... ok
+test_T1_integrity (__main__.EvaluationTests) ... ok
+test_T2_first_batch_reuse (__main__.EvaluationTests) ... ok
+test_T3_second_batch_reuse (__main__.EvaluationTests) ... ok
+test_T4_no_reference_leakage (__main__.EvaluationTests) ... ok
+test_T5_feature_status (__main__.EvaluationTests) ... ok
+test_T6_cost_definitions (__main__.EvaluationTests) ... ok
+test_T7_production_sensitivity (__main__.EvaluationTests) ... ok
+test_T8_flip_and_tie (__main__.EvaluationTests) ... ok
+test_T9_unreachable (__main__.EvaluationTests) ... ok
+
+----------------------------------------------------------------------
+Ran 14 tests in 0.076s
+
+OK

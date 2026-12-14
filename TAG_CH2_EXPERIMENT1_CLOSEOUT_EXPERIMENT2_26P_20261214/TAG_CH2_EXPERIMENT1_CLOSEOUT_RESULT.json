@@ -1,0 +1,36 @@
+{
+  "consumed_input_sha_count": 186,
+  "decision_impact": {
+    "status": "EXPERIMENT1_DECISION_IMPACT_CLOSEOUT",
+    "strict_flip_problems": 15,
+    "strict_flip_relations": 32,
+    "unreachable_first_changes": 4
+  },
+  "evidence_audit": {
+    "batch_count": 16,
+    "historical_sha_baseline_unavailable_problems": 8,
+    "identity_matches": 16,
+    "inventory_files": 7004,
+    "inventory_matches": 7004,
+    "inventory_mismatches": 0,
+    "inventory_missing": 0,
+    "status": "PARTIAL_WITH_EXPLICIT_LIMITATIONS",
+    "trusted_formal_result_matches": 16
+  },
+  "formal_l3": "NOT_GRANTED",
+  "problem_level_risk": {
+    "negative": 4,
+    "positive": 21,
+    "status": "EXPERIMENT1_PROBLEM_LEVEL_RISK_CLOSEOUT",
+    "zero_or_uncomputable": 1
+  },
+  "reference_decisions": {
+    "agreements": 13,
+    "disagreements": 11,
+    "feasible": 24,
+    "infeasible": 2,
+    "status": "EXPERIMENT1_REFERENCE_DECISION_CLOSEOUT"
+  },
+  "reference_source_map_association": "NOT_VERIFIED",
+  "status": "EXPERIMENT1_ANALYSIS_CLOSEOUT_COMPLETE_WITH_DECLARED_EVIDENCE_SCOPE"
+}
