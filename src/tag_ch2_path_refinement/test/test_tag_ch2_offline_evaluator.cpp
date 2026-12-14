@@ -154,6 +154,17 @@ int main()
   assert(heuristic_run.decision_loss && *heuristic_run.decision_loss > 0.0);
   assert(heuristic_run.sequence_reference_cost && *heuristic_run.sequence_reference_cost >= *heuristic_run.selected_first_reference_cost);
 
+  // B3-T1: the paper policy is a separate strategy identity and does not
+  // overwrite the legacy two-stage result identity.
+  const auto legacy_run = run_offline_strategy(
+    p, {OfflineStrategy::TWO_STAGE_OURS, 3U, 32U, 0.4, 0U});
+  const auto paper_run = run_offline_strategy(
+    p, {OfflineStrategy::PAPER_LAYERED_OURS_V2, 3U, 32U, 0.4, 0U});
+  assert(legacy_run.strategy == OfflineStrategy::TWO_STAGE_OURS);
+  assert(paper_run.strategy == OfflineStrategy::PAPER_LAYERED_OURS_V2);
+  assert(paper_run.decision_mode == "PAPER_LAYERED_OURS_V2");
+  assert(legacy_run.decision_mode != paper_run.decision_mode);
+
   // Tie and M>K coverage.
   auto tied_ref = reference(); tied_ref(0, 1) = 2.2; tied_ref(1, 2) = 1.0;
   const auto tied = compute_offline_reference_answer(problem(tied_ref));

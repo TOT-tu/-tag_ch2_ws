@@ -400,6 +400,10 @@ OfflineRunResult run_production(
   cycle.dp_budget = config.dp_budget;
   cycle.phase1_alpha = config.strategy == OfflineStrategy::ONE_STAGE_ADAPTIVE ?
     0.0 : config.phase1_alpha;
+  if (config.strategy == OfflineStrategy::PAPER_LAYERED_OURS_V2) {
+    cycle.phase1_alpha = 0.0;
+    cycle.query_selection_policy = QuerySelectionPolicy::PAPER_LAYERED_OURS_V2;
+  }
   cycle.horizon = visible.horizon;
   cycle.max_refreezes = 0U;
   cycle.prepare_duration = std::chrono::seconds(1);
@@ -408,7 +412,8 @@ OfflineRunResult run_production(
   const auto production = run_decision_cycle(oracle, cycle, visible.source_identity.decision_id);
   OfflineRunResult result;
   result.strategy = config.strategy;
-  result.decision_mode = to_string(production.decision_mode);
+  result.decision_mode = config.strategy == OfflineStrategy::PAPER_LAYERED_OURS_V2 ?
+    to_string(config.strategy) : to_string(production.decision_mode);
   result.selection_basis = to_string(production.selection_basis);
   std::size_t selection_index = 0U;
   for (const auto & trace : production.selection_trace) {
@@ -643,7 +648,8 @@ OfflineRunResult run_offline_strategy(
     return result;
   }
   if (config.strategy == OfflineStrategy::ONE_STAGE_ADAPTIVE ||
-    config.strategy == OfflineStrategy::TWO_STAGE_OURS) {
+    config.strategy == OfflineStrategy::TWO_STAGE_OURS ||
+    config.strategy == OfflineStrategy::PAPER_LAYERED_OURS_V2) {
     StrategyVisibleInput visible{
       problem.candidate_pool, problem.source_identity, problem.heuristic_costs,
       problem.risks, problem.horizon};
@@ -680,6 +686,7 @@ const char * to_string(OfflineStrategy strategy) noexcept
     case OfflineStrategy::SENSITIVITY_ONLY: return "SENSITIVITY_ONLY";
     case OfflineStrategy::ONE_STAGE_ADAPTIVE: return "ONE_STAGE_ADAPTIVE";
     case OfflineStrategy::TWO_STAGE_OURS: return "TWO_STAGE_OURS";
+    case OfflineStrategy::PAPER_LAYERED_OURS_V2: return "PAPER_LAYERED_OURS_V2";
     case OfflineStrategy::FULL_QUERY_REFERENCE: return "FULL_QUERY_REFERENCE";
   }
   return "UNKNOWN";

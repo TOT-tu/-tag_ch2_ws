@@ -164,6 +164,7 @@ OfflineStrategy strategy(const std::string & value)
     {"RISK_ONLY", OfflineStrategy::RISK_ONLY}, {"SENSITIVITY_ONLY", OfflineStrategy::SENSITIVITY_ONLY},
     {"ONE_STAGE_ADAPTIVE", OfflineStrategy::ONE_STAGE_ADAPTIVE},
     {"TWO_STAGE_OURS", OfflineStrategy::TWO_STAGE_OURS},
+    {"PAPER_LAYERED_OURS_V2", OfflineStrategy::PAPER_LAYERED_OURS_V2},
     {"FULL_QUERY_REFERENCE", OfflineStrategy::FULL_QUERY_REFERENCE}};
   const auto found = values.find(value);
   if (found == values.end()) {throw std::invalid_argument("unknown strategy");}
