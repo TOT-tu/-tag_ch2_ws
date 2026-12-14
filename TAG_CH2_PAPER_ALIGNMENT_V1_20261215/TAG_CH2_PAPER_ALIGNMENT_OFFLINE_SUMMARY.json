@@ -1,0 +1,24 @@
+{
+  "status": "PAPER_ALIGNMENT_OFFLINE_COUNTERFACTUAL_COMPLETE",
+  "strategies": [
+    "TWO_STAGE_OURS",
+    "PAPER_LAYERED_OURS_V2",
+    "FULL_QUERY_REFERENCE"
+  ],
+  "query_budgets": [
+    0,
+    1,
+    3,
+    6
+  ],
+  "problem_count": 26,
+  "run_count": 312,
+  "reference_not_available_count": 24,
+  "real_ros_starts": 0,
+  "real_planner_queries": 0,
+  "new_scientific_samples": 0,
+  "historical_outputs_modified": false,
+  "paper_strategy_id": "PAPER_LAYERED_OURS_V2",
+  "legacy_strategy_id": "TWO_STAGE_OURS",
+  "quality_definition": "first_target_consistent is quality verification; selected target alone is output availability"
+}
