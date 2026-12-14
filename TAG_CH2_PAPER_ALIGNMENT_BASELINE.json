@@ -1,0 +1,13 @@
+{
+  "task": "TAG_CH2-PAPER-FIRST-ALGORITHM-ALIGNMENT-V1",
+  "algorithm_baseline_sha": "712f16598de81c6be9f58ec885d49aed869523cf",
+  "algorithm_branch": "feature/tag-ch2-paper-alignment-v1",
+  "algorithm_main_remote_sha_at_start": "712f16598de81c6be9f58ec885d49aed869523cf",
+  "explorer_branch": "tag-ch2-dev",
+  "explorer_sha_at_start": "11bf6c2a542d05c924d1902e1e72588f9932ece2",
+  "paper_sha256": "b016da712dd21d7284ac058dc55f0592c61e33640c4a4f5841f80dfd32f9dae3",
+  "contract_sha256": "ee46401403dc7f30d69841a8e510abce32c424c08af25b0746a0b28ef692bdf8",
+  "ros_starts": 0,
+  "planner_queries": 0,
+  "new_scientific_samples": 0
+}

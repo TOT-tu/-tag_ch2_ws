@@ -1,0 +1,12 @@
+id,classification,area,paper_requirement,current_evidence,gap_or_risk,planned_stage,history_impact
+A-01,DESIGN_CHOICE,unified_cost,"C_hat = wd max(0,dist-rs)/max(1,I)^gamma", "cost_model.cpp:40-54; candidate_contract.cpp:487-519", "formula aligned but config identity is distributed",B1,none
+A-02,CONTRACT_MISMATCH,configuration,"historical and online cost profile must be identifiable", "historical gamma=0/range=0; online gamma=1/range=1.5", "same label can conceal different cost model",B1,none
+A-03,UNVERIFIED_HYPOTHESIS,candidate_top_m,"Top-M must use declared profile", "frozen C1 lacks complete pre-suppression candidates", "full reselection cannot be reconstructed",A/D,none
+A-04,CONTRACT_MISMATCH,query_policy,"paper layered ranking is not legacy prefix phase", "query_selection.cpp:197-203", "legacy phase prefix is not paper strategy",B2/B3,preserve
+A-05,CONFIRMED_BUG,query_policy,"L2/L3 rank by valid risk", "query_selection.cpp:273-315", "risk does not affect zero-sensitivity tiers",B2,none
+A-06,CONTRACT_MISMATCH,query_domain,"fallback must be typed and lower-bound qualified", "current candidates are selected_sequence edges", "no explicit complete fallback boundary",B2/B4,none
+A-07,CONTRACT_MISMATCH,missing_risk,"missing risk is not valid zero", "refinement.cpp:178-187 vs query_selection.cpp:206-220", "two production identities differ",B2,legacy preserved
+A-08,DESIGN_CHOICE,sensitivity,"critical perturbation score uses epsilon floor", "competition.cpp:398-454", "requires negative and non-finite regression tests",C1,none
+A-09,CONTRACT_MISMATCH,planner_outcome,"only trusted explicit unreachable can set infinity", "refinement.cpp:286-316", "failure classes need typed qualification",B4,none
+A-10,UNVERIFIED_HYPOTHESIS,strict_certification,"strict result requires all certification premises", "decision/refinement gates require source-map audit", "complete production binding not yet shown",C2,none
+A-11,UNVERIFIED_HYPOTHESIS,endpoints,"planner and Explorer endpoints must be identical", "Algorithm identity fence; Explorer direct audit absent", "cross-repo dispatch evidence incomplete",C3,none

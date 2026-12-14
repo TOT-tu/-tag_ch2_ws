@@ -1,0 +1,15 @@
+{
+  "status": "STAGE_A_STATIC_AUDIT_COMPLETE",
+  "problem_count": 26,
+  "relation_count": 910,
+  "valid_success_risk_relations": 842,
+  "historical_gain_exponent": 0.0,
+  "online_launch_gain_exponent": 1.0,
+  "online_launch_sensor_range_m": 1.5,
+  "fixed_candidate_top_m_reselection": "NOT_IDENTIFIABLE_FROM_FROZEN_C1",
+  "source_map_association": "NOT_VERIFIED",
+  "formal_l3": "NOT_GRANTED",
+  "ros_starts": 0,
+  "planner_queries": 0,
+  "new_scientific_samples": 0
+}
