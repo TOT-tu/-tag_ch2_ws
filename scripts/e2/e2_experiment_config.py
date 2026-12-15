@@ -10,6 +10,14 @@ ALGORITHMS = {
     "ORIGINAL_MRTSP": {**PILOT_COMMON, "mode": "original_mrtsp", "query_budget": None},
     "HEURISTIC_DP_ONLINE": {**PILOT_COMMON, "mode": "tag_ch2_refinement", "query_budget": 0, "dp_budget": 32, "phase1_alpha": 0.4},
     "TWO_STAGE_OURS_ONLINE": {**PILOT_COMMON, "mode": "tag_ch2_refinement", "query_budget": 3, "dp_budget": 32, "phase1_alpha": 0.4},
+    "FULL_PLANCOST_DA_DIRECTION_V1": {
+        **PILOT_COMMON, "mode": "tag_ch2_refinement", "query_budget": 16,
+        "max_candidates": 4, "dp_budget": 32, "phase1_alpha": 0.4,
+        "distance_weight": 1.0, "sensor_range_m": 0.0, "gain_exponent": 0.0,
+        "relative_cost_slack": 0.1, "orientation_weight": 0.2,
+        "full_plancost_max_decision_requests": 150,
+        "full_plancost_episode_query_budget": 2400,
+    },
 }
 
 def validate_config(config: dict) -> dict:

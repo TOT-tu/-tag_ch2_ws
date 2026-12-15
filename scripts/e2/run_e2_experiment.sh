@@ -110,6 +110,8 @@ if [[ "$diagnostic_only" == true ]]; then
     params_file="$diagnostic_params_file"
   elif [[ "$algorithm_id" == "TWO_STAGE_OURS_ONLINE" ]]; then
     params_file="$(dirname "$0")/config/tag_ch2_online_explorer_ours.yaml"
+  elif [[ "$algorithm_id" == "FULL_PLANCOST_DA_DIRECTION_V1" ]]; then
+    params_file="$(dirname "$0")/config/tag_ch2_online_explorer_full_plancost_da_direction.yaml"
   fi
 elif [[ "$algorithm_id" == "ORIGINAL_MRTSP" ]]; then
   params_file="$(dirname "$0")/config/original_mrtsp_explorer.yaml"
@@ -117,6 +119,8 @@ elif [[ "$algorithm_id" == "HEURISTIC_DP_ONLINE" ]]; then
   params_file="$(dirname "$0")/config/tag_ch2_online_explorer_heuristic.yaml"
 elif [[ "$algorithm_id" == "TWO_STAGE_OURS_ONLINE" ]]; then
   params_file="$(dirname "$0")/config/tag_ch2_online_explorer_ours.yaml"
+elif [[ "$algorithm_id" == "FULL_PLANCOST_DA_DIRECTION_V1" ]]; then
+  params_file="$(dirname "$0")/config/tag_ch2_online_explorer_full_plancost_da_direction.yaml"
 else
   echo E2_ALGORITHM_ID_INVALID >&2
   exit 2

@@ -48,6 +48,18 @@ MODE_CONTRACTS: dict[str, dict[str, Any]] = {
         "tag_ch2_baseline_fallback_enabled": True,
         "tag_ch2_legacy_decision_path_enabled": False,
     },
+    "FULL_PLANCOST_DA_DIRECTION_V1": {
+        "decision_mode": "tag_ch2_refinement", "selection_strategy": "FULL_PLANCOST_DA_DIRECTION_V1",
+        "query_budget": 16, "max_candidates": 4, "planning_horizon": 8,
+        "dp_budget": 32, "phase1_alpha": 0.4,
+        "tag_ch2_candidate_export_enabled": True,
+        "tag_ch2_baseline_fallback_enabled": True,
+        "tag_ch2_legacy_decision_path_enabled": False,
+        "distance_weight": 1.0, "sensor_range_m": 0.0, "gain_exponent": 0.0,
+        "relative_cost_slack": 0.1, "orientation_weight": 0.2,
+        "full_plancost_episode_query_budget": 2400,
+        "full_plancost_max_decision_requests": 150,
+    },
 }
 
 COMMON_EXPLORER_CONTRACT = {
@@ -154,9 +166,9 @@ def expected_parameters(
         "dp_budget": contract["dp_budget"],
         "max_refreezes": 0,
         "phase1_alpha": contract["phase1_alpha"],
-        "distance_weight": 1.0,
-        "sensor_range_m": 1.5,
-        "gain_exponent": 1.0,
+        "distance_weight": contract.get("distance_weight", 1.0),
+        "sensor_range_m": contract.get("sensor_range_m", 1.5),
+        "gain_exponent": contract.get("gain_exponent", 1.0),
         "cost_epsilon": 1.0e-9,
         "corridor_half_width_m": 0.5,
         "occupied_threshold": 65,
@@ -173,6 +185,13 @@ def expected_parameters(
         "oracle_query_wait_timeout_s": 16.0,
         "oracle_cleanup_wait_timeout_s": 6.0,
     }
+    if mode == "FULL_PLANCOST_DA_DIRECTION_V1":
+        algorithm_values.update({
+            "relative_cost_slack": contract["relative_cost_slack"],
+            "orientation_weight": contract["orientation_weight"],
+            "full_plancost_episode_query_budget": contract["full_plancost_episode_query_budget"],
+            "full_plancost_max_decision_requests": contract["full_plancost_max_decision_requests"],
+        })
     result["/tag_ch2_online_decision_node"] = [
         _spec(k, algorithm_values[k]) for k in sorted(algorithm_values)
     ]

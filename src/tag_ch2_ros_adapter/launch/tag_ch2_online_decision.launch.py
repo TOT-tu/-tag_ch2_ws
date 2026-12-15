@@ -19,6 +19,13 @@ def generate_launch_description():
         DeclareLaunchArgument("dp_budget", default_value="32"),
         DeclareLaunchArgument("phase1_alpha", default_value="0.4"),
         DeclareLaunchArgument("tag_ch2_selection_strategy", default_value="two_stage_ours"),
+        DeclareLaunchArgument("distance_weight", default_value="1.0"),
+        DeclareLaunchArgument("sensor_range_m", default_value="1.5"),
+        DeclareLaunchArgument("gain_exponent", default_value="1.0"),
+        DeclareLaunchArgument("relative_cost_slack", default_value="0.1"),
+        DeclareLaunchArgument("orientation_weight", default_value="0.2"),
+        DeclareLaunchArgument("full_plancost_episode_query_budget", default_value="0"),
+        DeclareLaunchArgument("full_plancost_max_decision_requests", default_value="15"),
         DeclareLaunchArgument("tag_ch2_enabled", default_value="true"),
         Node(
             package="tag_ch2_ros_adapter",
@@ -41,12 +48,20 @@ def generate_launch_description():
                 "planning_horizon": ParameterValue(LaunchConfiguration("planning_horizon"), value_type=int),
                 "query_budget": ParameterValue(LaunchConfiguration("query_budget"), value_type=int),
                 "episode_query_budget": ParameterValue(LaunchConfiguration("episode_query_budget"), value_type=int),
+                "full_plancost_episode_query_budget": ParameterValue(
+                    LaunchConfiguration("full_plancost_episode_query_budget"), value_type=int),
+                "full_plancost_max_decision_requests": ParameterValue(
+                    LaunchConfiguration("full_plancost_max_decision_requests"), value_type=int),
                 "dp_budget": ParameterValue(LaunchConfiguration("dp_budget"), value_type=int),
                 "phase1_alpha": ParameterValue(LaunchConfiguration("phase1_alpha"), value_type=float),
                 "tag_ch2_selection_strategy": LaunchConfiguration("tag_ch2_selection_strategy"),
-                "distance_weight": 1.0,
-                "sensor_range_m": 1.5,
-                "gain_exponent": 1.0,
+                "distance_weight": ParameterValue(LaunchConfiguration("distance_weight"), value_type=float),
+                "sensor_range_m": ParameterValue(LaunchConfiguration("sensor_range_m"), value_type=float),
+                "gain_exponent": ParameterValue(LaunchConfiguration("gain_exponent"), value_type=float),
+                "relative_cost_slack": ParameterValue(
+                    LaunchConfiguration("relative_cost_slack"), value_type=float),
+                "orientation_weight": ParameterValue(
+                    LaunchConfiguration("orientation_weight"), value_type=float),
                 "cost_epsilon": 1.0e-9,
                 "corridor_half_width_m": 0.5,
                 "occupied_threshold": 65,

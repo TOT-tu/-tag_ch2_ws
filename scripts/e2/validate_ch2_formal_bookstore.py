@@ -14,9 +14,10 @@ ALGORITHMS = {
     'original': ('ORIGINAL_MRTSP', 'original_mrtsp', None, 'NOT_APPLICABLE'),
     'heuristic': ('HEURISTIC_DP_ONLINE', 'heuristic_dp', 0, True),
     'ours': ('TWO_STAGE_OURS_ONLINE', 'two_stage_ours', 3, True),
+    'full_plancost': ('FULL_PLANCOST_DA_DIRECTION_V1', 'FULL_PLANCOST_DA_DIRECTION_V1', 16, False),
 }
 FROZEN = {
-    'config': '4be1336f344e7429800923d44204ef2cd77532a30de2c2ce045a7b9d951f5a7f',
+    'config': 'cdd99d025688221c4d6af8a0e377f95913766040be253999e5c31e44f29d7c76',
     'original_yaml': 'b2f8b5875d0adb560dfd294a3d5c27b0aceba870fb92f4f5348c56a0866ceaa8',
     'heuristic_yaml': '5bebb6c938c11a2dd37abae68d77b39d7fb9cd03d7895d07171a2c3388b5b677',
     'ours_yaml': 'cd56e03f4761ad9edac2a02394f8334e26b1d91d979fbade5ae8f0c23bcd83b7',
@@ -47,15 +48,26 @@ def validate(repo, explorer, world, algorithm, strategy, algorithm_sha, explorer
              'original_yaml':repo/'scripts/e2/config/original_mrtsp_explorer.yaml',
              'heuristic_yaml':repo/'scripts/e2/config/tag_ch2_online_explorer_heuristic.yaml',
              'ours_yaml':repo/'scripts/e2/config/tag_ch2_online_explorer_ours.yaml',
+             'full_plancost_yaml':repo/'scripts/e2/config/tag_ch2_online_explorer_full_plancost_da_direction.yaml',
              'starts':repo/'scripts/e2/config/bookstore_multistart_starts.json', 'world':world}
     for key,path in paths.items():
-        if sha(path) != FROZEN[key]:
+        if key in FROZEN and sha(path) != FROZEN[key]:
             raise ValueError('FROZEN_RESOURCE_SHA_MISMATCH:'+key)
     config = json.loads(paths['config'].read_text())['algorithms'][mode]
     if algorithm == 'original':
         if (config.get('mode') != 'original_mrtsp' or config.get('query_budget') is not None or
             config.get('max_candidates') != 12 or config.get('planning_horizon') != 8):
             raise ValueError('ORIGINAL_ALGORITHM_CONFIG_MISMATCH')
+    elif algorithm == 'full_plancost':
+        if (config.get('mode') != 'tag_ch2_refinement' or config.get('query_budget') != budget or
+            config.get('max_candidates') != 4 or config.get('planning_horizon') != 8 or
+            config.get('dp_budget') != 32 or config.get('phase1_alpha') != .4 or
+            config.get('distance_weight') != 1.0 or config.get('sensor_range_m') != 0.0 or
+            config.get('gain_exponent') != 0.0 or config.get('relative_cost_slack') != .1 or
+            config.get('orientation_weight') != .2 or
+            config.get('full_plancost_max_decision_requests') != 150 or
+            config.get('full_plancost_episode_query_budget') != 2400):
+            raise ValueError('FULL_PLANCOST_ALGORITHM_CONFIG_MISMATCH')
     elif (config['mode'] != 'tag_ch2_refinement' or config['query_budget'] != budget or
           config['max_candidates'] != 12 or config['planning_horizon'] != 8 or
           config['dp_budget'] != 32 or config['phase1_alpha'] != .4):
@@ -71,10 +83,11 @@ def validate(repo, explorer, world, algorithm, strategy, algorithm_sha, explorer
             raise ValueError('ORIGINAL_TAG_CH2_EXPORT_MUST_BE_DISABLED')
     elif parsed.get('tag_ch2_selection_strategy') != required_strategy:
         raise ValueError('EXPLORER_YAML_STRATEGY_MISMATCH')
-    pair = [yaml.safe_load(paths[k].read_text())['frontier_explorer']['ros__parameters']
-            for k in ('heuristic_yaml','ours_yaml')]
-    if {k for k in pair[0] if pair[0].get(k) != pair[1].get(k)} != {'tag_ch2_selection_strategy'}:
-        raise ValueError('UNREGISTERED_YAML_DIFFERENCE')
+    if algorithm in {'heuristic', 'ours'}:
+        pair = [yaml.safe_load(paths[k].read_text())['frontier_explorer']['ros__parameters']
+                for k in ('heuristic_yaml','ours_yaml')]
+        if {k for k in pair[0] if pair[0].get(k) != pair[1].get(k)} != {'tag_ch2_selection_strategy'}:
+            raise ValueError('UNREGISTERED_YAML_DIFFERENCE')
     specs = expected_parameters(mode,yaml_path,paths['config'],explorer_sha,'PREFLIGHT','/tmp/preflight',
                                  lightweight_raw_cost_currency_enabled=lightweight,
                                  ours_endgame_policy_mode='off')

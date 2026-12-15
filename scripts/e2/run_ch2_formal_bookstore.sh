@@ -52,6 +52,7 @@ if [[ "$mode" == --offline-preflight ]]; then
     original) algorithm_id=ORIGINAL_MRTSP; strategy=original_mrtsp ;;
     heuristic) algorithm_id=HEURISTIC_DP_ONLINE; strategy=heuristic_dp ;;
     ours) algorithm_id=TWO_STAGE_OURS_ONLINE; strategy=two_stage_ours ;;
+    full_plancost) algorithm_id=FULL_PLANCOST_DA_DIRECTION_V1; strategy=FULL_PLANCOST_DA_DIRECTION_V1 ;;
     *) echo ALGORITHM_INVALID >&2; exit 2 ;;
   esac
   python3 -m scripts.e2.validate_ch2_formal_bookstore --repo "$repo" --explorer "$explorer" \
@@ -80,7 +81,7 @@ fi
 for suffix in static_gate.json identity.json container_prestart_state.json runtime_environment_comparison.json spawn_override_manifest.json container.log container_state.json container_remove.log cleanup.txt; do
   [[ ! -e "$evidence.$suffix" ]] || { echo EVIDENCE_PATH_ALREADY_EXISTS >&2; exit 78; }
 done
-[[ "$algorithm" == original || "$algorithm" == heuristic || "$algorithm" == ours ]]
+[[ "$algorithm" == original || "$algorithm" == heuristic || "$algorithm" == ours || "$algorithm" == full_plancost ]]
 [[ "$seed" =~ ^[0-9]+$ ]]
 [[ "$run_id" != 75001 && "$run_id" != 76002 && "$run_id" != 77002 && "$run_id" != 78002 ]]
 explorer=/home/robot/frontier_exploration_ros2
@@ -106,6 +107,10 @@ elif [[ "$algorithm" == heuristic ]]; then
   algorithm_id=HEURISTIC_DP_ONLINE
   strategy=heuristic_dp
   lightweight_flag=(--enable-lightweight-raw-cost-currency)
+elif [[ "$algorithm" == full_plancost ]]; then
+  algorithm_id=FULL_PLANCOST_DA_DIRECTION_V1
+  strategy=FULL_PLANCOST_DA_DIRECTION_V1
+  lightweight_flag=()
 else
   algorithm_id=TWO_STAGE_OURS_ONLINE
   strategy=two_stage_ours

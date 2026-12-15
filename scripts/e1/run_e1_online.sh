@@ -237,8 +237,10 @@ LIFECYCLE_QUERIES="${OUTPUT_DIRECTORY:-.}/nav2_lifecycle_queries.jsonl"
 [[ "$SCENE" == bookstore || "$SCENE" == corridor ]] || { echo "invalid scene: $SCENE" >&2; exit 2; }
 [[ "$START_NAME" == S0 || "$START_NAME" == S1 ]] || { echo "invalid start name: $START_NAME" >&2; exit 2; }
 [[ "$ALGORITHM_ID" == ORIGINAL_MRTSP || "$ALGORITHM_ID" == HEURISTIC_DP_ONLINE || "$ALGORITHM_ID" == TWO_STAGE_OURS_ONLINE ]] || {
+  [[ "$ALGORITHM_ID" == FULL_PLANCOST_DA_DIRECTION_V1 ]] || {
   echo "UNKNOWN_ALGORITHM: --algorithm-id is required and must be a supported production mode" >&2
   exit 2
+  }
 }
 if [[ "$ALGORITHM_ID" == ORIGINAL_MRTSP && "$SKIP_TAG_CH2" != true ]]; then
   echo "ALGORITHM_ID_SKIP_TAG_CH2_MISMATCH: Original requires --skip-tag-ch2" >&2
@@ -805,6 +807,12 @@ fi
 
 if [[ "$SKIP_TAG_CH2" != true ]]; then
   launch_args=(required_source_revision:="$SOURCE_REVISION" output_directory:="$OUTPUT_DIRECTORY")
+  if [[ "$ALGORITHM_ID" == FULL_PLANCOST_DA_DIRECTION_V1 ]]; then
+    launch_args+=(tag_ch2_selection_strategy:=FULL_PLANCOST_DA_DIRECTION_V1)
+    launch_args+=(distance_weight:=1.0 sensor_range_m:=0.0 gain_exponent:=0.0)
+    launch_args+=(relative_cost_slack:=0.1 orientation_weight:=0.2)
+    launch_args+=(full_plancost_episode_query_budget:=2400 full_plancost_max_decision_requests:=150)
+  fi
   [[ "$LIGHTWEIGHT_RAW_COST_CURRENCY_ENABLED" == true ]] && launch_args+=(lightweight_raw_cost_currency_enabled:=true)
   [[ "$ENABLE_RAW_COSTMAP_PAIR_OBSERVABILITY" == true ]] && launch_args+=(raw_costmap_pair_observability_enabled:=true)
   [[ -n "$QUERY_BUDGET_OVERRIDE" ]] && launch_args+=(query_budget:="$QUERY_BUDGET_OVERRIDE")

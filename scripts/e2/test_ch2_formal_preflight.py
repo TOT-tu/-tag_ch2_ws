@@ -32,7 +32,8 @@ class FormalPreflight(unittest.TestCase):
         cls.alg_sha = git_head(ROOT); cls.exp_sha = git_head(EXPLORER)
 
     def check_algorithm(self, name, strategy=None, alg_sha=None, exp_sha=None, world=WORLD, repo=ROOT):
-        strategies={'ours':'two_stage_ours','heuristic':'heuristic_dp'}
+        strategies={'ours':'two_stage_ours','heuristic':'heuristic_dp',
+                    'full_plancost':'FULL_PLANCOST_DA_DIRECTION_V1'}
         return validate(repo,EXPLORER,world,name,strategy or strategies[name],
                         alg_sha or self.alg_sha,exp_sha or self.exp_sha,'42')
 
@@ -44,6 +45,11 @@ class FormalPreflight(unittest.TestCase):
     def test_T02_heuristic_config(self):
         r=self.check_algorithm('heuristic')
         self.assertEqual((r['query_budget'],r['lightweight'],r['endgame']),(0,True,'off'))
+
+    def test_T02b_full_plancost_config(self):
+        r=self.check_algorithm('full_plancost')
+        self.assertEqual((r['query_budget'], r['lightweight'], r['endgame']), (16, False, 'off'))
+        self.assertEqual(r['expected_parameter_counts']['/tag_ch2_online_decision_node'], 38)
 
     def test_T03_shared_parameters(self):
         import yaml
