@@ -167,6 +167,65 @@ int main()
   assert(paper_run.decision_mode == "PAPER_LAYERED_OURS_V2");
   assert(legacy_run.decision_mode != paper_run.decision_mode);
 
+  // DA-ETPP-T1/T2: the new strategies share one complete M^2 directed
+  // relation matrix, and the DP-only variant must reproduce the frozen
+  // reference first-target answer.
+  auto da_problem = p;
+  // The production admission contract rejects a planner result below its
+  // frozen lower bound; make this synthetic replay respect that invariant.
+  da_problem.reference_costs(2U, 3U) = 2.0;
+  da_problem.points = {{0.0, 0.0}, {1.0, 0.0}, {2.0, 0.0}, {3.0, 1.0}};
+  da_problem.physical_distance_source = "TEST_EUCLIDEAN_PROXY";
+  for (const auto strategy : {OfflineStrategy::FULL_MATRIX_QUERY_V1,
+      OfflineStrategy::FULL_MATRIX_DA_V1, OfflineStrategy::FULL_MATRIX_DIRECTION_V1,
+      OfflineStrategy::FULL_MATRIX_DA_DIRECTION_V1}) {
+    const auto full = run_offline_strategy(da_problem, {strategy, 9U, 32U, 0.4, 0U});
+    assert(full.matrix_query_status == "FULL_MATRIX_RESOLVED");
+    assert(full.expected_relation_count == 9U && full.resolved_relation_count == 9U);
+    assert(full.queries_used == 9U && full.unique_queried_relations == 9U);
+    assert(full.sensitivity_evaluation_count == 0U && full.sensitivity_compute_count == 0U);
+    assert(full.physical_distance_source == "TEST_EUCLIDEAN_PROXY");
+    assert(full.first_goal_scores.size() == 3U);
+    for (std::size_t i = 0U; i < full.query_trace.size(); ++i) {
+      for (std::size_t j = i + 1U; j < full.query_trace.size(); ++j) {
+        assert(!(full.query_trace[i].edge == full.query_trace[j].edge));
+      }
+    }
+  }
+  const auto full_dp = run_offline_strategy(
+    da_problem, {OfflineStrategy::FULL_MATRIX_QUERY_V1, 9U, 32U, 0.4, 0U});
+  const auto da_answer = compute_offline_reference_answer(da_problem);
+  assert(full_dp.full_matrix_dp_matches_reference);
+  assert(full_dp.selected_first == da_answer.competition.selected_first);
+  assert(full_dp.additional_dp_budget_units == 1U);
+
+  // DA-ETPP-T3: an incomplete matrix never fabricates missing costs or emits
+  // a selected target, while a trusted unreachable edge is resolved as such.
+  const auto partial = run_offline_strategy(
+    da_problem, {OfflineStrategy::FULL_MATRIX_DA_DIRECTION_V1, 2U, 32U, 0.4, 0U});
+  assert(partial.matrix_query_status == "PARTIAL_MATRIX");
+  assert(partial.resolved_relation_count == 2U && !partial.selected_first);
+  assert(partial.fallback_reason == "PARTIAL_MATRIX_NO_ESTIMATE");
+  auto no_path = da_problem;
+  no_path.reference_costs(0U, 1U) = kInfinity;
+  const auto trusted_unreachable = run_offline_strategy(
+    no_path, {OfflineStrategy::FULL_MATRIX_QUERY_V1, 9U, 32U, 0.4, 0U});
+  assert(trusted_unreachable.matrix_query_status == "FULL_MATRIX_RESOLVED");
+  assert(trusted_unreachable.no_valid_path_queries == 1U);
+  assert(trusted_unreachable.resolved_relation_count == 9U);
+
+  auto no_exact_k = da_problem;
+  for (std::size_t source = 1U; source <= 3U; ++source) {
+    for (std::size_t target = 1U; target <= 3U; ++target) {
+      if (source != target) {no_exact_k.reference_costs(source, target) = kInfinity;}
+    }
+  }
+  const auto no_sequence = run_offline_strategy(
+    no_exact_k, {OfflineStrategy::FULL_MATRIX_QUERY_V1, 9U, 32U, 0.4, 0U});
+  assert(no_sequence.matrix_query_status == "FULL_MATRIX_RESOLVED");
+  assert(no_sequence.selection_status == "NO_VALID_DECISION");
+  assert(no_sequence.stop_reason == "NO_EXACT_K_SEQUENCE");
+
   // Tie and M>K coverage.
   auto tied_ref = reference(); tied_ref(0, 1) = 2.2; tied_ref(1, 2) = 1.0;
   const auto tied = compute_offline_reference_answer(problem(tied_ref));

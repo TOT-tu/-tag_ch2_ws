@@ -1,5 +1,6 @@
 #pragma once
 
+#include "tag_ch2_path_refinement/tag_ch2_da_etpp.hpp"
 #include "tag_ch2_path_refinement/tag_ch2_decision_cycle.hpp"
 
 #include <cstdint>
@@ -22,6 +23,10 @@ enum class OfflineStrategy
   ONE_STAGE_ADAPTIVE,
   TWO_STAGE_OURS,
   PAPER_LAYERED_OURS_V2,
+  FULL_MATRIX_QUERY_V1,
+  FULL_MATRIX_DA_V1,
+  FULL_MATRIX_DIRECTION_V1,
+  FULL_MATRIX_DA_DIRECTION_V1,
   FULL_QUERY_REFERENCE
 };
 
@@ -35,6 +40,11 @@ struct OfflineProblem
   std::map<Edge, double> risks;
   std::size_t horizon{};
   double tie_epsilon{kDefaultEpsilon};
+  std::optional<CostMatrix> physical_path_lengths_m;
+  std::vector<Point2d> points;
+  double motion_heading_rad{};
+  bool motion_heading_valid{};
+  std::string physical_distance_source{"EUCLIDEAN_FRONTIER_PROXY"};
 };
 
 // The strategy-facing portion of an offline problem.  Reference costs are
@@ -47,6 +57,11 @@ struct StrategyVisibleInput
   CostMatrix heuristic_costs;
   std::map<Edge, double> risks;
   std::size_t horizon{};
+  std::optional<CostMatrix> physical_path_lengths_m;
+  std::vector<Point2d> points;
+  double motion_heading_rad{};
+  bool motion_heading_valid{};
+  std::string physical_distance_source{"EUCLIDEAN_FRONTIER_PROXY"};
 };
 
 struct OfflineRunConfig
@@ -145,6 +160,15 @@ struct OfflineRunResult
   std::string fallback_reason;
   std::string selection_status;
   std::string stop_reason;
+  std::string matrix_query_status;
+  std::string physical_distance_source;
+  std::size_t expected_relation_count{};
+  std::size_t resolved_relation_count{};
+  bool full_matrix_dp_matches_reference{};
+  std::optional<double> selected_distance_advantage_m;
+  std::optional<double> selected_direction_cos;
+  std::optional<double> selected_combined_score;
+  std::vector<FirstGoalScore> first_goal_scores;
   std::vector<OfflineQueryTrace> query_trace;
   std::vector<OfflineSelectionTrace> selection_trace;
 };

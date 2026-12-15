@@ -8,6 +8,7 @@
 #include <set>
 #include <stdexcept>
 #include <tuple>
+#include <utility>
 
 namespace tag_ch2
 {
@@ -143,6 +144,266 @@ bool sensitivity_less(const std::pair<Edge, EdgeSensitivity> & lhs,
   if (lt != rt) {return lt < rt;}
   if (lhs.second.score != rhs.second.score) {return lhs.second.score > rhs.second.score;}
   return lhs.first < rhs.first;
+}
+
+std::vector<Edge> full_matrix_edges(std::size_t candidate_count)
+{
+  std::vector<Edge> edges;
+  edges.reserve(candidate_count * candidate_count);
+  for (std::size_t source = 0U; source <= candidate_count; ++source) {
+    for (std::size_t target = 1U; target <= candidate_count; ++target) {
+      if (source != target) {edges.push_back({source, target});}
+    }
+  }
+  return edges;
+}
+
+std::vector<Point2d> physical_points(const StrategyVisibleInput & visible)
+{
+  const auto m = visible.candidate_pool.candidates().size();
+  if (visible.points.size() == m + 1U) {return visible.points;}
+  std::vector<Point2d> points(m + 1U);
+  points[0] = visible.candidate_pool.robot_pose().position;
+  for (const auto & entry : visible.candidate_pool.candidates()) {
+    if (entry.candidate_id <= m) {
+      points[entry.candidate_id] = entry.candidate.representative_position;
+    }
+  }
+  return points;
+}
+
+CostMatrix physical_path_matrix(const StrategyVisibleInput & visible)
+{
+  const auto m = visible.candidate_pool.candidates().size();
+  if (visible.physical_path_lengths_m &&
+    visible.physical_path_lengths_m->candidate_count() == m) {
+    return *visible.physical_path_lengths_m;
+  }
+  const auto points = physical_points(visible);
+  CostMatrix result(m);
+  for (std::size_t source = 0U; source <= m; ++source) {
+    for (std::size_t target = 1U; target <= m; ++target) {
+      if (source != target) {result(source, target) = euclidean_distance(points[source], points[target]);}
+    }
+  }
+  return result;
+}
+
+struct FixedSequenceAnswer
+{
+  double cost{kInfinity};
+  std::vector<std::size_t> sequence;
+};
+
+FixedSequenceAnswer solve_fixed_first_sequence(
+  const CostMatrix & costs, std::size_t horizon, std::size_t first,
+  double epsilon = kDefaultEpsilon)
+{
+  if (first == 0U || first >= costs.node_count() || horizon == 0U ||
+    horizon > costs.candidate_count()) {
+    return {};
+  }
+  using Key = std::tuple<std::uint64_t, std::size_t, std::size_t>;
+  std::map<Key, FixedSequenceAnswer> memo;
+  const auto solve = [&](auto && self, std::uint64_t mask, std::size_t current,
+      std::size_t remaining) -> FixedSequenceAnswer {
+      if (remaining == 0U) {return {0.0, {}};}
+      const Key key{mask, current, remaining};
+      const auto found = memo.find(key);
+      if (found != memo.end()) {return found->second;}
+      FixedSequenceAnswer best;
+      for (std::size_t target = 1U; target < costs.node_count(); ++target) {
+        const auto bit = std::uint64_t{1} << (target - 1U);
+        if ((mask & bit) != 0U || !finite_nonnegative(costs(current, target))) {continue;}
+        const auto suffix = self(self, mask | bit, target, remaining - 1U);
+        if (!std::isfinite(suffix.cost)) {continue;}
+        const double candidate_cost = costs(current, target) + suffix.cost;
+        if (candidate_cost < best.cost - epsilon ||
+          (std::abs(candidate_cost - best.cost) <= epsilon &&
+          (best.sequence.empty() || target < best.sequence.front()))) {
+          best.cost = candidate_cost;
+          best.sequence.clear();
+          best.sequence.push_back(target);
+          best.sequence.insert(best.sequence.end(), suffix.sequence.begin(), suffix.sequence.end());
+        }
+      }
+      memo.emplace(key, best);
+      return best;
+    };
+  const auto suffix = solve(solve, std::uint64_t{1} << (first - 1U), first, horizon - 1U);
+  if (!std::isfinite(suffix.cost)) {return {};}  // No exact-K continuation.
+  FixedSequenceAnswer answer;
+  answer.cost = costs(0U, first) + suffix.cost;
+  answer.sequence.push_back(first);
+  answer.sequence.insert(answer.sequence.end(), suffix.sequence.begin(), suffix.sequence.end());
+  return answer;
+}
+
+OfflineRunResult run_full_matrix(
+  const StrategyVisibleInput & visible, FixedReferenceDecisionOracle & oracle,
+  const OfflineRunConfig & config)
+{
+  const auto wall_start = std::chrono::steady_clock::now();
+  OfflineRunResult result;
+  result.strategy = config.strategy;
+  result.decision_mode = to_string(config.strategy);
+  result.matrix_query_status = "PARTIAL_MATRIX";
+  result.physical_distance_source = visible.physical_distance_source;
+  const auto m = visible.candidate_pool.candidates().size();
+  const auto expected_edges = full_matrix_edges(m);
+  result.expected_relation_count = expected_edges.size();
+  auto context = make_decision_context(
+    9001U, visible.source_identity.decision_id, config.query_budget, config.dp_budget,
+    0.0, visible.horizon, 0U, std::chrono::seconds(1), std::chrono::hours(1),
+    SteadyTimePoint{});
+  auto identity = visible.source_identity;
+  identity.run_id = context.run_id;
+  context.current_freeze_id = identity.freeze_id;
+  context.last_frozen_source_identity = identity;
+  context.used_freeze_ids.insert(identity.freeze_id);
+  context.cycle_deadline = SteadyTimePoint{} + std::chrono::hours(1);
+  FrozenDecisionContext frozen(identity, visible.horizon,
+    visible.candidate_pool.unified_cost(), visible.heuristic_costs);
+  std::set<Edge> queried;
+  for (const auto & edge : expected_edges) {
+    const auto admission = can_submit_query(context, frozen, edge, false, SteadyTimePoint{});
+    if (admission != DecisionOperationStatus::ACCEPTED ||
+      record_query_submitted(context, frozen, edge, false, SteadyTimePoint{}) !=
+      DecisionOperationStatus::ACCEPTED) {
+      result.stop_reason = admission == DecisionOperationStatus::BUDGET_EXHAUSTED ?
+        "QUERY_BUDGET_EXHAUSTED" : "QUERY_REJECTED";
+      break;
+    }
+    queried.insert(edge);
+    const double before = frozen.C_work(edge.source, edge.target);
+    const auto oracle_start = std::chrono::steady_clock::now();
+    const auto response = oracle.submit_query(edge, identity, SteadyTimePoint{});
+    result.oracle_replay_time_ms += std::chrono::duration<double, std::milli>(
+      std::chrono::steady_clock::now() - oracle_start).count();
+    if (!response.query_submitted || !response.query_finished || !response.contract_valid) {
+      result.stop_reason = "QUERY_FAILURE";
+      result.query_trace.push_back({result.query_trace.size(), edge, QuerySelectionPhase::PHASE2,
+        before, kInfinity, before, "QUERY_FAILURE", AdmissionKind::NO_RESULT,
+        frozen.matrix_revision, context.submitted_q});
+      break;
+    }
+    if (response.trusted_explicit_unreachable()) {
+      const auto applied = apply_trusted_explicit_unreachable(
+        frozen, edge, identity, response.reason);
+      if (applied != DecisionOperationStatus::ACCEPTED) {
+        result.stop_reason = "ADMISSION_REJECTED";
+        ++result.rejected_admissions;
+        break;
+      }
+      ++result.no_valid_path_queries;
+      ++result.resolved_relation_count;
+      result.query_trace.push_back({result.query_trace.size(), edge, QuerySelectionPhase::PHASE2,
+        before, kInfinity, frozen.C_work(edge.source, edge.target), "NO_VALID_PATH",
+        AdmissionKind::NO_RESULT, frozen.matrix_revision, context.submitted_q});
+      continue;
+    }
+    if (!response.admitted_cost) {
+      result.stop_reason = "QUERY_FAILURE";
+      result.query_trace.push_back({result.query_trace.size(), edge, QuerySelectionPhase::PHASE2,
+        before, kInfinity, before, "QUERY_FAILURE", AdmissionKind::NO_RESULT,
+        frozen.matrix_revision, context.submitted_q});
+      break;
+    }
+    const auto applied = apply_admitted_cost(
+      frozen, edge, AdmissionKind::B3_CURRENT, *response.admitted_cost,
+      SteadyTimePoint{}, SteadyTimePoint{}, identity, std::chrono::hours(1));
+    if (applied != DecisionOperationStatus::ACCEPTED) {
+      result.stop_reason = "ADMISSION_REJECTED";
+      ++result.rejected_admissions;
+      break;
+    }
+    ++result.successful_admissions;
+    ++result.resolved_relation_count;
+    result.query_trace.push_back({result.query_trace.size(), edge, QuerySelectionPhase::PHASE2,
+      before, *response.admitted_cost, frozen.C_work(edge.source, edge.target), "SUCCESS",
+      AdmissionKind::B3_CURRENT, frozen.matrix_revision, context.submitted_q});
+  }
+  result.queries_used = context.submitted_q;
+  result.unique_queried_relations = queried.size();
+  result.phase2_queries = result.queries_used;
+  if (result.resolved_relation_count != result.expected_relation_count) {
+    result.fallback_reason = "PARTIAL_MATRIX_NO_ESTIMATE";
+    result.selection_status = "NO_VALID_DECISION";
+    if (result.stop_reason.empty()) {result.stop_reason = "PARTIAL_MATRIX";}
+  } else {
+    result.matrix_query_status = "FULL_MATRIX_RESOLVED";
+    DpBudgetExecutor executor(context);
+    const auto dp_start = std::chrono::steady_clock::now();
+    const auto dp = executor.solve_first_target(frozen, true, SteadyTimePoint{});
+    result.dp_compute_time_ms = std::chrono::duration<double, std::milli>(
+      std::chrono::steady_clock::now() - dp_start).count();
+    result.baseline_dp_count = context.baseline_dp_count;
+    result.baseline_dp_compute_count = context.baseline_dp_count;
+    result.working_dp_compute_count = context.working_dp_compute_count;
+    result.additional_dp_budget_units = context.dp_solver_count;
+    result.dp_measurement_call_count = context.baseline_dp_count +
+      context.working_dp_compute_count + context.first_target_cache_hit_count;
+    if (!dp.competition || !dp.competition->has_exact_k_sequence) {
+      result.stop_reason = dp.status == DpExecutionStatus::DP_BUDGET_EXHAUSTED ?
+        "DP_BUDGET_EXHAUSTED" : "NO_EXACT_K_SEQUENCE";
+      result.selection_status = "NO_VALID_DECISION";
+    } else {
+      std::vector<double> fixed(m + 1U, kInfinity);
+      for (std::size_t first = 1U; first <= m; ++first) {
+        fixed[first] = compute_fixed_first_cost_forward(frozen.C_work, visible.horizon, first);
+      }
+      const auto points = physical_points(visible);
+      const auto paths = physical_path_matrix(visible);
+      FirstGoalFusionMode fusion = FirstGoalFusionMode::DP_ONLY;
+      if (config.strategy == OfflineStrategy::FULL_MATRIX_DA_V1) {
+        fusion = FirstGoalFusionMode::DISTANCE_ADVANTAGE;
+      } else if (config.strategy == OfflineStrategy::FULL_MATRIX_DIRECTION_V1) {
+        fusion = FirstGoalFusionMode::DIRECTION_ONLY;
+      } else if (config.strategy == OfflineStrategy::FULL_MATRIX_DA_DIRECTION_V1) {
+        fusion = FirstGoalFusionMode::DISTANCE_AND_DIRECTION;
+      }
+      const auto evaluation = evaluate_distance_orientation(
+        frozen.C_work, paths, points, fixed, visible.motion_heading_rad,
+        visible.motion_heading_valid, {}, DistanceReferenceMode::FRONTIER_PROXY, fusion,
+        {}, visible.physical_distance_source);
+      result.first_goal_scores = evaluation.candidates;
+      if (evaluation.feasible) {
+        result.selected_first = evaluation.selected_first;
+        const auto selected = solve_fixed_first_sequence(
+          frozen.C_work, visible.horizon, evaluation.selected_first);
+        result.selected_sequence = selected.sequence;
+        result.selection_status = "SELECTED";
+        result.selection_basis = to_string(fusion);
+        for (const auto & score : evaluation.candidates) {
+          if (score.first == evaluation.selected_first) {
+            result.selected_distance_advantage_m = score.distance_advantage_m;
+            result.selected_direction_cos = score.direction_cos;
+            result.selected_combined_score = score.combined_score;
+            break;
+          }
+        }
+      } else {
+        result.selection_status = "NO_VALID_DECISION";
+        result.stop_reason = "NO_EXACT_K_SEQUENCE";
+      }
+      const auto reference = compute_first_target_competition(
+        frozen.C_work, visible.horizon);
+      result.full_matrix_dp_matches_reference = reference.has_exact_k_sequence &&
+        reference.selected_first == dp.competition->selected_first;
+      result.stop_reason = result.stop_reason.empty() ? "COMPLETED" : result.stop_reason;
+    }
+  }
+  result.baseline_dp_compute_time_ms = std::chrono::duration<double, std::milli>(
+    context.baseline_dp_compute_duration).count();
+  result.working_dp_compute_time_ms = std::chrono::duration<double, std::milli>(
+    context.working_dp_compute_duration).count();
+  result.strategy_total_wall_time_ms = std::chrono::duration<double, std::milli>(
+    std::chrono::steady_clock::now() - wall_start).count();
+  result.oracle_measurement_call_count = oracle.query_measurement_count();
+  result.strategy_non_dp_non_oracle_time_ms = result.strategy_total_wall_time_ms -
+    result.dp_compute_time_ms - result.oracle_replay_time_ms;
+  result.process_end_to_end_time_ms = result.strategy_total_wall_time_ms;
+  return result;
 }
 
 OfflineRunResult run_manual(
@@ -653,7 +914,9 @@ OfflineRunResult run_offline_strategy(
     config.strategy == OfflineStrategy::PAPER_LAYERED_OURS_V2) {
     StrategyVisibleInput visible{
       problem.candidate_pool, problem.source_identity, problem.heuristic_costs,
-      problem.risks, problem.horizon};
+      problem.risks, problem.horizon, problem.physical_path_lengths_m, problem.points,
+      problem.motion_heading_rad, problem.motion_heading_valid,
+      problem.physical_distance_source};
     FixedReferenceDecisionOracle oracle(
       {problem.source_identity, problem.candidate_pool}, problem.reference_costs,
       problem.risks, SteadyTimePoint{}, config.query_budget);
@@ -663,9 +926,29 @@ OfflineRunResult run_offline_strategy(
       result.reference_evaluation_time_ms;
     return result;
   }
+  if (config.strategy == OfflineStrategy::FULL_MATRIX_QUERY_V1 ||
+    config.strategy == OfflineStrategy::FULL_MATRIX_DA_V1 ||
+    config.strategy == OfflineStrategy::FULL_MATRIX_DIRECTION_V1 ||
+    config.strategy == OfflineStrategy::FULL_MATRIX_DA_DIRECTION_V1) {
+    StrategyVisibleInput visible{
+      problem.candidate_pool, problem.source_identity, problem.heuristic_costs,
+      problem.risks, problem.horizon, problem.physical_path_lengths_m, problem.points,
+      problem.motion_heading_rad, problem.motion_heading_valid,
+      problem.physical_distance_source};
+    FixedReferenceDecisionOracle oracle(
+      {problem.source_identity, problem.candidate_pool}, problem.reference_costs,
+      problem.risks, SteadyTimePoint{}, config.query_budget);
+    auto result = run_full_matrix(visible, oracle, config);
+    score_with_reference(problem, result);
+    result.process_end_to_end_time_ms = result.strategy_total_wall_time_ms +
+      result.reference_evaluation_time_ms;
+    return result;
+  }
   StrategyVisibleInput visible{
     problem.candidate_pool, problem.source_identity, problem.heuristic_costs,
-    problem.risks, problem.horizon};
+    problem.risks, problem.horizon, problem.physical_path_lengths_m, problem.points,
+    problem.motion_heading_rad, problem.motion_heading_valid,
+    problem.physical_distance_source};
   FixedReferenceDecisionOracle oracle(
     {problem.source_identity, problem.candidate_pool}, problem.reference_costs,
     problem.risks, SteadyTimePoint{}, config.query_budget);
@@ -688,6 +971,10 @@ const char * to_string(OfflineStrategy strategy) noexcept
     case OfflineStrategy::ONE_STAGE_ADAPTIVE: return "ONE_STAGE_ADAPTIVE";
     case OfflineStrategy::TWO_STAGE_OURS: return "TWO_STAGE_OURS";
     case OfflineStrategy::PAPER_LAYERED_OURS_V2: return "PAPER_LAYERED_OURS_V2";
+    case OfflineStrategy::FULL_MATRIX_QUERY_V1: return "FULL_MATRIX_QUERY_V1";
+    case OfflineStrategy::FULL_MATRIX_DA_V1: return "FULL_MATRIX_DA_V1";
+    case OfflineStrategy::FULL_MATRIX_DIRECTION_V1: return "FULL_MATRIX_DIRECTION_V1";
+    case OfflineStrategy::FULL_MATRIX_DA_DIRECTION_V1: return "FULL_MATRIX_DA_DIRECTION_V1";
     case OfflineStrategy::FULL_QUERY_REFERENCE: return "FULL_QUERY_REFERENCE";
   }
   return "UNKNOWN";

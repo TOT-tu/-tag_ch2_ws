@@ -19,6 +19,7 @@ add_library(tag_ch2_core
   src/tag_ch2_online_decision.cpp
   src/tag_ch2_query_selection.cpp
   src/tag_ch2_decision_cycle.cpp
+  src/tag_ch2_da_etpp.cpp
   src/tag_ch2_offline_evaluator.cpp)
 target_include_directories(tag_ch2_core
   PUBLIC
@@ -64,6 +65,11 @@ if(BUILD_TESTING)
   target_link_libraries(test_tag_ch2_offline_evaluator PRIVATE tag_ch2_core)
   target_compile_options(test_tag_ch2_offline_evaluator PRIVATE -Wall -Wextra -Wpedantic)
   add_test(NAME test_tag_ch2_offline_evaluator COMMAND test_tag_ch2_offline_evaluator)
+  add_executable(test_tag_ch2_da_etpp
+    test/test_tag_ch2_da_etpp.cpp)
+  target_link_libraries(test_tag_ch2_da_etpp PRIVATE tag_ch2_core)
+  target_compile_options(test_tag_ch2_da_etpp PRIVATE -Wall -Wextra -Wpedantic)
+  add_test(NAME test_tag_ch2_da_etpp COMMAND test_tag_ch2_da_etpp)
   add_executable(test_tag_ch2_cost_model_golden
     test/test_tag_ch2_cost_model_golden.cpp)
   target_link_libraries(test_tag_ch2_cost_model_golden PRIVATE tag_ch2_core)

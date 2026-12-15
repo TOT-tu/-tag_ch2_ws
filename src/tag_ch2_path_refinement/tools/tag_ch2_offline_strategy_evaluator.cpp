@@ -165,6 +165,10 @@ OfflineStrategy strategy(const std::string & value)
     {"ONE_STAGE_ADAPTIVE", OfflineStrategy::ONE_STAGE_ADAPTIVE},
     {"TWO_STAGE_OURS", OfflineStrategy::TWO_STAGE_OURS},
     {"PAPER_LAYERED_OURS_V2", OfflineStrategy::PAPER_LAYERED_OURS_V2},
+    {"FULL_MATRIX_QUERY_V1", OfflineStrategy::FULL_MATRIX_QUERY_V1},
+    {"FULL_MATRIX_DA_V1", OfflineStrategy::FULL_MATRIX_DA_V1},
+    {"FULL_MATRIX_DIRECTION_V1", OfflineStrategy::FULL_MATRIX_DIRECTION_V1},
+    {"FULL_MATRIX_DA_DIRECTION_V1", OfflineStrategy::FULL_MATRIX_DA_DIRECTION_V1},
     {"FULL_QUERY_REFERENCE", OfflineStrategy::FULL_QUERY_REFERENCE}};
   const auto found = values.find(value);
   if (found == values.end()) {throw std::invalid_argument("unknown strategy");}
@@ -259,6 +263,40 @@ void emit(const OfflineProblem & problem, const OfflineRunConfig & config,
   std::cout << ",\"sensitivity_partial\":" << (result.sensitivity_partial ? "true" : "false");
   std::cout << ",\"fallback_reason\":"; json_string(std::cout, result.fallback_reason);
   std::cout << ",\"stop_reason\":"; json_string(std::cout, result.stop_reason);
+  std::cout << ",\"matrix_query_status\":"; json_string(std::cout, result.matrix_query_status);
+  std::cout << ",\"physical_distance_source\":";
+  json_string(std::cout, result.physical_distance_source);
+  std::cout << ",\"expected_relation_count\":" << result.expected_relation_count;
+  std::cout << ",\"resolved_relation_count\":" << result.resolved_relation_count;
+  std::cout << ",\"full_matrix_dp_matches_reference\":" <<
+    (result.full_matrix_dp_matches_reference ? "true" : "false");
+  std::cout << ",\"selected_distance_advantage_m\":";
+  optional_number(std::cout, result.selected_distance_advantage_m);
+  std::cout << ",\"selected_direction_cos\":";
+  optional_number(std::cout, result.selected_direction_cos);
+  std::cout << ",\"selected_combined_score\":";
+  optional_number(std::cout, result.selected_combined_score);
+  std::cout << ",\"first_goal_scores\":[";
+  for (std::size_t i = 0; i < result.first_goal_scores.size(); ++i) {
+    if (i) {std::cout << ',';}
+    const auto & score = result.first_goal_scores[i];
+    std::cout << "{\"first\":" << score.first << ",\"fixed_first_cost\":";
+    if (std::isfinite(score.fixed_first_cost)) {std::cout << score.fixed_first_cost;} else {std::cout << "null";}
+    std::cout << ",\"direct_distance_m\":";
+    if (std::isfinite(score.direct_distance_m)) {std::cout << score.direct_distance_m;} else {std::cout << "null";}
+    std::cout << ",\"mean_reference_distance_m\":";
+    if (std::isfinite(score.mean_reference_distance_m)) {std::cout << score.mean_reference_distance_m;} else {std::cout << "null";}
+    std::cout << ",\"distance_advantage_m\":";
+    if (std::isfinite(score.distance_advantage_m)) {std::cout << score.distance_advantage_m;} else {std::cout << "null";}
+    std::cout << ",\"direction_cos\":" << score.direction_cos;
+    std::cout << ",\"combined_score\":";
+    if (std::isfinite(score.combined_score)) {std::cout << score.combined_score;} else {std::cout << "null";}
+    std::cout << ",\"in_cost_band\":" << (score.in_cost_band ? "true" : "false");
+    std::cout << ",\"direction_status\":";
+    json_string(std::cout, to_string(score.direction_status));
+    std::cout << '}';
+  }
+  std::cout << ']';
   std::cout << ",\"selection_trace\":[";
   for (std::size_t i = 0; i < result.selection_trace.size(); ++i) {
     if (i) {std::cout << ',';}
@@ -337,6 +375,13 @@ int main(int argc, char ** argv)
       matrix(parsed.candidate_count, parsed.heuristic),
       matrix(parsed.candidate_count, parsed.reference), parsed.risks,
       parsed.horizon, tie_epsilon};
+    problem.points.resize(parsed.candidate_count + 1U);
+    for (const auto & node : parsed.nodes) {
+      if (node.id <= parsed.candidate_count) {
+        problem.points[node.id] = {node.x, node.y};
+      }
+    }
+    problem.physical_distance_source = "EUCLIDEAN_FRONTIER_PROXY";
     OfflineRunConfig config;
     config.strategy = strategy(args.at("--strategy"));
     config.query_budget = std::stoull(args.at("--query-budget"));
