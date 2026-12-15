@@ -1,0 +1,22 @@
+{
+  "algorithm_baseline": "15a370dbe28f139d9707dd60c5f2651041986b7d",
+  "algorithm_commit": "008533cb154cc779b80bee2cc13fce7fc4a8515c",
+  "algorithm_branch": "feature/ch2-da-etpp-full-query-v1",
+  "explorer_branch": "tag-ch2-dev",
+  "explorer_sha": "11bf6c2a542d",
+  "tests": [
+    {"id": "DA_ETPP_UNIT", "status": "PASS", "evidence": "test_tag_ch2_da_etpp"},
+    {"id": "OFFLINE_FULL_MATRIX_SPECIALIZED", "status": "PASS", "evidence": "test_tag_ch2_offline_evaluator"},
+    {"id": "ALGORITHM_CTEST", "status": "PASS", "evidence": "18/18"},
+    {"id": "FROZEN_26P_REPLAY", "status": "PASS", "evidence": "104 records; 3640 relations"},
+    {"id": "ROS_JAZZY_BUILD", "status": "PASS", "evidence": "isolated Debug colcon build"},
+    {"id": "ROS_ADAPTER_CTEST", "status": "FAIL", "evidence": "23/28; 3 current typesupport symbol failures; 2 missing external historical directories"},
+    {"id": "REAL_ROS_EXPLORATION", "status": "NOT_RUN", "evidence": "explicitly outside this task"},
+    {"id": "NEW_SCIENTIFIC_EPISODES", "status": "NOT_RUN", "evidence": "no new data authorized"}
+  ],
+  "data_status": "historical_26_problem_mechanism_validation_only",
+  "physical_distance_source": "EUCLIDEAN_FRONTIER_PROXY",
+  "production_online_integration_status": "NOT_RUN",
+  "paper_word_document_modified": false,
+  "recovery_commit": "008533cb154cc779b80bee2cc13fce7fc4a8515c"
+}
