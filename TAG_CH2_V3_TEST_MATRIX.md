@@ -10,12 +10,12 @@
 | V3-A competition structure | `compute_first_target_competition()`, `DpBudgetExecutor` | incumbent/competitor costs, sequences, gap, tie/no-competitor, provenance | PASS — `test_tag_ch2_competition_structure` |
 | V3-A directed classification | `classify_competition_relations()` | shared/incumbent-only/competitor-only; illegal self-loop/duplicate rejection | PASS — `test_tag_ch2_competition_structure` |
 | V3-A mathematical regression | `tag_ch2_competition` | reverse DP vs forward/exhaustive reference and sensitivity regression | PASS |
-| V3-B independent policy | `select_next_query()`, `run_decision_cycle()` | role scheduling, risk invariance, post-query recomputation, budgets | NOT_IMPLEMENTED |
-| V3-B legacy/V2 parity | existing policy identities | historical and V2 outputs unchanged | NOT_RUN |
+| V3-B independent policy | `select_next_query()`, `run_decision_cycle()` | incumbent/competitor role scheduling, risk invariance, structural importance, post-query recomputation, budgets | PASS — `test_tag_ch2_competition_query_policy`, `test_tag_ch2_decision_cycle` |
+| V3-B legacy/V2 parity | existing policy identities and offline evaluator | 800 historical records and 208 V2 semantic records unchanged | PASS — 800/800, 208/208 mismatch zero |
 | V3-C offline strategies | offline evaluator and dated output directory | eight required strategy identities, budgets `{0,1,2,3,6}`, leakage test | NOT_IMPLEMENTED |
 | V3-C fair paired metrics | offline evaluation scripts | full/feasible/paired denominators, losses, queries, DP, time, flips and ablations | NOT_IMPLEMENTED |
-| Historical regression | V1/V2 evaluator and 800/312 records | mismatch count zero and historical data unchanged | NOT_RUN |
-| Git delivery | feature branch | stage commit, ordinary push, local/upstream/remote SHA equality | BLOCKED — GitHub credential failure |
+| Historical regression | V1/V2 evaluator and 800/312 records | mismatch count zero and historical data unchanged | PASS — 800/800; V2 208/208 |
+| Git delivery | feature branch | stage commit, ordinary push, local/upstream/remote SHA equality | V3-A PASS; V3-B pending stage commit |
 
 ## Current test command evidence
 
@@ -25,4 +25,4 @@ cmake --build build/tag_ch2_v3_core --target test_tag_ch2_competition_structure 
 ctest --test-dir build/tag_ch2_v3_core -R 'test_tag_ch2_(competition_structure|competition|decision_cycle|query_selection)$' --output-on-failure
 ```
 
-Observed result: `4/4 PASS`; no ROS or new scientific data.
+Observed V3-A result: `4/4 PASS`; V3-B/full regression result: `19/19 PASS`, Python `16/16 OK`; no ROS or new scientific data.

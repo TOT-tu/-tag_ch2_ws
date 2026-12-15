@@ -509,7 +509,12 @@ DecisionResult run_decision_cycle(
     }
 
     expire_with_trace(*frozen, now, config.cost_max_age, result, "cost_expired_before_selection");
-    const auto risks = oracle.observe_risks(frozen->source_identity, now);
+    const bool v3_base_policy =
+      config.query_selection_policy == QuerySelectionPolicy::COMPETITION_SENSITIVITY_V3 ||
+      config.query_selection_policy == QuerySelectionPolicy::COMPETITION_ONLY_V3 ||
+      config.query_selection_policy == QuerySelectionPolicy::V3_INCUMBENT_SENS_ONLY;
+    const auto risks = v3_base_policy ?
+      std::map<Edge, RiskEligibility>{} : oracle.observe_risks(frozen->source_identity, now);
     const auto selection_started = std::chrono::steady_clock::now();
     const auto matrix_revision_before = frozen->matrix_revision;
     const auto submitted_q_before = context.submitted_q;
@@ -526,6 +531,7 @@ DecisionResult run_decision_cycle(
     selection_trace.phase = selection.phase;
     selection_trace.mode = selection.mode;
     selection_trace.basis = selection.basis;
+    selection_trace.selected_query_role = selection.selected_query_role;
     selection_trace.status = selection.status;
     selection_trace.selected_edge = selection.selected_edge;
     selection_trace.risk_score = selection.risk_score;
@@ -566,6 +572,7 @@ DecisionResult run_decision_cycle(
     trace.edge = edge;
     trace.phase = selection.phase;
     trace.selection_basis = selection.basis;
+    trace.selected_query_role = selection.selected_query_role;
     trace.cost_before = cost_before;
     trace.submitted = response.query_submitted;
     trace.original_b3_status = response.original_b3_status;
@@ -640,7 +647,11 @@ DecisionResult run_decision_cycle(
     }
 
     if (response.trusted_explicit_unreachable() &&
-      config.query_selection_policy == QuerySelectionPolicy::PAPER_LAYERED_OURS_V2) {
+      (config.query_selection_policy == QuerySelectionPolicy::PAPER_LAYERED_OURS_V2 ||
+      config.query_selection_policy == QuerySelectionPolicy::COMPETITION_SENSITIVITY_V3 ||
+      config.query_selection_policy == QuerySelectionPolicy::COMPETITION_ONLY_V3 ||
+      config.query_selection_policy == QuerySelectionPolicy::V3_INCUMBENT_SENS_ONLY ||
+      config.query_selection_policy == QuerySelectionPolicy::V3_RISK_AUGMENTED)) {
       const auto unreachable = apply_trusted_explicit_unreachable(
         *frozen, edge, response.source_identity);
       if (unreachable == DecisionOperationStatus::ACCEPTED) {

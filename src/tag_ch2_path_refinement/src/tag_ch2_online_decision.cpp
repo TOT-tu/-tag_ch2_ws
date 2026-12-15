@@ -372,12 +372,12 @@ bool DpBudgetExecutor::CacheKey::operator<(const CacheKey & other) const noexcep
   return std::tie(run_id, decision_id, freeze_id, matrix_revision, horizon,
     unified_cost.distance_weight, unified_cost.sensor_range, unified_cost.gain_exponent,
     unified_cost.endpoint_policy, unified_cost.start_tolerance, unified_cost.goal_tolerance,
-    unified_cost.epsilon, calculation_type, edge) <
+    unified_cost.epsilon, fixed_first_target, calculation_type, edge) <
     std::tie(other.run_id, other.decision_id, other.freeze_id, other.matrix_revision,
     other.horizon, other.unified_cost.distance_weight, other.unified_cost.sensor_range,
     other.unified_cost.gain_exponent, other.unified_cost.endpoint_policy,
     other.unified_cost.start_tolerance, other.unified_cost.goal_tolerance,
-    other.unified_cost.epsilon, other.calculation_type, other.edge);
+    other.unified_cost.epsilon, other.fixed_first_target, other.calculation_type, other.edge);
 }
 
 DpExecutionResult DpBudgetExecutor::solve_first_target(
@@ -390,7 +390,7 @@ DpExecutionResult DpBudgetExecutor::solve_first_target(
   const auto type = static_cast<std::uint8_t>(use_working_matrix ? 1U : 0U);
   const CacheKey key{frozen.source_identity.run_id, frozen.source_identity.decision_id,
     frozen.source_identity.freeze_id, use_working_matrix ? frozen.matrix_revision : 0U,
-    frozen.horizon, frozen.unified_cost, type, {}};
+    frozen.horizon, frozen.unified_cost, 0U, type, {}};
   const auto found = cache_.find(key);
   if (found != cache_.end()) {
     ++context_.first_target_cache_hit_count;
@@ -441,7 +441,7 @@ DpExecutionResult DpBudgetExecutor::evaluate_edge_sensitivity(
   }
   const CacheKey key{frozen.source_identity.run_id, frozen.source_identity.decision_id,
     frozen.source_identity.freeze_id, frozen.matrix_revision, frozen.horizon,
-    frozen.unified_cost, 2U, edge};
+    frozen.unified_cost, 0U, 2U, edge};
   const auto found = cache_.find(key);
   if (found != cache_.end()) {
     ++context_.sensitivity_cache_hit_count;
@@ -462,6 +462,52 @@ DpExecutionResult DpBudgetExecutor::evaluate_edge_sensitivity(
   return result;
 }
 
+DpExecutionResult DpBudgetExecutor::evaluate_competitor_structural_importance(
+  FrozenDecisionContext & frozen, std::size_t competitor_first, const Edge & edge,
+  SteadyTimePoint now)
+{
+  if (frozen.hard_invalidated || frozen.edge_states.find(edge) == frozen.edge_states.end() ||
+    competitor_first == 0U || competitor_first > frozen.C_work.candidate_count()) {
+    return {frozen.hard_invalidated ? DpExecutionStatus::HARD_INVALID :
+      DpExecutionStatus::INVALID_ARGUMENT, std::nullopt, std::nullopt, false};
+  }
+  if (!current_frozen_context(context_, frozen)) {
+    return {DpExecutionStatus::INVALID_ARGUMENT, std::nullopt, std::nullopt, false};
+  }
+  const CacheKey key{frozen.source_identity.run_id, frozen.source_identity.decision_id,
+    frozen.source_identity.freeze_id, frozen.matrix_revision, frozen.horizon,
+    frozen.unified_cost, competitor_first, 3U, edge};
+  const auto found = cache_.find(key);
+  if (found != cache_.end()) {
+    return {DpExecutionStatus::CACHE_HIT, std::nullopt, std::nullopt, false,
+      found->second.structural_importance, found->second.structural_has_finite_alternative};
+  }
+  if (deadline_reached(context_, now)) {
+    return {DpExecutionStatus::DEADLINE_EXPIRED, std::nullopt, std::nullopt, false};
+  }
+  if (context_.dp_solver_count >= context_.B_dp) {
+    return {DpExecutionStatus::DP_BUDGET_EXHAUSTED, std::nullopt, std::nullopt, false};
+  }
+
+  const auto compute_start = std::chrono::steady_clock::now();
+  const double baseline = compute_fixed_first_cost_forward(
+    frozen.C_work, frozen.horizon, competitor_first);
+  CostMatrix without_edge = frozen.C_work;
+  without_edge(edge.source, edge.target) = kInfinity;
+  const double without = compute_fixed_first_cost_forward(
+    without_edge, frozen.horizon, competitor_first);
+  DpExecutionResult result{DpExecutionStatus::COMPUTED, std::nullopt, std::nullopt, false};
+  if (std::isfinite(baseline) && std::isfinite(without)) {
+    result.structural_importance = std::max(0.0, without - baseline);
+    result.structural_has_finite_alternative = true;
+  }
+  context_.working_dp_compute_duration += std::chrono::steady_clock::now() - compute_start;
+  ++context_.working_dp_compute_count;
+  cache_[key] = result;
+  ++context_.dp_solver_count;
+  return result;
+}
+
 bool DpBudgetExecutor::has_edge_sensitivity_cache(
   const FrozenDecisionContext & frozen, const Edge & edge) const
 {
@@ -471,7 +517,7 @@ bool DpBudgetExecutor::has_edge_sensitivity_cache(
   }
   const CacheKey key{frozen.source_identity.run_id, frozen.source_identity.decision_id,
     frozen.source_identity.freeze_id, frozen.matrix_revision, frozen.horizon,
-    frozen.unified_cost, 2U, edge};
+    frozen.unified_cost, 0U, 2U, edge};
   return cache_.find(key) != cache_.end();
 }
 
@@ -480,7 +526,7 @@ std::optional<FirstTargetCompetition> DpBudgetExecutor::baseline_result(
 {
   if (!current_frozen_context(context_, frozen)) {return std::nullopt;}
   const CacheKey key{frozen.source_identity.run_id, frozen.source_identity.decision_id,
-    frozen.source_identity.freeze_id, 0U, frozen.horizon, frozen.unified_cost, 0U, {}};
+    frozen.source_identity.freeze_id, 0U, frozen.horizon, frozen.unified_cost, 0U, 0U, {}};
   const auto found = cache_.find(key);
   return found == cache_.end() ? std::nullopt : found->second.competition;
 }

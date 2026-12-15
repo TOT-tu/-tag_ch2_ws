@@ -2,7 +2,7 @@
 
 任务：`TAG_CH2-V3-A-C-COMPETITION-SENSITIVITY-DEVELOPMENT`
 阶段：`V3-A`
-状态：`INCOMPLETE（阶段完成，待远端推送核验）`
+状态：`COMPLETE（阶段已提交并远端核对）`
 日期：2026-12-15（Asia/Shanghai）
 
 ## 1. 身份与边界
@@ -58,8 +58,8 @@ ctest --test-dir build/tag_ch2_v3_core -R 'test_tag_ch2_(competition_structure|c
 
 `RUNTIME_DEPENDENCY_GIT_COVERAGE: PASS`（本阶段仅依赖已跟踪 Algorithm C++ 源码/CMake、测试源和 Debug 构建工具；未新增仓库外脚本或 ROS 运行依赖）。
 
-`ACCEPTANCE_EVIDENCE_INTEGRITY: PARTIAL`：V3-A 实现和专项合成测试已通过；阶段 Git commit、普通 push 及远端 SHA 核验尚未完成，因为当前 GitHub 凭据失效。V3-B/V3-C 尚未开始。
+`ACCEPTANCE_EVIDENCE_INTEGRITY: PASS`：V3-A 实现和专项合成测试已通过。阶段提交为 `dc2b38a5f043be31af3f2740e9bb1fd8ddb6d9fd`，已通过普通 push，并用 `git ls-remote` 与 GitHub API 核对远端同 SHA。V3-B/V3-C 的后续状态不由本报告替代。
 
 ## 6. 恢复点与后续
 
-本阶段待提交恢复点会包含 `TAG_CH2_V3_DESIGN_BASELINE.md`、本报告、竞争接口/实现、测试和 CMake 注册。远端推送恢复后必须核对分支 SHA，才能将 V3-A 标为正式阶段完成；在此之前不得进入 V3-B 的正式交付声明。V3-B 将继续实现新查询策略，保持 V1/V2 身份和结果不变。
+本阶段恢复点为 `dc2b38a5f043be31af3f2740e9bb1fd8ddb6d9fd`，包含设计基线、竞争接口/实现、测试和 CMake 注册。V3-B 在独立提交中继续实现新查询策略，保持 V1/V2 身份和结果不变。

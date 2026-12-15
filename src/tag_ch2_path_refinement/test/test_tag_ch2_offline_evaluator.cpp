@@ -167,6 +167,19 @@ int main()
   assert(paper_run.decision_mode == "PAPER_LAYERED_OURS_V2");
   assert(legacy_run.decision_mode != paper_run.decision_mode);
 
+  // V3 identities use the same production decision-cycle entry and remain
+  // separate from Legacy/V2 outputs.
+  for (const auto strategy : {OfflineStrategy::COMPETITION_ONLY_V3,
+      OfflineStrategy::V3_INCUMBENT_SENS_ONLY,
+      OfflineStrategy::COMPETITION_SENSITIVITY_V3,
+      OfflineStrategy::V3_RISK_AUGMENTED}) {
+    const auto v3_run = run_offline_strategy(p, {strategy, 3U, 32U, 0.4, 0U});
+    assert(v3_run.strategy == strategy);
+    assert(v3_run.decision_mode == to_string(strategy));
+    assert(v3_run.queries_used <= 3U && v3_run.additional_dp_budget_units <= 32U);
+    assert(v3_run.unique_queried_relations == v3_run.queries_used);
+  }
+
   // Tie and M>K coverage.
   auto tied_ref = reference(); tied_ref(0, 1) = 2.2; tied_ref(1, 2) = 1.0;
   const auto tied = compute_offline_reference_answer(problem(tied_ref));

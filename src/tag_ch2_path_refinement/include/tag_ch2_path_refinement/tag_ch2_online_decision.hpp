@@ -10,6 +10,7 @@
 #include <optional>
 #include <set>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace tag_ch2
@@ -224,10 +225,25 @@ enum class DpExecutionStatus
 
 struct DpExecutionResult
 {
+  DpExecutionResult() = default;
+  DpExecutionResult(
+    DpExecutionStatus status_value,
+    std::optional<FirstTargetCompetition> competition_value,
+    std::optional<EdgeSensitivity> sensitivity_value,
+    bool baseline_value,
+    std::optional<double> structural_importance_value = std::nullopt,
+    bool structural_has_finite_alternative_value = false)
+  : status(status_value), competition(std::move(competition_value)),
+    sensitivity(std::move(sensitivity_value)), baseline(baseline_value),
+    structural_importance(std::move(structural_importance_value)),
+    structural_has_finite_alternative(structural_has_finite_alternative_value) {}
+
   DpExecutionStatus status{DpExecutionStatus::INVALID_ARGUMENT};
   std::optional<FirstTargetCompetition> competition;
   std::optional<EdgeSensitivity> sensitivity;
   bool baseline{};
+  std::optional<double> structural_importance;
+  bool structural_has_finite_alternative{};
 };
 
 class DpBudgetExecutor
@@ -241,6 +257,10 @@ public:
 
   DpExecutionResult evaluate_edge_sensitivity(
     FrozenDecisionContext & frozen, const Edge & edge,
+    SteadyTimePoint now = std::chrono::steady_clock::now());
+
+  DpExecutionResult evaluate_competitor_structural_importance(
+    FrozenDecisionContext & frozen, std::size_t competitor_first, const Edge & edge,
     SteadyTimePoint now = std::chrono::steady_clock::now());
 
   bool has_edge_sensitivity_cache(
@@ -258,6 +278,7 @@ private:
     std::uint64_t matrix_revision{};
     std::size_t horizon{};
     UnifiedCostConfig unified_cost;
+    std::size_t fixed_first_target{};
     std::uint8_t calculation_type{};
     Edge edge;
 

@@ -265,6 +265,7 @@ struct QueryTraceEntry
   Edge edge;
   QuerySelectionPhase phase{QuerySelectionPhase::PHASE1};
   SelectionBasis selection_basis{SelectionBasis::NONE};
+  V3QueryRole selected_query_role{V3QueryRole::NONE};
   bool submitted{};
   std::optional<SteadyTimePoint> submitted_at;
   std::optional<SteadyTimePoint> completed_at;
@@ -309,6 +310,7 @@ struct SelectionTraceEntry
   QuerySelectionPhase phase{QuerySelectionPhase::PHASE1};
   QuerySelectionMode mode{QuerySelectionMode::SENSITIVITY_ONLY};
   SelectionBasis basis{SelectionBasis::NONE};
+  V3QueryRole selected_query_role{V3QueryRole::NONE};
   QuerySelectionStatus status{QuerySelectionStatus::INVALID_ARGUMENT};
   std::optional<Edge> selected_edge;
   std::optional<double> risk_score;

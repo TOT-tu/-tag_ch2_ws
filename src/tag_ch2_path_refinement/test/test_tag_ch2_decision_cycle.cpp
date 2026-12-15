@@ -563,5 +563,37 @@ int main()
     after_flip.competition->selected_sequence.front() == 2U &&
     flip_frozen.matrix_revision == 1U);
 
+  // V3 must traverse the formal production decision-cycle entry, use no risk
+  // data, and expose incumbent/competitor roles in its selection trace.
+  DecisionCycleConfig v3_config;
+  v3_config.horizon = 2U;
+  v3_config.query_budget = 2U;
+  v3_config.dp_budget = 32U;
+  v3_config.phase1_alpha = 0.4;
+  v3_config.max_refreezes = 0U;
+  v3_config.prepare_duration = std::chrono::seconds(5);
+  v3_config.cycle_duration = std::chrono::seconds(20);
+  v3_config.cost_max_age = std::chrono::hours(1);
+  v3_config.query_selection_policy = QuerySelectionPolicy::COMPETITION_SENSITIVITY_V3;
+  auto v3_source = source;
+  v3_source.decision_id = 601U;
+  SyntheticDecisionOracle v3_oracle(t0);
+  v3_oracle.set_initial_freeze({v3_source, pool});
+  v3_oracle.enqueue_query(completed_response(
+    v3_source, t0 + std::chrono::milliseconds(10), AdmissionKind::ONLINE_ESTIMATE, 10.0));
+  v3_oracle.enqueue_query(completed_response(
+    v3_source, t0 + std::chrono::milliseconds(30), AdmissionKind::ONLINE_ESTIMATE, 11.0));
+  const auto v3_result = run_decision_cycle(v3_oracle, v3_config, 601U);
+  assert(v3_result.decision_mode == QuerySelectionMode::SENSITIVITY_ONLY);
+  assert(!v3_result.selection_trace.empty());
+  assert(v3_result.selection_trace.front().selected_query_role ==
+    V3QueryRole::INCUMBENT_SENSITIVITY);
+  if (v3_result.selection_trace.size() > 1U) {
+    assert(v3_result.selection_trace[1].selected_query_role ==
+      V3QueryRole::COMPETITOR_VERIFICATION ||
+      v3_result.selection_trace[1].selected_query_role == V3QueryRole::DETERMINISTIC_FALLBACK);
+  }
+  assert(v3_result.submitted_q <= v3_config.query_budget);
+
   std::cout << "D-Fix-2.3 decision cycle tests passed\n";
 }

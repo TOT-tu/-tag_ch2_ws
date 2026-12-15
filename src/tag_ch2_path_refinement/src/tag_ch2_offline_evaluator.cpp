@@ -110,6 +110,13 @@ void score_result(
   const double selected_sequence_cost = sequence_cost(problem.reference_costs, result.selected_sequence);
   if (std::isfinite(selected_sequence_cost)) {
     result.sequence_reference_cost = selected_sequence_cost;
+    double sequence_loss = selected_sequence_cost - reference.optimal_cost;
+    if (sequence_loss < 0.0 && std::abs(sequence_loss) <= problem.tie_epsilon) {
+      sequence_loss = 0.0;
+    }
+    if (sequence_loss >= 0.0) {
+      result.sequence_loss = sequence_loss;
+    }
   }
 }
 
@@ -404,6 +411,19 @@ OfflineRunResult run_production(
     cycle.phase1_alpha = 0.0;
     cycle.query_selection_policy = QuerySelectionPolicy::PAPER_LAYERED_OURS_V2;
   }
+  if (config.strategy == OfflineStrategy::COMPETITION_ONLY_V3) {
+    cycle.phase1_alpha = 0.0;
+    cycle.query_selection_policy = QuerySelectionPolicy::COMPETITION_ONLY_V3;
+  } else if (config.strategy == OfflineStrategy::V3_INCUMBENT_SENS_ONLY) {
+    cycle.phase1_alpha = 0.0;
+    cycle.query_selection_policy = QuerySelectionPolicy::V3_INCUMBENT_SENS_ONLY;
+  } else if (config.strategy == OfflineStrategy::COMPETITION_SENSITIVITY_V3) {
+    cycle.phase1_alpha = 0.0;
+    cycle.query_selection_policy = QuerySelectionPolicy::COMPETITION_SENSITIVITY_V3;
+  } else if (config.strategy == OfflineStrategy::V3_RISK_AUGMENTED) {
+    cycle.phase1_alpha = 0.0;
+    cycle.query_selection_policy = QuerySelectionPolicy::V3_RISK_AUGMENTED;
+  }
   cycle.horizon = visible.horizon;
   cycle.max_refreezes = 0U;
   cycle.prepare_duration = std::chrono::seconds(1);
@@ -412,7 +432,11 @@ OfflineRunResult run_production(
   const auto production = run_decision_cycle(oracle, cycle, visible.source_identity.decision_id);
   OfflineRunResult result;
   result.strategy = config.strategy;
-  result.decision_mode = config.strategy == OfflineStrategy::PAPER_LAYERED_OURS_V2 ?
+  result.decision_mode = (config.strategy == OfflineStrategy::PAPER_LAYERED_OURS_V2 ||
+    config.strategy == OfflineStrategy::COMPETITION_ONLY_V3 ||
+    config.strategy == OfflineStrategy::V3_INCUMBENT_SENS_ONLY ||
+    config.strategy == OfflineStrategy::COMPETITION_SENSITIVITY_V3 ||
+    config.strategy == OfflineStrategy::V3_RISK_AUGMENTED) ?
     to_string(config.strategy) : to_string(production.decision_mode);
   result.selection_basis = to_string(production.selection_basis);
   std::size_t selection_index = 0U;
@@ -428,11 +452,19 @@ OfflineRunResult run_production(
     projected.selection_index = selection_index++;
     projected.phase = to_string(trace.phase);
     projected.mode = to_string(trace.mode);
+    projected.query_role = to_string(trace.selected_query_role);
     projected.selection_basis = to_string(trace.basis);
     projected.sensitivity_state = trace.sensitivity_state ?
       to_string(*trace.sensitivity_state) : "NOT_COMPUTED";
     projected.sensitivity_score = trace.sensitivity_score;
     projected.critical_delta = trace.critical_delta;
+    for (const auto & candidate : trace.phase2_candidates) {
+      if (candidate.competitor_structural_importance) {
+        projected.competitor_structural_importance = candidate.competitor_structural_importance;
+      }
+      projected.competitor_has_finite_alternative =
+        projected.competitor_has_finite_alternative || candidate.competitor_has_finite_alternative;
+    }
     projected.sensitivity_partial = trace.sensitivity_partial;
     projected.matrix_revision = trace.matrix_revision_before;
     if (trace.selected_edge) {projected.selected_edge = trace.selected_edge;}
@@ -650,7 +682,11 @@ OfflineRunResult run_offline_strategy(
   }
   if (config.strategy == OfflineStrategy::ONE_STAGE_ADAPTIVE ||
     config.strategy == OfflineStrategy::TWO_STAGE_OURS ||
-    config.strategy == OfflineStrategy::PAPER_LAYERED_OURS_V2) {
+    config.strategy == OfflineStrategy::PAPER_LAYERED_OURS_V2 ||
+    config.strategy == OfflineStrategy::COMPETITION_ONLY_V3 ||
+    config.strategy == OfflineStrategy::V3_INCUMBENT_SENS_ONLY ||
+    config.strategy == OfflineStrategy::COMPETITION_SENSITIVITY_V3 ||
+    config.strategy == OfflineStrategy::V3_RISK_AUGMENTED) {
     StrategyVisibleInput visible{
       problem.candidate_pool, problem.source_identity, problem.heuristic_costs,
       problem.risks, problem.horizon};
@@ -688,6 +724,10 @@ const char * to_string(OfflineStrategy strategy) noexcept
     case OfflineStrategy::ONE_STAGE_ADAPTIVE: return "ONE_STAGE_ADAPTIVE";
     case OfflineStrategy::TWO_STAGE_OURS: return "TWO_STAGE_OURS";
     case OfflineStrategy::PAPER_LAYERED_OURS_V2: return "PAPER_LAYERED_OURS_V2";
+    case OfflineStrategy::COMPETITION_ONLY_V3: return "COMPETITION_ONLY_V3";
+    case OfflineStrategy::V3_INCUMBENT_SENS_ONLY: return "V3_INCUMBENT_SENS_ONLY";
+    case OfflineStrategy::COMPETITION_SENSITIVITY_V3: return "COMPETITION_SENSITIVITY_V3";
+    case OfflineStrategy::V3_RISK_AUGMENTED: return "V3_RISK_AUGMENTED";
     case OfflineStrategy::FULL_QUERY_REFERENCE: return "FULL_QUERY_REFERENCE";
   }
   return "UNKNOWN";

@@ -165,6 +165,10 @@ OfflineStrategy strategy(const std::string & value)
     {"ONE_STAGE_ADAPTIVE", OfflineStrategy::ONE_STAGE_ADAPTIVE},
     {"TWO_STAGE_OURS", OfflineStrategy::TWO_STAGE_OURS},
     {"PAPER_LAYERED_OURS_V2", OfflineStrategy::PAPER_LAYERED_OURS_V2},
+    {"COMPETITION_ONLY_V3", OfflineStrategy::COMPETITION_ONLY_V3},
+    {"V3_INCUMBENT_SENS_ONLY", OfflineStrategy::V3_INCUMBENT_SENS_ONLY},
+    {"COMPETITION_SENSITIVITY_V3", OfflineStrategy::COMPETITION_SENSITIVITY_V3},
+    {"V3_RISK_AUGMENTED", OfflineStrategy::V3_RISK_AUGMENTED},
     {"FULL_QUERY_REFERENCE", OfflineStrategy::FULL_QUERY_REFERENCE}};
   const auto found = values.find(value);
   if (found == values.end()) {throw std::invalid_argument("unknown strategy");}
@@ -224,6 +228,7 @@ void emit(const OfflineProblem & problem, const OfflineRunConfig & config,
   std::cout << ",\"decision_loss\":"; optional_number(std::cout, result.decision_loss);
   std::cout << ",\"relative_decision_loss\":"; optional_number(std::cout, result.relative_decision_loss);
   std::cout << ",\"sequence_reference_cost\":"; optional_number(std::cout, result.sequence_reference_cost);
+  std::cout << ",\"sequence_loss\":"; optional_number(std::cout, result.sequence_loss);
   std::cout << ",\"queries_used\":" << result.queries_used;
   std::cout << ",\"unique_queried_relations\":" << result.unique_queried_relations;
   std::cout << ",\"successful_admissions\":" << result.successful_admissions;

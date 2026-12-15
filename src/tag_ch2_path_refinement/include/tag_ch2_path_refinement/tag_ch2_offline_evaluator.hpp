@@ -22,6 +22,10 @@ enum class OfflineStrategy
   ONE_STAGE_ADAPTIVE,
   TWO_STAGE_OURS,
   PAPER_LAYERED_OURS_V2,
+  COMPETITION_ONLY_V3,
+  V3_INCUMBENT_SENS_ONLY,
+  COMPETITION_SENSITIVITY_V3,
+  V3_RISK_AUGMENTED,
   FULL_QUERY_REFERENCE
 };
 
@@ -70,6 +74,7 @@ struct OfflineQueryTrace
   AdmissionKind admission_status{AdmissionKind::NO_RESULT};
   std::uint64_t matrix_revision{};
   std::size_t query_budget_used{};
+  V3QueryRole query_role{V3QueryRole::NONE};
 };
 
 // Read-only projection of the production selection_trace used by the offline
@@ -79,6 +84,7 @@ struct OfflineSelectionTrace
   std::size_t selection_index{};
   std::string phase;
   std::string mode;
+  std::string query_role;
   std::vector<Edge> candidate_relations;
   std::vector<Edge> missing_or_invalid_risk_relations;
   std::optional<Edge> selected_edge;
@@ -86,6 +92,8 @@ struct OfflineSelectionTrace
   std::string sensitivity_state;
   std::optional<double> sensitivity_score;
   std::optional<double> critical_delta;
+  std::optional<double> competitor_structural_importance;
+  bool competitor_has_finite_alternative{};
   bool sensitivity_partial{};
   std::uint64_t matrix_revision{};
 };
@@ -107,6 +115,7 @@ struct OfflineRunResult
   std::optional<double> decision_loss;
   std::optional<double> relative_decision_loss;
   std::optional<double> sequence_reference_cost;
+  std::optional<double> sequence_loss;
   std::vector<double> reference_fixed_first_costs;
   std::vector<std::size_t> reference_optimal_first_targets;
   double reference_optimal_cost{kInfinity};
