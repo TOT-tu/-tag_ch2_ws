@@ -1,0 +1,17 @@
+{
+  "task_id": "TAG_CH2-FULL-PLANCOST-BOOKSTORE-RECOVERY-AND-ONE-FULL-EXPLORATION-V3",
+  "status": "INCOMPLETE",
+  "source": "derived_from_external_raw_query_diagnostics",
+  "algorithm": "FULL_PLANCOST_DA_DIRECTION_V1",
+  "query_policy": "FULL_MATRIX_QUERY",
+  "total_submitted": 50,
+  "query_counts_by_decision": {"1": 4, "2": 10, "3": 16, "4": 4, "5": 16},
+  "success_count": 43,
+  "trusted_no_path_count": 5,
+  "currency_rejected_after_query_count": 2,
+  "ordinary_failure_count_observed": 0,
+  "trusted_no_path_evidence": {"planner_error_code": 208, "action_terminal": "ABORTED", "status": "NO_VALID_PATH", "cleanup_confirmed": true},
+  "dp_executed_decisions": [1, 3, 5],
+  "dp_not_executed_decisions": [2, 4],
+  "note": "No risk/sensitivity query ordering or Phase 1/Phase 2 selective-query evidence applies to this full-matrix method."
+}

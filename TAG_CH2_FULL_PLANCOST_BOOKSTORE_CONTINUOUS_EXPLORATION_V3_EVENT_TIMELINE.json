@@ -1,0 +1,22 @@
+{
+  "task_id": "TAG_CH2-FULL-PLANCOST-BOOKSTORE-RECOVERY-AND-ONE-FULL-EXPLORATION-V3",
+  "status": "INCOMPLETE",
+  "source": "derived_from_external_runtime_timeline_and_frontier_log",
+  "clock_domain": "ROS_SIM_TIME_FOR_RUNTIME_EVENTS",
+  "events": [
+    {"order": 1, "event": "EXPLORATION_STARTED", "evidence": "episode/frontier_explorer.log", "sim_time_ns": 34890000000},
+    {"order": 2, "event": "DECISION_1_ACCEPTED_AND_DISPATCH_1", "evidence": "episode/frontier_explorer.log", "sim_time_ns": null},
+    {"order": 3, "event": "DISPATCH_1_EXECUTING", "evidence": "episode/nav_diagnostic/navigate_status.jsonl", "sim_time_ns": 36400000000},
+    {"order": 4, "event": "DISPATCH_1_NEAR_GOAL_CANCEL_ACCEPTED", "evidence": "episode/frontier_explorer.log", "sim_time_ns": null},
+    {"order": 5, "event": "DECISION_2_CURRENCY_GEOMETRY_REJECTION", "evidence": "episode/decision_2_traces.json", "sim_time_ns": null},
+    {"order": 6, "event": "DECISION_3_ACCEPTED_AND_DISPATCH_2", "evidence": "episode/frontier_explorer.log", "sim_time_ns": null},
+    {"order": 7, "event": "DISPATCH_2_NEAR_GOAL_CANCEL_ACCEPTED", "evidence": "episode/frontier_explorer.log", "sim_time_ns": null},
+    {"order": 8, "event": "DECISION_4_CURRENCY_CONTENT_REJECTION", "evidence": "episode/decision_4_traces.json", "sim_time_ns": null},
+    {"order": 9, "event": "DECISION_5_ACCEPTED_AND_DISPATCH_3", "evidence": "episode/frontier_explorer.log", "sim_time_ns": null},
+    {"order": 10, "event": "FINALIZER_JSON_DECODE_ERROR", "evidence": "outer_capture/runner_stderr.log", "detail": "decision_3_traces.json contains non-standard inf/-inf"},
+    {"order": 11, "event": "INFRASTRUCTURE_FAILURE_STOP_TRIGGER", "evidence": "episode/runtime_stop_trigger.json"},
+    {"order": 12, "event": "STOP_ACCEPTED", "evidence": "episode/runtime_stop_timeline.json"},
+    {"order": 13, "event": "IDLE_CONFIRMED_AND_CLEANUP_CONFIRMED", "evidence": "episode/runtime_stop_timeline.json; episode/process_cleanup_summary.txt"}
+  ],
+  "note": "The raw Explorer log is authoritative for dispatch continuity; the generated closure summary is retained but not allowed to overrule it when counts differ."
+}

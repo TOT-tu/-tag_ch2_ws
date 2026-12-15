@@ -1,0 +1,15 @@
+{
+  "task_id": "TAG_CH2-FULL-PLANCOST-BOOKSTORE-RECOVERY-AND-ONE-FULL-EXPLORATION-V3",
+  "status": "INCOMPLETE",
+  "source": "derived_from_external_frontier_log_and_nav_observer",
+  "same_episode": true,
+  "dispatches": [
+    {"dispatch_id": 1, "decision_id": 1, "goal_uuid_prefix": "94bad68c", "accepted": true, "executing": true, "succeeded": false, "canceled": true, "aborted": false, "cancel_reason": "near_goal_distance_0.31m_threshold_0.50m", "next_decision_observed": true, "next_goal_dispatched": true},
+    {"dispatch_id": 2, "decision_id": 3, "goal_uuid_prefix": "069ca715", "accepted": true, "executing": true, "succeeded": false, "canceled": true, "aborted": false, "cancel_reason": "near_goal_distance_0.16m_threshold_0.50m", "next_decision_observed": true, "next_goal_dispatched": true},
+    {"dispatch_id": 3, "decision_id": 5, "goal_uuid_prefix": "fd98aeec", "accepted": true, "executing": true, "succeeded": false, "canceled": true, "aborted": false, "cancel_reason": "infrastructure_failure_cleanup", "next_decision_observed": false, "next_goal_dispatched": false}
+  ],
+  "totals": {"accepted": 3, "executing": 3, "succeeded": 0, "canceled": 3, "aborted": 0},
+  "continuity_result": "PASS_FOR_SECOND_AND_THIRD_GOAL_DISPATCH_IN_SAME_EPISODE",
+  "natural_completion": false,
+  "returned_to_start": false
+}

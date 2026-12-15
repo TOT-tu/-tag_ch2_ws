@@ -1,0 +1,13 @@
+{
+  "task_id": "TAG_CH2-FULL-PLANCOST-BOOKSTORE-RECOVERY-AND-ONE-FULL-EXPLORATION-V3",
+  "status": "INCOMPLETE",
+  "source": "derived_from_external_raw_decision_traces",
+  "decisions": [
+    {"decision_id": 1, "candidate_count": 2, "effective_horizon": 2, "expected_relations": 4, "submitted": 4, "success": 4, "trusted_no_path": 0, "matrix_status": "FULL_MATRIX_RESOLVED", "matrix_semantics": "STRICT_SINGLE_SNAPSHOT", "dp": "COMPUTED", "selected_sequence": [1, 2], "selected_first": 1, "dispatch_id": 1},
+    {"decision_id": 2, "candidate_count": 4, "effective_horizon": 4, "expected_relations": 16, "submitted": 10, "success": 9, "trusted_no_path": 0, "matrix_status": "PARTIAL_MATRIX", "matrix_semantics": "STRICT_SINGLE_SNAPSHOT", "dp": "NOT_EXECUTED", "selected_sequence": [], "selected_first": null, "dispatch_id": null, "rejection": "POST_QUERY_CURRENCY_CHECK:INPUT_REFRESH_REQUIRED:FORMAL_MAP_OR_COST_CHANGE"},
+    {"decision_id": 3, "candidate_count": 4, "effective_horizon": 4, "expected_relations": 16, "submitted": 16, "success": 14, "trusted_no_path": 2, "matrix_status": "FULL_MATRIX_RESOLVED", "matrix_semantics": "ROLLING_PLANNER_MATRIX", "dp": "COMPUTED", "selected_sequence": [2, 1, 4, 3], "selected_first": 2, "dispatch_id": 2},
+    {"decision_id": 4, "candidate_count": 4, "effective_horizon": 4, "expected_relations": 16, "submitted": 4, "success": 3, "trusted_no_path": 0, "matrix_status": "PARTIAL_MATRIX", "matrix_semantics": "STRICT_SINGLE_SNAPSHOT", "dp": "NOT_EXECUTED", "selected_sequence": [], "selected_first": null, "dispatch_id": null, "rejection": "POST_QUERY_CURRENCY_CHECK:INPUT_REFRESH_REQUIRED:FORMAL_MAP_OR_COST_CHANGE"},
+    {"decision_id": 5, "candidate_count": 4, "effective_horizon": 4, "expected_relations": 16, "submitted": 16, "success": 13, "trusted_no_path": 3, "matrix_status": "FULL_MATRIX_RESOLVED", "matrix_semantics": "ROLLING_PLANNER_MATRIX", "dp": "COMPUTED", "selected_sequence": [1, 2, 4, 3], "selected_first": 1, "dispatch_id": 3}
+  ],
+  "phase_1_phase_2_risk_queries": "NOT_APPLICABLE_FULL_PLANCOST"
+}

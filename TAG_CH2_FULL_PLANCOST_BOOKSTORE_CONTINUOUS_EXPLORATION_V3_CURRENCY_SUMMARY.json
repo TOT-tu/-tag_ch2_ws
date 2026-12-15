@@ -1,0 +1,11 @@
+{
+  "task_id": "TAG_CH2-FULL-PLANCOST-BOOKSTORE-RECOVERY-AND-ONE-FULL-EXPLORATION-V3",
+  "status": "INCOMPLETE",
+  "source": "derived_from_external_raw_currency_diagnostics",
+  "decision_2": {"full_currency_status": "STALE", "occupancy_changed": true, "raw_cost_changed": false, "geometry_incompatible": true, "frozen_occupancy_origin_x": -1.65888, "current_occupancy_origin_x": -1.67238, "classification": "STRUCTURAL_GEOMETRY_CHANGE"},
+  "decision_3": {"matrix_semantics": "ROLLING_PLANNER_MATRIX", "full_matrix_resolved": true, "online_estimate_observed": true, "strict_single_snapshot": false},
+  "decision_4": {"full_currency_status": "STALE", "occupancy_changed": true, "raw_cost_changed": true, "geometry_incompatible": false, "classification": "CONTENT_CHANGE_REJECTED_BY_CURRENT_POST_QUERY_GATE"},
+  "decision_5": {"matrix_semantics": "ROLLING_PLANNER_MATRIX", "full_matrix_resolved": true, "online_estimate_observed": true, "strict_single_snapshot": false},
+  "raw_costmap_observer": {"accepted": 50, "written": 50, "dropped_queue_full": 0, "dropped_write_failure": 0, "flush_complete": true},
+  "conclusion": "Real execution did not prove safe production acceptance of all rolling content updates."
+}

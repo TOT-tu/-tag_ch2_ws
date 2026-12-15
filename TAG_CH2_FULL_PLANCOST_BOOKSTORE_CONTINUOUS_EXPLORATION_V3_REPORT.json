@@ -1,0 +1,80 @@
+{
+  "task_id": "TAG_CH2-FULL-PLANCOST-BOOKSTORE-RECOVERY-AND-ONE-FULL-EXPLORATION-V3",
+  "status": "INCOMPLETE",
+  "source_fix_pass": "PASS",
+  "real_exploration_entered": "PASS",
+  "full_exploration_completed": "FAIL",
+  "acceptance_evidence_integrity": "FAIL",
+  "runtime_dependency_git_coverage": "PASS",
+  "algorithm_branch": "feature/ch2-bookstore-continuous-exploration-v3",
+  "algorithm_runtime_sha": "ecc1572fce40035d1c7c94ef3b8eb136c5670102",
+  "explorer_branch": "feature/ch2-bookstore-continuous-exploration-v3",
+  "explorer_runtime_sha": "68423b99fafad3976b08b2bea7f2b007cbe1b87e",
+  "algorithm": "FULL_PLANCOST_DA_DIRECTION_V1",
+  "scene": "bookstore",
+  "start": "S0",
+  "run_id": "86201",
+  "episode_id": "CH2_FORMAL_FULL_PLANCOST_DA_DIRECTION_V1_S0_86201",
+  "runtime": {
+    "ros_distro": "jazzy",
+    "actual_rmw": "rmw_fastrtps_cpp",
+    "ros_domain_id": "223",
+    "ros_localhost_only": "0",
+    "image_id": "sha256:8a4fb7bc31bc7ea81893e34e5d979acd02bf8f220ed95f17c56500242c2a1e59"
+  },
+  "counts": {
+    "prestart_attempt_count": 2,
+    "formal_invocation_command_errors_before_start": 2,
+    "explorer_start_accepted_count": 1,
+    "effective_exploration_episode_count": 1,
+    "explorer_stop_count": 1,
+    "navigation_goal_dispatch_count_raw_log": 3,
+    "decision_trace_file_count": 5,
+    "planner_query_submitted_count": 50,
+    "fallback_decision_count": 0,
+    "frontier_exhausted": false,
+    "returned_to_start": false,
+    "final_idle": true,
+    "stop_confirmed": true,
+    "cleanup_confirmed": true
+  },
+  "gates": {
+    "G0": "PASS",
+    "G1": "PASS",
+    "G2": "PASS",
+    "G3": "PASS",
+    "G4": "PASS_TEST_SCOPE_REAL_BOUNDARY_EXPOSED",
+    "G5": "PASS_SYNTHETIC_REAL_NOT_OBSERVED",
+    "G6": "PASS",
+    "G7": "PASS",
+    "G8": "PARTIAL"
+  },
+  "decisions": [
+    {"decision_id": 1, "expected_relations": 4, "submitted": 4, "success": 4, "trusted_no_path": 0, "matrix_status": "FULL_MATRIX_RESOLVED", "matrix_semantics": "STRICT_SINGLE_SNAPSHOT", "selected_sequence": [1, 2], "result": "DISPATCH_1"},
+    {"decision_id": 2, "expected_relations": 16, "submitted": 10, "success": 9, "trusted_no_path": 0, "matrix_status": "PARTIAL_MATRIX", "matrix_semantics": "STRICT_SINGLE_SNAPSHOT", "selected_sequence": [], "result": "CURRENCY_GEOMETRY_REJECTION"},
+    {"decision_id": 3, "expected_relations": 16, "submitted": 16, "success": 14, "trusted_no_path": 2, "matrix_status": "FULL_MATRIX_RESOLVED", "matrix_semantics": "ROLLING_PLANNER_MATRIX", "selected_sequence": [2, 1, 4, 3], "result": "DISPATCH_2"},
+    {"decision_id": 4, "expected_relations": 16, "submitted": 4, "success": 3, "trusted_no_path": 0, "matrix_status": "PARTIAL_MATRIX", "matrix_semantics": "STRICT_SINGLE_SNAPSHOT", "selected_sequence": [], "result": "CURRENCY_CONTENT_REJECTION"},
+    {"decision_id": 5, "expected_relations": 16, "submitted": 16, "success": 13, "trusted_no_path": 3, "matrix_status": "FULL_MATRIX_RESOLVED", "matrix_semantics": "ROLLING_PLANNER_MATRIX", "selected_sequence": [1, 2, 4, 3], "result": "DISPATCH_3"}
+  ],
+  "navigation": {
+    "dispatches": 3,
+    "executing_observed": 3,
+    "succeeded": 0,
+    "canceled": 3,
+    "aborted": 0,
+    "goal_1_cancel_reason": "near_goal_preemption_distance_0.31m_threshold_0.50m",
+    "goal_2_cancel_reason": "near_goal_preemption_distance_0.16m_threshold_0.50m",
+    "goal_3_cancel_reason": "infrastructure_failure_cleanup"
+  },
+  "stop_analysis": {
+    "first_algorithm_boundary_event": "Decision 2 POST_QUERY_CURRENCY_CHECK with occupancy origin change and geometry_incompatible=true",
+    "direct_final_stop_reason": "E1 finalizer JSONDecodeError on non-standard inf/-inf in decision_3_traces.json",
+    "runtime_stop_trigger": "INFRASTRUCTURE_FAILURE",
+    "metric_finalization": "NOT_ADMITTED",
+    "recovery_blocked_by": "single effective episode already entered; contract forbids second Start"
+  },
+  "evidence_root": "/home/robot/TAG_CH2_FULL_PLANCOST_BOOKSTORE_V3_20261216/attempt_01",
+  "raw_evidence_retained_outside_git": true,
+  "word_document_modified": false,
+  "next_action": "STOP_AND_WAIT_FOR_INDEPENDENT_REVIEW"
+}
