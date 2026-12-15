@@ -3,10 +3,23 @@
 #include "tag_ch2_path_refinement/tag_ch2_types.hpp"
 
 #include <cstddef>
+#include <cstdint>
+#include <string>
+#include <optional>
 #include <vector>
 
 namespace tag_ch2
 {
+
+struct CompetitionProvenance
+{
+  bool attached{};
+  std::uint64_t freeze_id{};
+  std::uint64_t matrix_revision{};
+  std::string candidate_mapping_identity;
+  std::size_t planning_horizon{};
+  std::string unified_cost_profile;
+};
 
 struct FirstTargetCompetition
 {
@@ -14,7 +27,20 @@ struct FirstTargetCompetition
   std::size_t selected_first{0U};
   std::vector<std::size_t> tied_first_targets;
   std::vector<std::size_t> selected_sequence;
+  std::optional<std::size_t> competitor_first;
+  double incumbent_cost{kInfinity};
+  double competitor_cost{kInfinity};
+  double competition_gap{kInfinity};
+  std::vector<std::size_t> competitor_sequence;
   bool has_exact_k_sequence{false};
+  CompetitionProvenance provenance;
+};
+
+struct CompetitionRelationClassification
+{
+  std::vector<Edge> incumbent_only;
+  std::vector<Edge> competitor_only;
+  std::vector<Edge> shared;
 };
 
 struct EdgeCostEnvelope
@@ -47,6 +73,17 @@ struct EdgeSensitivity
 
 FirstTargetCompetition compute_first_target_competition(
   const CostMatrix & costs, std::size_t horizon, double epsilon = kDefaultEpsilon);
+
+CompetitionRelationClassification classify_competition_relations(
+  const FirstTargetCompetition & competition);
+
+void attach_competition_provenance(
+  FirstTargetCompetition & competition,
+  std::uint64_t freeze_id,
+  std::uint64_t matrix_revision,
+  std::string candidate_mapping_identity,
+  std::size_t planning_horizon,
+  std::string unified_cost_profile);
 
 double compute_fixed_first_cost_forward(
   const CostMatrix & costs, std::size_t horizon, std::size_t first_target);

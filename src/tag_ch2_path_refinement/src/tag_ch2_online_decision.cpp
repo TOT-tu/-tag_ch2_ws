@@ -12,6 +12,15 @@ namespace tag_ch2
 {
 namespace
 {
+void annotate_competition(
+  FirstTargetCompetition & competition, const FrozenDecisionContext & frozen)
+{
+  attach_competition_provenance(
+    competition, frozen.source_identity.freeze_id, frozen.matrix_revision,
+    frozen.candidate_mapping_identity, frozen.horizon,
+    to_string(frozen.unified_cost.profile));
+}
+
 bool valid_identity(const FrozenSourceIdentity & identity)
 {
   return identity.run_id != 0U && identity.decision_id != 0U && identity.freeze_id != 0U &&
@@ -398,8 +407,10 @@ DpExecutionResult DpBudgetExecutor::solve_first_target(
       ++context_.dp_solver_count;
     }
     const auto compute_start = std::chrono::steady_clock::now();
+    auto competition = compute_first_target_competition(frozen.C_lower, frozen.horizon);
+    annotate_competition(competition, frozen);
     auto result = DpExecutionResult{DpExecutionStatus::COMPUTED,
-      compute_first_target_competition(frozen.C_lower, frozen.horizon), std::nullopt, true};
+      std::move(competition), std::nullopt, true};
     context_.baseline_dp_compute_duration += std::chrono::steady_clock::now() - compute_start;
     cache_[key] = result; ++context_.baseline_dp_count;
     return result;
@@ -408,8 +419,10 @@ DpExecutionResult DpBudgetExecutor::solve_first_target(
     return {DpExecutionStatus::DP_BUDGET_EXHAUSTED, std::nullopt, std::nullopt, false};
   }
   const auto compute_start = std::chrono::steady_clock::now();
+  auto competition = compute_first_target_competition(frozen.C_work, frozen.horizon);
+  annotate_competition(competition, frozen);
   auto result = DpExecutionResult{DpExecutionStatus::COMPUTED,
-    compute_first_target_competition(frozen.C_work, frozen.horizon), std::nullopt, false};
+    std::move(competition), std::nullopt, false};
   context_.working_dp_compute_duration += std::chrono::steady_clock::now() - compute_start;
   ++context_.working_dp_compute_count;
   cache_[key] = result; ++context_.dp_solver_count;

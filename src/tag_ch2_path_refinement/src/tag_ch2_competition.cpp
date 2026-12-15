@@ -278,6 +278,7 @@ FirstTargetCompetition compute_first_target_competition(
 {
   validate_problem(costs, horizon);
   FirstTargetCompetition result;
+  result.provenance.planning_horizon = horizon;
   result.costs.assign(costs.candidate_count() + 1U, kInfinity);
   if (horizon == 0U || horizon > costs.candidate_count()) {
     return result;
@@ -300,8 +301,99 @@ FirstTargetCompetition compute_first_target_competition(
     }
   }
   result.selected_first = result.tied_first_targets.front();
+  result.incumbent_cost = result.costs[result.selected_first];
   result.selected_sequence = solver.reconstruct(result.selected_first, horizon, epsilon);
+
+  // The strongest competitor is the least-cost finite first target other than
+  // the deterministic incumbent.  Approximate ties use candidate ID as the
+  // stable secondary key, matching the existing first-target tie policy.
+  std::size_t competitor = 0U;
+  double competitor_cost = kInfinity;
+  for (std::size_t first = 1U; first <= costs.candidate_count(); ++first) {
+    if (first == result.selected_first || !std::isfinite(result.costs[first])) {
+      continue;
+    }
+    if (!std::isfinite(competitor_cost) || result.costs[first] < competitor_cost - epsilon ||
+      (approximately_equal(result.costs[first], competitor_cost, epsilon) && first < competitor))
+    {
+      competitor = first;
+      competitor_cost = result.costs[first];
+    }
+  }
+  if (competitor != 0U) {
+    result.competitor_first = competitor;
+    result.competitor_cost = competitor_cost;
+    result.competition_gap = competitor_cost - result.incumbent_cost;
+    result.competitor_sequence = solver.reconstruct(competitor, horizon, epsilon);
+  }
   return result;
+}
+
+namespace
+{
+
+std::vector<Edge> sequence_edges(const std::vector<std::size_t> & sequence)
+{
+  std::vector<Edge> edges;
+  if (sequence.empty()) {
+    return edges;
+  }
+  edges.reserve(sequence.size());
+  std::size_t source = 0U;
+  for (const auto target : sequence) {
+    if (target == 0U) {
+      return {};
+    }
+    const Edge edge{source, target};
+    if (edge.source == edge.target) {
+      return {};
+    }
+    if (std::find(edges.begin(), edges.end(), edge) != edges.end()) {
+      return {};
+    }
+    edges.push_back(edge);
+    source = target;
+  }
+  return edges;
+}
+
+}  // namespace
+
+CompetitionRelationClassification classify_competition_relations(
+  const FirstTargetCompetition & competition)
+{
+  const auto incumbent_edges = sequence_edges(competition.selected_sequence);
+  const auto competitor_edges = sequence_edges(competition.competitor_sequence);
+  CompetitionRelationClassification result;
+  for (const auto & edge : incumbent_edges) {
+    if (std::find(competitor_edges.begin(), competitor_edges.end(), edge) == competitor_edges.end()) {
+      result.incumbent_only.push_back(edge);
+    } else {
+      result.shared.push_back(edge);
+    }
+  }
+  for (const auto & edge : competitor_edges) {
+    if (std::find(incumbent_edges.begin(), incumbent_edges.end(), edge) == incumbent_edges.end()) {
+      result.competitor_only.push_back(edge);
+    }
+  }
+  return result;
+}
+
+void attach_competition_provenance(
+  FirstTargetCompetition & competition,
+  std::uint64_t freeze_id,
+  std::uint64_t matrix_revision,
+  std::string candidate_mapping_identity,
+  std::size_t planning_horizon,
+  std::string unified_cost_profile)
+{
+  competition.provenance.attached = true;
+  competition.provenance.freeze_id = freeze_id;
+  competition.provenance.matrix_revision = matrix_revision;
+  competition.provenance.candidate_mapping_identity = std::move(candidate_mapping_identity);
+  competition.provenance.planning_horizon = planning_horizon;
+  competition.provenance.unified_cost_profile = std::move(unified_cost_profile);
 }
 
 double compute_fixed_first_cost_forward(
