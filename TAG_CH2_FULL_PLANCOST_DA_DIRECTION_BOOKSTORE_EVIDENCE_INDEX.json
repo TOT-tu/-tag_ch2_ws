@@ -1,0 +1,62 @@
+{
+  "schema": "tag_ch2_full_plancost_da_direction_bookstore_evidence_index_v1",
+  "task_id": "TAG_CH2-FULL-PLANNER-COST-DA-DIRECTION-BOOKSTORE-V1",
+  "status": "EXTERNAL_RAW_EVIDENCE_INDEXED",
+  "raw_root": "/home/robot/TAG_CH2_FULL_PLANCOST_DA_DIRECTION_BOOKSTORE_S0_20261216_86162",
+  "deployment_manifest": {
+    "path": "/home/robot/TAG_CH2_FULL_PLANCOST_DEPLOYMENT_20261216/deployment_manifest.json",
+    "sha256": "aec881610cd7c3e88eaea1b9ba48a4ef326892550869212fbd5f0b115cf56f61"
+  },
+  "identity": {
+    "algorithm_sha": "7c6dea87208c60221ee13ee9aba4a4ee9f16b56b",
+    "explorer_sha": "517a5b79d186f64155fef1e3431c7194bbaa6631",
+    "run_id": "86162",
+    "episode_id": "CH2_FORMAL_FULL_PLANCOST_DA_DIRECTION_V1_S0_86162"
+  },
+  "groups": {
+    "decision": [
+      {"path": "episode/decision_navigation_closure_summary.json", "sha256": "60190dbb6690054289811020e9afb248f6f3e68ea248da87b87f96d940aada42"},
+      {"path": "episode/decision_1_traces.json", "sha256": "4df16b340efa44f057eddb9606895cf06a4b5dd40672b124e3e04a6dabd802fd"},
+      {"path": "episode/decision_2_traces.json", "sha256": "abaad7e40606cb3c3b14a06507e0406828128a4aed50ec155599abd236164559"}
+    ],
+    "planner": [
+      {"path": "analysis/TAG_CH2_OURS_ENDGAME_PLANNER.csv", "role": "planner_submission_and_terminal_summary"},
+      {"path": "analysis/TAG_CH2_OURS_ENDGAME_MATRICES.csv", "role": "matrix_resolution_and_revision_summary"}
+    ],
+    "currency": [
+      {"path": "episode/tag_ch2_online.log", "sha256": "06d9f2d516894e4073f6ce91a9bb20fac0b54c7b7cc14b9fb5b2581799a96469"},
+      {"path": "analysis/TAG_CH2_OURS_ENDGAME_DECISIONS.csv", "role": "decision_currency_and_admission_summary"},
+      {"path": "episode/decision_2.json", "role": "first_post_query_currency_invalidation"}
+    ],
+    "navigation": [
+      {"path": "episode/nav_diagnostic/navigate_status.jsonl", "sha256": "9e1d342f558e0f8c247f835a4d70f4d00fa3fbc5cfd9a85394f7c8cf7a9c0ad4"},
+      {"path": "episode/nav_diagnostic/navigate_feedback.jsonl", "sha256": "a5084b81b3377655ba8ddc88c0531114c926fbc76f8cc02e990921bd787d3e3f"},
+      {"path": "analysis/TAG_CH2_OURS_ENDGAME_NAVIGATION.csv", "role": "dispatch_terminal_and_gap_summary"}
+    ],
+    "timeline": [
+      {"path": "analysis/TAG_CH2_OURS_ENDGAME_EVENT_TIMELINE.csv", "role": "unified_event_timeline"},
+      {"path": "episode/frontier_explorer.log", "sha256": "449c6c41527a66ec5db05238b87661e0888fd64f59f4fc72b5c02e26dc00018e"},
+      {"path": "episode/runtime_stop_trigger.json", "role": "structured_stop_trigger"}
+    ],
+    "readiness_and_cleanup": [
+      {"path": "episode/prestart_parameter_readback.json", "sha256": "9b14d2a43dfff924686bb7816126af471370c450d4a94fc9b78b4abb001f4ac5"},
+      {"path": "episode/persistent_lifecycle_gate_validation.json", "sha256": "f680688127db6cf08982af32246c7efff31ca1600f474d9901189e4af0dae17b"},
+      {"path": "episode/explorer_start.log", "sha256": "f2f104c8eb898b2d68e015179e4e54e9db37d975c20cb6f449ebb5c677dfba20"},
+      {"path": "episode/cleanup_stop.log", "sha256": "ad78ffac24ad0025429dbdd74cb94cff6720ccdd6ed46959fd3cb8ded5972baa"},
+      {"path": "episode/process_cleanup_summary.txt", "sha256": "ddc0816aeb5139ee6a8530ff0c04a5023df069de2edfec812172a6b9bb7ae01b"}
+    ],
+    "metrics": [
+      {"path": "episode/metrics/episode_interval_metrics.json", "sha256": "9a2114998c4dc2540d9542268e6cab6e7ef0771e53f9437190e962915439ec84"},
+      {"path": "episode/metrics/episode_metric_admission.json", "sha256": "79a810c8e79eba237a6eea2489a8063b03b2f9457544bd9963a9a240ba65b10d"},
+      {"path": "episode/metrics/episode_timeseries.csv", "sha256": "d846c66ca5ae751a7e751af60903b87c0155dc8710f23a76b339916811388f88"}
+    ]
+  },
+  "known_gaps": [
+    "coverage evaluation is NOT_VERIFIED",
+    "raw costmap observer recorded accepted=0,written=0 for all six decisions",
+    "final post-query Currency transition lacks a detailed final observation",
+    "historical persistent probe files were not produced"
+  ],
+  "large_raw_evidence_committed": false,
+  "cleanup": {"application_stop": "CONFIRMED", "container_removed": true, "container_absent_after_cleanup": true}
+}

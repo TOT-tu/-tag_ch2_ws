@@ -1,0 +1,154 @@
+{
+  "schema": "tag_ch2_full_plancost_da_direction_bookstore_report_v1",
+  "task_id": "TAG_CH2-FULL-PLANNER-COST-DA-DIRECTION-BOOKSTORE-V1",
+  "status": "INCOMPLETE_REAL_PILOT_DID_NOT_COMPLETE_FULL_EXPLORATION",
+  "source_identity": {
+    "algorithm_branch": "feature/ch2-full-plancost-da-direction-bookstore-v1",
+    "algorithm_base_sha": "b57249d94b3aa1304d7d80aa4f1b6c930d833094",
+    "algorithm_sha": "7c6dea87208c60221ee13ee9aba4a4ee9f16b56b",
+    "explorer_branch": "feature/ch2-full-plancost-da-direction-bookstore-v1",
+    "explorer_base_sha": "11bf6c2a542d05c924d1902e1e72588f9932ece2",
+    "explorer_sha": "517a5b79d186f64155fef1e3431c7194bbaa6631",
+    "algorithm_id": "FULL_PLANCOST_DA_DIRECTION_V1",
+    "legacy_and_paper_layered_preserved": true
+  },
+  "deployment": {
+    "manifest": "/home/robot/TAG_CH2_FULL_PLANCOST_DEPLOYMENT_20261216/deployment_manifest.json",
+    "manifest_sha256": "aec881610cd7c3e88eaea1b9ba48a4ef326892550869212fbd5f0b115cf56f61",
+    "build_type": "Debug",
+    "image": "autonomous-exploration-benchmark:jazzy-harmonic",
+    "image_id": "sha256:8a4fb7bc31bc7ea81893e34e5d979acd02bf8f220ed95f17c56500242c2a1e59",
+    "actual_rmw": "rmw_fastrtps_cpp"
+  },
+  "gates": {
+    "G0": "PASS",
+    "G1": "PASS_WITH_HISTORICAL_FIXTURE_CAVEAT",
+    "G2": "PASS",
+    "G3": "PARTIAL",
+    "G4": "PASS",
+    "G5": "PASS_ONE_DECISION",
+    "G6": "PASS",
+    "G7": "PASS",
+    "G8": "PASS",
+    "core_readiness_evidence_complete": "PASS",
+    "full_diagnostic_evidence_complete": "PARTIAL",
+    "pilot_acceptance": "FAIL"
+  },
+  "pilot": {
+    "preflight_run_id": "86160",
+    "rejected_reserved_id": "86161",
+    "actual_run_count": 1,
+    "actual_run_id": "86162",
+    "episode_id": "CH2_FORMAL_FULL_PLANCOST_DA_DIRECTION_V1_S0_86162",
+    "evidence_root": "/home/robot/TAG_CH2_FULL_PLANCOST_DA_DIRECTION_BOOKSTORE_S0_20261216_86162",
+    "start_confirmed_once": true,
+    "exploration_started": true,
+    "frontier_exhausted": false,
+    "return_succeeded": false,
+    "episode_complete": false,
+    "stop_confirmed": true,
+    "cleanup_confirmed": true,
+    "explorer_stop_reason": "EXPLORATION_RECOVERY_EXHAUSTED:NONREFRESH_FAILURE_LIMIT",
+    "explorer_stop_category": "RECOVERY_BUDGET_EXHAUSTED",
+    "ours_method_participation": "CONFIRMED_FOR_ONE_FULL_MATRIX_DECISION_ONLY",
+    "full_exploration_acceptance": "FAIL",
+    "new_formal_scientific_data": false,
+    "engineering_runtime_evidence": true
+  },
+  "decisions": {
+    "formal_request_count": 6,
+    "decision_output_available": "YES_FOR_DECISION_1_ONLY",
+    "decision_quality_verified": false,
+    "decision_1": {
+      "candidate_count": 3,
+      "expected_relations": 9,
+      "resolved_relations": 9,
+      "status": "FULL_MATRIX_RESOLVED",
+      "planner_submissions": 9,
+      "admissions": {"B3_CURRENT": 9, "DIAGNOSTIC_ONLY": 0, "NO_RESULT": 0},
+      "working_matrix_revision": 9,
+      "working_matrix_digest": "ad09935221816d3f",
+      "exact_k_sequence": [1, 3, 2],
+      "selected_source_index": 0,
+      "direction_heading_valid": false,
+      "da_direction_scores": {
+        "1": {"fixed_first_cost": 4.47914, "da": -0.990856, "direction_cosine": 0.0, "combined": -0.362054},
+        "2": {"fixed_first_cost": 4.45582, "da": -1.64313, "direction_cosine": 0.0, "combined": -0.600392},
+        "3": {"fixed_first_cost": 4.82166, "da": -1.81881, "direction_cosine": 0.0, "combined": -0.664584}
+      }
+    },
+    "decision_2": {"candidate_count": 4, "submitted": 2, "resolved": 1, "status": "PARTIAL", "terminal": "POST_QUERY_CURRENCY_CHECK", "reason": "INPUT_REFRESH_REQUIRED:FORMAL_MAP_OR_COST_CHANGE"},
+    "decision_3": {"candidate_count": 4, "submitted": 1, "resolved": 0, "status": "PARTIAL", "terminal": "POST_QUERY_CURRENCY_CHECK", "reason": "INPUT_REFRESH_REQUIRED:FORMAL_MAP_OR_COST_CHANGE"},
+    "decision_4": {"candidate_count": 4, "submitted": 4, "resolved": 3, "status": "PARTIAL", "terminal": "POST_QUERY_CURRENCY_CHECK", "reason": "INPUT_REFRESH_REQUIRED:FORMAL_MAP_OR_COST_CHANGE"},
+    "decision_5": {"candidate_count": 4, "submitted": 16, "resolved": 14, "status": "PARTIAL", "ordinary_failures": 2, "reason": "ACTION_FAILURE:PARTIAL_MATRIX_NO_ESTIMATE"},
+    "decision_6": {"candidate_count": 4, "submitted": 16, "resolved": 13, "status": "PARTIAL", "ordinary_failures": 3, "reason": "ACTION_FAILURE:PARTIAL_MATRIX_NO_ESTIMATE"}
+  },
+  "planner": {
+    "submission_count": 48,
+    "trusted_result_count": 43,
+    "trusted_admission_count": 40,
+    "matrix_update_count": 40,
+    "pre_submit_rejection_count": 0,
+    "baseline_fallback_count": 0,
+    "full_matrix_query_selection_basis": "FULL_MATRIX_QUERY",
+    "risk_sensitivity_selected_edges": 0,
+    "ordinary_failure_is_not_trusted_unreachable": true
+  },
+  "currency": {
+    "B3_CURRENT": 40,
+    "DIAGNOSTIC_ONLY": 3,
+    "NO_RESULT": 5,
+    "first_abnormal_category": "INPUT_REFRESH_REQUIRED:FORMAL_MAP_OR_COST_CHANGE",
+    "post_query_hard_invalidation_observed": true,
+    "raw_costmap_pair_observer": "accepted=0,written=0_in_all_six_decisions",
+    "exact_raw_only_cause_proven": false,
+    "production_currency_relaxed": false
+  },
+  "navigation": {
+    "navigate_submission_count": 1,
+    "terminal_counts": {"CANCELED_STATUS_5": 1, "SUCCEEDED": 0, "ABORTED": 0},
+    "dispatch_to_terminal_seconds": 6.487469,
+    "preemption_distance_m": 0.49,
+    "preemption_threshold_m": 0.5,
+    "next_goal_gap": "NOT_APPLICABLE",
+    "observer_dropped_records": 0,
+    "observer_max_callback_latency_ms": 6.47,
+    "navigation_primary_failure": false
+  },
+  "timeline": {
+    "start": "EXPLORATION_STARTED",
+    "decision_1": "FULL_MATRIX_RESOLVED_AND_GOAL_DISPATCHED",
+    "navigation": "EXECUTING_TO_CANCELING_TO_CANCELED",
+    "decision_2_to_4": "POST_QUERY_CURRENCY_INPUT_REFRESH_INVALIDATION",
+    "decision_5_to_6": "ORDINARY_PLANNER_FAILURES_LEFT_PARTIAL_MATRIX",
+    "stop": "EXPLORATION_RECOVERY_EXHAUSTED:NONREFRESH_FAILURE_LIMIT",
+    "cleanup": "APPLICATION_AND_CONTAINER_CLEANUP_CONFIRMED"
+  },
+  "failure_analysis": {
+    "first_abnormal_event": "decision_2_post_query_currency_check",
+    "direct_stop_cause": "bounded_recovery_budget_exhausted",
+    "recovery_blocked_by": ["strict_currency_rejection", "partial_matrix_rejection", "untrusted_ordinary_planner_failures", "no_baseline_fallback", "bounded_redecision_budget"],
+    "not_all_currency_failure": true,
+    "coverage_status": "NOT_VERIFIED",
+    "full_diagnostic_evidence_complete": false
+  },
+  "evidence_paths": {
+    "raw_root": "/home/robot/TAG_CH2_FULL_PLANCOST_DA_DIRECTION_BOOKSTORE_S0_20261216_86162",
+    "decision_summary": "episode/decision_navigation_closure_summary.json",
+    "decision_traces": ["episode/decision_1_traces.json", "episode/decision_2_traces.json"],
+    "planner_csv": "analysis/TAG_CH2_OURS_ENDGAME_PLANNER.csv",
+    "currency_log": "episode/tag_ch2_online.log",
+    "navigation_status": "episode/nav_diagnostic/navigate_status.jsonl",
+    "navigation_feedback": "episode/nav_diagnostic/navigate_feedback.jsonl",
+    "timeline_csv": "analysis/TAG_CH2_OURS_ENDGAME_EVENT_TIMELINE.csv",
+    "stop_trigger": "episode/runtime_stop_trigger.json",
+    "cleanup": "episode/process_cleanup_summary.txt"
+  },
+  "integrity": {
+    "acceptance_evidence_integrity": "PASS",
+    "runtime_dependency_git_coverage": "PASS",
+    "large_raw_evidence_committed": false,
+    "report_is_honest_about_incomplete_acceptance": true,
+    "next_real_run_started": false
+  }
+}
