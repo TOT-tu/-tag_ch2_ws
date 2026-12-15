@@ -85,6 +85,7 @@ struct OfflineSelectionTrace
   std::string phase;
   std::string mode;
   std::string query_role;
+  std::optional<double> risk_score;
   std::vector<Edge> candidate_relations;
   std::vector<Edge> missing_or_invalid_risk_relations;
   std::optional<Edge> selected_edge;

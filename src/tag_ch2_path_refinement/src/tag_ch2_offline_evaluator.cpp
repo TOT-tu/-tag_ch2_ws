@@ -453,6 +453,7 @@ OfflineRunResult run_production(
     projected.phase = to_string(trace.phase);
     projected.mode = to_string(trace.mode);
     projected.query_role = to_string(trace.selected_query_role);
+    projected.risk_score = trace.risk_score;
     projected.selection_basis = to_string(trace.basis);
     projected.sensitivity_state = trace.sensitivity_state ?
       to_string(*trace.sensitivity_state) : "NOT_COMPUTED";
@@ -521,7 +522,7 @@ OfflineRunResult run_production(
       ++result.no_valid_path_queries;
       result.query_trace.push_back({result.query_trace.size(), trace.edge, trace.phase,
         trace.cost_before, kInfinity, trace.cost_before, "NO_VALID_PATH", AdmissionKind::NO_RESULT,
-        trace.matrix_revision, result.query_trace.size() + 1U});
+        trace.matrix_revision, result.query_trace.size() + 1U, trace.selected_query_role});
       unique.insert(trace.edge);
       continue;
     }
@@ -529,7 +530,7 @@ OfflineRunResult run_production(
     ++result.successful_admissions;
     result.query_trace.push_back({result.query_trace.size(), trace.edge, trace.phase,
       trace.cost_before, *trace.cost_after, *trace.cost_after, "SUCCESS", trace.admission_kind,
-      trace.matrix_revision, result.query_trace.size() + 1U});
+      trace.matrix_revision, result.query_trace.size() + 1U, trace.selected_query_role});
   }
   result.unique_queried_relations = unique.size();
   result.strategy_total_wall_time_ms = std::chrono::duration<double, std::milli>(

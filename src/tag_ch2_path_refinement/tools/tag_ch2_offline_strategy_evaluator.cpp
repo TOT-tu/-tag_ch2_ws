@@ -271,6 +271,8 @@ void emit(const OfflineProblem & problem, const OfflineRunConfig & config,
     std::cout << "{\"selection_index\":" << trace.selection_index << ",\"phase\":";
     json_string(std::cout, trace.phase);
     std::cout << ",\"mode\":"; json_string(std::cout, trace.mode);
+    std::cout << ",\"query_role\":"; json_string(std::cout, trace.query_role);
+    std::cout << ",\"risk_score\":"; optional_number(std::cout, trace.risk_score);
     std::cout << ",\"candidate_relations\":[";
     for (std::size_t j = 0; j < trace.candidate_relations.size(); ++j) {
       if (j) {std::cout << ',';}
@@ -297,6 +299,10 @@ void emit(const OfflineProblem & problem, const OfflineRunConfig & config,
     std::cout << ",\"sensitivity_state\":"; json_string(std::cout, trace.sensitivity_state);
     std::cout << ",\"sensitivity_score\":"; optional_number(std::cout, trace.sensitivity_score);
     std::cout << ",\"critical_delta\":"; optional_number(std::cout, trace.critical_delta);
+    std::cout << ",\"competitor_structural_importance\":";
+    optional_number(std::cout, trace.competitor_structural_importance);
+    std::cout << ",\"competitor_has_finite_alternative\":" <<
+      (trace.competitor_has_finite_alternative ? "true" : "false");
     std::cout << ",\"sensitivity_partial\":" << (trace.sensitivity_partial ? "true" : "false");
     std::cout << ",\"matrix_revision\":" << trace.matrix_revision << '}';
   }
@@ -307,7 +313,8 @@ void emit(const OfflineProblem & problem, const OfflineRunConfig & config,
     const auto & q = result.query_trace[i];
     std::cout << "{\"query_index\":" << q.query_index << ",\"source_node_id\":" << q.edge.source
               << ",\"target_node_id\":" << q.edge.target << ",\"phase\":\""
-              << to_string(q.phase) << "\",\"cost_before\":" << std::setprecision(17) << q.cost_before
+              << to_string(q.phase) << "\",\"query_role\":\"" << to_string(q.query_role) <<
+      "\",\"cost_before\":" << std::setprecision(17) << q.cost_before
               << ",\"returned_reference_cost\":";
     if (std::isfinite(q.returned_reference_cost)) {std::cout << std::setprecision(17) << q.returned_reference_cost;}
     else {std::cout << "null";}
