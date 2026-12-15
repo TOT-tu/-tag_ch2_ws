@@ -15,7 +15,7 @@
 | V3-C offline strategies | offline evaluator and dated output directory | eight strategy identities, budgets `{0,1,2,3,6}`, 1040 records, leakage test | PASS — `TAG_CH2_V3_COMPETITION_EVALUATION_20261215` |
 | V3-C fair paired metrics | `v3_competition_offline_evaluation.py` | output availability vs quality, losses, queries, DP, time, beneficial/harmful flips, ablations | PASS — 1040/1040; evidence test 5/5 |
 | Historical regression | V1/V2 evaluator and 800/312 records | mismatch count zero and historical data unchanged | PASS — 800/800; V2 208/208 |
-| Git delivery | feature branch | stage commit, ordinary push, local/upstream/remote SHA equality | V3-A/B/C implementation PASS; final closeout pending |
+| Git delivery | feature branch | stage commit, ordinary push, local/upstream/remote SHA equality | PASS — final closeout `20c4491` pending remote verification |
 
 ## Current test command evidence
 

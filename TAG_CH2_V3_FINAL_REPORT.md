@@ -12,7 +12,7 @@
 | V3-B | `0269c73260c8831286a5c055538dcac96904d57b` | formal V3 selector、incumbent/competitor roles、ablations、history parity | 19/19 CTest；800/800；208/208；远端核对 |
 | V3-C | `67370c087c00b9b5e743ab2a0dd892b95660d57b` | offline evaluator evidence projection and legacy schema compatibility | 19/19 CTest；1040 offline runs；远端核对 |
 
-最终 V3-C 结果与报告将在本次 final closeout 提交后与上述实现共同保留；没有修改 `main`。
+最终 V3-C 结果与报告已在 final closeout 提交中与上述实现共同保留；没有修改 `main`。
 
 ## 最终判定
 
