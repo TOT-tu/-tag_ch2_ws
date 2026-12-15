@@ -1,0 +1,10 @@
+{
+  "query_trace_unchanged": true,
+  "selected_first_target_unchanged": true,
+  "selection_trace_unchanged": true,
+  "status": "PASS",
+  "target": [
+    0,
+    2
+  ]
+}

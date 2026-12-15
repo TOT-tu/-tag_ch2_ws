@@ -1,6 +1,6 @@
 # TAG_CH2 V3-A/B/C Test Matrix
 
-状态：`IN_PROGRESS（开发中，尚未交付）`
+状态：`COMPLETE（V3-A/V3-B/V3-C 离线交付完成）`
 基线：V2 `15a370dbe28f139d9707dd60c5f2651041986b7d`
 分支：`feature/tag-ch2-competition-sensitivity-v3`
 
@@ -12,10 +12,10 @@
 | V3-A mathematical regression | `tag_ch2_competition` | reverse DP vs forward/exhaustive reference and sensitivity regression | PASS |
 | V3-B independent policy | `select_next_query()`, `run_decision_cycle()` | incumbent/competitor role scheduling, risk invariance, structural importance, post-query recomputation, budgets | PASS — `test_tag_ch2_competition_query_policy`, `test_tag_ch2_decision_cycle` |
 | V3-B legacy/V2 parity | existing policy identities and offline evaluator | 800 historical records and 208 V2 semantic records unchanged | PASS — 800/800, 208/208 mismatch zero |
-| V3-C offline strategies | offline evaluator and dated output directory | eight required strategy identities, budgets `{0,1,2,3,6}`, leakage test | NOT_IMPLEMENTED |
-| V3-C fair paired metrics | offline evaluation scripts | full/feasible/paired denominators, losses, queries, DP, time, flips and ablations | NOT_IMPLEMENTED |
+| V3-C offline strategies | offline evaluator and dated output directory | eight strategy identities, budgets `{0,1,2,3,6}`, 1040 records, leakage test | PASS — `TAG_CH2_V3_COMPETITION_EVALUATION_20261215` |
+| V3-C fair paired metrics | `v3_competition_offline_evaluation.py` | output availability vs quality, losses, queries, DP, time, beneficial/harmful flips, ablations | PASS — 1040/1040; evidence test 5/5 |
 | Historical regression | V1/V2 evaluator and 800/312 records | mismatch count zero and historical data unchanged | PASS — 800/800; V2 208/208 |
-| Git delivery | feature branch | stage commit, ordinary push, local/upstream/remote SHA equality | V3-A PASS; V3-B PASS — `766794e7f887d982b32a044fa6549ac329ff84ea` |
+| Git delivery | feature branch | stage commit, ordinary push, local/upstream/remote SHA equality | V3-A/B/C implementation PASS; final closeout pending |
 
 ## Current test command evidence
 
@@ -26,3 +26,5 @@ ctest --test-dir build/tag_ch2_v3_core -R 'test_tag_ch2_(competition_structure|c
 ```
 
 Observed V3-A result: `4/4 PASS`; V3-B/full regression result: `19/19 PASS`, Python `16/16 OK`; no ROS or new scientific data.
+
+V3-C result: `1040/1040` frozen offline records, leakage negative test `PASS`, V3-C evidence test `5/5 OK`; no ROS, planner action or new scientific episode.

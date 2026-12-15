@@ -1,0 +1,70 @@
+{
+  "COMPETITION_ONLY_V3": {
+    "competitor_no_finite_alternative_trace_count": 59,
+    "finite_structural_importance_trace_count": 213,
+    "query_count": 297,
+    "risk_augmented_risk_tie_break_trace_count": 0,
+    "role_counts": {
+      "COMPETITOR_VERIFICATION": 272,
+      "DETERMINISTIC_FALLBACK": 25
+    },
+    "run_count": 130,
+    "selection_basis_counts": {
+      "NONE": 130,
+      "V3_COMPETITOR_VERIFICATION": 272,
+      "V3_INCUMBENT_SENSITIVITY": 25
+    }
+  },
+  "COMPETITION_SENSITIVITY_V3": {
+    "competitor_no_finite_alternative_trace_count": 29,
+    "finite_structural_importance_trace_count": 80,
+    "query_count": 292,
+    "risk_augmented_risk_tie_break_trace_count": 0,
+    "role_counts": {
+      "COMPETITOR_VERIFICATION": 109,
+      "DETERMINISTIC_FALLBACK": 3,
+      "INCUMBENT_SENSITIVITY": 180
+    },
+    "run_count": 130,
+    "selection_basis_counts": {
+      "NONE": 130,
+      "V3_COMPETITOR_VERIFICATION": 109,
+      "V3_DETERMINISTIC_FALLBACK": 3,
+      "V3_INCUMBENT_SENSITIVITY": 180
+    }
+  },
+  "V3_INCUMBENT_SENS_ONLY": {
+    "competitor_no_finite_alternative_trace_count": 0,
+    "finite_structural_importance_trace_count": 0,
+    "query_count": 285,
+    "risk_augmented_risk_tie_break_trace_count": 0,
+    "role_counts": {
+      "DETERMINISTIC_FALLBACK": 2,
+      "INCUMBENT_SENSITIVITY": 283
+    },
+    "run_count": 130,
+    "selection_basis_counts": {
+      "NONE": 130,
+      "V3_DETERMINISTIC_FALLBACK": 2,
+      "V3_INCUMBENT_SENSITIVITY": 283
+    }
+  },
+  "V3_RISK_AUGMENTED": {
+    "competitor_no_finite_alternative_trace_count": 29,
+    "finite_structural_importance_trace_count": 80,
+    "query_count": 292,
+    "risk_augmented_risk_tie_break_trace_count": 282,
+    "role_counts": {
+      "COMPETITOR_VERIFICATION": 109,
+      "DETERMINISTIC_FALLBACK": 3,
+      "INCUMBENT_SENSITIVITY": 180
+    },
+    "run_count": 130,
+    "selection_basis_counts": {
+      "NONE": 130,
+      "V3_COMPETITOR_VERIFICATION": 109,
+      "V3_DETERMINISTIC_FALLBACK": 3,
+      "V3_INCUMBENT_SENSITIVITY": 180
+    }
+  }
+}

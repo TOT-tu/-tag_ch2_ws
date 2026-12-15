@@ -1,0 +1,34 @@
+{
+  "task": "TAG_CH2-V3-A-C-COMPETITION-SENSITIVITY-DEVELOPMENT",
+  "stage": "V3-C",
+  "status": "OFFLINE_ONLY",
+  "algorithm_branch": "feature/tag-ch2-competition-sensitivity-v3",
+  "algorithm_head": "67370c087c00b9b5e743ab2a0dd892b95660d57b",
+  "evaluator_sha256": "c146ac7da0735f8270949ae3c5002cade405b9a3c596f8dec9c1231bb41c1c4a",
+  "manifest_sha256": "077e0662453490903d6cd7671e6889ec6b92e35b8b8dc3235836452ec2bb7ecf",
+  "strategies": [
+    "HEURISTIC_DP",
+    "SENSITIVITY_ONLY",
+    "PAPER_LAYERED_OURS_V2",
+    "COMPETITION_ONLY_V3",
+    "V3_INCUMBENT_SENS_ONLY",
+    "COMPETITION_SENSITIVITY_V3",
+    "V3_RISK_AUGMENTED",
+    "FULL_QUERY_REFERENCE"
+  ],
+  "query_budgets": [
+    0,
+    1,
+    2,
+    3,
+    6
+  ],
+  "dp_budget": 32,
+  "phase1_alpha": 0.4,
+  "problem_count": 26,
+  "planned_run_count": 1040,
+  "reference_role": "evaluation_only; not strategy-visible",
+  "real_ros_starts": 0,
+  "real_planner_queries": 0,
+  "new_scientific_episodes": 0
+}
