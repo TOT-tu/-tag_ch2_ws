@@ -29,6 +29,7 @@
 #include <sstream>
 #include <string>
 #include <thread>
+#include <utility>
 
 namespace tag_ch2::ros_adapter
 {
@@ -66,6 +67,27 @@ bool refresh_reason(const std::string & reason)
   return has_reason_token(reason, "INPUT_REFRESH_REQUIRED") ||
     has_reason_token(reason, "RECOVERABLE_RAW_COST_CHANGE") ||
     has_reason_token(reason, "INITIAL_CURRENCY_INPUT_REFRESH_REQUIRED");
+}
+
+tag_ch2::QuerySelectionPolicy parse_selection_policy(const std::string & value)
+{
+  if (value == "two_stage_ours") {return tag_ch2::QuerySelectionPolicy::LEGACY_TWO_STAGE_OURS_V1;}
+  if (value == "PAPER_LAYERED_OURS_V2") {return tag_ch2::QuerySelectionPolicy::PAPER_LAYERED_OURS_V2;}
+  if (value == "FULL_PLANCOST_DP_V1") {return tag_ch2::QuerySelectionPolicy::FULL_PLANCOST_DP_V1;}
+  if (value == "FULL_PLANCOST_DA_V1") {return tag_ch2::QuerySelectionPolicy::FULL_PLANCOST_DA_V1;}
+  if (value == "FULL_PLANCOST_DIRECTION_V1") {return tag_ch2::QuerySelectionPolicy::FULL_PLANCOST_DIRECTION_V1;}
+  if (value == "FULL_PLANCOST_DA_DIRECTION_V1") {
+    return tag_ch2::QuerySelectionPolicy::FULL_PLANCOST_DA_DIRECTION_V1;
+  }
+  throw std::invalid_argument("unsupported tag_ch2_selection_strategy: " + value);
+}
+
+bool is_full_plancost_policy(tag_ch2::QuerySelectionPolicy policy)
+{
+  return policy == tag_ch2::QuerySelectionPolicy::FULL_PLANCOST_DP_V1 ||
+    policy == tag_ch2::QuerySelectionPolicy::FULL_PLANCOST_DA_V1 ||
+    policy == tag_ch2::QuerySelectionPolicy::FULL_PLANCOST_DIRECTION_V1 ||
+    policy == tag_ch2::QuerySelectionPolicy::FULL_PLANCOST_DA_DIRECTION_V1;
 }
 }
 
@@ -111,12 +133,33 @@ public:
     values.max_candidate_map_time_delta_ns = static_cast<std::int64_t>(
       declare_parameter("max_candidate_map_time_delta_s", 2.0) * 1.0e9);
     configuration_ = make_frozen_query_configuration(values);
+    const auto strategy = declare_parameter<std::string>(
+      "tag_ch2_selection_strategy", "two_stage_ours");
+    decision_config_.query_selection_policy = parse_selection_policy(strategy);
+    full_plancost_mode_ = is_full_plancost_policy(decision_config_.query_selection_policy);
+    if (full_plancost_mode_ &&
+      (std::abs(values.distance_weight - 1.0) > 1.0e-12 ||
+      std::abs(values.sensor_range_m) > 1.0e-12 ||
+      std::abs(values.gain_exponent) > 1.0e-12)) {
+      throw std::invalid_argument(
+        "FULL_PLANCOST strategies require distance_weight=1, sensor_range_m=0, gain_exponent=0");
+    }
     run_id_ = static_cast<std::uint64_t>(declare_parameter<std::int64_t>("run_id", 1));
     planning_horizon_ = static_cast<std::size_t>(declare_parameter<std::int64_t>("planning_horizon", 4));
     decision_config_.query_budget = static_cast<std::size_t>(declare_parameter<std::int64_t>("query_budget", 3));
     episode_query_budget_ = static_cast<std::size_t>(declare_parameter<std::int64_t>("episode_query_budget", 45));
+    const auto full_episode_budget = static_cast<std::size_t>(declare_parameter<std::int64_t>(
+      "full_plancost_episode_query_budget", 0));
+    const auto full_max_decisions = static_cast<std::size_t>(declare_parameter<std::int64_t>(
+      "full_plancost_max_decision_requests", 15));
+    if (full_plancost_mode_) {
+      episode_query_budget_ = full_episode_budget != 0U ? full_episode_budget :
+        values.max_candidates * values.max_candidates * std::max<std::size_t>(1U, full_max_decisions);
+    }
     decision_config_.dp_budget = static_cast<std::size_t>(declare_parameter<std::int64_t>("dp_budget", 32));
     decision_config_.phase1_alpha = declare_parameter("phase1_alpha", 0.4);
+    decision_config_.relative_cost_slack = declare_parameter("relative_cost_slack", 0.1);
+    decision_config_.orientation_weight = declare_parameter("orientation_weight", 0.2);
     decision_config_.horizon = planning_horizon_;
     // Observation of the pre-existing fixed budget; nonzero remains forbidden.
     rcl_interfaces::msg::ParameterDescriptor refreeze_descriptor;
@@ -249,6 +292,13 @@ private:
         safety_blocked_ ? "SAFETY_BLOCKED_AFTER_UNCONFIRMED_CLEANUP" :
         "REQUEST_IDENTITY_OR_SINGLE_INFLIGHT_GATE");
       return;
+    }
+    {
+      std::lock_guard<std::mutex> motion_lock(motion_mutex_);
+      if (last_motion_pose_) {previous_motion_pose_ = last_motion_pose_;}
+      last_motion_pose_ = std::make_pair(
+        request.robot_pose.position.x, request.robot_pose.position.y);
+      last_motion_pose_time_ = std::chrono::steady_clock::now();
     }
     pending_request_ = request;
     preparation_started_ = std::chrono::steady_clock::now();
@@ -402,6 +452,7 @@ private:
       std::chrono::duration<double>(oracle_cleanup_wait_seconds_));
     config.baseline_fallback = baseline_request;
     config.raw_costmap_pair_observer = raw_costmap_pair_observer_;
+    config.motion_heading_provider = [this]() {return this->motion_heading_observation();};
 #ifdef TAG_CH2_ONLINE_DECISION_TEST_SEAM
     config.before_currency_observation = tag_ch2_test_before_currency_observation();
     config.before_initial_freeze = tag_ch2_test_before_initial_freeze();
@@ -433,6 +484,21 @@ private:
       worker_error_ = std::move(error);
       worker_done_.store(true);
     });
+  }
+
+  MotionHeadingObservation motion_heading_observation() const
+  {
+    std::lock_guard<std::mutex> lock(motion_mutex_);
+    if (!last_motion_pose_ || !previous_motion_pose_) {return {};}
+    const double dx = last_motion_pose_->first - previous_motion_pose_->first;
+    const double dy = last_motion_pose_->second - previous_motion_pose_->second;
+    const double distance = std::hypot(dx, dy);
+    if (distance <= 1.0e-3) {
+      return {0.0, false, "REQUEST_ROBOT_POSE_HISTORY_ZERO_DISPLACEMENT", 0.0};
+    }
+    const double age = std::chrono::duration<double>(
+      std::chrono::steady_clock::now() - last_motion_pose_time_).count();
+    return {std::atan2(dy, dx), true, "REQUEST_ROBOT_POSE_HISTORY_MAP_FRAME", age};
   }
 
   void ensure_raw_costmap_pair_observer()
@@ -692,6 +758,29 @@ private:
       }
       out << "],\"lightweight_noncertified_output\":"
         << (result->lightweight_noncertified_output ? "true" : "false") << ',';
+      out << "\"matrix_query_status\":";
+      write_currency_json_string(out, result->matrix_query_status);
+      out << ",\"expected_relation_count\":" << result->expected_relation_count
+        << ",\"resolved_relation_count\":" << result->resolved_relation_count
+        << ",\"physical_distance_source\":";
+      write_currency_json_string(out, result->physical_distance_source);
+      out << ",\"motion_heading_valid\":" <<
+        (result->motion_heading.valid ? "true" : "false")
+        << ",\"motion_heading_rad\":" << result->motion_heading.heading_rad
+        << ",\"motion_heading_source\":";
+      write_currency_json_string(out, result->motion_heading.source);
+      out << ",\"motion_heading_age_seconds\":" << result->motion_heading.age_seconds;
+      out << ",\"first_goal_scores\":[";
+      for (std::size_t i = 0; i < result->first_goal_scores.size(); ++i) {
+        if (i) {out << ',';}
+        const auto & score = result->first_goal_scores[i];
+        out << "{\"first\":" << score.first << ",\"fixed_first_cost\":" <<
+          score.fixed_first_cost << ",\"distance_advantage_m\":" <<
+          score.distance_advantage_m << ",\"direction_cos\":" << score.direction_cos <<
+          ",\"combined_score\":" << score.combined_score <<
+          ",\"in_cost_band\":" << (score.in_cost_band ? "true" : "false") << '}';
+      }
+      out << "],";
       write_query_trace_json(out, result->query_trace, decision_started_);
       out << ','; write_cost_update_trace_json(out, result->cost_update_trace);
       out << ','; write_selection_trace_json(out, result->selection_trace);
@@ -769,6 +858,7 @@ private:
   bool currency_observability_enabled_{true};
   bool lightweight_raw_cost_currency_enabled_{false};
   bool raw_costmap_pair_observability_enabled_{false};
+  bool full_plancost_mode_{false};
   FrontierBatchAdapterConfig candidate_adapter_config_;
   double server_wait_seconds_{5.0}, query_seconds_{10.0}, cleanup_seconds_{5.0};
   double oracle_query_wait_seconds_{16.0}, oracle_cleanup_wait_seconds_{6.0};
@@ -783,6 +873,10 @@ private:
   std::shared_ptr<RawCostmapPairObserverEpisodeBudget> raw_costmap_pair_budget_;
   std::shared_ptr<RawCostmapPairObserver> raw_costmap_pair_observer_;
   std::shared_ptr<RealRosDecisionOracle> oracle_; std::thread worker_; std::mutex mutex_;
+  mutable std::mutex motion_mutex_;
+  std::optional<std::pair<double, double>> previous_motion_pose_;
+  std::optional<std::pair<double, double>> last_motion_pose_;
+  std::chrono::steady_clock::time_point last_motion_pose_time_{};
   rclcpp::JumpHandler::SharedPtr jump_handler_;
   std::atomic<bool> worker_done_{false};
   bool cleanup_requested_{false};

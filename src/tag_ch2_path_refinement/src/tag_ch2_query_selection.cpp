@@ -386,6 +386,7 @@ const char * to_string(QuerySelectionMode value) noexcept
   switch (value) {
     case QuerySelectionMode::RISK_SENSITIVITY: return "RISK_SENSITIVITY";
     case QuerySelectionMode::SENSITIVITY_ONLY: return "SENSITIVITY_ONLY";
+    case QuerySelectionMode::FULL_MATRIX: return "FULL_MATRIX";
   }
   return "UNKNOWN";
 }
@@ -395,6 +396,10 @@ const char * to_string(QuerySelectionPolicy value) noexcept
   switch (value) {
     case QuerySelectionPolicy::LEGACY_TWO_STAGE_OURS_V1: return "LEGACY_TWO_STAGE_OURS_V1";
     case QuerySelectionPolicy::PAPER_LAYERED_OURS_V2: return "PAPER_LAYERED_OURS_V2";
+    case QuerySelectionPolicy::FULL_PLANCOST_DP_V1: return "FULL_PLANCOST_DP_V1";
+    case QuerySelectionPolicy::FULL_PLANCOST_DA_V1: return "FULL_PLANCOST_DA_V1";
+    case QuerySelectionPolicy::FULL_PLANCOST_DIRECTION_V1: return "FULL_PLANCOST_DIRECTION_V1";
+    case QuerySelectionPolicy::FULL_PLANCOST_DA_DIRECTION_V1: return "FULL_PLANCOST_DA_DIRECTION_V1";
   }
   return "UNKNOWN";
 }
@@ -436,6 +441,7 @@ const char * to_string(SelectionBasis value) noexcept
     case SelectionBasis::PAPER_LAYERED_RISK_SENSITIVITY: return "PAPER_LAYERED_RISK_SENSITIVITY";
     case SelectionBasis::PAPER_LAYERED_SENSITIVITY_ONLY: return "PAPER_LAYERED_SENSITIVITY_ONLY";
     case SelectionBasis::PAPER_LAYERED_FALLBACK: return "PAPER_LAYERED_FALLBACK";
+    case SelectionBasis::FULL_MATRIX_QUERY: return "FULL_MATRIX_QUERY";
     case SelectionBasis::NONE: return "NONE";
   }
   return "UNKNOWN";

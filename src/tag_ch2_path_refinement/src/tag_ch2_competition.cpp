@@ -344,6 +344,23 @@ double compute_fixed_first_cost_forward(
   return best;
 }
 
+std::vector<std::size_t> compute_fixed_first_sequence(
+  const CostMatrix & costs, std::size_t horizon, std::size_t first_target, double epsilon)
+{
+  validate_problem(costs, horizon);
+  if (horizon == 0U || horizon > costs.candidate_count() || first_target == 0U ||
+    first_target > costs.candidate_count()) {
+    return {};
+  }
+  ReverseSolver solver(costs);
+  const std::uint64_t mask = std::uint64_t{1} << (first_target - 1U);
+  if (!std::isfinite(safe_add(costs(0U, first_target),
+      solver.value(mask, first_target, horizon - 1U)))) {
+    return {};
+  }
+  return solver.reconstruct(first_target, horizon, epsilon);
+}
+
 std::vector<EdgeCostEnvelope> compute_edge_envelopes(
   const CostMatrix & costs, std::size_t horizon, const Edge & perturbed_edge)
 {

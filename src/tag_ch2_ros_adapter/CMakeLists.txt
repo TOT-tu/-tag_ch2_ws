@@ -65,7 +65,8 @@ target_compile_features(tag_ch2_map_adapter PUBLIC cxx_std_17)
 target_compile_options(tag_ch2_map_adapter PRIVATE -Wall -Wextra -Wpedantic)
 target_include_directories(tag_ch2_map_adapter PUBLIC
   $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include> $<INSTALL_INTERFACE:include>)
-target_link_libraries(tag_ch2_map_adapter PUBLIC tag_ch2::tag_ch2_core Threads::Threads OpenSSL::Crypto)
+target_link_libraries(tag_ch2_map_adapter PUBLIC tag_ch2::tag_ch2_core Threads::Threads OpenSSL::Crypto
+  frontier_exploration_ros2::frontier_exploration_ros2__rosidl_typesupport_cpp)
 ament_target_dependencies(tag_ch2_map_adapter PUBLIC
   frontier_exploration_ros2 nav_msgs nav2_msgs rclcpp_action)
 
@@ -126,6 +127,9 @@ add_executable(tag_ch2_online_decision_node
 target_compile_features(tag_ch2_online_decision_node PRIVATE cxx_std_17)
 target_compile_options(tag_ch2_online_decision_node PRIVATE -Wall -Wextra -Wpedantic)
 target_link_libraries(tag_ch2_online_decision_node PRIVATE tag_ch2_map_adapter)
+target_link_libraries(tag_ch2_online_decision_node PRIVATE
+  frontier_exploration_ros2::frontier_exploration_ros2__rosidl_typesupport_cpp)
+target_link_options(tag_ch2_online_decision_node PRIVATE -Wl,--no-as-needed)
 target_compile_definitions(tag_ch2_online_decision_node PRIVATE
   TAG_CH2_BUILD_SOURCE_REVISION="${TAG_CH2_BUILD_SOURCE_REVISION}")
 ament_target_dependencies(tag_ch2_online_decision_node PUBLIC
@@ -282,7 +286,9 @@ if(BUILD_TESTING)
     TAG_CH2_EXPECTED_EXPLORER_SOURCE_REVISION="${TAG_CH2_EXPECTED_EXPLORER_SOURCE_REVISION}"
     TAG_CH2_BUILD_SOURCE_REVISION="${TAG_CH2_BUILD_SOURCE_REVISION}")
   target_link_libraries(test_tag_ch2_deterministic_ros_chain PRIVATE
-    tag_ch2_map_adapter frontier_exploration_ros2::frontier_exploration_ros2_node)
+    tag_ch2_map_adapter frontier_exploration_ros2::frontier_exploration_ros2_node
+    frontier_exploration_ros2::frontier_exploration_ros2__rosidl_typesupport_cpp)
+  target_link_options(test_tag_ch2_deterministic_ros_chain PRIVATE -Wl,--no-as-needed)
   ament_target_dependencies(test_tag_ch2_deterministic_ros_chain PUBLIC
     rclcpp rclcpp_action nav_msgs nav2_msgs frontier_exploration_ros2 tf2_msgs)
   add_test(NAME test_tag_ch2_deterministic_ros_chain
@@ -298,7 +304,9 @@ if(BUILD_TESTING)
     TAG_CH2_EXPECTED_EXPLORER_SOURCE_REVISION="${TAG_CH2_EXPECTED_EXPLORER_SOURCE_REVISION}"
     TAG_CH2_BUILD_SOURCE_REVISION="${TAG_CH2_BUILD_SOURCE_REVISION}")
   target_link_libraries(test_tag_ch2_two_consecutive_currency_recovery PRIVATE
-    tag_ch2_map_adapter frontier_exploration_ros2::frontier_exploration_ros2_node)
+    tag_ch2_map_adapter frontier_exploration_ros2::frontier_exploration_ros2_node
+    frontier_exploration_ros2::frontier_exploration_ros2__rosidl_typesupport_cpp)
+  target_link_options(test_tag_ch2_two_consecutive_currency_recovery PRIVATE -Wl,--no-as-needed)
   ament_target_dependencies(test_tag_ch2_two_consecutive_currency_recovery PUBLIC
     rclcpp rclcpp_action nav_msgs nav2_msgs frontier_exploration_ros2 tf2_msgs)
   add_test(NAME test_tag_ch2_two_consecutive_currency_recovery

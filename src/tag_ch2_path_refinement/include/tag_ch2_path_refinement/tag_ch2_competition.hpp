@@ -51,6 +51,10 @@ FirstTargetCompetition compute_first_target_competition(
 double compute_fixed_first_cost_forward(
   const CostMatrix & costs, std::size_t horizon, std::size_t first_target);
 
+std::vector<std::size_t> compute_fixed_first_sequence(
+  const CostMatrix & costs, std::size_t horizon, std::size_t first_target,
+  double epsilon = kDefaultEpsilon);
+
 std::vector<EdgeCostEnvelope> compute_edge_envelopes(
   const CostMatrix & costs, std::size_t horizon, const Edge & perturbed_edge);
 

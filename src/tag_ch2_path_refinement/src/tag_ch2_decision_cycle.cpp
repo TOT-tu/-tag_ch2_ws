@@ -4,12 +4,48 @@
 #include <cmath>
 #include <cstring>
 #include <iomanip>
+#include <set>
 #include <sstream>
 
 namespace tag_ch2
 {
 namespace
 {
+bool is_full_plancost_policy(QuerySelectionPolicy policy)
+{
+  return policy == QuerySelectionPolicy::FULL_PLANCOST_DP_V1 ||
+    policy == QuerySelectionPolicy::FULL_PLANCOST_DA_V1 ||
+    policy == QuerySelectionPolicy::FULL_PLANCOST_DIRECTION_V1 ||
+    policy == QuerySelectionPolicy::FULL_PLANCOST_DA_DIRECTION_V1;
+}
+
+std::vector<Edge> full_matrix_edges(std::size_t candidates)
+{
+  std::vector<Edge> edges;
+  edges.reserve(candidates * candidates);
+  for (std::size_t source = 0U; source <= candidates; ++source) {
+    for (std::size_t target = 1U; target <= candidates; ++target) {
+      if (source != target) {edges.push_back({source, target});}
+    }
+  }
+  return edges;
+}
+
+FirstGoalFusionMode fusion_mode_for(QuerySelectionPolicy policy)
+{
+  switch (policy) {
+    case QuerySelectionPolicy::FULL_PLANCOST_DA_V1:
+      return FirstGoalFusionMode::DISTANCE_ADVANTAGE;
+    case QuerySelectionPolicy::FULL_PLANCOST_DIRECTION_V1:
+      return FirstGoalFusionMode::DIRECTION_ONLY;
+    case QuerySelectionPolicy::FULL_PLANCOST_DA_DIRECTION_V1:
+      return FirstGoalFusionMode::DISTANCE_AND_DIRECTION;
+    case QuerySelectionPolicy::FULL_PLANCOST_DP_V1:
+    default:
+      return FirstGoalFusionMode::DP_ONLY;
+  }
+}
+
 bool matrices_equal(const FrozenDecisionContext & frozen)
 {
   if (frozen.C_work.node_count() != frozen.C_lower.node_count()) {return false;}
@@ -399,7 +435,10 @@ DecisionResult run_decision_cycle(
     return result;
   }
   auto context = make_decision_context(
-    initial->source_identity.run_id, decision_id, config.query_budget, config.dp_budget,
+    initial->source_identity.run_id, decision_id,
+    is_full_plancost_policy(config.query_selection_policy) ?
+    initial->candidate_pool.candidates().size() * initial->candidate_pool.candidates().size() :
+    config.query_budget, config.dp_budget,
     config.phase1_alpha, config.horizon, config.max_refreezes, config.prepare_duration,
     config.cycle_duration, prepare_started);
   auto frozen_result = freeze_decision(
@@ -414,6 +453,12 @@ DecisionResult run_decision_cycle(
   std::optional<FrozenDecisionContext> frozen = std::move(frozen_result.frozen);
   result.source_identity = frozen->source_identity;
   result.final_freeze_id = frozen->source_identity.freeze_id;
+  const bool full_plancost = is_full_plancost_policy(config.query_selection_policy);
+  const auto full_edges = full_matrix_edges(initial->candidate_pool.candidates().size());
+  CostMatrix physical_paths(initial->candidate_pool.candidates().size());
+  result.expected_relation_count = full_edges.size();
+  result.matrix_query_status = full_plancost ? "PARTIAL_MATRIX" : "NOT_APPLICABLE";
+  result.physical_distance_source = full_plancost ? "PLANNER_PATH_LENGTH_METRES" : "";
 
   // BASELINE_FALLBACK is deliberately a separate production path.  It never
   // enters query selection or the strict refinement currency gate: only a
@@ -509,13 +554,35 @@ DecisionResult run_decision_cycle(
     }
 
     expire_with_trace(*frozen, now, config.cost_max_age, result, "cost_expired_before_selection");
-    const auto risks = oracle.observe_risks(frozen->source_identity, now);
     const auto selection_started = std::chrono::steady_clock::now();
     const auto matrix_revision_before = frozen->matrix_revision;
     const auto submitted_q_before = context.submitted_q;
-    const auto selection = select_next_query(
-      context, *frozen, executor, selection_state, risks, now, config.cost_max_age,
-      config.query_selection_policy);
+    QuerySelectionResult selection;
+    if (full_plancost) {
+      selection.mode = QuerySelectionMode::FULL_MATRIX;
+      selection.phase = QuerySelectionPhase::PHASE2;
+      selection.basis = SelectionBasis::FULL_MATRIX_QUERY;
+      selection.source_identity = frozen->source_identity;
+      selection.matrix_revision = frozen->matrix_revision;
+      for (const auto & candidate_edge : full_edges) {
+        const auto state = frozen->edge_states.find(candidate_edge);
+        if (state == frozen->edge_states.end() || !state->second.attempted) {
+          selection.status = QuerySelectionStatus::SELECTED;
+          selection.selected_edge = candidate_edge;
+          selection.reason = "FULL_MATRIX_NEXT_UNQUERIED_RELATION";
+          break;
+        }
+      }
+      if (!selection.selected_edge) {
+        selection.status = QuerySelectionStatus::NO_CANDIDATE;
+        selection.reason = "FULL_MATRIX_ALL_RELATIONS_RESOLVED";
+      }
+    } else {
+      const auto risks = oracle.observe_risks(frozen->source_identity, now);
+      selection = select_next_query(
+        context, *frozen, executor, selection_state, risks, now, config.cost_max_age,
+        config.query_selection_policy);
+    }
     result.dp_compute_duration += std::chrono::steady_clock::now() - selection_started;
     SelectionTraceEntry selection_trace;
     selection_trace.decision_id = decision_id;
@@ -542,6 +609,11 @@ DecisionResult run_decision_cycle(
     result.decision_mode = selection.mode;
     result.selection_basis = selection.basis;
     if (selection.status != QuerySelectionStatus::SELECTED || !selection.selected_edge) {
+      if (full_plancost && selection.status == QuerySelectionStatus::NO_CANDIDATE) {
+        stop_reason = DecisionStopReason::COMPLETED;
+        terminated = true;
+        break;
+      }
       result.terminal_stage = DecisionTerminalStage::QUERY_SELECTION;
       switch (selection.status) {
         case QuerySelectionStatus::QUERY_BUDGET_EXHAUSTED: stop_reason = DecisionStopReason::QUERY_BUDGET_EXHAUSTED; break;
@@ -571,6 +643,7 @@ DecisionResult run_decision_cycle(
     trace.original_b3_status = response.original_b3_status;
     trace.failure_kind = response.failure_kind;
     trace.admission_kind = response.admission_kind;
+    trace.physical_path_length_m = response.physical_path_length_m;
     if (response.query_submitted) {trace.submitted_at = response.submitted_at;}
     if (response.query_finished) {
       trace.completed_at = response.completed_at;
@@ -640,7 +713,7 @@ DecisionResult run_decision_cycle(
     }
 
     if (response.trusted_explicit_unreachable() &&
-      config.query_selection_policy == QuerySelectionPolicy::PAPER_LAYERED_OURS_V2) {
+      (config.query_selection_policy == QuerySelectionPolicy::PAPER_LAYERED_OURS_V2 || full_plancost)) {
       const auto unreachable = apply_trusted_explicit_unreachable(
         *frozen, edge, response.source_identity);
       if (unreachable == DecisionOperationStatus::ACCEPTED) {
@@ -649,6 +722,7 @@ DecisionResult run_decision_cycle(
         result.cost_update_trace.push_back(
           CostUpdateTraceEntry{frozen->source_identity.freeze_id, edge, cost_before,
             kInfinity, frozen->matrix_revision, "TRUSTED_EXPLICIT_UNREACHABLE"});
+        if (full_plancost) {++result.resolved_relation_count;}
       } else {
         trace.stop_or_failure_reason = "trusted unreachable admission rejected";
       }
@@ -663,11 +737,22 @@ DecisionResult run_decision_cycle(
         *frozen, edge, response.admission_kind, *response.admitted_cost,
         response.completed_at, oracle.now(), response.source_identity, config.cost_max_age);
       if (admission == DecisionOperationStatus::ACCEPTED) {
+        if (full_plancost && (!response.physical_path_length_m ||
+          !std::isfinite(*response.physical_path_length_m) || *response.physical_path_length_m < 0.0)) {
+          trace.stop_or_failure_reason = "PHYSICAL_PATH_LENGTH_MISSING_OR_INVALID";
+          result.query_trace.push_back(std::move(trace));
+          stop_reason = DecisionStopReason::ACTION_FAILURE;
+          break;
+        }
         trace.cost_after = response.admitted_cost;
         trace.admission_accepted = true;
         result.cost_update_trace.push_back(
           CostUpdateTraceEntry{frozen->source_identity.freeze_id, edge, cost_before,
             *response.admitted_cost, frozen->matrix_revision, to_string(response.admission_kind)});
+        if (full_plancost) {
+          physical_paths(edge.source, edge.target) = *response.physical_path_length_m;
+          ++result.resolved_relation_count;
+        }
       } else {
         trace.stop_or_failure_reason = "cost admission rejected";
       }
@@ -677,6 +762,12 @@ DecisionResult run_decision_cycle(
   }
 
   const auto final_now = oracle.now();
+  if (full_plancost && result.resolved_relation_count == result.expected_relation_count &&
+    stop_reason == DecisionStopReason::COMPLETED) {
+    result.matrix_query_status = "FULL_MATRIX_RESOLVED";
+  } else if (full_plancost) {
+    result.matrix_query_status = "PARTIAL_MATRIX";
+  }
   if (stop_reason == DecisionStopReason::CLEANUP_UNCONFIRMED) {
     result.selection_status = DecisionSelectionStatus::QUERY_CLEANUP_UNCONFIRMED;
     result.selected_first.reset();
@@ -732,6 +823,19 @@ DecisionResult run_decision_cycle(
       copy_counters(result, context);
       return result;
     }
+    if (full_plancost && result.matrix_query_status != "FULL_MATRIX_RESOLVED") {
+      result.selection_status = DecisionSelectionStatus::NO_VALID_DECISION;
+      result.selected_first.reset();
+      result.selected_sequence.clear();
+      result.stop_reason = stop_reason == DecisionStopReason::COMPLETED ?
+        DecisionStopReason::ACTION_FAILURE : stop_reason;
+      result.reason = "PARTIAL_MATRIX_NO_ESTIMATE";
+      result.final_freeze_id = frozen->source_identity.freeze_id;
+      result.source_identity = frozen->source_identity;
+      result.final_matrix_revision = frozen->matrix_revision;
+      copy_counters(result, context);
+      return result;
+    }
     expire_with_trace(*frozen, final_now, config.cost_max_age, result, "final_cost_expired");
     const bool equal = matrices_equal(*frozen);
     const auto final_dp_started = std::chrono::steady_clock::now();
@@ -779,6 +883,41 @@ DecisionResult run_decision_cycle(
       result.final_adopted_dp_matrix_digest = matrix_digest(*frozen, adopted_working);
       result.final_adopted_dp_candidate_mapping_digest = candidate_mapping_digest(*frozen);
       result.final_adopted_dp_planning_horizon = frozen->horizon;
+      if (full_plancost && result.matrix_query_status == "FULL_MATRIX_RESOLVED") {
+        const auto pool = initial->candidate_pool.candidates();
+        std::vector<Point2d> points;
+        points.reserve(pool.size() + 1U);
+        points.push_back(initial->candidate_pool.robot_pose().position);
+        for (const auto & entry : pool) {points.push_back(entry.candidate.representative_position);}
+        std::vector<double> fixed(pool.size() + 1U, kInfinity);
+        for (std::size_t first = 1U; first <= pool.size(); ++first) {
+          fixed[first] = compute_fixed_first_cost_forward(
+            frozen->C_work, frozen->horizon, first);
+        }
+        result.motion_heading = oracle.observe_motion_heading(frozen->source_identity, final_now);
+        const auto evaluation = evaluate_distance_orientation(
+          frozen->C_work, physical_paths, points, fixed,
+          result.motion_heading.heading_rad, result.motion_heading.valid,
+          DistanceOrientationConfig{config.relative_cost_slack, config.orientation_weight},
+          DistanceReferenceMode::FRONTIER_PROXY, fusion_mode_for(config.query_selection_policy),
+          {}, "PLANNER_PATH_LENGTH_METRES");
+        result.first_goal_scores = evaluation.candidates;
+        if (evaluation.feasible) {
+          result.selected_first = evaluation.selected_first;
+          result.selected_sequence = compute_fixed_first_sequence(
+            frozen->C_work, frozen->horizon, evaluation.selected_first);
+          for (const auto & score : evaluation.candidates) {
+            if (score.first == evaluation.selected_first) {
+              result.selected_distance_advantage_m = score.distance_advantage_m;
+              result.selected_direction_cos = score.direction_cos;
+              result.selected_combined_score = score.combined_score;
+              break;
+            }
+          }
+          result.selection_basis = SelectionBasis::FULL_MATRIX_QUERY;
+          result.decision_mode = QuerySelectionMode::FULL_MATRIX;
+        }
+      }
     } else {
       result.selection_status = DecisionSelectionStatus::NO_VALID_DECISION;
       result.selected_first.reset();

@@ -53,6 +53,7 @@ struct RealRosDecisionOracleConfig
   // Optional deterministic test seam called once per actual joint-snapshot
   // build attempt. It is empty in production deployments.
   std::function<void(std::uint64_t)> refreeze_attempt_observer;
+  std::function<MotionHeadingObservation()> motion_heading_provider;
 };
 
 // Immutable, read-only audit material for a query that reached an executor
@@ -117,6 +118,8 @@ public:
     const FrozenSourceIdentity & identity, SteadyTimePoint at) override;
   std::map<Edge, RiskEligibility> observe_risks(
     const FrozenSourceIdentity & identity, SteadyTimePoint at) override;
+  MotionHeadingObservation observe_motion_heading(
+    const FrozenSourceIdentity &, SteadyTimePoint) override;
   OracleQueryResponse submit_query(
     const Edge & edge, const FrozenSourceIdentity & identity, SteadyTimePoint at) override;
 

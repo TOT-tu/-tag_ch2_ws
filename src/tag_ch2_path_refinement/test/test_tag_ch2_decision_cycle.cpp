@@ -563,5 +563,44 @@ int main()
     after_flip.competition->selected_sequence.front() == 2U &&
     flip_frozen.matrix_revision == 1U);
 
+  // FULL-PLANCOST production entry: every legal directed relation is queried
+  // exactly once, physical Planner lengths are recorded separately, and the
+  // final selector is reached only after FULL_MATRIX_RESOLVED.
+  DecisionCycleConfig full_config;
+  full_config.horizon = 2U;
+  full_config.query_budget = 1U;  // must not cap the full-matrix mode
+  full_config.dp_budget = 32U;
+  full_config.cycle_duration = std::chrono::seconds(20);
+  full_config.cost_max_age = std::chrono::seconds(2);
+  full_config.query_selection_policy = QuerySelectionPolicy::FULL_PLANCOST_DA_DIRECTION_V1;
+  SyntheticDecisionOracle full(t0);
+  full.set_initial_freeze({source, pool});
+  const std::vector<Edge> expected_full_edges{
+    {0U, 1U}, {0U, 2U}, {0U, 3U}, {1U, 2U}, {1U, 3U},
+    {2U, 1U}, {2U, 3U}, {3U, 1U}, {3U, 2U}};
+  for (std::size_t index = 0U; index < expected_full_edges.size(); ++index) {
+    auto response = completed_response(source,
+      t0 + std::chrono::milliseconds(static_cast<int>(10U * (index + 1U))),
+      AdmissionKind::B3_CURRENT, 3.0 + static_cast<double>(index));
+    response.physical_path_length_m = 2.0 + static_cast<double>(index);
+    full.enqueue_query(response);
+  }
+  const auto full_result = run_decision_cycle(full, full_config, 1U);
+  assert(full_result.matrix_query_status == "FULL_MATRIX_RESOLVED");
+  assert(full_result.expected_relation_count == 9U &&
+    full_result.resolved_relation_count == 9U && full_result.submitted_q == 9U);
+  assert(full_result.query_trace.size() == expected_full_edges.size());
+  for (std::size_t index = 0U; index < expected_full_edges.size(); ++index) {
+    assert(full_result.query_trace[index].edge == expected_full_edges[index]);
+    assert(full_result.query_trace[index].physical_path_length_m &&
+      *full_result.query_trace[index].physical_path_length_m == 2.0 + static_cast<double>(index));
+  }
+  assert(full_result.selection_status == DecisionSelectionStatus::ONLINE_SELECTED &&
+    full_result.decision_mode == QuerySelectionMode::FULL_MATRIX &&
+    full_result.physical_distance_source == "PLANNER_PATH_LENGTH_METRES" &&
+    !full_result.first_goal_scores.empty());
+  std::cout << "FULL_PLANCOST_DA_DIRECTION_V1 production cycle PASS: relations=" <<
+    full_result.resolved_relation_count << " queries=" << full_result.submitted_q << '\n';
+
   std::cout << "D-Fix-2.3 decision cycle tests passed\n";
 }

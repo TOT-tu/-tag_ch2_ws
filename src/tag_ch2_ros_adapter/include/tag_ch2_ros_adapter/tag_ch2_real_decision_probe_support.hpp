@@ -91,6 +91,8 @@ inline void write_query_trace_json(
       << "\",\"admission_accepted\":" << (q.admission_accepted ? "true" : "false")
       << ",\"cost_before\":" << q.cost_before << ",\"cost_after\":";
     if (q.cost_after) {out << *q.cost_after;} else {out << "null";}
+    out << ",\"physical_path_length_m\":";
+    if (q.physical_path_length_m) {out << *q.physical_path_length_m;} else {out << "null";}
     out << ",\"matrix_revision\":" << q.matrix_revision
       << ",\"submitted_at_offset_ns\":";
     write_optional_steady_offset_json(out, q.submitted_at, decision_started);

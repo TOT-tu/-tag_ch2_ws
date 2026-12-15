@@ -381,7 +381,13 @@ int main(int argc, char ** argv)
         problem.points[node.id] = {node.x, node.y};
       }
     }
-    problem.physical_distance_source = "EUCLIDEAN_FRONTIER_PROXY";
+    // The frozen 26-Problem inputs carry the existing C3 reference path
+    // matrix in the `reference` records.  Reuse it as the physical path
+    // length provenance for this offline replay; do not synthesize an online
+    // Planner result or fall back to Euclidean proxy distances.
+    problem.physical_path_lengths_m = problem.reference_costs;
+    problem.physical_distance_source =
+      "OFFLINE_C3_REFERENCE_PLANNER_PATH_LENGTH_METRES";
     OfflineRunConfig config;
     config.strategy = strategy(args.at("--strategy"));
     config.query_budget = std::stoull(args.at("--query-budget"));

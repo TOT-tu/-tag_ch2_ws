@@ -1,6 +1,7 @@
 #pragma once
 
 #include "tag_ch2_path_refinement/tag_ch2_query_selection.hpp"
+#include "tag_ch2_path_refinement/tag_ch2_da_etpp.hpp"
 
 #include <deque>
 #include <map>
@@ -107,6 +108,14 @@ struct OracleCurrencyObservation
   }
 };
 
+struct MotionHeadingObservation
+{
+  double heading_rad{};
+  bool valid{};
+  std::string source;
+  double age_seconds{};
+};
+
 struct OracleQueryResponse
 {
   OracleQueryState state{OracleQueryState::NOT_SUBMITTED};
@@ -123,6 +132,7 @@ struct OracleQueryResponse
   OracleCurrencyObservation currency;
   bool contract_valid{true};
   std::string reason;
+  std::optional<double> physical_path_length_m;
 
   bool trusted_explicit_unreachable() const noexcept
   {
@@ -153,6 +163,8 @@ public:
     const FrozenSourceIdentity & identity, SteadyTimePoint at) = 0;
   virtual std::map<Edge, RiskEligibility> observe_risks(
     const FrozenSourceIdentity & identity, SteadyTimePoint at) = 0;
+  virtual MotionHeadingObservation observe_motion_heading(
+    const FrozenSourceIdentity &, SteadyTimePoint) {return {};}
   virtual OracleQueryResponse submit_query(
     const Edge & edge, const FrozenSourceIdentity & identity, SteadyTimePoint at) = 0;
 };
@@ -256,6 +268,8 @@ struct DecisionCycleConfig
   bool baseline_fallback{false};
   QuerySelectionPolicy query_selection_policy{
     QuerySelectionPolicy::LEGACY_TWO_STAGE_OURS_V1};
+  double relative_cost_slack{0.10};
+  double orientation_weight{0.20};
 };
 
 struct QueryTraceEntry
@@ -277,6 +291,7 @@ struct QueryTraceEntry
   std::optional<double> cost_after;
   std::uint64_t matrix_revision{};
   std::string stop_or_failure_reason;
+  std::optional<double> physical_path_length_m;
 };
 
 struct CostUpdateTraceEntry
@@ -397,6 +412,15 @@ struct DecisionResult
   std::vector<SelectionTraceEntry> selection_trace;
   std::vector<RefreezeTraceEntry> refreeze_trace;
   std::string reason;
+  std::string matrix_query_status{"NOT_APPLICABLE"};
+  std::size_t expected_relation_count{};
+  std::size_t resolved_relation_count{};
+  std::string physical_distance_source;
+  MotionHeadingObservation motion_heading;
+  std::vector<FirstGoalScore> first_goal_scores;
+  std::optional<double> selected_distance_advantage_m;
+  std::optional<double> selected_direction_cos;
+  std::optional<double> selected_combined_score;
 };
 
 DecisionResult run_decision_cycle(

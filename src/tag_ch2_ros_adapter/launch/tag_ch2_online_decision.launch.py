@@ -18,6 +18,7 @@ def generate_launch_description():
         DeclareLaunchArgument("episode_query_budget", default_value="450"),
         DeclareLaunchArgument("dp_budget", default_value="32"),
         DeclareLaunchArgument("phase1_alpha", default_value="0.4"),
+        DeclareLaunchArgument("tag_ch2_selection_strategy", default_value="two_stage_ours"),
         DeclareLaunchArgument("tag_ch2_enabled", default_value="true"),
         Node(
             package="tag_ch2_ros_adapter",
@@ -42,6 +43,7 @@ def generate_launch_description():
                 "episode_query_budget": ParameterValue(LaunchConfiguration("episode_query_budget"), value_type=int),
                 "dp_budget": ParameterValue(LaunchConfiguration("dp_budget"), value_type=int),
                 "phase1_alpha": ParameterValue(LaunchConfiguration("phase1_alpha"), value_type=float),
+                "tag_ch2_selection_strategy": LaunchConfiguration("tag_ch2_selection_strategy"),
                 "distance_weight": 1.0,
                 "sensor_range_m": 1.5,
                 "gain_exponent": 1.0,

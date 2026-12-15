@@ -529,6 +529,15 @@ std::map<Edge, RiskEligibility> RealRosDecisionOracle::observe_risks(
   return build_risk_eligibility(active_bundle_, currency, at, config_.risk_admission).eligible;
 }
 
+MotionHeadingObservation RealRosDecisionOracle::observe_motion_heading(
+  const FrozenSourceIdentity &, SteadyTimePoint)
+{
+  if (config_.motion_heading_provider) {
+    return config_.motion_heading_provider();
+  }
+  return {};
+}
+
 OracleQueryResponse RealRosDecisionOracle::submit_query(
   const Edge & edge, const FrozenSourceIdentity & identity, SteadyTimePoint at)
 {
@@ -983,6 +992,7 @@ OracleQueryResponse RealRosDecisionOracle::make_response(
   const auto admission_duration = std::chrono::steady_clock::now() - admission_started;
   response.admission_kind = admission_kind(admission.admission);
   response.admitted_cost = admission.online_usable_cost;
+  response.physical_path_length_m = observation.path_length;
   response.currency = convert_full_currency(at_use, config_.lightweight_raw_cost_currency_enabled).decision;
   {
     std::lock_guard<std::mutex> diagnostic_lock(diagnostic_mutex_);
