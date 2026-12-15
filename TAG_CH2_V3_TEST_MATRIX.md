@@ -15,7 +15,7 @@
 | V3-C offline strategies | offline evaluator and dated output directory | eight required strategy identities, budgets `{0,1,2,3,6}`, leakage test | NOT_IMPLEMENTED |
 | V3-C fair paired metrics | offline evaluation scripts | full/feasible/paired denominators, losses, queries, DP, time, flips and ablations | NOT_IMPLEMENTED |
 | Historical regression | V1/V2 evaluator and 800/312 records | mismatch count zero and historical data unchanged | PASS — 800/800; V2 208/208 |
-| Git delivery | feature branch | stage commit, ordinary push, local/upstream/remote SHA equality | V3-A PASS; V3-B pending stage commit |
+| Git delivery | feature branch | stage commit, ordinary push, local/upstream/remote SHA equality | V3-A PASS; V3-B PASS — `766794e7f887d982b32a044fa6549ac329ff84ea` |
 
 ## Current test command evidence
 

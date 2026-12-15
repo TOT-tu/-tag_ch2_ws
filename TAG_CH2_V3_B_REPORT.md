@@ -2,7 +2,7 @@
 
 任务：`TAG_CH2-V3-A-C-COMPETITION-SENSITIVITY-DEVELOPMENT`
 阶段：`V3-B`
-状态：`COMPLETE（阶段代码与测试完成，待本阶段提交/远端核对）`
+状态：`COMPLETE（阶段提交与远端核对完成）`
 日期：2026-12-15（Asia/Shanghai）
 
 ## 1. 身份、范围与安全边界
@@ -52,6 +52,6 @@ V3 base policy 的风险输入保持空集合，正式入口也不调用风险�
 
 `RUNTIME_DEPENDENCY_GIT_COVERAGE: PASS`。本阶段生产入口、测试和离线 evaluator 均在 Algorithm 仓库内，未引入 ROS 运行依赖。
 
-`ACCEPTANCE_EVIDENCE_INTEGRITY: PASS（阶段测试与历史回归）`。V3-B 的 Git commit、普通 push 和远端 SHA 核验仍是本阶段最后的交付动作；完成前本报告状态不会代替 Git 交付。
+`ACCEPTANCE_EVIDENCE_INTEGRITY: PASS`。阶段代码提交为 `766794e7f887d982b32a044fa6549ac329ff84ea`，已普通 push；本地 HEAD、upstream、`git ls-remote` 和 GitHub API 均核对为该 SHA。
 
 本阶段没有证明 V3 在真实机器人上有效，也没有证明新策略优于 V1/V2；V3-C 才进行冻结 26 Problem 的公平离线对照，且不得把离线结果外推为真实 ROS 证据。
