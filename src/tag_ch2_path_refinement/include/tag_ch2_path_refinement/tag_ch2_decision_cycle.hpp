@@ -98,10 +98,11 @@ struct OracleCurrencyObservation
   bool source_missing{};
   bool lightweight_raw_cost_eligible{};
   bool lightweight_currency_enabled{};
+  bool rolling_matrix_eligible{};
 
   bool hard_invalid() const noexcept
   {
-    return (raw_cost_changed && !lightweight_raw_cost_eligible) ||
+    return (raw_cost_changed && !lightweight_raw_cost_eligible && !rolling_matrix_eligible) ||
            (occupancy_changed && lightweight_currency_enabled) || candidate_changed || epoch_changed ||
            geometry_incompatible || endpoints_changed || parameter_changed ||
            planner_config_changed || source_missing;
@@ -413,6 +414,9 @@ struct DecisionResult
   std::vector<RefreezeTraceEntry> refreeze_trace;
   std::string reason;
   std::string matrix_query_status{"NOT_APPLICABLE"};
+  std::string matrix_semantics{"STRICT_SINGLE_SNAPSHOT"};
+  std::size_t partial_matrix_unknown_edge_count{};
+  bool partial_matrix_usable{};
   std::size_t expected_relation_count{};
   std::size_t resolved_relation_count{};
   std::string physical_distance_source;

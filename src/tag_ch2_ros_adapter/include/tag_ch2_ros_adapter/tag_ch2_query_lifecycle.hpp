@@ -75,7 +75,8 @@ struct CurrencyGatedPlannerResult
 CurrencyGatedPlannerResult gate_planner_result_by_currency(
   PlannerQueryResult result,
   JointSnapshotCurrencyStatus pre_query,
-  JointSnapshotCurrencyStatus post_query);
+  JointSnapshotCurrencyStatus post_query,
+  bool allow_rolling_planner_matrix = false);
 
 const char * to_string(QueryPhase) noexcept;
 const char * to_string(CleanupStatus) noexcept;

@@ -294,6 +294,8 @@ inline const char * currency_diagnostic_event_string(RealRosCurrencyDiagnosticEv
       return "DECISION_CURRENCY_OBSERVATION";
     case RealRosCurrencyDiagnosticEvent::PRE_SUBMIT_CURRENCY:
       return "PRE_SUBMIT_CURRENCY";
+    case RealRosCurrencyDiagnosticEvent::QUERY_RESULT_CURRENCY:
+      return "QUERY_RESULT_CURRENCY";
     case RealRosCurrencyDiagnosticEvent::CURRENCY_IDENTITY_MISMATCH:
       return "CURRENCY_IDENTITY_MISMATCH";
   }
@@ -345,6 +347,8 @@ inline void write_currency_diagnostics_json(
     }
     out << ",\"decision_hard_invalid\":"
       << (item.decision.hard_invalid() ? "true" : "false");
+    out << ",\"rolling_matrix_eligible\":"
+      << (item.decision.rolling_matrix_eligible ? "true" : "false");
     out << ",\"fresh_input_reentry_eligible\":"
       << (item.fresh_input_reentry_eligible ? "true" : "false")
       << ",\"recovery_classification\":";

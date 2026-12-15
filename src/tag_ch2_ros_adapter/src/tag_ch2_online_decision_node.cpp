@@ -440,7 +440,9 @@ private:
     config.executor_config.submission_limit = episode_query_budget_;
     config.cost_admission.max_age = decision_config_.cost_max_age;
     config.lightweight_raw_cost_currency_enabled = lightweight_raw_cost_currency_enabled_;
+    config.rolling_planner_matrix_enabled = full_plancost_mode_;
     config.cost_admission.lightweight_raw_cost_currency_enabled = lightweight_raw_cost_currency_enabled_;
+    config.cost_admission.rolling_planner_matrix_enabled = full_plancost_mode_;
     config.risk_admission.lightweight_raw_cost_currency_enabled = lightweight_raw_cost_currency_enabled_;
     config.cost_admission.decision_deadline = std::chrono::steady_clock::now() + decision_config_.cycle_duration;
     config.risk_admission.max_age = risk_max_age_; config.required_source_revision = source_revision_;
@@ -760,6 +762,12 @@ private:
         << (result->lightweight_noncertified_output ? "true" : "false") << ',';
       out << "\"matrix_query_status\":";
       write_currency_json_string(out, result->matrix_query_status);
+      out << ",\"matrix_semantics\":";
+      write_currency_json_string(out, result->matrix_semantics);
+      out << ",\"partial_matrix_unknown_edge_count\":" <<
+        result->partial_matrix_unknown_edge_count
+        << ",\"partial_matrix_usable\":" <<
+        (result->partial_matrix_usable ? "true" : "false");
       out << ",\"expected_relation_count\":" << result->expected_relation_count
         << ",\"resolved_relation_count\":" << result->resolved_relation_count
         << ",\"physical_distance_source\":";
@@ -816,9 +824,31 @@ private:
       const auto diagnostics = oracle ? oracle->query_diagnostics() : std::vector<RealRosQueryDiagnostic>{};
       for (std::size_t i = 0; i < diagnostics.size(); ++i) {
         if (i) {out << ',';}
-        out << "{\"query_id\":" << diagnostics[i].query_id << ",\"status\":"
-          << static_cast<int>(diagnostics[i].execution.status) << ",\"message\":";
-        write_currency_json_string(out, diagnostics[i].execution.reason); out << '}';
+        const auto & diagnostic = diagnostics[i];
+        out << "{\"query_id\":" << diagnostic.query_id << ",\"status\":"
+          << static_cast<int>(diagnostic.execution.status)
+          << ",\"status_name\":";
+        write_currency_json_string(out, to_string(diagnostic.execution.status));
+        out << ",\"action_status_name\":";
+        write_currency_json_string(out, to_string(diagnostic.execution.execution.status));
+        out << ",\"planner_error_code\":" << diagnostic.execution.execution.planner_error_code
+          << ",\"planner_message\":";
+        write_currency_json_string(out, diagnostic.execution.execution.planner_message);
+        out << ",\"raw_action_terminal\":";
+        write_currency_json_string(out, diagnostic.execution.execution.raw_action_terminal);
+        out << ",\"action_terminal_confirmed\":"
+          << (diagnostic.execution.action_terminal_confirmed ? "true" : "false")
+          << ",\"cleanup\":";
+        write_currency_json_string(out, to_string(diagnostic.execution.cleanup));
+        out << ",\"reason\":";
+        write_currency_json_string(out, diagnostic.execution.reason);
+        out << ",\"admission\":";
+        if (diagnostic.admission) {
+          write_currency_json_string(out, cost_admission_string(diagnostic.admission->admission));
+        } else {
+          out << "null";
+        }
+        out << '}';
       }
       out << "],";
       const auto currency = currency_observability_enabled_ && oracle ?

@@ -394,11 +394,45 @@ void test_production_lightweight_admission()
   invalid = p; invalid.diagnostic_refined_cost = std::nan(""); reject(invalid);
   std::cout << "PASS LW_T1_STRICT LW_T2_ADMISSION LW_T3_HARD_COUNTEREXAMPLES\n";
 }
+
+void test_rolling_planner_matrix_admission()
+{
+  auto observation = valid_observation();
+  observation.original_status = PlannerQueryStatus::SUCCESS;
+  observation.at_submit.status = FullCurrencyStatus::CURRENT;
+  observation.at_complete.status = FullCurrencyStatus::STALE;
+  observation.at_complete.raw_cost_changed = true;
+  observation.at_use.status = FullCurrencyStatus::STALE;
+  observation.at_use.occupancy_changed = false;
+  observation.at_use.raw_cost_changed = true;
+  assert(rolling_planner_matrix_eligible(observation.at_complete));
+  assert(rolling_planner_matrix_eligible(observation.at_use));
+  CostAdmissionConfig config;
+  config.rolling_planner_matrix_enabled = true;
+  const auto rolling = admit_cost(observation, config);
+  assert(rolling.admission == CostAdmission::ONLINE_ESTIMATE && rolling.online_usable_cost);
+
+  auto occupancy = observation;
+  occupancy.at_use.occupancy_changed = true;
+  assert(admit_cost(occupancy, config).admission == CostAdmission::DIAGNOSTIC_ONLY);
+  auto identity = observation;
+  identity.at_use.candidate_changed = true;
+  assert(admit_cost(identity, config).admission == CostAdmission::DIAGNOSTIC_ONLY);
+  auto no_raw_change = observation;
+  no_raw_change.at_complete.raw_cost_changed = false;
+  no_raw_change.at_use.raw_cost_changed = false;
+  no_raw_change.at_complete.status = FullCurrencyStatus::CURRENT;
+  no_raw_change.at_use.status = FullCurrencyStatus::CURRENT;
+  assert(admit_cost(no_raw_change, config).admission == CostAdmission::B3_CURRENT);
+  std::cout << "PASS ROLLING_MATRIX_RAW_ONLY_ONLINE_ESTIMATE\n";
+  std::cout << "PASS ROLLING_MATRIX_OCCUPANCY_AND_IDENTITY_REJECTED\n";
+}
 }
 
 int main()
 {
   test_production_lightweight_admission();
+  test_rolling_planner_matrix_admission();
   test_fair_raw_only_controlled_comparison();
   test_geometry_diagnostic_records_frozen_and_current_costmap();
   const auto bound_fixture = fixture();

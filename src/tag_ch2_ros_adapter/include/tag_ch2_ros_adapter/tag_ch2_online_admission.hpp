@@ -120,12 +120,18 @@ FullCurrencyObservation observe_full_currency(
 
 bool lightweight_raw_only_eligible(const FullCurrencyObservation & observation) noexcept;
 
+// A content-only map/costmap update may support a rolling Planner estimate
+// when all identity, geometry, endpoint, parameter and source contracts remain
+// intact. This is never strict single-snapshot certification.
+bool rolling_planner_matrix_eligible(const FullCurrencyObservation & observation) noexcept;
+
 enum class RiskAdmission {UNAVAILABLE, ONLINE_ADMISSIBLE, STRICT_VERIFIED, LIGHTWEIGHT_FROZEN_RISK};
 
 struct RiskAdmissionConfig
 {
   std::chrono::steady_clock::duration max_age{std::chrono::milliseconds(500)};
   bool lightweight_raw_cost_currency_enabled{false};
+  bool rolling_planner_matrix_enabled{false};
 };
 
 struct RiskAdmissionResult
@@ -182,6 +188,7 @@ struct CostAdmissionConfig
   std::chrono::steady_clock::duration max_age{std::chrono::milliseconds(500)};
   std::optional<std::chrono::steady_clock::time_point> decision_deadline;
   bool lightweight_raw_cost_currency_enabled{false};
+  bool rolling_planner_matrix_enabled{false};
 };
 
 struct CostAdmissionResult

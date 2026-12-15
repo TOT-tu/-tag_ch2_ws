@@ -180,7 +180,8 @@ RosFrozenDecisionBuildResult build_ros_frozen_decision_bundle(
 }
 
 RosCurrencyBridgeResult convert_full_currency(const FullCurrencyObservation & observation,
-  bool lightweight_raw_cost_currency_enabled)
+  bool lightweight_raw_cost_currency_enabled,
+  bool rolling_planner_matrix_enabled)
 {
   RosCurrencyBridgeResult result;
   result.full = observation;
@@ -192,6 +193,8 @@ RosCurrencyBridgeResult convert_full_currency(const FullCurrencyObservation & ob
   result.decision.lightweight_currency_enabled = lightweight_raw_cost_currency_enabled;
   result.decision.lightweight_raw_cost_eligible = lightweight_raw_cost_currency_enabled &&
     lightweight_raw_only_eligible(observation);
+  result.decision.rolling_matrix_eligible = rolling_planner_matrix_enabled &&
+    rolling_planner_matrix_eligible(observation);
   result.decision.candidate_changed = observation.candidate_changed;
   result.decision.epoch_changed = observation.epoch_changed;
   result.decision.geometry_incompatible = observation.geometry_incompatible;

@@ -171,7 +171,8 @@ bool QueryBudget::record_submission() noexcept
 
 CurrencyGatedPlannerResult gate_planner_result_by_currency(
   PlannerQueryResult result, JointSnapshotCurrencyStatus pre_query,
-  JointSnapshotCurrencyStatus post_query)
+  JointSnapshotCurrencyStatus post_query,
+  bool allow_rolling_planner_matrix)
 {
   CurrencyGatedPlannerResult output;
   if (result.status == PlannerQueryStatus::SUCCESS && result.refined_cost) {
@@ -179,6 +180,12 @@ CurrencyGatedPlannerResult gate_planner_result_by_currency(
     if (pre_query == JointSnapshotCurrencyStatus::CURRENT &&
       post_query == JointSnapshotCurrencyStatus::CURRENT)
     {
+      output.current_refined_cost = result.refined_cost;
+      output.refined = true;
+    } else if (allow_rolling_planner_matrix && result.status == PlannerQueryStatus::SUCCESS) {
+      // Preserve a successful physical path as a rolling estimate. The
+      // admission layer will still reject structural identity changes and
+      // will label the result ONLINE_ESTIMATE rather than B3_CURRENT.
       output.current_refined_cost = result.refined_cost;
       output.refined = true;
     } else {

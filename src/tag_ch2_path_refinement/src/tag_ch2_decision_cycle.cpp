@@ -57,6 +57,35 @@ bool matrices_equal(const FrozenDecisionContext & frozen)
   return true;
 }
 
+std::size_t restrict_partial_matrix_to_admitted_edges(FrozenDecisionContext & frozen)
+{
+  std::size_t unknown = 0U;
+  for (auto & item : frozen.edge_states) {
+    if (item.second.admitted) {continue;}
+    ++unknown;
+    if (std::isfinite(frozen.C_work(item.first.source, item.first.target))) {
+      frozen.C_work(item.first.source, item.first.target) = kInfinity;
+      ++frozen.matrix_revision;
+    }
+    if (item.second.rejection_or_revocation_reason.empty()) {
+      item.second.rejection_or_revocation_reason = "UNKNOWN_NOT_USED_IN_PARTIAL_MATRIX_DP";
+    }
+  }
+  return unknown;
+}
+
+bool sequence_uses_only_admitted_edges(
+  const FrozenDecisionContext & frozen, const std::vector<std::size_t> & sequence)
+{
+  std::size_t source = 0U;
+  for (const auto target : sequence) {
+    const auto found = frozen.edge_states.find(Edge{source, target});
+    if (found == frozen.edge_states.end() || !found->second.admitted) {return false;}
+    source = target;
+  }
+  return !sequence.empty();
+}
+
 bool hard_response(const OracleCurrencyObservation & observation)
 {
   return observation.hard_invalid();
@@ -191,8 +220,11 @@ bool valid_query_response(
     const bool success_then_occupancy_only =
       response.original_b3_status == OracleB3Status::SUCCESS &&
       response.currency.occupancy_changed && !response.currency.hard_invalid();
-    if (!stale_b3 && !success_then_occupancy_only) {
-      reason = "ONLINE_ESTIMATE requires STALE or SUCCESS with occupancy-only use-time evidence";
+    const bool success_then_rolling_content_only =
+      response.original_b3_status == OracleB3Status::SUCCESS &&
+      response.currency.rolling_matrix_eligible && !response.currency.hard_invalid();
+    if (!stale_b3 && !success_then_occupancy_only && !success_then_rolling_content_only) {
+      reason = "ONLINE_ESTIMATE requires STALE, occupancy-only, or rolling content-only evidence";
       return false;
     }
   }
@@ -752,6 +784,10 @@ DecisionResult run_decision_cycle(
         if (full_plancost) {
           physical_paths(edge.source, edge.target) = *response.physical_path_length_m;
           ++result.resolved_relation_count;
+          if (response.admission_kind == AdmissionKind::ONLINE_ESTIMATE &&
+            response.currency.rolling_matrix_eligible) {
+            result.matrix_semantics = "ROLLING_PLANNER_MATRIX";
+          }
         }
       } else {
         trace.stop_or_failure_reason = "cost admission rejected";
@@ -823,20 +859,12 @@ DecisionResult run_decision_cycle(
       copy_counters(result, context);
       return result;
     }
-    if (full_plancost && result.matrix_query_status != "FULL_MATRIX_RESOLVED") {
-      result.selection_status = DecisionSelectionStatus::NO_VALID_DECISION;
-      result.selected_first.reset();
-      result.selected_sequence.clear();
-      result.stop_reason = stop_reason == DecisionStopReason::COMPLETED ?
-        DecisionStopReason::ACTION_FAILURE : stop_reason;
-      result.reason = "PARTIAL_MATRIX_NO_ESTIMATE";
-      result.final_freeze_id = frozen->source_identity.freeze_id;
-      result.source_identity = frozen->source_identity;
-      result.final_matrix_revision = frozen->matrix_revision;
-      copy_counters(result, context);
-      return result;
-    }
     expire_with_trace(*frozen, final_now, config.cost_max_age, result, "final_cost_expired");
+    const bool partial_matrix = full_plancost && result.matrix_query_status != "FULL_MATRIX_RESOLVED";
+    if (partial_matrix) {
+      result.partial_matrix_unknown_edge_count = restrict_partial_matrix_to_admitted_edges(*frozen);
+      result.matrix_semantics = "ROLLING_PLANNER_MATRIX";
+    }
     const bool equal = matrices_equal(*frozen);
     const auto final_dp_started = std::chrono::steady_clock::now();
     auto final_dp = executor.solve_first_target(*frozen, !equal, final_now);
@@ -874,6 +902,21 @@ DecisionResult run_decision_cycle(
       } else {
         result.selection_status = DecisionSelectionStatus::FALLBACK_SELECTED;
         result.evidence_level = DecisionEvidenceLevel::ONLINE_HEURISTIC;
+      }
+      if (partial_matrix && !sequence_uses_only_admitted_edges(*frozen, competition->selected_sequence)) {
+        result.matrix_query_status = "PARTIAL_MATRIX_UNUSABLE";
+        result.partial_matrix_usable = false;
+        result.selection_status = DecisionSelectionStatus::NO_VALID_DECISION;
+        result.selected_first.reset();
+        result.selected_sequence.clear();
+        result.stop_reason = DecisionStopReason::NO_EXACT_K_SEQUENCE;
+        result.reason = "PARTIAL_MATRIX_UNUSABLE:SELECTED_SEQUENCE_HAS_UNVERIFIED_RELATION";
+      } else if (partial_matrix) {
+        result.matrix_query_status = "PARTIAL_MATRIX_USABLE";
+        result.partial_matrix_usable = true;
+        result.selection_status = DecisionSelectionStatus::ONLINE_SELECTED;
+        result.evidence_level = DecisionEvidenceLevel::ONLINE_HEURISTIC;
+        result.reason = "PARTIAL_MATRIX_USABLE:UNKNOWN_RELATIONS_EXCLUDED_FROM_DP";
       }
       const bool adopted_working = using_working_matrix && any_online;
       result.final_adopted_dp_source = adopted_working ? "FINAL_DP_RESULT" : "BASELINE_DP_RESULT";
@@ -922,6 +965,11 @@ DecisionResult run_decision_cycle(
       result.selection_status = DecisionSelectionStatus::NO_VALID_DECISION;
       result.selected_first.reset();
       result.selected_sequence.clear();
+      if (partial_matrix) {
+        result.matrix_query_status = "PARTIAL_MATRIX_UNUSABLE";
+        result.partial_matrix_usable = false;
+        result.reason = "PARTIAL_MATRIX_UNUSABLE:NO_EXACT_K_SEQUENCE";
+      }
       if (stop_reason == DecisionStopReason::COMPLETED) {
         stop_reason = DecisionStopReason::NO_EXACT_K_SEQUENCE;
       }

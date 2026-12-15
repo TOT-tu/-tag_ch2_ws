@@ -207,6 +207,20 @@ bool lightweight_raw_only_eligible(const FullCurrencyObservation & o) noexcept
     !o.result_invalid && !o.source_missing && !o.fence_changed;
 }
 
+bool rolling_planner_matrix_eligible(const FullCurrencyObservation & o) noexcept
+{
+  // The V3 rolling contract is deliberately narrower than a generic map
+  // refresh: only a raw Costmap content update may keep a successful planner
+  // result as an ONLINE_ESTIMATE.  Occupancy, epoch and all identity changes
+  // remain outside this qualification.
+  return o.status == FullCurrencyStatus::STALE && o.raw_cost_changed &&
+    !o.occupancy_changed &&
+    !o.epoch_changed && !o.geometry_incompatible && !o.candidate_changed &&
+    !o.endpoints_changed && !o.explorer_params_changed && !o.local_params_changed &&
+    !o.planner_config_changed && !o.age_expired && !o.result_invalid &&
+    !o.source_missing && !o.fence_changed;
+}
+
 RiskAdmissionResult admit_risk(const JointDecisionSnapshot & snapshot,
   const JointRelationRisk & relation, const FrozenDecisionIdentity & identity,
   const FullCurrencyObservation & o, std::chrono::steady_clock::time_point use,
@@ -257,6 +271,18 @@ CostAdmissionResult admit_cost(const PlannerObservation & p, CostAdmissionConfig
   const bool raw_seen = p.at_submit.raw_cost_changed || p.at_complete.raw_cost_changed || p.at_use.raw_cost_changed;
   const bool lightweight = config.lightweight_raw_cost_currency_enabled && raw_seen &&
     acceptable(p.at_submit) && acceptable(p.at_complete) && acceptable(p.at_use);
+  const auto rolling_observation_compatible = [](const FullCurrencyObservation & o) {
+    return (o.status == FullCurrencyStatus::CURRENT && !o.occupancy_changed &&
+      !o.raw_cost_changed && !o.epoch_changed && !o.geometry_incompatible &&
+      !o.candidate_changed && !o.endpoints_changed && !o.explorer_params_changed &&
+      !o.local_params_changed && !o.planner_config_changed && !o.age_expired &&
+      !o.result_invalid && !o.source_missing && !o.fence_changed) ||
+      rolling_planner_matrix_eligible(o);
+  };
+  const bool rolling = config.rolling_planner_matrix_enabled && raw_seen &&
+    rolling_observation_compatible(p.at_submit) &&
+    rolling_observation_compatible(p.at_complete) &&
+    rolling_observation_compatible(p.at_use);
   CostAdmissionResult out; out.source_identity = p.source_identity;
   if (config.lightweight_raw_cost_currency_enabled &&
     (p.at_submit.occupancy_changed || p.at_complete.occupancy_changed || p.at_use.occupancy_changed)) {
@@ -291,12 +317,12 @@ CostAdmissionResult admit_cost(const PlannerObservation & p, CostAdmissionConfig
     out.admission = CostAdmission::NO_RESULT;
     return out;
   }
-  auto check_time_observation = [&out, lightweight](const FullCurrencyObservation & value,
+  auto check_time_observation = [&out, lightweight, rolling](const FullCurrencyObservation & value,
     const char * label) {
     if (value.status == FullCurrencyStatus::INDETERMINATE) {
       out.reasons.emplace_back(std::string(label) + ":indeterminate_observation");
     }
-    if ((value.raw_cost_changed && !lightweight) || value.epoch_changed || value.geometry_incompatible ||
+    if ((value.raw_cost_changed && !lightweight && !rolling) || value.epoch_changed || value.geometry_incompatible ||
       value.candidate_changed || value.endpoints_changed || value.explorer_params_changed ||
       value.local_params_changed || value.planner_config_changed || value.source_missing ||
       value.result_invalid) {
@@ -318,7 +344,7 @@ CostAdmissionResult admit_cost(const PlannerObservation & p, CostAdmissionConfig
     reason(out.reasons, "action_cleanup_unconfirmed");
   if (!valid_planner_source(p.planner)) reason(out.reasons, "source_missing");
   if (p.at_use.status == FullCurrencyStatus::INDETERMINATE) reason(out.reasons, "indeterminate_observation");
-  if ((p.at_use.raw_cost_changed && !lightweight) || p.at_use.candidate_changed || p.at_use.epoch_changed ||
+  if ((p.at_use.raw_cost_changed && !lightweight && !rolling) || p.at_use.candidate_changed || p.at_use.epoch_changed ||
     p.at_use.geometry_incompatible || p.at_use.endpoints_changed || p.at_use.explorer_params_changed ||
     p.at_use.local_params_changed || p.at_use.planner_config_changed || p.at_use.source_missing)
     reason(out.reasons, "hard_invalidation");
@@ -330,6 +356,11 @@ CostAdmissionResult admit_cost(const PlannerObservation & p, CostAdmissionConfig
   if (lightweight) {
     out.admission = CostAdmission::LIGHTWEIGHT_NONCERTIFIED_ESTIMATE;
     out.reasons.emplace_back("LIGHTWEIGHT_NONCERTIFIED_ESTIMATE:frozen_path_cost_not_current_map_certified");
+    return out;
+  }
+  if (rolling) {
+    out.admission = CostAdmission::ONLINE_ESTIMATE;
+    out.reasons.emplace_back("ROLLING_PLANNER_MATRIX:content_only_map_update");
     return out;
   }
   out.admission = p.original_status == PlannerQueryStatus::SUCCESS &&

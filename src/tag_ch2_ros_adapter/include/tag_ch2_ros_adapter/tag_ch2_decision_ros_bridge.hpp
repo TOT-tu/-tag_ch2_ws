@@ -68,7 +68,8 @@ struct RosCurrencyBridgeResult
 };
 
 RosCurrencyBridgeResult convert_full_currency(const FullCurrencyObservation & observation,
-  bool lightweight_raw_cost_currency_enabled = false);
+  bool lightweight_raw_cost_currency_enabled = false,
+  bool rolling_planner_matrix_enabled = false);
 
 bool fresh_input_reentry_eligible(const FullCurrencyObservation & observation) noexcept;
 

@@ -90,7 +90,7 @@ PlannerConfigurationIdentity planner(const std::string & action = "/compute_path
 class FakeTransport final : public PlannerActionTransport
 {
 public:
-  enum class Mode {SUCCESS, FAILURE, HANG, DELAY};
+  enum class Mode {SUCCESS, FAILURE, NO_VALID_PATH_208, NO_VALID_PATH_ZERO, HANG, DELAY};
   explicit FakeTransport(Mode mode) : mode_(mode) {}
 
   bool server_ready() const override {return true;}
@@ -100,17 +100,24 @@ public:
     ++send_count; sent_query_ids.push_back(query_id);
     ++active_count; max_active_count = std::max(max_active_count, active_count);
     last_request = request; goal(true);
-    if (mode_ == Mode::SUCCESS || mode_ == Mode::FAILURE) {
+    if (mode_ == Mode::SUCCESS || mode_ == Mode::FAILURE ||
+      mode_ == Mode::NO_VALID_PATH_208 || mode_ == Mode::NO_VALID_PATH_ZERO) {
       PlannerExecutionResult execution;
       execution.status = mode_ == Mode::SUCCESS ? PlannerExecutionStatus::SUCCESS :
-        PlannerExecutionStatus::PLANNER_FAILURE;
+        (mode_ == Mode::FAILURE ? PlannerExecutionStatus::PLANNER_FAILURE :
+        PlannerExecutionStatus::NO_VALID_PATH);
       execution.path_frame_id = request->start.frame_id;
       if (mode_ == Mode::SUCCESS) {
         execution.path = {request->start.position,
           {request->start.position.x + 0.5, request->start.position.y + detour_y}, request->goal.position};
       }
-      if (mode_ == Mode::FAILURE) {execution.path.clear();}
-      execution.planner_error_code = 0; execution.planner_message = "deterministic detour";
+      if (mode_ != Mode::SUCCESS) {execution.path.clear();}
+      execution.planner_error_code = mode_ == Mode::NO_VALID_PATH_208 ? 208 : 0;
+      execution.raw_action_terminal = mode_ == Mode::NO_VALID_PATH_208 ||
+        mode_ == Mode::NO_VALID_PATH_ZERO ? "ABORTED" : "";
+      execution.planner_message = mode_ == Mode::NO_VALID_PATH_208 ||
+        mode_ == Mode::NO_VALID_PATH_ZERO ?
+        "No valid path" : "deterministic detour";
       result(std::move(execution));
       --active_count;
     } else if (mode_ == Mode::DELAY) {
@@ -209,7 +216,7 @@ std::shared_ptr<RealRosDecisionOracle> make_oracle(
   Fixture & fixture, const std::shared_ptr<FakeTransport> & transport,
   std::function<void()> before_delivery = {}, const std::string & transport_action = "/compute_path_to_pose",
   std::function<void(std::size_t)> before_currency_observation = {}, bool baseline_fallback = false,
-  bool lightweight = false)
+  bool lightweight = false, bool rolling = false)
 {
   RealRosDecisionOracleConfig config;
   config.maps = fixture.maps; config.candidates = fixture.candidates; config.initial_bundle = fixture.bundle;
@@ -224,6 +231,7 @@ std::shared_ptr<RealRosDecisionOracle> make_oracle(
   config.before_currency_observation = std::move(before_currency_observation);
   config.baseline_fallback = baseline_fallback;
   config.lightweight_raw_cost_currency_enabled = lightweight;
+  config.rolling_planner_matrix_enabled = rolling;
   return std::make_shared<RealRosDecisionOracle>(std::move(config));
 }
 
@@ -349,6 +357,47 @@ int main()
         result.cost_update_trace.front().matrix_revision == 1U && result.dp_solver_count > 0U &&
         result.selection_status == DecisionSelectionStatus::ONLINE_SELECTED && result.selected_first.has_value(),
         "successful action did not enter Admission, C_work, and final DP");
+    });
+    test("P0_no_valid_path_requires_nav2_208_and_aborted", []() {
+      Fixture trusted_fixture;
+      const auto trusted = run_with_ros(make_oracle(trusted_fixture,
+        std::make_shared<FakeTransport>(FakeTransport::Mode::NO_VALID_PATH_208)), cycle_config());
+      require(!trusted.query_trace.empty() &&
+        trusted.query_trace.front().original_b3_status == OracleB3Status::FAILURE &&
+        trusted.query_trace.front().failure_kind == OracleFailureKind::TRUSTED_EXPLICIT_UNREACHABLE &&
+        trusted.query_trace.front().admission_kind == AdmissionKind::NO_RESULT,
+        "Nav2 208 ABORTED no-path was not admitted as trusted explicit unreachable");
+
+      Fixture untrusted_fixture;
+      const auto untrusted = run_with_ros(make_oracle(untrusted_fixture,
+        std::make_shared<FakeTransport>(FakeTransport::Mode::FAILURE)), cycle_config());
+      require(!untrusted.query_trace.empty() &&
+        untrusted.query_trace.front().failure_kind == OracleFailureKind::SERVICE_ERROR,
+        "ordinary planner failure was incorrectly promoted to trusted no-path");
+
+      Fixture zero_code_fixture;
+      const auto zero_code = run_with_ros(make_oracle(zero_code_fixture,
+        std::make_shared<FakeTransport>(FakeTransport::Mode::NO_VALID_PATH_ZERO)), cycle_config());
+      require(!zero_code.query_trace.empty() &&
+        zero_code.query_trace.front().failure_kind == OracleFailureKind::UNTRUSTED_FAILURE,
+        "NO_VALID_PATH with error code 0 was incorrectly trusted");
+    });
+    test("P1_real_oracle_rolling_raw_cost_estimate", []() {
+      Fixture fixture; std::shared_ptr<RealRosDecisionOracle> oracle;
+      const auto transport = std::make_shared<FakeTransport>(FakeTransport::Mode::SUCCESS);
+      oracle = make_oracle(fixture, transport, [&] {
+        oracle->ros_receive_cost(costmap(91U), 10 * kSecond, Clock::now());
+      }, "/compute_path_to_pose", {}, false, false, true);
+      const auto result = run_with_ros(oracle, cycle_config());
+      require(result.submitted_q == 1U && result.query_trace.size() == 1U &&
+        result.query_trace.front().admission_kind == AdmissionKind::ONLINE_ESTIMATE &&
+        result.query_trace.front().admission_accepted && result.cost_update_trace.size() == 1U &&
+        result.selection_status == DecisionSelectionStatus::ONLINE_SELECTED,
+        "rolling Raw-only production result was not admitted as an online estimate");
+      const auto diagnostics = oracle->query_diagnostics();
+      require(!diagnostics.empty() && diagnostics.front().at_use->raw_cost_changed &&
+        diagnostics.front().admission->admission == CostAdmission::ONLINE_ESTIMATE,
+        "rolling Raw-only result lost final Currency or admission evidence");
     });
     test("B2_success_occupancy_change_online_estimate", []() {
       Fixture fixture; std::function<void()> mutate;
@@ -811,7 +860,7 @@ int main()
     std::cerr << "FAIL after " << passed << " cases: " << error.what() << '\n';
     return 1;
   }
-  require(passed == 34U, "not all RealRosDecisionOracle cases ran");
+  require(passed == 36U, "not all RealRosDecisionOracle cases ran");
   std::cout << "RealRosDecisionOracle tests passed: " << passed << '/' << passed << '\n';
   return 0;
 }

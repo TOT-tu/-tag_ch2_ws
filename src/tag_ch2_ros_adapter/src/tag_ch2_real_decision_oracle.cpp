@@ -94,6 +94,7 @@ RealRosDecisionOracle::RealRosDecisionOracle(RealRosDecisionOracleConfig config)
 : config_(std::move(config)), active_bundle_(config_.initial_bundle)
 {
   config_.cost_admission.lightweight_raw_cost_currency_enabled = config_.lightweight_raw_cost_currency_enabled;
+  config_.cost_admission.rolling_planner_matrix_enabled = config_.rolling_planner_matrix_enabled;
   config_.risk_admission.lightweight_raw_cost_currency_enabled = config_.lightweight_raw_cost_currency_enabled;
   if (!config_.maps || !config_.candidates || !config_.initial_bundle.joint_snapshot ||
     !config_.transport || config_.transport_action_name.empty() ||
@@ -128,13 +129,15 @@ RealRosDecisionOracle::RealRosDecisionOracle(RealRosDecisionOracleConfig config)
       }
       const auto observed = observe_full_currency_locked();
       record_currency_locked(RealRosCurrencyDiagnosticEvent::PRE_SUBMIT_CURRENCY, observed,
-        convert_full_currency(observed).decision);
+        convert_full_currency(observed, config_.lightweight_raw_cost_currency_enabled,
+          config_.rolling_planner_matrix_enabled).decision);
       {
         std::lock_guard<std::mutex> exchange_lock(active_->exchange->mutex);
         active_->exchange->at_submit = observed;
       }
       if (observed.status != FullCurrencyStatus::CURRENT &&
-        !(config_.lightweight_raw_cost_currency_enabled && lightweight_raw_only_eligible(observed))) {
+        !(config_.lightweight_raw_cost_currency_enabled && lightweight_raw_only_eligible(observed)) &&
+        !(config_.rolling_planner_matrix_enabled && rolling_planner_matrix_eligible(observed))) {
         return PlannerActionSubmissionDecision{false, PlannerQueryStatus::STALE,
           "full currency is not CURRENT before planner submission"};
       }
@@ -164,7 +167,8 @@ std::optional<DecisionFreezeInput> RealRosDecisionOracle::acquire_initial_freeze
   }
   std::lock_guard<std::mutex> lock(data_mutex_);
   const auto observed = observe_full_currency_locked();
-  const auto converted = convert_full_currency(observed, config_.lightweight_raw_cost_currency_enabled).decision;
+  const auto converted = convert_full_currency(observed, config_.lightweight_raw_cost_currency_enabled,
+    config_.rolling_planner_matrix_enabled).decision;
   record_currency_locked(RealRosCurrencyDiagnosticEvent::INITIAL_FREEZE_CURRENCY, observed, converted);
   if (!currency_diagnostics_.empty()) {
     auto & diagnostic = currency_diagnostics_.back();
@@ -428,7 +432,8 @@ OracleCurrencyObservation RealRosDecisionOracle::observe_currency(
     return mismatch;
   }
   const auto full = observe_full_currency_locked();
-  const auto bridge = convert_full_currency(full, config_.lightweight_raw_cost_currency_enabled);
+  const auto bridge = convert_full_currency(full, config_.lightweight_raw_cost_currency_enabled,
+    config_.rolling_planner_matrix_enabled);
   record_currency_locked(RealRosCurrencyDiagnosticEvent::DECISION_CURRENCY_OBSERVATION,
     full, bridge.decision);
   return bridge.decision;
@@ -437,7 +442,8 @@ OracleCurrencyObservation RealRosDecisionOracle::observe_currency(
 void RealRosDecisionOracle::record_currency_locked(RealRosCurrencyDiagnosticEvent event,
   std::optional<FullCurrencyObservation> full, const OracleCurrencyObservation & decision)
 {
-  if (config_.raw_costmap_pair_observer && full && decision.hard_invalid()) {
+  if (config_.raw_costmap_pair_observer && full &&
+    (decision.hard_invalid() || decision.rolling_matrix_eligible)) {
     RawCostmapPairObserverRequest request;
     const auto & identity = active_bundle_.source_identity;
     request.run_id = identity.run_id; request.session_id = identity.candidate_session_id;
@@ -450,6 +456,7 @@ void RealRosDecisionOracle::record_currency_locked(RealRosCurrencyDiagnosticEven
           case RealRosCurrencyDiagnosticEvent::INITIAL_FREEZE_CURRENCY: return std::string("INITIAL_FREEZE");
           case RealRosCurrencyDiagnosticEvent::DECISION_CURRENCY_OBSERVATION: return std::string("DECISION");
           case RealRosCurrencyDiagnosticEvent::PRE_SUBMIT_CURRENCY: return std::string("PRE_SUBMIT");
+          case RealRosCurrencyDiagnosticEvent::QUERY_RESULT_CURRENCY: return std::string("QUERY_RESULT");
           case RealRosCurrencyDiagnosticEvent::CURRENCY_IDENTITY_MISMATCH: return std::string("IDENTITY_MISMATCH");
         }
         return std::string("UNKNOWN");
@@ -767,7 +774,8 @@ FullCurrencyObservation RealRosDecisionOracle::observe_full_currency_for_locked(
 
 RosCurrencyBridgeResult RealRosDecisionOracle::observe_bridge_currency_locked() const
 {
-  return convert_full_currency(observe_full_currency_locked(), config_.lightweight_raw_cost_currency_enabled);
+  return convert_full_currency(observe_full_currency_locked(), config_.lightweight_raw_cost_currency_enabled,
+    config_.rolling_planner_matrix_enabled);
 }
 
 FrozenDecisionIdentity RealRosDecisionOracle::identity_for_request_locked(
@@ -946,7 +954,9 @@ OracleQueryResponse RealRosDecisionOracle::make_response(
     // at-submit observation so the decision worker can classify raw-only
     // invalidation without fabricating a second observation.
     if (at_submit) {
-      response.currency = convert_full_currency(*at_submit).decision;
+      response.currency = convert_full_currency(*at_submit,
+        config_.lightweight_raw_cost_currency_enabled,
+        config_.rolling_planner_matrix_enabled).decision;
     }
     return response;
   }
@@ -973,7 +983,8 @@ OracleQueryResponse RealRosDecisionOracle::make_response(
     response_planner = active_bundle_.planner_configuration;
   }
   const auto gated = gate_planner_result_by_currency(*completion->query_result,
-    query_currency_status(*at_submit), query_currency_status(*at_complete));
+    query_currency_status(*at_submit), query_currency_status(*at_complete),
+    config_.rolling_planner_matrix_enabled);
   response.original_b3_status = oracle_b3_status(gated.result.status);
   const auto observation = build_planner_observation(*completion->request, completion->execution,
     gated, response.submitted_at, response.completed_at, used_at, source,
@@ -984,7 +995,8 @@ OracleQueryResponse RealRosDecisionOracle::make_response(
     observation.identity_compatible && observation.query_identity_complete &&
     observation.action_cleanup_confirmed && completion->action_terminal_confirmed &&
     completion->execution.status == PlannerExecutionStatus::NO_VALID_PATH &&
-    completion->execution.planner_error_code == 0) {
+    completion->execution.planner_error_code == 208 &&
+    completion->execution.raw_action_terminal == "ABORTED") {
     response.failure_kind = OracleFailureKind::TRUSTED_EXPLICIT_UNREACHABLE;
   }
   const auto admission_started = std::chrono::steady_clock::now();
@@ -993,7 +1005,10 @@ OracleQueryResponse RealRosDecisionOracle::make_response(
   response.admission_kind = admission_kind(admission.admission);
   response.admitted_cost = admission.online_usable_cost;
   response.physical_path_length_m = observation.path_length;
-  response.currency = convert_full_currency(at_use, config_.lightweight_raw_cost_currency_enabled).decision;
+  response.currency = convert_full_currency(at_use, config_.lightweight_raw_cost_currency_enabled,
+    config_.rolling_planner_matrix_enabled).decision;
+  record_currency_locked(RealRosCurrencyDiagnosticEvent::QUERY_RESULT_CURRENCY,
+    at_use, response.currency);
   {
     std::lock_guard<std::mutex> diagnostic_lock(diagnostic_mutex_);
     RealRosQueryDiagnostic diagnostic{

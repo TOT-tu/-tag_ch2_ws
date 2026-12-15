@@ -602,5 +602,73 @@ int main()
   std::cout << "FULL_PLANCOST_DA_DIRECTION_V1 production cycle PASS: relations=" <<
     full_result.resolved_relation_count << " queries=" << full_result.submitted_q << '\n';
 
+  // V3 rolling matrix: a successful physical query whose final Currency
+  // observation is raw-Costmap-only stale is usable as ONLINE_ESTIMATE, never
+  // as B3_CURRENT, and retains the full directed relation count.
+  SyntheticDecisionOracle rolling_v3(t0);
+  rolling_v3.set_initial_freeze({source, pool});
+  for (std::size_t index = 0U; index < expected_full_edges.size(); ++index) {
+    auto response = completed_response(source,
+      t0 + std::chrono::milliseconds(static_cast<int>(10U * (index + 1U))),
+      AdmissionKind::ONLINE_ESTIMATE, 4.0 + static_cast<double>(index));
+    response.original_b3_status = OracleB3Status::SUCCESS;
+    response.currency.raw_cost_changed = true;
+    response.currency.rolling_matrix_eligible = true;
+    response.physical_path_length_m = 2.5 + static_cast<double>(index);
+    rolling_v3.enqueue_query(response);
+  }
+  const auto rolling_v3_result = run_decision_cycle(rolling_v3, full_config, 1U);
+  assert(rolling_v3_result.matrix_query_status == "FULL_MATRIX_RESOLVED" &&
+    rolling_v3_result.matrix_semantics == "ROLLING_PLANNER_MATRIX" &&
+    rolling_v3_result.resolved_relation_count == expected_full_edges.size() &&
+    rolling_v3_result.selection_status == DecisionSelectionStatus::ONLINE_SELECTED);
+  for (const auto & trace : rolling_v3_result.query_trace) {
+    assert(trace.admission_kind == AdmissionKind::ONLINE_ESTIMATE && trace.admission_accepted);
+  }
+  std::cout << "FULL_PLANCOST_ROLLING_MATRIX production cycle PASS: relations=" <<
+    rolling_v3_result.resolved_relation_count << '\n';
+
+  // A partial matrix may be used only when the exact-K DP sequence is formed
+  // entirely from admitted edges. Unknown relations are excluded, not
+  // reinterpreted as physical no-path results.
+  SyntheticDecisionOracle partial(t0);
+  partial.set_initial_freeze({source, pool});
+  for (std::size_t index = 0U; index < expected_full_edges.size(); ++index) {
+    const auto edge = expected_full_edges[index];
+    if (edge == Edge{0U, 1U} || edge == Edge{1U, 2U}) {
+      auto response = completed_response(source,
+        t0 + std::chrono::milliseconds(static_cast<int>(10U * (index + 1U))),
+        AdmissionKind::B3_CURRENT, 3.0);
+      response.physical_path_length_m = 3.0;
+      partial.enqueue_query(response);
+    } else {
+      partial.enqueue_query(completed_response(source,
+        t0 + std::chrono::milliseconds(static_cast<int>(10U * (index + 1U))),
+        AdmissionKind::NO_RESULT));
+    }
+  }
+  const auto partial_result = run_decision_cycle(partial, full_config, 1U);
+  const std::vector<std::size_t> expected_partial_sequence{1U, 2U};
+  assert(partial_result.matrix_query_status == "PARTIAL_MATRIX_USABLE" &&
+    partial_result.partial_matrix_usable && partial_result.partial_matrix_unknown_edge_count == 7U &&
+    partial_result.selected_sequence == expected_partial_sequence);
+
+  SyntheticDecisionOracle unusable(t0);
+  unusable.set_initial_freeze({source, pool});
+  for (std::size_t index = 0U; index < expected_full_edges.size(); ++index) {
+    auto response = completed_response(source,
+      t0 + std::chrono::milliseconds(static_cast<int>(10U * (index + 1U))),
+      expected_full_edges[index] == Edge{0U, 1U} ? AdmissionKind::B3_CURRENT : AdmissionKind::NO_RESULT,
+      expected_full_edges[index] == Edge{0U, 1U} ? std::optional<double>(3.0) : std::nullopt);
+    if (expected_full_edges[index] == Edge{0U, 1U}) {
+      response.physical_path_length_m = 3.0;
+    }
+    unusable.enqueue_query(response);
+  }
+  const auto unusable_result = run_decision_cycle(unusable, full_config, 1U);
+  assert(unusable_result.matrix_query_status == "PARTIAL_MATRIX_UNUSABLE" &&
+    !unusable_result.partial_matrix_usable && !unusable_result.selected_first);
+  std::cout << "PARTIAL_MATRIX_USABLE_AND_UNUSABLE_BOUNDARIES PASS\n";
+
   std::cout << "D-Fix-2.3 decision cycle tests passed\n";
 }

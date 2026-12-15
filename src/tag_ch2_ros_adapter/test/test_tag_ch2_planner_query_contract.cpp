@@ -333,6 +333,18 @@ void test_currency_gating()
     stale.diagnostic_refined_cost == 12.5 && !stale.current_refined_cost &&
     !stale.result.refined_cost, "stale result was not isolated from current costs");
 
+  auto rolling = gate_planner_result_by_currency(success,
+    JointSnapshotCurrencyStatus::CURRENT,
+    JointSnapshotCurrencyStatus::COST_CONTENT_CHANGED, true);
+  require(rolling.result.status == PlannerQueryStatus::SUCCESS && rolling.refined &&
+    rolling.current_refined_cost == 12.5,
+    "rolling raw-cost result was not retained as an estimate");
+  auto disabled = gate_planner_result_by_currency(success,
+    JointSnapshotCurrencyStatus::CURRENT,
+    JointSnapshotCurrencyStatus::COST_CONTENT_CHANGED, false);
+  require(disabled.result.status == PlannerQueryStatus::STALE && !disabled.refined,
+    "rolling admission leaked into the disabled gate");
+
   PlannerQueryResult failure;
   failure.status = PlannerQueryStatus::NO_VALID_PATH;
   stale = gate_planner_result_by_currency(failure,
