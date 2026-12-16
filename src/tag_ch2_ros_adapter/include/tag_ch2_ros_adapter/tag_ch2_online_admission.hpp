@@ -125,6 +125,13 @@ bool lightweight_raw_only_eligible(const FullCurrencyObservation & observation) 
 // intact. This is never strict single-snapshot certification.
 bool rolling_planner_matrix_eligible(const FullCurrencyObservation & observation) noexcept;
 
+// V5 FULL_PLANCOST rolling decision qualification.  Content changes in the
+// occupancy grid or Costmap are allowed as non-certified planner estimates;
+// source identity, map structure, endpoints, parameters, and result validity
+// remain mandatory.
+bool full_plancost_rolling_content_eligible(
+  const FullCurrencyObservation & observation) noexcept;
+
 enum class RiskAdmission {UNAVAILABLE, ONLINE_ADMISSIBLE, STRICT_VERIFIED, LIGHTWEIGHT_FROZEN_RISK};
 
 struct RiskAdmissionConfig
@@ -189,6 +196,7 @@ struct CostAdmissionConfig
   std::optional<std::chrono::steady_clock::time_point> decision_deadline;
   bool lightweight_raw_cost_currency_enabled{false};
   bool rolling_planner_matrix_enabled{false};
+  bool full_plancost_rolling_decision_enabled{false};
 };
 
 struct CostAdmissionResult

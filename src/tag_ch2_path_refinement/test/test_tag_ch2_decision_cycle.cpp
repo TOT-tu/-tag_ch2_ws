@@ -628,6 +628,43 @@ int main()
   std::cout << "FULL_PLANCOST_ROLLING_MATRIX production cycle PASS: relations=" <<
     rolling_v3_result.resolved_relation_count << '\n';
 
+  // V5 entry: occupancy content changes remain rolling planner estimates but
+  // do not become B3_CURRENT; structural identity failures remain blocked.
+  SyntheticDecisionOracle rolling_v5(t0);
+  rolling_v5.set_initial_freeze({source, pool});
+  for (std::size_t index = 0U; index < expected_full_edges.size(); ++index) {
+    auto response = completed_response(source,
+      t0 + std::chrono::milliseconds(static_cast<int>(20U * (index + 1U))),
+      AdmissionKind::ONLINE_ESTIMATE, 5.0 + static_cast<double>(index));
+    response.original_b3_status = OracleB3Status::SUCCESS;
+    response.currency.occupancy_changed = true;
+    response.currency.rolling_matrix_eligible = true;
+    response.physical_path_length_m = 3.5 + static_cast<double>(index);
+    rolling_v5.enqueue_query(response);
+  }
+  const auto rolling_v5_result = run_full_plancost_rolling_decision(rolling_v5, full_config, 1U);
+  assert(rolling_v5_result.matrix_query_status == "FULL_MATRIX_RESOLVED" &&
+    rolling_v5_result.resolved_relation_count == expected_full_edges.size() &&
+    rolling_v5_result.selection_status == DecisionSelectionStatus::ONLINE_SELECTED);
+  for (const auto & trace : rolling_v5_result.query_trace) {
+    assert(trace.admission_kind == AdmissionKind::ONLINE_ESTIMATE && trace.admission_accepted);
+  }
+  std::cout << "FULL_PLANCOST_V5_ROLLING_CONTENT production entry PASS\n";
+
+  SyntheticDecisionOracle rolling_identity_failure(t0);
+  rolling_identity_failure.set_initial_freeze({source, pool});
+  auto bad_identity_response = completed_response(source,
+    t0 + std::chrono::milliseconds(20), AdmissionKind::DIAGNOSTIC_ONLY);
+  bad_identity_response.currency.candidate_changed = true;
+  rolling_identity_failure.enqueue_query(bad_identity_response);
+  const auto rolling_identity_result = run_full_plancost_rolling_decision(
+    rolling_identity_failure, full_config, 1U);
+  assert(rolling_identity_result.selection_status == DecisionSelectionStatus::NO_VALID_DECISION &&
+    rolling_identity_result.stop_reason == DecisionStopReason::HARD_INVALIDATION &&
+    rolling_identity_result.refreeze_trace.empty() &&
+    rolling_identity_result.reason == "FULL_PLANCOST_ROLLING_STRUCTURAL_RESULT_INVALID");
+  std::cout << "FULL_PLANCOST_V5_STRUCTURAL_IDENTITY_BLOCK PASS\n";
+
   // A partial matrix may be used only when the exact-K DP sequence is formed
   // entirely from admitted edges. Unknown relations are excluded, not
   // reinterpreted as physical no-path results.

@@ -427,12 +427,38 @@ void test_rolling_planner_matrix_admission()
   std::cout << "PASS ROLLING_MATRIX_RAW_ONLY_ONLINE_ESTIMATE\n";
   std::cout << "PASS ROLLING_MATRIX_OCCUPANCY_AND_IDENTITY_REJECTED\n";
 }
+
+void test_full_plancost_rolling_content_admission()
+{
+  auto observation = valid_observation();
+  observation.original_status = PlannerQueryStatus::SUCCESS;
+  observation.at_complete.status = FullCurrencyStatus::STALE;
+  observation.at_complete.occupancy_changed = true;
+  observation.at_use.status = FullCurrencyStatus::STALE;
+  observation.at_use.occupancy_changed = true;
+  assert(full_plancost_rolling_content_eligible(observation.at_complete));
+  assert(full_plancost_rolling_content_eligible(observation.at_use));
+  CostAdmissionConfig config;
+  config.full_plancost_rolling_decision_enabled = true;
+  const auto accepted = admit_cost(observation, config);
+  assert(accepted.admission == CostAdmission::ONLINE_ESTIMATE && accepted.online_usable_cost);
+
+  auto identity = observation;
+  identity.at_use.candidate_changed = true;
+  assert(!full_plancost_rolling_content_eligible(identity.at_use));
+  assert(admit_cost(identity, config).admission == CostAdmission::DIAGNOSTIC_ONLY);
+  auto geometry = observation;
+  geometry.at_use.geometry_incompatible = true;
+  assert(admit_cost(geometry, config).admission == CostAdmission::DIAGNOSTIC_ONLY);
+  std::cout << "PASS FULL_PLANCOST_ROLLING_CONTENT_ONLINE_ESTIMATE_AND_SAFETY_BOUNDARIES\n";
+}
 }
 
 int main()
 {
   test_production_lightweight_admission();
   test_rolling_planner_matrix_admission();
+  test_full_plancost_rolling_content_admission();
   test_fair_raw_only_controlled_comparison();
   test_geometry_diagnostic_records_frozen_and_current_costmap();
   const auto bound_fixture = fixture();

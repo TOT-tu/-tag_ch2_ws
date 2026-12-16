@@ -1,0 +1,66 @@
+{
+  "schema": "tag_ch2_v5_full_plancost_rolling_decision_closeout_v1",
+  "status": "INCOMPLETE",
+  "date": "2026-12-16",
+  "algorithm": {
+    "baseline_sha": "194aa2028a306f223c17ce8fb87a85ab03cd43ed",
+    "branch": "feature/ch2-v5-full-plancost-rolling-decision",
+    "strategy": "FULL_PLANCOST_DA_DIRECTION_V1",
+    "explorer_sha": "79c63e292b2ed5022b680c7233f7b2c705d1d4d4",
+    "explorer_changed": false
+  },
+  "runtime_boundary": {
+    "real_gazebo": "NOT_RUN",
+    "real_explorer_start": "NOT_RUN",
+    "new_scientific_episode": false,
+    "historical_raw_data_modified": false,
+    "word_document_modified": false
+  },
+  "root_cause_86206": {
+    "first_anomaly": "D4 first query was admitted as ONLINE_ESTIMATE, then old strict pre-submit Currency gate rejected the next query after occupancy/raw content change",
+    "direct_stop_cause": "EXPLORATION_RECOVERY_EXHAUSTED:NONREFRESH_FAILURE_LIMIT",
+    "recovery_failure": "D5 inherited stale batch and was rejected before any query; Explorer counted two non-refresh failures",
+    "not_planner_action_root_cause": true,
+    "closure_sha256": "1d4560ab73f02344e148b51653c4af76fb96115c07a33e63e0994b2d7733b75a",
+    "stop_trigger_sha256": "feff71129caaaf6719d92b719eec8a825fc45491d07d65d32a0722e0045640de",
+    "explorer_log_sha256": "a87b0846bad7b90000b3ace5f59a5c5ba965f84fdff5a963b4d408219e1b85ee",
+    "cleanup_sha256": "ddc0816aeb5139ee6a8530ff0c04a5023df069de2edfec8121722a6b9bb7ae01b"
+  },
+  "v5_semantics": {
+    "content_only_raw_or_occupancy_update": "ONLINE_ESTIMATE",
+    "strict_current_certification_preserved": true,
+    "b3_current_granted_to_estimate": false,
+    "structural_identity_errors": "HARD_INVALIDATION",
+    "invalid_query_result": "REJECT",
+    "old_run_decision_cycle_preserved": true,
+    "full_plancost_production_entry_connected": true,
+    "decision_output_is_quality_verified": false
+  },
+  "tests": {
+    "host_core_ctest": {"status": "PASS", "passed": 18, "failed": 0},
+    "ros_build_jazzy_harmonic": "PASS",
+    "ros_targeted_v5_and_affected": {"status": "PASS", "passed": 8, "failed": 0},
+    "ros_full_adapter_ctest": {"status": "KNOWN_BASELINE_FAILURES", "passed": 25, "failed": 3},
+    "legacy_failures": [
+      "test_tag_ch2_deterministic_ros_chain",
+      "test_tag_ch2_two_consecutive_currency_recovery",
+      "test_tag_ch2_six_consecutive_currency_recovery"
+    ],
+    "legacy_baseline_comparison": "same 3 failures at Algorithm baseline 194aa2028a306f223c17ce8fb87a85ab03cd43ed",
+    "evidence_replay": "PASS",
+    "real_ros_run": "NOT_RUN"
+  },
+  "delivery_self_audit": {
+    "runtime_dependency_git_coverage": "PASS",
+    "acceptance_evidence_integrity": "FAIL",
+    "skill_source_path": "/home/robot/.agents/skills/tag-ch2-delivery/SKILL.md",
+    "skill_source_sha256": "1f5869bfe21f08498673e081fb62416ffa93b826e05d0a3b28a773772c2007f2",
+    "skill_active_path": "/home/robot/.agents/skills/tag-ch2-delivery/SKILL.md",
+    "skill_active_sha256": "1f5869bfe21f08498673e081fb62416ffa93b826e05d0a3b28a773772c2007f2",
+    "skill_policy_marker_found": "TAG_CH2_ACCEPTANCE_INTEGRITY_POLICY_V1",
+    "skill_content_match": "PASS",
+    "skill_runtime_activation": "READ_AND_APPLIED"
+  },
+  "evidence_replay": "TAG_CH2_V5_FULL_PLANCOST_ROLLING_EVIDENCE_REPLAY.json",
+  "next_step": "Separate authorization is required for a real Bookstore V5 pilot"
+}

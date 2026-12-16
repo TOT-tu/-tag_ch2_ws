@@ -161,6 +161,7 @@ public:
       "tag_ch2_selection_strategy", "two_stage_ours");
     decision_config_.query_selection_policy = parse_selection_policy(strategy);
     full_plancost_mode_ = is_full_plancost_policy(decision_config_.query_selection_policy);
+    decision_config_.full_plancost_rolling_decision = full_plancost_mode_;
     if (full_plancost_mode_ &&
       (std::abs(values.distance_weight - 1.0) > 1.0e-12 ||
       std::abs(values.sensor_range_m) > 1.0e-12 ||
@@ -432,7 +433,10 @@ private:
       baseline_currency_eligible(initial_currency.full) :
       (initial_currency.full.status == FullCurrencyStatus::CURRENT ||
         (lightweight_raw_cost_currency_enabled_ && lightweight_raw_only_eligible(initial_currency.full)));
-    if (!initial_eligible) {
+    const bool full_plancost_rolling_eligible = full_plancost_mode_ &&
+      full_plancost_rolling_content_eligible(initial_currency.full);
+    const bool effective_initial_eligible = initial_eligible || full_plancost_rolling_eligible;
+    if (!effective_initial_eligible) {
       last_initial_currency_ = initial_currency.full;
       last_initial_identity_ = bundle.bundle->source_identity;
       record_initial_currency_observation(request, bundle.bundle->source_identity, initial_currency.full,
@@ -465,6 +469,7 @@ private:
     config.cost_admission.max_age = decision_config_.cost_max_age;
     config.lightweight_raw_cost_currency_enabled = lightweight_raw_cost_currency_enabled_;
     config.rolling_planner_matrix_enabled = full_plancost_mode_;
+    config.full_plancost_rolling_decision_enabled = full_plancost_mode_;
     config.cost_admission.lightweight_raw_cost_currency_enabled = lightweight_raw_cost_currency_enabled_;
     config.cost_admission.rolling_planner_matrix_enabled = full_plancost_mode_;
     config.risk_admission.lightweight_raw_cost_currency_enabled = lightweight_raw_cost_currency_enabled_;
@@ -503,7 +508,11 @@ private:
       std::optional<DecisionResult> result;
       std::string error;
       auto oracle = oracle_;
-      try {result = run_decision_cycle(*oracle, request_config, decision_id);}
+      try {
+        result = request_config.full_plancost_rolling_decision ?
+          run_full_plancost_rolling_decision(*oracle, request_config, decision_id) :
+          run_decision_cycle(*oracle, request_config, decision_id);
+      }
       catch (const std::exception & exc) {error = exc.what();}
       std::lock_guard<std::mutex> lock(mutex_);
       worker_result_ = std::move(result);

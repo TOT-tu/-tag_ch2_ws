@@ -1,0 +1,538 @@
+{
+  "schema": "tag_ch2_v5_full_plancost_rolling_evidence_replay_v1",
+  "replays": [
+    {
+      "run_id": "86204",
+      "raw_root": "/home/robot/TAG_CH2_V4_BOOKSTORE_JSON_MONITOR_FALLBACK_20261216/attempt_02",
+      "raw_files_unchanged_sha256": {
+        "closure": "b253bc7922221e1f3bd4431936c10953cc9ac72ef665bad020afb0864dbe78fe",
+        "runtime_stop_trigger": "a445844dcd11348093eb807336835f4c1d4caa62cc5e6b190f39416ef6de151f"
+      },
+      "trace_count": 22,
+      "parse_errors": [],
+      "decisions": [
+        {
+          "decision_id": 1,
+          "batch_id": 1,
+          "submitted_queries": 1,
+          "matrix_query_status": "FULL_MATRIX_RESOLVED",
+          "expected_relation_count": 1,
+          "resolved_relation_count": 1,
+          "selected_sequence": [
+            1
+          ],
+          "selection_status": 1,
+          "reason": "COMPLETED:COMPLETED",
+          "pre_submit_rejection_reasons": [],
+          "admission_kinds": [
+            "B3_CURRENT"
+          ]
+        },
+        {
+          "decision_id": 10,
+          "batch_id": 16,
+          "submitted_queries": 4,
+          "matrix_query_status": "PARTIAL_MATRIX",
+          "expected_relation_count": 16,
+          "resolved_relation_count": 4,
+          "selected_sequence": [],
+          "selection_status": 3,
+          "reason": "ACTION_FAILURE:COMPLETED",
+          "pre_submit_rejection_reasons": [
+            "full currency is not CURRENT before planner submission"
+          ],
+          "admission_kinds": [
+            "B3_CURRENT",
+            "NO_RESULT"
+          ]
+        },
+        {
+          "decision_id": 11,
+          "batch_id": 17,
+          "submitted_queries": 16,
+          "matrix_query_status": "FULL_MATRIX_RESOLVED",
+          "expected_relation_count": 16,
+          "resolved_relation_count": 16,
+          "selected_sequence": [
+            3,
+            1,
+            2,
+            4
+          ],
+          "selection_status": 1,
+          "reason": "COMPLETED:COMPLETED",
+          "pre_submit_rejection_reasons": [],
+          "admission_kinds": [
+            "B3_CURRENT",
+            "ONLINE_ESTIMATE"
+          ]
+        },
+        {
+          "decision_id": 12,
+          "batch_id": 21,
+          "submitted_queries": 3,
+          "matrix_query_status": "PARTIAL_MATRIX",
+          "expected_relation_count": 16,
+          "resolved_relation_count": 2,
+          "selected_sequence": [],
+          "selection_status": 4,
+          "reason": "HARD_INVALIDATION:POST_QUERY_CURRENCY_CHECK:INPUT_REFRESH_REQUIRED:FORMAL_MAP_OR_COST_CHANGE",
+          "pre_submit_rejection_reasons": [],
+          "admission_kinds": [
+            "B3_CURRENT",
+            "DIAGNOSTIC_ONLY"
+          ]
+        },
+        {
+          "decision_id": 13,
+          "batch_id": 22,
+          "submitted_queries": 2,
+          "matrix_query_status": "PARTIAL_MATRIX",
+          "expected_relation_count": 16,
+          "resolved_relation_count": 2,
+          "selected_sequence": [],
+          "selection_status": 3,
+          "reason": "ACTION_FAILURE:COMPLETED:RECOVERABLE_RAW_COST_CHANGE",
+          "pre_submit_rejection_reasons": [
+            "full currency is not CURRENT before planner submission"
+          ],
+          "admission_kinds": [
+            "B3_CURRENT",
+            "NO_RESULT"
+          ]
+        },
+        {
+          "decision_id": 14,
+          "batch_id": 23,
+          "submitted_queries": 16,
+          "matrix_query_status": "FULL_MATRIX_RESOLVED",
+          "expected_relation_count": 16,
+          "resolved_relation_count": 16,
+          "selected_sequence": [
+            3,
+            4,
+            1,
+            2
+          ],
+          "selection_status": 1,
+          "reason": "COMPLETED:COMPLETED",
+          "pre_submit_rejection_reasons": [],
+          "admission_kinds": [
+            "B3_CURRENT"
+          ]
+        },
+        {
+          "decision_id": 15,
+          "batch_id": 26,
+          "submitted_queries": 4,
+          "matrix_query_status": "PARTIAL_MATRIX",
+          "expected_relation_count": 16,
+          "resolved_relation_count": 3,
+          "selected_sequence": [],
+          "selection_status": 4,
+          "reason": "HARD_INVALIDATION:POST_QUERY_CURRENCY_CHECK:INPUT_REFRESH_REQUIRED:FORMAL_MAP_OR_COST_CHANGE",
+          "pre_submit_rejection_reasons": [],
+          "admission_kinds": [
+            "B3_CURRENT",
+            "DIAGNOSTIC_ONLY"
+          ]
+        },
+        {
+          "decision_id": 16,
+          "batch_id": 27,
+          "submitted_queries": 1,
+          "matrix_query_status": "PARTIAL_MATRIX",
+          "expected_relation_count": 16,
+          "resolved_relation_count": 1,
+          "selected_sequence": [],
+          "selection_status": 3,
+          "reason": "ACTION_FAILURE:COMPLETED",
+          "pre_submit_rejection_reasons": [
+            "full currency is not CURRENT before planner submission"
+          ],
+          "admission_kinds": [
+            "NO_RESULT",
+            "ONLINE_ESTIMATE"
+          ]
+        },
+        {
+          "decision_id": 17,
+          "batch_id": 28,
+          "submitted_queries": 16,
+          "matrix_query_status": "FULL_MATRIX_RESOLVED",
+          "expected_relation_count": 16,
+          "resolved_relation_count": 16,
+          "selected_sequence": [
+            3,
+            4,
+            2,
+            1
+          ],
+          "selection_status": 1,
+          "reason": "COMPLETED:COMPLETED",
+          "pre_submit_rejection_reasons": [
+            "TRUSTED_EXPLICIT_UNREACHABLE",
+            "TRUSTED_EXPLICIT_UNREACHABLE"
+          ],
+          "admission_kinds": [
+            "B3_CURRENT",
+            "NO_RESULT",
+            "ONLINE_ESTIMATE"
+          ]
+        },
+        {
+          "decision_id": 18,
+          "batch_id": 31,
+          "submitted_queries": 0,
+          "matrix_query_status": "NOT_APPLICABLE",
+          "expected_relation_count": 0,
+          "resolved_relation_count": 0,
+          "selected_sequence": [],
+          "selection_status": 4,
+          "reason": "HARD_INVALIDATION:INITIAL_FREEZE_ACQUIRE:INPUT_REFRESH_REQUIRED:FORMAL_MAP_OR_COST_CHANGE",
+          "pre_submit_rejection_reasons": [],
+          "admission_kinds": []
+        },
+        {
+          "decision_id": 19,
+          "batch_id": 32,
+          "submitted_queries": 16,
+          "matrix_query_status": "FULL_MATRIX_RESOLVED",
+          "expected_relation_count": 16,
+          "resolved_relation_count": 16,
+          "selected_sequence": [
+            2,
+            1,
+            3,
+            4
+          ],
+          "selection_status": 1,
+          "reason": "COMPLETED:COMPLETED",
+          "pre_submit_rejection_reasons": [],
+          "admission_kinds": [
+            "B3_CURRENT"
+          ]
+        },
+        {
+          "decision_id": 2,
+          "batch_id": 3,
+          "submitted_queries": 0,
+          "matrix_query_status": "PARTIAL_MATRIX",
+          "expected_relation_count": 16,
+          "resolved_relation_count": 0,
+          "selected_sequence": [],
+          "selection_status": 3,
+          "reason": "ACTION_FAILURE:COMPLETED:RECOVERABLE_RAW_COST_CHANGE",
+          "pre_submit_rejection_reasons": [
+            "full currency is not CURRENT before planner submission"
+          ],
+          "admission_kinds": [
+            "NO_RESULT"
+          ]
+        },
+        {
+          "decision_id": 20,
+          "batch_id": 38,
+          "submitted_queries": 5,
+          "matrix_query_status": "PARTIAL_MATRIX",
+          "expected_relation_count": 9,
+          "resolved_relation_count": 5,
+          "selected_sequence": [],
+          "selection_status": 3,
+          "reason": "ACTION_FAILURE:COMPLETED",
+          "pre_submit_rejection_reasons": [
+            "full currency is not CURRENT before planner submission"
+          ],
+          "admission_kinds": [
+            "B3_CURRENT",
+            "NO_RESULT",
+            "ONLINE_ESTIMATE"
+          ]
+        },
+        {
+          "decision_id": 21,
+          "batch_id": 39,
+          "submitted_queries": 9,
+          "matrix_query_status": "FULL_MATRIX_RESOLVED",
+          "expected_relation_count": 9,
+          "resolved_relation_count": 9,
+          "selected_sequence": [
+            1,
+            2,
+            3
+          ],
+          "selection_status": 1,
+          "reason": "COMPLETED:COMPLETED",
+          "pre_submit_rejection_reasons": [],
+          "admission_kinds": [
+            "B3_CURRENT",
+            "ONLINE_ESTIMATE"
+          ]
+        },
+        {
+          "decision_id": 22,
+          "batch_id": 46,
+          "submitted_queries": 1,
+          "matrix_query_status": "FULL_MATRIX_RESOLVED",
+          "expected_relation_count": 1,
+          "resolved_relation_count": 1,
+          "selected_sequence": [
+            1
+          ],
+          "selection_status": 1,
+          "reason": "COMPLETED:COMPLETED",
+          "pre_submit_rejection_reasons": [],
+          "admission_kinds": [
+            "B3_CURRENT"
+          ]
+        },
+        {
+          "decision_id": 3,
+          "batch_id": 4,
+          "submitted_queries": 4,
+          "matrix_query_status": "PARTIAL_MATRIX",
+          "expected_relation_count": 16,
+          "resolved_relation_count": 3,
+          "selected_sequence": [],
+          "selection_status": 4,
+          "reason": "HARD_INVALIDATION:POST_QUERY_CURRENCY_CHECK:INPUT_REFRESH_REQUIRED:FORMAL_MAP_OR_COST_CHANGE",
+          "pre_submit_rejection_reasons": [],
+          "admission_kinds": [
+            "B3_CURRENT",
+            "DIAGNOSTIC_ONLY"
+          ]
+        },
+        {
+          "decision_id": 4,
+          "batch_id": 5,
+          "submitted_queries": 4,
+          "matrix_query_status": "PARTIAL_MATRIX",
+          "expected_relation_count": 16,
+          "resolved_relation_count": 4,
+          "selected_sequence": [],
+          "selection_status": 3,
+          "reason": "ACTION_FAILURE:COMPLETED",
+          "pre_submit_rejection_reasons": [
+            "full currency is not CURRENT before planner submission"
+          ],
+          "admission_kinds": [
+            "B3_CURRENT",
+            "NO_RESULT",
+            "ONLINE_ESTIMATE"
+          ]
+        },
+        {
+          "decision_id": 5,
+          "batch_id": 6,
+          "submitted_queries": 16,
+          "matrix_query_status": "FULL_MATRIX_RESOLVED",
+          "expected_relation_count": 16,
+          "resolved_relation_count": 16,
+          "selected_sequence": [
+            2,
+            1,
+            4,
+            3
+          ],
+          "selection_status": 1,
+          "reason": "COMPLETED:COMPLETED",
+          "pre_submit_rejection_reasons": [
+            "TRUSTED_EXPLICIT_UNREACHABLE",
+            "TRUSTED_EXPLICIT_UNREACHABLE",
+            "TRUSTED_EXPLICIT_UNREACHABLE"
+          ],
+          "admission_kinds": [
+            "B3_CURRENT",
+            "NO_RESULT",
+            "ONLINE_ESTIMATE"
+          ]
+        },
+        {
+          "decision_id": 6,
+          "batch_id": 10,
+          "submitted_queries": 0,
+          "matrix_query_status": "PARTIAL_MATRIX",
+          "expected_relation_count": 16,
+          "resolved_relation_count": 0,
+          "selected_sequence": [],
+          "selection_status": 3,
+          "reason": "ACTION_FAILURE:COMPLETED",
+          "pre_submit_rejection_reasons": [
+            "full currency is not CURRENT before planner submission"
+          ],
+          "admission_kinds": [
+            "NO_RESULT"
+          ]
+        },
+        {
+          "decision_id": 7,
+          "batch_id": 11,
+          "submitted_queries": 16,
+          "matrix_query_status": "FULL_MATRIX_RESOLVED",
+          "expected_relation_count": 16,
+          "resolved_relation_count": 16,
+          "selected_sequence": [
+            1,
+            2,
+            3,
+            4
+          ],
+          "selection_status": 1,
+          "reason": "COMPLETED:COMPLETED",
+          "pre_submit_rejection_reasons": [],
+          "admission_kinds": [
+            "B3_CURRENT",
+            "ONLINE_ESTIMATE"
+          ]
+        },
+        {
+          "decision_id": 8,
+          "batch_id": 14,
+          "submitted_queries": 1,
+          "matrix_query_status": "PARTIAL_MATRIX",
+          "expected_relation_count": 16,
+          "resolved_relation_count": 0,
+          "selected_sequence": [],
+          "selection_status": 4,
+          "reason": "HARD_INVALIDATION:POST_QUERY_CURRENCY_CHECK:INPUT_REFRESH_REQUIRED:FORMAL_MAP_OR_COST_CHANGE",
+          "pre_submit_rejection_reasons": [],
+          "admission_kinds": [
+            "DIAGNOSTIC_ONLY"
+          ]
+        },
+        {
+          "decision_id": 9,
+          "batch_id": 15,
+          "submitted_queries": 8,
+          "matrix_query_status": "PARTIAL_MATRIX",
+          "expected_relation_count": 16,
+          "resolved_relation_count": 7,
+          "selected_sequence": [],
+          "selection_status": 4,
+          "reason": "HARD_INVALIDATION:POST_QUERY_CURRENCY_CHECK:INPUT_REFRESH_REQUIRED:FORMAL_MAP_OR_COST_CHANGE",
+          "pre_submit_rejection_reasons": [
+            "TRUSTED_EXPLICIT_UNREACHABLE",
+            "TRUSTED_EXPLICIT_UNREACHABLE"
+          ],
+          "admission_kinds": [
+            "B3_CURRENT",
+            "DIAGNOSTIC_ONLY",
+            "NO_RESULT"
+          ]
+        }
+      ],
+      "episode_complete": true,
+      "stop_category": null,
+      "stop_reason": "Frontier exploration initialized in cold idle mode",
+      "evidence_state": "EVIDENCE_COMPLETE",
+      "offline_replay_scope": "READ_ONLY_JSON_EVIDENCE; NO_LIVE_PLANNER_OR_ROS"
+    },
+    {
+      "run_id": "86206",
+      "raw_root": "/home/robot/TAG_CH2_V4_BOOKSTORE_JSON_MONITOR_FALLBACK_20261216/attempt_04",
+      "raw_files_unchanged_sha256": {
+        "closure": "1d4560ab73f02344e148b51653c4af76fb96115c07a33e63e0994b2d7733b75a",
+        "runtime_stop_trigger": "feff71129caaaf6719d92b719eec8a825fc45491d07d65d32a0722e0045640de"
+      },
+      "trace_count": 5,
+      "parse_errors": [],
+      "decisions": [
+        {
+          "decision_id": 1,
+          "batch_id": 1,
+          "submitted_queries": 1,
+          "matrix_query_status": "FULL_MATRIX_RESOLVED",
+          "expected_relation_count": 1,
+          "resolved_relation_count": 1,
+          "selected_sequence": [
+            1
+          ],
+          "selection_status": 1,
+          "reason": "COMPLETED:COMPLETED",
+          "pre_submit_rejection_reasons": [],
+          "admission_kinds": [
+            "B3_CURRENT"
+          ]
+        },
+        {
+          "decision_id": 2,
+          "batch_id": 3,
+          "submitted_queries": 4,
+          "matrix_query_status": "PARTIAL_MATRIX",
+          "expected_relation_count": 16,
+          "resolved_relation_count": 4,
+          "selected_sequence": [],
+          "selection_status": 3,
+          "reason": "ACTION_FAILURE:COMPLETED:RECOVERABLE_RAW_COST_CHANGE",
+          "pre_submit_rejection_reasons": [
+            "full currency is not CURRENT before planner submission"
+          ],
+          "admission_kinds": [
+            "B3_CURRENT",
+            "NO_RESULT"
+          ]
+        },
+        {
+          "decision_id": 3,
+          "batch_id": 4,
+          "submitted_queries": 16,
+          "matrix_query_status": "FULL_MATRIX_RESOLVED",
+          "expected_relation_count": 16,
+          "resolved_relation_count": 16,
+          "selected_sequence": [
+            3,
+            2,
+            1,
+            4
+          ],
+          "selection_status": 1,
+          "reason": "COMPLETED:COMPLETED",
+          "pre_submit_rejection_reasons": [],
+          "admission_kinds": [
+            "B3_CURRENT"
+          ]
+        },
+        {
+          "decision_id": 4,
+          "batch_id": 8,
+          "submitted_queries": 1,
+          "matrix_query_status": "PARTIAL_MATRIX",
+          "expected_relation_count": 16,
+          "resolved_relation_count": 1,
+          "selected_sequence": [],
+          "selection_status": 3,
+          "reason": "ACTION_FAILURE:COMPLETED",
+          "pre_submit_rejection_reasons": [
+            "full currency is not CURRENT before planner submission"
+          ],
+          "admission_kinds": [
+            "NO_RESULT",
+            "ONLINE_ESTIMATE"
+          ]
+        },
+        {
+          "decision_id": 5,
+          "batch_id": 9,
+          "submitted_queries": 0,
+          "matrix_query_status": "PARTIAL_MATRIX",
+          "expected_relation_count": 16,
+          "resolved_relation_count": 0,
+          "selected_sequence": [],
+          "selection_status": 3,
+          "reason": "ACTION_FAILURE:COMPLETED",
+          "pre_submit_rejection_reasons": [
+            "full currency is not CURRENT before planner submission"
+          ],
+          "admission_kinds": [
+            "NO_RESULT"
+          ]
+        }
+      ],
+      "episode_complete": false,
+      "stop_category": null,
+      "stop_reason": "EXPLORATION_RECOVERY_EXHAUSTED:NONREFRESH_FAILURE_LIMIT",
+      "evidence_state": "EVIDENCE_COMPLETE",
+      "offline_replay_scope": "READ_ONLY_JSON_EVIDENCE; NO_LIVE_PLANNER_OR_ROS"
+    }
+  ]
+}

@@ -91,6 +91,16 @@ bool hard_response(const OracleCurrencyObservation & observation)
   return observation.hard_invalid();
 }
 
+bool full_plancost_rolling_hard_response(const OracleCurrencyObservation & observation)
+{
+  // Content versions are expected to move during rolling exploration.  These
+  // structural/source/action prerequisites are not relaxed by V5.
+  return observation.candidate_changed || observation.epoch_changed ||
+    observation.geometry_incompatible || observation.endpoints_changed ||
+    observation.parameter_changed || observation.planner_config_changed ||
+    observation.source_missing;
+}
+
 // A changing rolling Costmap invalidates the frozen decision, but is safe to
 // recover only when no identity, endpoint, parameter or source contract was
 // violated.  The old matrix/result must never be reused in this case.
@@ -442,7 +452,7 @@ OracleQueryResponse SyntheticDecisionOracle::submit_query(
   return result;
 }
 
-DecisionResult run_decision_cycle(
+DecisionResult run_decision_cycle_impl(
   DecisionOracle & oracle, const DecisionCycleConfig & config, std::uint64_t decision_id)
 {
   DecisionResult result;
@@ -486,6 +496,7 @@ DecisionResult run_decision_cycle(
   result.source_identity = frozen->source_identity;
   result.final_freeze_id = frozen->source_identity.freeze_id;
   const bool full_plancost = is_full_plancost_policy(config.query_selection_policy);
+  const bool full_plancost_rolling = full_plancost && config.full_plancost_rolling_decision;
   const auto full_edges = full_matrix_edges(initial->candidate_pool.candidates().size());
   CostMatrix physical_paths(initial->candidate_pool.candidates().size());
   result.expected_relation_count = full_edges.size();
@@ -569,11 +580,18 @@ DecisionResult run_decision_cycle(
       break;
     }
     const auto currency = oracle.observe_currency(frozen->source_identity, now);
-    if (hard_response(currency)) {
+    if ((full_plancost_rolling ? full_plancost_rolling_hard_response(currency) :
+      hard_response(currency))) {
       mark_hard_invalid(*frozen, "oracle currency hard invalidation");
       result.reason = input_refresh_eligible(currency) ?
         "INPUT_REFRESH_REQUIRED:FORMAL_MAP_OR_COST_CHANGE" :
         "NONRECOVERABLE_CURRENCY_INVALIDATION";
+      if (full_plancost_rolling) {
+        result.reason = "FULL_PLANCOST_ROLLING_STRUCTURAL_INPUT_INVALID";
+        result.selection_status = DecisionSelectionStatus::NO_VALID_DECISION;
+        stop_reason = DecisionStopReason::HARD_INVALIDATION;
+        break;
+      }
       if (!perform_refreeze(oracle, context, config, frozen, result,
           DecisionTerminalStage::DECISION_CURRENCY_CHECK,
           "oracle currency hard invalidation", stop_reason)) {
@@ -684,7 +702,8 @@ DecisionResult run_decision_cycle(
     if (!response.query_submitted) {
       result.baseline_raw_cost_changed = result.baseline_raw_cost_changed ||
         response.currency.raw_cost_changed;
-      if (hard_response(response.currency) && input_refresh_eligible(response.currency)) {
+      if ((full_plancost_rolling ? full_plancost_rolling_hard_response(response.currency) :
+        hard_response(response.currency)) && input_refresh_eligible(response.currency)) {
         result.reason = "RECOVERABLE_RAW_COST_CHANGE";
       }
       std::string response_reason;
@@ -724,7 +743,8 @@ DecisionResult run_decision_cycle(
       stop_reason = DecisionStopReason::ACTION_FAILURE;
       break;
     }
-    if (hard_response(response.currency)) {
+    if (full_plancost_rolling ? full_plancost_rolling_hard_response(response.currency) :
+      hard_response(response.currency)) {
       result.baseline_raw_cost_changed = result.baseline_raw_cost_changed ||
         response.currency.raw_cost_changed;
       trace.stop_or_failure_reason = "currency hard invalidation after query";
@@ -733,6 +753,12 @@ DecisionResult run_decision_cycle(
       result.reason = input_refresh_eligible(response.currency) ?
         "INPUT_REFRESH_REQUIRED:FORMAL_MAP_OR_COST_CHANGE" :
         "NONRECOVERABLE_CURRENCY_INVALIDATION";
+      if (full_plancost_rolling) {
+        result.reason = "FULL_PLANCOST_ROLLING_STRUCTURAL_RESULT_INVALID";
+        result.selection_status = DecisionSelectionStatus::NO_VALID_DECISION;
+        stop_reason = DecisionStopReason::HARD_INVALIDATION;
+        break;
+      }
       if (!perform_refreeze(oracle, context, config, frozen, result,
           DecisionTerminalStage::POST_QUERY_CURRENCY_CHECK,
           "oracle currency hard invalidation after query", stop_reason)) {
@@ -836,7 +862,8 @@ DecisionResult run_decision_cycle(
   } else {
     const auto final_currency = oracle.observe_currency(frozen->source_identity, final_now);
     result.lightweight_noncertified_output = final_currency.lightweight_raw_cost_eligible;
-    if (hard_response(final_currency)) {
+    if (full_plancost_rolling ? full_plancost_rolling_hard_response(final_currency) :
+      hard_response(final_currency)) {
       // This is the first final-output currency observation that found invalidity.
     result.terminal_stage = DecisionTerminalStage::FINAL_OUTPUT_CURRENCY_CHECK;
     if (frozen) {
@@ -983,6 +1010,28 @@ DecisionResult run_decision_cycle(
   }
   copy_counters(result, context);
   return result;
+}
+
+DecisionResult run_decision_cycle(
+  DecisionOracle & oracle, const DecisionCycleConfig & config, std::uint64_t decision_id)
+{
+  return run_decision_cycle_impl(oracle, config, decision_id);
+}
+
+DecisionResult run_full_plancost_rolling_decision(
+  DecisionOracle & oracle, const DecisionCycleConfig & config, std::uint64_t decision_id)
+{
+  DecisionResult result;
+  if (!is_full_plancost_policy(config.query_selection_policy)) {
+    result.decision_id = decision_id;
+    result.stop_reason = DecisionStopReason::HARD_INVALIDATION;
+    result.terminal_stage = DecisionTerminalStage::FREEZE_DECISION;
+    result.reason = "FULL_PLANCOST_ROLLING_REQUIRES_FULL_PLANCOST_POLICY";
+    return result;
+  }
+  auto rolling_config = config;
+  rolling_config.full_plancost_rolling_decision = true;
+  return run_decision_cycle_impl(oracle, rolling_config, decision_id);
 }
 
 const char * to_string(DecisionSelectionStatus value) noexcept

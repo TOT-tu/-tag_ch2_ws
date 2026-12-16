@@ -216,7 +216,7 @@ std::shared_ptr<RealRosDecisionOracle> make_oracle(
   Fixture & fixture, const std::shared_ptr<FakeTransport> & transport,
   std::function<void()> before_delivery = {}, const std::string & transport_action = "/compute_path_to_pose",
   std::function<void(std::size_t)> before_currency_observation = {}, bool baseline_fallback = false,
-  bool lightweight = false, bool rolling = false)
+  bool lightweight = false, bool rolling = false, bool full_plancost_rolling = false)
 {
   RealRosDecisionOracleConfig config;
   config.maps = fixture.maps; config.candidates = fixture.candidates; config.initial_bundle = fixture.bundle;
@@ -232,17 +232,23 @@ std::shared_ptr<RealRosDecisionOracle> make_oracle(
   config.baseline_fallback = baseline_fallback;
   config.lightweight_raw_cost_currency_enabled = lightweight;
   config.rolling_planner_matrix_enabled = rolling;
+  config.full_plancost_rolling_decision_enabled = full_plancost_rolling;
   return std::make_shared<RealRosDecisionOracle>(std::move(config));
 }
 
 DecisionResult run_with_ros(const std::shared_ptr<RealRosDecisionOracle> & oracle,
-  const DecisionCycleConfig & config, std::function<void()> tick_hook = {})
+  const DecisionCycleConfig & config, std::function<void()> tick_hook = {},
+  bool full_plancost_rolling = false)
 {
   DecisionResult result;
   std::exception_ptr failure;
   std::atomic<bool> done{false};
   std::thread worker([&] {
-      try {result = run_decision_cycle(*oracle, config, 77U);}
+      try {
+        result = full_plancost_rolling ?
+          run_full_plancost_rolling_decision(*oracle, config, 77U) :
+          run_decision_cycle(*oracle, config, 77U);
+      }
       catch (...) {failure = std::current_exception();}
       done.store(true);
     });
@@ -412,6 +418,27 @@ int main()
         result.query_trace.front().admission_accepted && result.cost_update_trace.size() == 1U &&
         result.selection_status == DecisionSelectionStatus::ONLINE_SELECTED,
         "SUCCESS plus use-time occupancy-only change was not admitted as ONLINE_ESTIMATE");
+    });
+    test("V5_full_plancost_rolling_entry_accepts_content_change", []() {
+      Fixture fixture; std::shared_ptr<RealRosDecisionOracle> oracle;
+      oracle = make_oracle(fixture,
+        std::make_shared<FakeTransport>(FakeTransport::Mode::SUCCESS), [&] {
+          oracle->ros_receive_occupancy(occupancy(43), 10 * kSecond, Clock::now());
+        }, "/compute_path_to_pose", {}, false, false, true, true);
+      auto config = cycle_config();
+      config.query_selection_policy = QuerySelectionPolicy::FULL_PLANCOST_DP_V1;
+      const auto result = run_with_ros(oracle, config, {}, true);
+      require(result.submitted_q == result.expected_relation_count &&
+        result.query_trace.size() == result.expected_relation_count &&
+        result.query_trace.front().admission_kind == AdmissionKind::ONLINE_ESTIMATE &&
+        result.query_trace.front().admission_accepted &&
+        result.selection_status == DecisionSelectionStatus::ONLINE_SELECTED,
+        "V5 FULL_PLANCOST rolling entry did not admit a content-only update");
+      const auto diagnostics = oracle->query_diagnostics();
+      require(!diagnostics.empty() && diagnostics.front().admission &&
+        diagnostics.front().admission->admission ==
+        CostAdmission::ONLINE_ESTIMATE,
+        "V5 FULL_PLANCOST content update was not classified as ONLINE_ESTIMATE");
     });
     test("B3_costmap_change_hard_invalidates", []() {
       Fixture fixture; std::function<void()> mutate;
@@ -860,7 +887,7 @@ int main()
     std::cerr << "FAIL after " << passed << " cases: " << error.what() << '\n';
     return 1;
   }
-  require(passed == 36U, "not all RealRosDecisionOracle cases ran");
+  require(passed == 37U, "not all RealRosDecisionOracle cases ran");
   std::cout << "RealRosDecisionOracle tests passed: " << passed << '/' << passed << '\n';
   return 0;
 }

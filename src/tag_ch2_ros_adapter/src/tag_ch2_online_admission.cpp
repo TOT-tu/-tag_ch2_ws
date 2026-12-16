@@ -221,6 +221,16 @@ bool rolling_planner_matrix_eligible(const FullCurrencyObservation & o) noexcept
     !o.source_missing && !o.fence_changed;
 }
 
+bool full_plancost_rolling_content_eligible(const FullCurrencyObservation & o) noexcept
+{
+  const bool content_changed = o.occupancy_changed || o.raw_cost_changed;
+  return o.status == FullCurrencyStatus::STALE && content_changed &&
+    !o.epoch_changed && !o.geometry_incompatible && !o.candidate_changed &&
+    !o.endpoints_changed && !o.explorer_params_changed && !o.local_params_changed &&
+    !o.planner_config_changed && !o.age_expired && !o.result_invalid &&
+    !o.source_missing && !o.fence_changed;
+}
+
 RiskAdmissionResult admit_risk(const JointDecisionSnapshot & snapshot,
   const JointRelationRisk & relation, const FrozenDecisionIdentity & identity,
   const FullCurrencyObservation & o, std::chrono::steady_clock::time_point use,
@@ -269,6 +279,8 @@ CostAdmissionResult admit_cost(const PlannerObservation & p, CostAdmissionConfig
       lightweight_raw_only_eligible(o);
   };
   const bool raw_seen = p.at_submit.raw_cost_changed || p.at_complete.raw_cost_changed || p.at_use.raw_cost_changed;
+  const bool content_seen = p.at_submit.occupancy_changed || p.at_complete.occupancy_changed ||
+    p.at_use.occupancy_changed || raw_seen;
   const bool lightweight = config.lightweight_raw_cost_currency_enabled && raw_seen &&
     acceptable(p.at_submit) && acceptable(p.at_complete) && acceptable(p.at_use);
   const auto rolling_observation_compatible = [](const FullCurrencyObservation & o) {
@@ -283,6 +295,18 @@ CostAdmissionResult admit_cost(const PlannerObservation & p, CostAdmissionConfig
     rolling_observation_compatible(p.at_submit) &&
     rolling_observation_compatible(p.at_complete) &&
     rolling_observation_compatible(p.at_use);
+  const auto full_plancost_observation_compatible = [](const FullCurrencyObservation & o) {
+    return (o.status == FullCurrencyStatus::CURRENT && !o.occupancy_changed &&
+      !o.raw_cost_changed && !o.epoch_changed && !o.geometry_incompatible &&
+      !o.candidate_changed && !o.endpoints_changed && !o.explorer_params_changed &&
+      !o.local_params_changed && !o.planner_config_changed && !o.age_expired &&
+      !o.result_invalid && !o.source_missing && !o.fence_changed) ||
+      full_plancost_rolling_content_eligible(o);
+  };
+  const bool full_plancost_rolling = config.full_plancost_rolling_decision_enabled &&
+    content_seen && full_plancost_observation_compatible(p.at_submit) &&
+    full_plancost_observation_compatible(p.at_complete) &&
+    full_plancost_observation_compatible(p.at_use);
   CostAdmissionResult out; out.source_identity = p.source_identity;
   if (config.lightweight_raw_cost_currency_enabled &&
     (p.at_submit.occupancy_changed || p.at_complete.occupancy_changed || p.at_use.occupancy_changed)) {
@@ -317,12 +341,15 @@ CostAdmissionResult admit_cost(const PlannerObservation & p, CostAdmissionConfig
     out.admission = CostAdmission::NO_RESULT;
     return out;
   }
-  auto check_time_observation = [&out, lightweight, rolling](const FullCurrencyObservation & value,
+  auto check_time_observation = [&out, lightweight, rolling, full_plancost_rolling,
+    full_plancost_mode = config.full_plancost_rolling_decision_enabled](const FullCurrencyObservation & value,
     const char * label) {
     if (value.status == FullCurrencyStatus::INDETERMINATE) {
       out.reasons.emplace_back(std::string(label) + ":indeterminate_observation");
     }
-    if ((value.raw_cost_changed && !lightweight && !rolling) || value.epoch_changed || value.geometry_incompatible ||
+    if ((value.raw_cost_changed && !lightweight && !rolling && !full_plancost_rolling) ||
+      (full_plancost_mode && value.occupancy_changed && !full_plancost_rolling) ||
+      value.epoch_changed || value.geometry_incompatible ||
       value.candidate_changed || value.endpoints_changed || value.explorer_params_changed ||
       value.local_params_changed || value.planner_config_changed || value.source_missing ||
       value.result_invalid) {
@@ -344,7 +371,9 @@ CostAdmissionResult admit_cost(const PlannerObservation & p, CostAdmissionConfig
     reason(out.reasons, "action_cleanup_unconfirmed");
   if (!valid_planner_source(p.planner)) reason(out.reasons, "source_missing");
   if (p.at_use.status == FullCurrencyStatus::INDETERMINATE) reason(out.reasons, "indeterminate_observation");
-  if ((p.at_use.raw_cost_changed && !lightweight && !rolling) || p.at_use.candidate_changed || p.at_use.epoch_changed ||
+  if ((p.at_use.raw_cost_changed && !lightweight && !rolling && !full_plancost_rolling) ||
+    (config.full_plancost_rolling_decision_enabled && p.at_use.occupancy_changed && !full_plancost_rolling) ||
+    p.at_use.candidate_changed || p.at_use.epoch_changed ||
     p.at_use.geometry_incompatible || p.at_use.endpoints_changed || p.at_use.explorer_params_changed ||
     p.at_use.local_params_changed || p.at_use.planner_config_changed || p.at_use.source_missing)
     reason(out.reasons, "hard_invalidation");
@@ -361,6 +390,12 @@ CostAdmissionResult admit_cost(const PlannerObservation & p, CostAdmissionConfig
   if (rolling) {
     out.admission = CostAdmission::ONLINE_ESTIMATE;
     out.reasons.emplace_back("ROLLING_PLANNER_MATRIX:content_only_map_update");
+    return out;
+  }
+  if (full_plancost_rolling) {
+    out.admission = CostAdmission::ONLINE_ESTIMATE;
+    out.reasons.emplace_back(
+      "FULL_PLANCOST_ROLLING_ESTIMATE:content_changed_without_strict_current_map_certification");
     return out;
   }
   out.admission = p.original_status == PlannerQueryStatus::SUCCESS &&

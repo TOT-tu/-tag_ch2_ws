@@ -267,6 +267,10 @@ struct DecisionCycleConfig
   // Explicit online degradation path.  It uses C_lower and zero physical
   // queries, while allowing a raw-costmap-only currency change.
   bool baseline_fallback{false};
+  // Independent V5 production path.  It keeps structural/source/action
+  // qualification but does not use the Legacy/Paper strict whole-matrix
+  // Currency gate for ordinary map-content updates.
+  bool full_plancost_rolling_decision{false};
   QuerySelectionPolicy query_selection_policy{
     QuerySelectionPolicy::LEGACY_TWO_STAGE_OURS_V1};
   double relative_cost_slack{0.10};
@@ -428,6 +432,13 @@ struct DecisionResult
 };
 
 DecisionResult run_decision_cycle(
+  DecisionOracle & oracle, const DecisionCycleConfig & config,
+  std::uint64_t decision_id);
+
+// V5 FULL_PLANCOST entry point.  Legacy/Paper callers continue to use
+// run_decision_cycle unchanged; this entry only accepts the four
+// FULL_PLANCOST policies and enables the rolling-content validity contract.
+DecisionResult run_full_plancost_rolling_decision(
   DecisionOracle & oracle, const DecisionCycleConfig & config,
   std::uint64_t decision_id);
 
