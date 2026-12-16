@@ -41,6 +41,9 @@ struct RealRosDecisionOracleConfig
   bool lightweight_raw_cost_currency_enabled{false};
   bool rolling_planner_matrix_enabled{false};
   bool full_plancost_rolling_decision_enabled{false};
+  // V6 mode admits a structurally valid Planner result as a rolling path
+  // estimate. It does not use FullCurrency to certify the result as current.
+  bool full_plancost_independent_enabled{false};
   std::shared_ptr<RawCostmapPairObserver> raw_costmap_pair_observer;
   // Deterministic integration-test seam.  It runs on the ROS context after
   // at_complete is captured and before the decision worker is notified.

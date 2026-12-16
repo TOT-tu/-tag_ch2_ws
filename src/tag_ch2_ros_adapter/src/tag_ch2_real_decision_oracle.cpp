@@ -138,6 +138,17 @@ RealRosDecisionOracle::RealRosDecisionOracle(RealRosDecisionOracleConfig config)
         std::lock_guard<std::mutex> exchange_lock(active_->exchange->mutex);
         active_->exchange->at_submit = observed;
       }
+      if (config_.full_plancost_independent_enabled) {
+        const bool structural_invalid = observed.source_missing || observed.candidate_changed ||
+          observed.epoch_changed || observed.geometry_incompatible || observed.endpoints_changed ||
+          observed.explorer_params_changed || observed.local_params_changed ||
+          observed.planner_config_changed || observed.fence_changed;
+        if (structural_invalid) {
+          return PlannerActionSubmissionDecision{false, PlannerQueryStatus::STALE,
+            "V6_ROLLING_VALIDITY_STRUCTURAL_INVALID"};
+        }
+        return PlannerActionSubmissionDecision{};
+      }
       if (observed.status != FullCurrencyStatus::CURRENT &&
         !(config_.lightweight_raw_cost_currency_enabled && lightweight_raw_only_eligible(observed)) &&
         !(config_.rolling_planner_matrix_enabled && rolling_planner_matrix_eligible(observed)) &&
@@ -994,9 +1005,19 @@ OracleQueryResponse RealRosDecisionOracle::make_response(
     source = identity_for_request_locked(*completion->request);
     response_planner = active_bundle_.planner_configuration;
   }
-  const auto gated = gate_planner_result_by_currency(*completion->query_result,
-    query_currency_status(*at_submit), query_currency_status(*at_complete),
-    config_.rolling_planner_matrix_enabled);
+  CurrencyGatedPlannerResult gated;
+  if (config_.full_plancost_independent_enabled) {
+    // Preserve the raw successful Planner result. V6 qualification is owned by
+    // tag_ch2_full_plancost; this branch never promotes it to B3_CURRENT.
+    gated.result = *completion->query_result;
+    gated.diagnostic_refined_cost = completion->query_result->refined_cost;
+    gated.current_refined_cost = completion->query_result->refined_cost;
+    gated.refined = completion->query_result->status == PlannerQueryStatus::SUCCESS;
+  } else {
+    gated = gate_planner_result_by_currency(*completion->query_result,
+      query_currency_status(*at_submit), query_currency_status(*at_complete),
+      config_.rolling_planner_matrix_enabled);
+  }
   response.original_b3_status = oracle_b3_status(gated.result.status);
   const auto observation = build_planner_observation(*completion->request, completion->execution,
     gated, response.submitted_at, response.completed_at, used_at, source,

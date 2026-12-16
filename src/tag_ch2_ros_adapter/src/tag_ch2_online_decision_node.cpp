@@ -468,6 +468,7 @@ private:
     config.lightweight_raw_cost_currency_enabled = lightweight_raw_cost_currency_enabled_;
     config.rolling_planner_matrix_enabled = full_plancost_mode_;
     config.full_plancost_rolling_decision_enabled = full_plancost_mode_;
+    config.full_plancost_independent_enabled = full_plancost_mode_;
     config.cost_admission.lightweight_raw_cost_currency_enabled = lightweight_raw_cost_currency_enabled_;
     config.cost_admission.rolling_planner_matrix_enabled = full_plancost_mode_;
     config.risk_admission.lightweight_raw_cost_currency_enabled = lightweight_raw_cost_currency_enabled_;

@@ -233,6 +233,7 @@ std::shared_ptr<RealRosDecisionOracle> make_oracle(
   config.lightweight_raw_cost_currency_enabled = lightweight;
   config.rolling_planner_matrix_enabled = rolling;
   config.full_plancost_rolling_decision_enabled = full_plancost_rolling;
+  config.full_plancost_independent_enabled = full_plancost_rolling;
   return std::make_shared<RealRosDecisionOracle>(std::move(config));
 }
 
