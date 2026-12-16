@@ -1,0 +1,91 @@
+{
+  "schema": "tag_ch2_v6_test_and_regression_v1",
+  "task": "TAG_CH2-V6-LEGACY-REMOVAL-AND-ROLLING-EXPLORATION-REBUILD",
+  "real_ros_started": false,
+  "new_episode_created": false,
+  "overall_delivery_status": "IN_PROGRESS_WITH_EXPLICIT_PARTIAL_ACCEPTANCE",
+  "repositories": {
+    "algorithm": {
+      "branch": "feature/ch2-v6-clean-rolling-exploration",
+      "head": "2981a0fa34617b54f08a99ac7b1b44596623c8ae",
+      "remote_head_verified": true,
+      "archive_ref": "archive/tag-ch2-legacy-before-v6",
+      "archive_sha": "c461698ca0126b4f6ec07de00902473b2d741361"
+    },
+    "explorer": {
+      "branch": "feature/ch2-v6-clean-rolling-exploration",
+      "head": "812757efbc79af5e1ede90ccce2f382302d0fc47",
+      "remote_head_verified": true,
+      "archive_ref": "archive/tag-ch2-legacy-before-v6",
+      "archive_sha": "79c63e292b2ed5022b680c7233f7b2c705d1d4d4"
+    }
+  },
+  "acceptance_states": {
+    "LEGACY_REMOVAL_VERIFIED": "PARTIAL",
+    "FULL_PLANCOST_INDEPENDENT": "PASS_CORE_PARTIAL_RUNTIME",
+    "MAP_REBUILD_RECOVERY_VERIFIED": "PASS_SYNTHETIC",
+    "NAV2_ABORT_DIAGNOSED": "PASS_UNRESOLVED_ROOT_CAUSE",
+    "REGRESSION_PASS": "PASS"
+  },
+  "tests": [
+    {
+      "scope": "core",
+      "environment": "host Debug CMake and Jazzy Debug container",
+      "command": "ctest --test-dir /tmp/tag_ch2_v6_final_ws3/build/tag_ch2_path_refinement --output-on-failure",
+      "passed": 19,
+      "failed": 0,
+      "ndebug_defined": false,
+      "status": "PASS"
+    },
+    {
+      "scope": "ros_adapter",
+      "environment": "autonomous-exploration-benchmark:jazzy-harmonic, ROS Jazzy, Debug",
+      "command": "ctest --test-dir /tmp/tag_ch2_v6_final_ws3/build/tag_ch2_ros_adapter --output-on-failure",
+      "passed": 22,
+      "failed": 0,
+      "ndebug_defined": false,
+      "status": "PASS"
+    },
+    {
+      "scope": "full_plancost_targeted",
+      "tests": [
+        "M=1..4 relation enumeration",
+        "M^2 query count",
+        "unknown result -> PARTIAL_MATRIX_UNUSABLE",
+        "geometry update -> bounded fresh-input rebuild",
+        "exact-K DP and four fusion modes",
+        "neutral direction and first-target validity"
+      ],
+      "status": "PASS_SYNTHETIC"
+    },
+    {
+      "scope": "v5_evidence_replay",
+      "path": "/home/robot/TAG_CH2_V5_BOOKSTORE_ROLLING_DECISION_REAL_PILOT_20261216/attempt_01",
+      "mode": "read_only_static_inspection",
+      "status": "PASS_EVIDENCE_READ_ONLY",
+      "runtime_v6_proof": false
+    }
+  ],
+  "retired_v6_gates": [
+    "test_tag_ch2_deterministic_ros_chain",
+    "test_tag_ch2_two_consecutive_currency_recovery",
+    "test_tag_ch2_six_consecutive_currency_recovery",
+    "test_tag_ch2_currency_diagnostics_json",
+    "external-evidence C4 first-slot tests"
+  ],
+  "nav2_diagnosis": {
+    "status": "NAV2_ABORT_ROOT_CAUSE_UNRESOLVED",
+    "first_goal_uuid": "fcfa2b4796e64c910f508af90c257d86",
+    "internal_compute_path_ack_timeout": "1797398824.767751704",
+    "navigate_to_pose_abort": "1797398824.790817650",
+    "evidence_path": "/home/robot/TAG_CH2_V5_BOOKSTORE_ROLLING_DECISION_REAL_PILOT_20261216/attempt_01"
+  },
+  "delivery_integrity": {
+    "RUNTIME_DEPENDENCY_GIT_COVERAGE": "PASS",
+    "ACCEPTANCE_EVIDENCE_INTEGRITY": "PASS",
+    "historical_reports_preserved": true,
+    "large_raw_evidence_copied_into_git": false,
+    "word_document_modified": false,
+    "next_real_bookstore_admission": "NOT_ADMITTED"
+  }
+}
