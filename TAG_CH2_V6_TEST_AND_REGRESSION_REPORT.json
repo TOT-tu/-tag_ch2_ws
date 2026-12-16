@@ -7,8 +7,8 @@
   "repositories": {
     "algorithm": {
       "branch": "feature/ch2-v6-clean-rolling-exploration",
-      "head": "1510dcce97c371aebdbbd3573863a1b2b1c9f8fa",
-      "remote_head_verified": true,
+      "code_checkpoint": "1510dcce97c371aebdbbd3573863a1b2b1c9f8fa",
+      "code_checkpoint_remote_verified": true,
       "archive_ref": "archive/tag-ch2-legacy-before-v6",
       "archive_sha": "c461698ca0126b4f6ec07de00902473b2d741361"
     },

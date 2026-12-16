@@ -6,7 +6,7 @@ This delivery is source-only. No Gazebo, Explorer Start, Nav2 Action, or new
 research Episode was started. The original MRTSP Explorer path and all historical
 reports/raw evidence remain recoverable.
 
-| Repository | Branch | Delivered HEAD | Archive ref |
+| Repository | Branch | Code checkpoint | Archive ref |
 | --- | --- | --- | --- |
 | Algorithm | `feature/ch2-v6-clean-rolling-exploration` | `1510dcce97c371aebdbbd3573863a1b2b1c9f8fa` | `archive/tag-ch2-legacy-before-v6` → `c461698ca0126b4f6ec07de00902473b2d741361` |
 | Explorer | `feature/ch2-v6-clean-rolling-exploration` | `812757efbc79af5e1ede90ccce2f382302d0fc47` | `archive/tag-ch2-legacy-before-v6` → `79c63e292b2ed5022b680c7233f7b2c705d1d4d4` |
