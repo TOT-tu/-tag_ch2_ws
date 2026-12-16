@@ -1,0 +1,79 @@
+{
+  "schema": "tag_ch2_v5_bookstore_real_pilot_evidence_index_v1",
+  "run_id": 86207,
+  "episode_id": "TAG_CH2_V5_BOOKSTORE_ROLLING_DECISION_S0_86207",
+  "raw_evidence_root": "/home/robot/TAG_CH2_V5_BOOKSTORE_ROLLING_DECISION_REAL_PILOT_20261216/attempt_01",
+  "raw_evidence_retained_outside_git": true,
+  "raw_evidence_file_count": 161,
+  "raw_evidence_bytes_approx": 1923050,
+  "critical_files": [
+    {
+      "category": "runtime_identity",
+      "path": "runtime_environment_fingerprint.json",
+      "sha256": "3cfffe33b4f6630af9b0442f0a6abfafa5cf103e8b331ee189a4ffd9b0fd21fa",
+      "bytes": 677
+    },
+    {
+      "category": "parameter_gate",
+      "path": "episode/prestart_parameter_readback.json",
+      "sha256": "2650c94bdb0622e493331ae89f17322e0d1a0da8ca4af0bc6029afdb664daff1",
+      "bytes": 21650
+    },
+    {
+      "category": "start_gate",
+      "path": "episode/prestart_start_gate_audit.json",
+      "sha256": "1aabe280b2bf3fae436c0c856cc15efed7960d505d01769e8270adac99efcbdb",
+      "bytes": 816
+    },
+    {
+      "category": "decision_navigation",
+      "path": "episode/decision_navigation_closure_summary.json",
+      "sha256": "b275f92c19c38e659579d8454dd368f38803ed01e3caaca839e75bd360ee5b0c",
+      "bytes": 14257
+    },
+    {
+      "category": "stop",
+      "path": "episode/runtime_stop_trigger.json",
+      "sha256": "8bd156ba9f849239274a891aeebc8a93ea70b67c91b34a967879e04d28381d41",
+      "bytes": 905
+    },
+    {
+      "category": "cleanup",
+      "path": "episode/process_cleanup_summary.txt",
+      "sha256": "ddc0816aeb5139ee6a8530ff0c04a5023df069de2edfec812172a6b9bb7ae01b",
+      "bytes": 701
+    },
+    {
+      "category": "cleanup",
+      "path": "episode/oracle_cleanup_status.json",
+      "sha256": "4e9891a858b74872786a429fb3544a075d0db41d4caeb32d717235f05b1c0d72",
+      "bytes": 103
+    },
+    {
+      "category": "navigation_observer",
+      "path": "episode/nav_diagnostic/observer_status.json",
+      "sha256": "524e5773300182855636ee7aeb27546d3f7e5d9564f0e0a7b3ce84e2a462768f",
+      "bytes": 1044
+    },
+    {
+      "category": "raw_costmap",
+      "path": "episode/raw_costmap_pairs/",
+      "note": "55 JSON pair records and corresponding binary payloads where present; per-file records are in critical_evidence_index.json"
+    },
+    {
+      "category": "original_logs",
+      "path": "episode/frontier_explorer.log"
+    },
+    {
+      "category": "original_logs",
+      "path": "episode/tag_ch2_online.log"
+    },
+    {
+      "category": "original_logs",
+      "path": "episode/benchmark.log"
+    }
+  ],
+  "machine_summary": "TAG_CH2_V5_BOOKSTORE_REAL_PILOT_REPORT.json",
+  "human_report": "TAG_CH2_V5_BOOKSTORE_REAL_PILOT_REPORT.md",
+  "capture_generated_index": "episode/critical_evidence_index.json"
+}
