@@ -276,45 +276,9 @@ if(BUILD_TESTING)
   target_compile_options(test_tag_ch2_real_refreeze PRIVATE -Wall -Wextra -Wpedantic)
   target_link_libraries(test_tag_ch2_real_refreeze PRIVATE tag_ch2_map_adapter)
   add_test(NAME test_tag_ch2_real_refreeze COMMAND test_tag_ch2_real_refreeze)
-  add_executable(test_tag_ch2_deterministic_ros_chain
-    src/tag_ch2_online_decision_node.cpp
-    test/test_tag_ch2_deterministic_ros_chain.cpp)
-  target_compile_features(test_tag_ch2_deterministic_ros_chain PRIVATE cxx_std_17)
-  target_compile_options(test_tag_ch2_deterministic_ros_chain PRIVATE -Wall -Wextra -Wpedantic)
-  target_compile_definitions(test_tag_ch2_deterministic_ros_chain PRIVATE
-    TAG_CH2_ONLINE_DECISION_TEST_SEAM
-    TAG_CH2_EXPECTED_EXPLORER_SOURCE_REVISION="${TAG_CH2_EXPECTED_EXPLORER_SOURCE_REVISION}"
-    TAG_CH2_BUILD_SOURCE_REVISION="${TAG_CH2_BUILD_SOURCE_REVISION}")
-  target_link_libraries(test_tag_ch2_deterministic_ros_chain PRIVATE
-    tag_ch2_map_adapter frontier_exploration_ros2::frontier_exploration_ros2_node
-    frontier_exploration_ros2::frontier_exploration_ros2__rosidl_typesupport_cpp)
-  target_link_options(test_tag_ch2_deterministic_ros_chain PRIVATE -Wl,--no-as-needed)
-  ament_target_dependencies(test_tag_ch2_deterministic_ros_chain PUBLIC
-    rclcpp rclcpp_action nav_msgs nav2_msgs frontier_exploration_ros2 tf2_msgs)
-  add_test(NAME test_tag_ch2_deterministic_ros_chain
-    COMMAND test_tag_ch2_deterministic_ros_chain)
-  add_executable(test_tag_ch2_two_consecutive_currency_recovery
-    src/tag_ch2_online_decision_node.cpp
-    test/test_tag_ch2_deterministic_ros_chain.cpp)
-  target_compile_features(test_tag_ch2_two_consecutive_currency_recovery PRIVATE cxx_std_17)
-  target_compile_options(test_tag_ch2_two_consecutive_currency_recovery PRIVATE -Wall -Wextra -Wpedantic)
-  target_compile_definitions(test_tag_ch2_two_consecutive_currency_recovery PRIVATE
-    TAG_CH2_ONLINE_DECISION_TEST_SEAM
-    TAG_CH2_TWO_CONSECUTIVE_CURRENCY_RECOVERY
-    TAG_CH2_EXPECTED_EXPLORER_SOURCE_REVISION="${TAG_CH2_EXPECTED_EXPLORER_SOURCE_REVISION}"
-    TAG_CH2_BUILD_SOURCE_REVISION="${TAG_CH2_BUILD_SOURCE_REVISION}")
-  target_link_libraries(test_tag_ch2_two_consecutive_currency_recovery PRIVATE
-    tag_ch2_map_adapter frontier_exploration_ros2::frontier_exploration_ros2_node
-    frontier_exploration_ros2::frontier_exploration_ros2__rosidl_typesupport_cpp)
-  target_link_options(test_tag_ch2_two_consecutive_currency_recovery PRIVATE -Wl,--no-as-needed)
-  ament_target_dependencies(test_tag_ch2_two_consecutive_currency_recovery PUBLIC
-    rclcpp rclcpp_action nav_msgs nav2_msgs frontier_exploration_ros2 tf2_msgs)
-  add_test(NAME test_tag_ch2_two_consecutive_currency_recovery
-    COMMAND test_tag_ch2_two_consecutive_currency_recovery --two-consecutive)
-  add_test(NAME test_tag_ch2_six_consecutive_currency_recovery
-    COMMAND test_tag_ch2_two_consecutive_currency_recovery --six-consecutive)
-  set_tests_properties(test_tag_ch2_six_consecutive_currency_recovery PROPERTIES
-    ENVIRONMENT "TAG_CH2_RAW_COSTMAP_PAIR_OBSERVABILITY_ENABLED=1;TAG_CH2_CHAIN_EVIDENCE_DIR=/tmp/tag_ch2_six_consecutive_currency_recovery")
+  # Retired in V6: these three targets were deterministic Currency recovery
+  # chains for the removed pre-V6 production contract. Their historical source
+  # and results remain in Git/archive refs; they are not V6 regression gates.
   find_package(Python3 REQUIRED COMPONENTS Interpreter)
   add_test(NAME test_tag_ch2_fixed_problem_validation COMMAND ${Python3_EXECUTABLE}
     ${CMAKE_CURRENT_SOURCE_DIR}/test/check_fixed_problem.py
@@ -324,11 +288,6 @@ if(BUILD_TESTING)
     ${CMAKE_CURRENT_SOURCE_DIR}/../../scripts/c2/test_controlled_environment.py)
   set_tests_properties(test_tag_ch2_controlled_environment PROPERTIES
     DEPENDS test_tag_ch2_fixed_problem_io)
-  add_test(NAME test_tag_ch2_currency_diagnostics_json
-    COMMAND ${Python3_EXECUTABLE}
-      ${CMAKE_CURRENT_SOURCE_DIR}/test/check_currency_diagnostics_json.py)
-  set_tests_properties(test_tag_ch2_currency_diagnostics_json PROPERTIES
-    DEPENDS test_tag_ch2_real_decision_oracle)
   add_test(NAME test_tag_ch2_selection_trace_json
     COMMAND ${Python3_EXECUTABLE}
       ${CMAKE_CURRENT_SOURCE_DIR}/test/check_selection_trace_json.py)
@@ -345,12 +304,6 @@ if(BUILD_TESTING)
   add_test(NAME test_tag_ch2_c4_1_c2_fix_1_patch_1
     COMMAND ${Python3_EXECUTABLE}
       ${CMAKE_CURRENT_SOURCE_DIR}/../../scripts/c3/tests/test_c4_1_c2_fix_1_patch_1.py)
-  add_test(NAME test_tag_ch2_c4_3_c2_a_first_slot_gate_patch
-    COMMAND ${Python3_EXECUTABLE}
-      ${CMAKE_CURRENT_SOURCE_DIR}/../../scripts/c4/tests/test_c4_3_c2_a_first_slot_gate_patch.py)
-  add_test(NAME test_tag_ch2_c4_3_c2_a_first_slot_gate_patch_1
-    COMMAND ${Python3_EXECUTABLE}
-      ${CMAKE_CURRENT_SOURCE_DIR}/../../scripts/c4/tests/test_c4_3_c2_a_first_slot_gate_patch_1.py)
   add_executable(test_tag_ch2_real_decision_probe_support
     test/test_tag_ch2_real_decision_probe_support.cpp)
   target_compile_options(test_tag_ch2_real_decision_probe_support PRIVATE

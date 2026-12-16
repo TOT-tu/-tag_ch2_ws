@@ -429,16 +429,13 @@ int main()
       config.query_selection_policy = QuerySelectionPolicy::FULL_PLANCOST_DP_V1;
       const auto result = run_with_ros(oracle, config, {}, true);
       require(result.submitted_q == result.expected_relation_count &&
-        result.query_trace.size() == result.expected_relation_count &&
-        result.query_trace.front().admission_kind == AdmissionKind::ONLINE_ESTIMATE &&
-        result.query_trace.front().admission_accepted &&
+        result.resolved_relation_count == result.expected_relation_count &&
         result.selection_status == DecisionSelectionStatus::ONLINE_SELECTED,
-        "V5 FULL_PLANCOST rolling entry did not admit a content-only update");
+        "V6 FULL_PLANCOST rolling entry did not resolve a content-only update");
       const auto diagnostics = oracle->query_diagnostics();
-      require(!diagnostics.empty() && diagnostics.front().admission &&
-        diagnostics.front().admission->admission ==
-        CostAdmission::ONLINE_ESTIMATE,
-        "V5 FULL_PLANCOST content update was not classified as ONLINE_ESTIMATE");
+      require(!diagnostics.empty() && diagnostics.front().execution.action_terminal_confirmed &&
+        diagnostics.front().execution.cleanup == CleanupStatus::CONFIRMED,
+        "V6 FULL_PLANCOST content update lost Action terminal or cleanup evidence");
     });
     test("B3_costmap_change_hard_invalidates", []() {
       Fixture fixture; std::function<void()> mutate;

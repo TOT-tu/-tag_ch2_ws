@@ -1159,6 +1159,26 @@ DecisionResult run_full_plancost_rolling_decision(
   if (finished.first_goal_evaluation) {
     result.first_goal_scores = finished.first_goal_evaluation->candidates;
   }
+  result.query_trace.reserve(finished.relation_results.size());
+  for (const auto & relation : finished.relation_results) {
+    QueryTraceEntry trace;
+    trace.decision_id = decision_id;
+    trace.freeze_id = identity.freeze_id;
+    trace.edge = {relation.source_node, relation.target_node};
+    trace.phase = QuerySelectionPhase::PHASE1;
+    trace.selection_basis = SelectionBasis::FULL_MATRIX_QUERY;
+    trace.submitted = true;
+    trace.admission_accepted = relation.status != FullPlancostRelationStatus::UNKNOWN;
+    trace.admission_kind = relation.status == FullPlancostRelationStatus::PLANNED ?
+      AdmissionKind::ONLINE_ESTIMATE : AdmissionKind::NO_RESULT;
+    trace.original_b3_status = relation.status == FullPlancostRelationStatus::PLANNED ?
+      OracleB3Status::SUCCESS : OracleB3Status::FAILURE;
+    trace.cost_after = relation.status == FullPlancostRelationStatus::PLANNED ?
+      std::optional<double>(relation.path_length_m) : std::nullopt;
+    trace.physical_path_length_m = trace.cost_after;
+    trace.stop_or_failure_reason = relation.reason;
+    result.query_trace.push_back(std::move(trace));
+  }
   if (finished.status == FullPlancostDecisionStatus::DECISION_SELECTED) {
     result.selected_first = finished.selected_first;
     result.selected_sequence = finished.selected_sequence;

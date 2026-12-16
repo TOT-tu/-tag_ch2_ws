@@ -95,8 +95,6 @@ bool refresh_reason(const std::string & reason)
 
 tag_ch2::QuerySelectionPolicy parse_selection_policy(const std::string & value)
 {
-  if (value == "two_stage_ours") {return tag_ch2::QuerySelectionPolicy::LEGACY_TWO_STAGE_OURS_V1;}
-  if (value == "PAPER_LAYERED_OURS_V2") {return tag_ch2::QuerySelectionPolicy::PAPER_LAYERED_OURS_V2;}
   if (value == "FULL_PLANCOST_DP_V1") {return tag_ch2::QuerySelectionPolicy::FULL_PLANCOST_DP_V1;}
   if (value == "FULL_PLANCOST_DA_V1") {return tag_ch2::QuerySelectionPolicy::FULL_PLANCOST_DA_V1;}
   if (value == "FULL_PLANCOST_DIRECTION_V1") {return tag_ch2::QuerySelectionPolicy::FULL_PLANCOST_DIRECTION_V1;}
@@ -638,6 +636,27 @@ private:
       }
       message.reason = std::string(to_string(result->stop_reason)) + ":" + to_string(result->terminal_stage) +
         (result->reason.empty() ? "" : (":" + result->reason));
+      // V6 typed status is derived from the independent FULL_PLANCOST result;
+      // Explorer must not infer recovery class from diagnostic reason text.
+      if (result->reason.find("DECISION_SELECTED:") == 0U) {
+        message.full_plancost_status =
+          frontier_exploration_ros2::msg::TagCh2DecisionResult::FULL_STATUS_DECISION_SELECTED;
+      } else if (result->reason.find("MAP_REBUILD_REQUIRED:") != std::string::npos) {
+        message.full_plancost_status =
+          frontier_exploration_ros2::msg::TagCh2DecisionResult::FULL_STATUS_MAP_REBUILD_REQUIRED;
+      } else if (result->reason.find("PLANNER_TEMPORARY_FAILURE:") != std::string::npos) {
+        message.full_plancost_status =
+          frontier_exploration_ros2::msg::TagCh2DecisionResult::FULL_STATUS_PLANNER_TEMPORARY_FAILURE;
+      } else if (result->reason.find("PARTIAL_MATRIX_UNUSABLE:") != std::string::npos) {
+        message.full_plancost_status =
+          frontier_exploration_ros2::msg::TagCh2DecisionResult::FULL_STATUS_PARTIAL_MATRIX_UNUSABLE;
+      } else if (result->reason.find("NO_SAFE_TARGET:") != std::string::npos) {
+        message.full_plancost_status =
+          frontier_exploration_ros2::msg::TagCh2DecisionResult::FULL_STATUS_NO_SAFE_TARGET;
+      } else if (result->reason.find("SAFETY_BLOCKED:") != std::string::npos) {
+        message.full_plancost_status =
+          frontier_exploration_ros2::msg::TagCh2DecisionResult::FULL_STATUS_SAFETY_BLOCKED;
+      }
       if (result->matrix_query_status == "PARTIAL_MATRIX_UNUSABLE" ||
         result->reason.rfind("PARTIAL_MATRIX_UNUSABLE:", 0U) == 0U)
       {
@@ -774,6 +793,7 @@ private:
         {"baseline_raw_cost_changed", result.baseline_raw_cost_changed},
         {"baseline_rejection_reason", result.baseline_rejection_reason},
         {"reason", detail}, {"selected_source_index", result.selected_source_index},
+        {"full_plancost_status", result.full_plancost_status},
         {"submitted_queries", result.submitted_queries}, {"matrix_revision", result.matrix_revision},
         {"query_cleanup_confirmed", result.query_cleanup_confirmed},
         {"lightweight_raw_cost_currency_enabled", lightweight_raw_cost_currency_enabled_},
