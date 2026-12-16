@@ -128,6 +128,8 @@ public:
     const FrozenSourceIdentity &, SteadyTimePoint) override;
   OracleQueryResponse submit_query(
     const Edge & edge, const FrozenSourceIdentity & identity, SteadyTimePoint at) override;
+  bool confirm_cleanup(SteadyTimePoint deadline) override;
+  std::size_t episode_submitted_queries() const override;
 
   // ROS-context-only lifecycle driver.  It is intentionally nonblocking.
   void ros_tick(SteadyTimePoint now);
@@ -178,6 +180,7 @@ private:
   mutable std::mutex data_mutex_;
   std::condition_variable refreeze_ready_;
   mutable std::mutex command_mutex_;
+  std::condition_variable idle_cv_;
   mutable std::mutex diagnostic_mutex_;
   std::deque<std::shared_ptr<QueryExchange>> commands_;
   std::shared_ptr<ActiveQuery> active_;

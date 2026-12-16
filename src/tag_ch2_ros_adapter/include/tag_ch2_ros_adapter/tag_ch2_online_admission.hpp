@@ -67,6 +67,7 @@ struct FullCurrencyObservation
   bool occupancy_changed{};
   bool raw_cost_changed{};
   bool epoch_changed{};
+  bool frame_incompatible{};
   bool geometry_incompatible{};
   bool candidate_changed{};
   bool endpoints_changed{};
@@ -79,6 +80,11 @@ struct FullCurrencyObservation
   bool fence_changed{};
   std::uint64_t before_epoch{};
   std::uint64_t after_epoch{};
+  std::uint64_t frozen_epoch{};
+  std::uint64_t frozen_occupancy_content{};
+  std::uint64_t current_occupancy_content{};
+  std::uint64_t frozen_cost_content{};
+  std::uint64_t current_cost_content{};
   std::uint64_t before_occupancy_receive{};
   std::uint64_t after_occupancy_receive{};
   std::uint64_t before_occupancy_content{};

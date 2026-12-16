@@ -119,11 +119,6 @@ RealRosDecisionOracle::RealRosDecisionOracle(RealRosDecisionOracleConfig config)
   next_freeze_id_ = config_.initial_bundle.source_identity.freeze_id + 1U;
   PlannerActionExecutorCallbacks callbacks;
   callbacks.before_submit = [this](const PlannerQueryRequest & request, SteadyTimePoint) {
-      if (config_.executor_config.submission_counter &&
-        config_.executor_config.submission_counter->fetch_add(1U) >= config_.executor_config.submission_limit) {
-        return PlannerActionSubmissionDecision{false, PlannerQueryStatus::INVALID_REQUEST,
-          "EPISODE_QUERY_BUDGET_EXHAUSTED"};
-      }
       std::lock_guard<std::mutex> lock(data_mutex_);
       if (!active_ || !active_->request || active_->request.get() != &request) {
         return PlannerActionSubmissionDecision{false, PlannerQueryStatus::INVALID_REQUEST,
@@ -140,22 +135,35 @@ RealRosDecisionOracle::RealRosDecisionOracle(RealRosDecisionOracleConfig config)
       }
       if (config_.full_plancost_independent_enabled) {
         const bool structural_invalid = observed.source_missing || observed.candidate_changed ||
-          observed.epoch_changed || observed.geometry_incompatible || observed.endpoints_changed ||
-          observed.explorer_params_changed || observed.local_params_changed ||
-          observed.planner_config_changed || observed.fence_changed;
+          observed.epoch_changed || observed.frame_incompatible || observed.geometry_incompatible ||
+          observed.endpoints_changed || observed.explorer_params_changed ||
+          observed.local_params_changed || observed.planner_config_changed ||
+          observed.fence_changed || observed.status == FullCurrencyStatus::INDETERMINATE;
         if (structural_invalid) {
           return PlannerActionSubmissionDecision{false, PlannerQueryStatus::STALE,
             "V6_ROLLING_VALIDITY_STRUCTURAL_INVALID"};
         }
-        return PlannerActionSubmissionDecision{};
-      }
-      if (observed.status != FullCurrencyStatus::CURRENT &&
+      } else if (observed.status != FullCurrencyStatus::CURRENT &&
         !(config_.lightweight_raw_cost_currency_enabled && lightweight_raw_only_eligible(observed)) &&
         !(config_.rolling_planner_matrix_enabled && rolling_planner_matrix_eligible(observed)) &&
         !(config_.full_plancost_rolling_decision_enabled &&
         full_plancost_rolling_content_eligible(observed))) {
         return PlannerActionSubmissionDecision{false, PlannerQueryStatus::STALE,
           "full currency is not CURRENT before planner submission"};
+      }
+      if (config_.executor_config.submission_counter) {
+        auto current = config_.executor_config.submission_counter->load();
+        while (current < config_.executor_config.submission_limit) {
+          if (config_.executor_config.submission_counter->compare_exchange_weak(
+              current, current + 1U))
+          {
+            break;
+          }
+        }
+        if (current >= config_.executor_config.submission_limit) {
+          return PlannerActionSubmissionDecision{false, PlannerQueryStatus::INVALID_REQUEST,
+            "EPISODE_QUERY_BUDGET_EXHAUSTED"};
+        }
       }
       return PlannerActionSubmissionDecision{};
     };
@@ -617,6 +625,25 @@ OracleQueryResponse RealRosDecisionOracle::submit_query(
   return make_response(exchange, now());
 }
 
+bool RealRosDecisionOracle::confirm_cleanup(SteadyTimePoint deadline)
+{
+  std::unique_lock<std::mutex> lock(command_mutex_);
+  const auto settled = [this] {
+      return cleanup_unconfirmed_gate_ || shutdown_ ||
+             (commands_.empty() && !action_inflight_ && !active_);
+    };
+  idle_cv_.wait_until(lock, deadline, settled);
+  if (cleanup_unconfirmed_gate_) {return false;}
+  if (executor_ && executor_->cleanup() == CleanupStatus::UNCONFIRMED) {return false;}
+  return commands_.empty() && !action_inflight_ && !active_;
+}
+
+std::size_t RealRosDecisionOracle::episode_submitted_queries() const
+{
+  return config_.executor_config.submission_counter ?
+    config_.executor_config.submission_counter->load() : 0U;
+}
+
 void RealRosDecisionOracle::ros_tick(SteadyTimePoint now_value)
 {
   assert_ros_context();
@@ -689,6 +716,7 @@ void RealRosDecisionOracle::ros_shutdown()
     std::lock_guard<std::mutex> exchange_lock(active_->exchange->mutex);
     active_->exchange->stop_requested = true;
   }
+  idle_cv_.notify_all();
 }
 
 void RealRosDecisionOracle::ros_observe_simulation_time(std::int64_t simulation_time_ns)
@@ -840,8 +868,11 @@ void RealRosDecisionOracle::handle_executor_event(const PlannerActionExecutorEve
   }
   if (!event.completion) {return;}
   if (event.completion->cleanup == CleanupStatus::UNCONFIRMED) {
-    std::lock_guard<std::mutex> command_lock(command_mutex_);
-    cleanup_unconfirmed_gate_ = true;
+    {
+      std::lock_guard<std::mutex> command_lock(command_mutex_);
+      cleanup_unconfirmed_gate_ = true;
+    }
+    idle_cv_.notify_all();
   }
   FullCurrencyObservation complete;
   {
@@ -878,6 +909,7 @@ void RealRosDecisionOracle::start_next_command_ros(SteadyTimePoint now_value)
       exchange->ready.notify_all();
       std::lock_guard<std::mutex> command_lock(command_mutex_);
       action_inflight_ = false;
+      idle_cv_.notify_all();
       return;
     }
   }
@@ -888,6 +920,7 @@ void RealRosDecisionOracle::start_next_command_ros(SteadyTimePoint now_value)
     exchange->ready.notify_all();
     std::lock_guard<std::mutex> command_lock(command_mutex_);
     action_inflight_ = false;
+    idle_cv_.notify_all();
     return;
   }
   const auto built = build_frozen_planner_query(
@@ -899,6 +932,7 @@ void RealRosDecisionOracle::start_next_command_ros(SteadyTimePoint now_value)
     exchange->ready.notify_all();
     std::lock_guard<std::mutex> command_lock(command_mutex_);
     action_inflight_ = false;
+    idle_cv_.notify_all();
     return;
   }
   active_ = std::make_shared<ActiveQuery>();
@@ -914,6 +948,7 @@ void RealRosDecisionOracle::start_next_command_ros(SteadyTimePoint now_value)
     exchange->ready.notify_all();
     std::lock_guard<std::mutex> command_lock(command_mutex_);
     action_inflight_ = false;
+    idle_cv_.notify_all();
     return;
   }
   executor_->tick(now_value);
@@ -937,10 +972,11 @@ void RealRosDecisionOracle::deliver_completed_ros()
     if (exchange->completion) {exchange->reason = exchange->completion->reason;}
   }
   exchange->ready.notify_all();
-  active_.reset();
   {
     std::lock_guard<std::mutex> command_lock(command_mutex_);
+    active_.reset();
     action_inflight_ = false;
+    idle_cv_.notify_all();
   }
 }
 
@@ -965,6 +1001,18 @@ OracleQueryResponse RealRosDecisionOracle::make_response(
     response.state = OracleQueryState::NOT_SUBMITTED;
     return response;
   }
+  response.query_id = completion->query_id;
+  if (completion->request) {
+    response.verified_edge = Edge{
+      completion->request->identity.source_node_id,
+      completion->request->identity.target_node_id};
+    response.verified_session_id = completion->request->identity.candidate_session_id;
+    response.verified_batch_id = completion->request->identity.candidate_batch_id;
+    response.verified_frame_id = completion->request->start.frame_id;
+    response.verified_epoch = completion->request->identity.map_epoch;
+    response.verified_start = completion->request->start.position;
+    response.verified_goal = completion->request->goal.position;
+  }
   response.cleanup = completion->cleanup == CleanupStatus::UNCONFIRMED ?
     OracleCleanupStatus::UNCONFIRMED : OracleCleanupStatus::CONFIRMED;
   response.query_finished = completion->action_terminal_confirmed;
@@ -972,6 +1020,11 @@ OracleQueryResponse RealRosDecisionOracle::make_response(
     (response.query_finished ? OracleQueryState::COMPLETED : OracleQueryState::SUBMITTED);
   response.completed_at = completion->terminal_at.value_or(used_at);
   if (!response.query_submitted) {
+    if (completion->reason == "EPISODE_QUERY_BUDGET_EXHAUSTED") {
+      response.resource_exhausted = true;
+    }
+    response.original_b3_status = oracle_b3_status(completion->status);
+    response.failure_kind = oracle_failure_kind(completion->status);
     // The executor can reject before a Goal is sent.  Preserve the exact
     // at-submit observation so the decision worker can classify raw-only
     // invalidation without fabricating a second observation.
@@ -1023,6 +1076,12 @@ OracleQueryResponse RealRosDecisionOracle::make_response(
     gated, response.submitted_at, response.completed_at, used_at, source,
     response_planner, *at_submit, *at_complete, at_use,
     completion->cleanup, completion->action_terminal_confirmed);
+  const bool frame_consistent =
+    completion->request->start.frame_id == completion->request->goal.frame_id &&
+    (completion->execution.path_frame_id.empty() ||
+      completion->execution.path_frame_id == completion->request->start.frame_id);
+  response.identity_verified = observation.identity_compatible &&
+    observation.query_identity_complete && frame_consistent;
   response.failure_kind = oracle_failure_kind(gated.result.status);
   if (gated.result.status == PlannerQueryStatus::NO_VALID_PATH &&
     observation.identity_compatible && observation.query_identity_complete &&

@@ -33,6 +33,21 @@ enum class RollingMapChange
   SOURCE_INVALID
 };
 
+struct RollingMapChangeDetail
+{
+  bool source_missing{};
+  bool source_identity_mismatch{};
+  bool frame_mismatch{};
+  bool epoch_mismatch{};
+  bool occupancy_geometry_changed{};
+  bool cost_geometry_changed{};
+  bool legacy_geometry_changed{};
+  bool occupancy_content_changed{};
+  bool cost_content_changed{};
+  bool legacy_content_changed{};
+  RollingMapChange classification{RollingMapChange::NO_CHANGE};
+};
+
 struct RollingGeometry
 {
   std::size_t width{};
@@ -53,11 +68,21 @@ struct RollingDecisionValidity
   bool source_identity_matches{true};
   bool frame_matches{true};
   bool epoch_matches{true};
+  bool geometry_matches{true};
   RollingGeometry frozen_geometry;
   RollingGeometry current_geometry;
   std::uint64_t frozen_content_version{};
   std::uint64_t current_content_version{};
+  std::optional<RollingGeometry> frozen_occupancy_geometry;
+  std::optional<RollingGeometry> current_occupancy_geometry;
+  std::optional<RollingGeometry> frozen_cost_geometry;
+  std::optional<RollingGeometry> current_cost_geometry;
+  std::uint64_t frozen_occupancy_content_version{};
+  std::uint64_t current_occupancy_content_version{};
+  std::uint64_t frozen_cost_content_version{};
+  std::uint64_t current_cost_content_version{};
 
+  RollingMapChangeDetail classify_detail() const noexcept;
   RollingMapChange classify() const noexcept;
 };
 
@@ -71,6 +96,8 @@ struct FullPlancostInput
 {
   std::string session_id;
   std::uint64_t batch_id{};
+  std::uint64_t decision_id{};
+  std::uint64_t snapshot_id{};
   std::string source_revision;
   std::string frame_id;
   std::uint64_t epoch{};
@@ -91,6 +118,7 @@ enum class FullPlancostRelationStatus
 struct FullPlancostRelationResult
 {
   FullPlancostRelationStatus status{FullPlancostRelationStatus::UNKNOWN};
+  std::uint64_t query_id{};
   std::size_t source_node{};
   std::size_t target_node{};
   std::string session_id;
@@ -99,8 +127,14 @@ struct FullPlancostRelationResult
   std::uint64_t epoch{};
   double path_length_m{kInfinity};
   std::vector<Point2d> path;
+  bool action_submitted{true};
   bool action_terminal_confirmed{};
   bool cleanup_confirmed{};
+  bool identity_verified{true};
+  bool resource_exhausted{};
+  bool structural_invalid{};
+  std::optional<Point2d> verified_start;
+  std::optional<Point2d> verified_goal;
   std::string reason;
 };
 
@@ -121,7 +155,8 @@ enum class FullPlancostDecisionStatus
   PLANNER_TEMPORARY_FAILURE,
   PARTIAL_MATRIX_UNUSABLE,
   NO_SAFE_TARGET,
-  SAFETY_BLOCKED
+  SAFETY_BLOCKED,
+  RESOURCE_EXHAUSTED
 };
 
 struct FullPlancostDecisionResult
@@ -129,20 +164,28 @@ struct FullPlancostDecisionResult
   FullPlancostDecisionStatus status{FullPlancostDecisionStatus::SAFETY_BLOCKED};
   std::string matrix_status{"NOT_STARTED"};
   std::string reason;
+  std::string final_session_id;
+  std::uint64_t final_batch_id{};
   std::size_t candidate_count{};
   std::size_t expected_relation_count{};
+  std::size_t attempted_query_count{};
   std::size_t submitted_queries{};
+  std::size_t actually_submitted_query_count{};
+  std::size_t discarded_query_count{};
+  std::size_t episode_cumulative_query_count{};
   std::size_t planned_queries{};
   std::size_t trusted_unreachable_queries{};
   std::size_t unknown_queries{};
   std::size_t geometry_rebuild_count{};
   std::size_t content_update_count{};
   std::size_t effective_horizon{};
+  bool cleanup_unconfirmed{};
   std::size_t selected_first{};
   std::vector<std::size_t> selected_sequence;
   std::vector<FullPlancostRelationResult> relation_results;
   std::optional<FirstTargetCompetition> competition;
   std::optional<DistanceOrientationEvaluation> first_goal_evaluation;
+  std::optional<RollingMapChangeDetail> last_map_change;
 };
 
 using FullPlancostQuery = std::function<FullPlancostRelationResult(

@@ -1,0 +1,195 @@
+{
+  "stage": "TAG_CH2_V6_1_PRODUCTION_REBUILD_FIX",
+  "branch": "feature/ch2-v6-clean-rolling-exploration",
+  "base_commits": {
+    "tag_ch2_ws": "baec3e64d8fc60858d5df8edcccaa8d419d04b22",
+    "frontier_exploration_ros2": "812757efbc79af5e1ede90ccce2f382302d0fc47"
+  },
+  "explorer_local_commit": "7dc7ea2b19574bdda62c33837bd9a1dca0aa9a87",
+  "real_runtime_execution": {
+    "REAL_GAZEBO_EXECUTED": "NO",
+    "REAL_EXPLORER_START_EXECUTED": "NO",
+    "REAL_PLANNER_ACTION_EXECUTED": "NO",
+    "REAL_NAVIGATION_ACTION_EXECUTED": "NO",
+    "evidence_scope_note": "All build, regression, and acceptance results in this stage are offline SYNTHETIC_TEST and STATIC_REVIEW only; no live simulation or Nav2 action server was executed."
+  },
+  "builds": [
+    {
+      "name": "host_core_debug",
+      "environment": "Linux host gcc/cmake",
+      "package": "tag_ch2_path_refinement",
+      "build_type": "Debug",
+      "cxx_standard": "C++17",
+      "command": "cmake -S /home/robot/tag_ch2_ws/src/tag_ch2_path_refinement -B /tmp/tag_ch2_core_debug_check -DCMAKE_BUILD_TYPE=Debug -DCMAKE_EXPORT_COMPILE_COMMANDS=ON && cmake --build /tmp/tag_ch2_core_debug_check -j4 && grep -rn \"NDEBUG\" /tmp/tag_ch2_core_debug_check/compile_commands.json | wc -l && ctest --test-dir /tmp/tag_ch2_core_debug_check --output-on-failure",
+      "ndebug_matches": 0,
+      "exit_code": 0,
+      "passed": 20,
+      "failed": 0,
+      "total": 20,
+      "duration_sec": 8.33
+    },
+    {
+      "name": "jazzy_docker_isolated_full_debug",
+      "environment": "Docker autonomous-exploration-benchmark:jazzy-harmonic (/opt/ros/jazzy)",
+      "packages": [
+        "frontier_exploration_ros2",
+        "tag_ch2_path_refinement",
+        "tag_ch2_ros_adapter"
+      ],
+      "build_type": "Debug",
+      "command": "docker run --rm --user \"$(id -u):$(id -g)\" -v /home/robot/tag_ch2_ws:/mnt/tag_ch2_ws:ro -v /home/robot/frontier_exploration_ros2:/mnt/frontier_exploration_ros2:ro autonomous-exploration-benchmark:jazzy-harmonic bash -lc 'set -eo pipefail; mkdir -p /tmp/tag_ch2_v6_1_debug_ws/src; cp -a /mnt/frontier_exploration_ros2 /tmp/tag_ch2_v6_1_debug_ws/src/frontier_exploration_ros2; cp -a /mnt/tag_ch2_ws/src/tag_ch2_path_refinement /tmp/tag_ch2_v6_1_debug_ws/src/tag_ch2_path_refinement; cp -a /mnt/tag_ch2_ws/src/tag_ch2_ros_adapter /tmp/tag_ch2_v6_1_debug_ws/src/tag_ch2_ros_adapter; cp -a /mnt/tag_ch2_ws/scripts /tmp/tag_ch2_v6_1_debug_ws/scripts; cd /tmp/tag_ch2_v6_1_debug_ws; source /opt/ros/jazzy/setup.bash; colcon build --cmake-args -DCMAKE_BUILD_TYPE=Debug -DCMAKE_EXPORT_COMPILE_COMMANDS=ON; ... ctest --output-on-failure'",
+      "exit_code": 0,
+      "ndebug_verification": {
+        "frontier_exploration_ros2": 0,
+        "tag_ch2_path_refinement": 0,
+        "tag_ch2_ros_adapter": 0
+      },
+      "package_results": {
+        "frontier_exploration_ros2": {
+          "passed": 13,
+          "failed": 0,
+          "total": 13,
+          "duration_sec": 51.83,
+          "tests": [
+            "test_frontier_explorer_launch_parameter_types",
+            "test_frontier_snapshot_and_search",
+            "test_ours_endgame",
+            "test_unified_navigation_dispatch",
+            "test_preemption_flow",
+            "test_qos_utils",
+            "test_frontier_suppression",
+            "test_decision_map_and_mrtsp",
+            "test_mrtsp_solver",
+            "test_control_service_and_idle",
+            "test_candidate_export",
+            "test_frontier_selection_policy",
+            "test_tag_ch2_v6_1_explorer_acceptance"
+          ]
+        },
+        "tag_ch2_path_refinement": {
+          "passed": 20,
+          "failed": 0,
+          "total": 20,
+          "duration_sec": 8.36,
+          "tests": [
+            "test_tag_ch2_cost_model",
+            "test_tag_ch2_candidate_contract",
+            "test_tag_ch2_competition",
+            "test_tag_ch2_refinement",
+            "test_tag_ch2_geometry",
+            "test_tag_ch2_grid_geometry",
+            "test_tag_ch2_fast_corridor",
+            "test_tag_ch2_occupancy_features",
+            "test_tag_ch2_cost_features",
+            "test_tag_ch2_risk_features",
+            "test_tag_ch2_integration",
+            "test_tag_ch2_online_decision",
+            "test_tag_ch2_query_selection",
+            "test_tag_ch2_decision_cycle",
+            "test_tag_ch2_full_plancost",
+            "test_tag_ch2_v6_1_core_acceptance",
+            "test_tag_ch2_decision_relevant_currency",
+            "test_tag_ch2_offline_evaluator",
+            "test_tag_ch2_da_etpp",
+            "test_tag_ch2_cost_model_golden"
+          ]
+        },
+        "tag_ch2_ros_adapter": {
+          "passed": 21,
+          "failed": 0,
+          "total": 21,
+          "duration_sec": 3.75,
+          "tests": [
+            "test_tag_ch2_fixed_problem_io",
+            "test_tag_ch2_map_snapshot",
+            "test_tag_ch2_raw_costmap_pair_observer",
+            "test_tag_ch2_joint_snapshot",
+            "test_tag_ch2_planner_query_contract",
+            "test_tag_ch2_query_diagnostics",
+            "test_tag_ch2_online_admission",
+            "test_tag_ch2_decision_ros_bridge",
+            "test_tag_ch2_planner_action_executor",
+            "test_tag_ch2_graph_confirmation",
+            "test_tag_ch2_action_evidence",
+            "test_tag_ch2_action_evidence_python",
+            "test_tag_ch2_real_decision_oracle",
+            "test_tag_ch2_v6_1_ros_acceptance",
+            "test_tag_ch2_fixed_problem_validation",
+            "test_tag_ch2_controlled_environment",
+            "test_tag_ch2_real_decision_probe_support",
+            "test_tag_ch2_selection_trace_json",
+            "test_tag_ch2_c4_1_c2_fix_1",
+            "test_tag_ch2_c4_1_c2_fix_1_patch_1",
+            "test_tag_ch2_batch_sampling"
+          ]
+        }
+      }
+    }
+  ],
+  "historical_comparison_and_test_contract_updates": {
+    "v6_historical_reference": {
+      "tag_ch2_path_refinement": "19/19",
+      "tag_ch2_ros_adapter": "20/20"
+    },
+    "v6_1_current": {
+      "tag_ch2_path_refinement": "20/20 (+test_tag_ch2_v6_1_core_acceptance)",
+      "tag_ch2_ros_adapter": "21/21 (+test_tag_ch2_v6_1_ros_acceptance)",
+      "frontier_exploration_ros2": "13/13 (+test_tag_ch2_v6_1_explorer_acceptance)"
+    },
+    "contract_aligned_test_updates": [
+      {
+        "file": "frontier_exploration_ros2/test/test_control_service_and_idle.cpp",
+        "previous_test_names": [
+          "FrontierControlNodeTests.FullPlanCostUnusablePartialRequestsExplicitBaselineFallback",
+          "FrontierControlNodeTests.BaselineFallbackEligibilityResetsAfterTrustedNavigationTerminal"
+        ],
+        "replacement_test_names": [
+          "FrontierControlNodeTests.FullPlanCostUnusablePartialDoesNotRequestBaselineFallback",
+          "FrontierControlNodeTests.BaselineFallbackRemainsDisabledInFullPlanCostMode"
+        ],
+        "reason": "V6.1 requires strict isolation of FULL_PLANCOST from legacy baseline fallback (Section 13 of V6.1 spec); old tests asserted the obsolete pre-V6.1 fallback behavior."
+      },
+      {
+        "file": "frontier_exploration_ros2/config/params.yaml",
+        "change": "Aligned tag_ch2_selection_strategy from stale two_stage_ours to original_mrtsp matching tag_ch2_decision_mode: original_mrtsp, fixing test_frontier_explorer_launch_parameter_types."
+      },
+      {
+        "file": "src/tag_ch2_path_refinement/test/test_tag_ch2_full_plancost.cpp",
+        "change": "Updated test_unknown_is_not_matrix() assertions to verify UNKNOWN -> PARTIAL_MATRIX_UNUSABLE and cleanup_confirmed=false -> SAFETY_BLOCKED."
+      },
+      {
+        "file": "src/tag_ch2_ros_adapter/test/test_tag_ch2_v6_1_ros_acceptance.cpp",
+        "change": "Fixed synthetic make_batch() fixture dense candidate indices (0..m-1) and corresponding run_ros_d_group() request source_indices after CTest aborted on FrontierBatchStore schema-2 dense-index check."
+      }
+    ]
+  },
+  "mandatory_acceptance_summary": {
+    "V6_SINGLE_SNAPSHOT_CONTRACT": "PASS",
+    "V6_LEGACY_REFREEZE_RUNTIME_DECOUPLED": "PASS",
+    "V6_CONTENT_UPDATE_ACCEPTANCE": "PASS",
+    "V6_GEOMETRY_CLASSIFICATION": "PASS",
+    "V6_BOUNDED_REBUILD_RECOVERY": "PASS",
+    "V6_FULL_MATRIX_REENUMERATION": "PASS",
+    "V6_CONFIGURED_K_PRESERVED": "PASS",
+    "V6_QUERY_RESOURCE_ACCOUNTING": "PASS",
+    "V6_PLANNER_RESULT_IDENTITY": "PASS",
+    "V6_ACTION_CLEANUP_CONTRACT": "PASS",
+    "V6_TYPED_STATUS_PROPAGATION": "PASS",
+    "V6_SELECTED_GOAL_IDENTITY": "PASS",
+    "V6_EXPLORER_RECOVERY": "PASS",
+    "V6_BASELINE_ISOLATION": "PASS",
+    "V6_FOUR_MODE_REGRESSION": "PASS",
+    "ORIGINAL_MRTSP_BASELINE_PRESERVED": "PASS",
+    "ALGORITHM_CORE_BUILD": "PASS",
+    "ROS_ADAPTER_BUILD": "PASS",
+    "EXPLORER_BUILD": "PASS",
+    "CROSS_REPOSITORY_INTERFACE": "PASS",
+    "MANDATORY_ACCEPTANCE_MATRIX": "PASS",
+    "REGRESSION_PASS": "PASS",
+    "NAV2_ABORT_ROOT_CAUSE": "UNRESOLVED",
+    "REAL_GAZEBO_EXECUTED": "NO",
+    "REAL_EXPLORER_START_EXECUTED": "NO",
+    "REAL_PLANNER_ACTION_EXECUTED": "NO",
+    "REAL_NAVIGATION_ACTION_EXECUTED": "NO"
+  }
+}

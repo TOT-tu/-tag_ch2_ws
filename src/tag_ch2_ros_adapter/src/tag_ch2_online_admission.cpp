@@ -142,9 +142,15 @@ FullCurrencyObservation observe_full_currency(
       after_maps.occupancy->content_version;
     o.raw_cost_changed = frozen_maps->cost->content_version != after_maps.cost->content_version;
     o.epoch_changed = frozen_maps->epoch != after_maps.versions.epoch;
-    o.geometry_incompatible = frozen_maps->occupancy->metadata.frame_id !=
+    o.frozen_epoch = frozen_maps->epoch;
+    o.frozen_occupancy_content = frozen_maps->occupancy->content_version;
+    o.current_occupancy_content = after_maps.occupancy->content_version;
+    o.frozen_cost_content = frozen_maps->cost->content_version;
+    o.current_cost_content = after_maps.cost->content_version;
+    o.frame_incompatible = frozen_maps->occupancy->metadata.frame_id !=
       after_maps.occupancy->metadata.frame_id ||
-      frozen_maps->cost->metadata.frame_id != after_maps.cost->metadata.frame_id ||
+      frozen_maps->cost->metadata.frame_id != after_maps.cost->metadata.frame_id;
+    o.geometry_incompatible = o.frame_incompatible ||
       !grid_geometry_exactly_equal(frozen_maps->occupancy->grid->geometry(),
         after_maps.occupancy->grid->geometry()) ||
       !grid_geometry_exactly_equal(frozen_maps->cost->grid->geometry(),

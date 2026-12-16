@@ -271,6 +271,12 @@ if(BUILD_TESTING)
   target_link_libraries(test_tag_ch2_real_decision_oracle PRIVATE tag_ch2_map_adapter)
   add_test(NAME test_tag_ch2_real_decision_oracle
     COMMAND test_tag_ch2_real_decision_oracle)
+  add_executable(test_tag_ch2_v6_1_ros_acceptance
+    test/test_tag_ch2_v6_1_ros_acceptance.cpp)
+  target_compile_options(test_tag_ch2_v6_1_ros_acceptance PRIVATE -Wall -Wextra -Wpedantic)
+  target_link_libraries(test_tag_ch2_v6_1_ros_acceptance PRIVATE tag_ch2_map_adapter)
+  add_test(NAME test_tag_ch2_v6_1_ros_acceptance
+    COMMAND test_tag_ch2_v6_1_ros_acceptance)
   # Retired in V6: these three targets were deterministic Currency recovery
   # chains for the removed pre-V6 production contract. Their historical source
   # and results remain in Git/archive refs; they are not V6 regression gates.

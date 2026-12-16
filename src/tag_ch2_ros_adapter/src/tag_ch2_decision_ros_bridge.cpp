@@ -33,6 +33,57 @@ bool geometry_reentry_compatible(const FullCurrencyObservation & observation) no
     compatible(observation.frozen_cost_geometry, observation.current_cost_geometry);
 }
 
+RollingGeometry to_rolling_geometry(const CurrencyGeometryObservation & geometry) noexcept
+{
+  return RollingGeometry{
+    geometry.width, geometry.height, geometry.resolution,
+    geometry.origin_x, geometry.origin_y, geometry.yaw, geometry.frame_id};
+}
+
+bool legacy_has_reason_token(const std::string & reason, const std::string & token)
+{
+  std::size_t offset = reason.find(token);
+  while (offset != std::string::npos) {
+    const bool left_boundary = offset == 0U || reason[offset - 1U] == ':' ||
+      reason[offset - 1U] == '(' || reason[offset - 1U] == ' ';
+    const std::size_t end = offset + token.size();
+    const bool right_boundary = end == reason.size() || reason[end] == ':' ||
+      reason[end] == ')' || reason[end] == ' ';
+    if (left_boundary && right_boundary) {return true;}
+    offset = reason.find(token, offset + 1U);
+  }
+  return false;
+}
+
+bool legacy_refresh_reason(const std::string & reason)
+{
+  return legacy_has_reason_token(reason, "INPUT_REFRESH_REQUIRED") ||
+    legacy_has_reason_token(reason, "RECOVERABLE_RAW_COST_CHANGE") ||
+    legacy_has_reason_token(reason, "INITIAL_CURRENCY_INPUT_REFRESH_REQUIRED");
+}
+
+std::uint8_t map_full_plancost_status_enum(FullPlancostDecisionStatus status) noexcept
+{
+  using ResultMsg = frontier_exploration_ros2::msg::TagCh2DecisionResult;
+  switch (status) {
+    case FullPlancostDecisionStatus::DECISION_SELECTED:
+      return ResultMsg::FULL_STATUS_DECISION_SELECTED;
+    case FullPlancostDecisionStatus::MAP_REBUILD_REQUIRED:
+      return ResultMsg::FULL_STATUS_MAP_REBUILD_REQUIRED;
+    case FullPlancostDecisionStatus::PLANNER_TEMPORARY_FAILURE:
+      return ResultMsg::FULL_STATUS_PLANNER_TEMPORARY_FAILURE;
+    case FullPlancostDecisionStatus::PARTIAL_MATRIX_UNUSABLE:
+      return ResultMsg::FULL_STATUS_PARTIAL_MATRIX_UNUSABLE;
+    case FullPlancostDecisionStatus::NO_SAFE_TARGET:
+      return ResultMsg::FULL_STATUS_NO_SAFE_TARGET;
+    case FullPlancostDecisionStatus::SAFETY_BLOCKED:
+      return ResultMsg::FULL_STATUS_SAFETY_BLOCKED;
+    case FullPlancostDecisionStatus::RESOURCE_EXHAUSTED:
+      return ResultMsg::FULL_STATUS_RESOURCE_EXHAUSTED;
+  }
+  return ResultMsg::FULL_STATUS_SAFETY_BLOCKED;
+}
+
 bool same_point(const Point2d & left, const Point2d & right)
 {
   return left.x == right.x && left.y == right.y;
@@ -200,6 +251,7 @@ RosCurrencyBridgeResult convert_full_currency(const FullCurrencyObservation & ob
     full_plancost_rolling_content_eligible(observation));
   result.decision.candidate_changed = observation.candidate_changed;
   result.decision.epoch_changed = observation.epoch_changed;
+  result.decision.frame_incompatible = observation.frame_incompatible;
   result.decision.geometry_incompatible = observation.geometry_incompatible;
   result.decision.geometry_reentry_compatible =
     !observation.geometry_incompatible || geometry_reentry_compatible(observation);
@@ -207,6 +259,24 @@ RosCurrencyBridgeResult convert_full_currency(const FullCurrencyObservation & ob
   result.decision.parameter_changed = observation.explorer_params_changed ||
     observation.local_params_changed;
   result.decision.planner_config_changed = observation.planner_config_changed;
+  if (observation.frozen_occupancy_geometry) {
+    result.decision.frozen_occupancy_geometry = to_rolling_geometry(*observation.frozen_occupancy_geometry);
+  }
+  if (observation.current_occupancy_geometry) {
+    result.decision.current_occupancy_geometry = to_rolling_geometry(*observation.current_occupancy_geometry);
+  }
+  if (observation.frozen_cost_geometry) {
+    result.decision.frozen_cost_geometry = to_rolling_geometry(*observation.frozen_cost_geometry);
+  }
+  if (observation.current_cost_geometry) {
+    result.decision.current_cost_geometry = to_rolling_geometry(*observation.current_cost_geometry);
+  }
+  result.decision.frozen_occupancy_content_version = observation.frozen_occupancy_content;
+  result.decision.current_occupancy_content_version = observation.current_occupancy_content;
+  result.decision.frozen_cost_content_version = observation.frozen_cost_content;
+  result.decision.current_cost_content_version = observation.current_cost_content;
+  result.decision.frozen_epoch = observation.frozen_epoch;
+  result.decision.current_epoch = observation.after_epoch;
   // D-Fix-2 has no distinct indeterminate/fence dimension. Conservatively
   // block use rather than interpreting an unstable observation as CURRENT.
   result.decision.source_missing = observation.source_missing ||
@@ -380,6 +450,207 @@ BaselinePreviewResult solve_baseline_preview(
   result.status = RosDecisionBridgeStatus::VALID;
   result.reason = "BASELINE_PREVIEW_ONLY exact-K result computed from C_lower";
   return result;
+}
+
+RollingDecisionValidity to_rolling_decision_validity(
+  const FullCurrencyObservation & observation) noexcept
+{
+  RollingDecisionValidity validity;
+  validity.source_present = !observation.source_missing && !observation.fence_changed &&
+    observation.status != FullCurrencyStatus::INDETERMINATE;
+  validity.source_identity_matches = !observation.candidate_changed &&
+    !observation.endpoints_changed && !observation.explorer_params_changed &&
+    !observation.local_params_changed && !observation.planner_config_changed;
+  validity.frame_matches = !observation.frame_incompatible;
+  validity.epoch_matches = !observation.epoch_changed;
+  if (observation.frozen_occupancy_geometry) {
+    validity.frozen_occupancy_geometry = to_rolling_geometry(*observation.frozen_occupancy_geometry);
+    validity.frozen_geometry = *validity.frozen_occupancy_geometry;
+  }
+  if (observation.current_occupancy_geometry) {
+    validity.current_occupancy_geometry = to_rolling_geometry(*observation.current_occupancy_geometry);
+    validity.current_geometry = *validity.current_occupancy_geometry;
+  }
+  if (observation.frozen_cost_geometry) {
+    validity.frozen_cost_geometry = to_rolling_geometry(*observation.frozen_cost_geometry);
+    if (!observation.frozen_occupancy_geometry) {
+      validity.frozen_geometry = *validity.frozen_cost_geometry;
+    }
+  }
+  if (observation.current_cost_geometry) {
+    validity.current_cost_geometry = to_rolling_geometry(*observation.current_cost_geometry);
+    if (!observation.current_occupancy_geometry) {
+      validity.current_geometry = *validity.current_cost_geometry;
+    }
+  }
+  if (!observation.frozen_occupancy_geometry && !observation.frozen_cost_geometry &&
+    observation.geometry_incompatible)
+  {
+    validity.geometry_matches = false;
+  }
+  validity.frozen_occupancy_content_version = observation.frozen_occupancy_content;
+  validity.current_occupancy_content_version = observation.current_occupancy_content;
+  validity.frozen_cost_content_version = observation.frozen_cost_content;
+  validity.current_cost_content_version = observation.current_cost_content;
+  if (observation.frozen_occupancy_content == 0U && observation.current_occupancy_content == 0U &&
+    observation.frozen_cost_content == 0U && observation.current_cost_content == 0U)
+  {
+    validity.frozen_content_version = 1U;
+    validity.current_content_version = (observation.raw_cost_changed || observation.occupancy_changed) ? 2U : 1U;
+  }
+  return validity;
+}
+
+frontier_exploration_ros2::msg::TagCh2DecisionResult populate_tag_ch2_decision_result_message(
+  const frontier_exploration_ros2::msg::TagCh2DecisionRequest & request,
+  const std::optional<DecisionResult> & result,
+  const std::string & worker_error,
+  const std::optional<RosFrozenDecisionBundle> & active_bundle,
+  bool oracle_idle,
+  bool full_plancost_mode)
+{
+  using ResultMsg = frontier_exploration_ros2::msg::TagCh2DecisionResult;
+  ResultMsg message;
+  message.session_id = request.session_id;
+  message.decision_id = request.decision_id;
+  message.batch_id = request.batch_id;
+  message.baseline_fallback = request.request_mode ==
+    frontier_exploration_ros2::msg::TagCh2DecisionRequest::REQUEST_MODE_BASELINE_FALLBACK;
+  message.query_cleanup_confirmed = result.has_value() &&
+    result->selection_status != DecisionSelectionStatus::QUERY_CLEANUP_UNCONFIRMED &&
+    oracle_idle;
+  if (full_plancost_mode && message.baseline_fallback) {
+    message.status = ResultMsg::STATUS_NO_VALID_DECISION;
+    message.full_plancost_status = ResultMsg::FULL_STATUS_SAFETY_BLOCKED;
+    message.reason = "BASELINE_FALLBACK_FORBIDDEN_IN_FULL_PLANCOST";
+    return message;
+  }
+  if (!result) {
+    message.status = ResultMsg::STATUS_NO_VALID_DECISION;
+    message.full_plancost_status = full_plancost_mode ?
+      ResultMsg::FULL_STATUS_SAFETY_BLOCKED : ResultMsg::FULL_STATUS_UNSPECIFIED;
+    message.reason = worker_error.empty() ? "NO_VALID_DECISION" : worker_error;
+    return message;
+  }
+  switch (result->selection_status) {
+    case DecisionSelectionStatus::ONLINE_SELECTED: message.status = ResultMsg::STATUS_ONLINE_SELECTED; break;
+    case DecisionSelectionStatus::FALLBACK_SELECTED: message.status = ResultMsg::STATUS_FALLBACK_SELECTED; break;
+    case DecisionSelectionStatus::RESTART_REQUIRED: message.status = ResultMsg::STATUS_RESTART_REQUIRED; break;
+    case DecisionSelectionStatus::QUERY_CLEANUP_UNCONFIRMED: message.status = ResultMsg::STATUS_QUERY_CLEANUP_UNCONFIRMED; break;
+    default: message.status = ResultMsg::STATUS_NO_VALID_DECISION; break;
+  }
+  message.reason = std::string(to_string(result->stop_reason)) + ":" + to_string(result->terminal_stage) +
+    (result->reason.empty() ? "" : (":" + result->reason));
+
+  if (full_plancost_mode) {
+    if (result->full_plancost_status) {
+      message.full_plancost_status = map_full_plancost_status_enum(*result->full_plancost_status);
+    } else {
+      message.full_plancost_status = ResultMsg::FULL_STATUS_SAFETY_BLOCKED;
+    }
+    if (!message.query_cleanup_confirmed) {
+      message.full_plancost_status = ResultMsg::FULL_STATUS_SAFETY_BLOCKED;
+      message.decision_reason_code = ResultMsg::REASON_QUERY_CLEANUP_UNCONFIRMED;
+    } else if (message.full_plancost_status == ResultMsg::FULL_STATUS_PARTIAL_MATRIX_UNUSABLE) {
+      message.decision_reason_code = ResultMsg::REASON_PARTIAL_MATRIX_UNUSABLE;
+    } else if (message.full_plancost_status == ResultMsg::FULL_STATUS_MAP_REBUILD_REQUIRED) {
+      message.decision_reason_code = ResultMsg::REASON_CURRENCY_INPUT_REFRESH;
+    }
+  } else {
+    if (result->matrix_query_status == "PARTIAL_MATRIX_UNUSABLE" ||
+      result->reason.rfind("PARTIAL_MATRIX_UNUSABLE:", 0U) == 0U)
+    {
+      message.decision_reason_code = ResultMsg::REASON_PARTIAL_MATRIX_UNUSABLE;
+    } else if (result->selection_status == DecisionSelectionStatus::QUERY_CLEANUP_UNCONFIRMED) {
+      message.decision_reason_code = ResultMsg::REASON_QUERY_CLEANUP_UNCONFIRMED;
+    } else if (legacy_refresh_reason(result->reason)) {
+      message.decision_reason_code = ResultMsg::REASON_CURRENCY_INPUT_REFRESH;
+    }
+    message.recoverable_raw_cost_change = legacy_refresh_reason(result->reason);
+  }
+  if (full_plancost_mode) {
+    message.recoverable_raw_cost_change =
+      message.full_plancost_status == ResultMsg::FULL_STATUS_MAP_REBUILD_REQUIRED;
+  }
+
+  message.submitted_queries = result->submitted_q;
+  message.lightweight_noncertified_estimate = result->lightweight_noncertified_output ||
+    std::any_of(result->query_trace.begin(), result->query_trace.end(),
+      [](const auto & update) {
+        return update.admission_accepted &&
+               update.admission_kind == AdmissionKind::LIGHTWEIGHT_NONCERTIFIED_ESTIMATE;
+      });
+  if (message.lightweight_noncertified_estimate) {
+    message.reason += ":LIGHTWEIGHT_NONCERTIFIED_ESTIMATE";
+  }
+  message.matrix_revision = result->final_matrix_revision.value_or(0U);
+  message.baseline_output_eligible = result->baseline_output_eligible;
+  message.baseline_raw_cost_changed = result->baseline_raw_cost_changed;
+  message.baseline_rejection_reason = result->baseline_rejection_reason;
+
+  const auto invalidate_selected_goal = [&message, full_plancost_mode](
+    std::uint8_t full_status, const std::string & suffix) {
+      message.status = ResultMsg::STATUS_NO_VALID_DECISION;
+      if (full_plancost_mode) {
+        message.full_plancost_status = full_status;
+      }
+      message.selected_source_index = 0U;
+      message.selected_sequence_index = 0U;
+      message.selected_sequence.clear();
+      message.selected_goal = geometry_msgs::msg::PoseStamped{};
+      message.reason += suffix;
+    };
+
+  if (result->selected_first && active_bundle && active_bundle->joint_snapshot &&
+    active_bundle->joint_snapshot->candidate_pool())
+  {
+    const auto & pool = *active_bundle->joint_snapshot->candidate_pool();
+    const auto resolved = resolve_online_candidate(pool, *result->selected_first, request.source_indices);
+    if (resolved) {
+      const auto source_index = resolved->source_index;
+      const auto message_candidate = std::find_if(request.batch.candidates.begin(),
+        request.batch.candidates.end(), [source_index](const auto & candidate) {
+          return candidate.source_index == source_index;
+        });
+      message.selected_source_index = static_cast<std::uint32_t>(source_index);
+      if (message_candidate != request.batch.candidates.end()) {
+        message.selected_sequence_index = static_cast<std::uint32_t>(resolved->request_sequence_index);
+      }
+      if (message_candidate != request.batch.candidates.end() && message_candidate->has_goal_point &&
+        std::isfinite(message_candidate->goal_point.x) &&
+        std::isfinite(message_candidate->goal_point.y) &&
+        !request.batch.header.frame_id.empty())
+      {
+        const auto & selected = *message_candidate;
+        message.selected_goal.header.frame_id = request.batch.header.frame_id;
+        message.selected_goal.header.stamp = request.batch.header.stamp;
+        message.selected_goal.pose.position = selected.goal_point;
+        message.selected_goal.pose.orientation.w = 1.0;
+        for (const auto candidate_id : result->selected_sequence) {
+          const auto seq_resolved = resolve_online_candidate(pool, candidate_id, request.source_indices);
+          if (seq_resolved) {
+            message.selected_sequence.push_back(static_cast<std::uint32_t>(seq_resolved->source_index));
+          }
+        }
+      } else {
+        invalidate_selected_goal(ResultMsg::FULL_STATUS_SAFETY_BLOCKED, ":INVALID_FROZEN_NAV_ENDPOINT");
+      }
+    } else {
+      invalidate_selected_goal(ResultMsg::FULL_STATUS_SAFETY_BLOCKED, ":SELECTED_CANDIDATE_NOT_IN_FROZEN_POOL");
+    }
+  } else if (full_plancost_mode &&
+    (message.status == ResultMsg::STATUS_ONLINE_SELECTED ||
+    message.full_plancost_status == ResultMsg::FULL_STATUS_DECISION_SELECTED))
+  {
+    invalidate_selected_goal(ResultMsg::FULL_STATUS_SAFETY_BLOCKED, ":MISSING_SELECTED_FIRST_OR_BUNDLE");
+  }
+
+  if (result && message.query_cleanup_confirmed && result->selected_first &&
+    decision_result_has_confirmed_no_valid_path(*result))
+  {
+    invalidate_selected_goal(ResultMsg::FULL_STATUS_NO_SAFE_TARGET, ":CONSERVATIVE_NO_VALID_PATH_REJECTION");
+  }
+  return message;
 }
 
 const char * to_string(RosDecisionBridgeStatus status) noexcept

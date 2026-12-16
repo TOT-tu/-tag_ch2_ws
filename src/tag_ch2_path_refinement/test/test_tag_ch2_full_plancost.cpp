@@ -69,11 +69,22 @@ void test_unknown_is_not_matrix()
   const auto result = run_full_plancost(value, config,
     [](std::size_t source, std::size_t target, const FullPlancostInput & input_value) {
       auto item = planner()(source, target, input_value);
-      if (source == 0U && target == 2U) {item.cleanup_confirmed = false;}
+      if (source == 0U && target == 2U) {
+        item.status = FullPlancostRelationStatus::UNKNOWN;
+        item.reason = "PLANNER_FAILURE";
+      }
       return item;
     });
   assert(result.status == FullPlancostDecisionStatus::PARTIAL_MATRIX_UNUSABLE);
   assert(result.matrix_status == "PARTIAL_MATRIX");
+
+  const auto cleanup_fail = run_full_plancost(value, config,
+    [](std::size_t source, std::size_t target, const FullPlancostInput & input_value) {
+      auto item = planner()(source, target, input_value);
+      if (source == 0U && target == 2U) {item.cleanup_confirmed = false;}
+      return item;
+    });
+  assert(cleanup_fail.status == FullPlancostDecisionStatus::SAFETY_BLOCKED);
 }
 
 void test_geometry_rebuild_requeries()

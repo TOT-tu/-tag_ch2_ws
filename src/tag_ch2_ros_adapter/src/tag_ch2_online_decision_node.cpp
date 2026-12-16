@@ -313,7 +313,11 @@ private:
       request.parameter_fingerprint != request.batch.parameters.fingerprint_fnv1a64) {
       publish_terminal(request, frontier_exploration_ros2::msg::TagCh2DecisionResult::STATUS_NO_VALID_DECISION,
         safety_blocked_ ? "SAFETY_BLOCKED_AFTER_UNCONFIRMED_CLEANUP" :
-        "REQUEST_IDENTITY_OR_SINGLE_INFLIGHT_GATE");
+        "REQUEST_IDENTITY_OR_SINGLE_INFLIGHT_GATE",
+        (full_plancost_mode_ && safety_blocked_) ?
+          std::optional<std::uint8_t>(
+            frontier_exploration_ros2::msg::TagCh2DecisionResult::FULL_STATUS_SAFETY_BLOCKED) :
+          std::nullopt);
       return;
     }
     {
@@ -349,11 +353,21 @@ private:
     if (worker_.joinable() || active_request_ || safety_blocked_ || request.decision_id == 0U ||
       request.batch_id != request.batch.batch_id || request.session_id != request.batch.session_id ||
       request.source_revision != source_revision_ || request.batch.source_revision != source_revision_ ||
-      request.parameter_fingerprint != request.batch.parameters.fingerprint_fnv1a64)
+      request.parameter_fingerprint != request.batch.parameters.fingerprint_fnv1a64 ||
+      (full_plancost_mode_ && request.request_mode ==
+        frontier_exploration_ros2::msg::TagCh2DecisionRequest::REQUEST_MODE_BASELINE_FALLBACK))
     {
+      pending_request_.reset();
       publish_terminal(request, frontier_exploration_ros2::msg::TagCh2DecisionResult::STATUS_NO_VALID_DECISION,
-        safety_blocked_ ? "SAFETY_BLOCKED_AFTER_UNCONFIRMED_CLEANUP" :
-        "REQUEST_IDENTITY_OR_SINGLE_INFLIGHT_GATE");
+        (full_plancost_mode_ && request.request_mode ==
+          frontier_exploration_ros2::msg::TagCh2DecisionRequest::REQUEST_MODE_BASELINE_FALLBACK) ?
+          "BASELINE_FALLBACK_FORBIDDEN_IN_FULL_PLANCOST" :
+          (safety_blocked_ ? "SAFETY_BLOCKED_AFTER_UNCONFIRMED_CLEANUP" :
+          "REQUEST_IDENTITY_OR_SINGLE_INFLIGHT_GATE"),
+        full_plancost_mode_ ?
+          std::optional<std::uint8_t>(
+            frontier_exploration_ros2::msg::TagCh2DecisionResult::FULL_STATUS_SAFETY_BLOCKED) :
+          std::nullopt);
       return;
     }
     const auto received = candidates_->receive(request.batch);
@@ -452,7 +466,12 @@ private:
       publish_terminal(request, refresh_reason(preparation_failure_reason_) ?
         frontier_exploration_ros2::msg::TagCh2DecisionResult::STATUS_RESTART_REQUIRED :
         frontier_exploration_ros2::msg::TagCh2DecisionResult::STATUS_NO_VALID_DECISION,
-        preparation_failure_reason_);
+        preparation_failure_reason_,
+        full_plancost_mode_ ?
+          std::optional<std::uint8_t>(refresh_reason(preparation_failure_reason_) ?
+            frontier_exploration_ros2::msg::TagCh2DecisionResult::FULL_STATUS_MAP_REBUILD_REQUIRED :
+            frontier_exploration_ros2::msg::TagCh2DecisionResult::FULL_STATUS_SAFETY_BLOCKED) :
+          std::nullopt);
       return;
     }
     RealRosDecisionOracleConfig config;
@@ -489,7 +508,8 @@ private:
 #endif
     oracle_ = std::make_shared<RealRosDecisionOracle>(std::move(config));
     active_bundle_ = *bundle.bundle;
-    auto request_config = with_effective_horizon(decision_config_, *bundle.bundle);
+    auto request_config = full_plancost_mode_ ? decision_config_ :
+      with_effective_horizon(decision_config_, *bundle.bundle);
     if (request.request_mode ==
       frontier_exploration_ros2::msg::TagCh2DecisionRequest::REQUEST_MODE_BASELINE_FALLBACK) {
       request_config.query_budget = 0U;
@@ -615,106 +635,8 @@ private:
     const auto request = *active_request_;
     const auto result = worker_result_;
     const auto error = worker_error_;
-    frontier_exploration_ros2::msg::TagCh2DecisionResult message;
-    message.session_id = request.session_id; message.decision_id = request.decision_id;
-    message.batch_id = request.batch_id;
-    message.query_cleanup_confirmed = result.has_value() &&
-      result->selection_status != DecisionSelectionStatus::QUERY_CLEANUP_UNCONFIRMED &&
-      oracle_->ros_idle();
-    message.baseline_fallback = request.request_mode ==
-      frontier_exploration_ros2::msg::TagCh2DecisionRequest::REQUEST_MODE_BASELINE_FALLBACK;
-    if (!result) {
-      message.status = frontier_exploration_ros2::msg::TagCh2DecisionResult::STATUS_NO_VALID_DECISION;
-      message.reason = error.empty() ? "NO_VALID_DECISION" : error;
-    } else {
-      using ResultMsg = frontier_exploration_ros2::msg::TagCh2DecisionResult;
-      switch (result->selection_status) {
-        case DecisionSelectionStatus::ONLINE_SELECTED: message.status = ResultMsg::STATUS_ONLINE_SELECTED; break;
-        case DecisionSelectionStatus::FALLBACK_SELECTED: message.status = ResultMsg::STATUS_FALLBACK_SELECTED; break;
-        case DecisionSelectionStatus::RESTART_REQUIRED: message.status = ResultMsg::STATUS_RESTART_REQUIRED; break;
-        case DecisionSelectionStatus::QUERY_CLEANUP_UNCONFIRMED: message.status = ResultMsg::STATUS_QUERY_CLEANUP_UNCONFIRMED; break;
-        default: message.status = ResultMsg::STATUS_NO_VALID_DECISION; break;
-      }
-      message.reason = std::string(to_string(result->stop_reason)) + ":" + to_string(result->terminal_stage) +
-        (result->reason.empty() ? "" : (":" + result->reason));
-      // V6 typed status is derived from the independent FULL_PLANCOST result;
-      // Explorer must not infer recovery class from diagnostic reason text.
-      if (result->reason.find("DECISION_SELECTED:") == 0U) {
-        message.full_plancost_status =
-          frontier_exploration_ros2::msg::TagCh2DecisionResult::FULL_STATUS_DECISION_SELECTED;
-      } else if (result->reason.find("MAP_REBUILD_REQUIRED:") != std::string::npos) {
-        message.full_plancost_status =
-          frontier_exploration_ros2::msg::TagCh2DecisionResult::FULL_STATUS_MAP_REBUILD_REQUIRED;
-      } else if (result->reason.find("PLANNER_TEMPORARY_FAILURE:") != std::string::npos) {
-        message.full_plancost_status =
-          frontier_exploration_ros2::msg::TagCh2DecisionResult::FULL_STATUS_PLANNER_TEMPORARY_FAILURE;
-      } else if (result->reason.find("PARTIAL_MATRIX_UNUSABLE:") != std::string::npos) {
-        message.full_plancost_status =
-          frontier_exploration_ros2::msg::TagCh2DecisionResult::FULL_STATUS_PARTIAL_MATRIX_UNUSABLE;
-      } else if (result->reason.find("NO_SAFE_TARGET:") != std::string::npos) {
-        message.full_plancost_status =
-          frontier_exploration_ros2::msg::TagCh2DecisionResult::FULL_STATUS_NO_SAFE_TARGET;
-      } else if (result->reason.find("SAFETY_BLOCKED:") != std::string::npos) {
-        message.full_plancost_status =
-          frontier_exploration_ros2::msg::TagCh2DecisionResult::FULL_STATUS_SAFETY_BLOCKED;
-      }
-      if (result->matrix_query_status == "PARTIAL_MATRIX_UNUSABLE" ||
-        result->reason.rfind("PARTIAL_MATRIX_UNUSABLE:", 0U) == 0U)
-      {
-        message.decision_reason_code =
-          frontier_exploration_ros2::msg::TagCh2DecisionResult::REASON_PARTIAL_MATRIX_UNUSABLE;
-      } else if (result->selection_status == DecisionSelectionStatus::QUERY_CLEANUP_UNCONFIRMED) {
-        message.decision_reason_code =
-          frontier_exploration_ros2::msg::TagCh2DecisionResult::REASON_QUERY_CLEANUP_UNCONFIRMED;
-      } else if (refresh_reason(result->reason)) {
-        message.decision_reason_code =
-          frontier_exploration_ros2::msg::TagCh2DecisionResult::REASON_CURRENCY_INPUT_REFRESH;
-      }
-      message.submitted_queries = result->submitted_q;
-      message.lightweight_noncertified_estimate = result->lightweight_noncertified_output || std::any_of(result->query_trace.begin(),
-        result->query_trace.end(), [](const auto & update) {
-          return update.admission_accepted && update.admission_kind == AdmissionKind::LIGHTWEIGHT_NONCERTIFIED_ESTIMATE;
-        });
-      if (message.lightweight_noncertified_estimate) {
-        message.reason += ":LIGHTWEIGHT_NONCERTIFIED_ESTIMATE";
-      }
-      message.matrix_revision = result->final_matrix_revision.value_or(0U);
-      message.baseline_output_eligible = result->baseline_output_eligible;
-      message.baseline_raw_cost_changed = result->baseline_raw_cost_changed;
-      message.baseline_rejection_reason = result->baseline_rejection_reason;
-      message.recoverable_raw_cost_change = refresh_reason(result->reason);
-      if (result->selected_first && active_bundle_ && active_bundle_->joint_snapshot &&
-        active_bundle_->joint_snapshot->candidate_pool()) {
-        const auto resolved = resolve_online_candidate(
-          *active_bundle_->joint_snapshot->candidate_pool(), *result->selected_first,
-          request.source_indices);
-        if (resolved) {
-          const auto source_index = resolved->source_index;
-          const auto message_candidate = std::find_if(request.batch.candidates.begin(), request.batch.candidates.end(),
-            [source_index](const auto & candidate) {return candidate.source_index == source_index;});
-          message.selected_source_index = source_index;
-          if (message_candidate != request.batch.candidates.end()) {
-            message.selected_sequence_index = static_cast<std::uint32_t>(resolved->request_sequence_index);
-          }
-          if (message_candidate != request.batch.candidates.end() && message_candidate->has_goal_point &&
-            std::isfinite(message_candidate->goal_point.x) && std::isfinite(message_candidate->goal_point.y)) {
-          const auto & selected = *message_candidate;
-            // The message retains a frozen endpoint echo for identity and
-            // freshness checks.  Explorer, not TAG_CH2, constructs the final
-            // NavigateToPose orientation and any near-target replacement.
-            message.selected_goal.header.frame_id = request.batch.header.frame_id;
-            message.selected_goal.header.stamp = request.batch.header.stamp;
-            message.selected_goal.pose.position = selected.goal_point;
-            message.selected_goal.pose.orientation.w = 1.0;
-          } else {message.status = ResultMsg::STATUS_NO_VALID_DECISION; message.reason += ":INVALID_FROZEN_NAV_ENDPOINT";}
-        } else {message.status = ResultMsg::STATUS_NO_VALID_DECISION; message.reason += ":SELECTED_CANDIDATE_NOT_IN_FROZEN_POOL";}
-      }
-    }
-    if (result && message.query_cleanup_confirmed &&
-      result->selected_first && decision_result_has_confirmed_no_valid_path(*result)) {
-      message.status = frontier_exploration_ros2::msg::TagCh2DecisionResult::STATUS_NO_VALID_DECISION;
-      message.reason += ":CONSERVATIVE_NO_VALID_PATH_REJECTION";
-    }
+    const auto message = populate_tag_ch2_decision_result_message(
+      request, result, error, active_bundle_, oracle_->ros_idle(), full_plancost_mode_);
     if (!message.query_cleanup_confirmed) {safety_blocked_ = true;}
     write_trace_audit(request, result, oracle_);
     if (worker_.joinable()) {worker_.join();}
@@ -727,14 +649,30 @@ private:
       "ORACLE_IDLE_CONFIRMED" : "ORACLE_CLEANUP_UNCONFIRMED");
   }
 
-  void publish_terminal(const frontier_exploration_ros2::msg::TagCh2DecisionRequest & request, std::uint8_t status, const std::string & reason)
+  void publish_terminal(
+    const frontier_exploration_ros2::msg::TagCh2DecisionRequest & request,
+    std::uint8_t status, const std::string & reason,
+    std::optional<std::uint8_t> explicit_full_plancost_status = std::nullopt)
   {
-    frontier_exploration_ros2::msg::TagCh2DecisionResult message;
+    using ResultMsg = frontier_exploration_ros2::msg::TagCh2DecisionResult;
+    ResultMsg message;
     message.session_id = request.session_id; message.decision_id = request.decision_id; message.batch_id = request.batch_id;
     message.status = status; message.reason = reason; message.query_cleanup_confirmed = oracle_ ? oracle_->ros_idle() : true;
     message.baseline_fallback = request.request_mode ==
       frontier_exploration_ros2::msg::TagCh2DecisionRequest::REQUEST_MODE_BASELINE_FALLBACK;
     message.recoverable_raw_cost_change = refresh_reason(reason);
+    if (full_plancost_mode_) {
+      if (explicit_full_plancost_status) {
+        message.full_plancost_status = *explicit_full_plancost_status;
+      } else if (safety_blocked_ || !message.query_cleanup_confirmed) {
+        message.full_plancost_status = ResultMsg::FULL_STATUS_SAFETY_BLOCKED;
+      } else if (status == ResultMsg::STATUS_RESTART_REQUIRED) {
+        message.full_plancost_status = ResultMsg::FULL_STATUS_MAP_REBUILD_REQUIRED;
+        message.decision_reason_code = ResultMsg::REASON_CURRENCY_INPUT_REFRESH;
+      } else if (status == ResultMsg::STATUS_NO_VALID_DECISION) {
+        message.full_plancost_status = ResultMsg::FULL_STATUS_PLANNER_TEMPORARY_FAILURE;
+      }
+    }
     result_pub_->publish(message);
     if (pending_request_ && pending_request_->decision_id == request.decision_id) {
       pending_request_.reset();

@@ -2,6 +2,7 @@
 
 #include "tag_ch2_path_refinement/tag_ch2_query_selection.hpp"
 #include "tag_ch2_path_refinement/tag_ch2_da_etpp.hpp"
+#include "tag_ch2_path_refinement/tag_ch2_full_plancost.hpp"
 
 #include <deque>
 #include <map>
@@ -90,6 +91,7 @@ struct OracleCurrencyObservation
   bool raw_cost_changed{};
   bool candidate_changed{};
   bool epoch_changed{};
+  bool frame_incompatible{};
   bool geometry_incompatible{};
   bool geometry_reentry_compatible{};
   bool endpoints_changed{};
@@ -99,12 +101,22 @@ struct OracleCurrencyObservation
   bool lightweight_raw_cost_eligible{};
   bool lightweight_currency_enabled{};
   bool rolling_matrix_eligible{};
+  std::optional<RollingGeometry> frozen_occupancy_geometry;
+  std::optional<RollingGeometry> current_occupancy_geometry;
+  std::optional<RollingGeometry> frozen_cost_geometry;
+  std::optional<RollingGeometry> current_cost_geometry;
+  std::uint64_t frozen_occupancy_content_version{};
+  std::uint64_t current_occupancy_content_version{};
+  std::uint64_t frozen_cost_content_version{};
+  std::uint64_t current_cost_content_version{};
+  std::uint64_t frozen_epoch{};
+  std::uint64_t current_epoch{};
 
   bool hard_invalid() const noexcept
   {
     return (raw_cost_changed && !lightweight_raw_cost_eligible && !rolling_matrix_eligible) ||
            (occupancy_changed && lightweight_currency_enabled) || candidate_changed || epoch_changed ||
-           geometry_incompatible || endpoints_changed || parameter_changed ||
+           frame_incompatible || geometry_incompatible || endpoints_changed || parameter_changed ||
            planner_config_changed || source_missing;
   }
 };
@@ -127,6 +139,16 @@ struct OracleQueryResponse
   AdmissionKind admission_kind{AdmissionKind::NO_RESULT};
   std::optional<double> admitted_cost;
   FrozenSourceIdentity source_identity;
+  std::uint64_t query_id{};
+  std::optional<Edge> verified_edge;
+  std::string verified_session_id;
+  std::uint64_t verified_batch_id{};
+  std::string verified_frame_id;
+  std::uint64_t verified_epoch{};
+  std::optional<Point2d> verified_start;
+  std::optional<Point2d> verified_goal;
+  bool identity_verified{true};
+  bool resource_exhausted{};
   SteadyTimePoint submitted_at{};
   SteadyTimePoint completed_at{};
   OracleCleanupStatus cleanup{OracleCleanupStatus::CONFIRMED};
@@ -168,6 +190,8 @@ public:
     const FrozenSourceIdentity &, SteadyTimePoint) {return {};}
   virtual OracleQueryResponse submit_query(
     const Edge & edge, const FrozenSourceIdentity & identity, SteadyTimePoint at) = 0;
+  virtual bool confirm_cleanup(SteadyTimePoint /*deadline*/) {return true;}
+  virtual std::size_t episode_submitted_queries() const {return 0U;}
 };
 
 class SyntheticDecisionOracle final : public DecisionOracle
@@ -190,6 +214,8 @@ public:
   void enqueue_currency(OracleCurrencyObservation event) {currency_events_.push_back(event);}
   void enqueue_query(OracleQueryResponse response) {query_events_.push_back(std::move(response));}
   void set_risks(std::map<Edge, RiskEligibility> risks) {risks_ = std::move(risks);}
+  void set_cleanup_confirmed(bool confirmed) {cleanup_confirmed_ = confirmed;}
+  void set_episode_submitted_queries(std::size_t count) {episode_submitted_queries_ = count;}
   void advance(SteadyDuration delta) {now_ += delta;}
 
   SteadyTimePoint now() const override {return now_;}
@@ -205,6 +231,8 @@ public:
     const FrozenSourceIdentity &, SteadyTimePoint) override;
   OracleQueryResponse submit_query(
     const Edge &, const FrozenSourceIdentity &, SteadyTimePoint) override;
+  bool confirm_cleanup(SteadyTimePoint) override {return cleanup_confirmed_;}
+  std::size_t episode_submitted_queries() const override {return episode_submitted_queries_;}
 
 private:
   SteadyTimePoint now_;
@@ -215,6 +243,8 @@ private:
   std::deque<OracleCurrencyObservation> currency_events_;
   std::deque<OracleQueryResponse> query_events_;
   std::map<Edge, RiskEligibility> risks_;
+  bool cleanup_confirmed_{true};
+  std::size_t episode_submitted_queries_{};
 };
 
 enum class DecisionSelectionStatus
@@ -429,6 +459,12 @@ struct DecisionResult
   std::optional<double> selected_distance_advantage_m;
   std::optional<double> selected_direction_cos;
   std::optional<double> selected_combined_score;
+  std::optional<FullPlancostDecisionStatus> full_plancost_status;
+  std::size_t attempted_query_count{};
+  std::size_t discarded_query_count{};
+  std::size_t episode_cumulative_query_count{};
+  std::size_t configured_horizon{};
+  std::size_t effective_horizon{};
 };
 
 DecisionResult run_decision_cycle(

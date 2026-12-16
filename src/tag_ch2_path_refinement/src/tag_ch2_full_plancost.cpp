@@ -14,6 +14,27 @@ bool finite_nonnegative(double value)
   return std::isfinite(value) && value >= 0.0;
 }
 
+bool same_spatial_geometry(const RollingGeometry & lhs, const RollingGeometry & rhs) noexcept
+{
+  constexpr double epsilon = 1.0e-12;
+  return lhs.width == rhs.width && lhs.height == rhs.height &&
+    std::abs(lhs.resolution - rhs.resolution) <= epsilon &&
+    std::abs(lhs.origin_x - rhs.origin_x) <= epsilon &&
+    std::abs(lhs.origin_y - rhs.origin_y) <= epsilon &&
+    std::abs(lhs.origin_yaw - rhs.origin_yaw) <= epsilon;
+}
+
+bool same_point(const Point2d & lhs, const Point2d & rhs) noexcept
+{
+  constexpr double epsilon = 1.0e-6;
+  return std::abs(lhs.x - rhs.x) <= epsilon && std::abs(lhs.y - rhs.y) <= epsilon;
+}
+
+Point2d node_position(const FullPlancostInput & input, std::size_t node)
+{
+  return node == 0U ? input.robot_position : input.candidates.at(node - 1U).position;
+}
+
 bool valid_input(const FullPlancostInput & input)
 {
   if (input.session_id.empty() || input.batch_id == 0U || input.source_revision.empty() ||
@@ -41,39 +62,160 @@ std::vector<std::pair<std::size_t, std::size_t>> all_relations(std::size_t m)
   return result;
 }
 
-bool trusted_result(const FullPlancostRelationResult & result, const FullPlancostInput & input,
+bool relation_identity_valid(
+  const FullPlancostRelationResult & result, const FullPlancostInput & input,
   std::size_t source, std::size_t target)
 {
-  if (result.source_node != source || result.target_node != target ||
+  if (!result.identity_verified ||
+    result.source_node != source || result.target_node != target ||
     result.session_id != input.session_id || result.batch_id != input.batch_id ||
-    result.frame_id != input.frame_id || result.epoch != input.epoch ||
-    !result.action_terminal_confirmed || !result.cleanup_confirmed) {return false;}
-  return result.status == FullPlancostRelationStatus::TRUSTED_UNREACHABLE ||
-    (result.status == FullPlancostRelationStatus::PLANNED && finite_nonnegative(result.path_length_m));
+    result.frame_id != input.frame_id || result.epoch != input.epoch)
+  {
+    return false;
+  }
+  if (result.verified_start && !same_point(*result.verified_start, node_position(input, source))) {
+    return false;
+  }
+  if (result.verified_goal && !same_point(*result.verified_goal, node_position(input, target))) {
+    return false;
+  }
+  return true;
+}
+
+enum class ProbeAction
+{
+  CONTINUE,
+  RESTART,
+  RETURN_RESULT
+};
+
+ProbeAction evaluate_validity_probe(
+  const FullPlancostValidityProbe & validity_probe,
+  const FullPlancostInputRefresh & refresh_input,
+  const FullPlancostCleanup & cleanup,
+  const FullPlancostConfig & config,
+  FullPlancostInput & input,
+  FullPlancostDecisionResult & result)
+{
+  if (!validity_probe) {return ProbeAction::CONTINUE;}
+  const auto detail = validity_probe().classify_detail();
+  result.last_map_change = detail;
+  const auto change = detail.classification;
+  if (change == RollingMapChange::NO_CHANGE) {
+    return ProbeAction::CONTINUE;
+  }
+  if (change == RollingMapChange::CONTENT_UPDATED) {
+    ++result.content_update_count;
+    result.matrix_status = "ROLLING_PLANNER_MATRIX";
+    return ProbeAction::CONTINUE;
+  }
+  if (cleanup && !cleanup()) {
+    result.cleanup_unconfirmed = true;
+    result.status = FullPlancostDecisionStatus::SAFETY_BLOCKED;
+    result.reason = "SAFETY_BLOCKED:CLEANUP_UNCONFIRMED_DURING_MAP_CHANGE";
+    return ProbeAction::RETURN_RESULT;
+  }
+  if (change == RollingMapChange::SOURCE_INVALID) {
+    result.status = FullPlancostDecisionStatus::SAFETY_BLOCKED;
+    result.reason = "SOURCE_INVALID:MISSING_MAP_OR_SOURCE";
+    return ProbeAction::RETURN_RESULT;
+  }
+  if (change == RollingMapChange::FRAME_OR_EPOCH_INVALID) {
+    if (detail.frame_mismatch || detail.source_identity_mismatch) {
+      result.status = FullPlancostDecisionStatus::SAFETY_BLOCKED;
+      result.reason = detail.frame_mismatch ?
+        "FRAME_INCOMPATIBLE:SAFETY_BLOCKED" : "SOURCE_IDENTITY_MISMATCH:SAFETY_BLOCKED";
+    } else {
+      result.status = FullPlancostDecisionStatus::MAP_REBUILD_REQUIRED;
+      result.reason = "EPOCH_CHANGED:FRESH_INPUT_REQUIRED";
+    }
+    return ProbeAction::RETURN_RESULT;
+  }
+  // GEOMETRY_REBUILD_REQUIRED
+  if (!refresh_input) {
+    result.status = FullPlancostDecisionStatus::MAP_REBUILD_REQUIRED;
+    result.reason = "GEOMETRY_REBUILD_REQUIRED:FRESH_INPUT_REQUIRED";
+    return ProbeAction::RETURN_RESULT;
+  }
+  if (result.geometry_rebuild_count >= config.max_geometry_rebuilds) {
+    result.status = FullPlancostDecisionStatus::MAP_REBUILD_REQUIRED;
+    result.reason = "GEOMETRY_REBUILD_REQUIRED:BOUNDED_REFRESH_EXHAUSTED";
+    return ProbeAction::RETURN_RESULT;
+  }
+  ++result.geometry_rebuild_count;
+  auto refreshed = refresh_input();
+  if (!refreshed || !valid_input(*refreshed)) {
+    result.status = FullPlancostDecisionStatus::MAP_REBUILD_REQUIRED;
+    result.reason = "GEOMETRY_REBUILD_REQUIRED:FRESH_INPUT_INVALID";
+    return ProbeAction::RETURN_RESULT;
+  }
+  result.discarded_query_count += result.relation_results.size();
+  input = std::move(*refreshed);
+  return ProbeAction::RESTART;
 }
 }  // namespace
 
 bool RollingGeometry::operator==(const RollingGeometry & other) const noexcept
 {
-  constexpr double epsilon = 1.0e-12;
-  return width == other.width && height == other.height &&
-    std::abs(resolution - other.resolution) <= epsilon &&
-    std::abs(origin_x - other.origin_x) <= epsilon &&
-    std::abs(origin_y - other.origin_y) <= epsilon &&
-    std::abs(origin_yaw - other.origin_yaw) <= epsilon && frame_id == other.frame_id;
+  return same_spatial_geometry(*this, other) && frame_id == other.frame_id;
+}
+
+RollingMapChangeDetail RollingDecisionValidity::classify_detail() const noexcept
+{
+  RollingMapChangeDetail detail;
+  detail.source_missing = !source_present;
+  if ((frozen_occupancy_geometry.has_value() != current_occupancy_geometry.has_value()) ||
+    (frozen_cost_geometry.has_value() != current_cost_geometry.has_value()))
+  {
+    detail.source_missing = true;
+  }
+  detail.source_identity_mismatch = !source_identity_matches;
+  detail.epoch_mismatch = !epoch_matches;
+  detail.frame_mismatch = !frame_matches ||
+    (frozen_geometry.frame_id != current_geometry.frame_id) ||
+    (frozen_occupancy_geometry && current_occupancy_geometry &&
+      frozen_occupancy_geometry->frame_id != current_occupancy_geometry->frame_id) ||
+    (frozen_cost_geometry && current_cost_geometry &&
+      frozen_cost_geometry->frame_id != current_cost_geometry->frame_id);
+
+  if (frozen_occupancy_geometry && current_occupancy_geometry) {
+    detail.occupancy_geometry_changed =
+      !same_spatial_geometry(*frozen_occupancy_geometry, *current_occupancy_geometry);
+  }
+  if (frozen_cost_geometry && current_cost_geometry) {
+    detail.cost_geometry_changed =
+      !same_spatial_geometry(*frozen_cost_geometry, *current_cost_geometry);
+  }
+  detail.legacy_geometry_changed = !geometry_matches ||
+    !same_spatial_geometry(frozen_geometry, current_geometry);
+
+  detail.occupancy_content_changed =
+    frozen_occupancy_content_version != current_occupancy_content_version;
+  detail.cost_content_changed =
+    frozen_cost_content_version != current_cost_content_version;
+  detail.legacy_content_changed = frozen_content_version != current_content_version;
+
+  if (detail.source_missing) {
+    detail.classification = RollingMapChange::SOURCE_INVALID;
+  } else if (detail.source_identity_mismatch || detail.frame_mismatch || detail.epoch_mismatch) {
+    detail.classification = RollingMapChange::FRAME_OR_EPOCH_INVALID;
+  } else if (detail.occupancy_geometry_changed || detail.cost_geometry_changed ||
+    detail.legacy_geometry_changed)
+  {
+    detail.classification = RollingMapChange::GEOMETRY_REBUILD_REQUIRED;
+  } else if (detail.occupancy_content_changed || detail.cost_content_changed ||
+    detail.legacy_content_changed)
+  {
+    detail.classification = RollingMapChange::CONTENT_UPDATED;
+  } else {
+    detail.classification = RollingMapChange::NO_CHANGE;
+  }
+  return detail;
 }
 
 RollingMapChange RollingDecisionValidity::classify() const noexcept
 {
-  if (!source_present) {return RollingMapChange::SOURCE_INVALID;}
-  if (!source_identity_matches || !frame_matches || !epoch_matches) {
-    return RollingMapChange::FRAME_OR_EPOCH_INVALID;
-  }
-  if (frozen_geometry != current_geometry) {return RollingMapChange::GEOMETRY_REBUILD_REQUIRED;}
-  if (frozen_content_version != current_content_version) {
-    return RollingMapChange::CONTENT_UPDATED;
-  }
-  return RollingMapChange::NO_CHANGE;
+  return classify_detail().classification;
 }
 
 FullPlancostDecisionResult run_full_plancost(
@@ -91,69 +233,106 @@ FullPlancostDecisionResult run_full_plancost(
   }
   FullPlancostDecisionResult result;
   FullPlancostInput input = initial_input;
-  const auto relations = all_relations(input.candidates.size());
-  result.candidate_count = input.candidates.size();
-  result.expected_relation_count = relations.size();
-  result.effective_horizon = std::min(config.planning_horizon, input.candidates.size());
-  const std::size_t query_limit = config.max_queries == 0U ? relations.size() : config.max_queries;
 
   for (;;) {
     const std::size_t rebuild_base = result.geometry_rebuild_count;
+    const auto relations = all_relations(input.candidates.size());
+    result.final_session_id = input.session_id;
+    result.final_batch_id = input.batch_id;
+    result.candidate_count = input.candidates.size();
+    result.expected_relation_count = relations.size();
+    result.effective_horizon = std::min(config.planning_horizon, input.candidates.size());
+    result.planned_queries = 0U;
+    result.trusted_unreachable_queries = 0U;
+    result.unknown_queries = 0U;
     CostMatrix matrix(input.candidates.size());
     CostMatrix path_matrix(input.candidates.size());
     result.relation_results.clear();
     result.relation_results.reserve(relations.size());
+
+    // 1. Initial input validity check before starting any query submissions.
+    const auto initial_action = evaluate_validity_probe(
+      validity_probe, refresh_input, cleanup, config, input, result);
+    if (initial_action == ProbeAction::RETURN_RESULT) {return result;}
+    if (initial_action == ProbeAction::RESTART) {continue;}
+
     bool restart = false;
     for (const auto & relation : relations) {
-      if (validity_probe) {
-        const auto change = validity_probe().classify();
-        if (change == RollingMapChange::CONTENT_UPDATED) {
-          ++result.content_update_count;
-          result.matrix_status = "ROLLING_PLANNER_MATRIX";
-        } else if (change == RollingMapChange::GEOMETRY_REBUILD_REQUIRED) {
-          if (result.geometry_rebuild_count >= config.max_geometry_rebuilds || !refresh_input ||
-            (cleanup && !cleanup())) {
-            result.status = FullPlancostDecisionStatus::MAP_REBUILD_REQUIRED;
-            result.reason = "GEOMETRY_REBUILD_REQUIRED:BOUNDED_REFRESH_EXHAUSTED";
-            return result;
-          }
-          ++result.geometry_rebuild_count;
-          auto refreshed = refresh_input();
-          if (!refreshed || !valid_input(*refreshed)) {
-            result.status = FullPlancostDecisionStatus::MAP_REBUILD_REQUIRED;
-            result.reason = "GEOMETRY_REBUILD_REQUIRED:FRESH_INPUT_INVALID";
-            return result;
-          }
-          input = std::move(*refreshed);
-          result.effective_horizon = std::min(config.planning_horizon, input.candidates.size());
-          restart = true;
-          break;
-        } else if (change == RollingMapChange::FRAME_OR_EPOCH_INVALID ||
-          change == RollingMapChange::SOURCE_INVALID) {
-          result.status = FullPlancostDecisionStatus::MAP_REBUILD_REQUIRED;
-          result.reason = std::string(to_string(change)) + ":FRESH_INPUT_REQUIRED";
-          return result;
-        }
+      // 2. Check map/input validity before every Planner submission.
+      const auto pre_submit_action = evaluate_validity_probe(
+        validity_probe, refresh_input, cleanup, config, input, result);
+      if (pre_submit_action == ProbeAction::RETURN_RESULT) {return result;}
+      if (pre_submit_action == ProbeAction::RESTART) {
+        restart = true;
+        break;
       }
-      if (result.submitted_queries >= query_limit) {
-        result.status = FullPlancostDecisionStatus::PLANNER_TEMPORARY_FAILURE;
+
+      if (config.max_queries > 0U && result.submitted_queries >= config.max_queries) {
+        result.status = FullPlancostDecisionStatus::RESOURCE_EXHAUSTED;
         result.reason = "QUERY_BUDGET_EXHAUSTED";
         return result;
       }
-      ++result.submitted_queries;
+      ++result.attempted_query_count;
       auto relation_result = query(relation.first, relation.second, input);
-      if (!trusted_result(relation_result, input, relation.first, relation.second)) {
+      if (relation_result.resource_exhausted) {
+        result.status = FullPlancostDecisionStatus::RESOURCE_EXHAUSTED;
+        result.reason = relation_result.reason.empty() ?
+          "EPISODE_QUERY_BUDGET_EXHAUSTED" : relation_result.reason;
+        return result;
+      }
+      ++result.submitted_queries;
+      ++result.actually_submitted_query_count;
+      result.episode_cumulative_query_count = result.actually_submitted_query_count;
+
+      if (!relation_result.cleanup_confirmed ||
+        (relation_result.action_submitted && !relation_result.action_terminal_confirmed)) {
+        result.cleanup_unconfirmed = !relation_result.cleanup_confirmed;
+        result.relation_results.push_back(relation_result);
+        result.status = FullPlancostDecisionStatus::SAFETY_BLOCKED;
+        result.reason = !relation_result.cleanup_confirmed ?
+          "SAFETY_BLOCKED:PLANNER_CLEANUP_UNCONFIRMED" :
+          "SAFETY_BLOCKED:ACTION_TERMINAL_UNCONFIRMED";
+        return result;
+      }
+      if (!relation_result.identity_verified ||
+        (relation_result.action_submitted &&
+          !relation_identity_valid(relation_result, input, relation.first, relation.second))) {
+        result.relation_results.push_back(relation_result);
+        result.status = FullPlancostDecisionStatus::SAFETY_BLOCKED;
+        result.reason = "SAFETY_BLOCKED:PLANNER_RESULT_IDENTITY_MISMATCH";
+        return result;
+      }
+      if (relation_result.structural_invalid) {
+        result.relation_results.push_back(relation_result);
+        result.status = FullPlancostDecisionStatus::MAP_REBUILD_REQUIRED;
+        result.reason = relation_result.reason.empty() ?
+          "MAP_REBUILD_REQUIRED:STRUCTURAL_INVALID_DURING_QUERY" : relation_result.reason;
+        return result;
+      }
+      if (!relation_result.action_submitted) {
         relation_result.status = FullPlancostRelationStatus::UNKNOWN;
         ++result.unknown_queries;
-      } else if (relation_result.status == FullPlancostRelationStatus::PLANNED) {
+      } else if (relation_result.status == FullPlancostRelationStatus::PLANNED &&
+        finite_nonnegative(relation_result.path_length_m))
+      {
         ++result.planned_queries;
-      } else {
-        ++result.trusted_unreachable_queries;
-      }
-      result.relation_results.push_back(relation_result);
-      if (relation_result.status == FullPlancostRelationStatus::PLANNED) {
         matrix(relation.first, relation.second) = relation_result.path_length_m;
         path_matrix(relation.first, relation.second) = relation_result.path_length_m;
+      } else if (relation_result.status == FullPlancostRelationStatus::TRUSTED_UNREACHABLE) {
+        ++result.trusted_unreachable_queries;
+      } else {
+        relation_result.status = FullPlancostRelationStatus::UNKNOWN;
+        ++result.unknown_queries;
+      }
+      result.relation_results.push_back(relation_result);
+
+      // 3. Check map/input validity immediately after every Planner query (including the last).
+      const auto post_query_action = evaluate_validity_probe(
+        validity_probe, refresh_input, cleanup, config, input, result);
+      if (post_query_action == ProbeAction::RETURN_RESULT) {return result;}
+      if (post_query_action == ProbeAction::RESTART) {
+        restart = true;
+        break;
       }
     }
     if (restart) {
@@ -164,6 +343,12 @@ FullPlancostDecisionResult run_full_plancost(
       }
       continue;
     }
+    // 4. Final map/input validity gate before DP & result selection.
+    const auto pre_dp_action = evaluate_validity_probe(
+      validity_probe, refresh_input, cleanup, config, input, result);
+    if (pre_dp_action == ProbeAction::RETURN_RESULT) {return result;}
+    if (pre_dp_action == ProbeAction::RESTART) {continue;}
+
     if (result.unknown_queries != 0U || result.relation_results.size() != relations.size()) {
       result.matrix_status = "PARTIAL_MATRIX";
       result.status = FullPlancostDecisionStatus::PARTIAL_MATRIX_UNUSABLE;
@@ -257,6 +442,7 @@ const char * to_string(FullPlancostDecisionStatus value) noexcept
     case FullPlancostDecisionStatus::PARTIAL_MATRIX_UNUSABLE: return "PARTIAL_MATRIX_UNUSABLE";
     case FullPlancostDecisionStatus::NO_SAFE_TARGET: return "NO_SAFE_TARGET";
     case FullPlancostDecisionStatus::SAFETY_BLOCKED: return "SAFETY_BLOCKED";
+    case FullPlancostDecisionStatus::RESOURCE_EXHAUSTED: return "RESOURCE_EXHAUSTED";
   }
   return "UNKNOWN";
 }
