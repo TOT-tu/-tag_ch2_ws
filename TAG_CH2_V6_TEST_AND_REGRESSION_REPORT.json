@@ -7,7 +7,7 @@
   "repositories": {
     "algorithm": {
       "branch": "feature/ch2-v6-clean-rolling-exploration",
-      "head": "2981a0fa34617b54f08a99ac7b1b44596623c8ae",
+      "head": "1510dcce97c371aebdbbd3573863a1b2b1c9f8fa",
       "remote_head_verified": true,
       "archive_ref": "archive/tag-ch2-legacy-before-v6",
       "archive_sha": "c461698ca0126b4f6ec07de00902473b2d741361"
@@ -31,7 +31,7 @@
     {
       "scope": "core",
       "environment": "host Debug CMake and Jazzy Debug container",
-      "command": "ctest --test-dir /tmp/tag_ch2_v6_final_ws3/build/tag_ch2_path_refinement --output-on-failure",
+      "command": "ctest --test-dir /tmp/tag_ch2_v6_accept_ws/build/tag_ch2_path_refinement --output-on-failure",
       "passed": 19,
       "failed": 0,
       "ndebug_defined": false,
@@ -40,8 +40,8 @@
     {
       "scope": "ros_adapter",
       "environment": "autonomous-exploration-benchmark:jazzy-harmonic, ROS Jazzy, Debug",
-      "command": "ctest --test-dir /tmp/tag_ch2_v6_final_ws3/build/tag_ch2_ros_adapter --output-on-failure",
-      "passed": 22,
+      "command": "ctest --test-dir /tmp/tag_ch2_v6_accept_ws/build/tag_ch2_ros_adapter --output-on-failure",
+      "passed": 20,
       "failed": 0,
       "ndebug_defined": false,
       "status": "PASS"

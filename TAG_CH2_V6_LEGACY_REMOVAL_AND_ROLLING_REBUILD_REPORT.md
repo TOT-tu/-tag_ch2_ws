@@ -8,7 +8,7 @@ reports/raw evidence remain recoverable.
 
 | Repository | Branch | Delivered HEAD | Archive ref |
 | --- | --- | --- | --- |
-| Algorithm | `feature/ch2-v6-clean-rolling-exploration` | `2981a0fa34617b54f08a99ac7b1b44596623c8ae` | `archive/tag-ch2-legacy-before-v6` → `c461698ca0126b4f6ec07de00902473b2d741361` |
+| Algorithm | `feature/ch2-v6-clean-rolling-exploration` | `1510dcce97c371aebdbbd3573863a1b2b1c9f8fa` | `archive/tag-ch2-legacy-before-v6` → `c461698ca0126b4f6ec07de00902473b2d741361` |
 | Explorer | `feature/ch2-v6-clean-rolling-exploration` | `812757efbc79af5e1ede90ccce2f382302d0fc47` | `archive/tag-ch2-legacy-before-v6` → `79c63e292b2ed5022b680c7233f7b2c705d1d4d4` |
 
 All V6 branch SHAs were pushed and checked with `git ls-remote`. The five
@@ -120,7 +120,7 @@ The first Nav2 abort remains `NAV2_ABORT_ROOT_CAUSE_UNRESOLVED`; details are in
 | `FULL_PLANCOST_INDEPENDENT` | `PASS_CORE_PARTIAL_RUNTIME` | The algorithm core and production entry are independent of `run_decision_cycle_impl`; adapter compatibility still exposes old diagnostic types. No real ROS claim. |
 | `MAP_REBUILD_RECOVERY_VERIFIED` | `PASS_SYNTHETIC` | Geometry width change, cleanup, fresh input and full re-query are covered by `test_tag_ch2_full_plancost`; no real replay was allowed to mutate ROS. |
 | `NAV2_ABORT_DIAGNOSED` | `PASS_UNRESOLVED_ROOT_CAUSE` | First abort timeline and action overlap are established; a causal Nav2 fix is not inferred. |
-| `REGRESSION_PASS` | `PASS` | Final Jazzy Debug build passed 19/19 core and 22/22 adapter tests; exact command/evidence is recorded in the JSON report. |
+| `REGRESSION_PASS` | `PASS` | Final Jazzy Debug build passed 19/19 core and 20/20 adapter tests after retiring the obsolete Currency/refreeze targets; exact command/evidence is recorded in the JSON report. |
 
 Because the first state is deliberately `PARTIAL` and no real runtime was
 authorized, this report does not claim a completed V6 real-exploration rebuild.

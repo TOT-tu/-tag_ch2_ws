@@ -55,3 +55,12 @@ actual status for every delivered runtime dependency.
 `ACCEPTANCE_EVIDENCE_INTEGRITY: PASS` for the source/test checkpoint only:
 the new test exercises production core behavior, not a manually injected final
 qualification flag. It is not evidence of real ROS validity.
+
+## Post-audit deletion outcome
+
+The V6 branch subsequently retired the three confirmed obsolete test sources and
+their CTest registrations: the deterministic ROS Currency-chain test, the
+Currency diagnostics JSON checker, and the real-refreeze test. Historical reports
+and raw evidence were retained. The production compatibility/plumbing sources
+listed above remain, so this deletion does not change the audit conclusion that
+full legacy removal is still `PARTIAL`.
