@@ -55,6 +55,30 @@ inline bool decision_result_has_confirmed_no_valid_path(const DecisionResult & r
 
 inline void write_currency_json_string(std::ostream & out, const std::string & value);
 
+inline const char * finite_json_status(double value) noexcept
+{
+  return std::isfinite(value) ? "FINITE" : "NONFINITE";
+}
+
+inline void write_finite_json(std::ostream & out, double value)
+{
+  if (std::isfinite(value)) {out << value;} else {out << "null";}
+}
+
+template<typename T>
+inline const char * optional_finite_json_status(const std::optional<T> & value) noexcept
+{
+  if (!value) {return "NOT_EVALUATED";}
+  return std::isfinite(static_cast<double>(*value)) ? "FINITE" : "NONFINITE";
+}
+
+template<typename T>
+inline void write_optional_finite_json(std::ostream & out, const std::optional<T> & value)
+{
+  if (!value || !std::isfinite(static_cast<double>(*value))) {out << "null";}
+  else {out << *value;}
+}
+
 inline void write_optional_steady_offset_json(
   std::ostream & out, const std::optional<SteadyTimePoint> & value,
   SteadyTimePoint decision_started)
@@ -89,10 +113,18 @@ inline void write_query_trace_json(
     out << ",\"failure_kind\":\"" << to_string(q.failure_kind)
       << "\",\"admission_kind\":\"" << to_string(q.admission_kind)
       << "\",\"admission_accepted\":" << (q.admission_accepted ? "true" : "false")
-      << ",\"cost_before\":" << q.cost_before << ",\"cost_after\":";
-    if (q.cost_after) {out << *q.cost_after;} else {out << "null";}
+      << ",\"cost_before\":";
+    write_finite_json(out, q.cost_before);
+    out << ",\"cost_before_status\":";
+    write_currency_json_string(out, finite_json_status(q.cost_before));
+    out << ",\"cost_after\":";
+    write_optional_finite_json(out, q.cost_after);
+    out << ",\"cost_after_status\":";
+    write_currency_json_string(out, optional_finite_json_status(q.cost_after));
     out << ",\"physical_path_length_m\":";
-    if (q.physical_path_length_m) {out << *q.physical_path_length_m;} else {out << "null";}
+    write_optional_finite_json(out, q.physical_path_length_m);
+    out << ",\"physical_path_length_m_status\":";
+    write_currency_json_string(out, optional_finite_json_status(q.physical_path_length_m));
     out << ",\"matrix_revision\":" << q.matrix_revision
       << ",\"submitted_at_offset_ns\":";
     write_optional_steady_offset_json(out, q.submitted_at, decision_started);
@@ -115,8 +147,11 @@ inline void write_revocation_trace_json(
     const auto & item = traces[i]; if (i) {out << ',';}
     out << "{\"freeze_id\":" << item.freeze_id
       << ",\"source\":" << item.edge.source << ",\"target\":" << item.edge.target
-      << ",\"old_cost\":" << item.old_cost << ",\"new_cost\":" << item.new_cost
-      << ",\"matrix_revision\":" << item.matrix_revision << ",\"reason\":";
+      << ",\"old_cost\":"; write_finite_json(out, item.old_cost);
+    out << ",\"old_cost_status\":"; write_currency_json_string(out, finite_json_status(item.old_cost));
+    out << ",\"new_cost\":"; write_finite_json(out, item.new_cost);
+    out << ",\"new_cost_status\":"; write_currency_json_string(out, finite_json_status(item.new_cost));
+    out << ",\"matrix_revision\":" << item.matrix_revision << ",\"reason\":";
     write_currency_json_string(out, item.reason);
     out << '}';
   }
@@ -131,9 +166,15 @@ inline void write_cost_update_trace_json(
     const auto & item = traces[i]; if (i) {out << ',';}
     out << "{\"freeze_id\":" << item.freeze_id
       << ",\"source\":" << item.edge.source << ",\"target\":" << item.edge.target
-      << ",\"cost_before\":" << item.cost_before
-      << ",\"cost_after\":" << item.cost_after
-      << ",\"matrix_revision\":" << item.matrix_revision << ",\"reason\":";
+      << ",\"cost_before\":";
+    write_finite_json(out, item.cost_before);
+    out << ",\"cost_before_status\":";
+    write_currency_json_string(out, finite_json_status(item.cost_before));
+    out << ",\"cost_after\":";
+    write_finite_json(out, item.cost_after);
+    out << ",\"cost_after_status\":";
+    write_currency_json_string(out, finite_json_status(item.cost_after));
+    out << ",\"matrix_revision\":" << item.matrix_revision << ",\"reason\":";
     write_currency_json_string(out, item.reason);
     out << '}';
   }
@@ -160,13 +201,6 @@ inline void write_action_identity_json(
   out << '{';
   write_action_identity_fields(out, diagnostic);
   out << '}';
-}
-
-template<typename T>
-inline void write_optional_finite_json(std::ostream & out, const std::optional<T> & value)
-{
-  if (!value || !std::isfinite(static_cast<double>(*value))) {out << "null";}
-  else {out << *value;}
 }
 
 inline void write_selection_trace_json(
@@ -310,10 +344,15 @@ inline void write_currency_geometry_json(
   write_currency_json_string(out, geometry->frame_id);
   out << ",\"width\":" << geometry->width
     << ",\"height\":" << geometry->height
-    << ",\"resolution\":" << geometry->resolution
-    << ",\"origin_x\":" << geometry->origin_x
-    << ",\"origin_y\":" << geometry->origin_y
-    << ",\"yaw\":" << geometry->yaw << '}';
+    << ",\"resolution\":"; write_finite_json(out, geometry->resolution);
+  out << ",\"resolution_status\":"; write_currency_json_string(out, finite_json_status(geometry->resolution));
+  out << ",\"origin_x\":"; write_finite_json(out, geometry->origin_x);
+  out << ",\"origin_x_status\":"; write_currency_json_string(out, finite_json_status(geometry->origin_x));
+  out << ",\"origin_y\":"; write_finite_json(out, geometry->origin_y);
+  out << ",\"origin_y_status\":"; write_currency_json_string(out, finite_json_status(geometry->origin_y));
+  out << ",\"yaw\":"; write_finite_json(out, geometry->yaw);
+  out << ",\"yaw_status\":"; write_currency_json_string(out, finite_json_status(geometry->yaw));
+  out << '}';
 }
 
 // This is the canonical complete currency diagnostics serialization.  It is

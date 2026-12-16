@@ -280,6 +280,31 @@ int main()
       {complete, unsubmitted, submitted_only, completed_not_used}, t0);
     lifecycle << "}\n";
     require(lifecycle.good(), "failed to write PCC-1 lifecycle JSON");
+
+    // V4-P0-B: every floating audit field is strict-JSON safe.  Non-finite
+    // values remain distinguishable from an evaluated zero by their status.
+    QueryTraceEntry nonfinite;
+    nonfinite.edge = Edge{4U, 5U};
+    nonfinite.cost_before = std::numeric_limits<double>::infinity();
+    nonfinite.cost_after = std::numeric_limits<double>::quiet_NaN();
+    nonfinite.physical_path_length_m = std::numeric_limits<double>::infinity();
+    std::ostringstream finite_json;
+    finite_json << '{';
+    write_query_trace_json(finite_json, {nonfinite}, t0);
+    finite_json << ',';
+    CostUpdateTraceEntry nonfinite_update;
+    nonfinite_update.cost_before = -std::numeric_limits<double>::infinity();
+    nonfinite_update.cost_after = std::numeric_limits<double>::quiet_NaN();
+    write_cost_update_trace_json(finite_json, {nonfinite_update});
+    finite_json << "}";
+    const auto finite_payload = finite_json.str();
+    require(finite_payload.find(":inf") == std::string::npos &&
+      finite_payload.find(":-inf") == std::string::npos &&
+      finite_payload.find(":nan") == std::string::npos &&
+      finite_payload.find("\"cost_before_status\":\"NONFINITE\"") != std::string::npos &&
+      finite_payload.find("\"cost_after_status\":\"NONFINITE\"") != std::string::npos &&
+      finite_payload.find("\"cost_after\":null") != std::string::npos,
+      "V4-P0-B non-finite trace values were not emitted as strict JSON null with status");
   } catch (const std::exception & error) {
     std::cerr << "FAIL: " << error.what() << '\n'; return 1;
   }

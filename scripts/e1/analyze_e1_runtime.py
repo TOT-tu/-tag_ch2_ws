@@ -15,6 +15,8 @@ GOAL_RE = re.compile(
     r"dispatch_id=(\d+) NavigateToPose goal accepted goal_uuid=([0-9a-f]+)")
 TERMINAL_RE = re.compile(
     r"dispatch_id=(\d+) NavigateToPose terminal_status=(\d+) goal_uuid=(\S+)")
+EXECUTING_RE = re.compile(
+    r"dispatch_id=(\d+).*NavigateToPose.*(?:status|state)[= ](?:EXECUTING|executing)")
 RETURN_GOAL_RE = re.compile(
     r"dispatch_id=(\d+) NavigateToPose goal accepted goal_uuid=([0-9a-f]+)")
 STRUCTURED_STOP_RE = re.compile(
@@ -31,9 +33,30 @@ STRUCTURED_STOP_RE = re.compile(
 
 def atomic_json(path: Path, value: object) -> None:
     temporary = path.with_name(path.name + ".tmp")
-    temporary.write_text(
-        json.dumps(value, indent=2, sort_keys=True, allow_nan=False) + "\n")
+    payload = json.dumps(value, indent=2, sort_keys=True, allow_nan=False) + "\n"
+    with temporary.open("w") as stream:
+        stream.write(payload)
+        stream.flush()
     temporary.replace(path)
+
+
+def read_json_record(path: Path) -> tuple[dict, dict]:
+    """Read an audit/trace without allowing one damaged trace to hide runtime facts."""
+    if not path.is_file():
+        return {}, {"path": str(path), "status": "MISSING", "error": "file_missing"}
+    try:
+        value = json.loads(path.read_text())
+    except json.JSONDecodeError as error:
+        return {}, {"path": str(path), "status": "MALFORMED_JSON",
+                    "error": error.msg, "line": error.lineno,
+                    "column": error.colno, "offset": error.pos}
+    except (OSError, UnicodeError) as error:
+        return {}, {"path": str(path), "status": "UNREADABLE",
+                    "error": str(error)}
+    if not isinstance(value, dict):
+        return {}, {"path": str(path), "status": "INVALID_ROOT",
+                    "error": "root_is_not_object"}
+    return value, {"path": str(path), "status": "PARSED"}
 
 
 def parse_structured_stop_events(
@@ -108,6 +131,8 @@ def analyze(root: Path, expected_run_id: str | None = None) -> dict:
         dispatch, status, uuid = match.groups()
         dispatches.setdefault(int(dispatch), []).append({
             "event": "TERMINAL", "navigate_terminal_status": int(status), "terminal_goal_uuid": uuid})
+    for match in EXECUTING_RE.finditer(log):
+        dispatches.setdefault(int(match.group(1)), []).append({"event": "EXECUTING"})
 
     expected_sessions = {match.group(1) for match in DECISION_RE.finditer(log)}
     structured_stop_events = parse_structured_stop_events(log, expected_run_id, expected_sessions)
@@ -122,6 +147,7 @@ def analyze(root: Path, expected_run_id: str | None = None) -> dict:
     structured_stop_event = primary_stop_event
 
     decisions = []
+    evidence_errors = []
     decision_files = sorted(
         (path for path in root.glob("decision_*.json")
          if path.stem.removeprefix("decision_").isdigit()),
@@ -129,6 +155,7 @@ def analyze(root: Path, expected_run_id: str | None = None) -> dict:
     dispatch_by_decision: dict[int, list[dict]] = {}
     for dispatch_id, events in dispatches.items():
         accepted = [event for event in events if event.get("event") == "GOAL_ACCEPTED"]
+        executing = [event for event in events if event.get("event") == "EXECUTING"]
         terminal = [event for event in events if event.get("event") == "TERMINAL"]
         records = [event for event in events if "decision_id" in event]
         if len(records) == 1:
@@ -139,6 +166,10 @@ def analyze(root: Path, expected_run_id: str | None = None) -> dict:
                 "navigate_terminal_status": terminal[0].get("navigate_terminal_status") if len(terminal) == 1 else None,
                 "terminal_goal_uuid": terminal[0].get("terminal_goal_uuid") if len(terminal) == 1 else None,
                 "dispatch_identity_valid": len(accepted) == 1 and len(terminal) == 1,
+                "target_dispatched": bool(records),
+                "target_accepted": len(accepted) == 1,
+                "target_executing": bool(executing),
+                "target_terminal": len(terminal) == 1,
             })
             dispatch_by_decision.setdefault(record["decision_id"], []).append(record)
     total_queries = 0
@@ -148,12 +179,20 @@ def analyze(root: Path, expected_run_id: str | None = None) -> dict:
     total_updates = 0
     fallback_decisions = 0
     for path in decision_files:
-        audit = json.loads(path.read_text())
+        audit, audit_status = read_json_record(path)
+        if audit_status["status"] != "PARSED":
+            evidence_errors.append({**audit_status, "record_type": "DECISION_AUDIT"})
         if audit.get("baseline_fallback") is True:
             fallback_decisions += 1
-        decision_id = int(audit["decision_id"])
+        try:
+            decision_id = int(audit.get("decision_id", path.stem.split("_")[1]))
+        except (TypeError, ValueError, IndexError):
+            decision_id = int(path.stem.split("_")[1])
         trace_path = root / f"decision_{decision_id}_traces.json"
-        trace = json.loads(trace_path.read_text()) if trace_path.is_file() else {}
+        trace, trace_status = read_json_record(trace_path)
+        if trace_status["status"] != "PARSED":
+            evidence_errors.append({**trace_status, "record_type": "DECISION_TRACE"})
+        trace_status_name = trace_status["status"]
         queries = trace.get("query_trace", [])
         updates = trace.get("cost_update_trace", [])
         actual_updates = [
@@ -231,6 +270,8 @@ def analyze(root: Path, expected_run_id: str | None = None) -> dict:
             "strict_navigation_closure": strict,
             "refined_navigation_closure": refined,
             "trace_path": str(trace_path) if trace_path.is_file() else None,
+            "trace_status": trace_status_name,
+            "audit_status": audit_status["status"],
         })
 
     longest = current = 0
@@ -321,6 +362,15 @@ def analyze(root: Path, expected_run_id: str | None = None) -> dict:
             "final_working_matrix_decision_count": sum(
                 item["final_adopted_dp_matrix_kind"] == "WORKING" for item in decisions),
             "navigate_submission_count": len(dispatches),
+            "target_dispatched_count": sum(
+                record.get("target_dispatched", False)
+                for records in dispatch_by_decision.values() for record in records),
+            "target_accepted_count": sum(
+                record.get("target_accepted", False) for records in dispatch_by_decision.values() for record in records),
+            "target_executing_count": sum(
+                record.get("target_executing", False) for records in dispatch_by_decision.values() for record in records),
+            "target_terminal_count": sum(
+                record.get("target_terminal", False) for records in dispatch_by_decision.values() for record in records),
             "strict_navigation_success_count": sum(
                 item["strict_navigation_closure"] for item in decisions),
             "refined_navigation_success_count": sum(
@@ -340,6 +390,14 @@ def analyze(root: Path, expected_run_id: str | None = None) -> dict:
             "primary_explorer_stop_event": primary_stop_event,
             "latest_explorer_stop_event": latest_stop_event,
             "explorer_stop_confidence": "STRUCTURED_EVENT" if structured_stop_event else None,
+            "trace_parse_error_count": sum(
+                item["record_type"] == "DECISION_TRACE" for item in evidence_errors),
+            "evidence_degraded": bool(evidence_errors),
+        },
+        "evidence_quality": {
+            "state": "EVIDENCE_DEGRADED" if evidence_errors else "EVIDENCE_COMPLETE",
+            "scientific_metrics_admission": "NOT_GRANTED" if evidence_errors else "ELIGIBLE_FOR_REVIEW",
+            "errors": evidence_errors,
         },
     }
 

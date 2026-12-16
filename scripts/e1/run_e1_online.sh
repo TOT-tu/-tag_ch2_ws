@@ -618,6 +618,43 @@ if p.is_file():
         pass
 PY
   fi
+  # The final index is created only after Stop, observer flush, and identity
+  # cleanup. It records the bytes that remain in the episode directory; it
+  # never replaces raw evidence and excludes itself.
+  python3 - "$OUTPUT_DIRECTORY" "$RUN_ID" <<'PY' 2>>"${OUTPUT_DIRECTORY:-.}/evidence_index_error.log" || true
+import hashlib
+import json
+import os
+import pathlib
+import sys
+
+root = pathlib.Path(sys.argv[1]).resolve()
+index_path = root / "critical_evidence_index.json"
+files = {}
+for path in sorted(root.rglob("*")):
+    if not path.is_file() or path == index_path or ".tmp." in path.name:
+        continue
+    digest = hashlib.sha256()
+    try:
+        with path.open("rb") as stream:
+            for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+                digest.update(chunk)
+        files[str(path.relative_to(root))] = {
+            "sha256": digest.hexdigest(), "size_bytes": path.stat().st_size}
+    except OSError:
+        files[str(path.relative_to(root))] = {"status": "UNREADABLE"}
+payload = {
+    "schema": "tag_ch2_final_critical_evidence_index_v1",
+    "run_id": sys.argv[2] if len(sys.argv) > 2 else "NOT_AVAILABLE",
+    "files": files,
+    "required_files": ["runtime_stop_trigger.json", "process_cleanup_summary.txt"],
+    "missing_required_files": [name for name in ("runtime_stop_trigger.json", "process_cleanup_summary.txt")
+                               if not (root / name).is_file()],
+}
+temporary = index_path.with_name(index_path.name + ".tmp.final")
+temporary.write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n")
+temporary.replace(index_path)
+PY
 }
 trap cleanup EXIT INT TERM
 RUNNER_STAGE="CONTROL_SESSION_START"

@@ -295,6 +295,35 @@ class RuntimeAnalysisTests(unittest.TestCase):
             self.assertTrue(trigger["explorer_stop_event_observed"])
             self.assertEqual(trigger["explorer_stop_confidence"], "STRUCTURED_EVENT")
 
+    def test_malformed_trace_degrades_evidence_without_losing_navigation_record(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            self.write_decision(root)
+            (root / "decision_3_traces.json").write_text(
+                '{"query_trace":[{"submitted":true}')
+            summary = analyze(root)
+            self.assertEqual(summary["evidence_quality"]["state"], "EVIDENCE_DEGRADED")
+            self.assertEqual(summary["statistics"]["navigate_submission_count"], 1)
+            self.assertEqual(summary["statistics"]["formal_decision_request_count"], 1)
+            self.assertEqual(summary["decisions"][0]["trace_status"], "MALFORMED_JSON")
+            self.assertEqual(summary["decisions"][0]["planner_submitted_count"], 0)
+
+    def test_monitor_records_corrupt_trace_once_and_does_not_stop_healthy_runtime(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            self.write_decision(root)
+            (root / "decision_3_traces.json").write_text('{"query_trace":')
+            output = root / "closure.json"
+            command = [sys.executable, str(Path(__file__).with_name("monitor_e1_runtime.py")),
+                       "--evidence-root", str(root), "--duration-s", "0.05",
+                       "--pid", str(os.getpid()), "--output", str(output), "--run-id", "run-1"]
+            result = subprocess.run(command, text=True, capture_output=True)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            trigger = json.loads((root / "runtime_stop_trigger.json").read_text())
+            self.assertEqual(trigger["reason"], "TIME_LIMIT_REACHED")
+            self.assertEqual(trigger["evidence_state"], "EVIDENCE_DEGRADED")
+            self.assertEqual(trigger["unique_evidence_error_count"], 1)
+
 
 if __name__ == "__main__":
     unittest.main()

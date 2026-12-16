@@ -7,7 +7,7 @@ import json
 import time
 from pathlib import Path
 
-from analyze_e1_runtime import analyze
+from analyze_e1_runtime import analyze, atomic_json
 
 
 def main() -> int:
@@ -28,13 +28,22 @@ def main() -> int:
     explorer_stop_event_observed = False
     explorer_stop_confidence = None
     parse_errors = 0
+    evidence_error_keys = set()
+    evidence_state = "EVIDENCE_COMPLETE"
+    latest_summary = {}
     while time.monotonic() < deadline:
         if not Path(f"/proc/{args.pid}").exists():
             reason = "EXPLORER_PROCESS_EXITED"
             break
         try:
             summary = analyze(args.evidence_root, expected_run_id=args.run_id)
-            args.output.write_text(json.dumps(summary, indent=2, sort_keys=True) + "\n")
+            latest_summary = summary
+            atomic_json(args.output, summary)
+            quality = summary.get("evidence_quality", {})
+            if quality.get("state") == "EVIDENCE_DEGRADED":
+                evidence_state = "EVIDENCE_DEGRADED"
+                for item in quality.get("errors", []):
+                    evidence_error_keys.add(json.dumps(item, sort_keys=True))
             stats = summary["statistics"]
             if args.mode == "E1_VALIDATION_MODE" and stats["longest_consecutive_strict_successes"] >= 3 and stats["refined_navigation_success_count"] >= 1:
                 reason = "ACCEPTANCE_TARGET"
@@ -64,16 +73,24 @@ def main() -> int:
             if stats["formal_decision_request_count"] >= args.max_decisions or stats["planner_submission_count"] >= args.max_planner_submissions or stats["navigate_submission_count"] >= args.max_navigate_submissions:
                 reason = "GLOBAL_BUDGET"
                 break
-        except (FileNotFoundError, json.JSONDecodeError, KeyError, ValueError):
+        except (FileNotFoundError, json.JSONDecodeError, KeyError, ValueError, OSError) as error:
             parse_errors += 1
-            if parse_errors >= 40:
-                reason = "INFRASTRUCTURE_FAILURE"
-                break
+            # A monitor/analyzer read failure is evidence degradation, not a
+            # reason to stop a healthy Explorer/Nav2 runtime.  Safety and
+            # resource-stop paths are handled by their own runtime signals.
+            evidence_state = "EVIDENCE_DEGRADED"
+            evidence_error_keys.add(json.dumps({"status": "MONITOR_READ_ERROR", "error": str(error)}, sort_keys=True))
         time.sleep(0.5)
     validation_target_met = reason == "ACCEPTANCE_TARGET"
     episode_summary = None
     try:
-        episode_summary = analyze(args.evidence_root, expected_run_id=args.run_id).get("episode_completion", {})
+        latest_summary = analyze(args.evidence_root, expected_run_id=args.run_id)
+        episode_summary = latest_summary.get("episode_completion", {})
+        quality = latest_summary.get("evidence_quality", {})
+        if quality.get("state") == "EVIDENCE_DEGRADED":
+            evidence_state = "EVIDENCE_DEGRADED"
+            for item in quality.get("errors", []):
+                evidence_error_keys.add(json.dumps(item, sort_keys=True))
     except (FileNotFoundError, json.JSONDecodeError, KeyError, ValueError):
         episode_summary = {}
     if explorer_stop_reason is None:
@@ -86,7 +103,7 @@ def main() -> int:
         args.mode in {"EXPERIMENT_MODE", "CALIBRATION_MODE"} and reason in {"FRONTIER_EXHAUSTED", "OURS_SATISFICING_STOP"} and
         episode_summary.get("episode_complete") is True)
     confidence = "CONFIRMED" if complete else "NOT_CONFIRMED"
-    args.evidence_root.joinpath("runtime_stop_trigger.json").write_text(json.dumps({
+    atomic_json(args.evidence_root / "runtime_stop_trigger.json", {
         "reason": reason, "termination_event": reason,
         "episode_complete": complete, "termination_confidence": confidence,
         "validation_target_met": validation_target_met,
@@ -98,8 +115,12 @@ def main() -> int:
         "expected_run_id": args.run_id,
         "observed_run_id": episode_summary.get("observed_run_id"),
         "run_identity_verified": episode_summary.get("run_identity_verified", False),
+        "evidence_state": evidence_state,
+        "scientific_metrics_admission": "NOT_GRANTED" if evidence_state == "EVIDENCE_DEGRADED" else "ELIGIBLE_FOR_REVIEW",
+        "monitor_parse_error_count": parse_errors,
+        "unique_evidence_error_count": len(evidence_error_keys),
         "monotonic_ns": time.monotonic_ns(),
-    }, indent=2) + "\n")
+    })
     print(reason)
     return 0
 

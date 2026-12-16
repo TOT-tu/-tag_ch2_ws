@@ -195,6 +195,9 @@ def finalize_episode(root: Path, output: Path) -> dict:
     reasons.extend(association_reasons)
     analysis = analyze(root) if (root / "frontier_explorer.log").is_file() or (root / "explorer.log").is_file() else {}
     completion = analysis.get("episode_completion", {})
+    evidence_quality = analysis.get("evidence_quality", {})
+    if evidence_quality.get("state") == "EVIDENCE_DEGRADED":
+        reasons.append("EVIDENCE_DEGRADED")
     crosscheck = validate_completion_crosscheck(metrics, analysis)
     if crosscheck["status"] != "PASS":
         reasons.append("RETURN_IDENTITY_MISMATCH")
@@ -237,6 +240,7 @@ def finalize_episode(root: Path, output: Path) -> dict:
         "collector_return_goal_uuid": metrics.get("return_goal_uuid"),
         "collector_return_dispatch_id": metrics.get("return_dispatch_id"),
         "return_identity_crosscheck": crosscheck, "completion_validation": completion,
+        "evidence_quality": evidence_quality,
         "cleanup_validation": {"collector_closed": collector_ok, "process_cleanup_pass": cleanup_ok,
                                 "parsed": cleanup_validation},
         "raw_boundary_event_validation": {"status": "PASS" if not raw_event_reasons else "FAIL",

@@ -22,6 +22,7 @@
 #include <fstream>
 #include <iostream>
 #include <stdexcept>
+#include <system_error>
 #include <memory>
 #include <mutex>
 #include <optional>
@@ -47,6 +48,29 @@ std::shared_ptr<rclcpp::Node> tag_ch2_test_make_online_decision_node(
 
 namespace
 {
+void write_atomic_text_file(const std::filesystem::path & path, const std::string & payload)
+{
+  const auto temporary = path.parent_path() /
+    (path.filename().string() + ".tmp." +
+    std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
+  {
+    std::ofstream out(temporary, std::ios::out | std::ios::trunc);
+    if (!out.is_open()) {throw std::runtime_error("unable to open temporary audit file");}
+    out << payload;
+    out.flush();
+    if (!out.good()) {throw std::runtime_error("audit temporary write failed");}
+    out.close();
+    if (!out.good()) {throw std::runtime_error("audit temporary close failed");}
+  }
+  std::error_code error;
+  std::filesystem::rename(temporary, path, error);
+  if (error) {
+    std::error_code cleanup_error;
+    std::filesystem::remove(temporary, cleanup_error);
+    throw std::system_error(error, "atomic audit replace failed");
+  }
+}
+
 bool has_reason_token(const std::string & reason, const std::string & token)
 {
   std::size_t offset = reason.find(token);
@@ -605,6 +629,18 @@ private:
       }
       message.reason = std::string(to_string(result->stop_reason)) + ":" + to_string(result->terminal_stage) +
         (result->reason.empty() ? "" : (":" + result->reason));
+      if (result->matrix_query_status == "PARTIAL_MATRIX_UNUSABLE" ||
+        result->reason.rfind("PARTIAL_MATRIX_UNUSABLE:", 0U) == 0U)
+      {
+        message.decision_reason_code =
+          frontier_exploration_ros2::msg::TagCh2DecisionResult::REASON_PARTIAL_MATRIX_UNUSABLE;
+      } else if (result->selection_status == DecisionSelectionStatus::QUERY_CLEANUP_UNCONFIRMED) {
+        message.decision_reason_code =
+          frontier_exploration_ros2::msg::TagCh2DecisionResult::REASON_QUERY_CLEANUP_UNCONFIRMED;
+      } else if (refresh_reason(result->reason)) {
+        message.decision_reason_code =
+          frontier_exploration_ros2::msg::TagCh2DecisionResult::REASON_CURRENCY_INPUT_REFRESH;
+      }
       message.submitted_queries = result->submitted_q;
       message.lightweight_noncertified_estimate = result->lightweight_noncertified_output || std::any_of(result->query_trace.begin(),
         result->query_trace.end(), [](const auto & update) {
@@ -734,8 +770,7 @@ private:
         {"lightweight_raw_cost_currency_enabled", lightweight_raw_cost_currency_enabled_},
         {"lightweight_noncertified_estimate", result.lightweight_noncertified_estimate},
         {"recoverable_raw_cost_change", result.recoverable_raw_cost_change}};
-      std::ofstream out(path);
-      out << audit.dump(2) << '\n';
+      write_atomic_text_file(path, audit.dump(2) + "\n");
     } catch (const std::exception & error) {
       RCLCPP_ERROR(get_logger(), "Failed to write TAG_CH2 online audit: %s", error.what());
     }
@@ -751,7 +786,7 @@ private:
       std::filesystem::create_directories(output_directory_);
       const auto path = std::filesystem::path(output_directory_) /
         ("decision_" + std::to_string(request.decision_id) + "_traces.json");
-      std::ofstream out(path);
+      std::ostringstream out;
       out << "{\"decision_id\":" << request.decision_id << ",\"submitted_q\":"
         << result->submitted_q << ",\"selected_sequence\":[";
       for (std::size_t i = 0; i < result->selected_sequence.size(); ++i) {
@@ -774,19 +809,38 @@ private:
       write_currency_json_string(out, result->physical_distance_source);
       out << ",\"motion_heading_valid\":" <<
         (result->motion_heading.valid ? "true" : "false")
-        << ",\"motion_heading_rad\":" << result->motion_heading.heading_rad
+        << ",\"motion_heading_rad\":";
+      write_finite_json(out, result->motion_heading.heading_rad);
+      out << ",\"motion_heading_rad_status\":";
+      write_currency_json_string(out, finite_json_status(result->motion_heading.heading_rad));
+      out
         << ",\"motion_heading_source\":";
       write_currency_json_string(out, result->motion_heading.source);
-      out << ",\"motion_heading_age_seconds\":" << result->motion_heading.age_seconds;
+      out << ",\"motion_heading_age_seconds\":";
+      write_finite_json(out, result->motion_heading.age_seconds);
+      out << ",\"motion_heading_age_seconds_status\":";
+      write_currency_json_string(out, finite_json_status(result->motion_heading.age_seconds));
       out << ",\"first_goal_scores\":[";
       for (std::size_t i = 0; i < result->first_goal_scores.size(); ++i) {
         if (i) {out << ',';}
         const auto & score = result->first_goal_scores[i];
-        out << "{\"first\":" << score.first << ",\"fixed_first_cost\":" <<
-          score.fixed_first_cost << ",\"distance_advantage_m\":" <<
-          score.distance_advantage_m << ",\"direction_cos\":" << score.direction_cos <<
-          ",\"combined_score\":" << score.combined_score <<
-          ",\"in_cost_band\":" << (score.in_cost_band ? "true" : "false") << '}';
+        out << "{\"first\":" << score.first << ",\"fixed_first_cost\":";
+        write_finite_json(out, score.fixed_first_cost);
+        out << ",\"fixed_first_cost_status\":";
+        write_currency_json_string(out, finite_json_status(score.fixed_first_cost));
+        out << ",\"distance_advantage_m\":";
+        write_finite_json(out, score.distance_advantage_m);
+        out << ",\"distance_advantage_m_status\":";
+        write_currency_json_string(out, finite_json_status(score.distance_advantage_m));
+        out << ",\"direction_cos\":";
+        write_finite_json(out, score.direction_cos);
+        out << ",\"direction_cos_status\":";
+        write_currency_json_string(out, finite_json_status(score.direction_cos));
+        out << ",\"combined_score\":";
+        write_finite_json(out, score.combined_score);
+        out << ",\"combined_score_status\":";
+        write_currency_json_string(out, finite_json_status(score.combined_score));
+        out << ",\"in_cost_band\":" << (score.in_cost_band ? "true" : "false") << '}';
       }
       out << "],";
       write_query_trace_json(out, result->query_trace, decision_started_);
@@ -879,6 +933,7 @@ private:
         << ",\"write_time_ns\":"
         << std::chrono::duration_cast<std::chrono::nanoseconds>(pair_stats.write_time).count() << '}';
       out << "}\n";
+      write_atomic_text_file(path, out.str());
     } catch (const std::exception & error) {
       RCLCPP_ERROR(get_logger(), "Failed to write TAG_CH2 trace audit: %s", error.what());
     }

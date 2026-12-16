@@ -109,5 +109,17 @@ class MetricAdmissionTests(unittest.TestCase):
         result = finalize_episode(root, root / "out.json")
         self.assertIn("BOUNDARY_DERIVED_DISTANCE_MISMATCH", result["rejection_reasons"])
 
+    def test_corrupt_decision_trace_blocks_scientific_admission_but_keeps_completion_analysis(self):
+        root = self.fixture()
+        (root / "decision_1.json").write_text(json.dumps({
+            "decision_id": 1, "session_id": "s", "batch_id": 1,
+            "status": 1, "selected_source_index": 8,
+            "query_cleanup_confirmed": True}))
+        (root / "decision_1_traces.json").write_text('{"query_trace":')
+        result = finalize_episode(root, root / "out.json")
+        self.assertEqual(result["evidence_quality"]["state"], "EVIDENCE_DEGRADED")
+        self.assertIn("EVIDENCE_DEGRADED", result["rejection_reasons"])
+        self.assertEqual(result["metric_admission_status"], "NOT_ADMITTED")
+
 
 if __name__ == "__main__": unittest.main()
