@@ -1,0 +1,62 @@
+{
+  "schema": "tag_ch2_v4_bookstore_evidence_index_v1",
+  "task_id": "TAG_CH2-V4-JSON-MONITOR-FALLBACK-REPLAY-AND-ONE-BOOKSTORE-PILOT",
+  "run_id": "86204",
+  "episode_id": "CH2_FORMAL_FULL_PLANCOST_DA_DIRECTION_V1_S0_86204",
+  "raw_root": "/home/robot/TAG_CH2_V4_BOOKSTORE_JSON_MONITOR_FALLBACK_20261216/attempt_02",
+  "raw_log_policy": "LARGE_RAW_LOGS_RETAINED_OUTSIDE_GIT",
+  "required_files": {
+    "episode/critical_evidence_index.json": {
+      "status": "PRESENT_AND_READABLE",
+      "sha256": "f32ff8eb1509d7aeb3e50a8afdd3ffad9b8dec4b8df8aff2002c343a872c5e34"
+    },
+    "episode/prestart_parameter_readback.json": {"status": "PASS"},
+    "episode/prestart_start_gate_audit.json": {"status": "PASS"},
+    "episode/decision_navigation_closure_summary.json": {
+      "status": "EVIDENCE_COMPLETE",
+      "sha256": "b253bc7922221e1f3bd4431936c10953cc9ac72ef665bad020afb0864dbe78fe"
+    },
+    "episode/metrics/episode_metric_admission.json": {
+      "status": "PASS",
+      "sha256": "e47bf86ccdf6b9224b8d992d1e882da4161e7bb97c19413c6958458e584eb52b"
+    },
+    "episode/metrics/episode_interval_metrics.json": {"status": "PASS"},
+    "episode/runtime_stop_timeline.json": {
+      "status": "PRESENT_AND_READABLE",
+      "sha256": "00db0b679a2c5ad6b05bdaa00bc930a265759bf776a0dda4c2112d614ef970c2"
+    },
+    "episode/runtime_stop_trigger.json": {"status": "FRONTIER_EXHAUSTED"},
+    "episode/process_cleanup_summary.txt": {
+      "status": "PASS",
+      "sha256": "2c5e4abdc55692537e7541188f65b637e7ff932e05f6274536b446a465a93c01"
+    },
+    "episode/frontier_explorer.log": {
+      "status": "PRESENT_AND_READABLE",
+      "sha256": "8bb9dc836aff2fda7d83813edba1caf6e2c837b5d3e8a1d9b3d5e13f31d5250a"
+    },
+    "episode/nav_diagnostic/navigate_status.jsonl": {
+      "status": "PRESENT_AND_READABLE",
+      "sha256": "b9c14f213cf1b639f23de458b4dda81598756dcf82cad2140aae648973bfe1e2"
+    },
+    "outer_capture/runner_exit_status.json": {
+      "status": "PASS",
+      "sha256": "3be3ec4203da32067d3f42745810bc11fdc038a656207bd32b1c749fe285ad47"
+    },
+    "runtime_environment_fingerprint.json": {"status": "PASS"}
+  },
+  "reconciliation": {
+    "decision_files": 22,
+    "decision_trace_files": 22,
+    "trace_parse_errors": 0,
+    "exploration_dispatches": 9,
+    "return_dispatch": 10,
+    "all_exploration_goals_have_accepted_executing_terminal": true,
+    "missing_required_files": []
+  },
+  "old_bad_trace_replay": {
+    "source_root": "/home/robot/TAG_CH2_FULL_PLANCOST_BOOKSTORE_V3_20261216/attempt_01/episode",
+    "source_mutated": false,
+    "observed_state": "EVIDENCE_DEGRADED",
+    "purpose": "READ_ONLY_REGRESSION"
+  }
+}

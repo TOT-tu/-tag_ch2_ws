@@ -1,0 +1,114 @@
+{
+  "schema": "tag_ch2_v4_json_monitor_fallback_report_v1",
+  "task_id": "TAG_CH2-V4-JSON-MONITOR-FALLBACK-REPLAY-AND-ONE-BOOKSTORE-PILOT",
+  "status": "COMPLETE",
+  "status_layers": {
+    "source_and_replay_pass": "PASS",
+    "real_exploration_entered": "PASS",
+    "continuity_pass": "PASS",
+    "full_exploration_completed": "PASS",
+    "evidence_degraded": false,
+    "decision_quality_verified": "NOT_CLAIMED",
+    "formal_performance_claim": "NOT_GRANTED"
+  },
+  "source_identity": {
+    "algorithm_branch": "feature/ch2-v4-json-monitor-fallback-bookstore",
+    "algorithm_sha": "f0879065c7c18ff482976bac27825d9b7481f9c6",
+    "explorer_branch": "feature/ch2-v4-json-monitor-fallback-bookstore",
+    "explorer_sha": "79c63e292b2ed5022b680c7233f7b2c705d1d4d4",
+    "algorithm_id": "FULL_PLANCOST_DA_DIRECTION_V1",
+    "deployment_manifest": "/home/robot/TAG_CH2_V4_BOOKSTORE_DEPLOYMENT_20261216/deployment_manifest.json",
+    "docker_image": "sha256:8a4fb7bc31bc7ea81893e34e5d979acd02bf8f220ed95f17c56500242c2a1e59",
+    "ros_distro": "jazzy",
+    "actual_rmw": "rmw_fastrtps_cpp",
+    "ros_domain_id": "223"
+  },
+  "pilot": {
+    "run_id": "86204",
+    "episode_id": "CH2_FORMAL_FULL_PLANCOST_DA_DIRECTION_V1_S0_86204",
+    "scene": "bookstore",
+    "start": "S0",
+    "evidence_root": "/home/robot/TAG_CH2_V4_BOOKSTORE_JSON_MONITOR_FALLBACK_20261216/attempt_02",
+    "prestart_deployment_attempts": 2,
+    "explorer_start_accepted": 1,
+    "effective_episode_count": 1,
+    "second_start": false,
+    "runner_exit_code": 0,
+    "timeout_triggered": false,
+    "evidence_quality": "EVIDENCE_COMPLETE",
+    "metric_admission_status": "PASS",
+    "runner_episode_final_admission_label": "GRANTED_SYNTHETIC_ONLY"
+  },
+  "parameters": {
+    "max_candidates": 4,
+    "configured_K": 8,
+    "distance_weight": 1.0,
+    "orientation_weight": 0.2,
+    "relative_cost_slack": 0.1,
+    "sensor_range_m": 0.0,
+    "gain_exponent": 0.0,
+    "query_budget": 16,
+    "dp_budget": 32,
+    "full_matrix_query": true,
+    "risk_or_sensitivity_query_order": false
+  },
+  "runtime_counts": {
+    "formal_decision_requests": 22,
+    "exploration_dispatches": 9,
+    "return_dispatch_id": 10,
+    "navigate_submissions": 10,
+    "planner_submissions": 143,
+    "trusted_planning_results": 136,
+    "trusted_admissions": 131,
+    "planner_pre_submit_rejections": 7,
+    "working_matrix_updates": 138,
+    "baseline_fallback_decision_count": 0,
+    "trace_parse_error_count": 0
+  },
+  "completion": {
+    "events": ["EXPLORATION_STARTED", "FRONTIER_EXHAUSTED", "RETURN_SUCCEEDED", "STOP", "IDLE_CONFIRMED", "CLEANUP_CONFIRMED"],
+    "frontier_exhausted": true,
+    "return_succeeded": true,
+    "return_terminal_status": 4,
+    "cleanup": "PASS",
+    "oracle_cleanup": "ORACLE_IDLE_CONFIRMED",
+    "measurement": {
+      "explore_distance_m": 40.238359360187545,
+      "explore_time_s": 82.02,
+      "return_distance_m": 15.911971177243501,
+      "return_time_s": 25.36,
+      "total_distance_m": 56.150330537431046,
+      "total_time_s": 107.38,
+      "status": "PASS"
+    }
+  },
+  "navigation": {
+    "exploration_goal_count": 9,
+    "exploration_goals_executing": 9,
+    "exploration_goals_terminal": 9,
+    "exploration_terminal_status": "CANCELED(5)",
+    "return_goal_executing": true,
+    "return_terminal_status": "SUCCEEDED(4)",
+    "closure_summary": "episode/decision_navigation_closure_summary.json",
+    "raw_status_log": "episode/nav_diagnostic/navigate_status.jsonl"
+  },
+  "tests": {
+    "algorithm_core_ctest": "18/18 PASS",
+    "analyzer_python": "22/22 PASS",
+    "metric_admission_python": "10/10 PASS",
+    "json_and_script_static_checks": "PASS",
+    "targeted_ros_chain": "4/4 PASS",
+    "explorer_typed_fallback_regression": "PASS",
+    "external_historical_c4_fixture": "BLOCKED_NOT_VERIFIED"
+  },
+  "delivery_integrity": {
+    "runtime_dependency_git_coverage": "PASS",
+    "acceptance_evidence_integrity": "PASS",
+    "large_raw_logs_committed": false,
+    "word_document_modified": false,
+    "skill_sha256": "1f5869bfe21f08498673e081fb62416ffa93b826e05d0a3b28a773772c2007f2"
+  },
+  "evidence_index": "TAG_CH2_V4_BOOKSTORE_JSON_MONITOR_FALLBACK_EVIDENCE_INDEX.json",
+  "raw_evidence_retained_outside_git": "/home/robot/TAG_CH2_V4_BOOKSTORE_JSON_MONITOR_FALLBACK_20261216/attempt_02",
+  "next_action": "STOP_AND_WAIT_FOR_INDEPENDENT_REVIEW"
+}
