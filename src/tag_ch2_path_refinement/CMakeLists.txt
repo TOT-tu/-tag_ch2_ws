@@ -20,6 +20,7 @@ add_library(tag_ch2_core
   src/tag_ch2_query_selection.cpp
   src/tag_ch2_decision_cycle.cpp
   src/tag_ch2_da_etpp.cpp
+  src/tag_ch2_full_plancost.cpp
   src/tag_ch2_offline_evaluator.cpp)
 target_include_directories(tag_ch2_core
   PUBLIC
@@ -54,6 +55,10 @@ if(BUILD_TESTING)
     target_compile_options(test_tag_ch2_${test_name} PRIVATE -Wall -Wextra -Wpedantic)
     add_test(NAME test_tag_ch2_${test_name} COMMAND test_tag_ch2_${test_name})
   endforeach()
+  add_executable(test_tag_ch2_full_plancost test/test_tag_ch2_full_plancost.cpp)
+  target_link_libraries(test_tag_ch2_full_plancost PRIVATE tag_ch2_core)
+  target_compile_options(test_tag_ch2_full_plancost PRIVATE -Wall -Wextra -Wpedantic)
+  add_test(NAME test_tag_ch2_full_plancost COMMAND test_tag_ch2_full_plancost)
   add_executable(test_tag_ch2_decision_relevant_currency
     test/test_tag_ch2_decision_relevant_currency.cpp)
   target_link_libraries(test_tag_ch2_decision_relevant_currency PRIVATE tag_ch2_core)

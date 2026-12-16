@@ -1,0 +1,167 @@
+#pragma once
+
+#include "tag_ch2_path_refinement/tag_ch2_competition.hpp"
+#include "tag_ch2_path_refinement/tag_ch2_da_etpp.hpp"
+
+#include <cstddef>
+#include <cstdint>
+#include <functional>
+#include <optional>
+#include <string>
+#include <vector>
+
+namespace tag_ch2
+{
+
+// This module is deliberately independent from the historical Currency,
+// Refreeze, B3 and query-selection implementations.  It is the production
+// algorithm contract for the V6 FULL_PLANCOST family.
+enum class FullPlancostMode
+{
+  DP,
+  DISTANCE_ADVANTAGE,
+  DIRECTION,
+  DISTANCE_AND_DIRECTION
+};
+
+enum class RollingMapChange
+{
+  NO_CHANGE,
+  CONTENT_UPDATED,
+  GEOMETRY_REBUILD_REQUIRED,
+  FRAME_OR_EPOCH_INVALID,
+  SOURCE_INVALID
+};
+
+struct RollingGeometry
+{
+  std::size_t width{};
+  std::size_t height{};
+  double resolution{};
+  double origin_x{};
+  double origin_y{};
+  double origin_yaw{};
+  std::string frame_id;
+
+  bool operator==(const RollingGeometry & other) const noexcept;
+  bool operator!=(const RollingGeometry & other) const noexcept {return !(*this == other);}
+};
+
+struct RollingDecisionValidity
+{
+  bool source_present{true};
+  bool source_identity_matches{true};
+  bool frame_matches{true};
+  bool epoch_matches{true};
+  RollingGeometry frozen_geometry;
+  RollingGeometry current_geometry;
+  std::uint64_t frozen_content_version{};
+  std::uint64_t current_content_version{};
+
+  RollingMapChange classify() const noexcept;
+};
+
+struct FullPlancostCandidate
+{
+  std::size_t source_index{};
+  Point2d position;
+};
+
+struct FullPlancostInput
+{
+  std::string session_id;
+  std::uint64_t batch_id{};
+  std::string source_revision;
+  std::string frame_id;
+  std::uint64_t epoch{};
+  RollingGeometry geometry;
+  Point2d robot_position;
+  double robot_heading_rad{};
+  bool robot_heading_valid{};
+  std::vector<FullPlancostCandidate> candidates;
+};
+
+enum class FullPlancostRelationStatus
+{
+  PLANNED,
+  TRUSTED_UNREACHABLE,
+  UNKNOWN
+};
+
+struct FullPlancostRelationResult
+{
+  FullPlancostRelationStatus status{FullPlancostRelationStatus::UNKNOWN};
+  std::size_t source_node{};
+  std::size_t target_node{};
+  std::string session_id;
+  std::uint64_t batch_id{};
+  std::string frame_id;
+  std::uint64_t epoch{};
+  double path_length_m{kInfinity};
+  std::vector<Point2d> path;
+  bool action_terminal_confirmed{};
+  bool cleanup_confirmed{};
+  std::string reason;
+};
+
+struct FullPlancostConfig
+{
+  std::size_t planning_horizon{8U};
+  double relative_cost_slack{0.10};
+  double orientation_weight{0.20};
+  FullPlancostMode mode{FullPlancostMode::DISTANCE_AND_DIRECTION};
+  std::size_t max_geometry_rebuilds{2U};
+  std::size_t max_queries{};
+};
+
+enum class FullPlancostDecisionStatus
+{
+  DECISION_SELECTED,
+  MAP_REBUILD_REQUIRED,
+  PLANNER_TEMPORARY_FAILURE,
+  PARTIAL_MATRIX_UNUSABLE,
+  NO_SAFE_TARGET,
+  SAFETY_BLOCKED
+};
+
+struct FullPlancostDecisionResult
+{
+  FullPlancostDecisionStatus status{FullPlancostDecisionStatus::SAFETY_BLOCKED};
+  std::string matrix_status{"NOT_STARTED"};
+  std::string reason;
+  std::size_t candidate_count{};
+  std::size_t expected_relation_count{};
+  std::size_t submitted_queries{};
+  std::size_t planned_queries{};
+  std::size_t trusted_unreachable_queries{};
+  std::size_t unknown_queries{};
+  std::size_t geometry_rebuild_count{};
+  std::size_t content_update_count{};
+  std::size_t effective_horizon{};
+  std::size_t selected_first{};
+  std::vector<std::size_t> selected_sequence;
+  std::vector<FullPlancostRelationResult> relation_results;
+  std::optional<FirstTargetCompetition> competition;
+  std::optional<DistanceOrientationEvaluation> first_goal_evaluation;
+};
+
+using FullPlancostQuery = std::function<FullPlancostRelationResult(
+  std::size_t source_node, std::size_t target_node, const FullPlancostInput & input)>;
+using FullPlancostValidityProbe = std::function<RollingDecisionValidity()>;
+using FullPlancostInputRefresh = std::function<std::optional<FullPlancostInput>()>;
+using FullPlancostCleanup = std::function<bool()>;
+
+FullPlancostDecisionResult run_full_plancost(
+  const FullPlancostInput & input,
+  const FullPlancostConfig & config,
+  const FullPlancostQuery & query,
+  const FullPlancostValidityProbe & validity_probe = {},
+  const FullPlancostInputRefresh & refresh_input = {},
+  const FullPlancostCleanup & cleanup = {});
+
+const char * to_string(FullPlancostMode value) noexcept;
+const char * to_string(RollingMapChange value) noexcept;
+const char * to_string(FullPlancostRelationStatus value) noexcept;
+const char * to_string(FullPlancostDecisionStatus value) noexcept;
+
+}  // namespace tag_ch2
