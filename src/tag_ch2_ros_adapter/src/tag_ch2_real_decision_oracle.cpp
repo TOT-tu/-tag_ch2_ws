@@ -162,7 +162,7 @@ RealRosDecisionOracle::RealRosDecisionOracle(RealRosDecisionOracleConfig config)
         }
         if (current >= config_.executor_config.submission_limit) {
           return PlannerActionSubmissionDecision{false, PlannerQueryStatus::INVALID_REQUEST,
-            "EPISODE_QUERY_BUDGET_EXHAUSTED"};
+            "EPISODE_QUERY_BUDGET_EXHAUSTED", true};
         }
       }
       return PlannerActionSubmissionDecision{};
@@ -644,6 +644,18 @@ std::size_t RealRosDecisionOracle::episode_submitted_queries() const
     config_.executor_config.submission_counter->load() : 0U;
 }
 
+std::size_t RealRosDecisionOracle::episode_query_limit() const
+{
+  return config_.executor_config.submission_counter ?
+    config_.executor_config.submission_limit : 0U;
+}
+
+bool RealRosDecisionOracle::stop_requested() const
+{
+  std::lock_guard<std::mutex> lock(command_mutex_);
+  return stop_requested_ || shutdown_;
+}
+
 void RealRosDecisionOracle::ros_tick(SteadyTimePoint now_value)
 {
   assert_ros_context();
@@ -654,10 +666,12 @@ void RealRosDecisionOracle::ros_tick(SteadyTimePoint now_value)
     std::lock_guard<std::mutex> command_lock(command_mutex_);
     stopping = stop_requested_;
   }
-  {
+  bool stop_active = stopping;
+  if (!stop_active) {
     std::lock_guard<std::mutex> lock(active_->exchange->mutex);
-    if (stopping || active_->exchange->stop_requested) {executor_->request_stop(now_value);}
+    stop_active = active_->exchange->stop_requested;
   }
+  if (stop_active) {executor_->request_stop(now_value);}
   executor_->tick(now_value);
   deliver_completed_ros();
 }
@@ -1013,6 +1027,9 @@ OracleQueryResponse RealRosDecisionOracle::make_response(
     response.verified_start = completion->request->start.position;
     response.verified_goal = completion->request->goal.position;
   }
+  response.submission_uncertain =
+    completion->submission == PlannerActionSubmission::SUBMISSION_UNCERTAIN;
+  response.budget_exhausted = completion->budget_exhausted;
   response.cleanup = completion->cleanup == CleanupStatus::UNCONFIRMED ?
     OracleCleanupStatus::UNCONFIRMED : OracleCleanupStatus::CONFIRMED;
   response.query_finished = completion->action_terminal_confirmed;
@@ -1020,9 +1037,10 @@ OracleQueryResponse RealRosDecisionOracle::make_response(
     (response.query_finished ? OracleQueryState::COMPLETED : OracleQueryState::SUBMITTED);
   response.completed_at = completion->terminal_at.value_or(used_at);
   if (!response.query_submitted) {
-    if (completion->reason == "EPISODE_QUERY_BUDGET_EXHAUSTED") {
-      response.resource_exhausted = true;
-    }
+    response.contract_valid = true;
+    response.identity_verified =
+      static_cast<bool>(completion->request) && !response.submission_uncertain;
+    response.resource_exhausted = completion->budget_exhausted;
     response.original_b3_status = oracle_b3_status(completion->status);
     response.failure_kind = oracle_failure_kind(completion->status);
     // The executor can reject before a Goal is sent.  Preserve the exact
@@ -1037,6 +1055,7 @@ OracleQueryResponse RealRosDecisionOracle::make_response(
     return response;
   }
   if (!completion->query_result || !at_submit || !at_complete) {
+    response.contract_valid = true;
     response.original_b3_status = oracle_b3_status(completion->status);
     response.failure_kind = oracle_failure_kind(completion->status);
     std::lock_guard<std::mutex> diagnostic_lock(diagnostic_mutex_);
@@ -1081,6 +1100,11 @@ OracleQueryResponse RealRosDecisionOracle::make_response(
     (completion->execution.path_frame_id.empty() ||
       completion->execution.path_frame_id == completion->request->start.frame_id);
   response.identity_verified = observation.identity_compatible &&
+    observation.query_identity_complete && frame_consistent;
+  const bool valid_planner_status =
+    completion->query_result->status != PlannerQueryStatus::INVALID_REQUEST &&
+    completion->query_result->status != PlannerQueryStatus::INVALID_ENDPOINT;
+  response.contract_valid = completion->query_result && valid_planner_status &&
     observation.query_identity_complete && frame_consistent;
   response.failure_kind = oracle_failure_kind(gated.result.status);
   if (gated.result.status == PlannerQueryStatus::NO_VALID_PATH &&

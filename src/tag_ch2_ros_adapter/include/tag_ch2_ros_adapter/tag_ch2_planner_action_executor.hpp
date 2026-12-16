@@ -76,6 +76,7 @@ struct PlannerActionExecutionResult
   bool cancel_requested{};
   bool cancel_response_received{};
   bool cancel_response_accepted{};
+  bool budget_exhausted{};
   std::string reason;
 };
 
@@ -93,6 +94,7 @@ struct PlannerActionSubmissionDecision
   bool allow{true};
   PlannerQueryStatus rejection_status{PlannerQueryStatus::STALE};
   std::string reason;
+  bool budget_exhausted{};
 };
 
 class PlannerActionTransport

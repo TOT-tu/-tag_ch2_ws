@@ -455,49 +455,17 @@ BaselinePreviewResult solve_baseline_preview(
 RollingDecisionValidity to_rolling_decision_validity(
   const FullCurrencyObservation & observation) noexcept
 {
-  RollingDecisionValidity validity;
-  validity.source_present = !observation.source_missing && !observation.fence_changed &&
-    observation.status != FullCurrencyStatus::INDETERMINATE;
-  validity.source_identity_matches = !observation.candidate_changed &&
-    !observation.endpoints_changed && !observation.explorer_params_changed &&
-    !observation.local_params_changed && !observation.planner_config_changed;
-  validity.frame_matches = !observation.frame_incompatible;
-  validity.epoch_matches = !observation.epoch_changed;
+  const auto converted = convert_full_currency(observation, false, true, true);
+  RollingGeometry fallback;
   if (observation.frozen_occupancy_geometry) {
-    validity.frozen_occupancy_geometry = to_rolling_geometry(*observation.frozen_occupancy_geometry);
-    validity.frozen_geometry = *validity.frozen_occupancy_geometry;
+    fallback = to_rolling_geometry(*observation.frozen_occupancy_geometry);
+  } else if (observation.frozen_cost_geometry) {
+    fallback = to_rolling_geometry(*observation.frozen_cost_geometry);
   }
-  if (observation.current_occupancy_geometry) {
-    validity.current_occupancy_geometry = to_rolling_geometry(*observation.current_occupancy_geometry);
-    validity.current_geometry = *validity.current_occupancy_geometry;
-  }
-  if (observation.frozen_cost_geometry) {
-    validity.frozen_cost_geometry = to_rolling_geometry(*observation.frozen_cost_geometry);
-    if (!observation.frozen_occupancy_geometry) {
-      validity.frozen_geometry = *validity.frozen_cost_geometry;
-    }
-  }
-  if (observation.current_cost_geometry) {
-    validity.current_cost_geometry = to_rolling_geometry(*observation.current_cost_geometry);
-    if (!observation.current_occupancy_geometry) {
-      validity.current_geometry = *validity.current_cost_geometry;
-    }
-  }
-  if (!observation.frozen_occupancy_geometry && !observation.frozen_cost_geometry &&
-    observation.geometry_incompatible)
-  {
-    validity.geometry_matches = false;
-  }
-  validity.frozen_occupancy_content_version = observation.frozen_occupancy_content;
-  validity.current_occupancy_content_version = observation.current_occupancy_content;
-  validity.frozen_cost_content_version = observation.frozen_cost_content;
-  validity.current_cost_content_version = observation.current_cost_content;
-  if (observation.frozen_occupancy_content == 0U && observation.current_occupancy_content == 0U &&
-    observation.frozen_cost_content == 0U && observation.current_cost_content == 0U)
-  {
-    validity.frozen_content_version = 1U;
-    validity.current_content_version = (observation.raw_cost_changed || observation.occupancy_changed) ? 2U : 1U;
-  }
+  auto validity = tag_ch2::to_rolling_decision_validity(
+    converted.decision, fallback, observation.before_cost_content);
+  validity.source_present = validity.source_present && !observation.fence_changed &&
+    observation.status != FullCurrencyStatus::INDETERMINATE;
   return validity;
 }
 
@@ -604,10 +572,35 @@ frontier_exploration_ros2::msg::TagCh2DecisionResult populate_tag_ch2_decision_r
   if (result->selected_first && active_bundle && active_bundle->joint_snapshot &&
     active_bundle->joint_snapshot->candidate_pool())
   {
+    const bool identity_bound = !full_plancost_mode ||
+      (result->decision_id == request.decision_id &&
+      same_frozen_source_identity(result->source_identity, active_bundle->source_identity) &&
+      active_bundle->source_identity.candidate_session_id == request.session_id &&
+      active_bundle->source_identity.candidate_batch_id == request.batch_id &&
+      active_bundle->source_identity.source_revision == request.source_revision);
+    if (!identity_bound) {
+      invalidate_selected_goal(
+        ResultMsg::FULL_STATUS_SAFETY_BLOCKED, ":DECISION_OR_SNAPSHOT_IDENTITY_MISMATCH");
+      return message;
+    }
     const auto & pool = *active_bundle->joint_snapshot->candidate_pool();
+    const auto endpoint_matches = [](
+      const CandidatePoolEntry & pool_cand,
+      const frontier_exploration_ros2::msg::TagCh2FrontierCandidate & msg_cand) {
+        if (!msg_cand.has_goal_point || !std::isfinite(msg_cand.goal_point.x) ||
+          !std::isfinite(msg_cand.goal_point.y)) {
+          return false;
+        }
+        const Point2d expected_goal = pool_cand.candidate.source.goal_point.value_or(
+          pool_cand.candidate.representative_position);
+        return std::abs(expected_goal.x - msg_cand.goal_point.x) <= 1.0e-6 &&
+               std::abs(expected_goal.y - msg_cand.goal_point.y) <= 1.0e-6;
+      };
     const auto resolved = resolve_online_candidate(pool, *result->selected_first, request.source_indices);
     if (resolved) {
       const auto source_index = resolved->source_index;
+      const auto pool_candidate = std::find_if(pool.candidates().begin(), pool.candidates().end(),
+        [cid = *result->selected_first](const auto & item) {return item.candidate_id == cid;});
       const auto message_candidate = std::find_if(request.batch.candidates.begin(),
         request.batch.candidates.end(), [source_index](const auto & candidate) {
           return candidate.source_index == source_index;
@@ -616,21 +609,53 @@ frontier_exploration_ros2::msg::TagCh2DecisionResult populate_tag_ch2_decision_r
       if (message_candidate != request.batch.candidates.end()) {
         message.selected_sequence_index = static_cast<std::uint32_t>(resolved->request_sequence_index);
       }
-      if (message_candidate != request.batch.candidates.end() && message_candidate->has_goal_point &&
-        std::isfinite(message_candidate->goal_point.x) &&
-        std::isfinite(message_candidate->goal_point.y) &&
-        !request.batch.header.frame_id.empty())
+      if (pool_candidate != pool.candidates().end() &&
+        message_candidate != request.batch.candidates.end() &&
+        endpoint_matches(*pool_candidate, *message_candidate) &&
+        !request.batch.header.frame_id.empty() &&
+        pool.map_frame_id() == request.batch.header.frame_id)
       {
         const auto & selected = *message_candidate;
         message.selected_goal.header.frame_id = request.batch.header.frame_id;
         message.selected_goal.header.stamp = request.batch.header.stamp;
         message.selected_goal.pose.position = selected.goal_point;
         message.selected_goal.pose.orientation.w = 1.0;
+        bool sequence_valid = !full_plancost_mode ||
+          (!result->selected_sequence.empty() &&
+           result->selected_sequence.front() == *result->selected_first &&
+           (result->effective_horizon == 0U ||
+            result->selected_sequence.size() == result->effective_horizon));
+        std::set<std::size_t> seen_sequence_ids;
         for (const auto candidate_id : result->selected_sequence) {
-          const auto seq_resolved = resolve_online_candidate(pool, candidate_id, request.source_indices);
-          if (seq_resolved) {
-            message.selected_sequence.push_back(static_cast<std::uint32_t>(seq_resolved->source_index));
+          if (full_plancost_mode && !seen_sequence_ids.insert(candidate_id).second) {
+            sequence_valid = false;
+            break;
           }
+          const auto seq_resolved = resolve_online_candidate(pool, candidate_id, request.source_indices);
+          if (!seq_resolved) {
+            if (full_plancost_mode) {
+              sequence_valid = false;
+              break;
+            }
+            continue;
+          }
+          const auto seq_pool = std::find_if(pool.candidates().begin(), pool.candidates().end(),
+            [candidate_id](const auto & item) {return item.candidate_id == candidate_id;});
+          const auto seq_msg = std::find_if(request.batch.candidates.begin(),
+            request.batch.candidates.end(),
+            [idx = seq_resolved->source_index](const auto & c) {return c.source_index == idx;});
+          if (full_plancost_mode &&
+            (seq_pool == pool.candidates().end() || seq_msg == request.batch.candidates.end() ||
+             !endpoint_matches(*seq_pool, *seq_msg)))
+          {
+            sequence_valid = false;
+            break;
+          }
+          message.selected_sequence.push_back(static_cast<std::uint32_t>(seq_resolved->source_index));
+        }
+        if (full_plancost_mode && !sequence_valid) {
+          invalidate_selected_goal(
+            ResultMsg::FULL_STATUS_SAFETY_BLOCKED, ":INVALID_FROZEN_SEQUENCE_ITEM");
         }
       } else {
         invalidate_selected_goal(ResultMsg::FULL_STATUS_SAFETY_BLOCKED, ":INVALID_FROZEN_NAV_ENDPOINT");

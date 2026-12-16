@@ -147,13 +147,15 @@ struct OracleQueryResponse
   std::uint64_t verified_epoch{};
   std::optional<Point2d> verified_start;
   std::optional<Point2d> verified_goal;
-  bool identity_verified{true};
+  bool identity_verified{false};
   bool resource_exhausted{};
+  bool submission_uncertain{};
+  bool budget_exhausted{};
   SteadyTimePoint submitted_at{};
   SteadyTimePoint completed_at{};
   OracleCleanupStatus cleanup{OracleCleanupStatus::CONFIRMED};
   OracleCurrencyObservation currency;
-  bool contract_valid{true};
+  bool contract_valid{false};
   std::string reason;
   std::optional<double> physical_path_length_m;
 
@@ -192,6 +194,8 @@ public:
     const Edge & edge, const FrozenSourceIdentity & identity, SteadyTimePoint at) = 0;
   virtual bool confirm_cleanup(SteadyTimePoint /*deadline*/) {return true;}
   virtual std::size_t episode_submitted_queries() const {return 0U;}
+  virtual std::size_t episode_query_limit() const {return 0U;}
+  virtual bool stop_requested() const {return false;}
 };
 
 class SyntheticDecisionOracle final : public DecisionOracle
@@ -216,6 +220,8 @@ public:
   void set_risks(std::map<Edge, RiskEligibility> risks) {risks_ = std::move(risks);}
   void set_cleanup_confirmed(bool confirmed) {cleanup_confirmed_ = confirmed;}
   void set_episode_submitted_queries(std::size_t count) {episode_submitted_queries_ = count;}
+  void set_episode_query_limit(std::size_t limit) {episode_query_limit_ = limit;}
+  void set_stop_requested(bool stop) {stop_requested_ = stop;}
   void advance(SteadyDuration delta) {now_ += delta;}
 
   SteadyTimePoint now() const override {return now_;}
@@ -233,6 +239,8 @@ public:
     const Edge &, const FrozenSourceIdentity &, SteadyTimePoint) override;
   bool confirm_cleanup(SteadyTimePoint) override {return cleanup_confirmed_;}
   std::size_t episode_submitted_queries() const override {return episode_submitted_queries_;}
+  std::size_t episode_query_limit() const override {return episode_query_limit_;}
+  bool stop_requested() const override {return stop_requested_;}
 
 private:
   SteadyTimePoint now_;
@@ -245,6 +253,8 @@ private:
   std::map<Edge, RiskEligibility> risks_;
   bool cleanup_confirmed_{true};
   std::size_t episode_submitted_queries_{};
+  std::size_t episode_query_limit_{};
+  bool stop_requested_{false};
 };
 
 enum class DecisionSelectionStatus
@@ -461,11 +471,18 @@ struct DecisionResult
   std::optional<double> selected_combined_score;
   std::optional<FullPlancostDecisionStatus> full_plancost_status;
   std::size_t attempted_query_count{};
+  std::size_t not_submitted_query_count{};
+  std::size_t submission_uncertain_query_count{};
   std::size_t discarded_query_count{};
   std::size_t episode_cumulative_query_count{};
   std::size_t configured_horizon{};
   std::size_t effective_horizon{};
 };
+
+RollingDecisionValidity to_rolling_decision_validity(
+  const OracleCurrencyObservation & observation,
+  const RollingGeometry & fallback_geometry,
+  std::uint64_t fallback_content_version = 0U) noexcept;
 
 DecisionResult run_decision_cycle(
   DecisionOracle & oracle, const DecisionCycleConfig & config,

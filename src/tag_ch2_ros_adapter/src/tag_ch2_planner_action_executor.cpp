@@ -375,8 +375,26 @@ void PlannerActionExecutor::dispatch_goal(Clock::time_point now)
   }
   if (!decision.allow) {
     lifecycle_->terminal_without_action(decision.rejection_status);
-    complete_without_action(decision.rejection_status,
-      decision.reason.empty() ? "submission denied by caller" : decision.reason);
+    PlannerActionExecutionResult output;
+    output.query_id = query_id_;
+    output.request = request_;
+    output.controlled_request = controlled_request_;
+    output.source = source_;
+    output.submission = PlannerActionSubmission::NOT_SUBMITTED;
+    output.state = PlannerActionState::NOT_SUBMITTED;
+    output.status = decision.rejection_status;
+    output.observed_action_terminal = observed_action_terminal_;
+    output.observed_planner_error_code = observed_planner_error_code_;
+    output.timeout_locked = timeout_locked_;
+    output.cleanup = lifecycle_ ? lifecycle_->cleanup() : CleanupStatus::NOT_REQUIRED;
+    output.terminal_at = Clock::now();
+    output.cancel_requested = cancel_requested_;
+    output.cancel_response_received = cancel_response_received_;
+    output.cancel_response_accepted = cancel_response_accepted_;
+    output.budget_exhausted = decision.budget_exhausted;
+    output.reason = decision.reason.empty() ? "submission denied by caller" : decision.reason;
+    active_ = false;
+    emit_completion(std::move(output));
     return;
   }
 

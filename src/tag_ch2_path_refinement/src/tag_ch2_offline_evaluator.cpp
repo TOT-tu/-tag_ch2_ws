@@ -837,6 +837,14 @@ OracleQueryResponse FixedReferenceDecisionOracle::submit_query(
   response.state = OracleQueryState::COMPLETED;
   response.query_submitted = true;
   response.query_finished = true;
+  response.source_identity = identity;
+  response.verified_edge = edge;
+  response.verified_session_id = identity.candidate_session_id;
+  response.verified_batch_id = identity.candidate_batch_id;
+  response.verified_frame_id = "map";
+  response.verified_epoch = identity.map_epoch;
+  response.identity_verified = true;
+  response.contract_valid = true;
   if (finite_nonnegative(reference_costs_(edge.source, edge.target))) {
     response.original_b3_status = OracleB3Status::SUCCESS;
     // Internal compatibility with the production admission contract.  The CLI

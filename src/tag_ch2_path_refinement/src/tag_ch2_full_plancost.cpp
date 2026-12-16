@@ -89,6 +89,12 @@ enum class ProbeAction
   RETURN_RESULT
 };
 
+std::size_t count_submitted_in_matrix(const std::vector<FullPlancostRelationResult> & relations)
+{
+  return static_cast<std::size_t>(std::count_if(relations.begin(), relations.end(),
+    [](const auto & item) {return item.action_submitted;}));
+}
+
 ProbeAction evaluate_validity_probe(
   const FullPlancostValidityProbe & validity_probe,
   const FullPlancostInputRefresh & refresh_input,
@@ -126,6 +132,7 @@ ProbeAction evaluate_validity_probe(
       result.reason = detail.frame_mismatch ?
         "FRAME_INCOMPATIBLE:SAFETY_BLOCKED" : "SOURCE_IDENTITY_MISMATCH:SAFETY_BLOCKED";
     } else {
+      result.discarded_query_count += count_submitted_in_matrix(result.relation_results);
       result.status = FullPlancostDecisionStatus::MAP_REBUILD_REQUIRED;
       result.reason = "EPOCH_CHANGED:FRESH_INPUT_REQUIRED";
     }
@@ -133,11 +140,13 @@ ProbeAction evaluate_validity_probe(
   }
   // GEOMETRY_REBUILD_REQUIRED
   if (!refresh_input) {
+    result.discarded_query_count += count_submitted_in_matrix(result.relation_results);
     result.status = FullPlancostDecisionStatus::MAP_REBUILD_REQUIRED;
     result.reason = "GEOMETRY_REBUILD_REQUIRED:FRESH_INPUT_REQUIRED";
     return ProbeAction::RETURN_RESULT;
   }
   if (result.geometry_rebuild_count >= config.max_geometry_rebuilds) {
+    result.discarded_query_count += count_submitted_in_matrix(result.relation_results);
     result.status = FullPlancostDecisionStatus::MAP_REBUILD_REQUIRED;
     result.reason = "GEOMETRY_REBUILD_REQUIRED:BOUNDED_REFRESH_EXHAUSTED";
     return ProbeAction::RETURN_RESULT;
@@ -145,13 +154,31 @@ ProbeAction evaluate_validity_probe(
   ++result.geometry_rebuild_count;
   auto refreshed = refresh_input();
   if (!refreshed || !valid_input(*refreshed)) {
+    result.discarded_query_count += count_submitted_in_matrix(result.relation_results);
     result.status = FullPlancostDecisionStatus::MAP_REBUILD_REQUIRED;
     result.reason = "GEOMETRY_REBUILD_REQUIRED:FRESH_INPUT_INVALID";
     return ProbeAction::RETURN_RESULT;
   }
-  result.discarded_query_count += result.relation_results.size();
+  result.discarded_query_count += count_submitted_in_matrix(result.relation_results);
   input = std::move(*refreshed);
   return ProbeAction::RESTART;
+}
+
+bool check_expired_or_cancelled(
+  const FullPlancostStopOrDeadline & expired_or_cancelled,
+  const FullPlancostCleanup & cleanup,
+  FullPlancostDecisionResult & result)
+{
+  if (!expired_or_cancelled || !expired_or_cancelled()) {return false;}
+  if (cleanup && !cleanup()) {
+    result.cleanup_unconfirmed = true;
+    result.status = FullPlancostDecisionStatus::SAFETY_BLOCKED;
+    result.reason = "SAFETY_BLOCKED:CLEANUP_UNCONFIRMED_AT_DEADLINE";
+    return true;
+  }
+  result.status = FullPlancostDecisionStatus::PLANNER_TEMPORARY_FAILURE;
+  result.reason = "DECISION_DEADLINE_OR_STOP_EXCEEDED";
+  return true;
 }
 }  // namespace
 
@@ -189,10 +216,10 @@ RollingMapChangeDetail RollingDecisionValidity::classify_detail() const noexcept
   detail.legacy_geometry_changed = !geometry_matches ||
     !same_spatial_geometry(frozen_geometry, current_geometry);
 
-  detail.occupancy_content_changed =
-    frozen_occupancy_content_version != current_occupancy_content_version;
-  detail.cost_content_changed =
-    frozen_cost_content_version != current_cost_content_version;
+  detail.occupancy_content_changed = occupancy_content_changed ||
+    (frozen_occupancy_content_version != current_occupancy_content_version);
+  detail.cost_content_changed = cost_content_changed ||
+    (frozen_cost_content_version != current_cost_content_version);
   detail.legacy_content_changed = frozen_content_version != current_content_version;
 
   if (detail.source_missing) {
@@ -224,7 +251,8 @@ FullPlancostDecisionResult run_full_plancost(
   const FullPlancostQuery & query,
   const FullPlancostValidityProbe & validity_probe,
   const FullPlancostInputRefresh & refresh_input,
-  const FullPlancostCleanup & cleanup)
+  const FullPlancostCleanup & cleanup,
+  const FullPlancostStopOrDeadline & expired_or_cancelled)
 {
   if (!valid_input(initial_input) || !query || config.planning_horizon == 0U ||
     config.relative_cost_slack < 0.0 || config.orientation_weight < 0.0 ||
@@ -232,6 +260,7 @@ FullPlancostDecisionResult run_full_plancost(
     throw std::invalid_argument("invalid FULL_PLANCOST input or configuration");
   }
   FullPlancostDecisionResult result;
+  result.episode_cumulative_query_count = config.episode_queries_used_before;
   FullPlancostInput input = initial_input;
 
   for (;;) {
@@ -250,6 +279,18 @@ FullPlancostDecisionResult run_full_plancost(
     result.relation_results.clear();
     result.relation_results.reserve(relations.size());
 
+    if (check_expired_or_cancelled(expired_or_cancelled, cleanup, result)) {return result;}
+
+    // Insufficient remaining episode budget rejects before starting an impossible matrix.
+    if (config.episode_query_limit > 0U &&
+      (config.episode_queries_used_before + result.actually_submitted_query_count +
+        relations.size() > config.episode_query_limit))
+    {
+      result.status = FullPlancostDecisionStatus::RESOURCE_EXHAUSTED;
+      result.reason = "EPISODE_QUERY_BUDGET_EXHAUSTED_BEFORE_MATRIX";
+      return result;
+    }
+
     // 1. Initial input validity check before starting any query submissions.
     const auto initial_action = evaluate_validity_probe(
       validity_probe, refresh_input, cleanup, config, input, result);
@@ -258,6 +299,7 @@ FullPlancostDecisionResult run_full_plancost(
 
     bool restart = false;
     for (const auto & relation : relations) {
+      if (check_expired_or_cancelled(expired_or_cancelled, cleanup, result)) {return result;}
       // 2. Check map/input validity before every Planner submission.
       const auto pre_submit_action = evaluate_validity_probe(
         validity_probe, refresh_input, cleanup, config, input, result);
@@ -267,31 +309,43 @@ FullPlancostDecisionResult run_full_plancost(
         break;
       }
 
-      if (config.max_queries > 0U && result.submitted_queries >= config.max_queries) {
+      if (config.max_queries > 0U && result.actually_submitted_query_count >= config.max_queries) {
         result.status = FullPlancostDecisionStatus::RESOURCE_EXHAUSTED;
         result.reason = "QUERY_BUDGET_EXHAUSTED";
         return result;
       }
       ++result.attempted_query_count;
       auto relation_result = query(relation.first, relation.second, input);
+      if (relation_result.action_submitted) {
+        ++result.submitted_queries;
+        ++result.actually_submitted_query_count;
+      } else {
+        ++result.not_submitted_query_count;
+      }
+      if (relation_result.submission_uncertain) {
+        ++result.submission_uncertain_query_count;
+      }
+      result.episode_cumulative_query_count =
+        config.episode_queries_used_before + result.actually_submitted_query_count;
+
       if (relation_result.resource_exhausted) {
+        result.relation_results.push_back(relation_result);
         result.status = FullPlancostDecisionStatus::RESOURCE_EXHAUSTED;
         result.reason = relation_result.reason.empty() ?
           "EPISODE_QUERY_BUDGET_EXHAUSTED" : relation_result.reason;
         return result;
       }
-      ++result.submitted_queries;
-      ++result.actually_submitted_query_count;
-      result.episode_cumulative_query_count = result.actually_submitted_query_count;
 
-      if (!relation_result.cleanup_confirmed ||
+      if (!relation_result.cleanup_confirmed || relation_result.submission_uncertain ||
         (relation_result.action_submitted && !relation_result.action_terminal_confirmed)) {
-        result.cleanup_unconfirmed = !relation_result.cleanup_confirmed;
+        result.cleanup_unconfirmed = !relation_result.cleanup_confirmed || relation_result.submission_uncertain;
         result.relation_results.push_back(relation_result);
         result.status = FullPlancostDecisionStatus::SAFETY_BLOCKED;
-        result.reason = !relation_result.cleanup_confirmed ?
+        result.reason = relation_result.submission_uncertain ?
+          "SAFETY_BLOCKED:SUBMISSION_UNCERTAIN" :
+          (!relation_result.cleanup_confirmed ?
           "SAFETY_BLOCKED:PLANNER_CLEANUP_UNCONFIRMED" :
-          "SAFETY_BLOCKED:ACTION_TERMINAL_UNCONFIRMED";
+          "SAFETY_BLOCKED:ACTION_TERMINAL_UNCONFIRMED");
         return result;
       }
       if (!relation_result.identity_verified ||
@@ -304,6 +358,7 @@ FullPlancostDecisionResult run_full_plancost(
       }
       if (relation_result.structural_invalid) {
         result.relation_results.push_back(relation_result);
+        result.discarded_query_count += count_submitted_in_matrix(result.relation_results);
         result.status = FullPlancostDecisionStatus::MAP_REBUILD_REQUIRED;
         result.reason = relation_result.reason.empty() ?
           "MAP_REBUILD_REQUIRED:STRUCTURAL_INVALID_DURING_QUERY" : relation_result.reason;
@@ -325,6 +380,8 @@ FullPlancostDecisionResult run_full_plancost(
         ++result.unknown_queries;
       }
       result.relation_results.push_back(relation_result);
+
+      if (check_expired_or_cancelled(expired_or_cancelled, cleanup, result)) {return result;}
 
       // 3. Check map/input validity immediately after every Planner query (including the last).
       const auto post_query_action = evaluate_validity_probe(
@@ -367,9 +424,11 @@ FullPlancostDecisionResult run_full_plancost(
     points.reserve(input.candidates.size() + 1U);
     points.push_back(input.robot_position);
     for (const auto & candidate : input.candidates) {points.push_back(candidate.position);}
+    std::size_t candidate_selected_first = 0U;
+    std::vector<std::size_t> candidate_selected_sequence;
     if (config.mode == FullPlancostMode::DP) {
-      result.selected_first = result.competition->selected_first;
-      result.selected_sequence = result.competition->selected_sequence;
+      candidate_selected_first = result.competition->selected_first;
+      candidate_selected_sequence = result.competition->selected_sequence;
     } else {
       DistanceOrientationConfig selector_config{config.relative_cost_slack, config.orientation_weight};
       FirstGoalFusionMode fusion = FirstGoalFusionMode::DISTANCE_AND_DIRECTION;
@@ -384,16 +443,29 @@ FullPlancostDecisionResult run_full_plancost(
         result.reason = "NO_ALLOWED_FIRST_TARGET";
         return result;
       }
-      result.selected_first = result.first_goal_evaluation->selected_first;
-      result.selected_sequence = compute_fixed_first_sequence(
-        matrix, result.effective_horizon, result.selected_first);
+      candidate_selected_first = result.first_goal_evaluation->selected_first;
+      candidate_selected_sequence = compute_fixed_first_sequence(
+        matrix, result.effective_horizon, candidate_selected_first);
     }
-    if (result.selected_first == 0U || result.selected_first > input.candidates.size() ||
-      result.selected_sequence.size() != result.effective_horizon) {
+    if (candidate_selected_first == 0U || candidate_selected_first > input.candidates.size() ||
+      candidate_selected_sequence.size() != result.effective_horizon) {
       result.status = FullPlancostDecisionStatus::SAFETY_BLOCKED;
       result.reason = "SELECTED_FIRST_TARGET_INVALID";
       return result;
     }
+    // 5. Post-DP final deadline/cancel and structural validity gate before returning DECISION_SELECTED.
+    if (check_expired_or_cancelled(expired_or_cancelled, cleanup, result)) {return result;}
+    const auto post_dp_action = evaluate_validity_probe(
+      validity_probe, refresh_input, cleanup, config, input, result);
+    if (post_dp_action == ProbeAction::RETURN_RESULT) {return result;}
+    if (post_dp_action == ProbeAction::RESTART) {
+      result.competition.reset();
+      result.first_goal_evaluation.reset();
+      continue;
+    }
+
+    result.selected_first = candidate_selected_first;
+    result.selected_sequence = std::move(candidate_selected_sequence);
     result.status = FullPlancostDecisionStatus::DECISION_SELECTED;
     result.reason = "FULL_MATRIX_RESOLVED_AND_EXACT_K_SELECTED";
     return result;

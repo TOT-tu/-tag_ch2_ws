@@ -78,6 +78,8 @@ OracleQueryResponse completed_response(
   response.admission_kind = admission;
   response.admitted_cost = cost;
   response.source_identity = source;
+  response.identity_verified = true;
+  response.contract_valid = true;
   response.submitted_at = t;
   response.completed_at = t + std::chrono::milliseconds(10);
   return response;
@@ -637,6 +639,11 @@ int main()
       t0 + std::chrono::milliseconds(static_cast<int>(20U * (index + 1U))),
       AdmissionKind::ONLINE_ESTIMATE, 5.0 + static_cast<double>(index));
     response.original_b3_status = OracleB3Status::SUCCESS;
+    response.verified_edge = expected_full_edges[index];
+    response.verified_session_id = source.candidate_session_id;
+    response.verified_batch_id = source.candidate_batch_id;
+    response.verified_frame_id = "map";
+    response.verified_epoch = source.map_epoch;
     response.currency.occupancy_changed = true;
     response.currency.rolling_matrix_eligible = true;
     response.physical_path_length_m = 3.5 + static_cast<double>(index);
@@ -655,6 +662,11 @@ int main()
   rolling_identity_failure.set_initial_freeze({source, pool});
   auto bad_identity_response = completed_response(source,
     t0 + std::chrono::milliseconds(20), AdmissionKind::DIAGNOSTIC_ONLY);
+  bad_identity_response.verified_edge = expected_full_edges.front();
+  bad_identity_response.verified_session_id = source.candidate_session_id;
+  bad_identity_response.verified_batch_id = source.candidate_batch_id;
+  bad_identity_response.verified_frame_id = "map";
+  bad_identity_response.verified_epoch = source.map_epoch;
   bad_identity_response.currency.candidate_changed = true;
   rolling_identity_failure.enqueue_query(bad_identity_response);
   const auto rolling_identity_result = run_full_plancost_rolling_decision(

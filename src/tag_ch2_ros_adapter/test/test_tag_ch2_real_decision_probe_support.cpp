@@ -87,6 +87,8 @@ OracleQueryResponse pcc_completed(
   response.original_b3_status = OracleB3Status::SUCCESS;
   response.admission_kind = AdmissionKind::B3_CURRENT;
   response.admitted_cost = cost; response.source_identity = source;
+  response.identity_verified = true;
+  response.contract_valid = true;
   response.submitted_at = submitted;
   response.completed_at = submitted + std::chrono::milliseconds(10);
   return response;
@@ -236,6 +238,8 @@ int main()
     no_result.original_b3_status = OracleB3Status::SUCCESS;
     no_result.admission_kind = AdmissionKind::NO_RESULT;
     no_result.source_identity = identity;
+    no_result.identity_verified = true;
+    no_result.contract_valid = true;
     no_result.submitted_at = t0 + std::chrono::milliseconds(200);
     no_result.completed_at = t0 + std::chrono::milliseconds(210);
     expiry.enqueue_query(no_result);

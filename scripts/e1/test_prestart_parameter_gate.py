@@ -19,6 +19,7 @@ class PrestartParameterGateTest(unittest.TestCase):
                 "ORIGINAL_MRTSP": "original_mrtsp_explorer.yaml",
                 "HEURISTIC_DP_ONLINE": "tag_ch2_online_explorer_heuristic.yaml",
                 "TWO_STAGE_OURS_ONLINE": "tag_ch2_online_explorer_ours.yaml",
+                "FULL_PLANCOST_DA_DIRECTION_V1": "tag_ch2_online_explorer_full_plancost_da_direction.yaml",
             }[mode]
         return expected_parameters(
             mode,
@@ -175,6 +176,63 @@ class PrestartParameterGateTest(unittest.TestCase):
             }))
             self.assertEqual(validate_readback_and_write_audit(
                 readback, audit, "RUN-1", "TWO_STAGE_OURS_ONLINE", "a" * 40, 0), 1)
+
+    def test_full_plancost_requires_baseline_fallback_false_and_rejects_true_missing_or_wrong_type(self):
+        import yaml
+        expected = self.specs("FULL_PLANCOST_DA_DIRECTION_V1")
+        explorer_items = expected["/frontier_explorer"]
+        baseline_item = next(
+            item for item in explorer_items if item.name == "tag_ch2_baseline_fallback_enabled"
+        )
+        self.assertEqual((baseline_item.ros_type, baseline_item.value), ("bool", False))
+        actual = self.actual(explorer_items)
+        self.assertTrue(all(x["status"] == "PASS" for x in compare_parameters(explorer_items, actual)))
+
+        bad_true = dict(actual)
+        bad_true["tag_ch2_baseline_fallback_enabled"] = ("bool", True)
+        self.assertEqual(
+            next(x for x in compare_parameters(explorer_items, bad_true)
+                 if x["name"] == "tag_ch2_baseline_fallback_enabled")["reason"],
+            "TYPE_OR_VALUE_MISMATCH",
+        )
+        bad_type = dict(actual)
+        bad_type["tag_ch2_baseline_fallback_enabled"] = ("string", "false")
+        self.assertEqual(
+            next(x for x in compare_parameters(explorer_items, bad_type)
+                 if x["name"] == "tag_ch2_baseline_fallback_enabled")["reason"],
+            "TYPE_OR_VALUE_MISMATCH",
+        )
+        bad_int = dict(actual)
+        bad_int["tag_ch2_baseline_fallback_enabled"] = ("integer", 0)
+        self.assertEqual(
+            next(x for x in compare_parameters(explorer_items, bad_int)
+                 if x["name"] == "tag_ch2_baseline_fallback_enabled")["reason"],
+            "TYPE_OR_VALUE_MISMATCH",
+        )
+
+        yaml_src = ROOT / "scripts/e2/config/tag_ch2_online_explorer_full_plancost_da_direction.yaml"
+        doc = yaml.safe_load(yaml_src.read_text(encoding="utf-8"))
+        with tempfile.TemporaryDirectory() as directory:
+            tmp_yaml = pathlib.Path(directory) / "full.yaml"
+            doc_true = json.loads(json.dumps(doc))
+            doc_true["frontier_explorer"]["ros__parameters"]["tag_ch2_baseline_fallback_enabled"] = True
+            tmp_yaml.write_text(yaml.safe_dump(doc_true), encoding="utf-8")
+            with self.assertRaisesRegex(
+                ValueError, "EXPLORER_YAML_MODE_CONTRACT_MISMATCH:FULL_PLANCOST_DA_DIRECTION_V1:tag_ch2_baseline_fallback_enabled"
+            ):
+                expected_parameters(
+                    "FULL_PLANCOST_DA_DIRECTION_V1", tmp_yaml,
+                    ROOT / "scripts/e2/e2_pilot_configuration.json", "a" * 40, "R1", "/tmp/R1")
+
+            doc_missing = json.loads(json.dumps(doc))
+            del doc_missing["frontier_explorer"]["ros__parameters"]["tag_ch2_baseline_fallback_enabled"]
+            tmp_yaml.write_text(yaml.safe_dump(doc_missing), encoding="utf-8")
+            with self.assertRaisesRegex(
+                ValueError, "EXPLORER_YAML_MODE_CONTRACT_MISMATCH:FULL_PLANCOST_DA_DIRECTION_V1:tag_ch2_baseline_fallback_enabled"
+            ):
+                expected_parameters(
+                    "FULL_PLANCOST_DA_DIRECTION_V1", tmp_yaml,
+                    ROOT / "scripts/e2/e2_pilot_configuration.json", "a" * 40, "R1", "/tmp/R1")
 
 
 if __name__ == "__main__":

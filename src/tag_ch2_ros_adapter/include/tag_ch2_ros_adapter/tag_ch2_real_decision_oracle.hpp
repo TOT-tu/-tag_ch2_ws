@@ -130,6 +130,8 @@ public:
     const Edge & edge, const FrozenSourceIdentity & identity, SteadyTimePoint at) override;
   bool confirm_cleanup(SteadyTimePoint deadline) override;
   std::size_t episode_submitted_queries() const override;
+  std::size_t episode_query_limit() const override;
+  bool stop_requested() const override;
 
   // ROS-context-only lifecycle driver.  It is intentionally nonblocking.
   void ros_tick(SteadyTimePoint now);

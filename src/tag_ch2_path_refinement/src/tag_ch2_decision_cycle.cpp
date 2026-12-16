@@ -1019,6 +1019,39 @@ DecisionResult run_decision_cycle(
   return run_decision_cycle_impl(oracle, config, decision_id);
 }
 
+RollingDecisionValidity to_rolling_decision_validity(
+  const OracleCurrencyObservation & observation,
+  const RollingGeometry & fallback_geometry,
+  std::uint64_t fallback_content_version) noexcept
+{
+  RollingDecisionValidity validity;
+  validity.source_present = !observation.source_missing;
+  validity.source_identity_matches = !observation.candidate_changed &&
+    !observation.endpoints_changed && !observation.parameter_changed &&
+    !observation.planner_config_changed;
+  validity.frame_matches = !observation.frame_incompatible;
+  validity.epoch_matches = !observation.epoch_changed;
+  validity.frozen_geometry = fallback_geometry;
+  validity.current_geometry = fallback_geometry;
+  validity.frozen_occupancy_geometry = observation.frozen_occupancy_geometry;
+  validity.current_occupancy_geometry = observation.current_occupancy_geometry;
+  validity.frozen_cost_geometry = observation.frozen_cost_geometry;
+  validity.current_cost_geometry = observation.current_cost_geometry;
+  if (!observation.frozen_occupancy_geometry && !observation.frozen_cost_geometry &&
+    observation.geometry_incompatible) {
+    validity.geometry_matches = false;
+  }
+  validity.frozen_occupancy_content_version = observation.frozen_occupancy_content_version;
+  validity.current_occupancy_content_version = observation.current_occupancy_content_version;
+  validity.frozen_cost_content_version = observation.frozen_cost_content_version;
+  validity.current_cost_content_version = observation.current_cost_content_version;
+  validity.occupancy_content_changed = observation.occupancy_changed;
+  validity.cost_content_changed = observation.raw_cost_changed;
+  validity.frozen_content_version = fallback_content_version;
+  validity.current_content_version = fallback_content_version;
+  return validity;
+}
+
 DecisionResult run_full_plancost_rolling_decision(
   DecisionOracle & oracle, const DecisionCycleConfig & config, std::uint64_t decision_id)
 {
@@ -1079,11 +1112,16 @@ DecisionResult run_full_plancost_rolling_decision(
       return input;
     };
   const auto heading = oracle.observe_motion_heading(identity, oracle.now());
+  const auto decision_started = oracle.now();
+  const auto cycle_deadline = config.cycle_duration > SteadyDuration::zero() ?
+    std::optional<SteadyTimePoint>(decision_started + config.cycle_duration) : std::nullopt;
   const auto input = make_input(*acquired, heading);
   FullPlancostConfig full_config;
   full_config.planning_horizon = config.horizon;
   full_config.relative_cost_slack = config.relative_cost_slack;
   full_config.orientation_weight = config.orientation_weight;
+  full_config.episode_query_limit = oracle.episode_query_limit();
+  full_config.episode_queries_used_before = oracle.episode_submitted_queries();
   switch (config.query_selection_policy) {
     case QuerySelectionPolicy::FULL_PLANCOST_DP_V1:
       full_config.mode = FullPlancostMode::DP; break;
@@ -1100,10 +1138,16 @@ DecisionResult run_full_plancost_rolling_decision(
   // episode-level executor budget still provides the global safety bound.
   full_config.max_queries = 0U;
   auto query = [&oracle, &identity](std::size_t source, std::size_t target,
-      const FullPlancostInput & current) {
+      const FullPlancostInput & /*current*/) {
       const auto response = oracle.submit_query({source, target}, identity, oracle.now());
       FullPlancostRelationResult relation;
       relation.query_id = response.query_id;
+      relation.action_submitted = response.query_submitted;
+      relation.submission_uncertain = response.submission_uncertain;
+      relation.action_terminal_confirmed = response.query_finished;
+      relation.cleanup_confirmed = response.cleanup == OracleCleanupStatus::CONFIRMED;
+      relation.resource_exhausted = response.resource_exhausted || response.budget_exhausted;
+      relation.reason = response.reason;
       if (response.verified_edge) {
         relation.source_node = response.verified_edge->source;
         relation.target_node = response.verified_edge->target;
@@ -1113,31 +1157,31 @@ DecisionResult run_full_plancost_rolling_decision(
         relation.epoch = response.verified_epoch;
         relation.verified_start = response.verified_start;
         relation.verified_goal = response.verified_goal;
-        relation.identity_verified = response.identity_verified;
+        relation.identity_verified = response.identity_verified &&
+          (!response.query_submitted || response.contract_valid);
       } else {
         relation.source_node = source;
         relation.target_node = target;
-        relation.session_id = response.source_identity.candidate_session_id;
-        relation.batch_id = response.source_identity.candidate_batch_id;
-        relation.frame_id = response.verified_frame_id.empty() ?
-          current.frame_id : response.verified_frame_id;
-        relation.epoch = response.source_identity.map_epoch;
-        relation.identity_verified = response.identity_verified &&
-          (!response.query_submitted || same_frozen_source_identity(response.source_identity, identity));
+        // Missing verified_edge proof must fail identity validation whenever a
+        // query was actually submitted to the action transport.
+        relation.identity_verified = !response.query_submitted && !response.submission_uncertain;
       }
-      relation.action_submitted = response.query_submitted;
-      relation.action_terminal_confirmed = response.query_finished;
-      relation.cleanup_confirmed = response.cleanup == OracleCleanupStatus::CONFIRMED;
-      relation.resource_exhausted = response.resource_exhausted;
-      relation.reason = response.reason;
-      if (response.original_b3_status == OracleB3Status::STALE && !response.resource_exhausted &&
+      if (response.original_b3_status == OracleB3Status::STALE && !relation.resource_exhausted &&
+        !response.query_submitted && relation.cleanup_confirmed) {
+        relation.structural_invalid = true;
+      } else if (response.original_b3_status == OracleB3Status::STALE && !relation.resource_exhausted &&
         relation.action_terminal_confirmed && relation.cleanup_confirmed) {
         relation.structural_invalid = true;
       }
+      const bool admission_usable =
+        response.admission_kind == AdmissionKind::B3_CURRENT ||
+        response.admission_kind == AdmissionKind::ONLINE_ESTIMATE ||
+        response.admission_kind == AdmissionKind::LIGHTWEIGHT_NONCERTIFIED_ESTIMATE;
       if (response.trusted_explicit_unreachable() && relation.action_terminal_confirmed &&
-        relation.cleanup_confirmed) {
+        relation.cleanup_confirmed && response.contract_valid) {
         relation.status = FullPlancostRelationStatus::TRUSTED_UNREACHABLE;
-      } else if (response.query_finished && relation.cleanup_confirmed && response.contract_valid &&
+      } else if (response.query_submitted && response.query_finished && relation.cleanup_confirmed &&
+        response.contract_valid && admission_usable &&
         response.original_b3_status == OracleB3Status::SUCCESS &&
         response.physical_path_length_m && std::isfinite(*response.physical_path_length_m) &&
         *response.physical_path_length_m >= 0.0) {
@@ -1147,52 +1191,28 @@ DecisionResult run_full_plancost_rolling_decision(
       return relation;
     };
   auto validity = [&oracle, &identity, &input]() {
-      const auto observation = oracle.observe_currency(identity, oracle.now());
-      RollingDecisionValidity validity;
-      validity.source_present = !observation.source_missing;
-      validity.source_identity_matches = !observation.candidate_changed &&
-        !observation.endpoints_changed && !observation.parameter_changed &&
-        !observation.planner_config_changed;
-      validity.frame_matches = !observation.frame_incompatible;
-      validity.epoch_matches = !observation.epoch_changed;
-      validity.frozen_geometry = input.geometry;
-      validity.current_geometry = input.geometry;
-      validity.frozen_occupancy_geometry = observation.frozen_occupancy_geometry;
-      validity.current_occupancy_geometry = observation.current_occupancy_geometry;
-      validity.frozen_cost_geometry = observation.frozen_cost_geometry;
-      validity.current_cost_geometry = observation.current_cost_geometry;
-      if (!observation.frozen_occupancy_geometry && !observation.frozen_cost_geometry &&
-        observation.geometry_incompatible) {
-        validity.geometry_matches = false;
-      }
-      if (observation.frozen_occupancy_content_version != 0U ||
-        observation.current_occupancy_content_version != 0U ||
-        observation.frozen_cost_content_version != 0U ||
-        observation.current_cost_content_version != 0U)
-      {
-        validity.frozen_occupancy_content_version = observation.frozen_occupancy_content_version;
-        validity.current_occupancy_content_version = observation.current_occupancy_content_version;
-        validity.frozen_cost_content_version = observation.frozen_cost_content_version;
-        validity.current_cost_content_version = observation.current_cost_content_version;
-      } else {
-        validity.frozen_content_version = identity.cost_content_version;
-        validity.current_content_version = identity.cost_content_version +
-          ((observation.raw_cost_changed || observation.occupancy_changed) ? 1U : 0U);
-      }
-      return validity;
+      return to_rolling_decision_validity(
+        oracle.observe_currency(identity, oracle.now()), input.geometry, identity.cost_content_version);
     };
   auto cleanup = [&oracle]() {
       return oracle.confirm_cleanup(oracle.now() + std::chrono::seconds(5));
     };
-  const auto finished = run_full_plancost(input, full_config, query, validity, {}, cleanup);
+  auto expired_or_cancelled = [&oracle, cycle_deadline]() {
+      return oracle.stop_requested() || (cycle_deadline && oracle.now() >= *cycle_deadline);
+    };
+  const auto finished = run_full_plancost(
+    input, full_config, query, validity, {}, cleanup, expired_or_cancelled);
   result.final_freeze_id = identity.freeze_id;
   result.source_identity = identity;
   result.selection_basis = SelectionBasis::FULL_MATRIX_QUERY;
   result.decision_mode = QuerySelectionMode::FULL_MATRIX;
   result.evidence_level = DecisionEvidenceLevel::ONLINE_HEURISTIC;
   result.verification_scope = VerificationScope::STATIC_REVIEW;
+  result.motion_heading = heading;
   result.attempted_query_count = finished.attempted_query_count;
   result.submitted_q = finished.actually_submitted_query_count;
+  result.not_submitted_query_count = finished.not_submitted_query_count;
+  result.submission_uncertain_query_count = finished.submission_uncertain_query_count;
   result.discarded_query_count = finished.discarded_query_count;
   result.episode_cumulative_query_count = std::max(
     finished.episode_cumulative_query_count, oracle.episode_submitted_queries());
@@ -1220,12 +1240,15 @@ DecisionResult run_full_plancost_rolling_decision(
     trace.edge = {relation.source_node, relation.target_node};
     trace.phase = QuerySelectionPhase::PHASE1;
     trace.selection_basis = SelectionBasis::FULL_MATRIX_QUERY;
-    trace.submitted = true;
-    trace.admission_accepted = relation.status != FullPlancostRelationStatus::UNKNOWN;
-    trace.admission_kind = relation.status == FullPlancostRelationStatus::PLANNED ?
-      AdmissionKind::ONLINE_ESTIMATE : AdmissionKind::NO_RESULT;
-    trace.original_b3_status = relation.status == FullPlancostRelationStatus::PLANNED ?
-      OracleB3Status::SUCCESS : OracleB3Status::FAILURE;
+    trace.submitted = relation.action_submitted;
+    trace.admission_accepted = relation.action_submitted &&
+      relation.status != FullPlancostRelationStatus::UNKNOWN;
+    trace.admission_kind = !relation.action_submitted ? AdmissionKind::NO_RESULT :
+      (relation.status == FullPlancostRelationStatus::PLANNED ?
+      AdmissionKind::ONLINE_ESTIMATE : AdmissionKind::NO_RESULT);
+    trace.original_b3_status = !relation.action_submitted ? OracleB3Status::NOT_RUN :
+      (relation.status == FullPlancostRelationStatus::PLANNED ?
+      OracleB3Status::SUCCESS : OracleB3Status::FAILURE);
     trace.cost_after = relation.status == FullPlancostRelationStatus::PLANNED ?
       std::optional<double>(relation.path_length_m) : std::nullopt;
     trace.physical_path_length_m = trace.cost_after;

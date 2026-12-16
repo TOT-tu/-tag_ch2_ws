@@ -604,6 +604,7 @@ void run_ros_d_group()
   {
     DecisionResult dr;
     dr.decision_id = 77U;
+    dr.source_identity = f.bundle.source_identity;
     dr.selection_status = DecisionSelectionStatus::ONLINE_SELECTED;
     dr.stop_reason = DecisionStopReason::COMPLETED;
     dr.terminal_stage = DecisionTerminalStage::COMPLETED;

@@ -405,22 +405,44 @@ void run_b_group()
     cfg.query_selection_policy = QuerySelectionPolicy::FULL_PLANCOST_DA_DIRECTION_V1;
     cfg.full_plancost_rolling_decision = true;
 
+    const auto enqueue_full_ok = [t0](SyntheticDecisionOracle & o, const FrozenSourceIdentity & id,
+      std::size_t m)
+    {
+      std::vector<Edge> edges;
+      for (std::size_t t = 1U; t <= m; ++t) {edges.push_back({0U, t});}
+      for (std::size_t s = 1U; s <= m; ++s) {
+        for (std::size_t t = 1U; t <= m; ++t) {
+          if (s != t) {edges.push_back({s, t});}
+        }
+      }
+      for (std::size_t i = 0U; i < edges.size(); ++i) {
+        OracleQueryResponse r;
+        r.state = OracleQueryState::COMPLETED;
+        r.query_submitted = true;
+        r.query_finished = true;
+        r.original_b3_status = OracleB3Status::SUCCESS;
+        r.admission_kind = AdmissionKind::B3_CURRENT;
+        r.contract_valid = true;
+        r.identity_verified = true;
+        r.source_identity = id;
+        r.query_id = 100U + i;
+        r.verified_edge = edges[i];
+        r.verified_session_id = id.candidate_session_id;
+        r.verified_batch_id = id.candidate_batch_id;
+        r.verified_frame_id = "map";
+        r.verified_epoch = id.map_epoch;
+        r.physical_path_length_m = 2.0 + static_cast<double>(i);
+        r.submitted_at = t0 + std::chrono::milliseconds(10 * static_cast<int>(i + 1));
+        r.completed_at = r.submitted_at + std::chrono::milliseconds(5);
+        o.enqueue_query(r);
+      }
+    };
+
     const auto id1 = make_identity(1U);
     const auto pool2 = make_pool({{1.0, 0.0}, {2.0, 0.0}}, "map", 100U, 100U, 1U);
     SyntheticDecisionOracle o1(t0);
     o1.set_initial_freeze({id1, pool2});
-    for (std::size_t i = 0U; i < 4U; ++i) {
-      OracleQueryResponse r;
-      r.state = OracleQueryState::COMPLETED;
-      r.query_submitted = true;
-      r.query_finished = true;
-      r.original_b3_status = OracleB3Status::SUCCESS;
-      r.source_identity = id1;
-      r.physical_path_length_m = 2.0 + static_cast<double>(i);
-      r.submitted_at = t0 + std::chrono::milliseconds(10 * static_cast<int>(i + 1));
-      r.completed_at = r.submitted_at + std::chrono::milliseconds(5);
-      o1.enqueue_query(r);
-    }
+    enqueue_full_ok(o1, id1, 2U);
     const auto res1 = run_full_plancost_rolling_decision(o1, cfg, 1U);
     assert(res1.selection_status == DecisionSelectionStatus::ONLINE_SELECTED);
     assert(res1.effective_horizon == 2U && res1.configured_horizon == 8U);
@@ -429,22 +451,30 @@ void run_b_group()
     const auto pool4 = make_pool({{1.0, 0.0}, {2.0, 0.0}, {3.0, 0.0}, {4.0, 0.0}}, "map", 100U, 100U, 2U);
     SyntheticDecisionOracle o2(t0);
     o2.set_initial_freeze({id2, pool4});
-    for (std::size_t i = 0U; i < 16U; ++i) {
-      OracleQueryResponse r;
-      r.state = OracleQueryState::COMPLETED;
-      r.query_submitted = true;
-      r.query_finished = true;
-      r.original_b3_status = OracleB3Status::SUCCESS;
-      r.source_identity = id2;
-      r.physical_path_length_m = 2.0 + static_cast<double>(i);
-      r.submitted_at = t0 + std::chrono::milliseconds(10 * static_cast<int>(i + 1));
-      r.completed_at = r.submitted_at + std::chrono::milliseconds(5);
-      o2.enqueue_query(r);
-    }
+    enqueue_full_ok(o2, id2, 4U);
     const auto res2 = run_full_plancost_rolling_decision(o2, cfg, 2U);
     assert(res2.selection_status == DecisionSelectionStatus::ONLINE_SELECTED);
     assert(res2.effective_horizon == 4U && res2.configured_horizon == 8U);
     assert(res2.submitted_q == 16U);  // B18 verified too
+
+    // R05 core negative: submitted query without verified_edge proof is rejected as SAFETY_BLOCKED.
+    SyntheticDecisionOracle o_missing_proof(t0);
+    o_missing_proof.set_initial_freeze({id1, pool2});
+    OracleQueryResponse no_proof;
+    no_proof.state = OracleQueryState::COMPLETED;
+    no_proof.query_submitted = true;
+    no_proof.query_finished = true;
+    no_proof.original_b3_status = OracleB3Status::SUCCESS;
+    no_proof.admission_kind = AdmissionKind::B3_CURRENT;
+    no_proof.contract_valid = true;
+    no_proof.identity_verified = true;
+    no_proof.source_identity = id1;
+    no_proof.physical_path_length_m = 2.0;
+    o_missing_proof.enqueue_query(no_proof);
+    const auto res_missing = run_full_plancost_rolling_decision(o_missing_proof, cfg, 99U);
+    assert(res_missing.full_plancost_status == FullPlancostDecisionStatus::SAFETY_BLOCKED);
+    assert(res_missing.selection_status == DecisionSelectionStatus::NO_VALID_DECISION);
+    assert(!res_missing.selected_first.has_value());
   }
 
   // B13 & B14: Candidate count unchanged, order/endpoints changed -> no old costs inherited
@@ -546,13 +576,14 @@ void run_b_group()
     assert(res.geometry_rebuild_count == 2U);
   }
 
-  // B17: Episode remaining budget insufficient (11 old + 16 needed, max_queries=20) -> RESOURCE_EXHAUSTED
+  // B17: Episode remaining budget insufficient (11 old + 16 needed > episode_query_limit=20)
+  // Must reject BEFORE submitting any new matrix query, keeping total submissions at 11!
   {
     const auto initial = make_input(4U, 50U);
     const auto rebuilt = make_input(4U, 51U, 1U, {120U, 100U, 0.05, 0.0, 0.0, 0.0, "map"});
     FullPlancostConfig cfg;
     cfg.planning_horizon = 4U;
-    cfg.max_queries = 20U;
+    cfg.episode_query_limit = 20U;
     bool dirty = false;
     std::size_t q_count = 0U;
     const auto res = run_full_plancost(initial, cfg,
@@ -574,7 +605,41 @@ void run_b_group()
       []() {return true;});
     assert(res.status == FullPlancostDecisionStatus::RESOURCE_EXHAUSTED);
     assert(res.selected_first == 0U && res.selected_sequence.empty());
-    assert(res.actually_submitted_query_count == 20U);
+    assert(res.actually_submitted_query_count == 11U);
+    assert(res.discarded_query_count == 11U);
+    assert(res.episode_cumulative_query_count == 11U);
+    assert(q_count == 11U);
+  }
+  // R03 core: Exact-fit episode_query_limit = 27 (11 old + 16 new) succeeds.
+  {
+    const auto initial = make_input(4U, 52U);
+    const auto rebuilt = make_input(4U, 53U, 1U, {120U, 100U, 0.05, 0.0, 0.0, 0.0, "map"});
+    FullPlancostConfig cfg;
+    cfg.planning_horizon = 4U;
+    cfg.episode_query_limit = 27U;
+    bool dirty = false;
+    std::size_t q_count = 0U;
+    const auto res = run_full_plancost(initial, cfg,
+      [&](std::size_t s, std::size_t t, const FullPlancostInput & cur) {
+        ++q_count;
+        if (cur.batch_id == 52U && q_count == 11U) {dirty = true;}
+        return ok_rel(s, t, cur, 2.0);
+      },
+      [&]() {
+        RollingDecisionValidity v;
+        v.frozen_geometry = initial.geometry;
+        v.current_geometry = dirty ? rebuilt.geometry : initial.geometry;
+        return v;
+      },
+      [&]() -> std::optional<FullPlancostInput> {
+        dirty = false;
+        return rebuilt;
+      },
+      []() {return true;});
+    assert(res.status == FullPlancostDecisionStatus::DECISION_SELECTED);
+    assert(res.actually_submitted_query_count == 27U);
+    assert(res.discarded_query_count == 11U);
+    assert(res.episode_cumulative_query_count == 27U);
   }
 }
 
@@ -654,24 +719,66 @@ void run_c_core_group()
     });
     assert(res.status == FullPlancostDecisionStatus::PARTIAL_MATRIX_UNUSABLE);
   }
+
+  // R04 core: Deadline expiry, post-DP geometry change (blocked), and post-DP content-only update (allowed)
+  {
+    std::size_t calls = 0U;
+    const auto res_expired = run_full_plancost(in, cfg,
+      [&](std::size_t s, std::size_t t, const FullPlancostInput & c) {
+        ++calls;
+        return ok_rel(s, t, c, 2.0);
+      },
+      {}, {}, []() {return true;},
+      [&]() {return calls >= 2U;});
+    assert(res_expired.status == FullPlancostDecisionStatus::PLANNER_TEMPORARY_FAILURE);
+    assert(calls == 2U);
+    assert(res_expired.selected_first == 0U);
+  }
+  {
+    std::size_t probe_calls = 0U;
+    const auto res_post_dp_geom = run_full_plancost(in, cfg,
+      [](std::size_t s, std::size_t t, const FullPlancostInput & c) {return ok_rel(s, t, c, 2.0);},
+      [&]() {
+        ++probe_calls;
+        RollingDecisionValidity v;
+        v.frozen_geometry = in.geometry;
+        v.current_geometry = probe_calls >= 11U ?
+          RollingGeometry{120U, 100U, 0.05, 0.0, 0.0, 0.0, "map"} : in.geometry;
+        return v;
+      },
+      {}, []() {return true;});
+    assert(res_post_dp_geom.status == FullPlancostDecisionStatus::MAP_REBUILD_REQUIRED);
+    assert(res_post_dp_geom.selected_first == 0U);
+    assert(res_post_dp_geom.discarded_query_count == 4U);
+  }
+  {
+    std::size_t probe_calls = 0U;
+    const auto res_post_dp_content = run_full_plancost(in, cfg,
+      [](std::size_t s, std::size_t t, const FullPlancostInput & c) {return ok_rel(s, t, c, 2.0);},
+      [&]() {
+        ++probe_calls;
+        RollingDecisionValidity v;
+        v.frozen_geometry = in.geometry;
+        v.current_geometry = in.geometry;
+        v.cost_content_changed = probe_calls >= 11U;
+        return v;
+      },
+      {}, []() {return true;});
+    assert(res_post_dp_content.status == FullPlancostDecisionStatus::DECISION_SELECTED);
+    assert(res_post_dp_content.matrix_status == "ROLLING_PLANNER_MATRIX");
+    assert(res_post_dp_content.selected_first != 0U);
+  }
 }
 
 void run_f_group()
 {
-  // Construct a 4-candidate asymmetric problem where:
+  // Construct a clean non-degenerate 4-candidate asymmetric problem:
   // - Robot at (0, 0), heading_rad = 0.0 (pointing +x)
-  // - Candidate 1 at (3.0, 3.0) (cos ~ 0.707) -> cheapest DP route starts with 1:
-  //     total exact-K cost = 5.0
-  // - Candidate 2 at (3.0, -3.0) (cos ~ 0.707), clustered near (3, -3)
-  // - Candidate 3 at (1.5, 0.0) (cos = 1.0, perfectly aligned with heading!),
-  //     fixed-first cost = 5.20 (within 10% slack of 5.0 -> 5.50), but small DA
-  // - Candidate 4 at (-3.0, 0.0) (cos = -1.0), isolated far away from others -> huge DA!
-  //     fixed-first cost = 5.30 (within 10% slack of 5.0 -> 5.50)
-  // Thus:
-  // - DP selects 1 (lowest exact-K cost 5.0)
-  // - DA selects 4 (highest distance advantage, cost 5.30 <= 5.50)
-  // - DIRECTION selects 3 (highest cos=1.0, cost 5.20 <= 5.50)
-  // - DA_DIRECTION balances DA and 0.20*cos!
+  // - Candidates:
+  //   1: (3.0, 3.0)   (cos ~ 0.707) -> DP optimal 1->2->3->4 = 5.0
+  //   2: (3.0, -3.0)  (cos ~ 0.707) -> fixed-first 2->3->4->1 = 7.5 (outside 10% band [5.0, 5.5])
+  //   3: (1.5, 0.0)   (cos = 1.0)   -> fixed-first 3->1->2->4 = 5.2 (inside band, wins DIRECTION)
+  //   4: (-3.0, 0.0)  (cos = -1.0)  -> fixed-first 4->1->2->3 = 5.3 (inside band, wins DA)
   FullPlancostInput in;
   in.session_id = "f-session";
   in.batch_id = 100U;
@@ -690,36 +797,11 @@ void run_f_group()
   };
 
   CostMatrix m(4U);
-  // 0 -> i
-  m(0, 1) = 1.0; m(0, 2) = 3.0; m(0, 3) = 1.2; m(0, 4) = 1.3;
-  // From 1: 1->2->3->4 costs 1.0 + 1.0 + 2.0 => total 5.0!
-  m(1, 2) = 1.0; m(1, 3) = 4.0; m(1, 4) = 4.0;
-  // From 2:
-  m(2, 1) = 4.0; m(2, 3) = 1.0; m(2, 4) = 4.0;
-  // From 3: 3->1->2->4 = 1.2 + 1.0 + 1.0 + 2.0 = 5.2
-  m(3, 1) = 1.0; m(3, 2) = 4.0; m(3, 4) = 4.0;
-  // From 4: 4->1->2->3 = 1.3 + 1.0 + 1.0 + 2.0 = 5.3
-  m(4, 1) = 1.0; m(4, 2) = 4.0; m(4, 3) = 4.0;
-  // Make 3->4 / 2->4 = 2.0 so 1->2->3->4 = 1+1+1+2? Wait:
-  m(2, 3) = 1.0; m(3, 4) = 2.0; // 1->2->3->4: 1.0+1.0+1.0+2.0 = 5.0!
-  m(2, 4) = 2.0;                // 3->1->2->4: 1.2+1.0+1.0+2.0 = 5.2!
-  m(1, 4) = 4.0; m(4, 3) = 4.0; // 4->1->2->3: 1.3+1.0+1.0+1.0 = 4.3? Wait, make m(2,3) = 2.0?
-  // Let's set carefully and verify with brute-force!
-  m(0, 1) = 1.0; m(0, 2) = 3.0; m(0, 3) = 1.2; m(0, 4) = 1.3;
-  m(1, 2) = 1.0; m(1, 3) = 4.0; m(1, 4) = 4.0;
-  m(2, 1) = 4.0; m(2, 3) = 1.0; m(2, 4) = 2.0;
-  m(3, 1) = 1.0; m(3, 2) = 4.0; m(3, 4) = 4.0;
-  m(4, 1) = 1.0; m(4, 2) = 2.0; m(4, 3) = 4.0;
-  // Wait:
-  // Path starting 1: 1->2->3->4 = 1.0 + 1.0 + 1.0 + 4.0 = 7.0! Wait m(3,4) was 4.0!
-  // Let's fix so EVERY route is clear:
   m(0, 1) = 1.0; m(0, 2) = 3.5; m(0, 3) = 1.2; m(0, 4) = 2.3;
   m(1, 2) = 1.0; m(1, 3) = 2.5; m(1, 4) = 2.5;
   m(2, 1) = 5.0; m(2, 3) = 1.0; m(2, 4) = 2.0;
   m(3, 1) = 1.0; m(3, 2) = 3.0; m(3, 4) = 2.0;
   m(4, 1) = 1.0; m(4, 2) = 4.8; m(4, 3) = 4.8;
-  // Wait: then 1->2->3->4 = 5.0, 3->1->2->4 = 5.2, 4->1->2->3 = 5.3, 2->... = 10.5!
-  // All within 10% of 5.0 (5.50)!
 
   auto matrix_query = [&](std::size_t s, std::size_t t, const FullPlancostInput & cur) {
       return ok_rel(s, t, cur, m(s, t));
@@ -730,53 +812,120 @@ void run_f_group()
   cfg.relative_cost_slack = 0.10;
   cfg.orientation_weight = 0.20;
 
-  // F01: DP
+  // F01 & F06: DP + brute-force exact-K check for every fixed first candidate
   cfg.mode = FullPlancostMode::DP;
   const auto r_dp = run_full_plancost(in, cfg, matrix_query);
   assert(r_dp.status == FullPlancostDecisionStatus::DECISION_SELECTED);
   assert(r_dp.selected_first == 1U);
   assert((r_dp.selected_sequence == std::vector<std::size_t>{1U, 2U, 3U, 4U}));
 
-  // F06: Brute force reference comparison on asymmetric M=4, K=4
+  std::array<double, 5> bf_cost{kInfinity, kInfinity, kInfinity, kInfinity, kInfinity};
+  std::array<std::vector<std::size_t>, 5> bf_seq;
   std::vector<std::size_t> perm{1U, 2U, 3U, 4U};
-  double best_bf = kInfinity;
-  std::vector<std::size_t> best_seq;
   do {
     const double c = m(0, perm[0]) + m(perm[0], perm[1]) + m(perm[1], perm[2]) + m(perm[2], perm[3]);
-    if (c < best_bf) {
-      best_bf = c;
-      best_seq = perm;
+    if (c < bf_cost[perm[0]]) {
+      bf_cost[perm[0]] = c;
+      bf_seq[perm[0]] = perm;
     }
   } while (std::next_permutation(perm.begin(), perm.end()));
-  assert(std::abs(r_dp.competition->costs[r_dp.selected_first] - best_bf) < 1.0e-9);
-  assert(r_dp.selected_sequence == best_seq);
+  assert(std::abs(bf_cost[1] - 5.0) < 1.0e-9 && (bf_seq[1] == std::vector<std::size_t>{1U, 2U, 3U, 4U}));
+  assert(std::abs(bf_cost[2] - 7.5) < 1.0e-9 && (bf_seq[2] == std::vector<std::size_t>{2U, 3U, 4U, 1U}));
+  assert(std::abs(bf_cost[3] - 5.2) < 1.0e-9 && (bf_seq[3] == std::vector<std::size_t>{3U, 1U, 2U, 4U}));
+  assert(std::abs(bf_cost[4] - 5.3) < 1.0e-9 && (bf_seq[4] == std::vector<std::size_t>{4U, 1U, 2U, 3U}));
+  for (std::size_t i = 1U; i <= 4U; ++i) {
+    assert(std::abs(r_dp.competition->costs[i] - bf_cost[i]) < 1.0e-9);
+  }
 
-  // F02: DA
+  // F02: DA selects 4 with exact sequence {4, 1, 2, 3}
   cfg.mode = FullPlancostMode::DISTANCE_ADVANTAGE;
   const auto r_da = run_full_plancost(in, cfg, matrix_query);
   assert(r_da.status == FullPlancostDecisionStatus::DECISION_SELECTED);
-  assert(r_da.first_goal_evaluation.has_value());
   assert(r_da.selected_first == 4U);
+  assert((r_da.selected_sequence == std::vector<std::size_t>{4U, 1U, 2U, 3U}));
   assert(r_da.selected_first != r_dp.selected_first);
 
-  // F03: DIRECTION
+  // F03: DIRECTION selects 3 with exact sequence {3, 1, 2, 4}
   cfg.mode = FullPlancostMode::DIRECTION;
   const auto r_dir = run_full_plancost(in, cfg, matrix_query);
   assert(r_dir.status == FullPlancostDecisionStatus::DECISION_SELECTED);
-  assert(r_dir.selected_first == 3U);  // (1.5, 0) has cos = 1.0 and cost 5.2 <= 5.5
+  assert(r_dir.selected_first == 3U);
+  assert((r_dir.selected_sequence == std::vector<std::size_t>{3U, 1U, 2U, 4U}));
+  assert(r_dir.selected_first != r_dp.selected_first);
 
-  // F04: DA_DIRECTION
+  // F04 & F10: DA_DIRECTION joint score verification against reference numbers
   cfg.mode = FullPlancostMode::DISTANCE_AND_DIRECTION;
   const auto r_dad = run_full_plancost(in, cfg, matrix_query);
   assert(r_dad.status == FullPlancostDecisionStatus::DECISION_SELECTED);
+  assert(r_dad.selected_first == 1U);
+  assert((r_dad.selected_sequence == std::vector<std::size_t>{1U, 2U, 3U, 4U}));
   assert(r_dad.first_goal_evaluation.has_value());
   assert(r_dad.first_goal_evaluation->reference_mode == DistanceReferenceMode::FRONTIER_PROXY);
   assert(r_dad.first_goal_evaluation->physical_distance_source == "PLANNER_PATH_LENGTH_METRES");
+  const auto find_score = [&](std::size_t first) {
+      const auto it = std::find_if(r_dad.first_goal_evaluation->candidates.begin(),
+        r_dad.first_goal_evaluation->candidates.end(),
+        [first](const auto & s) {return s.first == first;});
+      assert(it != r_dad.first_goal_evaluation->candidates.end());
+      return *it;
+    };
+  const auto s1 = find_score(1U);
+  const auto s2 = find_score(2U);
+  const auto s3 = find_score(3U);
+  const auto s4 = find_score(4U);
+  assert(s1.in_cost_band && std::abs(s1.fixed_first_cost - 5.0) < 1.0e-9 &&
+    std::abs(s1.combined_score - 0.576203965) < 1.0e-6);
+  assert(!s2.in_cost_band && std::abs(s2.fixed_first_cost - 7.5) < 1.0e-9);
+  assert(s3.in_cost_band && std::abs(s3.fixed_first_cost - 5.2) < 1.0e-9 &&
+    std::abs(s3.direction_cos - 1.0) < 1.0e-9 &&
+    std::abs(s3.combined_score - 0.547826087) < 1.0e-6);
+  assert(s4.in_cost_band && std::abs(s4.fixed_first_cost - 5.3) < 1.0e-9 &&
+    std::abs(s4.direction_cos + 1.0) < 1.0e-9 &&
+    std::abs(s4.combined_score - 0.336231884) < 1.0e-6);
 
-  // Verify DA vs DP vs DIRECTION actually distinguish candidates:
-  // Candidate 4 at (-3,0) has negative cos (-1.0), whereas Candidate 3 has cos=1.0,
-  // and Candidate 1 has lowest cost (5.0). Verify scores are non-degenerate!
-  assert(r_dp.selected_first != r_dir.selected_first);
+  // Additional R07 verification: case where DA_DIRECTION picks a DIFFERENT first target than pure DP
+  // (heading +x points at candidate 3 while pure DP starts at candidate 1 pointing backward -x)
+  {
+    FullPlancostInput in_diff = in;
+    in_diff.candidates = {
+      {1U, {-2.0, 0.0}},
+      {2U, {-2.5, 3.0}},
+      {3U, {2.0, 0.0}},
+      {4U, {2.2, 3.0}},
+    };
+    CostMatrix m_diff(4U);
+    m_diff(0, 1) = 1.0; m_diff(0, 2) = 3.0; m_diff(0, 3) = 1.1; m_diff(0, 4) = 4.0;
+    m_diff(1, 2) = 1.0; m_diff(1, 3) = 2.5; m_diff(1, 4) = 2.5;
+    m_diff(2, 1) = 4.0; m_diff(2, 3) = 1.0; m_diff(2, 4) = 2.5;
+    m_diff(3, 1) = 3.0; m_diff(3, 2) = 3.0; m_diff(3, 4) = 1.5;
+    m_diff(4, 1) = 1.0; m_diff(4, 2) = 3.0; m_diff(4, 3) = 3.0;
+    // 1->2->3->4 = 1.0 + 1.0 + 1.0 + 1.5 = 4.5 (pure DP winner)
+    // 3->4->1->2 = 1.1 + 1.5 + 1.0 + 1.0 = 4.6 (<= 4.95 slack, wins DA_DIRECTION via cos=1.0)
+    auto q_diff = [&](std::size_t s, std::size_t t, const FullPlancostInput & c) {
+        return ok_rel(s, t, c, m_diff(s, t));
+      };
+    cfg.mode = FullPlancostMode::DP;
+    const auto dp_diff = run_full_plancost(in_diff, cfg, q_diff);
+    assert(dp_diff.selected_first == 1U);
+    cfg.mode = FullPlancostMode::DISTANCE_AND_DIRECTION;
+    const auto dad_diff = run_full_plancost(in_diff, cfg, q_diff);
+    assert(dad_diff.selected_first == 3U && dad_diff.selected_first != dp_diff.selected_first);
+    assert((dad_diff.selected_sequence == std::vector<std::size_t>{3U, 4U, 1U, 2U}));
+  }
+
+  // R07 neutral direction verification when robot_heading_valid == false
+  {
+    FullPlancostInput in_no_heading = in;
+    in_no_heading.robot_heading_valid = false;
+    cfg.mode = FullPlancostMode::DISTANCE_AND_DIRECTION;
+    const auto res_no_h = run_full_plancost(in_no_heading, cfg, matrix_query);
+    assert(res_no_h.status == FullPlancostDecisionStatus::DECISION_SELECTED);
+    for (const auto & sc : res_no_h.first_goal_evaluation->candidates) {
+      assert(std::abs(sc.direction_cos) < 1.0e-12);
+    }
+    assert(res_no_h.selected_first == r_da.selected_first);
+    cfg.mode = FullPlancostMode::DISTANCE_AND_DIRECTION;
+  }
 
   // F05: Asymmetric directed matrix check (reversing C(1,2) vs C(2,1))
   assert(m(1, 2) != m(2, 1));

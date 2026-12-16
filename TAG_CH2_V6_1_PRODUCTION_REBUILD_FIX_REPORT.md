@@ -2,15 +2,15 @@
 
 ## 1. 任务目标与结论摘要
 
-- **阶段标识**: `TAG_CH2_V6_1_PRODUCTION_REBUILD_FIX`
+- **阶段标识**: `TAG_CH2_V6_1_R1_REWORK`（含初始 `TAG_CH2_V6_1_PRODUCTION_REBUILD_FIX` 与 R1 返工修订）
 - **开发分支**: `feature/ch2-v6-clean-rolling-exploration`
-- **基准提交**:
-  - Algorithm (`/home/robot/tag_ch2_ws`): `baec3e64d8fc60858d5df8edcccaa8d419d04b22`
-  - Explorer (`/home/robot/frontier_exploration_ros2`): `812757efbc79af5e1ede90ccce2f382302d0fc47`
-- **Explorer 本地交付提交 SHA**: `7dc7ea2b19574bdda62c33837bd9a1dca0aa9a87`
+- **基准提交（R1 起点 / 初始 V6）**:
+  - Algorithm (`/home/robot/tag_ch2_ws`): R1 起点 `3ea4f3f4e227010b540c42eca55e2977af4c8950`（V6 基线 `baec3e64d8fc60858d5df8edcccaa8d419d04b22`）
+  - Explorer (`/home/robot/frontier_exploration_ros2`): R1 起点 `7dc7ea2b19574bdda62c33837bd9a1dca0aa9a87`（V6 基线 `812757efbc79af5e1ede90ccce2f382302d0fc47`）
+- **Explorer 最终交付提交 SHA**: `ff99fdab3834e3d8c92b737b80cac94079f55b58`
 - **总体结论**:
-  - 已完成 V6 独立 `FULL_PLANCOST` 生产架构修复，在离线生产控制流中彻底解除对旧版 `acquire_refreeze` / `activate_refreeze`、占位 Cleanup（`[] { return true; }`）、伪造 `width += 1U` / `frame_matches = !geometry_incompatible` 耦合、`reason.find(...)` 字符串控制流和旧版 Baseline Fallback 的依赖。
-  - 已完成 88 项强制验收测试（`A01–F12`）及宿主机 Core Debug（20/20）、隔离 Jazzy Docker Debug 三包全量构建与回归（`frontier_exploration_ros2` 13/13、`tag_ch2_path_refinement` 20/20、`tag_ch2_ros_adapter` 21/21，`NDEBUG` 宏匹配均为 0）。
+  - 已完成 V6.1 R1 全部 8 项返工（`R01–R08`）：预检静态契约收紧为显式 `bool False`、消除 `RealRosDecisionOracle::ros_tick()` 持锁重入死锁、完善跨重建/跨决策 `actually_submitted_query_count`/`not_submitted_query_count`/`submission_uncertain_query_count` 与 `episode_query_limit` 预检、全链路单调 `decision_deadline` 与 `DIAGNOSTIC_ONLY` 拒收、结果冻结快照与无 fallback `verified_edge` 硬绑定、清空 V6 路径残留字符串路由、补齐穷举数值对照与 `motion_heading` 审计回读，以及更新 5 份交付文档与 `A01–F12` 逐条原生断言。
+  - 已完成 88 项强制验收（`A01–F12`）与 R1 增补验收（`R01–R08`）：Python E1/E2 预检单元测试 `33/33 OK`、宿主机 Core Debug（`20/20`）、隔离 Jazzy Docker Debug 三包全量构建与回归（`frontier_exploration_ros2` `13/13`、`tag_ch2_path_refinement` `20/20`、`tag_ch2_ros_adapter` `22/22`，含 `TIMEOUT 15` `test_tag_ch2_v6_1_r1_ros_rework`，各包 `NDEBUG` 宏匹配均为 `0`）。
   - 本阶段**未执行**任何真实 Gazebo、Explorer Start、`ComputePathToPose` 或 `NavigateToPose` 运行（`REAL_*_EXECUTED = NO`）；Run 86207 历史证据复核维持 `NAV2_ABORT_ROOT_CAUSE=UNRESOLVED`。
 - **交付门禁自检**:
   - `RUNTIME_DEPENDENCY_GIT_COVERAGE: PASS`
@@ -181,9 +181,15 @@ FrontierExplorerCore::handle_tag_ch2_decision_result()
 - [src/frontier_explorer_core_dispatch.cpp](file:///home/robot/frontier_exploration_ros2/src/frontier_explorer_core_dispatch.cpp)：类型化结果分支、取消 `reason.find`、强化身份/交叉池/Cleanup/Action 并发/Timer 停止门禁
 - [src/frontier_explorer_node.cpp](file:///home/robot/frontier_exploration_ros2/src/frontier_explorer_node.cpp)：移除旧版基于 `reason` 字符串的决策辅助推导
 - [test/test_control_service_and_idle.cpp](file:///home/robot/frontier_exploration_ros2/test/test_control_service_and_idle.cpp)：更新默认策略并把 2 条旧 Baseline 回退断言替换为 V6.1 隔离断言
-- [test/test_tag_ch2_v6_1_explorer_acceptance.cpp](file:///home/robot/frontier_exploration_ros2/test/test_tag_ch2_v6_1_explorer_acceptance.cpp)：新增 `D01–D14`、`E01–E12`、`F12` 专项验收
+- [test/test_tag_ch2_v6_1_explorer_acceptance.cpp](file:///home/robot/frontier_exploration_ros2/test/test_tag_ch2_v6_1_explorer_acceptance.cpp)：新增 `D01–D14`、`E01–E12`、`F12` 专项验收（R1 修正 `D14` 同 `batch_id` 跨池断言、`TagCh2SelectionPolicy::pending_` 取消/停机清理与 `E12` 真实取消生命周期）
 
 ### 5.2 Algorithm 仓库 (`/home/robot/tag_ch2_ws`)
+
+- **R1 新增与修订重点（`R01–R08`）**:
+  - [scripts/e1/prestart_parameter_gate.py](file:///home/robot/tag_ch2_ws/scripts/e1/prestart_parameter_gate.py) 与 [test_prestart_parameter_gate.py](file:///home/robot/tag_ch2_ws/scripts/e1/test_prestart_parameter_gate.py) / [test_ch2_formal_preflight.py](file:///home/robot/tag_ch2_ws/scripts/e2/test_ch2_formal_preflight.py)：`FULL_PLANCOST_DA_DIRECTION_V1` 强制要求显式布尔 `tag_ch2_baseline_fallback_enabled: False`；S0 `validate()` 返回 `PASS_STATIC`，反例 `True`/缺省/`"false"`/`0` 均被拒绝。
+  - [src/tag_ch2_ros_adapter/test/test_tag_ch2_v6_1_r1_ros_rework.cpp](file:///home/robot/tag_ch2_ws/src/tag_ch2_ros_adapter/test/test_tag_ch2_v6_1_r1_ros_rework.cpp)：新增并注册 `TIMEOUT 15` CTest（`22/22`），端到端验证 `R02` 无死锁并发生命周期、`R03` 跨重建/跨决策 `B07 (11+16=27)` 与 `B17 (limit=20)` 共享原子计数器、`R04` 决策截止期限与 `DIAGNOSTIC_ONLY` 拒收、`R05` 桥接四类身份破坏独立隔离、`R06` 在线节点无字符串路由与 `R07` 真实生成审计 JSON 样例回读（含 `decision_103.json`: `submitted_queries=0, not_submitted_query_count>=1, configured_horizon=8, effective_horizon=3`；`decision_103_traces.json`: `motion_heading_valid=true, source="REQUEST_ROBOT_POSE_HISTORY_MAP_FRAME"`；`decision_104_traces.json`: `motion_heading_valid=false, source="REQUEST_ROBOT_POSE_HISTORY_ZERO_DISPLACEMENT"`）。
+  - 核心/适配/决策循环契约加固：`OracleQueryResponse` 默认 `identity_verified=false`/`contract_valid=false`、移除 `verified_edge` 回退拷贝、修正 `RealRosDecisionOracle::ros_tick()` 锁序防 `executor_->request_stop()` 死锁、传递 `motion_heading` 至 `DecisionResult` 与审计文件。
+  - **被 R1 取代的旧表述**: 原 V6.1 `tag_ch2_ros_adapter` `21/21` 已更新为 `22/22`；`TAG_CH2_V6_1_ACCEPTANCE_MATRIX.json` 摘要伪代码断言已全面替换为源码逐行原生断言及 `R01–R08` 增补条目；Run 86207 四条查询偏移与 `frontier_explorer.log:25-27` 顺序已按原始日志逐纳秒勘误；**未修改历史 Git 归档提交，剩余风险仍为真实 ROS 环境尚未触发探索试点及 `NAV2_ABORT_ROOT_CAUSE=UNRESOLVED`**。
 
 - [scripts/e2/config/tag_ch2_online_explorer_full_plancost_da_direction.yaml](file:///home/robot/tag_ch2_ws/scripts/e2/config/tag_ch2_online_explorer_full_plancost_da_direction.yaml)：设置 `tag_ch2_baseline_fallback_enabled: false`
 - [src/tag_ch2_path_refinement/CMakeLists.txt](file:///home/robot/tag_ch2_ws/src/tag_ch2_path_refinement/CMakeLists.txt)：注册 `test_tag_ch2_v6_1_core_acceptance`

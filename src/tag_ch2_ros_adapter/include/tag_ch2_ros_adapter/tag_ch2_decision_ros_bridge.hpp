@@ -180,6 +180,21 @@ inline std::optional<ResolvedOnlineCandidate> resolve_online_candidate(
 
 inline bool decision_result_has_confirmed_no_valid_path(const DecisionResult & result)
 {
+  if (result.full_plancost_status.has_value()) {
+    if (*result.full_plancost_status == FullPlancostDecisionStatus::NO_SAFE_TARGET) {
+      return true;
+    }
+    for (std::size_t i = 0; i < result.selected_sequence.size(); ++i) {
+      const auto source = i == 0U ? 0U : result.selected_sequence[i - 1U];
+      const auto target = result.selected_sequence[i];
+      for (const auto & trace : result.query_trace) {
+        if (trace.edge.source == source && trace.edge.target == target && trace.submitted &&
+          trace.original_b3_status == OracleB3Status::FAILURE &&
+          trace.failure_kind == OracleFailureKind::TRUSTED_EXPLICIT_UNREACHABLE) {return true;}
+      }
+    }
+    return false;
+  }
   for (std::size_t i = 0; i < result.selected_sequence.size(); ++i) {
     const auto source = i == 0U ? 0U : result.selected_sequence[i - 1U];
     const auto target = result.selected_sequence[i];

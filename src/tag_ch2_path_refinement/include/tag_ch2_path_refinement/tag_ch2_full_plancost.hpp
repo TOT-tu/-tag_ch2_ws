@@ -81,6 +81,8 @@ struct RollingDecisionValidity
   std::uint64_t current_occupancy_content_version{};
   std::uint64_t frozen_cost_content_version{};
   std::uint64_t current_cost_content_version{};
+  bool occupancy_content_changed{};
+  bool cost_content_changed{};
 
   RollingMapChangeDetail classify_detail() const noexcept;
   RollingMapChange classify() const noexcept;
@@ -128,6 +130,7 @@ struct FullPlancostRelationResult
   double path_length_m{kInfinity};
   std::vector<Point2d> path;
   bool action_submitted{true};
+  bool submission_uncertain{};
   bool action_terminal_confirmed{};
   bool cleanup_confirmed{};
   bool identity_verified{true};
@@ -146,6 +149,8 @@ struct FullPlancostConfig
   FullPlancostMode mode{FullPlancostMode::DISTANCE_AND_DIRECTION};
   std::size_t max_geometry_rebuilds{2U};
   std::size_t max_queries{};
+  std::size_t episode_query_limit{};
+  std::size_t episode_queries_used_before{};
 };
 
 enum class FullPlancostDecisionStatus
@@ -171,6 +176,8 @@ struct FullPlancostDecisionResult
   std::size_t attempted_query_count{};
   std::size_t submitted_queries{};
   std::size_t actually_submitted_query_count{};
+  std::size_t not_submitted_query_count{};
+  std::size_t submission_uncertain_query_count{};
   std::size_t discarded_query_count{};
   std::size_t episode_cumulative_query_count{};
   std::size_t planned_queries{};
@@ -193,6 +200,7 @@ using FullPlancostQuery = std::function<FullPlancostRelationResult(
 using FullPlancostValidityProbe = std::function<RollingDecisionValidity()>;
 using FullPlancostInputRefresh = std::function<std::optional<FullPlancostInput>()>;
 using FullPlancostCleanup = std::function<bool()>;
+using FullPlancostStopOrDeadline = std::function<bool()>;
 
 FullPlancostDecisionResult run_full_plancost(
   const FullPlancostInput & input,
@@ -200,7 +208,8 @@ FullPlancostDecisionResult run_full_plancost(
   const FullPlancostQuery & query,
   const FullPlancostValidityProbe & validity_probe = {},
   const FullPlancostInputRefresh & refresh_input = {},
-  const FullPlancostCleanup & cleanup = {});
+  const FullPlancostCleanup & cleanup = {},
+  const FullPlancostStopOrDeadline & expired_or_cancelled = {});
 
 const char * to_string(FullPlancostMode value) noexcept;
 const char * to_string(RollingMapChange value) noexcept;

@@ -277,6 +277,24 @@ if(BUILD_TESTING)
   target_link_libraries(test_tag_ch2_v6_1_ros_acceptance PRIVATE tag_ch2_map_adapter)
   add_test(NAME test_tag_ch2_v6_1_ros_acceptance
     COMMAND test_tag_ch2_v6_1_ros_acceptance)
+  add_executable(test_tag_ch2_v6_1_r1_ros_rework
+    test/test_tag_ch2_v6_1_r1_ros_rework.cpp
+    src/tag_ch2_online_decision_node.cpp)
+  target_compile_features(test_tag_ch2_v6_1_r1_ros_rework PRIVATE cxx_std_17)
+  target_compile_options(test_tag_ch2_v6_1_r1_ros_rework PRIVATE -Wall -Wextra -Wpedantic)
+  target_compile_definitions(test_tag_ch2_v6_1_r1_ros_rework PRIVATE
+    TAG_CH2_ONLINE_DECISION_TEST_SEAM
+    TAG_CH2_BUILD_SOURCE_REVISION="${TAG_CH2_BUILD_SOURCE_REVISION}")
+  target_link_libraries(test_tag_ch2_v6_1_r1_ros_rework PRIVATE
+    tag_ch2_map_adapter
+    nlohmann_json::nlohmann_json
+    frontier_exploration_ros2::frontier_exploration_ros2_core
+    frontier_exploration_ros2::frontier_exploration_ros2__rosidl_typesupport_cpp)
+  ament_target_dependencies(test_tag_ch2_v6_1_r1_ros_rework PUBLIC
+    rclcpp rclcpp_action nav_msgs nav2_msgs frontier_exploration_ros2)
+  add_test(NAME test_tag_ch2_v6_1_r1_ros_rework
+    COMMAND test_tag_ch2_v6_1_r1_ros_rework)
+  set_tests_properties(test_tag_ch2_v6_1_r1_ros_rework PROPERTIES TIMEOUT 15)
   # Retired in V6: these three targets were deterministic Currency recovery
   # chains for the removed pre-V6 production contract. Their historical source
   # and results remain in Git/archive refs; they are not V6 regression gates.

@@ -53,7 +53,7 @@ MODE_CONTRACTS: dict[str, dict[str, Any]] = {
         "query_budget": 16, "max_candidates": 4, "planning_horizon": 8,
         "dp_budget": 32, "phase1_alpha": 0.4,
         "tag_ch2_candidate_export_enabled": True,
-        "tag_ch2_baseline_fallback_enabled": True,
+        "tag_ch2_baseline_fallback_enabled": False,
         "tag_ch2_legacy_decision_path_enabled": False,
         "distance_weight": 1.0, "sensor_range_m": 0.0, "gain_exponent": 0.0,
         "relative_cost_slack": 0.1, "orientation_weight": 0.2,
@@ -123,8 +123,14 @@ def expected_parameters(
         required_yaml["tag_ch2_input_refresh_max_consecutive_failures"] = 6
         required_yaml["tag_ch2_input_refresh_max_wall_time_s"] = 8.0
     for name, expected in required_yaml.items():
-        if name in explorer and explorer[name] != expected:
+        if name in explorer and (type(explorer[name]) is not type(expected) or explorer[name] != expected):
             raise ValueError(f"EXPLORER_YAML_MODE_CONTRACT_MISMATCH:{mode}:{name}")
+    if mode != "ORIGINAL_MRTSP" and contract["tag_ch2_baseline_fallback_enabled"] is False:
+        val = explorer.get("tag_ch2_baseline_fallback_enabled")
+        if type(val) is not bool or val is not False:
+            raise ValueError(
+                f"EXPLORER_YAML_MODE_CONTRACT_MISMATCH:{mode}:tag_ch2_baseline_fallback_enabled"
+            )
     for name, expected in COMMON_EXPLORER_CONTRACT.items():
         if name not in explorer:
             explorer[name] = expected

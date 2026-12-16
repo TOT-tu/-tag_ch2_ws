@@ -2,8 +2,8 @@
 
 ## 1. 审计结论摘要
 
-- **依赖覆盖结论**: `RUNTIME_DEPENDENCY_GIT_COVERAGE: PASS`
-- **构建与测试环境**: 宿主机（仅纯 C++ 核心 `tag_ch2_path_refinement`）与隔离容器镜像 `autonomous-exploration-benchmark:jazzy-harmonic`（ROS2 Jazzy + `frontier_exploration_ros2` + `tag_ch2_path_refinement` + `tag_ch2_ros_adapter`）。
+- **依赖覆盖结论**: `RUNTIME_DEPENDENCY_GIT_COVERAGE: PASS`（`R01–R08` R1 修订已同步检查：`test_tag_ch2_v6_1_r1_ros_rework.cpp` 与预检脚本改动均已纳入跟踪提交，Explorer 对应提交 `ff99fdab3834e3d8c92b737b80cac94079f55b58`）
+- **构建与测试环境**: 宿主机（纯 C++ 核心 `tag_ch2_path_refinement` 20/20 + Python E1/E2 预检 33/33）与隔离容器镜像 `autonomous-exploration-benchmark:jazzy-harmonic`（ROS2 Jazzy + `frontier_exploration_ros2` 13/13 + `tag_ch2_path_refinement` 20/20 + `tag_ch2_ros_adapter` 22/22，`ndebug_matches=0`）。
 - **真机/仿真运行状态**: 本阶段未执行任何真实 Gazebo / Nav2 / Explorer 运行；历史 Run 86207 大型原始日志目录位于仓库外（`/home/robot/TAG_CH2_V5_BOOKSTORE_ROLLING_DECISION_REAL_PILOT_20261216/`），仅作只读复核，未加入 Git。
 
 ---
@@ -52,8 +52,9 @@
    - E2 生产配置 [tag_ch2_online_explorer_full_plancost_da_direction.yaml](file:///home/robot/tag_ch2_ws/scripts/e2/config/tag_ch2_online_explorer_full_plancost_da_direction.yaml) 与 Explorer 独立配置 [tag_ch2_full_plancost_da_direction_explorer.yaml](file:///home/robot/frontier_exploration_ros2/config/tag_ch2_full_plancost_da_direction_explorer.yaml) 均设置 `tag_ch2_baseline_fallback_enabled: false`。
    - Explorer 默认基线参数 [params.yaml](file:///home/robot/frontier_exploration_ros2/config/params.yaml) 将 `tag_ch2_selection_strategy` 与 `tag_ch2_decision_mode` 均对齐为 `original_mrtsp`。
 2. **构建与覆盖来源核查**:
-   - 隔离构建在全新的容器工作区 `/tmp/tag_ch2_v6_1_debug_ws` 内从零编译安装三包（`frontier_exploration_ros2`、`tag_ch2_path_refinement`、`tag_ch2_ros_adapter`），仅继承系统 `/opt/ros/jazzy` 基础环境与两仓实时源码挂载，不存在宿主机旧 `install/` 覆盖污染。
-   - 两仓本次所有新增代码、配置、测试与报告文件均已纳入 Git 显式跟踪清单；仓库内 5 份已有未跟踪历史审计文档保持原状不删除不纳入本次提交。
+   - 隔离构建在全新的容器工作区 `/tmp/tag_ch2_v6_1_r1_debug_ws` 内从零编译安装三包（`frontier_exploration_ros2`、`tag_ch2_path_refinement`、`tag_ch2_ros_adapter`），仅继承系统 `/opt/ros/jazzy` 基础环境与两仓实时源码挂载，不存在宿主机旧 `install/` 覆盖污染。
+   - 两仓本次所有新增代码、配置、测试（含 `test_tag_ch2_v6_1_r1_ros_rework.cpp`）与 5 份更新后报告均纳入 Git 显式跟踪提交；仓库内 5 份已有未跟踪历史审计文档保持原状不删除不纳入提交。
+   - 静态参数门禁仅验证离线配置与反例契约（S0 `FULL_PLANCOST_DA_DIRECTION_V1` 返回 `PASS_STATIC`、`actual_ros_parameter_readback=NOT_RUN`），不视作真实 ROS 运行准入通过；`NAV2_ABORT_ROOT_CAUSE=UNRESOLVED`、`REAL_*_EXECUTED=NO`。
 
 ---
 

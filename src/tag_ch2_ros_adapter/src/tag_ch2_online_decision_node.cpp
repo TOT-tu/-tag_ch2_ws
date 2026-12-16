@@ -266,6 +266,7 @@ public:
   ~OnlineDecisionNode() override
   {
     if (oracle_) {
+      active_cancelled_ = true;
       oracle_->ros_request_stop();
       const bool idle = oracle_->ros_idle();
       write_oracle_cleanup_status(idle ? "ORACLE_IDLE_CONFIRMED" : "ORACLE_CLEANUP_UNCONFIRMED");
@@ -294,6 +295,7 @@ private:
       return;
     }
     if (oracle_) {
+      active_cancelled_ = true;
       oracle_->ros_request_stop();
       RCLCPP_WARN(get_logger(), "TAG_CH2 online decision cancellation requested for decision %lu",
         static_cast<unsigned long>(cancel.decision_id));
@@ -331,6 +333,12 @@ private:
     preparation_started_ = std::chrono::steady_clock::now();
     preparation_attempts_ = 0U;
     preparation_failure_reason_ = "PREPARATION_TIMEOUT";
+    preparation_failure_ros_status_ =
+      frontier_exploration_ros2::msg::TagCh2DecisionResult::STATUS_NO_VALID_DECISION;
+    preparation_failure_full_status_ = full_plancost_mode_ ?
+      std::optional<std::uint8_t>(
+        frontier_exploration_ros2::msg::TagCh2DecisionResult::FULL_STATUS_PLANNER_TEMPORARY_FAILURE) :
+      std::nullopt;
   }
 
   void process_request(const frontier_exploration_ros2::msg::TagCh2DecisionRequest & request)
@@ -344,12 +352,19 @@ private:
           "TERMINAL_PREPARATION_TIMEOUT");
       }
       pending_request_.reset();
-      publish_terminal(request, frontier_exploration_ros2::msg::TagCh2DecisionResult::STATUS_NO_VALID_DECISION,
-        preparation_failure_reason_.empty() ? "PREPARATION_TIMEOUT" : preparation_failure_reason_);
+      publish_terminal(request, preparation_failure_ros_status_,
+        preparation_failure_reason_.empty() ? "PREPARATION_TIMEOUT" : preparation_failure_reason_,
+        preparation_failure_full_status_);
       return;
     }
     ++preparation_attempts_;
     preparation_failure_reason_ = "PREPARATION_TIMEOUT";
+    preparation_failure_ros_status_ =
+      frontier_exploration_ros2::msg::TagCh2DecisionResult::STATUS_NO_VALID_DECISION;
+    preparation_failure_full_status_ = full_plancost_mode_ ?
+      std::optional<std::uint8_t>(
+        frontier_exploration_ros2::msg::TagCh2DecisionResult::FULL_STATUS_PLANNER_TEMPORARY_FAILURE) :
+      std::nullopt;
     if (worker_.joinable() || active_request_ || safety_blocked_ || request.decision_id == 0U ||
       request.batch_id != request.batch.batch_id || request.session_id != request.batch.session_id ||
       request.source_revision != source_revision_ || request.batch.source_revision != source_revision_ ||
@@ -459,19 +474,20 @@ private:
       preparation_failure_reason_ = refreshable ?
         "INITIAL_CURRENCY_INPUT_REFRESH_REQUIRED:FORMAL_MAP_OR_COST_CHANGE" :
         "NONRECOVERABLE_CURRENCY_INVALIDATION";
+      preparation_failure_ros_status_ = refreshable ?
+        frontier_exploration_ros2::msg::TagCh2DecisionResult::STATUS_RESTART_REQUIRED :
+        frontier_exploration_ros2::msg::TagCh2DecisionResult::STATUS_NO_VALID_DECISION;
+      preparation_failure_full_status_ = full_plancost_mode_ ?
+        std::optional<std::uint8_t>(refreshable ?
+          frontier_exploration_ros2::msg::TagCh2DecisionResult::FULL_STATUS_MAP_REBUILD_REQUIRED :
+          frontier_exploration_ros2::msg::TagCh2DecisionResult::FULL_STATUS_SAFETY_BLOCKED) :
+        std::nullopt;
       if (std::chrono::steady_clock::now() - preparation_started_ < decision_config_.prepare_duration) {
         return;
       }
       pending_request_.reset();
-      publish_terminal(request, refresh_reason(preparation_failure_reason_) ?
-        frontier_exploration_ros2::msg::TagCh2DecisionResult::STATUS_RESTART_REQUIRED :
-        frontier_exploration_ros2::msg::TagCh2DecisionResult::STATUS_NO_VALID_DECISION,
-        preparation_failure_reason_,
-        full_plancost_mode_ ?
-          std::optional<std::uint8_t>(refresh_reason(preparation_failure_reason_) ?
-            frontier_exploration_ros2::msg::TagCh2DecisionResult::FULL_STATUS_MAP_REBUILD_REQUIRED :
-            frontier_exploration_ros2::msg::TagCh2DecisionResult::FULL_STATUS_SAFETY_BLOCKED) :
-          std::nullopt);
+      publish_terminal(request, preparation_failure_ros_status_,
+        preparation_failure_reason_, preparation_failure_full_status_);
       return;
     }
     RealRosDecisionOracleConfig config;
@@ -522,6 +538,7 @@ private:
     active_batch_ = request.batch;
     decision_started_ = std::chrono::steady_clock::now();
     cleanup_requested_ = false;
+    active_cancelled_ = false;
     worker_done_.store(false);
     worker_ = std::thread([this, decision_id, request_config]() {
       std::optional<DecisionResult> result;
@@ -635,16 +652,63 @@ private:
     const auto request = *active_request_;
     const auto result = worker_result_;
     const auto error = worker_error_;
-    const auto message = populate_tag_ch2_decision_result_message(
+    auto message = populate_tag_ch2_decision_result_message(
       request, result, error, active_bundle_, oracle_->ros_idle(), full_plancost_mode_);
+    using ResultMsg = frontier_exploration_ros2::msg::TagCh2DecisionResult;
+    if (full_plancost_mode_ &&
+      (message.full_plancost_status == ResultMsg::FULL_STATUS_DECISION_SELECTED ||
+       message.status == ResultMsg::STATUS_ONLINE_SELECTED))
+    {
+      const auto clear_selected = [&message]() {
+          message.selected_source_index = 0U;
+          message.selected_sequence_index = 0U;
+          message.selected_sequence.clear();
+          message.selected_goal = geometry_msgs::msg::PoseStamped{};
+        };
+      if (active_cancelled_) {
+        clear_selected();
+        message.status = ResultMsg::STATUS_NO_VALID_DECISION;
+        message.full_plancost_status = ResultMsg::FULL_STATUS_PLANNER_TEMPORARY_FAILURE;
+        message.reason += ":CANCELLED_BEFORE_PUBLISH";
+      } else if (active_bundle_ && active_bundle_->joint_snapshot &&
+        active_bundle_->joint_snapshot->candidate_pool())
+      {
+        const auto & pool = *active_bundle_->joint_snapshot->candidate_pool();
+        const auto & g = pool.map_geometry();
+        const RollingGeometry fallback{
+          g.width, g.height, g.resolution, g.origin.x, g.origin.y, g.yaw, pool.map_frame_id()};
+        const auto final_obs = oracle_->observe_currency(
+          active_bundle_->source_identity, std::chrono::steady_clock::now());
+        const auto detail = to_rolling_decision_validity(
+          final_obs, fallback, active_bundle_->source_identity.cost_content_version).classify_detail();
+        if (detail.classification == RollingMapChange::SOURCE_INVALID ||
+          (detail.classification == RollingMapChange::FRAME_OR_EPOCH_INVALID &&
+           (detail.frame_mismatch || detail.source_identity_mismatch)))
+        {
+          clear_selected();
+          message.status = ResultMsg::STATUS_NO_VALID_DECISION;
+          message.full_plancost_status = ResultMsg::FULL_STATUS_SAFETY_BLOCKED;
+          message.reason += ":FINAL_PUBLISH_STRUCTURAL_SAFETY_BLOCKED";
+        } else if (detail.classification == RollingMapChange::GEOMETRY_REBUILD_REQUIRED ||
+          detail.classification == RollingMapChange::FRAME_OR_EPOCH_INVALID)
+        {
+          clear_selected();
+          message.status = ResultMsg::STATUS_RESTART_REQUIRED;
+          message.full_plancost_status = ResultMsg::FULL_STATUS_MAP_REBUILD_REQUIRED;
+          message.decision_reason_code = ResultMsg::REASON_CURRENCY_INPUT_REFRESH;
+          message.recoverable_raw_cost_change = true;
+          message.reason += ":FINAL_PUBLISH_MAP_REBUILD_REQUIRED";
+        }
+      }
+    }
     if (!message.query_cleanup_confirmed) {safety_blocked_ = true;}
     write_trace_audit(request, result, oracle_);
     if (worker_.joinable()) {worker_.join();}
     oracle_->ros_shutdown();
     result_pub_->publish(message);
-    write_audit(request, message, message.reason);
+    write_audit(request, message, message.reason, result);
     active_request_.reset(); active_batch_.reset(); active_bundle_.reset(); worker_result_.reset(); worker_error_.clear();
-    cleanup_requested_ = false; oracle_.reset(); worker_done_.store(false);
+    cleanup_requested_ = false; active_cancelled_ = false; oracle_.reset(); worker_done_.store(false);
     write_oracle_cleanup_status(message.query_cleanup_confirmed ?
       "ORACLE_IDLE_CONFIRMED" : "ORACLE_CLEANUP_UNCONFIRMED");
   }
@@ -660,7 +724,6 @@ private:
     message.status = status; message.reason = reason; message.query_cleanup_confirmed = oracle_ ? oracle_->ros_idle() : true;
     message.baseline_fallback = request.request_mode ==
       frontier_exploration_ros2::msg::TagCh2DecisionRequest::REQUEST_MODE_BASELINE_FALLBACK;
-    message.recoverable_raw_cost_change = refresh_reason(reason);
     if (full_plancost_mode_) {
       if (explicit_full_plancost_status) {
         message.full_plancost_status = *explicit_full_plancost_status;
@@ -668,17 +731,23 @@ private:
         message.full_plancost_status = ResultMsg::FULL_STATUS_SAFETY_BLOCKED;
       } else if (status == ResultMsg::STATUS_RESTART_REQUIRED) {
         message.full_plancost_status = ResultMsg::FULL_STATUS_MAP_REBUILD_REQUIRED;
-        message.decision_reason_code = ResultMsg::REASON_CURRENCY_INPUT_REFRESH;
       } else if (status == ResultMsg::STATUS_NO_VALID_DECISION) {
         message.full_plancost_status = ResultMsg::FULL_STATUS_PLANNER_TEMPORARY_FAILURE;
       }
+      if (message.full_plancost_status == ResultMsg::FULL_STATUS_MAP_REBUILD_REQUIRED) {
+        message.decision_reason_code = ResultMsg::REASON_CURRENCY_INPUT_REFRESH;
+      }
+      message.recoverable_raw_cost_change =
+        message.full_plancost_status == ResultMsg::FULL_STATUS_MAP_REBUILD_REQUIRED;
+    } else {
+      message.recoverable_raw_cost_change = refresh_reason(reason);
     }
     result_pub_->publish(message);
     if (pending_request_ && pending_request_->decision_id == request.decision_id) {
       pending_request_.reset();
       preparation_started_ = {};
     }
-    write_audit(request, message, reason);
+    write_audit(request, message, reason, std::nullopt);
   }
 
   void write_oracle_cleanup_status(const std::string & status) const
@@ -715,7 +784,8 @@ private:
   void write_audit(
     const frontier_exploration_ros2::msg::TagCh2DecisionRequest & request,
     const frontier_exploration_ros2::msg::TagCh2DecisionResult & result,
-    const std::string & detail)
+    const std::string & detail,
+    const std::optional<DecisionResult> & decision_result)
   {
     if (output_directory_.empty()) {return;}
     try {
@@ -734,6 +804,16 @@ private:
         {"reason", detail}, {"selected_source_index", result.selected_source_index},
         {"full_plancost_status", result.full_plancost_status},
         {"submitted_queries", result.submitted_queries}, {"matrix_revision", result.matrix_revision},
+        {"attempted_query_count", decision_result ? decision_result->attempted_query_count : 0U},
+        {"not_submitted_query_count", decision_result ? decision_result->not_submitted_query_count : 0U},
+        {"submission_uncertain_query_count",
+          decision_result ? decision_result->submission_uncertain_query_count : 0U},
+        {"discarded_query_count", decision_result ? decision_result->discarded_query_count : 0U},
+        {"episode_cumulative_query_count",
+          decision_result ? decision_result->episode_cumulative_query_count :
+          query_submission_counter_->load()},
+        {"configured_horizon", decision_result ? decision_result->configured_horizon : planning_horizon_},
+        {"effective_horizon", decision_result ? decision_result->effective_horizon : 0U},
         {"query_cleanup_confirmed", result.query_cleanup_confirmed},
         {"lightweight_raw_cost_currency_enabled", lightweight_raw_cost_currency_enabled_},
         {"lightweight_noncertified_estimate", result.lightweight_noncertified_estimate},
@@ -756,7 +836,15 @@ private:
         ("decision_" + std::to_string(request.decision_id) + "_traces.json");
       std::ostringstream out;
       out << "{\"decision_id\":" << request.decision_id << ",\"submitted_q\":"
-        << result->submitted_q << ",\"selected_sequence\":[";
+        << result->submitted_q
+        << ",\"attempted_query_count\":" << result->attempted_query_count
+        << ",\"not_submitted_query_count\":" << result->not_submitted_query_count
+        << ",\"submission_uncertain_query_count\":" << result->submission_uncertain_query_count
+        << ",\"discarded_query_count\":" << result->discarded_query_count
+        << ",\"episode_cumulative_query_count\":" << result->episode_cumulative_query_count
+        << ",\"configured_horizon\":" << result->configured_horizon
+        << ",\"effective_horizon\":" << result->effective_horizon
+        << ",\"selected_sequence\":[";
       for (std::size_t i = 0; i < result->selected_sequence.size(); ++i) {
         if (i) {out << ',';}
         out << result->selected_sequence[i];
@@ -933,12 +1021,16 @@ private:
   rclcpp::JumpHandler::SharedPtr jump_handler_;
   std::atomic<bool> worker_done_{false};
   bool cleanup_requested_{false};
+  bool active_cancelled_{false};
   bool safety_blocked_{false};
   std::optional<frontier_exploration_ros2::msg::TagCh2DecisionRequest> active_request_;
   std::optional<frontier_exploration_ros2::msg::TagCh2DecisionRequest> pending_request_;
   SteadyTimePoint preparation_started_{};
   std::uint64_t preparation_attempts_{0U};
   std::string preparation_failure_reason_;
+  std::uint8_t preparation_failure_ros_status_{
+    frontier_exploration_ros2::msg::TagCh2DecisionResult::STATUS_NO_VALID_DECISION};
+  std::optional<std::uint8_t> preparation_failure_full_status_;
   std::optional<FullCurrencyObservation> last_initial_currency_;
   std::optional<FrozenSourceIdentity> last_initial_identity_;
   std::set<std::string> initial_currency_observation_keys_;
