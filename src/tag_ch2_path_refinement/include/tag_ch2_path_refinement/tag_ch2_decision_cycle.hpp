@@ -190,6 +190,7 @@ public:
     const FrozenSourceIdentity & identity, SteadyTimePoint at) = 0;
   virtual MotionHeadingObservation observe_motion_heading(
     const FrozenSourceIdentity &, SteadyTimePoint) {return {};}
+  virtual std::optional<SteadyTimePoint> decision_deadline() const {return std::nullopt;}
   virtual OracleQueryResponse submit_query(
     const Edge & edge, const FrozenSourceIdentity & identity, SteadyTimePoint at) = 0;
   virtual bool confirm_cleanup(SteadyTimePoint /*deadline*/) {return true;}
@@ -303,6 +304,7 @@ struct DecisionCycleConfig
   std::size_t max_refreezes{1U};
   SteadyDuration prepare_duration{std::chrono::seconds(30)};
   SteadyDuration cycle_duration{std::chrono::seconds(1)};
+  std::optional<SteadyTimePoint> decision_deadline;
   SteadyDuration cost_max_age{std::chrono::milliseconds(500)};
   // Explicit online degradation path.  It uses C_lower and zero physical
   // queries, while allowing a raw-costmap-only currency change.

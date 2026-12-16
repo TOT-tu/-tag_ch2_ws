@@ -73,6 +73,7 @@ struct RealRosDecisionOracle::QueryExchange
   std::mutex mutex;
   std::condition_variable ready;
   bool cancelled{};
+  bool clean_deadline_or_stop_rejection{};
   bool stop_requested{};
   bool submission_attempt{};
   bool delivered{};
@@ -118,7 +119,7 @@ RealRosDecisionOracle::RealRosDecisionOracle(RealRosDecisionOracleConfig config)
     config_.initial_bundle.source_identity.candidate_pool_snapshot_id + 1U;
   next_freeze_id_ = config_.initial_bundle.source_identity.freeze_id + 1U;
   PlannerActionExecutorCallbacks callbacks;
-  callbacks.before_submit = [this](const PlannerQueryRequest & request, SteadyTimePoint) {
+  callbacks.before_submit = [this](const PlannerQueryRequest & request, SteadyTimePoint callback_now) {
       std::lock_guard<std::mutex> lock(data_mutex_);
       if (!active_ || !active_->request || active_->request.get() != &request) {
         return PlannerActionSubmissionDecision{false, PlannerQueryStatus::INVALID_REQUEST,
@@ -151,6 +152,11 @@ RealRosDecisionOracle::RealRosDecisionOracle(RealRosDecisionOracleConfig config)
         return PlannerActionSubmissionDecision{false, PlannerQueryStatus::STALE,
           "full currency is not CURRENT before planner submission"};
       }
+      const auto effective_now = config_.clock_now ? config_.clock_now() : callback_now;
+      if (config_.decision_deadline && effective_now >= *config_.decision_deadline) {
+        return PlannerActionSubmissionDecision{false, PlannerQueryStatus::TIMEOUT,
+          "DECISION_DEADLINE_EXPIRED_BEFORE_SUBMIT"};
+      }
       if (config_.executor_config.submission_counter) {
         auto current = config_.executor_config.submission_counter->load();
         while (current < config_.executor_config.submission_limit) {
@@ -181,7 +187,12 @@ RealRosDecisionOracle::~RealRosDecisionOracle()
 
 SteadyTimePoint RealRosDecisionOracle::now() const
 {
-  return std::chrono::steady_clock::now();
+  return config_.clock_now ? config_.clock_now() : std::chrono::steady_clock::now();
+}
+
+std::optional<SteadyTimePoint> RealRosDecisionOracle::decision_deadline() const
+{
+  return config_.decision_deadline;
 }
 
 std::optional<DecisionFreezeInput> RealRosDecisionOracle::acquire_initial_freeze()
@@ -582,14 +593,22 @@ OracleQueryResponse RealRosDecisionOracle::submit_query(
   exchange->identity = identity;
   exchange->requested_at = at;
   bool rejected = false;
+  bool clean_deadline_rejection = false;
   std::string rejection_reason;
+  const auto enqueue_now = now();
   {
     std::lock_guard<std::mutex> lock(command_mutex_);
     if (shutdown_ || stop_requested_ || cleanup_unconfirmed_gate_) {
       rejected = true;
+      clean_deadline_rejection = !cleanup_unconfirmed_gate_;
       rejection_reason = shutdown_ ? "ROS oracle is shut down" :
         (cleanup_unconfirmed_gate_ ? "unconfirmed Action cleanup blocks query dispatch" :
         "ROS oracle stop requested before query dispatch");
+    } else if (config_.decision_deadline &&
+      (at >= *config_.decision_deadline || enqueue_now >= *config_.decision_deadline)) {
+      rejected = true;
+      clean_deadline_rejection = true;
+      rejection_reason = "DECISION_DEADLINE_EXPIRED_BEFORE_QUEUE";
     } else {
       commands_.push_back(exchange);
     }
@@ -597,12 +616,17 @@ OracleQueryResponse RealRosDecisionOracle::submit_query(
   if (rejected) {
     std::lock_guard<std::mutex> lock(exchange->mutex);
     exchange->cancelled = true;
+    exchange->clean_deadline_or_stop_rejection = clean_deadline_rejection;
     exchange->delivered = true;
     exchange->reason = rejection_reason;
   }
 
   std::unique_lock<std::mutex> lock(exchange->mutex);
-  if (!exchange->ready.wait_for(lock, config_.query_wait_timeout,
+  auto query_wait_until = std::chrono::steady_clock::now() + config_.query_wait_timeout;
+  if (!config_.clock_now && config_.decision_deadline && *config_.decision_deadline < query_wait_until) {
+    query_wait_until = *config_.decision_deadline;
+  }
+  if (!exchange->ready.wait_until(lock, query_wait_until,
       [&exchange] {return exchange->delivered;}))
   {
     exchange->stop_requested = true;
@@ -666,7 +690,7 @@ void RealRosDecisionOracle::ros_tick(SteadyTimePoint now_value)
     std::lock_guard<std::mutex> command_lock(command_mutex_);
     stopping = stop_requested_;
   }
-  bool stop_active = stopping;
+  bool stop_active = stopping || (config_.decision_deadline && now_value >= *config_.decision_deadline);
   if (!stop_active) {
     std::lock_guard<std::mutex> lock(active_->exchange->mutex);
     stop_active = active_->exchange->stop_requested;
@@ -696,6 +720,7 @@ void RealRosDecisionOracle::ros_request_stop()
       std::lock_guard<std::mutex> lock(exchange->mutex);
       if (exchange->delivered) {continue;}
       exchange->cancelled = true;
+      exchange->clean_deadline_or_stop_rejection = true;
       exchange->delivered = true;
       exchange->reason = "ROS oracle stop requested before query dispatch";
     }
@@ -721,6 +746,7 @@ void RealRosDecisionOracle::ros_shutdown()
     {
       std::lock_guard<std::mutex> exchange_lock(exchange->mutex);
       exchange->cancelled = true;
+      exchange->clean_deadline_or_stop_rejection = true;
       exchange->delivered = true;
       exchange->reason = "ROS oracle shut down before query dispatch";
     }
@@ -919,6 +945,7 @@ void RealRosDecisionOracle::start_next_command_ros(SteadyTimePoint now_value)
     std::lock_guard<std::mutex> lock(exchange->mutex);
     if (exchange->cancelled) {
       exchange->delivered = true;
+      exchange->clean_deadline_or_stop_rejection = true;
       exchange->reason = "decision worker cancelled query before ROS dispatch";
       exchange->ready.notify_all();
       std::lock_guard<std::mutex> command_lock(command_mutex_);
@@ -926,6 +953,18 @@ void RealRosDecisionOracle::start_next_command_ros(SteadyTimePoint now_value)
       idle_cv_.notify_all();
       return;
     }
+  }
+  if (config_.decision_deadline && now_value >= *config_.decision_deadline) {
+    std::lock_guard<std::mutex> lock(exchange->mutex);
+    exchange->cancelled = true;
+    exchange->clean_deadline_or_stop_rejection = true;
+    exchange->delivered = true;
+    exchange->reason = "DECISION_DEADLINE_EXPIRED_BEFORE_START";
+    exchange->ready.notify_all();
+    std::lock_guard<std::mutex> command_lock(command_mutex_);
+    action_inflight_ = false;
+    idle_cv_.notify_all();
+    return;
   }
   if (!same_frozen_source_identity(exchange->identity, bundle.source_identity)) {
     std::lock_guard<std::mutex> lock(exchange->mutex);
@@ -1002,6 +1041,7 @@ OracleQueryResponse RealRosDecisionOracle::make_response(
   std::optional<PlannerActionExecutionResult> completion;
   std::optional<FullCurrencyObservation> at_submit;
   std::optional<FullCurrencyObservation> at_complete;
+  bool clean_pre_dispatch_rejection = false;
   {
     std::lock_guard<std::mutex> lock(exchange->mutex);
     completion = exchange->completion;
@@ -1010,9 +1050,16 @@ OracleQueryResponse RealRosDecisionOracle::make_response(
     response.query_submitted = exchange->submission_attempt;
     response.submitted_at = exchange->submitted_at.value_or(exchange->requested_at);
     response.reason = exchange->reason;
+    clean_pre_dispatch_rejection = !completion && exchange->clean_deadline_or_stop_rejection;
   }
   if (!completion) {
     response.state = OracleQueryState::NOT_SUBMITTED;
+    if (clean_pre_dispatch_rejection) {
+      response.contract_valid = true;
+      response.identity_verified = true;
+      response.original_b3_status = OracleB3Status::TIMEOUT;
+      response.failure_kind = OracleFailureKind::TIMEOUT;
+    }
     return response;
   }
   response.query_id = completion->query_id;

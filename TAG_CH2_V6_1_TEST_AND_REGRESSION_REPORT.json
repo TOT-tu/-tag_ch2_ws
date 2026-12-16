@@ -1,9 +1,9 @@
 {
-  "stage": "TAG_CH2_V6_1_R1_REWORK",
+  "stage": "TAG_CH2_V6_1_R2_PREPILOT_REWORK",
   "branch": "feature/ch2-v6-clean-rolling-exploration",
   "base_commits": {
-    "tag_ch2_ws": "3ea4f3f4e227010b540c42eca55e2977af4c8950",
-    "frontier_exploration_ros2": "7dc7ea2b19574bdda62c33837bd9a1dca0aa9a87"
+    "tag_ch2_ws": "79d0c9d5191a5c67600d466ab76c68faf4f0f872",
+    "frontier_exploration_ros2": "ff99fdab3834e3d8c92b737b80cac94079f55b58"
   },
   "v6_initial_commits": {
     "tag_ch2_ws": "baec3e64d8fc60858d5df8edcccaa8d419d04b22",
@@ -30,7 +30,7 @@
       "passed": 20,
       "failed": 0,
       "total": 20,
-      "duration_sec": 8.32
+      "duration_sec": 8.85
     },
     {
       "name": "python_e1_e2_prestart_gate",
@@ -44,7 +44,7 @@
       "passed": 33,
       "failed": 0,
       "total": 33,
-      "duration_sec": 1.72,
+      "duration_sec": 1.75,
       "static_gate_sample": {
         "FULL_PLANCOST_DA_DIRECTION_V1_S0": "PASS_STATIC",
         "actual_ros_parameter_readback": "NOT_RUN",
@@ -65,7 +65,7 @@
         "tag_ch2_ros_adapter"
       ],
       "build_type": "Debug",
-      "command": "docker run --rm -v /home/robot/tag_ch2_ws:/workspace/tag_ch2_ws:ro -v /home/robot/frontier_exploration_ros2:/workspace/frontier_exploration_ros2:ro autonomous-exploration-benchmark:jazzy-harmonic bash -lc 'set -eo pipefail; source /opt/ros/jazzy/setup.bash; ws=/tmp/tag_ch2_v6_1_r1_debug_ws; mkdir -p \"$ws/src\"; ln -s /workspace/tag_ch2_ws/src/tag_ch2_path_refinement \"$ws/src/tag_ch2_path_refinement\"; ln -s /workspace/tag_ch2_ws/src/tag_ch2_ros_adapter \"$ws/src/tag_ch2_ros_adapter\"; ln -s /workspace/frontier_exploration_ros2 \"$ws/src/frontier_exploration_ros2\"; cd \"$ws\"; colcon --log-base \"$ws/log\" build --executor sequential --packages-up-to tag_ch2_ros_adapter --build-base \"$ws/build\" --install-base \"$ws/install\" --cmake-args -DCMAKE_BUILD_TYPE=Debug -DBUILD_TESTING=ON -DCMAKE_EXPORT_COMPILE_COMMANDS=ON; ... ctest --output-on-failure'",
+      "command": "docker run --rm -v /home/robot/tag_ch2_ws:/workspace/tag_ch2_ws:ro -v /home/robot/frontier_exploration_ros2:/workspace/frontier_exploration_ros2:ro autonomous-exploration-benchmark:jazzy-harmonic bash -lc 'set -eo pipefail; source /opt/ros/jazzy/setup.bash; ws=/tmp/tag_ch2_r2_debug_ws; rm -rf \"$ws\"; mkdir -p \"$ws/src\"; ln -s /workspace/tag_ch2_ws/src/tag_ch2_path_refinement \"$ws/src/tag_ch2_path_refinement\"; ln -s /workspace/tag_ch2_ws/src/tag_ch2_ros_adapter \"$ws/src/tag_ch2_ros_adapter\"; ln -s /workspace/frontier_exploration_ros2 \"$ws/src/frontier_exploration_ros2\"; cd \"$ws\"; colcon --log-base \"$ws/log\" build --executor sequential --packages-up-to tag_ch2_ros_adapter --build-base \"$ws/build\" --install-base \"$ws/install\" --cmake-args -DCMAKE_BUILD_TYPE=Debug -DBUILD_TESTING=ON -DCMAKE_EXPORT_COMPILE_COMMANDS=ON; source \"$ws/install/setup.bash\"; ... ctest --output-on-failure'",
       "exit_code": 0,
       "ndebug_verification": {
         "frontier_exploration_ros2": 0,
@@ -77,7 +77,7 @@
           "passed": 13,
           "failed": 0,
           "total": 13,
-          "duration_sec": 48.60,
+          "duration_sec": 48.07,
           "tests": [
             "test_frontier_explorer_launch_parameter_types",
             "test_frontier_snapshot_and_search",
@@ -98,7 +98,7 @@
           "passed": 20,
           "failed": 0,
           "total": 20,
-          "duration_sec": 8.17,
+          "duration_sec": 8.09,
           "tests": [
             "test_tag_ch2_cost_model",
             "test_tag_ch2_candidate_contract",
@@ -123,10 +123,10 @@
           ]
         },
         "tag_ch2_ros_adapter": {
-          "passed": 22,
+          "passed": 23,
           "failed": 0,
-          "total": 22,
-          "duration_sec": 7.74,
+          "total": 23,
+          "duration_sec": 12.68,
           "tests": [
             "test_tag_ch2_fixed_problem_io",
             "test_tag_ch2_map_snapshot",
@@ -143,6 +143,7 @@
             "test_tag_ch2_real_decision_oracle",
             "test_tag_ch2_v6_1_ros_acceptance",
             "test_tag_ch2_v6_1_r1_ros_rework",
+            "test_tag_ch2_v6_1_r2_prepilot_rework",
             "test_tag_ch2_fixed_problem_validation",
             "test_tag_ch2_controlled_environment",
             "test_tag_ch2_real_decision_probe_support",
@@ -155,6 +156,14 @@
       }
     }
   ],
+  "r2_pre_fix_reproduction": {
+    "baseline_commit": "79d0c9d5191a5c67600d466ab76c68faf4f0f872",
+    "harness": "/tmp/r2_prefix_repro.cpp",
+    "observations": [
+      "REPRO1_SERVER_LATE_READY: sent=1 counter=1 query_submitted=1 b3_status=1",
+      "REPRO2_INFLIGHT_DEADLINE: sent=1 cancels_at_120ms_past_60ms_deadline=0 total_cancels_after_500ms_wait=1"
+    ]
+  },
   "historical_comparison_and_test_contract_updates": {
     "v6_historical_reference": {
       "tag_ch2_path_refinement": "19/19",
@@ -162,14 +171,14 @@
     },
     "v6_1_current": {
       "tag_ch2_path_refinement": "20/20 (+test_tag_ch2_v6_1_core_acceptance)",
-      "tag_ch2_ros_adapter": "22/22 (+test_tag_ch2_v6_1_ros_acceptance, +test_tag_ch2_v6_1_r1_ros_rework TIMEOUT 15)",
+      "tag_ch2_ros_adapter": "23/23 (+test_tag_ch2_v6_1_ros_acceptance, +test_tag_ch2_v6_1_r1_ros_rework TIMEOUT 15, +test_tag_ch2_v6_1_r2_prepilot_rework TIMEOUT 30)",
       "frontier_exploration_ros2": "13/13 (+test_tag_ch2_v6_1_explorer_acceptance)",
       "python_e1_e2_prestart": "33/33 (unittest)"
     },
     "superseded_claims_from_prior_v6_1": [
-      "Prior V6.1 tag_ch2_ros_adapter 21/21 superseded by R1 22/22 (added test_tag_ch2_v6_1_r1_ros_rework under TIMEOUT 15).",
-      "Prior prestart_parameter_gate allowed None/omitted tag_ch2_baseline_fallback_enabled for FULL_PLANCOST_DA_DIRECTION_V1; R1 enforces explicit bool False.",
-      "Prior acceptance matrix summarized actual_assertions replaced with verbatim assertions directly extracted from source files plus R01-R08 supplemental items.",
+      "Prior V6.1 R1 tag_ch2_ros_adapter 22/22 superseded by R2 23/23 (added test_tag_ch2_v6_1_r2_prepilot_rework under TIMEOUT 30, runtime 3.98s).",
+      "Prior R04 unified deadline lacked pre-submit check before episode budget CAS decrement, inflight ros_tick deadline cancel, and pre-publish OnlineDecisionNode::finalize_completed_request gate; R2 unifies one monotonic decision_deadline across DecisionCycle, RealRosDecisionOracle, and OnlineDecisionNode.",
+      "Prior R03/B07 multi-round ROS rework test injected synthetic BundleSetup for Round 2; R2 closes the loop through real FrontierExplorerCore -> OnlineDecisionNode -> FrontierExplorerCore across both rounds with audit/trace JSON reconciliation and negative counterexamples.",
       "Prior Run 86207 trace window summary 24.24ms-199.36ms clarified to exact Q1..Q4 submitted/completed/used offsets (Q4 completed=175786740ns, used=199361331ns) and exact frontier_explorer.log:25-27 ordering."
     ],
     "contract_aligned_test_updates": [

@@ -1113,8 +1113,14 @@ DecisionResult run_full_plancost_rolling_decision(
     };
   const auto heading = oracle.observe_motion_heading(identity, oracle.now());
   const auto decision_started = oracle.now();
-  const auto cycle_deadline = config.cycle_duration > SteadyDuration::zero() ?
-    std::optional<SteadyTimePoint>(decision_started + config.cycle_duration) : std::nullopt;
+  std::optional<SteadyTimePoint> cycle_deadline = config.decision_deadline;
+  if (const auto oracle_deadline = oracle.decision_deadline()) {
+    cycle_deadline = cycle_deadline ?
+      std::min(*cycle_deadline, *oracle_deadline) : *oracle_deadline;
+  }
+  if (!cycle_deadline && config.cycle_duration > SteadyDuration::zero()) {
+    cycle_deadline = decision_started + config.cycle_duration;
+  }
   const auto input = make_input(*acquired, heading);
   FullPlancostConfig full_config;
   full_config.planning_horizon = config.horizon;

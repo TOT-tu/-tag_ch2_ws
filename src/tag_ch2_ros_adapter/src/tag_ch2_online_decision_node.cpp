@@ -44,6 +44,24 @@ std::function<void()> tag_ch2_test_before_initial_freeze();
 std::function<void(const std::shared_ptr<MapSnapshotStore> &)> tag_ch2_test_before_initial_currency_observation();
 std::shared_ptr<rclcpp::Node> tag_ch2_test_make_online_decision_node(
   const rclcpp::NodeOptions & options);
+
+namespace
+{
+std::function<std::shared_ptr<PlannerActionTransport>()> g_test_transport_factory;
+std::function<bool(std::uint64_t)> g_test_before_finalize_publish;
+}  // namespace
+
+void tag_ch2_test_set_planner_transport_factory(
+  std::function<std::shared_ptr<PlannerActionTransport>()> factory)
+{
+  g_test_transport_factory = std::move(factory);
+}
+
+void tag_ch2_test_set_before_finalize_publish(
+  std::function<bool(std::uint64_t)> hook)
+{
+  g_test_before_finalize_publish = std::move(hook);
+}
 #endif
 
 namespace
@@ -490,15 +508,27 @@ private:
         preparation_failure_reason_, preparation_failure_full_status_);
       return;
     }
+    const auto decision_now = std::chrono::steady_clock::now();
+    const std::optional<SteadyTimePoint> unified_deadline =
+      decision_config_.cycle_duration > SteadyDuration::zero() ?
+      std::optional<SteadyTimePoint>(decision_now + decision_config_.cycle_duration) :
+      std::nullopt;
     RealRosDecisionOracleConfig config;
     config.maps = maps_; config.candidates = candidates_; config.initial_bundle = *bundle.bundle;
     config.current_planner = planner_; config.current_local_parameter_version = configuration_.local_parameter_version;
-    config.transport_action_name = planner_.action_name; config.transport = make_rclcpp_planner_action_transport(this, planner_.action_name);
+    config.transport_action_name = planner_.action_name;
+#ifdef TAG_CH2_ONLINE_DECISION_TEST_SEAM
+    config.transport = g_test_transport_factory ?
+      g_test_transport_factory() : make_rclcpp_planner_action_transport(this, planner_.action_name);
+#else
+    config.transport = make_rclcpp_planner_action_transport(this, planner_.action_name);
+#endif
     config.executor_config.server_wait_seconds = server_wait_seconds_;
     config.executor_config.query_seconds = query_seconds_;
     config.executor_config.cleanup_seconds = cleanup_seconds_;
     config.executor_config.submission_counter = query_submission_counter_;
     config.executor_config.submission_limit = episode_query_budget_;
+    config.decision_deadline = unified_deadline;
     config.cost_admission.max_age = decision_config_.cost_max_age;
     config.lightweight_raw_cost_currency_enabled = lightweight_raw_cost_currency_enabled_;
     config.rolling_planner_matrix_enabled = full_plancost_mode_;
@@ -507,7 +537,7 @@ private:
     config.cost_admission.lightweight_raw_cost_currency_enabled = lightweight_raw_cost_currency_enabled_;
     config.cost_admission.rolling_planner_matrix_enabled = full_plancost_mode_;
     config.risk_admission.lightweight_raw_cost_currency_enabled = lightweight_raw_cost_currency_enabled_;
-    config.cost_admission.decision_deadline = std::chrono::steady_clock::now() + decision_config_.cycle_duration;
+    config.cost_admission.decision_deadline = unified_deadline;
     config.risk_admission.max_age = risk_max_age_; config.required_source_revision = source_revision_;
     config.max_candidates = configuration_.values.max_candidates;
     config.max_candidate_map_time_delta_ns = configuration_.values.max_candidate_map_time_delta_ns;
@@ -524,8 +554,10 @@ private:
 #endif
     oracle_ = std::make_shared<RealRosDecisionOracle>(std::move(config));
     active_bundle_ = *bundle.bundle;
+    active_decision_deadline_ = unified_deadline;
     auto request_config = full_plancost_mode_ ? decision_config_ :
       with_effective_horizon(decision_config_, *bundle.bundle);
+    request_config.decision_deadline = unified_deadline;
     if (request.request_mode ==
       frontier_exploration_ros2::msg::TagCh2DecisionRequest::REQUEST_MODE_BASELINE_FALLBACK) {
       request_config.query_budget = 0U;
@@ -536,7 +568,7 @@ private:
     pending_request_.reset();
     preparation_started_ = {};
     active_batch_ = request.batch;
-    decision_started_ = std::chrono::steady_clock::now();
+    decision_started_ = decision_now;
     cleanup_requested_ = false;
     active_cancelled_ = false;
     worker_done_.store(false);
@@ -647,17 +679,33 @@ private:
 
   void finalize_completed_request()
   {
+#ifdef TAG_CH2_ONLINE_DECISION_TEST_SEAM
+    if (g_test_before_finalize_publish) {
+      std::uint64_t ready_decision_id = 0U;
+      {
+        std::lock_guard<std::mutex> lock(mutex_);
+        if (active_request_ && worker_done_.load() && oracle_ && oracle_->ros_idle()) {
+          ready_decision_id = active_request_->decision_id;
+        }
+      }
+      if (ready_decision_id != 0U && !g_test_before_finalize_publish(ready_decision_id)) {
+        return;
+      }
+    }
+#endif
     std::lock_guard<std::mutex> lock(mutex_);
     if (!active_request_ || !worker_done_.load() || !oracle_ || !oracle_->ros_idle()) {return;}
     const auto request = *active_request_;
-    const auto result = worker_result_;
+    auto result = worker_result_;
     const auto error = worker_error_;
     auto message = populate_tag_ch2_decision_result_message(
       request, result, error, active_bundle_, oracle_->ros_idle(), full_plancost_mode_);
     using ResultMsg = frontier_exploration_ros2::msg::TagCh2DecisionResult;
-    if (full_plancost_mode_ &&
+    const bool core_selected = full_plancost_mode_ &&
       (message.full_plancost_status == ResultMsg::FULL_STATUS_DECISION_SELECTED ||
-       message.status == ResultMsg::STATUS_ONLINE_SELECTED))
+       message.status == ResultMsg::STATUS_ONLINE_SELECTED);
+    bool publish_stage_rejected = false;
+    if (core_selected)
     {
       const auto clear_selected = [&message]() {
           message.selected_source_index = 0U;
@@ -666,10 +714,19 @@ private:
           message.selected_goal = geometry_msgs::msg::PoseStamped{};
         };
       if (active_cancelled_) {
+        publish_stage_rejected = true;
         clear_selected();
         message.status = ResultMsg::STATUS_NO_VALID_DECISION;
         message.full_plancost_status = ResultMsg::FULL_STATUS_PLANNER_TEMPORARY_FAILURE;
         message.reason += ":CANCELLED_BEFORE_PUBLISH";
+      } else if (active_decision_deadline_ &&
+        std::chrono::steady_clock::now() >= *active_decision_deadline_)
+      {
+        publish_stage_rejected = true;
+        clear_selected();
+        message.status = ResultMsg::STATUS_NO_VALID_DECISION;
+        message.full_plancost_status = ResultMsg::FULL_STATUS_PLANNER_TEMPORARY_FAILURE;
+        message.reason += ":DECISION_DEADLINE_EXPIRED_BEFORE_PUBLISH";
       } else if (active_bundle_ && active_bundle_->joint_snapshot &&
         active_bundle_->joint_snapshot->candidate_pool())
       {
@@ -685,6 +742,7 @@ private:
           (detail.classification == RollingMapChange::FRAME_OR_EPOCH_INVALID &&
            (detail.frame_mismatch || detail.source_identity_mismatch)))
         {
+          publish_stage_rejected = true;
           clear_selected();
           message.status = ResultMsg::STATUS_NO_VALID_DECISION;
           message.full_plancost_status = ResultMsg::FULL_STATUS_SAFETY_BLOCKED;
@@ -692,6 +750,7 @@ private:
         } else if (detail.classification == RollingMapChange::GEOMETRY_REBUILD_REQUIRED ||
           detail.classification == RollingMapChange::FRAME_OR_EPOCH_INVALID)
         {
+          publish_stage_rejected = true;
           clear_selected();
           message.status = ResultMsg::STATUS_RESTART_REQUIRED;
           message.full_plancost_status = ResultMsg::FULL_STATUS_MAP_REBUILD_REQUIRED;
@@ -700,14 +759,37 @@ private:
           message.reason += ":FINAL_PUBLISH_MAP_REBUILD_REQUIRED";
         }
       }
+      const std::size_t core_selected_first_val = (result && result->selected_first) ? *result->selected_first : 0U;
+      const int core_full_status_val =
+        (result && result->full_plancost_status) ? static_cast<int>(*result->full_plancost_status) : -1;
+      if (publish_stage_rejected && result) {
+        result->discarded_query_count = std::max(result->discarded_query_count, result->submitted_q);
+        result->selected_first.reset();
+        result->selected_sequence.clear();
+      }
+      if (!message.query_cleanup_confirmed) {safety_blocked_ = true;}
+      write_trace_audit(request, result, oracle_, core_selected, publish_stage_rejected,
+        message.full_plancost_status, core_selected_first_val, core_full_status_val);
+      if (worker_.joinable()) {worker_.join();}
+      oracle_->ros_shutdown();
+      result_pub_->publish(message);
+      write_audit(request, message, message.reason, result, core_selected, publish_stage_rejected,
+        core_selected_first_val, core_full_status_val);
+    } else {
+      const std::size_t core_selected_first_val = (result && result->selected_first) ? *result->selected_first : 0U;
+      const int core_full_status_val =
+        (result && result->full_plancost_status) ? static_cast<int>(*result->full_plancost_status) : -1;
+      if (!message.query_cleanup_confirmed) {safety_blocked_ = true;}
+      write_trace_audit(request, result, oracle_, core_selected, publish_stage_rejected,
+        message.full_plancost_status, core_selected_first_val, core_full_status_val);
+      if (worker_.joinable()) {worker_.join();}
+      oracle_->ros_shutdown();
+      result_pub_->publish(message);
+      write_audit(request, message, message.reason, result, core_selected, publish_stage_rejected,
+        core_selected_first_val, core_full_status_val);
     }
-    if (!message.query_cleanup_confirmed) {safety_blocked_ = true;}
-    write_trace_audit(request, result, oracle_);
-    if (worker_.joinable()) {worker_.join();}
-    oracle_->ros_shutdown();
-    result_pub_->publish(message);
-    write_audit(request, message, message.reason, result);
-    active_request_.reset(); active_batch_.reset(); active_bundle_.reset(); worker_result_.reset(); worker_error_.clear();
+    active_request_.reset(); active_batch_.reset(); active_bundle_.reset();
+    active_decision_deadline_.reset(); worker_result_.reset(); worker_error_.clear();
     cleanup_requested_ = false; active_cancelled_ = false; oracle_.reset(); worker_done_.store(false);
     write_oracle_cleanup_status(message.query_cleanup_confirmed ?
       "ORACLE_IDLE_CONFIRMED" : "ORACLE_CLEANUP_UNCONFIRMED");
@@ -785,7 +867,11 @@ private:
     const frontier_exploration_ros2::msg::TagCh2DecisionRequest & request,
     const frontier_exploration_ros2::msg::TagCh2DecisionResult & result,
     const std::string & detail,
-    const std::optional<DecisionResult> & decision_result)
+    const std::optional<DecisionResult> & decision_result,
+    bool core_selected = false,
+    bool publish_stage_rejected = false,
+    std::size_t core_selected_first = 0U,
+    int core_full_plancost_status = -1)
   {
     if (output_directory_.empty()) {return;}
     try {
@@ -803,6 +889,11 @@ private:
         {"baseline_rejection_reason", result.baseline_rejection_reason},
         {"reason", detail}, {"selected_source_index", result.selected_source_index},
         {"full_plancost_status", result.full_plancost_status},
+        {"published_full_plancost_status", result.full_plancost_status},
+        {"core_selected", core_selected},
+        {"core_selected_first", core_selected_first},
+        {"core_full_plancost_status", core_full_plancost_status},
+        {"publish_stage_rejected", publish_stage_rejected},
         {"submitted_queries", result.submitted_queries}, {"matrix_revision", result.matrix_revision},
         {"attempted_query_count", decision_result ? decision_result->attempted_query_count : 0U},
         {"not_submitted_query_count", decision_result ? decision_result->not_submitted_query_count : 0U},
@@ -827,7 +918,12 @@ private:
   void write_trace_audit(
     const frontier_exploration_ros2::msg::TagCh2DecisionRequest & request,
     const std::optional<DecisionResult> & result,
-    const std::shared_ptr<RealRosDecisionOracle> & oracle)
+    const std::shared_ptr<RealRosDecisionOracle> & oracle,
+    bool core_selected = false,
+    bool publish_stage_rejected = false,
+    std::uint8_t published_full_plancost_status = 0U,
+    std::size_t core_selected_first = 0U,
+    int core_full_plancost_status = -1)
   {
     if (output_directory_.empty() || !result) {return;}
     try {
@@ -837,6 +933,11 @@ private:
       std::ostringstream out;
       out << "{\"decision_id\":" << request.decision_id << ",\"submitted_q\":"
         << result->submitted_q
+        << ",\"core_selected\":" << (core_selected ? "true" : "false")
+        << ",\"core_selected_first\":" << core_selected_first
+        << ",\"core_full_plancost_status\":" << core_full_plancost_status
+        << ",\"publish_stage_rejected\":" << (publish_stage_rejected ? "true" : "false")
+        << ",\"published_full_plancost_status\":" << static_cast<unsigned>(published_full_plancost_status)
         << ",\"attempted_query_count\":" << result->attempted_query_count
         << ",\"not_submitted_query_count\":" << result->not_submitted_query_count
         << ",\"submission_uncertain_query_count\":" << result->submission_uncertain_query_count
@@ -1039,6 +1140,7 @@ private:
   std::optional<DecisionResult> worker_result_;
   std::string worker_error_;
   std::optional<RosFrozenDecisionBundle> active_bundle_;
+  std::optional<SteadyTimePoint> active_decision_deadline_;
   std::optional<frontier_exploration_ros2::msg::TagCh2FrontierBatch> latest_batch_;
   rclcpp::Subscription<frontier_exploration_ros2::msg::TagCh2DecisionRequest>::SharedPtr request_sub_;
   rclcpp::Subscription<frontier_exploration_ros2::msg::TagCh2DecisionCancel>::SharedPtr cancel_sub_;

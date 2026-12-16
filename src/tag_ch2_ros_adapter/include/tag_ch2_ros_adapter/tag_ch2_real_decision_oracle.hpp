@@ -37,6 +37,8 @@ struct RealRosDecisionOracleConfig
   std::optional<std::int64_t> max_candidate_map_time_delta_ns{2000000000LL};
   std::chrono::steady_clock::duration query_wait_timeout{std::chrono::seconds(5)};
   std::chrono::steady_clock::duration cleanup_wait_timeout{std::chrono::seconds(5)};
+  std::optional<SteadyTimePoint> decision_deadline;
+  std::function<SteadyTimePoint()> clock_now;
   bool baseline_fallback{};
   bool lightweight_raw_cost_currency_enabled{false};
   bool rolling_planner_matrix_enabled{false};
@@ -112,6 +114,7 @@ public:
   ~RealRosDecisionOracle() override;
 
   SteadyTimePoint now() const override;
+  std::optional<SteadyTimePoint> decision_deadline() const override;
   std::optional<DecisionFreezeInput> acquire_initial_freeze() override;
   InitialFreezeFailure initial_freeze_failure() const override;
   RefreezeAcquireResult acquire_refreeze(
