@@ -1,0 +1,36 @@
+{
+  "schema": "tag_ch2_v4_extra_bookstore_evidence_index_v1",
+  "task_id": "TAG_CH2-V4-EXTRA-BOOKSTORE-EXPLORATION-86206",
+  "run_id": "86206",
+  "episode_id": "CH2_FORMAL_FULL_PLANCOST_DA_DIRECTION_V1_S0_86206",
+  "raw_root": "/home/robot/TAG_CH2_V4_BOOKSTORE_JSON_MONITOR_FALLBACK_20261216/attempt_04",
+  "large_raw_logs_committed": false,
+  "key_files": {
+    "attempt_04.static_gate.json": {"sha256": "5f1aa8ac0d3b5476183470af44bd9b0c18f0861eccf5004f41297bfb1e1a1664", "status": "PASS_STATIC"},
+    "attempt_04.identity.json": {"sha256": "5cb2c87fdbaf6e8b131655b4ae9d0c0620da83928060db8a9121fabfb6ca2462", "status": "RESERVED"},
+    "attempt_04.cleanup.txt": {"sha256": "3d8e244279c26d0c743340fe2112972188e8773d5a9f75b588e748f0107b611b", "status": "run_exit=2 remove_exit=0 absent_exit=1"},
+    "attempt_04/outer_capture/runner_stderr.log": {"sha256": "e25fbaa2a5861ed40dcbdb173e4e96087747769b4cbc89f1f697b58df4569f0a", "status": "PRESENT_AND_READABLE"},
+    "attempt_04/outer_capture/runner_exit_status.json": {"sha256": "7357618f68cc7cfb9e85c8ead22376b9a0a801b659c47c40a94999286e99c694", "status": "runner_exit_code=2"},
+    "attempt_04/episode/runtime_stop_trigger.json": {"sha256": "feff71129caaaf6719d92b719eec8a825fc45491d07d65d32a0722e0045640de", "status": "EXPLORATION_RECOVERY_EXHAUSTED"},
+    "attempt_04/episode/process_cleanup_summary.txt": {"sha256": "ddc0816aeb5139ee6a8530ff0c04a5023df069de2edfec812172a6b9bb7ae01b", "status": "CLEANUP_CONFIRMED"},
+    "attempt_04/episode/frontier_explorer.log": {"sha256": "a87b0846bad7b90000b3ace5f59a5c5ba965f84fdff5a963b4d408219e1b85ee", "status": "PRESENT_AND_READABLE"},
+    "attempt_04/episode/metrics/episode_metric_admission.json": {"sha256": "6bd21fa1b88f7e4afe61ebfcfc4e8476545a7dceb1a57c9fa88da4c1c3548bc5", "status": "NOT_ADMITTED"},
+    "attempt_04/episode/critical_evidence_index.json": {"sha256": "c5796dd9ef8fea6fe37bddf5be39df050c480f043ef2b637d329cc5f08d2511f", "status": "missing_required_files=[]"},
+    "attempt_04.coverage_evaluation.json": {"sha256": "0fe9c58a654f1c3a271c68f5018079f5c635eec17e2152885183fdf28a7dd27f", "status": "MAP_METRIC_COMPUTED"}
+  },
+  "reconciliation": {
+    "exploration_started": true,
+    "frontier_exhausted": false,
+    "return_succeeded": false,
+    "exploration_dispatches": 2,
+    "all_dispatched_goals_terminal": true,
+    "cleanup_confirmed": true,
+    "evidence_state": "EVIDENCE_COMPLETE"
+  },
+  "prestart_failed_attempt": {
+    "root": "/home/robot/TAG_CH2_V4_BOOKSTORE_JSON_MONITOR_FALLBACK_20261216/attempt_03",
+    "start_sent": false,
+    "stderr_sha256": "6cb99b72ab4e30236f157e4bb766a07d3ac09a1216648225ee14014a115db4e3",
+    "reason": "algorithm checkout has tracked production changes"
+  }
+}

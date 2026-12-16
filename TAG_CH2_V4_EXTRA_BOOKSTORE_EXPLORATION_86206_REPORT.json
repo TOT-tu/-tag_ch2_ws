@@ -1,0 +1,90 @@
+{
+  "schema": "tag_ch2_v4_extra_bookstore_exploration_report_v1",
+  "task_id": "TAG_CH2-V4-EXTRA-BOOKSTORE-EXPLORATION-86206",
+  "status": "INCOMPLETE",
+  "runtime_status": {
+    "real_exploration_entered": "PASS",
+    "continuity_pass": "PARTIAL",
+    "full_exploration_completed": "FAIL",
+    "evidence_degraded": false,
+    "metric_admission": "NOT_GRANTED",
+    "explorer_start_count": 1,
+    "second_start_count": 0
+  },
+  "identity": {
+    "algorithm_id": "FULL_PLANCOST_DA_DIRECTION_V1",
+    "algorithm_runtime_sha": "f0879065c7c18ff482976bac27825d9b7481f9c6",
+    "explorer_runtime_sha": "79c63e292b2ed5022b680c7233f7b2c705d1d4d4",
+    "run_id": "86206",
+    "episode_id": "CH2_FORMAL_FULL_PLANCOST_DA_DIRECTION_V1_S0_86206",
+    "scene": "bookstore",
+    "start": "S0",
+    "docker_image": "sha256:8a4fb7bc31bc7ea81893e34e5d979acd02bf8f220ed95f17c56500242c2a1e59",
+    "rmw": "rmw_fastrtps_cpp",
+    "ros_domain_id": "223"
+  },
+  "attempts": {
+    "attempt_03": {
+      "start_sent": false,
+      "status": "PRESTART_FAILED",
+      "reason": "algorithm checkout has tracked production changes",
+      "runner_exit_code": 1,
+      "evidence_root": "/home/robot/TAG_CH2_V4_BOOKSTORE_JSON_MONITOR_FALLBACK_20261216/attempt_03"
+    },
+    "attempt_04": {
+      "start_sent": true,
+      "start_accepted": true,
+      "status": "EXPLORATION_RECOVERY_EXHAUSTED",
+      "runner_exit_code": 2,
+      "evidence_root": "/home/robot/TAG_CH2_V4_BOOKSTORE_JSON_MONITOR_FALLBACK_20261216/attempt_04"
+    }
+  },
+  "events": [
+    "EXPLORATION_STARTED",
+    "DISPATCH_1_ACCEPTED",
+    "DISPATCH_1_CANCELED",
+    "DISPATCH_2_ACCEPTED",
+    "DISPATCH_2_CANCELED",
+    "EXPLORATION_RECOVERY_EXHAUSTED",
+    "STOP",
+    "IDLE_CONFIRMED",
+    "CLEANUP_CONFIRMED"
+  ],
+  "stop_reason": {
+    "reason": "EXPLORATION_RECOVERY_EXHAUSTED:NONREFRESH_FAILURE_LIMIT",
+    "reason_category": "RECOVERY_BUDGET_EXHAUSTED",
+    "nonrefresh_failure_count": 2
+  },
+  "navigation": {
+    "exploration_goal_count": 2,
+    "goals_entered_executing": 2,
+    "goals_terminal": 2,
+    "terminal_status": "CANCELED(5)",
+    "goals": [
+      {"dispatch_id": 1, "goal_uuid": "7359a0f78977d715d791118975f48817", "terminal_status": 5},
+      {"dispatch_id": 2, "goal_uuid": "46b7d2298253a2127b76267a4d03c356", "terminal_status": 5}
+    ],
+    "return_succeeded": false
+  },
+  "map_diagnostic": {
+    "coverage_evaluation": "MAP_METRIC_COMPUTED",
+    "fixed_roi_metric": "FIXED_ROI_METRIC_QUALIFIED",
+    "diagnostic_coverage_percent": 36.43718397510696,
+    "not_world_truth": true,
+    "complete_map_sequence": false
+  },
+  "cleanup": {
+    "process_cleanup": "CONFIRMED",
+    "oracle_cleanup": "ORACLE_IDLE_CONFIRMED",
+    "observer_flush": "CONFIRMED",
+    "critical_evidence_missing_required_files": []
+  },
+  "integrity": {
+    "runtime_dependency_git_coverage": "PASS",
+    "acceptance_evidence_integrity": "PASS",
+    "large_raw_logs_committed": false,
+    "word_document_modified": false,
+    "skill_sha256": "1f5869bfe21f08498673e081fb62416ffa93b826e05d0a3b28a773772c2007f2"
+  },
+  "next_action": "STOP_AND_WAIT"
+}
