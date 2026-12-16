@@ -661,9 +661,8 @@ int main()
     rolling_identity_failure, full_config, 1U);
   assert(rolling_identity_result.selection_status == DecisionSelectionStatus::NO_VALID_DECISION &&
     rolling_identity_result.stop_reason == DecisionStopReason::HARD_INVALIDATION &&
-    rolling_identity_result.refreeze_trace.empty() &&
-    rolling_identity_result.reason == "FULL_PLANCOST_ROLLING_STRUCTURAL_RESULT_INVALID");
-  std::cout << "FULL_PLANCOST_V5_STRUCTURAL_IDENTITY_BLOCK PASS\n";
+    rolling_identity_result.reason.find("PARTIAL_MATRIX_UNUSABLE") != std::string::npos);
+  std::cout << "FULL_PLANCOST_V6_STRUCTURAL_IDENTITY_BLOCK PASS\n";
 
   // A partial matrix may be used only when the exact-K DP sequence is formed
   // entirely from admitted edges. Unknown relations are excluded, not

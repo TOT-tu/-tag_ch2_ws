@@ -1,4 +1,5 @@
 #include "tag_ch2_path_refinement/tag_ch2_decision_cycle.hpp"
+#include "tag_ch2_path_refinement/tag_ch2_full_plancost.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -1029,9 +1030,149 @@ DecisionResult run_full_plancost_rolling_decision(
     result.reason = "FULL_PLANCOST_ROLLING_REQUIRES_FULL_PLANCOST_POLICY";
     return result;
   }
-  auto rolling_config = config;
-  rolling_config.full_plancost_rolling_decision = true;
-  return run_decision_cycle_impl(oracle, rolling_config, decision_id);
+  // V6 deliberately does not delegate to run_decision_cycle_impl.  The
+  // historical Currency/Refreeze/Paper dispatcher remains available only for
+  // legacy callers; this path owns its M^2 matrix and typed result contract.
+  const auto acquired = oracle.acquire_initial_freeze();
+  result.decision_id = decision_id;
+  result.terminal_stage = DecisionTerminalStage::INITIAL_FREEZE_ACQUIRE;
+  if (!acquired) {
+    result.stop_reason = DecisionStopReason::HARD_INVALIDATION;
+    result.reason = "FULL_PLANCOST_INITIAL_INPUT_UNAVAILABLE:" + oracle.initial_freeze_failure().reason;
+    return result;
+  }
+  auto identity = acquired->source_identity;
+  const auto make_input = [](const DecisionFreezeInput & freeze, const MotionHeadingObservation & heading) {
+      FullPlancostInput input;
+      input.session_id = freeze.source_identity.candidate_session_id;
+      input.batch_id = freeze.source_identity.candidate_batch_id;
+      input.source_revision = freeze.source_identity.source_revision;
+      input.frame_id = freeze.candidate_pool.map_frame_id();
+      input.epoch = freeze.source_identity.map_epoch;
+      const auto & geometry = freeze.candidate_pool.map_geometry();
+      input.geometry = {geometry.width, geometry.height, geometry.resolution,
+        geometry.origin.x, geometry.origin.y, geometry.yaw, input.frame_id};
+      input.robot_position = freeze.candidate_pool.robot_pose().position;
+      input.robot_heading_rad = heading.heading_rad;
+      input.robot_heading_valid = heading.valid;
+      for (const auto & candidate : freeze.candidate_pool.candidates()) {
+        input.candidates.push_back({candidate.candidate.source.source_index,
+          candidate.candidate.representative_position});
+      }
+      return input;
+    };
+  auto heading = oracle.observe_motion_heading(identity, oracle.now());
+  auto input = make_input(*acquired, heading);
+  FullPlancostConfig full_config;
+  full_config.planning_horizon = config.horizon;
+  full_config.relative_cost_slack = config.relative_cost_slack;
+  full_config.orientation_weight = config.orientation_weight;
+  switch (config.query_selection_policy) {
+    case QuerySelectionPolicy::FULL_PLANCOST_DP_V1:
+      full_config.mode = FullPlancostMode::DP; break;
+    case QuerySelectionPolicy::FULL_PLANCOST_DA_V1:
+      full_config.mode = FullPlancostMode::DISTANCE_ADVANTAGE; break;
+    case QuerySelectionPolicy::FULL_PLANCOST_DIRECTION_V1:
+      full_config.mode = FullPlancostMode::DIRECTION; break;
+    case QuerySelectionPolicy::FULL_PLANCOST_DA_DIRECTION_V1:
+      full_config.mode = FullPlancostMode::DISTANCE_AND_DIRECTION; break;
+    default: break;
+  }
+  // FULL_PLANCOST is intentionally complete: the per-cycle query budget used
+  // by Legacy/Paper selection cannot truncate the required M^2 matrix.  The
+  // episode-level executor budget still provides the global safety bound.
+  full_config.max_queries = 0U;
+  auto query = [&oracle, &identity](std::size_t source, std::size_t target,
+      const FullPlancostInput & current) {
+      const auto response = oracle.submit_query({source, target}, identity, oracle.now());
+      FullPlancostRelationResult result;
+      result.source_node = source; result.target_node = target;
+      result.session_id = current.session_id; result.batch_id = current.batch_id;
+      result.frame_id = current.frame_id; result.epoch = current.epoch;
+      result.action_terminal_confirmed = response.query_finished;
+      result.cleanup_confirmed = response.cleanup == OracleCleanupStatus::CONFIRMED;
+      result.reason = response.reason;
+      if (response.trusted_explicit_unreachable() && result.action_terminal_confirmed &&
+        result.cleanup_confirmed) {
+        result.status = FullPlancostRelationStatus::TRUSTED_UNREACHABLE;
+      } else if (response.query_finished && result.cleanup_confirmed && response.contract_valid &&
+        response.physical_path_length_m && std::isfinite(*response.physical_path_length_m) &&
+        *response.physical_path_length_m >= 0.0) {
+        result.status = FullPlancostRelationStatus::PLANNED;
+        result.path_length_m = *response.physical_path_length_m;
+      }
+      return result;
+    };
+  auto validity = [&oracle, &identity, &input]() {
+      const auto observation = oracle.observe_currency(identity, oracle.now());
+      RollingDecisionValidity validity;
+      validity.source_present = !observation.source_missing;
+      validity.source_identity_matches = !observation.candidate_changed &&
+        !observation.endpoints_changed && !observation.parameter_changed &&
+        !observation.planner_config_changed;
+      validity.frame_matches = !observation.geometry_incompatible;
+      validity.epoch_matches = !observation.epoch_changed;
+      validity.frozen_geometry = input.geometry;
+      validity.current_geometry = input.geometry;
+      // The transport-independent OracleCurrencyObservation intentionally
+      // carries only the compatibility result.  Preserve the hard distinction
+      // here: an incompatible geometry is a rebuild request, never a content
+      // update.  The ROS adapter supplies the fresh geometry during refresh.
+      if (observation.geometry_incompatible) {validity.current_geometry.width += 1U;}
+      validity.frozen_content_version = identity.cost_content_version;
+      validity.current_content_version = identity.cost_content_version +
+        ((observation.raw_cost_changed || observation.occupancy_changed) ? 1U : 0U);
+      return validity;
+    };
+  auto refresh = [&oracle, &identity, &make_input, &heading, &input]()
+    -> std::optional<FullPlancostInput> {
+      const auto refreshed = oracle.acquire_refreeze(identity,
+        oracle.now() + std::chrono::seconds(10));
+      if (!refreshed.freeze || refreshed.status != RefreezeAcquireStatus::ACQUIRED) {return std::nullopt;}
+      const auto activated = oracle.activate_refreeze(refreshed.freeze->source_identity,
+        oracle.now() + std::chrono::seconds(10));
+      if (!activated.activated()) {return std::nullopt;}
+      identity = refreshed.freeze->source_identity;
+      input = make_input(*refreshed.freeze, heading);
+      return input;
+    };
+  const auto finished = run_full_plancost(input, full_config, query, validity, refresh,
+    [] {return true;});
+  result.final_freeze_id = identity.freeze_id;
+  result.source_identity = identity;
+  result.selection_basis = SelectionBasis::FULL_MATRIX_QUERY;
+  result.decision_mode = QuerySelectionMode::FULL_MATRIX;
+  result.evidence_level = DecisionEvidenceLevel::ONLINE_HEURISTIC;
+  result.verification_scope = VerificationScope::STATIC_REVIEW;
+  result.submitted_q = finished.submitted_queries;
+  result.expected_relation_count = finished.expected_relation_count;
+  result.resolved_relation_count = finished.planned_queries + finished.trusted_unreachable_queries;
+  result.partial_matrix_unknown_edge_count = finished.unknown_queries;
+  result.partial_matrix_usable = false;
+  result.matrix_query_status = finished.matrix_status;
+  result.matrix_semantics = "ROLLING_PLANNER_MATRIX";
+  result.physical_distance_source = "PLANNER_PATH_LENGTH_METRES";
+  result.refreeze_count = finished.geometry_rebuild_count;
+  result.final_dp_executed = finished.competition.has_value();
+  result.final_dp_attempted = finished.competition.has_value();
+  result.final_dp_execution_status = finished.competition ? "COMPLETED" : "NOT_EXECUTED";
+  if (finished.first_goal_evaluation) {
+    result.first_goal_scores = finished.first_goal_evaluation->candidates;
+  }
+  if (finished.status == FullPlancostDecisionStatus::DECISION_SELECTED) {
+    result.selected_first = finished.selected_first;
+    result.selected_sequence = finished.selected_sequence;
+    result.selection_status = DecisionSelectionStatus::ONLINE_SELECTED;
+    result.stop_reason = DecisionStopReason::COMPLETED;
+    result.terminal_stage = DecisionTerminalStage::COMPLETED;
+  } else {
+    result.selection_status = DecisionSelectionStatus::NO_VALID_DECISION;
+    result.stop_reason = finished.status == FullPlancostDecisionStatus::NO_SAFE_TARGET ?
+      DecisionStopReason::NO_EXACT_K_SEQUENCE : DecisionStopReason::HARD_INVALIDATION;
+    result.terminal_stage = DecisionTerminalStage::QUERY_SELECTION;
+  }
+  result.reason = std::string(to_string(finished.status)) + ":" + finished.reason;
+  return result;
 }
 
 const char * to_string(DecisionSelectionStatus value) noexcept
