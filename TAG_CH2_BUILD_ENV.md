@@ -17,16 +17,21 @@ adapter 还依赖 TAG_CH2 的 `frontier_exploration_ros2` 消息接口。镜像�
 
 已验证的隔离构建使用只读挂载的探索器源码 `/home/robot/frontier_exploration_ros2`，SHA `43c2d60b926190d615670d38f7d765124f42b037`，在容器 `/tmp` 独立工作区先构建该包，再构建算法核心和 adapter。此操作不写入探索器仓库或 benchmark 工作区。
 
-## 最小可复现的已验证命令
+## 现行隔离构建示例
+
+后续所有 C++ 编译任务限制最大并发数为 2，colcon 使用 sequential 执行器，包内设置 CMAKE_BUILD_PARALLEL_LEVEL=2 和 MAKEFLAGS=-j2。必须确保限制实际传入 Docker 容器内部，禁止同时执行多套构建。
+
+下例用于 Debug 功能测试。下方历史版本、Release 记录和测试数量仅描述当时环境。
 
 以下命令使用当前算法源码的只读挂载；容器内所有 build/install/log 均位于 `/tmp`。将 `ALGORITHM_WS` 与 `FRONTIER_WS` 替换为相应的绝对路径。
 
 ```bash
-docker run --rm \
+docker run --rm -e CMAKE_BUILD_PARALLEL_LEVEL=2 -e MAKEFLAGS=-j2 \
   -v "$ALGORITHM_WS:/workspace/tag_ch2_ws:ro" \
   -v "$FRONTIER_WS:/workspace/frontier_exploration_ros2:ro" \
   autonomous-exploration-benchmark:jazzy-harmonic bash -lc '
     set -e
+    test "$CMAKE_BUILD_PARALLEL_LEVEL" = 2 && test "$MAKEFLAGS" = -j2 || exit 2
     source /opt/ros/jazzy/setup.bash
     ws=/tmp/tag_ch2_build_env_verify_ws
     mkdir -p "$ws/src"
@@ -37,14 +42,14 @@ docker run --rm \
     colcon --log-base "$ws/log" build --executor sequential \
       --packages-up-to tag_ch2_ros_adapter \
       --build-base "$ws/build" --install-base "$ws/install" \
-      --cmake-args -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON
+      --cmake-args -DCMAKE_BUILD_TYPE=Debug -DBUILD_TESTING=ON -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
     ctest --test-dir "$ws/build/tag_ch2_path_refinement" \
       -R test_tag_ch2_decision_cycle --output-on-failure
     ctest --test-dir "$ws/build/tag_ch2_ros_adapter" --output-on-failure
   '
 ```
 
-在本次验证中，算法源码 SHA 为 `5e7570c778e5044a4d143078f96705656e2f8eaa`；上述构建成功，`test_tag_ch2_decision_cycle` 为 1/1，通过；adapter 的五项 CTest 为 5/5，通过。
+原 Release 验证中，算法源码 SHA 为 `5e7570c778e5044a4d143078f96705656e2f8eaa`；当时构建成功，`test_tag_ch2_decision_cycle` 为 1/1，通过；adapter 的五项 CTest 为 5/5，通过。
 
 ## 测试断言有效性
 

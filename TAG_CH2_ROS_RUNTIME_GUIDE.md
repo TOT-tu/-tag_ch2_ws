@@ -22,7 +22,7 @@ TAG_CH2正式ROS运行的Nav2生命周期准入统一采用Persistent GetState�
 
 ### G2：ROS与部署身份
 
-每个独立Shell先`set +u`后source `/opt/ros/jazzy/setup.bash`、Benchmark overlay和当前部署overlay，再核对`ros2 pkg prefix`。冻结两仓完整40位SHA，核对安装Launch/YAML、node library、可执行文件、Manifest、实际进程和参数；Explorer revision不能只看wrapper。纯文档HEAD变化不得冒充部署源码revision。Ours任务必须回读`tag_ch2_baseline_fallback_enabled=true`及合同预算。
+每个独立Shell先`set +u`后source `/opt/ros/jazzy/setup.bash`、Benchmark overlay和当前部署overlay，再核对`ros2 pkg prefix`。冻结两仓完整40位SHA，核对安装Launch/YAML、node library、可执行文件、Manifest、实际进程和参数；Explorer revision不能只看wrapper。纯文档HEAD变化不得冒充部署源码revision。按实际策略核对回退开关与预算。旧 TWO_STAGE_OURS_ONLINE 和 HEURISTIC_DP_ONLINE 使用 `tag_ch2_baseline_fallback_enabled=true`。V6 FULL_PLANCOST 使用 `tag_ch2_baseline_fallback_enabled=false`，禁用旧决策路径。ORIGINAL_MRTSP 遵循原生合同。详见[方法与版本](TAG_CH2_V6_METHOD_AND_EXPERIMENTS.md)。
 
 ### G3：Benchmark启动
 
