@@ -193,7 +193,7 @@ def finalize_episode(root: Path, output: Path) -> dict:
     reasons.extend(raw_event_reasons)
     association_reasons = validate_boundary_associations(root / "metrics" / "episode_boundary_associations.json", episode_id, raw_events, metrics)
     reasons.extend(association_reasons)
-    analysis = analyze(root) if (root / "frontier_explorer.log").is_file() or (root / "explorer.log").is_file() else {}
+    analysis = analyze(root, expected_run_id=episode_id) if (root / "frontier_explorer.log").is_file() or (root / "explorer.log").is_file() else {}
     completion = analysis.get("episode_completion", {})
     evidence_quality = analysis.get("evidence_quality", {})
     if evidence_quality.get("state") == "EVIDENCE_DEGRADED":

@@ -104,6 +104,202 @@ bool has_reason_token(const std::string & reason, const std::string & token)
   return false;
 }
 
+const char * representative_position_source_string(RepresentativePositionSource src) noexcept
+{
+  switch (src) {
+    case RepresentativePositionSource::GOAL_POINT: return "GOAL_POINT";
+    case RepresentativePositionSource::CENTER_FALLBACK: return "CENTER_FALLBACK";
+    case RepresentativePositionSource::INVALID_POSITION: return "INVALID_POSITION";
+  }
+  return "UNKNOWN";
+}
+
+const char * suppression_status_string(SuppressionFilterStatus status) noexcept
+{
+  switch (status) {
+    case SuppressionFilterStatus::CONFIRMED_FILTERED: return "CONFIRMED_FILTERED";
+    case SuppressionFilterStatus::NOT_VERIFIED: return "NOT_VERIFIED";
+  }
+  return "UNKNOWN";
+}
+
+nlohmann::json finite_json_value(double value)
+{
+  return std::isfinite(value) ? nlohmann::json(value) : nlohmann::json(nullptr);
+}
+
+const char * finite_status_str(double value) noexcept
+{
+  return std::isfinite(value) ? "FINITE" : "NONFINITE";
+}
+
+nlohmann::json point2d_json(const Point2d & pt)
+{
+  return {
+    {"x", finite_json_value(pt.x)},
+    {"x_status", finite_status_str(pt.x)},
+    {"y", finite_json_value(pt.y)},
+    {"y_status", finite_status_str(pt.y)}
+  };
+}
+
+nlohmann::json optional_point2d_json(const std::optional<Point2d> & pt)
+{
+  if (!pt.has_value()) {
+    return {
+      {"present", false},
+      {"x", nullptr}, {"x_status", "MISSING"},
+      {"y", nullptr}, {"y_status", "MISSING"}
+    };
+  }
+  return {
+    {"present", true},
+    {"x", finite_json_value(pt->x)},
+    {"x_status", finite_status_str(pt->x)},
+    {"y", finite_json_value(pt->y)},
+    {"y_status", finite_status_str(pt->y)}
+  };
+}
+
+template<typename T>
+nlohmann::json optional_json(const std::optional<T> & value)
+{
+  return value.has_value() ? nlohmann::json(*value) : nlohmann::json(nullptr);
+}
+
+nlohmann::json build_candidate_pool_pre_truncation_json(
+  std::uint64_t run_id,
+  const frontier_exploration_ros2::msg::TagCh2DecisionRequest & request,
+  std::uint64_t final_freeze_id,
+  std::size_t configured_max_candidates,
+  const std::shared_ptr<const JointDecisionSnapshot> & joint_snapshot)
+{
+  nlohmann::json out = {
+    {"schema", "tag_ch2_candidate_pool_pre_truncation_v1"},
+    {"coverage_scope", "ALGORITHM_PRE_TRUNCATION_AFTER_EXPLORER_SUPPRESSION"},
+    {"run_id", run_id},
+    {"session_id", request.session_id},
+    {"decision_id", request.decision_id},
+    {"batch_id", request.batch_id},
+    {"final_freeze_id", final_freeze_id},
+    {"index_bases", {
+      {"source_index_base", 0U},
+      {"pre_sort_position_base", 0U},
+      {"sorted_rank_base", 1U},
+      {"pooled_candidate_id_base", 1U}
+    }}
+  };
+
+  if (!joint_snapshot || !joint_snapshot->candidate_pool() ||
+    joint_snapshot->candidate_pool()->batch_metadata().batch_id != request.batch_id)
+  {
+    out["snapshot_status"] = "SNAPSHOT_MISSING";
+    out["joint_snapshot_id"] = nullptr;
+    out["candidate_pool_snapshot_id"] = nullptr;
+    out["map_frame_id"] = request.batch.header.frame_id;
+    out["map_association_status"] = "NOT_VERIFIED";
+    out["map_snapshot_id"] = nullptr;
+    out["occupancy_content_version"] = nullptr;
+    out["cost_content_version"] = nullptr;
+    out["map_epoch"] = nullptr;
+    out["source_kind_label"] = request.batch.source_kind;
+    out["suppression_status"] = "NOT_VERIFIED";
+    out["robot_position"] = point2d_json({request.robot_pose.position.x, request.robot_pose.position.y});
+    out["received_count"] = request.candidates.size();
+    out["rejected_count"] = nullptr;
+    out["valid_count_before_truncation_n"] = nullptr;
+    out["max_candidates_limit"] = configured_max_candidates;
+    out["pooled_count_m"] = 0U;
+    out["truncated_count"] = nullptr;
+    out["truncation_applied"] = false;
+    out["valid_candidates"] = nlohmann::json::array();
+    out["rejected_candidates"] = nlohmann::json::array();
+    return out;
+  }
+
+  const auto & pool = *joint_snapshot->candidate_pool();
+  const auto & normalized = pool.normalized_candidates();
+  const auto & rejected = pool.rejected_candidates();
+  const auto & pooled = pool.candidates();
+  const std::size_t valid_n = normalized.size();
+  const std::size_t pooled_m = pooled.size();
+  const std::size_t truncated_count = valid_n > pooled_m ? (valid_n - pooled_m) : 0U;
+  const auto & map_assoc = pool.map_association();
+
+  out["snapshot_status"] = pooled_m == 0U ? "EMPTY_POOL" : "AVAILABLE";
+  out["joint_snapshot_id"] = joint_snapshot->snapshot_id();
+  out["candidate_pool_snapshot_id"] = pool.snapshot_id();
+  out["map_frame_id"] = pool.map_frame_id();
+  out["map_association_status"] = to_string(map_assoc.status);
+  out["map_snapshot_id"] = optional_json(map_assoc.map_snapshot_id);
+  out["occupancy_content_version"] = optional_json(map_assoc.occupancy_content_version);
+  out["cost_content_version"] = optional_json(map_assoc.cost_content_version);
+  out["map_epoch"] = optional_json(map_assoc.epoch);
+  out["source_kind_label"] = pool.batch_metadata().source_kind_label;
+  out["suppression_status"] = suppression_status_string(pool.batch_metadata().suppression_status);
+  out["robot_position"] = point2d_json(pool.robot_pose().position);
+  out["received_count"] = valid_n + rejected.size();
+  out["rejected_count"] = rejected.size();
+  out["valid_count_before_truncation_n"] = valid_n;
+  out["max_candidates_limit"] = pool.max_candidates();
+  out["pooled_count_m"] = pooled_m;
+  out["truncated_count"] = truncated_count;
+  out["truncation_applied"] = valid_n > pooled_m;
+  out["active_sorting_parameters"] = {
+    {"distance_weight", finite_json_value(pool.unified_cost().distance_weight)},
+    {"gain_exponent", finite_json_value(pool.unified_cost().gain_exponent)},
+    {"sensor_range_m", finite_json_value(pool.unified_cost().sensor_range)}
+  };
+
+  nlohmann::json valid_arr = nlohmann::json::array();
+  for (std::size_t idx = 0U; idx < valid_n; ++idx) {
+    const auto & nc = normalized[idx];
+    const bool admitted = idx < pooled_m;
+    nlohmann::json item = {
+      {"source_index", nc.source.source_index},
+      {"pre_suppression_source_index", optional_json(nc.source.pre_suppression_source_index)},
+      {"source_id", optional_json(nc.source.source_id)},
+      {"pre_sort_position", nc.pre_sort_position},
+      {"sorted_rank", nc.sorted_position + 1U},
+      {"frontier_size", nc.source.frontier_size},
+      {"centroid", point2d_json(nc.source.centroid)},
+      {"center_point", point2d_json(nc.source.center_point)},
+      {"goal_point", optional_point2d_json(nc.source.goal_point)},
+      {"representative_position", point2d_json(nc.representative_position)},
+      {"representative_position_source", representative_position_source_string(nc.position_source)},
+      {"euclidean_distance_m", finite_json_value(nc.robot_distance)},
+      {"euclidean_distance_m_status", finite_status_str(nc.robot_distance)},
+      {"sorting_cost", finite_json_value(nc.heuristic_start_cost)},
+      {"sorting_cost_status", finite_status_str(nc.heuristic_start_cost)},
+      {"admitted_to_pool", admitted},
+      {"pooled_candidate_id", admitted ? nlohmann::json(pooled[idx].candidate_id) : nlohmann::json(nullptr)},
+      {"exclusion_reason", admitted ? "NONE" : "TRUNCATED_BY_MAX_CANDIDATES"}
+    };
+    valid_arr.push_back(std::move(item));
+  }
+  out["valid_candidates"] = std::move(valid_arr);
+
+  nlohmann::json rej_arr = nlohmann::json::array();
+  for (const auto & rc : rejected) {
+    nlohmann::json item = {
+      {"source_index", rc.source.source_index},
+      {"pre_suppression_source_index", optional_json(rc.source.pre_suppression_source_index)},
+      {"source_id", optional_json(rc.source.source_id)},
+      {"frontier_size", rc.source.frontier_size},
+      {"centroid", point2d_json(rc.source.centroid)},
+      {"center_point", point2d_json(rc.source.center_point)},
+      {"goal_point", optional_point2d_json(rc.source.goal_point)},
+      {"goal_validation", to_string(rc.goal_validation)},
+      {"center_validation", to_string(rc.center_validation)},
+      {"rejection_reason", to_string(rc.reason)},
+      {"detail", rc.detail}
+    };
+    rej_arr.push_back(std::move(item));
+  }
+  out["rejected_candidates"] = std::move(rej_arr);
+  return out;
+}
+
 bool refresh_reason(const std::string & reason)
 {
   return has_reason_token(reason, "INPUT_REFRESH_REQUIRED") ||
@@ -362,6 +558,7 @@ private:
       std::optional<std::uint8_t>(
         frontier_exploration_ros2::msg::TagCh2DecisionResult::FULL_STATUS_PLANNER_TEMPORARY_FAILURE) :
       std::nullopt;
+    last_preparation_snapshot_.reset();
   }
 
   void process_request(const frontier_exploration_ros2::msg::TagCh2DecisionRequest & request)
@@ -377,7 +574,7 @@ private:
       pending_request_.reset();
       publish_terminal(request, preparation_failure_ros_status_,
         preparation_failure_reason_.empty() ? "PREPARATION_TIMEOUT" : preparation_failure_reason_,
-        preparation_failure_full_status_);
+        preparation_failure_full_status_, last_preparation_snapshot_);
       return;
     }
     ++preparation_attempts_;
@@ -451,6 +648,7 @@ private:
       publish_terminal(request, frontier_exploration_ros2::msg::TagCh2DecisionResult::STATUS_NO_VALID_DECISION, built.reason);
       return;
     }
+    last_preparation_snapshot_ = built.snapshot;
     RosFrozenDecisionRequest frozen_request;
     frozen_request.joint_snapshot = built.snapshot;
     frozen_request.run_id = run_id_;
@@ -465,7 +663,8 @@ private:
         return;
       }
       pending_request_.reset();
-      publish_terminal(request, frontier_exploration_ros2::msg::TagCh2DecisionResult::STATUS_NO_VALID_DECISION, bundle.reason);
+      publish_terminal(request, frontier_exploration_ros2::msg::TagCh2DecisionResult::STATUS_NO_VALID_DECISION,
+        bundle.reason, std::nullopt, built.snapshot);
       return;
     }
     ensure_raw_costmap_pair_observer();
@@ -813,7 +1012,8 @@ private:
   void publish_terminal(
     const frontier_exploration_ros2::msg::TagCh2DecisionRequest & request,
     std::uint8_t status, const std::string & reason,
-    std::optional<std::uint8_t> explicit_full_plancost_status = std::nullopt)
+    std::optional<std::uint8_t> explicit_full_plancost_status = std::nullopt,
+    std::shared_ptr<const JointDecisionSnapshot> terminal_snapshot = nullptr)
   {
     using ResultMsg = frontier_exploration_ros2::msg::TagCh2DecisionResult;
     ResultMsg message;
@@ -844,7 +1044,8 @@ private:
       pending_request_.reset();
       preparation_started_ = {};
     }
-    write_audit(request, message, reason, std::nullopt);
+    last_preparation_snapshot_.reset();
+    write_audit(request, message, reason, std::nullopt, false, false, 0U, -1, terminal_snapshot);
   }
 
   void write_oracle_cleanup_status(const std::string & status) const
@@ -886,7 +1087,8 @@ private:
     bool core_selected = false,
     bool publish_stage_rejected = false,
     std::size_t core_selected_first = 0U,
-    int core_full_plancost_status = -1)
+    int core_full_plancost_status = -1,
+    const std::shared_ptr<const JointDecisionSnapshot> & explicit_snapshot = nullptr)
   {
     if (output_directory_.empty()) {return;}
     try {
@@ -953,6 +1155,11 @@ private:
         audit["dp_solve_calls"] = decision_result ? decision_result->dp_solver_count : 0U;
         audit["dp_compute_time_ms"] = decision_result ? decision_result->dp_compute_time_ms : 0.0;
       }
+      const auto audit_snapshot = explicit_snapshot ? explicit_snapshot :
+        (active_bundle_ ? active_bundle_->joint_snapshot : nullptr);
+      audit["candidate_pool_pre_truncation"] = build_candidate_pool_pre_truncation_json(
+        run_id_, request, decision_result ? decision_result->final_freeze_id : 0U,
+        configuration_.values.max_candidates, audit_snapshot);
       write_atomic_text_file(path, audit.dump(2) + "\n");
     } catch (const std::exception & error) {
       RCLCPP_ERROR(get_logger(), "Failed to write TAG_CH2 online audit: %s", error.what());
@@ -1037,6 +1244,11 @@ private:
           }
           out << ']';
         }
+        const auto trace_snapshot = active_bundle_ ? active_bundle_->joint_snapshot : nullptr;
+        out << ",\"candidate_pool_pre_truncation\":"
+          << build_candidate_pool_pre_truncation_json(
+            run_id_, request, result->final_freeze_id,
+            configuration_.values.max_candidates, trace_snapshot).dump();
         out << ",\"horizon_attempts\":[";
         for (std::size_t i = 0; i < result->horizon_attempts.size(); ++i) {
           if (i) {out << ',';}
@@ -1289,6 +1501,7 @@ private:
   std::optional<DecisionResult> worker_result_;
   std::string worker_error_;
   std::optional<RosFrozenDecisionBundle> active_bundle_;
+  std::shared_ptr<const JointDecisionSnapshot> last_preparation_snapshot_;
   std::optional<SteadyTimePoint> active_decision_deadline_;
   std::optional<frontier_exploration_ros2::msg::TagCh2FrontierBatch> latest_batch_;
   rclcpp::Subscription<frontier_exploration_ros2::msg::TagCh2DecisionRequest>::SharedPtr request_sub_;

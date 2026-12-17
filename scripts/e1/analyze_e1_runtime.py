@@ -136,14 +136,23 @@ def analyze(root: Path, expected_run_id: str | None = None) -> dict:
 
     expected_sessions = {match.group(1) for match in DECISION_RE.finditer(log)}
     structured_stop_events = parse_structured_stop_events(log, expected_run_id, expected_sessions)
-    latest_stop_event = structured_stop_events[-1] if structured_stop_events else None
-    normal_stop_categories = {"USER_OR_CONTROL_STOP", "INITIALIZATION"}
+    initialization_stop_events = [
+        event for event in structured_stop_events
+        if event["reason_category"] == "INITIALIZATION"
+    ]
+    session_stop_events = [
+        event for event in structured_stop_events
+        if event["reason_category"] != "INITIALIZATION"
+    ]
+    latest_stop_event = session_stop_events[-1] if session_stop_events else None
+    normal_stop_categories = {"USER_OR_CONTROL_STOP", "NATURAL_EXPLORATION_COMPLETION"}
     primary_stop_event = next(
-        (event for event in structured_stop_events
+        (event for event in session_stop_events
          if event["reason_category"] not in normal_stop_categories),
-        structured_stop_events[0] if structured_stop_events else None)
+        session_stop_events[0] if session_stop_events else None)
     # Keep both views: cleanup may append a normal Stop after a real recovery
-    # failure, but it must not replace the primary causal event.
+    # failure, but it must not replace the primary causal event; startup cold-idle
+    # INITIALIZATION events are recorded separately and never reported as a session stop.
     structured_stop_event = primary_stop_event
 
     decisions = []
@@ -281,31 +290,337 @@ def analyze(root: Path, expected_run_id: str | None = None) -> dict:
         current = current + 1 if decision and decision["strict_navigation_closure"] else 0
         longest = max(longest, current)
     start_confirmed = bool(re.search(r'CONTROL_STATE .*"state":"running".*"reason":"start"', log))
+    exploration_dispatch_ids = {int(match.group(8)) for match in DECISION_RE.finditer(log)}
+
+    def _is_valid_boundary_base(event: dict) -> bool:
+        return (
+            isinstance(event, dict) and
+            event.get("schema") == "tag_ch2_episode_boundary_event_v1" and
+            event.get("clock_domain") == "ROS_SIM_TIME" and
+            isinstance(event.get("sim_time_ns"), int) and
+            event["sim_time_ns"] > 0
+        )
+
+    def _matches_expected_episode(event: dict) -> bool:
+        if expected_run_id is None:
+            return True
+        return event.get("episode_id") == expected_run_id
+
     boundary_events = []
-    for line in log.splitlines():
+    foreign_boundary_events = []
+    foreign_return_boundary_events = []
+    start_boundary_events = []
+    frontier_exhausted_boundary_events = []
+    end_boundary_events = []
+    return_boundary_events = []
+    malformed_boundary_event_seen = False
+    return_attempts: list[dict] = []
+    attempts_by_dispatch: dict[int, list[dict]] = {}
+    seen_return_uuids: dict[str, int] = {}
+    return_identity_conflict = False
+    return_conflict_reasons: list[str] = []
+    return_incomplete_reasons: list[str] = []
+
+    start_line: int | None = None
+    exploration_end_line: int | None = None
+    natural_exhaustion = False
+    satisficing_stop = False
+    returning_to_start_announced = False
+    in_return_phase = False
+    pending_return_goal: dict | None = None
+    active_return_attempt: dict | None = None
+    unmatched_return_markers = 0
+
+    for line_idx, line in enumerate(log.splitlines(), 1):
+        if start_line is None and re.search(r'CONTROL_STATE .*"state":"running".*"reason":"start"', line):
+            start_line = line_idx
+
         if "Published episode boundary event: " in line:
             try:
-                boundary_events.append(json.loads(line.split("Published episode boundary event: ", 1)[1]))
+                event = json.loads(line.split("Published episode boundary event: ", 1)[1])
             except (ValueError, TypeError):
-                pass
-    satisficing_stop = any(e.get("event") == "OURS_SATISFICING_STOP" and
-        e.get("schema") == "tag_ch2_episode_boundary_event_v1" and
-        e.get("clock_domain") == "ROS_SIM_TIME" and isinstance(e.get("sim_time_ns"), int) and
-        e["sim_time_ns"] > 0 and (expected_run_id is None or e.get("episode_id") == expected_run_id)
-        for e in boundary_events)
-    natural_exhaustion = "No more frontiers found" in log
-    exploration_phase_complete = (natural_exhaustion or satisficing_stop) and "Exploration finished, returning to start pose" in log
-    return_goal = re.search(r"dispatch_id=(\d+) NavigateToPose goal accepted goal_uuid=([0-9a-f]+).*\n.*Return-to-start goal accepted", log)
-    if return_goal is None:
-        return_goal = re.search(r"Exploration finished, returning to start pose.*\n.*dispatch_id=(\d+) NavigateToPose goal accepted goal_uuid=([0-9a-f]+).*\n.*Return-to-start goal accepted", log, re.S)
+                event = None
+            if not isinstance(event, dict):
+                malformed_boundary_event_seen = True
+                return_identity_conflict = True
+                return_conflict_reasons.append(f"MALFORMED_BOUNDARY_EVENT_JSON:line_{line_idx}")
+            else:
+                event_rec = {"line": line_idx, "event": event}
+                if not _matches_expected_episode(event):
+                    foreign_boundary_events.append(event_rec)
+                    if event.get("event") == "RETURN_SUCCEEDED":
+                        foreign_return_boundary_events.append(event_rec)
+                else:
+                    boundary_events.append(event_rec)
+                    ev_name = event.get("event")
+                    if ev_name == "EXPLORATION_STARTED" and _is_valid_boundary_base(event):
+                        start_boundary_events.append(event_rec)
+                    elif ev_name == "OURS_SATISFICING_STOP" and _is_valid_boundary_base(event):
+                        satisficing_stop = True
+                        end_boundary_events.append(event_rec)
+                    elif ev_name == "FRONTIER_EXHAUSTED" and _is_valid_boundary_base(event):
+                        natural_exhaustion = True
+                        frontier_exhausted_boundary_events.append(event_rec)
+                        end_boundary_events.append(event_rec)
+                    elif ev_name == "RETURN_SUCCEEDED":
+                        return_boundary_events.append(event_rec)
+
+        if "No more frontiers found" in line:
+            natural_exhaustion = True
+        if "Exploration finished, returning to start pose" in line:
+            returning_to_start_announced = True
+            if natural_exhaustion or satisficing_stop:
+                if not in_return_phase:
+                    exploration_end_line = line_idx
+                in_return_phase = True
+                pending_return_goal = None
+
+        goal_match = GOAL_RE.search(line)
+        if goal_match:
+            dispatch_id = int(goal_match.group(1))
+            goal_uuid = goal_match.group(2)
+            if in_return_phase and dispatch_id not in exploration_dispatch_ids:
+                pending_return_goal = {
+                    "dispatch_id": dispatch_id,
+                    "goal_uuid": goal_uuid,
+                    "line": line_idx,
+                }
+            else:
+                pending_return_goal = None
+
+        if "Frontier goal accepted" in line:
+            pending_return_goal = None
+
+        if "Return-to-start goal accepted" in line and in_return_phase:
+            if pending_return_goal is not None:
+                dispatch_id = pending_return_goal["dispatch_id"]
+                goal_uuid = pending_return_goal["goal_uuid"]
+                if dispatch_id in attempts_by_dispatch:
+                    return_identity_conflict = True
+                    return_conflict_reasons.append(f"DUPLICATE_RETURN_DISPATCH:{dispatch_id}")
+                uuid_lower = goal_uuid.lower()
+                if uuid_lower in seen_return_uuids and seen_return_uuids[uuid_lower] != dispatch_id:
+                    return_identity_conflict = True
+                    return_conflict_reasons.append(
+                        f"DUPLICATE_RETURN_GOAL_UUID:{dispatch_id}:{seen_return_uuids[uuid_lower]}"
+                    )
+                else:
+                    seen_return_uuids[uuid_lower] = dispatch_id
+                attempt = {
+                    "attempt_index": len(return_attempts) + 1,
+                    "dispatch_id": dispatch_id,
+                    "goal_uuid": goal_uuid,
+                    "accepted": True,
+                    "accepted_line": line_idx,
+                    "terminal_status": None,
+                    "terminal_goal_uuid": None,
+                    "terminal_line": None,
+                    "terminal_records": [],
+                    "returned_to_start_marker": False,
+                    "returned_marker_line": None,
+                    "boundary_return_succeeded": False,
+                    "boundary_return_line": None,
+                    "attempt_succeeded": False,
+                    "outcome": "IN_PROGRESS",
+                }
+                return_attempts.append(attempt)
+                attempts_by_dispatch.setdefault(dispatch_id, []).append(attempt)
+                active_return_attempt = attempt
+                pending_return_goal = None
+            else:
+                return_identity_conflict = True
+                return_conflict_reasons.append("RETURN_ACCEPTED_WITHOUT_GOAL_IDENTITY")
+
+        if "Returned to start pose" in line and in_return_phase:
+            if active_return_attempt is not None:
+                active_return_attempt["returned_to_start_marker"] = True
+                active_return_attempt["returned_marker_line"] = line_idx
+            else:
+                unmatched_return_markers += 1
+
+        term_match = TERMINAL_RE.search(line)
+        if term_match:
+            dispatch_id = int(term_match.group(1))
+            term_status = int(term_match.group(2))
+            term_uuid = term_match.group(3)
+            matched_attempts = attempts_by_dispatch.get(dispatch_id, [])
+            if len(matched_attempts) == 1:
+                attempt = matched_attempts[0]
+                attempt["terminal_records"].append({
+                    "status": term_status,
+                    "goal_uuid": term_uuid,
+                    "line": line_idx,
+                })
+                if len(attempt["terminal_records"]) > 1:
+                    return_identity_conflict = True
+                    return_conflict_reasons.append(f"DUPLICATE_RETURN_TERMINAL:{dispatch_id}")
+                attempt["terminal_status"] = term_status
+                attempt["terminal_goal_uuid"] = term_uuid
+                attempt["terminal_line"] = line_idx
+                if term_uuid.lower() != attempt["goal_uuid"].lower():
+                    attempt["outcome"] = "UUID_MISMATCH"
+                    return_identity_conflict = True
+                    return_conflict_reasons.append(f"RETURN_TERMINAL_UUID_MISMATCH:{dispatch_id}")
+                elif term_status == 4:
+                    attempt["outcome"] = "SUCCEEDED"
+                elif term_status == 5:
+                    attempt["outcome"] = "CANCELED"
+                elif term_status == 6:
+                    attempt["outcome"] = "ABORTED"
+                else:
+                    attempt["outcome"] = f"TERMINAL_{term_status}"
+            elif len(matched_attempts) > 1:
+                return_identity_conflict = True
+                return_conflict_reasons.append(f"AMBIGUOUS_RETURN_TERMINAL:{dispatch_id}")
+
+    exploration_phase_complete = bool((natural_exhaustion or satisficing_stop) and returning_to_start_announced)
+    structured_boundary_session = bool(
+        start_boundary_events or
+        frontier_exhausted_boundary_events or
+        return_boundary_events or
+        foreign_return_boundary_events or
+        malformed_boundary_event_seen
+    )
+
+    # Validate structured RETURN_SUCCEEDED boundary events (presence, identity, line order, sim_time order).
+    if foreign_return_boundary_events:
+        return_identity_conflict = True
+        return_conflict_reasons.append("FOREIGN_RETURN_BOUNDARY_EVENT")
+
+    if len(return_boundary_events) > 1:
+        return_identity_conflict = True
+        return_conflict_reasons.append("DUPLICATE_OR_CONFLICTING_RETURN_BOUNDARY_EVENTS")
+    elif len(return_boundary_events) == 1:
+        be_rec = return_boundary_events[0]
+        be_line = be_rec["line"]
+        be = be_rec["event"]
+        be_uuid = be.get("goal_uuid")
+        be_dispatch = be.get("dispatch_id")
+        be_valid = (
+            _is_valid_boundary_base(be) and
+            isinstance(be_dispatch, int) and be_dispatch > 0 and
+            isinstance(be_uuid, str) and bool(re.fullmatch(r"[0-9a-fA-F]{32}", be_uuid)) and
+            be.get("terminal_status") == 4
+        )
+        if not be_valid:
+            return_identity_conflict = True
+            return_conflict_reasons.append("INVALID_RETURN_BOUNDARY_EVENT")
+        else:
+            matched_attempts = attempts_by_dispatch.get(be_dispatch, [])
+            if len(matched_attempts) != 1:
+                return_identity_conflict = True
+                return_conflict_reasons.append(f"RETURN_BOUNDARY_DISPATCH_UNMATCHED:{be_dispatch}")
+            else:
+                att = matched_attempts[0]
+                if att["goal_uuid"].lower() != be_uuid.lower():
+                    return_identity_conflict = True
+                    return_conflict_reasons.append(f"RETURN_BOUNDARY_UUID_MISMATCH:{be_dispatch}")
+                elif (
+                    (start_line is not None and be_line <= start_line) or
+                    exploration_end_line is None or
+                    be_line <= exploration_end_line or
+                    be_line <= att["accepted_line"]
+                ):
+                    return_identity_conflict = True
+                    return_conflict_reasons.append(f"RETURN_BOUNDARY_BEFORE_ACCEPTED_ATTEMPT:{be_dispatch}")
+                else:
+                    # Validate available sim_time_ns monotonicity across boundary events
+                    sim_time_ok = True
+                    be_sim = be["sim_time_ns"]
+                    if start_boundary_events and end_boundary_events:
+                        if start_boundary_events[-1]["event"]["sim_time_ns"] > end_boundary_events[-1]["event"]["sim_time_ns"]:
+                            sim_time_ok = False
+                    if end_boundary_events and end_boundary_events[-1]["event"]["sim_time_ns"] > be_sim:
+                        sim_time_ok = False
+                    if start_boundary_events and start_boundary_events[-1]["event"]["sim_time_ns"] > be_sim:
+                        sim_time_ok = False
+                    if not sim_time_ok:
+                        return_identity_conflict = True
+                        return_conflict_reasons.append("BOUNDARY_SIM_TIME_INVERSION")
+                    else:
+                        att["boundary_return_succeeded"] = True
+                        att["boundary_return_line"] = be_line
+    elif structured_boundary_session:
+        # In a structured boundary session, NEVER downgrade to plain-text-only completion.
+        return_incomplete_reasons.append("MISSING_RETURN_BOUNDARY_EVENT")
+
+    if unmatched_return_markers > 0 and not return_attempts:
+        return_identity_conflict = True
+        return_conflict_reasons.append("RETURNED_MARKER_WITHOUT_ACCEPTED_RETURN_ATTEMPT")
+
+    for att in return_attempts:
+        att["attempt_succeeded"] = bool(
+            att["accepted"] is True and
+            len(att["terminal_records"]) == 1 and
+            att["terminal_status"] == 4 and
+            att["terminal_goal_uuid"] is not None and
+            att["terminal_goal_uuid"].lower() == att["goal_uuid"].lower() and
+            att["returned_to_start_marker"] is True and
+            (att["boundary_return_succeeded"] is True if structured_boundary_session else True)
+        )
+
+    succeeded_attempts = [att for att in return_attempts if att["attempt_succeeded"]]
+    if len(succeeded_attempts) > 1:
+        return_identity_conflict = True
+        return_conflict_reasons.append("MULTIPLE_SUCCEEDED_RETURN_ATTEMPTS")
+    elif len(succeeded_attempts) == 1 and return_attempts[-1] is not succeeded_attempts[0]:
+        return_identity_conflict = True
+        return_conflict_reasons.append("RETURN_ATTEMPT_AFTER_SUCCEEDED_RETURN")
+
+    # Verify all prior accepted attempts before the final succeeded attempt have
+    # closed legal failure/cancel terminals (5 or 6) strictly before the next attempt's acceptance.
+    prior_return_attempts_closed = True
+    if len(succeeded_attempts) == 1 and return_attempts[-1] is succeeded_attempts[0]:
+        for idx in range(len(return_attempts) - 1):
+            prev = return_attempts[idx]
+            nxt = return_attempts[idx + 1]
+            if len(prev["terminal_records"]) == 0:
+                prior_return_attempts_closed = False
+                return_identity_conflict = True
+                return_conflict_reasons.append(f"PRIOR_RETURN_ATTEMPT_MISSING_TERMINAL:{prev['dispatch_id']}")
+            elif (
+                len(prev["terminal_records"]) != 1 or
+                prev["terminal_goal_uuid"] is None or
+                prev["terminal_goal_uuid"].lower() != prev["goal_uuid"].lower()
+            ):
+                prior_return_attempts_closed = False
+                return_identity_conflict = True
+                return_conflict_reasons.append(f"PRIOR_RETURN_ATTEMPT_INVALID_TERMINAL:{prev['dispatch_id']}")
+            elif prev["terminal_status"] not in {5, 6}:
+                prior_return_attempts_closed = False
+                return_identity_conflict = True
+                return_conflict_reasons.append(
+                    f"PRIOR_RETURN_ATTEMPT_NONTERMINAL_OR_UNKNOWN_STATUS:{prev['dispatch_id']}:{prev['terminal_status']}"
+                )
+            elif prev["terminal_line"] is None or prev["terminal_line"] >= nxt["accepted_line"]:
+                prior_return_attempts_closed = False
+                return_identity_conflict = True
+                return_conflict_reasons.append(
+                    f"PRIOR_RETURN_ATTEMPT_CLOSED_OUT_OF_ORDER:{prev['dispatch_id']}_BEFORE_{nxt['dispatch_id']}"
+                )
+
+    return_chain_complete = bool(
+        not return_identity_conflict and
+        prior_return_attempts_closed and
+        len(succeeded_attempts) == 1
+    )
+
     return_dispatch = None
     return_uuid = None
-    if return_goal:
-        return_dispatch, return_uuid = int(return_goal.group(1)), return_goal.group(2)
-    return_success = bool(return_uuid and re.search(
-        rf"Returned to start pose.*\n.*dispatch_id={return_dispatch} NavigateToPose terminal_status=4 goal_uuid={return_uuid}", log))
+    return_success = False
+    if return_chain_complete:
+        selected_return = succeeded_attempts[0]
+        return_dispatch = selected_return["dispatch_id"]
+        return_uuid = selected_return["goal_uuid"]
+        return_success = True
+    elif return_attempts:
+        latest_return = return_attempts[-1]
+        return_dispatch = latest_return["dispatch_id"]
+        return_uuid = latest_return["goal_uuid"]
+        return_success = False
+
     episode_complete = bool(start_confirmed and exploration_phase_complete and return_success and
-        not (satisficing_stop and natural_exhaustion))
+        return_chain_complete and not return_identity_conflict and not (satisficing_stop and natural_exhaustion))
     legacy_recovery_exhausted_observed = bool(re.search(
         r"(?:^|[\s:(])EXPLORATION_RECOVERY_EXHAUSTED(?:$|[:\s)])", log))
     legacy_redecision_exhausted_observed = bool(re.search(
@@ -330,6 +645,18 @@ def analyze(root: Path, expected_run_id: str | None = None) -> dict:
             "return_goal_dispatch_id": return_dispatch,
             "return_goal_uuid": return_uuid,
             "return_success": return_success,
+            "structured_boundary_session": structured_boundary_session,
+            "return_attempt_count": len(return_attempts),
+            "failed_return_attempt_count": sum(
+                att["terminal_status"] is not None and att["terminal_status"] != 4
+                for att in return_attempts),
+            "prior_return_attempts_closed": prior_return_attempts_closed,
+            "return_chain_complete": return_chain_complete,
+            "return_identity_conflict": return_identity_conflict,
+            "return_conflict_reasons": sorted(set(return_conflict_reasons)),
+            "return_incomplete_reasons": sorted(set(return_incomplete_reasons)),
+            "return_attempts": return_attempts,
+            "initialization_stop_event_count": len(initialization_stop_events),
             "episode_complete": episode_complete,
             "termination_reason": termination_reason,
             "termination_confidence": "CONFIRMED" if episode_complete else "NOT_CONFIRMED",
