@@ -904,7 +904,9 @@ void test_r06_and_r07_online_node_audit_readback()
   assert(dec_json.at("submitted_queries").get<std::size_t>() == 0U);
   assert(dec_json.at("not_submitted_query_count").get<std::size_t>() >= 1U);
   assert(dec_json.at("configured_horizon").get<std::size_t>() == 8U);
-  assert(dec_json.at("effective_horizon").get<std::size_t>() == 3U);
+  assert(dec_json.at("batch_horizon_cap").get<std::size_t>() == 3U);
+  assert(dec_json.at("solved_horizon").is_null());
+  assert(dec_json.at("effective_horizon").get<std::size_t>() == 0U);
   assert(trace_json.at("submitted_q").get<std::size_t>() == 0U);
   assert(trace_json.at("not_submitted_query_count").get<std::size_t>() >= 1U);
   assert(trace_json.at("motion_heading_valid").get<bool>() == true);

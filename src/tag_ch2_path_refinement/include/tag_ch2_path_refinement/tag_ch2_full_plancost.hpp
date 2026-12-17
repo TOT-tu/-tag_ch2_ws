@@ -143,7 +143,7 @@ struct FullPlancostRelationResult
 
 struct FullPlancostConfig
 {
-  std::size_t planning_horizon{8U};
+  std::size_t planning_horizon{3U};
   double relative_cost_slack{0.10};
   double orientation_weight{0.20};
   FullPlancostMode mode{FullPlancostMode::DISTANCE_AND_DIRECTION};
@@ -151,6 +151,27 @@ struct FullPlancostConfig
   std::size_t max_queries{};
   std::size_t episode_query_limit{};
   std::size_t episode_queries_used_before{};
+};
+
+struct FullPlancostHorizonAttempt
+{
+  std::size_t horizon{};
+  bool feasible{};
+  double minimum_cost{kInfinity};
+  std::vector<double> first_target_costs;
+  double dp_duration_ms{};
+};
+
+struct FullPlancostFirstTargetSummary
+{
+  std::size_t first{};
+  double fixed_first_cost{kInfinity};
+  double direct_distance_m{kInfinity};
+  double distance_advantage_m{kInfinity};
+  double direction_cos{};
+  double combined_score{kInfinity};
+  bool in_cost_band{};
+  bool feasible_at_solved_horizon{};
 };
 
 enum class FullPlancostDecisionStatus
@@ -185,7 +206,18 @@ struct FullPlancostDecisionResult
   std::size_t unknown_queries{};
   std::size_t geometry_rebuild_count{};
   std::size_t content_update_count{};
+  std::string horizon_policy{"MAX_FEASIBLE_EXACT_K_V1"};
+  std::size_t configured_horizon{};
+  std::size_t batch_horizon_cap{};
   std::size_t effective_horizon{};
+  std::optional<std::size_t> solved_horizon;
+  bool horizon_clamped_by_candidate_count{};
+  bool horizon_shortened_by_infeasibility{};
+  std::string horizon_shortening_reason{"NOT_EVALUATED"};
+  std::vector<FullPlancostHorizonAttempt> horizon_attempts;
+  std::vector<FullPlancostFirstTargetSummary> solved_layer_first_targets;
+  std::size_t dp_solve_calls{};
+  double dp_compute_time_ms{};
   bool cleanup_unconfirmed{};
   std::size_t selected_first{};
   std::vector<std::size_t> selected_sequence;

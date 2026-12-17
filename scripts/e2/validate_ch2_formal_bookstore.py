@@ -17,10 +17,11 @@ ALGORITHMS = {
     'full_plancost': ('FULL_PLANCOST_DA_DIRECTION_V1', 'FULL_PLANCOST_DA_DIRECTION_V1', 16, False),
 }
 FROZEN = {
-    'config': 'cdd99d025688221c4d6af8a0e377f95913766040be253999e5c31e44f29d7c76',
+    'config': '879deea0c021047ef6308ff794d9e61cfde715ceb9bbad52760d0226fafcd2a1',
     'original_yaml': 'b2f8b5875d0adb560dfd294a3d5c27b0aceba870fb92f4f5348c56a0866ceaa8',
     'heuristic_yaml': '5bebb6c938c11a2dd37abae68d77b39d7fb9cd03d7895d07171a2c3388b5b677',
     'ours_yaml': 'cd56e03f4761ad9edac2a02394f8334e26b1d91d979fbade5ae8f0c23bcd83b7',
+    'full_plancost_yaml': '909bbd5608fa5d9105690ef919940973e7e42b8550484569d74948d2354c8f37',
     'starts': '1848f85e3da7e3254bd13d8a8d5648937b8366fe1bba2d9bf81ffb621bea594e',
     'world': 'ff40af6491f64be438fbf6d40298d981ef7a5f5ffb7f4489aeee00d885121498',
 }
@@ -60,7 +61,7 @@ def validate(repo, explorer, world, algorithm, strategy, algorithm_sha, explorer
             raise ValueError('ORIGINAL_ALGORITHM_CONFIG_MISMATCH')
     elif algorithm == 'full_plancost':
         if (config.get('mode') != 'tag_ch2_refinement' or config.get('query_budget') != budget or
-            config.get('max_candidates') != 4 or config.get('planning_horizon') != 8 or
+            config.get('max_candidates') != 4 or config.get('planning_horizon') != 3 or
             config.get('dp_budget') != 32 or config.get('phase1_alpha') != .4 or
             config.get('distance_weight') != 1.0 or config.get('sensor_range_m') != 0.0 or
             config.get('gain_exponent') != 0.0 or config.get('relative_cost_slack') != .1 or
@@ -96,6 +97,12 @@ def validate(repo, explorer, world, algorithm, strategy, algorithm_sha, explorer
         raise ValueError('PRESTART_EXPECTATION_MISMATCH')
     if algorithm != 'original' and values['/tag_ch2_online_decision_node']['lightweight_raw_cost_currency_enabled'] != lightweight:
         raise ValueError('PRESTART_EXPECTATION_MISMATCH')
+    if algorithm == 'full_plancost':
+        if (values['/tag_ch2_online_decision_node'].get('max_candidates') != 4 or
+            values['/tag_ch2_online_decision_node'].get('planning_horizon') != 3 or
+            values['/frontier_explorer'].get('dp_planning_horizon') != 8 or
+            values['/frontier_explorer'].get('tag_ch2_baseline_fallback_enabled') is not False):
+            raise ValueError('PRESTART_EXPECTATION_MISMATCH')
     if start_name not in {'S0', 'S1'}:
         raise ValueError('FORMAL_START_INVALID')
     start = json.loads(paths['starts'].read_text())['starts'][start_name]

@@ -1070,7 +1070,9 @@ DecisionResult run_full_plancost_rolling_decision(
   const auto acquired = oracle.acquire_initial_freeze();
   result.decision_id = decision_id;
   result.terminal_stage = DecisionTerminalStage::INITIAL_FREEZE_ACQUIRE;
+  result.horizon_policy = "MAX_FEASIBLE_EXACT_K_V1";
   result.configured_horizon = config.horizon;
+  result.horizon_shortening_reason = "NOT_EVALUATED";
   if (!acquired) {
     const auto failure = oracle.initial_freeze_failure();
     result.stop_reason = failure.kind == InitialFreezeFailureKind::PREPARATION_TIMEOUT ?
@@ -1222,7 +1224,24 @@ DecisionResult run_full_plancost_rolling_decision(
   result.discarded_query_count = finished.discarded_query_count;
   result.episode_cumulative_query_count = std::max(
     finished.episode_cumulative_query_count, oracle.episode_submitted_queries());
+  result.horizon_policy = finished.horizon_policy;
+  result.candidate_count = finished.candidate_count;
+  result.configured_horizon = finished.configured_horizon;
+  result.batch_horizon_cap = finished.batch_horizon_cap;
   result.effective_horizon = finished.effective_horizon;
+  result.solved_horizon = finished.solved_horizon;
+  result.horizon_clamped_by_candidate_count = finished.horizon_clamped_by_candidate_count;
+  result.horizon_shortened_by_infeasibility = finished.horizon_shortened_by_infeasibility;
+  result.horizon_shortening_reason = finished.horizon_shortening_reason;
+  result.horizon_attempts = finished.horizon_attempts;
+  result.solved_layer_first_targets = finished.solved_layer_first_targets;
+  result.dp_solver_count = finished.dp_solve_calls;
+  result.working_dp_compute_count = finished.dp_solve_calls;
+  result.dp_compute_time_ms = finished.dp_compute_time_ms;
+  const auto dp_duration = std::chrono::duration_cast<SteadyDuration>(
+    std::chrono::duration<double, std::milli>(finished.dp_compute_time_ms));
+  result.dp_compute_duration = dp_duration;
+  result.working_dp_compute_duration = dp_duration;
   result.expected_relation_count = finished.expected_relation_count;
   result.resolved_relation_count = finished.planned_queries + finished.trusted_unreachable_queries;
   result.partial_matrix_unknown_edge_count = finished.unknown_queries;
@@ -1231,12 +1250,32 @@ DecisionResult run_full_plancost_rolling_decision(
   result.matrix_semantics = "ROLLING_PLANNER_MATRIX";
   result.physical_distance_source = "PLANNER_PATH_LENGTH_METRES";
   result.refreeze_count = finished.geometry_rebuild_count;
+  const bool dp_attempted = !finished.horizon_attempts.empty();
+  result.final_dp_attempted = dp_attempted;
   result.final_dp_executed = finished.competition.has_value();
-  result.final_dp_attempted = finished.competition.has_value();
-  result.final_dp_execution_status = finished.competition ? "COMPLETED" : "NOT_EXECUTED";
+  result.final_dp_execution_status = finished.competition ?
+    "COMPLETED" : (dp_attempted ? "INFEASIBLE" : "NOT_EXECUTED");
+  result.final_adopted_dp_planning_horizon = finished.effective_horizon;
   result.full_plancost_status = finished.status;
   if (finished.first_goal_evaluation) {
     result.first_goal_scores = finished.first_goal_evaluation->candidates;
+    if (finished.status == FullPlancostDecisionStatus::DECISION_SELECTED) {
+      for (const auto & score : finished.first_goal_evaluation->candidates) {
+        if (score.first == finished.selected_first) {
+          result.selected_distance_advantage_m = score.distance_advantage_m;
+          result.selected_direction_cos = score.direction_cos;
+          result.selected_combined_score = score.combined_score;
+          break;
+        }
+      }
+    }
+  } else if (finished.status == FullPlancostDecisionStatus::DECISION_SELECTED) {
+    for (const auto & summary : finished.solved_layer_first_targets) {
+      if (summary.first == finished.selected_first && std::isfinite(summary.combined_score)) {
+        result.selected_combined_score = summary.combined_score;
+        break;
+      }
+    }
   }
   result.query_trace.reserve(finished.relation_results.size());
   for (const auto & relation : finished.relation_results) {

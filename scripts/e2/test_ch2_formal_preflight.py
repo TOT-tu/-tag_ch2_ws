@@ -47,6 +47,7 @@ class FormalPreflight(unittest.TestCase):
         self.assertEqual((r['query_budget'],r['lightweight'],r['endgame']),(0,True,'off'))
 
     def test_T02b_full_plancost_config(self):
+        from scripts.e2.e2_experiment_config import validate_config
         r=self.check_algorithm('full_plancost')
         self.assertEqual((r['query_budget'], r['lightweight'], r['endgame']), (16, False, 'off'))
         self.assertEqual(r['expected_parameter_counts']['/tag_ch2_online_decision_node'], 38)
@@ -54,6 +55,38 @@ class FormalPreflight(unittest.TestCase):
                         self.alg_sha, self.exp_sha, '1', 'S0')
         self.assertEqual(r_s0['status'], 'PASS_STATIC')
         self.assertEqual(r_s0['actual_ros_parameter_readback'], 'NOT_RUN')
+        r_orig = validate(ROOT, EXPLORER, WORLD, 'original', 'original_mrtsp',
+                          self.alg_sha, self.exp_sha, '1', 'S0')
+        self.assertEqual(r_orig['status'], 'PASS_STATIC')
+        cfg = validate_config(json.loads((ROOT/'scripts/e2/e2_pilot_configuration.json').read_text()))
+        self.assertEqual((cfg['algorithms']['FULL_PLANCOST_DA_DIRECTION_V1']['max_candidates'],
+                          cfg['algorithms']['FULL_PLANCOST_DA_DIRECTION_V1']['planning_horizon']), (4, 3))
+        self.assertEqual((cfg['algorithms']['ORIGINAL_MRTSP']['max_candidates'],
+                          cfg['algorithms']['ORIGINAL_MRTSP']['planning_horizon']), (12, 8))
+        bad_cfg = json.loads(json.dumps(cfg))
+        bad_cfg['algorithms']['FULL_PLANCOST_DA_DIRECTION_V1']['planning_horizon'] = 8
+        with self.assertRaisesRegex(ValueError, 'E2_PARAMETER_MISMATCH:FULL_PLANCOST_DA_DIRECTION_V1:planning_horizon'):
+            validate_config(bad_cfg)
+        with tempfile.TemporaryDirectory() as d:
+            repo = Path(d) / 'repo'
+            for rel in ('scripts/e2/e2_pilot_configuration.json',
+                        'scripts/e2/config/original_mrtsp_explorer.yaml',
+                        'scripts/e2/config/tag_ch2_online_explorer_heuristic.yaml',
+                        'scripts/e2/config/tag_ch2_online_explorer_ours.yaml',
+                        'scripts/e2/config/tag_ch2_online_explorer_full_plancost_da_direction.yaml',
+                        'scripts/e2/config/bookstore_multistart_starts.json'):
+                dst = repo / rel; dst.parent.mkdir(parents=True, exist_ok=True); shutil.copyfile(ROOT / rel, dst)
+            legacy_4_8 = json.loads((repo / 'scripts/e2/e2_pilot_configuration.json').read_text())
+            legacy_4_8['algorithms']['FULL_PLANCOST_DA_DIRECTION_V1']['planning_horizon'] = 8
+            (repo / 'scripts/e2/e2_pilot_configuration.json').write_text(json.dumps(legacy_4_8))
+            with mock.patch('scripts.e2.validate_ch2_formal_bookstore.git_head',
+                            side_effect=lambda p: self.exp_sha if p == EXPLORER else self.alg_sha):
+                with self.assertRaisesRegex(ValueError, 'FROZEN_RESOURCE_SHA_MISMATCH:config'):
+                    self.check_algorithm('full_plancost', repo=repo)
+                with mock.patch.dict('scripts.e2.validate_ch2_formal_bookstore.FROZEN',
+                                     {'config': __import__('hashlib').sha256((repo / 'scripts/e2/e2_pilot_configuration.json').read_bytes()).hexdigest()}):
+                    with self.assertRaisesRegex(ValueError, 'FULL_PLANCOST_ALGORITHM_CONFIG_MISMATCH'):
+                        self.check_algorithm('full_plancost', repo=repo)
 
     def test_T03_shared_parameters(self):
         import yaml
@@ -91,14 +124,22 @@ class FormalPreflight(unittest.TestCase):
                 self.check_algorithm('ours',world=bad)
             repo=Path(d)/'repo'
             for rel in ('scripts/e2/e2_pilot_configuration.json',
+                        'scripts/e2/config/original_mrtsp_explorer.yaml',
                         'scripts/e2/config/tag_ch2_online_explorer_heuristic.yaml',
                         'scripts/e2/config/tag_ch2_online_explorer_ours.yaml',
+                        'scripts/e2/config/tag_ch2_online_explorer_full_plancost_da_direction.yaml',
                         'scripts/e2/config/bookstore_multistart_starts.json'):
                 dst=repo/rel; dst.parent.mkdir(parents=True,exist_ok=True); shutil.copyfile(ROOT/rel,dst)
+            repo_bad_yaml = Path(d) / 'repo_bad_yaml'
+            shutil.copytree(repo, repo_bad_yaml)
+            with (repo_bad_yaml/'scripts/e2/config/tag_ch2_online_explorer_full_plancost_da_direction.yaml').open('a') as stream:
+                stream.write('\n')
             with (repo/'scripts/e2/e2_pilot_configuration.json').open('a') as stream: stream.write(' ')
             with mock.patch('scripts.e2.validate_ch2_formal_bookstore.git_head',side_effect=lambda p: self.exp_sha if p==EXPLORER else self.alg_sha):
                 with self.assertRaisesRegex(ValueError,'FROZEN_RESOURCE_SHA_MISMATCH:config'):
                     self.check_algorithm('ours',repo=repo)
+                with self.assertRaisesRegex(ValueError,'FROZEN_RESOURCE_SHA_MISMATCH:full_plancost_yaml'):
+                    self.check_algorithm('full_plancost',repo=repo_bad_yaml)
 
     def test_T08_duplicate_run_id_and_evidence(self):
         with tempfile.TemporaryDirectory() as d:

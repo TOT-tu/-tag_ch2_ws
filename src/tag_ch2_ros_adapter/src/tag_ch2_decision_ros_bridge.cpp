@@ -620,11 +620,16 @@ frontier_exploration_ros2::msg::TagCh2DecisionResult populate_tag_ch2_decision_r
         message.selected_goal.header.stamp = request.batch.header.stamp;
         message.selected_goal.pose.position = selected.goal_point;
         message.selected_goal.pose.orientation.w = 1.0;
+        const std::size_t expected_batch_cap =
+          std::min(active_bundle->configured_horizon, active_bundle->candidate_count);
         bool sequence_valid = !full_plancost_mode ||
           (!result->selected_sequence.empty() &&
            result->selected_sequence.front() == *result->selected_first &&
-           (result->effective_horizon == 0U ||
-            result->selected_sequence.size() == result->effective_horizon));
+           result->effective_horizon >= 1U &&
+           result->effective_horizon <= expected_batch_cap &&
+           (!result->solved_horizon.has_value() ||
+            *result->solved_horizon == result->effective_horizon) &&
+           result->selected_sequence.size() == result->effective_horizon);
         std::set<std::size_t> seen_sequence_ids;
         for (const auto candidate_id : result->selected_sequence) {
           if (full_plancost_mode && !seen_sequence_ids.insert(candidate_id).second) {

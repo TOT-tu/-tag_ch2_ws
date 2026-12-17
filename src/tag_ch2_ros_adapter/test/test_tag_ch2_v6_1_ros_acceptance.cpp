@@ -611,6 +611,8 @@ void run_ros_d_group()
     dr.full_plancost_status = FullPlancostDecisionStatus::DECISION_SELECTED;
     dr.selected_first = first_cid;
     dr.selected_sequence = {first_cid};
+    dr.effective_horizon = 1U;
+    dr.solved_horizon = 1U;
     dr.submitted_q = 9U;
     const auto msg = populate_tag_ch2_decision_result_message(req, dr, "", f.bundle, true, true);
     assert(msg.status == ResultMsg::STATUS_ONLINE_SELECTED);

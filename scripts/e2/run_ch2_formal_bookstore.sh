@@ -95,10 +95,34 @@ import json,sys
 print(json.load(open(sys.argv[1]))['algorithm_source_sha'])
 PY
 )
-[[ "$runtime_sha" == "$manifest_sha" ]]
-[[ -z "$(git diff --name-only "$runtime_sha" "$algorithm_sha" -- src CMakeLists.txt package.xml scripts/e1/run_e1_online.sh scripts/e1/prestart_parameter_gate.py scripts/e1/runtime_guards.py scripts/e2/run_e2_experiment.sh scripts/e2/capture_e2_runner.py scripts/e2/prepare_multistart_spawn.py scripts/e2/collect_episode_metrics.py scripts/e2/nav_stall_observer.py scripts/e2/e2_pilot_configuration.json scripts/e2/config/tag_ch2_online_explorer_heuristic.yaml scripts/e2/config/tag_ch2_online_explorer_ours.yaml)" ]] || {
-  echo PRODUCTION_SOURCE_DELTA_FROM_DEPLOYMENT >&2; exit 78;
+[[ "$runtime_sha" == "$manifest_sha" ]] || {
+  echo DEPLOYMENT_MANIFEST_SHA_MISMATCH >&2; exit 78;
 }
+prod_paths=(
+  src CMakeLists.txt package.xml
+  scripts/e1/run_e1_online.sh scripts/e1/prestart_parameter_gate.py scripts/e1/runtime_guards.py
+  scripts/e2/run_e2_experiment.sh scripts/e2/capture_e2_runner.py scripts/e2/prepare_multistart_spawn.py
+  scripts/e2/collect_episode_metrics.py scripts/e2/nav_stall_observer.py scripts/e2/e2_pilot_configuration.json
+  scripts/e2/config/tag_ch2_online_explorer_heuristic.yaml
+  scripts/e2/config/tag_ch2_online_explorer_ours.yaml
+  scripts/e2/config/tag_ch2_online_explorer_full_plancost_da_direction.yaml
+)
+if ! git -C "$repo" diff --quiet HEAD -- "${prod_paths[@]}"; then
+  echo PRODUCTION_SOURCE_DIRTY_UNCOMMITTED:repo >&2; exit 78
+fi
+if ! git -C "$runtime_checkout" diff --quiet HEAD -- "${prod_paths[@]}"; then
+  echo PRODUCTION_SOURCE_DIRTY_UNCOMMITTED:runtime_checkout >&2; exit 78
+fi
+set +e
+diff_output=$(git -C "$repo" diff --name-only "$runtime_sha" "$algorithm_sha" -- "${prod_paths[@]}" 2>&1)
+diff_rc=$?
+set -e
+if [[ "$diff_rc" -ne 0 ]]; then
+  echo "DEPLOYMENT_SOURCE_DIFF_FAILED:$diff_output" >&2; exit 78
+fi
+if [[ -n "$diff_output" ]]; then
+  echo "PRODUCTION_SOURCE_DELTA_FROM_DEPLOYMENT:$diff_output" >&2; exit 78
+fi
 if [[ "$algorithm" == original ]]; then
   algorithm_id=ORIGINAL_MRTSP
   strategy=original_mrtsp

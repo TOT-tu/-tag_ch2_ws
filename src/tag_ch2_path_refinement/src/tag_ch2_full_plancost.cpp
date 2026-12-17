@@ -1,7 +1,9 @@
 #include "tag_ch2_path_refinement/tag_ch2_full_plancost.hpp"
 
 #include <algorithm>
+#include <chrono>
 #include <cmath>
+#include <set>
 #include <stdexcept>
 #include <utility>
 
@@ -164,6 +166,53 @@ ProbeAction evaluate_validity_probe(
   return ProbeAction::RESTART;
 }
 
+bool valid_solved_sequence(
+  const CostMatrix & matrix,
+  std::size_t candidate_count,
+  std::size_t expected_horizon,
+  std::size_t expected_first,
+  const std::vector<std::size_t> & sequence,
+  double expected_cost)
+{
+  if (expected_horizon == 0U || expected_horizon > candidate_count ||
+    expected_first == 0U || expected_first > candidate_count ||
+    sequence.size() != expected_horizon || sequence.front() != expected_first ||
+    !finite_nonnegative(expected_cost))
+  {
+    return false;
+  }
+  std::set<std::size_t> seen;
+  std::size_t current = 0U;
+  double total_cost = 0.0;
+  for (const std::size_t next : sequence) {
+    if (next == 0U || next > candidate_count || !seen.insert(next).second) {
+      return false;
+    }
+    const double step_cost = matrix(current, next);
+    if (!finite_nonnegative(step_cost)) {
+      return false;
+    }
+    total_cost += step_cost;
+    current = next;
+  }
+  const double tolerance = 1.0e-9 * std::max({1.0, std::abs(total_cost), std::abs(expected_cost)});
+  return std::abs(total_cost - expected_cost) <= tolerance;
+}
+
+std::string make_shortening_reason(bool clamped_by_m, bool shortened_by_infeasibility)
+{
+  if (clamped_by_m && shortened_by_infeasibility) {
+    return "CANDIDATE_COUNT_BELOW_K_MAX_AND_EXACT_H_INFEASIBLE";
+  }
+  if (shortened_by_infeasibility) {
+    return "EXACT_H_INFEASIBLE_SHORTENED_TO_MAX_FEASIBLE_K";
+  }
+  if (clamped_by_m) {
+    return "CANDIDATE_COUNT_BELOW_K_MAX";
+  }
+  return "NONE";
+}
+
 bool check_expired_or_cancelled(
   const FullPlancostStopOrDeadline & expired_or_cancelled,
   const FullPlancostCleanup & cleanup,
@@ -265,17 +314,31 @@ FullPlancostDecisionResult run_full_plancost(
 
   for (;;) {
     const std::size_t rebuild_base = result.geometry_rebuild_count;
-    const auto relations = all_relations(input.candidates.size());
+    const std::size_t candidate_count = input.candidates.size();
+    const std::size_t batch_cap_h = std::min(config.planning_horizon, candidate_count);
+    const auto relations = all_relations(candidate_count);
     result.final_session_id = input.session_id;
     result.final_batch_id = input.batch_id;
-    result.candidate_count = input.candidates.size();
+    result.candidate_count = candidate_count;
     result.expected_relation_count = relations.size();
-    result.effective_horizon = std::min(config.planning_horizon, input.candidates.size());
+    result.configured_horizon = config.planning_horizon;
+    result.batch_horizon_cap = batch_cap_h;
+    result.effective_horizon = 0U;
+    result.solved_horizon.reset();
+    result.horizon_clamped_by_candidate_count = batch_cap_h < config.planning_horizon;
+    result.horizon_shortened_by_infeasibility = false;
+    result.horizon_shortening_reason = "NOT_EVALUATED";
+    result.horizon_attempts.clear();
+    result.solved_layer_first_targets.clear();
+    result.competition.reset();
+    result.first_goal_evaluation.reset();
+    result.selected_first = 0U;
+    result.selected_sequence.clear();
     result.planned_queries = 0U;
     result.trusted_unreachable_queries = 0U;
     result.unknown_queries = 0U;
-    CostMatrix matrix(input.candidates.size());
-    CostMatrix path_matrix(input.candidates.size());
+    CostMatrix matrix(candidate_count);
+    CostMatrix path_matrix(candidate_count);
     result.relation_results.clear();
     result.relation_results.reserve(relations.size());
 
@@ -414,21 +477,87 @@ FullPlancostDecisionResult run_full_plancost(
     }
     result.matrix_status = result.content_update_count == 0U ?
       "FULL_MATRIX_RESOLVED" : "ROLLING_PLANNER_MATRIX";
-    result.competition = compute_first_target_competition(matrix, result.effective_horizon);
-    if (!result.competition->has_exact_k_sequence) {
+    std::size_t winning_k = 0U;
+    for (std::size_t k = batch_cap_h; k > 0U; --k) {
+      if (k < batch_cap_h && check_expired_or_cancelled(expired_or_cancelled, cleanup, result)) {
+        return result;
+      }
+      const auto dp_started = std::chrono::steady_clock::now();
+      auto layer_competition = compute_first_target_competition(matrix, k);
+      const double layer_ms = std::chrono::duration<double, std::milli>(
+        std::chrono::steady_clock::now() - dp_started).count();
+      ++result.dp_solve_calls;
+      result.dp_compute_time_ms += layer_ms;
+
+      FullPlancostHorizonAttempt attempt;
+      attempt.horizon = k;
+      attempt.feasible = layer_competition.has_exact_k_sequence;
+      attempt.dp_duration_ms = layer_ms;
+      attempt.first_target_costs.reserve(candidate_count);
+      for (std::size_t first = 1U; first <= candidate_count; ++first) {
+        const double cost = first < layer_competition.costs.size() ?
+          layer_competition.costs[first] : kInfinity;
+        attempt.first_target_costs.push_back(cost);
+        if (finite_nonnegative(cost)) {
+          attempt.minimum_cost = std::min(attempt.minimum_cost, cost);
+        }
+      }
+      result.horizon_attempts.push_back(std::move(attempt));
+      if (layer_competition.has_exact_k_sequence) {
+        winning_k = k;
+        result.competition = std::move(layer_competition);
+        break;
+      }
+    }
+    if (winning_k == 0U || !result.competition || !result.competition->has_exact_k_sequence) {
+      result.horizon_shortened_by_infeasibility = batch_cap_h > 0U;
+      result.horizon_shortening_reason = "ALL_POSITIVE_HORIZONS_INFEASIBLE";
       result.status = FullPlancostDecisionStatus::NO_SAFE_TARGET;
-      result.reason = "NO_EXACT_K_SEQUENCE";
+      result.reason = "NO_EXACT_K_SEQUENCE:ALL_POSITIVE_HORIZONS_INFEASIBLE";
       return result;
     }
+
+    const bool layer_shortened = winning_k < batch_cap_h;
+    const std::string candidate_shortening_reason = make_shortening_reason(
+      result.horizon_clamped_by_candidate_count, layer_shortened);
+
     std::vector<Point2d> points;
-    points.reserve(input.candidates.size() + 1U);
+    points.reserve(candidate_count + 1U);
     points.push_back(input.robot_position);
     for (const auto & candidate : input.candidates) {points.push_back(candidate.position);}
     std::size_t candidate_selected_first = 0U;
     std::vector<std::size_t> candidate_selected_sequence;
     if (config.mode == FullPlancostMode::DP) {
       candidate_selected_first = result.competition->selected_first;
-      candidate_selected_sequence = result.competition->selected_sequence;
+      const auto recon_started = std::chrono::steady_clock::now();
+      candidate_selected_sequence = compute_fixed_first_sequence(
+        matrix, winning_k, candidate_selected_first);
+      result.dp_compute_time_ms += std::chrono::duration<double, std::milli>(
+        std::chrono::steady_clock::now() - recon_started).count();
+      ++result.dp_solve_calls;
+
+      double min_cost = kInfinity;
+      for (std::size_t first = 1U; first <= candidate_count; ++first) {
+        if (finite_nonnegative(result.competition->costs[first])) {
+          min_cost = std::min(min_cost, result.competition->costs[first]);
+        }
+      }
+      result.solved_layer_first_targets.reserve(candidate_count);
+      for (std::size_t first = 1U; first <= candidate_count; ++first) {
+        FullPlancostFirstTargetSummary summary;
+        summary.first = first;
+        summary.fixed_first_cost = result.competition->costs[first];
+        summary.direct_distance_m = path_matrix(0U, first);
+        summary.feasible_at_solved_horizon =
+          finite_nonnegative(summary.fixed_first_cost) &&
+          finite_nonnegative(summary.direct_distance_m);
+        if (summary.feasible_at_solved_horizon && finite_nonnegative(min_cost)) {
+          const double eps = 1.0e-12 * std::max({1.0, std::abs(summary.fixed_first_cost), std::abs(min_cost)});
+          summary.in_cost_band = summary.fixed_first_cost <= min_cost + eps;
+          summary.combined_score = -summary.fixed_first_cost;
+        }
+        result.solved_layer_first_targets.push_back(summary);
+      }
     } else {
       DistanceOrientationConfig selector_config{config.relative_cost_slack, config.orientation_weight};
       FirstGoalFusionMode fusion = FirstGoalFusionMode::DISTANCE_AND_DIRECTION;
@@ -438,17 +567,55 @@ FullPlancostDecisionResult run_full_plancost(
         matrix, path_matrix, points, result.competition->costs, input.robot_heading_rad,
         input.robot_heading_valid, selector_config, DistanceReferenceMode::FRONTIER_PROXY,
         fusion, {}, "PLANNER_PATH_LENGTH_METRES");
+
+      result.solved_layer_first_targets.reserve(candidate_count);
+      for (std::size_t first = 1U; first <= candidate_count; ++first) {
+        FullPlancostFirstTargetSummary summary;
+        summary.first = first;
+        summary.fixed_first_cost = result.competition->costs[first];
+        summary.direct_distance_m = path_matrix(0U, first);
+        summary.feasible_at_solved_horizon =
+          finite_nonnegative(summary.fixed_first_cost) &&
+          finite_nonnegative(summary.direct_distance_m);
+        for (const auto & scored : result.first_goal_evaluation->candidates) {
+          if (scored.first == first) {
+            summary.in_cost_band = scored.in_cost_band;
+            if (scored.in_cost_band) {
+              summary.distance_advantage_m = scored.distance_advantage_m;
+              summary.direction_cos = scored.direction_cos;
+              summary.combined_score = scored.combined_score;
+            }
+            break;
+          }
+        }
+        result.solved_layer_first_targets.push_back(summary);
+      }
+
       if (!result.first_goal_evaluation->feasible) {
+        result.horizon_shortened_by_infeasibility = layer_shortened;
+        result.horizon_shortening_reason = candidate_shortening_reason;
         result.status = FullPlancostDecisionStatus::NO_SAFE_TARGET;
         result.reason = "NO_ALLOWED_FIRST_TARGET";
         return result;
       }
       candidate_selected_first = result.first_goal_evaluation->selected_first;
+      const auto recon_started = std::chrono::steady_clock::now();
       candidate_selected_sequence = compute_fixed_first_sequence(
-        matrix, result.effective_horizon, candidate_selected_first);
+        matrix, winning_k, candidate_selected_first);
+      result.dp_compute_time_ms += std::chrono::duration<double, std::milli>(
+        std::chrono::steady_clock::now() - recon_started).count();
+      ++result.dp_solve_calls;
     }
-    if (candidate_selected_first == 0U || candidate_selected_first > input.candidates.size() ||
-      candidate_selected_sequence.size() != result.effective_horizon) {
+
+    const double expected_first_cost =
+      (candidate_selected_first >= 1U && candidate_selected_first <= candidate_count) ?
+      result.competition->costs[candidate_selected_first] : kInfinity;
+    if (!valid_solved_sequence(
+        matrix, candidate_count, winning_k, candidate_selected_first,
+        candidate_selected_sequence, expected_first_cost))
+    {
+      result.horizon_shortened_by_infeasibility = layer_shortened;
+      result.horizon_shortening_reason = candidate_shortening_reason;
       result.status = FullPlancostDecisionStatus::SAFETY_BLOCKED;
       result.reason = "SELECTED_FIRST_TARGET_INVALID";
       return result;
@@ -461,9 +628,15 @@ FullPlancostDecisionResult run_full_plancost(
     if (post_dp_action == ProbeAction::RESTART) {
       result.competition.reset();
       result.first_goal_evaluation.reset();
+      result.horizon_attempts.clear();
+      result.solved_layer_first_targets.clear();
       continue;
     }
 
+    result.effective_horizon = winning_k;
+    result.solved_horizon = winning_k;
+    result.horizon_shortened_by_infeasibility = layer_shortened;
+    result.horizon_shortening_reason = candidate_shortening_reason;
     result.selected_first = candidate_selected_first;
     result.selected_sequence = std::move(candidate_selected_sequence);
     result.status = FullPlancostDecisionStatus::DECISION_SELECTED;

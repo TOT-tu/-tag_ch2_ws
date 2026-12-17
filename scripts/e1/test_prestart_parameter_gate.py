@@ -181,6 +181,27 @@ class PrestartParameterGateTest(unittest.TestCase):
         import yaml
         expected = self.specs("FULL_PLANCOST_DA_DIRECTION_V1")
         explorer_items = expected["/frontier_explorer"]
+        online_items = expected["/tag_ch2_online_decision_node"]
+        online_map = {item.name: (item.ros_type, item.value) for item in online_items}
+        explorer_map = {item.name: (item.ros_type, item.value) for item in explorer_items}
+        self.assertEqual(online_map["max_candidates"], ("integer", 4))
+        self.assertEqual(online_map["planning_horizon"], ("integer", 3))
+        self.assertEqual(online_map["lightweight_raw_cost_currency_enabled"], ("bool", False))
+        self.assertEqual(explorer_map["dp_planning_horizon"], ("integer", 8))
+
+        bad_online_4_8 = dict(online_map)
+        bad_online_4_8["planning_horizon"] = ("integer", 8)
+        self.assertEqual(
+            next(x for x in compare_parameters(online_items, bad_online_4_8)
+                 if x["name"] == "planning_horizon")["status"],
+            "FAIL",
+        )
+        self.assertEqual(
+            next(x for x in compare_parameters(online_items, bad_online_4_8)
+                 if x["name"] == "planning_horizon")["reason"],
+            "TYPE_OR_VALUE_MISMATCH",
+        )
+
         baseline_item = next(
             item for item in explorer_items if item.name == "tag_ch2_baseline_fallback_enabled"
         )
@@ -213,6 +234,16 @@ class PrestartParameterGateTest(unittest.TestCase):
         yaml_src = ROOT / "scripts/e2/config/tag_ch2_online_explorer_full_plancost_da_direction.yaml"
         doc = yaml.safe_load(yaml_src.read_text(encoding="utf-8"))
         with tempfile.TemporaryDirectory() as directory:
+            tmp_cfg = pathlib.Path(directory) / "e2_4_8.json"
+            cfg_payload = json.loads((ROOT / "scripts/e2/e2_pilot_configuration.json").read_text())
+            cfg_payload["algorithms"]["FULL_PLANCOST_DA_DIRECTION_V1"]["planning_horizon"] = 8
+            tmp_cfg.write_text(json.dumps(cfg_payload), encoding="utf-8")
+            with self.assertRaisesRegex(
+                ValueError, "E2_ALGORITHM_CONTRACT_MISMATCH:FULL_PLANCOST_DA_DIRECTION_V1:planning_horizon"
+            ):
+                expected_parameters(
+                    "FULL_PLANCOST_DA_DIRECTION_V1", yaml_src, tmp_cfg, "a" * 40, "R1", "/tmp/R1")
+
             tmp_yaml = pathlib.Path(directory) / "full.yaml"
             doc_true = json.loads(json.dumps(doc))
             doc_true["frontier_explorer"]["ros__parameters"]["tag_ch2_baseline_fallback_enabled"] = True

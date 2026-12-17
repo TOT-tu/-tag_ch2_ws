@@ -173,9 +173,9 @@ public:
     values.max_candidate_map_time_delta_ns = static_cast<std::int64_t>(
       declare_parameter("max_candidate_map_time_delta_s", 2.0) * 1.0e9);
     configuration_ = make_frozen_query_configuration(values);
-    const auto strategy = declare_parameter<std::string>(
+    strategy_name_ = declare_parameter<std::string>(
       "tag_ch2_selection_strategy", "two_stage_ours");
-    decision_config_.query_selection_policy = parse_selection_policy(strategy);
+    decision_config_.query_selection_policy = parse_selection_policy(strategy_name_);
     full_plancost_mode_ = is_full_plancost_policy(decision_config_.query_selection_policy);
     decision_config_.full_plancost_rolling_decision = full_plancost_mode_;
     if (full_plancost_mode_ &&
@@ -186,7 +186,12 @@ public:
         "FULL_PLANCOST strategies require distance_weight=1, sensor_range_m=0, gain_exponent=0");
     }
     run_id_ = static_cast<std::uint64_t>(declare_parameter<std::int64_t>("run_id", 1));
-    planning_horizon_ = static_cast<std::size_t>(declare_parameter<std::int64_t>("planning_horizon", 4));
+    const auto declared_planning_horizon = declare_parameter<std::int64_t>(
+      "planning_horizon", full_plancost_mode_ ? 3 : 4);
+    if (declared_planning_horizon <= 0) {
+      throw std::invalid_argument("planning_horizon must be strictly positive");
+    }
+    planning_horizon_ = static_cast<std::size_t>(declared_planning_horizon);
     decision_config_.query_budget = static_cast<std::size_t>(declare_parameter<std::int64_t>("query_budget", 3));
     episode_query_budget_ = static_cast<std::size_t>(declare_parameter<std::int64_t>("episode_query_budget", 45));
     const auto full_episode_budget = static_cast<std::size_t>(declare_parameter<std::int64_t>(
@@ -766,6 +771,9 @@ private:
         result->discarded_query_count = std::max(result->discarded_query_count, result->submitted_q);
         result->selected_first.reset();
         result->selected_sequence.clear();
+        result->effective_horizon = 0U;
+        result->solved_horizon.reset();
+        result->final_adopted_dp_planning_horizon = 0U;
       }
       if (!message.query_cleanup_confirmed) {safety_blocked_ = true;}
       write_trace_audit(request, result, oracle_, core_selected, publish_stage_rejected,
@@ -779,6 +787,13 @@ private:
       const std::size_t core_selected_first_val = (result && result->selected_first) ? *result->selected_first : 0U;
       const int core_full_status_val =
         (result && result->full_plancost_status) ? static_cast<int>(*result->full_plancost_status) : -1;
+      if (full_plancost_mode_ && result) {
+        result->selected_first.reset();
+        result->selected_sequence.clear();
+        result->effective_horizon = 0U;
+        result->solved_horizon.reset();
+        result->final_adopted_dp_planning_horizon = 0U;
+      }
       if (!message.query_cleanup_confirmed) {safety_blocked_ = true;}
       write_trace_audit(request, result, oracle_, core_selected, publish_stage_rejected,
         message.full_plancost_status, core_selected_first_val, core_full_status_val);
@@ -878,6 +893,12 @@ private:
       std::filesystem::create_directories(output_directory_);
       const auto path = std::filesystem::path(output_directory_) /
         ("decision_" + std::to_string(request.decision_id) + ".json");
+      const std::size_t audit_candidate_count = decision_result && decision_result->candidate_count > 0U ?
+        decision_result->candidate_count : request.batch.candidates.size();
+      const std::size_t audit_configured_horizon = decision_result ?
+        decision_result->configured_horizon : planning_horizon_;
+      const std::size_t audit_batch_cap = decision_result && decision_result->batch_horizon_cap > 0U ?
+        decision_result->batch_horizon_cap : std::min(audit_configured_horizon, audit_candidate_count);
       nlohmann::json audit = {
         {"session_id", request.session_id}, {"batch_id", request.batch_id},
         {"decision_id", request.decision_id}, {"status", result.status},
@@ -888,6 +909,7 @@ private:
         {"baseline_raw_cost_changed", result.baseline_raw_cost_changed},
         {"baseline_rejection_reason", result.baseline_rejection_reason},
         {"reason", detail}, {"selected_source_index", result.selected_source_index},
+        {"selected_sequence_source_indices", result.selected_sequence},
         {"full_plancost_status", result.full_plancost_status},
         {"published_full_plancost_status", result.full_plancost_status},
         {"core_selected", core_selected},
@@ -903,12 +925,34 @@ private:
         {"episode_cumulative_query_count",
           decision_result ? decision_result->episode_cumulative_query_count :
           query_submission_counter_->load()},
-        {"configured_horizon", decision_result ? decision_result->configured_horizon : planning_horizon_},
+        {"configured_horizon", audit_configured_horizon},
         {"effective_horizon", decision_result ? decision_result->effective_horizon : 0U},
         {"query_cleanup_confirmed", result.query_cleanup_confirmed},
         {"lightweight_raw_cost_currency_enabled", lightweight_raw_cost_currency_enabled_},
         {"lightweight_noncertified_estimate", result.lightweight_noncertified_estimate},
         {"recoverable_raw_cost_change", result.recoverable_raw_cost_change}};
+      if (full_plancost_mode_) {
+        audit["selection_strategy"] = strategy_name_;
+        audit["horizon_policy"] = decision_result && !decision_result->horizon_policy.empty() ?
+          decision_result->horizon_policy : std::string("MAX_FEASIBLE_EXACT_K_V1");
+        audit["candidate_count"] = audit_candidate_count;
+        audit["batch_horizon_cap"] = audit_batch_cap;
+        if (decision_result && decision_result->solved_horizon.has_value()) {
+          audit["solved_horizon"] = *decision_result->solved_horizon;
+        } else {
+          audit["solved_horizon"] = nullptr;
+        }
+        audit["horizon_clamped_by_candidate_count"] = decision_result ?
+          decision_result->horizon_clamped_by_candidate_count :
+          (audit_batch_cap < audit_configured_horizon);
+        audit["horizon_shortened_by_infeasibility"] = decision_result ?
+          decision_result->horizon_shortened_by_infeasibility : false;
+        audit["horizon_shortening_reason"] = decision_result &&
+          !decision_result->horizon_shortening_reason.empty() ?
+          decision_result->horizon_shortening_reason : std::string("NOT_EVALUATED");
+        audit["dp_solve_calls"] = decision_result ? decision_result->dp_solver_count : 0U;
+        audit["dp_compute_time_ms"] = decision_result ? decision_result->dp_compute_time_ms : 0.0;
+      }
       write_atomic_text_file(path, audit.dump(2) + "\n");
     } catch (const std::exception & error) {
       RCLCPP_ERROR(get_logger(), "Failed to write TAG_CH2 online audit: %s", error.what());
@@ -944,8 +988,112 @@ private:
         << ",\"discarded_query_count\":" << result->discarded_query_count
         << ",\"episode_cumulative_query_count\":" << result->episode_cumulative_query_count
         << ",\"configured_horizon\":" << result->configured_horizon
-        << ",\"effective_horizon\":" << result->effective_horizon
-        << ",\"selected_sequence\":[";
+        << ",\"effective_horizon\":" << result->effective_horizon;
+      if (full_plancost_mode_ || !result->horizon_policy.empty()) {
+        out << ",\"selection_strategy\":";
+        write_currency_json_string(out, strategy_name_);
+        out << ",\"horizon_policy\":";
+        write_currency_json_string(out, result->horizon_policy.empty() ?
+          std::string("MAX_FEASIBLE_EXACT_K_V1") : result->horizon_policy);
+        out << ",\"candidate_count\":" << result->candidate_count
+          << ",\"batch_horizon_cap\":" << result->batch_horizon_cap
+          << ",\"solved_horizon\":";
+        if (result->solved_horizon.has_value()) {
+          out << *result->solved_horizon;
+        } else {
+          out << "null";
+        }
+        out << ",\"horizon_clamped_by_candidate_count\":"
+          << (result->horizon_clamped_by_candidate_count ? "true" : "false")
+          << ",\"horizon_shortened_by_infeasibility\":"
+          << (result->horizon_shortened_by_infeasibility ? "true" : "false")
+          << ",\"horizon_shortening_reason\":";
+        write_currency_json_string(out, result->horizon_shortening_reason);
+        out << ",\"dp_solve_calls\":" << result->dp_solver_count
+          << ",\"dp_compute_time_ms\":";
+        write_finite_json(out, result->dp_compute_time_ms);
+        out << ",\"dp_compute_time_ms_status\":";
+        write_currency_json_string(out, finite_json_status(result->dp_compute_time_ms));
+        if (active_bundle_ && active_bundle_->joint_snapshot &&
+          active_bundle_->joint_snapshot->candidate_pool())
+        {
+          const auto & pool = *active_bundle_->joint_snapshot->candidate_pool();
+          const auto & robot_pos = pool.robot_pose().position;
+          out << ",\"robot_position\":{\"x\":";
+          write_finite_json(out, robot_pos.x);
+          out << ",\"y\":";
+          write_finite_json(out, robot_pos.y);
+          out << "},\"frozen_candidates\":[";
+          for (std::size_t i = 0; i < pool.candidates().size(); ++i) {
+            if (i) {out << ',';}
+            const auto & item = pool.candidates()[i];
+            out << "{\"candidate_id\":" << item.candidate_id
+              << ",\"source_index\":" << item.candidate.source.source_index
+              << ",\"x\":";
+            write_finite_json(out, item.candidate.representative_position.x);
+            out << ",\"y\":";
+            write_finite_json(out, item.candidate.representative_position.y);
+            out << '}';
+          }
+          out << ']';
+        }
+        out << ",\"horizon_attempts\":[";
+        for (std::size_t i = 0; i < result->horizon_attempts.size(); ++i) {
+          if (i) {out << ',';}
+          const auto & attempt = result->horizon_attempts[i];
+          out << "{\"horizon\":" << attempt.horizon
+            << ",\"feasible\":" << (attempt.feasible ? "true" : "false")
+            << ",\"minimum_cost\":";
+          write_finite_json(out, attempt.minimum_cost);
+          out << ",\"minimum_cost_status\":";
+          write_currency_json_string(out, finite_json_status(attempt.minimum_cost));
+          out << ",\"dp_duration_ms\":";
+          write_finite_json(out, attempt.dp_duration_ms);
+          out << ",\"first_target_costs\":[";
+          for (std::size_t j = 0; j < attempt.first_target_costs.size(); ++j) {
+            if (j) {out << ',';}
+            const double c = attempt.first_target_costs[j];
+            out << "{\"first\":" << (j + 1U) << ",\"cost\":";
+            write_finite_json(out, c);
+            out << ",\"cost_status\":";
+            write_currency_json_string(out, finite_json_status(c));
+            out << '}';
+          }
+          out << "]}";
+        }
+        out << "],\"solved_layer_first_targets\":[";
+        for (std::size_t i = 0; i < result->solved_layer_first_targets.size(); ++i) {
+          if (i) {out << ',';}
+          const auto & summary = result->solved_layer_first_targets[i];
+          out << "{\"first\":" << summary.first
+            << ",\"feasible_at_solved_horizon\":"
+            << (summary.feasible_at_solved_horizon ? "true" : "false")
+            << ",\"in_cost_band\":" << (summary.in_cost_band ? "true" : "false")
+            << ",\"fixed_first_cost\":";
+          write_finite_json(out, summary.fixed_first_cost);
+          out << ",\"fixed_first_cost_status\":";
+          write_currency_json_string(out, finite_json_status(summary.fixed_first_cost));
+          out << ",\"direct_distance_m\":";
+          write_finite_json(out, summary.direct_distance_m);
+          out << ",\"direct_distance_m_status\":";
+          write_currency_json_string(out, finite_json_status(summary.direct_distance_m));
+          out << ",\"distance_advantage_m\":";
+          write_finite_json(out, summary.distance_advantage_m);
+          out << ",\"distance_advantage_m_status\":";
+          write_currency_json_string(out, finite_json_status(summary.distance_advantage_m));
+          out << ",\"direction_cos\":";
+          write_finite_json(out, summary.direction_cos);
+          out << ",\"direction_cos_status\":";
+          write_currency_json_string(out, finite_json_status(summary.direction_cos));
+          out << ",\"combined_score\":";
+          write_finite_json(out, summary.combined_score);
+          out << ",\"combined_score_status\":";
+          write_currency_json_string(out, finite_json_status(summary.combined_score));
+          out << '}';
+        }
+        out << ']';
+      }
+      out << ",\"selected_sequence\":[";
       for (std::size_t i = 0; i < result->selected_sequence.size(); ++i) {
         if (i) {out << ',';}
         out << result->selected_sequence[i];
@@ -1097,6 +1245,7 @@ private:
   }
 
   std::string source_revision_; std::string output_directory_; PlannerConfigurationIdentity planner_;
+  std::string strategy_name_;
   bool currency_observability_enabled_{true};
   bool lightweight_raw_cost_currency_enabled_{false};
   bool raw_costmap_pair_observability_enabled_{false};

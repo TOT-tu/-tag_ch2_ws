@@ -50,7 +50,8 @@ MODE_CONTRACTS: dict[str, dict[str, Any]] = {
     },
     "FULL_PLANCOST_DA_DIRECTION_V1": {
         "decision_mode": "tag_ch2_refinement", "selection_strategy": "FULL_PLANCOST_DA_DIRECTION_V1",
-        "query_budget": 16, "max_candidates": 4, "planning_horizon": 8,
+        "query_budget": 16, "max_candidates": 4, "planning_horizon": 3,
+        "explorer_dp_planning_horizon": 8,
         "dp_budget": 32, "phase1_alpha": 0.4,
         "tag_ch2_candidate_export_enabled": True,
         "tag_ch2_baseline_fallback_enabled": False,
@@ -115,7 +116,7 @@ def expected_parameters(
         "tag_ch2_decision_mode": contract["decision_mode"],
         "tag_ch2_candidate_export_enabled": contract["tag_ch2_candidate_export_enabled"],
         "tag_ch2_legacy_decision_path_enabled": contract["tag_ch2_legacy_decision_path_enabled"],
-        "dp_planning_horizon": contract["planning_horizon"],
+        "dp_planning_horizon": contract.get("explorer_dp_planning_horizon", contract["planning_horizon"]),
     })
     if mode != "ORIGINAL_MRTSP":
         required_yaml["tag_ch2_selection_strategy"] = contract["selection_strategy"]

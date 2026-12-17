@@ -477,8 +477,18 @@ struct DecisionResult
   std::size_t submission_uncertain_query_count{};
   std::size_t discarded_query_count{};
   std::size_t episode_cumulative_query_count{};
+  std::string horizon_policy;
+  std::size_t candidate_count{};
   std::size_t configured_horizon{};
+  std::size_t batch_horizon_cap{};
   std::size_t effective_horizon{};
+  std::optional<std::size_t> solved_horizon;
+  bool horizon_clamped_by_candidate_count{};
+  bool horizon_shortened_by_infeasibility{};
+  std::string horizon_shortening_reason;
+  std::vector<FullPlancostHorizonAttempt> horizon_attempts;
+  std::vector<FullPlancostFirstTargetSummary> solved_layer_first_targets;
+  double dp_compute_time_ms{};
 };
 
 RollingDecisionValidity to_rolling_decision_validity(

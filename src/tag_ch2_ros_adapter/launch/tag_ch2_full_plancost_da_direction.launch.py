@@ -11,7 +11,7 @@ def generate_launch_description():
         DeclareLaunchArgument("output_directory", default_value=""),
         DeclareLaunchArgument("run_id", default_value="1"),
         DeclareLaunchArgument("max_candidates", default_value="4"),
-        DeclareLaunchArgument("planning_horizon", default_value="8"),
+        DeclareLaunchArgument("planning_horizon", default_value="3"),
         DeclareLaunchArgument("full_plancost_episode_query_budget", default_value="0"),
         DeclareLaunchArgument("full_plancost_max_decision_requests", default_value="15"),
         Node(
