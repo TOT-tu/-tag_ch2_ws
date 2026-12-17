@@ -14,13 +14,27 @@ ALGORITHMS = {
     'original': ('ORIGINAL_MRTSP', 'original_mrtsp', None, 'NOT_APPLICABLE'),
     'heuristic': ('HEURISTIC_DP_ONLINE', 'heuristic_dp', 0, True),
     'ours': ('TWO_STAGE_OURS_ONLINE', 'two_stage_ours', 3, True),
+    'full_plancost_dp': ('FULL_PLANCOST_DP_V1', 'FULL_PLANCOST_DP_V1', 16, False),
+    'full_plancost_da': ('FULL_PLANCOST_DA_V1', 'FULL_PLANCOST_DA_V1', 16, False),
+    'full_plancost_direction': ('FULL_PLANCOST_DIRECTION_V1', 'FULL_PLANCOST_DIRECTION_V1', 16, False),
     'full_plancost': ('FULL_PLANCOST_DA_DIRECTION_V1', 'FULL_PLANCOST_DA_DIRECTION_V1', 16, False),
+    'full_plancost_da_direction': ('FULL_PLANCOST_DA_DIRECTION_V1', 'FULL_PLANCOST_DA_DIRECTION_V1', 16, False),
+}
+FULL_PLANCOST_ALGORITHMS = {
+    'full_plancost_dp',
+    'full_plancost_da',
+    'full_plancost_direction',
+    'full_plancost',
+    'full_plancost_da_direction',
 }
 FROZEN = {
-    'config': 'f30c90bebd39bb920f4a3f8b9f55028e9694d5bb768542314d76c9bc64bcbb24',
+    'config': '14acd0586037d6ca0a38961b7fb962057e2092ec49a336609070449e7f69bb3c',
     'original_yaml': 'b2f8b5875d0adb560dfd294a3d5c27b0aceba870fb92f4f5348c56a0866ceaa8',
     'heuristic_yaml': '5bebb6c938c11a2dd37abae68d77b39d7fb9cd03d7895d07171a2c3388b5b677',
     'ours_yaml': 'cd56e03f4761ad9edac2a02394f8334e26b1d91d979fbade5ae8f0c23bcd83b7',
+    'full_plancost_dp_yaml': 'c7bc13c9093e124ac7e5eac62fa10642b0ce5a372fb4b96daec5a71638b5aef1',
+    'full_plancost_da_yaml': '8dfae4fab09458ad3c35d89b803fcf90704720f7e84fb627ad5d0196cadab86f',
+    'full_plancost_direction_yaml': '4e5a4caf14f2d3bdc547c13595222d17a4bf3c4f7316983402d151aeb4537c4c',
     'full_plancost_yaml': '909bbd5608fa5d9105690ef919940973e7e42b8550484569d74948d2354c8f37',
     'starts': '1848f85e3da7e3254bd13d8a8d5648937b8366fe1bba2d9bf81ffb621bea594e',
     'world': 'ff40af6491f64be438fbf6d40298d981ef7a5f5ffb7f4489aeee00d885121498',
@@ -44,7 +58,7 @@ def validate(repo, explorer, world, algorithm, strategy, algorithm_sha, explorer
     cge_val = float(candidate_gain_exponent)
     if not math.isfinite(cge_val) or cge_val < 0.0 or cge_val > 2.0:
         raise ValueError('CANDIDATE_GAIN_EXPONENT_INVALID')
-    if abs(cge_val) > 1e-12 and algorithm != 'full_plancost':
+    if abs(cge_val) > 1e-12 and algorithm not in {'full_plancost', 'full_plancost_da_direction'}:
         raise ValueError('CANDIDATE_GAIN_EXPONENT_FULL_PLANCOST_ONLY')
     mode, required_strategy, budget, lightweight = ALGORITHMS[algorithm]
     if strategy != required_strategy:
@@ -57,6 +71,9 @@ def validate(repo, explorer, world, algorithm, strategy, algorithm_sha, explorer
              'original_yaml':repo/'scripts/e2/config/original_mrtsp_explorer.yaml',
              'heuristic_yaml':repo/'scripts/e2/config/tag_ch2_online_explorer_heuristic.yaml',
              'ours_yaml':repo/'scripts/e2/config/tag_ch2_online_explorer_ours.yaml',
+             'full_plancost_dp_yaml':repo/'scripts/e2/config/tag_ch2_online_explorer_full_plancost_dp.yaml',
+             'full_plancost_da_yaml':repo/'scripts/e2/config/tag_ch2_online_explorer_full_plancost_da.yaml',
+             'full_plancost_direction_yaml':repo/'scripts/e2/config/tag_ch2_online_explorer_full_plancost_direction.yaml',
              'full_plancost_yaml':repo/'scripts/e2/config/tag_ch2_online_explorer_full_plancost_da_direction.yaml',
              'starts':repo/'scripts/e2/config/bookstore_multistart_starts.json', 'world':world}
     for key,path in paths.items():
@@ -67,7 +84,7 @@ def validate(repo, explorer, world, algorithm, strategy, algorithm_sha, explorer
         if (config.get('mode') != 'original_mrtsp' or config.get('query_budget') is not None or
             config.get('max_candidates') != 12 or config.get('planning_horizon') != 8):
             raise ValueError('ORIGINAL_ALGORITHM_CONFIG_MISMATCH')
-    elif algorithm == 'full_plancost':
+    elif algorithm in FULL_PLANCOST_ALGORITHMS:
         if (config.get('mode') != 'tag_ch2_refinement' or config.get('query_budget') != budget or
             config.get('max_candidates') != 4 or config.get('planning_horizon') != 3 or
             config.get('dp_budget') != 32 or config.get('phase1_alpha') != .4 or
@@ -82,7 +99,8 @@ def validate(repo, explorer, world, algorithm, strategy, algorithm_sha, explorer
           config['max_candidates'] != 12 or config['planning_horizon'] != 8 or
           config['dp_budget'] != 32 or config['phase1_alpha'] != .4):
         raise ValueError('ALGORITHM_CONFIG_MISMATCH')
-    yaml_path = paths[algorithm+'_yaml']
+    yaml_key = 'full_plancost_yaml' if algorithm == 'full_plancost_da_direction' else algorithm+'_yaml'
+    yaml_path = paths[yaml_key]
     parsed = yaml.safe_load(yaml_path.read_text())['frontier_explorer']['ros__parameters']
     if parsed.get('tag_ch2_decision_mode') != config['mode']:
         raise ValueError('EXPLORER_YAML_MODE_MISMATCH')
@@ -107,11 +125,13 @@ def validate(repo, explorer, world, algorithm, strategy, algorithm_sha, explorer
         raise ValueError('PRESTART_EXPECTATION_MISMATCH')
     if algorithm != 'original' and values['/tag_ch2_online_decision_node']['lightweight_raw_cost_currency_enabled'] != lightweight:
         raise ValueError('PRESTART_EXPECTATION_MISMATCH')
-    if algorithm == 'full_plancost':
+    if algorithm in FULL_PLANCOST_ALGORITHMS:
         if (values['/tag_ch2_online_decision_node'].get('max_candidates') != 4 or
             values['/tag_ch2_online_decision_node'].get('planning_horizon') != 3 or
             values['/tag_ch2_online_decision_node'].get('gain_exponent') != 0.0 or
             abs(values['/tag_ch2_online_decision_node'].get('candidate_gain_exponent', -1.0) - cge_val) > 1e-12 or
+            values['/tag_ch2_online_decision_node'].get('tag_ch2_selection_strategy') != required_strategy or
+            values['/frontier_explorer'].get('tag_ch2_selection_strategy') != required_strategy or
             values['/frontier_explorer'].get('dp_planning_horizon') != 8 or
             values['/frontier_explorer'].get('tag_ch2_baseline_fallback_enabled') is not False):
             raise ValueError('PRESTART_EXPECTATION_MISMATCH')

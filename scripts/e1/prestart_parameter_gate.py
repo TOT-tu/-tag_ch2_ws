@@ -48,6 +48,48 @@ MODE_CONTRACTS: dict[str, dict[str, Any]] = {
         "tag_ch2_baseline_fallback_enabled": True,
         "tag_ch2_legacy_decision_path_enabled": False,
     },
+    "FULL_PLANCOST_DP_V1": {
+        "decision_mode": "tag_ch2_refinement", "selection_strategy": "FULL_PLANCOST_DP_V1",
+        "query_budget": 16, "max_candidates": 4, "planning_horizon": 3,
+        "explorer_dp_planning_horizon": 8,
+        "dp_budget": 32, "phase1_alpha": 0.4,
+        "tag_ch2_candidate_export_enabled": True,
+        "tag_ch2_baseline_fallback_enabled": False,
+        "tag_ch2_legacy_decision_path_enabled": False,
+        "distance_weight": 1.0, "sensor_range_m": 0.0, "gain_exponent": 0.0,
+        "candidate_gain_exponent": 0.0,
+        "relative_cost_slack": 0.1, "orientation_weight": 0.2,
+        "full_plancost_episode_query_budget": 2400,
+        "full_plancost_max_decision_requests": 150,
+    },
+    "FULL_PLANCOST_DA_V1": {
+        "decision_mode": "tag_ch2_refinement", "selection_strategy": "FULL_PLANCOST_DA_V1",
+        "query_budget": 16, "max_candidates": 4, "planning_horizon": 3,
+        "explorer_dp_planning_horizon": 8,
+        "dp_budget": 32, "phase1_alpha": 0.4,
+        "tag_ch2_candidate_export_enabled": True,
+        "tag_ch2_baseline_fallback_enabled": False,
+        "tag_ch2_legacy_decision_path_enabled": False,
+        "distance_weight": 1.0, "sensor_range_m": 0.0, "gain_exponent": 0.0,
+        "candidate_gain_exponent": 0.0,
+        "relative_cost_slack": 0.1, "orientation_weight": 0.2,
+        "full_plancost_episode_query_budget": 2400,
+        "full_plancost_max_decision_requests": 150,
+    },
+    "FULL_PLANCOST_DIRECTION_V1": {
+        "decision_mode": "tag_ch2_refinement", "selection_strategy": "FULL_PLANCOST_DIRECTION_V1",
+        "query_budget": 16, "max_candidates": 4, "planning_horizon": 3,
+        "explorer_dp_planning_horizon": 8,
+        "dp_budget": 32, "phase1_alpha": 0.4,
+        "tag_ch2_candidate_export_enabled": True,
+        "tag_ch2_baseline_fallback_enabled": False,
+        "tag_ch2_legacy_decision_path_enabled": False,
+        "distance_weight": 1.0, "sensor_range_m": 0.0, "gain_exponent": 0.0,
+        "candidate_gain_exponent": 0.0,
+        "relative_cost_slack": 0.1, "orientation_weight": 0.2,
+        "full_plancost_episode_query_budget": 2400,
+        "full_plancost_max_decision_requests": 150,
+    },
     "FULL_PLANCOST_DA_DIRECTION_V1": {
         "decision_mode": "tag_ch2_refinement", "selection_strategy": "FULL_PLANCOST_DA_DIRECTION_V1",
         "query_budget": 16, "max_candidates": 4, "planning_horizon": 3,
@@ -62,6 +104,12 @@ MODE_CONTRACTS: dict[str, dict[str, Any]] = {
         "full_plancost_episode_query_budget": 2400,
         "full_plancost_max_decision_requests": 150,
     },
+}
+FULL_PLANCOST_MODES = {
+    "FULL_PLANCOST_DP_V1",
+    "FULL_PLANCOST_DA_V1",
+    "FULL_PLANCOST_DIRECTION_V1",
+    "FULL_PLANCOST_DA_DIRECTION_V1",
 }
 
 COMMON_EXPLORER_CONTRACT = {
@@ -202,8 +250,9 @@ def expected_parameters(
         "oracle_query_wait_timeout_s": 16.0,
         "oracle_cleanup_wait_timeout_s": 6.0,
     }
-    if mode == "FULL_PLANCOST_DA_DIRECTION_V1":
+    if mode in FULL_PLANCOST_MODES:
         algorithm_values.update({
+            "tag_ch2_selection_strategy": contract["selection_strategy"],
             "candidate_gain_exponent": cge_val,
             "relative_cost_slack": contract["relative_cost_slack"],
             "orientation_weight": contract["orientation_weight"],

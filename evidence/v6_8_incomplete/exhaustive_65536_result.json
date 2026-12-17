@@ -1,0 +1,10 @@
+{
+  "total_topologies": 65536,
+  "solved_horizon_3": 53954,
+  "recovered_horizon_2": 5021,
+  "recovered_horizon_1": 2465,
+  "all_infeasible": 4096,
+  "all_infeasible_equals_4096": true,
+  "sum_equals_65536": true,
+  "failures": 0
+}

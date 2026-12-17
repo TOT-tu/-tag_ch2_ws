@@ -124,6 +124,12 @@ if [[ "$diagnostic_only" == true ]]; then
     params_file="$diagnostic_params_file"
   elif [[ "$algorithm_id" == "TWO_STAGE_OURS_ONLINE" ]]; then
     params_file="$(dirname "$0")/config/tag_ch2_online_explorer_ours.yaml"
+  elif [[ "$algorithm_id" == "FULL_PLANCOST_DP_V1" ]]; then
+    params_file="$(dirname "$0")/config/tag_ch2_online_explorer_full_plancost_dp.yaml"
+  elif [[ "$algorithm_id" == "FULL_PLANCOST_DA_V1" ]]; then
+    params_file="$(dirname "$0")/config/tag_ch2_online_explorer_full_plancost_da.yaml"
+  elif [[ "$algorithm_id" == "FULL_PLANCOST_DIRECTION_V1" ]]; then
+    params_file="$(dirname "$0")/config/tag_ch2_online_explorer_full_plancost_direction.yaml"
   elif [[ "$algorithm_id" == "FULL_PLANCOST_DA_DIRECTION_V1" ]]; then
     params_file="$(dirname "$0")/config/tag_ch2_online_explorer_full_plancost_da_direction.yaml"
   fi
@@ -133,6 +139,12 @@ elif [[ "$algorithm_id" == "HEURISTIC_DP_ONLINE" ]]; then
   params_file="$(dirname "$0")/config/tag_ch2_online_explorer_heuristic.yaml"
 elif [[ "$algorithm_id" == "TWO_STAGE_OURS_ONLINE" ]]; then
   params_file="$(dirname "$0")/config/tag_ch2_online_explorer_ours.yaml"
+elif [[ "$algorithm_id" == "FULL_PLANCOST_DP_V1" ]]; then
+  params_file="$(dirname "$0")/config/tag_ch2_online_explorer_full_plancost_dp.yaml"
+elif [[ "$algorithm_id" == "FULL_PLANCOST_DA_V1" ]]; then
+  params_file="$(dirname "$0")/config/tag_ch2_online_explorer_full_plancost_da.yaml"
+elif [[ "$algorithm_id" == "FULL_PLANCOST_DIRECTION_V1" ]]; then
+  params_file="$(dirname "$0")/config/tag_ch2_online_explorer_full_plancost_direction.yaml"
 elif [[ "$algorithm_id" == "FULL_PLANCOST_DA_DIRECTION_V1" ]]; then
   params_file="$(dirname "$0")/config/tag_ch2_online_explorer_full_plancost_da_direction.yaml"
 else
@@ -157,7 +169,7 @@ cfg = validate_config(json.loads(pathlib.Path(config_path).read_text()))
 if algorithm_id not in ALGORITHMS:
     raise SystemExit('E2_ALGORITHM_ID_INVALID')
 algo_cfg = dict(cfg['algorithms'][algorithm_id])
-if algorithm_id == 'FULL_PLANCOST_DA_DIRECTION_V1':
+if algorithm_id in ('FULL_PLANCOST_DP_V1', 'FULL_PLANCOST_DA_V1', 'FULL_PLANCOST_DIRECTION_V1', 'FULL_PLANCOST_DA_DIRECTION_V1'):
     algo_cfg['candidate_gain_exponent'] = float(candidate_gain_exponent)
 root = pathlib.Path(output)
 root.mkdir(parents=True, exist_ok=False)
@@ -197,7 +209,7 @@ if [[ "$mode" == "preflight" || "$mode" == "run" || "$mode" == "readiness" ]]; t
     args=(--source-revision "$source_revision" --output "$output" --deployment-manifest "$deployment_manifest" --duration-s "$duration_s" --scene "$scene" --start-name "$start_name" --scene-sha "$scene_sha" --mode EXPERIMENT_MODE --max-decisions 150 --max-planner-submissions 450 --max-navigate-submissions "$max_navigate_submissions" --lifecycle-gate-mode "$lifecycle_gate_mode")
   fi
   args+=(--ours-endgame-policy-mode "$ours_endgame_policy_mode")
-  if [[ "$algorithm_id" == "FULL_PLANCOST_DA_DIRECTION_V1" ]]; then
+  if [[ "$algorithm_id" == "FULL_PLANCOST_DP_V1" || "$algorithm_id" == "FULL_PLANCOST_DA_V1" || "$algorithm_id" == "FULL_PLANCOST_DIRECTION_V1" || "$algorithm_id" == "FULL_PLANCOST_DA_DIRECTION_V1" ]]; then
     args+=(--candidate-gain-exponent "$candidate_gain_exponent")
   fi
   [[ "$calibration_only" == true ]] && args+=(--calibration-only)

@@ -54,7 +54,10 @@ if [[ "$mode" == --offline-preflight ]]; then
     original) algorithm_id=ORIGINAL_MRTSP; strategy=original_mrtsp ;;
     heuristic) algorithm_id=HEURISTIC_DP_ONLINE; strategy=heuristic_dp ;;
     ours) algorithm_id=TWO_STAGE_OURS_ONLINE; strategy=two_stage_ours ;;
-    full_plancost) algorithm_id=FULL_PLANCOST_DA_DIRECTION_V1; strategy=FULL_PLANCOST_DA_DIRECTION_V1 ;;
+    full_plancost_dp) algorithm_id=FULL_PLANCOST_DP_V1; strategy=FULL_PLANCOST_DP_V1 ;;
+    full_plancost_da) algorithm_id=FULL_PLANCOST_DA_V1; strategy=FULL_PLANCOST_DA_V1 ;;
+    full_plancost_direction) algorithm_id=FULL_PLANCOST_DIRECTION_V1; strategy=FULL_PLANCOST_DIRECTION_V1 ;;
+    full_plancost|full_plancost_da_direction) algorithm_id=FULL_PLANCOST_DA_DIRECTION_V1; strategy=FULL_PLANCOST_DA_DIRECTION_V1 ;;
     *) echo ALGORITHM_INVALID >&2; exit 2 ;;
   esac
   python3 -m scripts.e2.validate_ch2_formal_bookstore --repo "$repo" --explorer "$explorer" \
@@ -83,7 +86,7 @@ fi
 for suffix in static_gate.json identity.json container_prestart_state.json runtime_environment_comparison.json spawn_override_manifest.json container.log container_state.json container_remove.log cleanup.txt; do
   [[ ! -e "$evidence.$suffix" ]] || { echo EVIDENCE_PATH_ALREADY_EXISTS >&2; exit 78; }
 done
-[[ "$algorithm" == original || "$algorithm" == heuristic || "$algorithm" == ours || "$algorithm" == full_plancost ]]
+[[ "$algorithm" == original || "$algorithm" == heuristic || "$algorithm" == ours || "$algorithm" == full_plancost || "$algorithm" == full_plancost_dp || "$algorithm" == full_plancost_da || "$algorithm" == full_plancost_direction || "$algorithm" == full_plancost_da_direction ]]
 [[ "$seed" =~ ^[0-9]+$ ]]
 [[ "$run_id" != 75001 && "$run_id" != 76002 && "$run_id" != 77002 && "$run_id" != 78002 ]]
 explorer=/home/robot/frontier_exploration_ros2
@@ -107,6 +110,9 @@ prod_paths=(
   scripts/e2/collect_episode_metrics.py scripts/e2/nav_stall_observer.py scripts/e2/e2_pilot_configuration.json
   scripts/e2/config/tag_ch2_online_explorer_heuristic.yaml
   scripts/e2/config/tag_ch2_online_explorer_ours.yaml
+  scripts/e2/config/tag_ch2_online_explorer_full_plancost_dp.yaml
+  scripts/e2/config/tag_ch2_online_explorer_full_plancost_da.yaml
+  scripts/e2/config/tag_ch2_online_explorer_full_plancost_direction.yaml
   scripts/e2/config/tag_ch2_online_explorer_full_plancost_da_direction.yaml
 )
 if ! git -C "$repo" diff --quiet HEAD -- "${prod_paths[@]}"; then
@@ -133,7 +139,19 @@ elif [[ "$algorithm" == heuristic ]]; then
   algorithm_id=HEURISTIC_DP_ONLINE
   strategy=heuristic_dp
   lightweight_flag=(--enable-lightweight-raw-cost-currency)
-elif [[ "$algorithm" == full_plancost ]]; then
+elif [[ "$algorithm" == full_plancost_dp ]]; then
+  algorithm_id=FULL_PLANCOST_DP_V1
+  strategy=FULL_PLANCOST_DP_V1
+  lightweight_flag=()
+elif [[ "$algorithm" == full_plancost_da ]]; then
+  algorithm_id=FULL_PLANCOST_DA_V1
+  strategy=FULL_PLANCOST_DA_V1
+  lightweight_flag=()
+elif [[ "$algorithm" == full_plancost_direction ]]; then
+  algorithm_id=FULL_PLANCOST_DIRECTION_V1
+  strategy=FULL_PLANCOST_DIRECTION_V1
+  lightweight_flag=()
+elif [[ "$algorithm" == full_plancost || "$algorithm" == full_plancost_da_direction ]]; then
   algorithm_id=FULL_PLANCOST_DA_DIRECTION_V1
   strategy=FULL_PLANCOST_DA_DIRECTION_V1
   lightweight_flag=()
