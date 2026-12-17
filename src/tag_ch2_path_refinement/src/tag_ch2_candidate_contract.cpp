@@ -130,6 +130,9 @@ std::optional<std::string> validate_request(const CandidatePoolBuildRequest & re
   if (!valid_endpoint_policy(config.endpoint_policy)) {
     return "unified-cost endpoint_policy is invalid";
   }
+  if (!std::isfinite(request.candidate_gain_exponent) || request.candidate_gain_exponent < 0.0) {
+    return "candidate_gain_exponent must be finite and non-negative";
+  }
 
   if (!finite_point(request.robot_pose.position) || !std::isfinite(request.robot_pose.yaw)) {
     return "robot pose coordinates and yaw must be finite";
@@ -247,6 +250,14 @@ bool normalized_less(const NormalizedCandidate & lhs, const NormalizedCandidate 
   return lhs.source.source_index < rhs.source.source_index;
 }
 
+bool prefilter_less(const NormalizedCandidate & lhs, const NormalizedCandidate & rhs)
+{
+  if (lhs.prefilter_score != rhs.prefilter_score) {
+    return lhs.prefilter_score < rhs.prefilter_score;
+  }
+  return normalized_less(lhs, rhs);
+}
+
 CandidateIdentityStatus identity_status(const std::vector<NormalizedCandidate> & candidates)
 {
   if (candidates.empty()) {
@@ -332,6 +343,7 @@ CandidatePoolSnapshot::CandidatePoolSnapshot(
   std::vector<DirectedAccessRelation> relations,
   std::size_t max_candidates,
   UnifiedCostConfig unified_cost,
+  double candidate_gain_exponent,
   std::uint64_t parameter_version,
   MapSnapshotAssociation map_association,
   CandidateIdentityStatus identity_status,
@@ -347,6 +359,7 @@ CandidatePoolSnapshot::CandidatePoolSnapshot(
   relations_(std::move(relations)),
   max_candidates_(max_candidates),
   unified_cost_(std::move(unified_cost)),
+  candidate_gain_exponent_(candidate_gain_exponent),
   parameter_version_(parameter_version),
   map_association_(std::move(map_association)),
   identity_status_(identity_status),
@@ -482,10 +495,24 @@ CandidatePoolBuildResult build_candidate_pool_snapshot(
     const double distance = euclidean_distance(robot.position, representative);
     const double cost = transform_path_length(
       distance, static_cast<double>(candidate.frontier_size), request.unified_cost);
-    if (!std::isfinite(distance) || !std::isfinite(cost)) {
+    double prefilter_score = cost;
+    bool prefilter_score_valid = std::isfinite(cost);
+    if (request.candidate_gain_exponent != 0.0) {
+      const double gain_denom = std::pow(
+        static_cast<double>(candidate.frontier_size), request.candidate_gain_exponent);
+      if (!std::isfinite(gain_denom) || gain_denom <= 0.0) {
+        prefilter_score_valid = false;
+      } else {
+        prefilter_score = distance / gain_denom;
+        // Reject silent underflow to zero when distance > 0 (e.g. huge finite exponent).
+        prefilter_score_valid = std::isfinite(prefilter_score) &&
+          (distance == 0.0 || prefilter_score > 0.0);
+      }
+    }
+    if (!std::isfinite(distance) || !std::isfinite(cost) || !prefilter_score_valid) {
       rejected.push_back({candidate, goal_status, center_status,
         CandidateRejectionReason::NON_FINITE_HEURISTIC_COST,
-        "unified heuristic start cost is not finite"});
+        "unified heuristic start cost or prefilter score is not representable"});
       continue;
     }
 
@@ -499,19 +526,48 @@ CandidatePoolBuildResult build_candidate_pool_snapshot(
       input_position,
       0U,
       distance,
-      cost});
+      cost,
+      prefilter_score,
+      0U,
+      false,
+      std::nullopt});
   }
 
+  // Step 1: Canonical deterministic order (unchanged from baseline).
   std::sort(normalized.begin(), normalized.end(), normalized_less);
   for (std::size_t index = 0U; index < normalized.size(); ++index) {
     normalized[index].sorted_position = index;
   }
 
+  // Step 2: Pre-filtering score ranking and admission selection.
+  // Only changes the admitted member set when N > max_candidates; when N <= max_candidates,
+  // all valid candidates are admitted and receive identical deterministic pooled IDs.
   const std::size_t selected_count = std::min(request.max_candidates, normalized.size());
+  std::vector<std::size_t> prefilter_order(normalized.size());
+  for (std::size_t i = 0U; i < normalized.size(); ++i) {
+    prefilter_order[i] = i;
+  }
+  std::sort(
+    prefilter_order.begin(), prefilter_order.end(),
+    [&normalized](std::size_t a, std::size_t b) {
+      return prefilter_less(normalized[a], normalized[b]);
+    });
+  for (std::size_t rank = 0U; rank < prefilter_order.size(); ++rank) {
+    auto & entry = normalized[prefilter_order[rank]];
+    entry.prefilter_rank = rank + 1U;
+    entry.admitted_to_pool = (rank < selected_count);
+  }
+
+  // Step 3: Assign 1-based pooled_candidate_id in original deterministic normalized_less order.
   std::vector<CandidatePoolEntry> pool;
   pool.reserve(selected_count);
-  for (std::size_t index = 0U; index < selected_count; ++index) {
-    pool.push_back({index + 1U, normalized[index]});
+  for (std::size_t index = 0U; index < normalized.size(); ++index) {
+    if (!normalized[index].admitted_to_pool) {
+      continue;
+    }
+    const std::size_t pool_id = pool.size() + 1U;
+    normalized[index].pooled_candidate_id = pool_id;
+    pool.push_back({pool_id, normalized[index]});
   }
 
   std::vector<DirectedAccessRelation> relations;
@@ -534,6 +590,7 @@ CandidatePoolBuildResult build_candidate_pool_snapshot(
       relations,
       request.max_candidates,
       request.unified_cost,
+      request.candidate_gain_exponent,
       request.parameter_version,
       request.map_association,
       identity_status(normalized),

@@ -12,6 +12,7 @@ def generate_launch_description():
         DeclareLaunchArgument("run_id", default_value="1"),
         DeclareLaunchArgument("max_candidates", default_value="4"),
         DeclareLaunchArgument("planning_horizon", default_value="3"),
+        DeclareLaunchArgument("candidate_gain_exponent", default_value="0.0"),
         DeclareLaunchArgument("full_plancost_episode_query_budget", default_value="0"),
         DeclareLaunchArgument("full_plancost_max_decision_requests", default_value="15"),
         Node(
@@ -42,6 +43,8 @@ def generate_launch_description():
                 "distance_weight": 1.0,
                 "sensor_range_m": 0.0,
                 "gain_exponent": 0.0,
+                "candidate_gain_exponent": ParameterValue(
+                    LaunchConfiguration("candidate_gain_exponent"), value_type=float),
                 "cost_epsilon": 1.0e-9,
                 "corridor_half_width_m": 0.5,
                 "occupied_threshold": 65,

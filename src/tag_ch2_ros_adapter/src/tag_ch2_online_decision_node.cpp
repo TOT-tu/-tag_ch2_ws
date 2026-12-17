@@ -186,6 +186,7 @@ nlohmann::json build_candidate_pool_pre_truncation_json(
       {"source_index_base", 0U},
       {"pre_sort_position_base", 0U},
       {"sorted_rank_base", 1U},
+      {"prefilter_rank_base", 1U},
       {"pooled_candidate_id_base", 1U}
     }}
   };
@@ -248,19 +249,21 @@ nlohmann::json build_candidate_pool_pre_truncation_json(
   out["active_sorting_parameters"] = {
     {"distance_weight", finite_json_value(pool.unified_cost().distance_weight)},
     {"gain_exponent", finite_json_value(pool.unified_cost().gain_exponent)},
-    {"sensor_range_m", finite_json_value(pool.unified_cost().sensor_range)}
+    {"sensor_range_m", finite_json_value(pool.unified_cost().sensor_range)},
+    {"candidate_gain_exponent", finite_json_value(pool.candidate_gain_exponent())}
   };
 
   nlohmann::json valid_arr = nlohmann::json::array();
   for (std::size_t idx = 0U; idx < valid_n; ++idx) {
     const auto & nc = normalized[idx];
-    const bool admitted = idx < pooled_m;
+    const bool admitted = nc.admitted_to_pool;
     nlohmann::json item = {
       {"source_index", nc.source.source_index},
       {"pre_suppression_source_index", optional_json(nc.source.pre_suppression_source_index)},
       {"source_id", optional_json(nc.source.source_id)},
       {"pre_sort_position", nc.pre_sort_position},
       {"sorted_rank", nc.sorted_position + 1U},
+      {"prefilter_rank", nc.prefilter_rank},
       {"frontier_size", nc.source.frontier_size},
       {"centroid", point2d_json(nc.source.centroid)},
       {"center_point", point2d_json(nc.source.center_point)},
@@ -271,8 +274,10 @@ nlohmann::json build_candidate_pool_pre_truncation_json(
       {"euclidean_distance_m_status", finite_status_str(nc.robot_distance)},
       {"sorting_cost", finite_json_value(nc.heuristic_start_cost)},
       {"sorting_cost_status", finite_status_str(nc.heuristic_start_cost)},
+      {"prefilter_score", finite_json_value(nc.prefilter_score)},
+      {"prefilter_score_status", finite_status_str(nc.prefilter_score)},
       {"admitted_to_pool", admitted},
-      {"pooled_candidate_id", admitted ? nlohmann::json(pooled[idx].candidate_id) : nlohmann::json(nullptr)},
+      {"pooled_candidate_id", optional_json(nc.pooled_candidate_id)},
       {"exclusion_reason", admitted ? "NONE" : "TRUNCATED_BY_MAX_CANDIDATES"}
     };
     valid_arr.push_back(std::move(item));
@@ -359,6 +364,7 @@ public:
     values.max_candidates = static_cast<std::size_t>(declare_parameter<std::int64_t>("max_candidates", 12));
     values.sensor_range_m = declare_parameter("sensor_range_m", 1.5);
     values.gain_exponent = declare_parameter("gain_exponent", 1.0);
+    values.candidate_gain_exponent = declare_parameter("candidate_gain_exponent", 0.0);
     values.distance_weight = declare_parameter("distance_weight", 1.0);
     values.cost_epsilon = declare_parameter("cost_epsilon", 1.0e-9);
     values.corridor_half_width_m = declare_parameter("corridor_half_width_m", 0.5);
@@ -380,6 +386,13 @@ public:
       std::abs(values.gain_exponent) > 1.0e-12)) {
       throw std::invalid_argument(
         "FULL_PLANCOST strategies require distance_weight=1, sensor_range_m=0, gain_exponent=0");
+    }
+    if (decision_config_.query_selection_policy !=
+      tag_ch2::QuerySelectionPolicy::FULL_PLANCOST_DA_DIRECTION_V1 &&
+      std::abs(values.candidate_gain_exponent) > 1.0e-12)
+    {
+      throw std::invalid_argument(
+        "candidate_gain_exponent is only supported for FULL_PLANCOST_DA_DIRECTION_V1");
     }
     run_id_ = static_cast<std::uint64_t>(declare_parameter<std::int64_t>("run_id", 1));
     const auto declared_planning_horizon = declare_parameter<std::int64_t>(
@@ -634,7 +647,9 @@ private:
     joint.candidate_pool_snapshot_id = ++pool_id_;
     joint.maps = captured.snapshot; joint.batch = batch; joint.required_source_revision = source_revision_;
     joint.max_candidates = configuration_.values.max_candidates;
-    joint.unified_cost = configuration_.unified_cost; joint.local_parameter_version = configuration_.local_parameter_version;
+    joint.unified_cost = configuration_.unified_cost;
+    joint.candidate_gain_exponent = configuration_.values.candidate_gain_exponent;
+    joint.local_parameter_version = configuration_.local_parameter_version;
     joint.risk_configuration = configuration_.risk_configuration;
     joint.max_candidate_map_time_delta_ns = configuration_.values.max_candidate_map_time_delta_ns;
     joint.map_evidence.claimed_status = SourceAssociationStatus::NOT_VERIFIED;

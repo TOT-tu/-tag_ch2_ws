@@ -57,6 +57,7 @@ MODE_CONTRACTS: dict[str, dict[str, Any]] = {
         "tag_ch2_baseline_fallback_enabled": False,
         "tag_ch2_legacy_decision_path_enabled": False,
         "distance_weight": 1.0, "sensor_range_m": 0.0, "gain_exponent": 0.0,
+        "candidate_gain_exponent": 0.0,
         "relative_cost_slack": 0.1, "orientation_weight": 0.2,
         "full_plancost_episode_query_budget": 2400,
         "full_plancost_max_decision_requests": 150,
@@ -99,10 +100,19 @@ def expected_parameters(
     raw_costmap_pair_observability_enabled: bool = False,
     lightweight_raw_cost_currency_enabled: bool = False,
     ours_endgame_policy_mode: str = "off",
+    candidate_gain_exponent: float = 0.0,
 ) -> dict[str, list[ExpectedParameter]]:
     """Build expected values from the production YAML, E2 contract and launch overrides."""
+    import math
     if mode not in MODE_CONTRACTS:
         raise ValueError(f"unsupported algorithm mode: {mode}")
+    if isinstance(candidate_gain_exponent, bool) or not isinstance(candidate_gain_exponent, (int, float)):
+        raise ValueError("CANDIDATE_GAIN_EXPONENT_TYPE_INVALID")
+    cge_val = float(candidate_gain_exponent)
+    if not math.isfinite(cge_val) or cge_val < 0.0 or cge_val > 2.0:
+        raise ValueError("CANDIDATE_GAIN_EXPONENT_INVALID")
+    if abs(cge_val) > 1e-12 and mode != "FULL_PLANCOST_DA_DIRECTION_V1":
+        raise ValueError("CANDIDATE_GAIN_EXPONENT_FULL_PLANCOST_ONLY")
     explorer = _yaml_parameters(explorer_yaml)
     contract = MODE_CONTRACTS[mode]
     config = json.loads(e2_configuration.read_text(encoding="utf-8"))
@@ -194,6 +204,7 @@ def expected_parameters(
     }
     if mode == "FULL_PLANCOST_DA_DIRECTION_V1":
         algorithm_values.update({
+            "candidate_gain_exponent": cge_val,
             "relative_cost_slack": contract["relative_cost_slack"],
             "orientation_weight": contract["orientation_weight"],
             "full_plancost_episode_query_budget": contract["full_plancost_episode_query_budget"],
@@ -439,6 +450,7 @@ def main() -> int:
     parser.add_argument("--raw-costmap-pair-observability", action="store_true")
     parser.add_argument("--lightweight-raw-cost-currency", action="store_true")
     parser.add_argument("--ours-endgame-policy-mode", default="off")
+    parser.add_argument("--candidate-gain-exponent", type=float, default=0.0)
     args = parser.parse_args()
     if args.validate_readback:
         if args.readback is None or args.audit is None:
@@ -464,7 +476,8 @@ def main() -> int:
         expected = expected_parameters(args.mode, args.explorer_yaml, args.e2_configuration,
                                        args.source_revision, args.run_id, args.output_directory,
                                        args.raw_costmap_pair_observability,
-                                       args.lightweight_raw_cost_currency, args.ours_endgame_policy_mode)
+                                       args.lightweight_raw_cost_currency, args.ours_endgame_policy_mode,
+                                       args.candidate_gain_exponent)
         import rclpy
         rclpy.init()
         try:

@@ -349,6 +349,24 @@ if(BUILD_TESTING)
   add_test(NAME test_tag_ch2_v6_5_pre_truncation_logging
     COMMAND test_tag_ch2_v6_5_pre_truncation_logging)
   set_tests_properties(test_tag_ch2_v6_5_pre_truncation_logging PROPERTIES TIMEOUT 30)
+  add_executable(test_tag_ch2_v6_7_prefilter_production
+    test/test_tag_ch2_v6_7_prefilter_production.cpp
+    src/tag_ch2_online_decision_node.cpp)
+  target_compile_options(test_tag_ch2_v6_7_prefilter_production PRIVATE
+    -Wall -Wextra -Wpedantic)
+  target_compile_definitions(test_tag_ch2_v6_7_prefilter_production PRIVATE
+    TAG_CH2_ONLINE_DECISION_TEST_SEAM
+    TAG_CH2_BUILD_SOURCE_REVISION="${TAG_CH2_BUILD_SOURCE_REVISION}")
+  target_link_libraries(test_tag_ch2_v6_7_prefilter_production PRIVATE
+    tag_ch2_map_adapter
+    nlohmann_json::nlohmann_json
+    frontier_exploration_ros2::frontier_exploration_ros2_core
+    frontier_exploration_ros2::frontier_exploration_ros2__rosidl_typesupport_cpp)
+  ament_target_dependencies(test_tag_ch2_v6_7_prefilter_production PUBLIC
+    rclcpp rclcpp_action nav_msgs nav2_msgs frontier_exploration_ros2)
+  add_test(NAME test_tag_ch2_v6_7_prefilter_production
+    COMMAND test_tag_ch2_v6_7_prefilter_production)
+  set_tests_properties(test_tag_ch2_v6_7_prefilter_production PROPERTIES TIMEOUT 30)
   # Retired in V6: these three targets were deterministic Currency recovery
   # chains for the removed pre-V6 production contract. Their historical source
   # and results remain in Git/archive refs; they are not V6 regression gates.

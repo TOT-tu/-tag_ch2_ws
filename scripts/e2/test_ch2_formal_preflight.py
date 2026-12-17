@@ -50,7 +50,7 @@ class FormalPreflight(unittest.TestCase):
         from scripts.e2.e2_experiment_config import validate_config
         r=self.check_algorithm('full_plancost')
         self.assertEqual((r['query_budget'], r['lightweight'], r['endgame']), (16, False, 'off'))
-        self.assertEqual(r['expected_parameter_counts']['/tag_ch2_online_decision_node'], 38)
+        self.assertEqual(r['expected_parameter_counts']['/tag_ch2_online_decision_node'], 39)
         r_s0 = validate(ROOT, EXPLORER, WORLD, 'full_plancost', 'FULL_PLANCOST_DA_DIRECTION_V1',
                         self.alg_sha, self.exp_sha, '1', 'S0')
         self.assertEqual(r_s0['status'], 'PASS_STATIC')

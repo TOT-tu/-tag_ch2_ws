@@ -49,12 +49,17 @@ FrozenQueryConfiguration make_frozen_query_configuration(
       std::pair<double, const char *>{values.distance_weight, "distance_weight"},
       {values.sensor_range_m, "sensor_range_m"},
       {values.gain_exponent, "gain_exponent"},
+      {values.candidate_gain_exponent, "candidate_gain_exponent"},
       {values.start_tolerance_m, "start_tolerance_m"},
       {values.goal_tolerance_m, "goal_tolerance_m"},
       {values.cost_epsilon, "cost_epsilon"},
       {values.corridor_half_width_m, "corridor_half_width_m"}})
   {
     require_finite_nonnegative(entry.first, entry.second);
+  }
+  if (values.candidate_gain_exponent > 2.0) {
+    throw std::invalid_argument(
+            "candidate_gain_exponent exceeds supported range [0.0, 2.0]");
   }
   if (values.endpoint_policy != "REQUEST_ENDPOINT_ADJUSTED") {
     throw std::invalid_argument(
@@ -98,6 +103,9 @@ FrozenQueryConfiguration make_frozen_query_configuration(
             << '|' << values.risk_weight_navigation_cost
             << '|' << values.max_candidates
             << '|' << values.max_candidate_map_time_delta_ns;
+  if (values.candidate_gain_exponent != 0.0) {
+    canonical << "|candidate_gain_exponent=" << values.candidate_gain_exponent;
+  }
   output.canonical = canonical.str();
   output.local_parameter_version = fnv1a64(output.canonical);
   if (output.local_parameter_version == 0U) {

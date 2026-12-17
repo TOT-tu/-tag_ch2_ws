@@ -189,6 +189,10 @@ struct NormalizedCandidate
   std::size_t sorted_position{};
   double robot_distance{};
   double heuristic_start_cost{};
+  double prefilter_score{};
+  std::size_t prefilter_rank{};
+  bool admitted_to_pool{false};
+  std::optional<std::size_t> pooled_candidate_id;
 };
 
 struct RejectedCandidate
@@ -237,6 +241,7 @@ struct CandidatePoolBuildRequest
   std::vector<CandidateInput> candidates;
   std::size_t max_candidates{};
   UnifiedCostConfig unified_cost;
+  double candidate_gain_exponent{0.0};
   std::uint64_t parameter_version{};
   MapSnapshotAssociation map_association;
 };
@@ -270,6 +275,7 @@ public:
   const std::vector<DirectedAccessRelation> & relations() const noexcept {return relations_;}
   std::size_t max_candidates() const noexcept {return max_candidates_;}
   const UnifiedCostConfig & unified_cost() const noexcept {return unified_cost_;}
+  double candidate_gain_exponent() const noexcept {return candidate_gain_exponent_;}
   std::uint64_t parameter_version() const noexcept {return parameter_version_;}
   const MapSnapshotAssociation & map_association() const noexcept {return map_association_;}
   CandidateIdentityStatus identity_status() const noexcept {return identity_status_;}
@@ -298,6 +304,7 @@ private:
     std::vector<DirectedAccessRelation> relations,
     std::size_t max_candidates,
     UnifiedCostConfig unified_cost,
+    double candidate_gain_exponent,
     std::uint64_t parameter_version,
     MapSnapshotAssociation map_association,
     CandidateIdentityStatus identity_status,
@@ -314,6 +321,7 @@ private:
   const std::vector<DirectedAccessRelation> relations_;
   const std::size_t max_candidates_;
   const UnifiedCostConfig unified_cost_;
+  const double candidate_gain_exponent_;
   const std::uint64_t parameter_version_;
   const MapSnapshotAssociation map_association_;
   const CandidateIdentityStatus identity_status_;

@@ -14,6 +14,7 @@ ALGORITHMS = {
         **PILOT_COMMON, "mode": "tag_ch2_refinement", "query_budget": 16,
         "max_candidates": 4, "planning_horizon": 3, "dp_budget": 32, "phase1_alpha": 0.4,
         "distance_weight": 1.0, "sensor_range_m": 0.0, "gain_exponent": 0.0,
+        "candidate_gain_exponent": 0.0,
         "relative_cost_slack": 0.1, "orientation_weight": 0.2,
         "full_plancost_max_decision_requests": 150,
         "full_plancost_episode_query_budget": 2400,

@@ -30,25 +30,31 @@ def main() -> int:
     parser.add_argument("--source-revision", required=True)
     parser.add_argument("--output", required=True, type=Path)
     parser.add_argument("--domain-id", required=True)
+    parser.add_argument("--strategy", default="FULL_PLANCOST_DA_DIRECTION_V1")
+    parser.add_argument("--candidate-gain-exponent", type=float, default=0.0)
     args = parser.parse_args()
     executable = args.install_prefix / "tag_ch2_ros_adapter/lib/tag_ch2_ros_adapter/tag_ch2_online_decision_node"
     if not executable.is_file():
         raise SystemExit(f"missing real C++ executable: {executable}")
     names = [
-        "cleanup_timeout_s", "corridor_half_width_m", "cost_epsilon", "cost_max_age_s",
-        "decision_cycle_duration_s", "distance_weight", "dp_budget", "episode_query_budget",
-        "gain_exponent", "max_candidates", "occupied_threshold", "oracle_cleanup_wait_timeout_s",
-        "oracle_query_wait_timeout_s", "output_directory", "phase1_alpha", "planner_action_name",
-        "planner_id", "planner_use_start", "planning_horizon", "prepare_timeout_s", "query_budget",
-        "query_deadline_s", "required_source_revision", "risk_max_age_s", "risk_weight_navigation_cost",
+        "candidate_gain_exponent", "cleanup_timeout_s", "corridor_half_width_m", "cost_epsilon",
+        "cost_max_age_s", "decision_cycle_duration_s", "distance_weight", "dp_budget",
+        "episode_query_budget", "gain_exponent", "max_candidates", "max_refreezes", "occupied_threshold",
+        "oracle_cleanup_wait_timeout_s", "oracle_query_wait_timeout_s", "output_directory",
+        "phase1_alpha", "planner_action_name", "planner_id", "planner_use_start",
+        "planning_horizon", "prepare_timeout_s", "query_budget", "query_deadline_s",
+        "required_source_revision", "risk_max_age_s", "risk_weight_navigation_cost",
         "risk_weight_occupied", "risk_weight_unknown", "run_id", "sensor_range_m",
         "server_wait_timeout_s", "use_sim_time",
     ]
     command = ["ros2", "run", "tag_ch2_ros_adapter", "tag_ch2_online_decision_node", "--ros-args",
                "-p", "use_sim_time:=true", "-p", f"required_source_revision:={args.source_revision}",
                "-p", "output_directory:=/tmp/tag_ch2_real_cpp_parameter_readback",
-               "-p", "run_id:=1", "-p", "max_candidates:=12", "-p", "planning_horizon:=8",
-               "-p", "query_budget:=3", "-p", "episode_query_budget:=450", "-p", "dp_budget:=32",
+               "-p", f"tag_ch2_selection_strategy:={args.strategy}",
+               "-p", "distance_weight:=1.0", "-p", "sensor_range_m:=0.0", "-p", "gain_exponent:=0.0",
+               "-p", f"candidate_gain_exponent:={args.candidate_gain_exponent}",
+               "-p", "run_id:=1", "-p", "max_candidates:=4", "-p", "planning_horizon:=3",
+               "-p", "query_budget:=16", "-p", "episode_query_budget:=450", "-p", "dp_budget:=32",
                "-p", "phase1_alpha:=0.4"]
     log_path = args.output.with_suffix(".node.log")
     args.output.parent.mkdir(parents=True, exist_ok=True)
@@ -77,8 +83,19 @@ def main() -> int:
         future = get_client.call_async(request)
         rclpy.spin_until_future_complete(node, future, timeout_sec=10.0)
         values = future.result().values if future.done() and future.result() else []
-        result["batch_31_returned_count"] = len(values)
-        result["status"] = "PASS" if len(values) == 31 and "max_refreezes" not in listed else "FAIL"
+        by_name = dict(zip(names, values))
+        cge_actual = by_name["candidate_gain_exponent"].double_value if "candidate_gain_exponent" in by_name else None
+        ge_actual = by_name["gain_exponent"].double_value if "gain_exponent" in by_name else None
+        mr_actual = by_name["max_refreezes"].integer_value if "max_refreezes" in by_name else None
+        result["returned_count"] = len(values)
+        result["expected_candidate_gain_exponent"] = args.candidate_gain_exponent
+        result["actual_candidate_gain_exponent"] = cge_actual
+        result["actual_gain_exponent"] = ge_actual
+        result["actual_max_refreezes"] = mr_actual
+        cge_ok = (cge_actual is not None and abs(cge_actual - args.candidate_gain_exponent) <= 1e-9)
+        ge_ok = (ge_actual is not None and abs(ge_actual - 0.0) <= 1e-9)
+        mr_ok = (mr_actual == 0 and "max_refreezes" in listed)
+        result["status"] = "PASS" if (len(values) == len(names) and cge_ok and ge_ok and mr_ok) else "FAIL"
         node.destroy_node(); rclpy.shutdown()
     finally:
         try:

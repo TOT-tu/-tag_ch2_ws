@@ -36,6 +36,7 @@ MAX_CANDIDATES_OVERRIDE=""
 EPISODE_QUERY_BUDGET_OVERRIDE=""
 DP_BUDGET_OVERRIDE=""
 PHASE1_ALPHA_OVERRIDE=""
+CANDIDATE_GAIN_EXPONENT="0.0"
 DEPLOYMENT_MANIFEST=""
 START_REQUEST_STATE="NOT_SENT"
 CONTROL_SESSION_PID=""
@@ -201,6 +202,7 @@ while [[ $# -gt 0 ]]; do
     --episode-query-budget) EPISODE_QUERY_BUDGET_OVERRIDE="$2"; shift 2 ;;
     --dp-budget) DP_BUDGET_OVERRIDE="$2"; shift 2 ;;
     --phase1-alpha) PHASE1_ALPHA_OVERRIDE="$2"; shift 2 ;;
+    --candidate-gain-exponent) CANDIDATE_GAIN_EXPONENT="$2"; shift 2 ;;
     --deployment-manifest) DEPLOYMENT_MANIFEST="$2"; shift 2 ;;
     *) echo "unknown argument: $1" >&2; exit 2 ;;
   esac
@@ -254,6 +256,18 @@ fi
 if [[ "$OURS_ENDGAME_POLICY_MODE" != off && "$ALGORITHM_ID" != TWO_STAGE_OURS_ONLINE ]]; then
   echo OURS_ENDGAME_OURS_ONLY >&2; exit 2
 fi
+python3 - "$CANDIDATE_GAIN_EXPONENT" "$ALGORITHM_ID" <<'PYCGE' || exit 2
+import math, sys
+raw, algo = sys.argv[1], sys.argv[2]
+try:
+    v = float(raw)
+except ValueError:
+    print("CANDIDATE_GAIN_EXPONENT_INVALID", file=sys.stderr); raise SystemExit(2)
+if not math.isfinite(v) or v < 0.0 or v > 2.0:
+    print("CANDIDATE_GAIN_EXPONENT_INVALID", file=sys.stderr); raise SystemExit(2)
+if abs(v) > 1e-12 and algo != "FULL_PLANCOST_DA_DIRECTION_V1":
+    print("CANDIDATE_GAIN_EXPONENT_FULL_PLANCOST_ONLY", file=sys.stderr); raise SystemExit(2)
+PYCGE
 [[ -n "$SOURCE_REVISION" && -n "$OUTPUT_DIRECTORY" && -n "$DEPLOYMENT_MANIFEST" ]] || {
   echo "usage: $0 --source-revision <explorer-source-sha> --output <dir> --deployment-manifest <path> [--real-execution-authorized] [--preflight]" >&2
   exit 2
@@ -359,9 +373,10 @@ run_prestart_parameter_gate() {
     --run-id "$RUN_ID" \
     --output-directory "$OUTPUT_DIRECTORY" \
     --output "$gate_output" \
-    $([[ "$ENABLE_RAW_COSTMAP_PAIR_OBSERVABILITY" == true ]] && echo --raw-costmap-pair-observability) \
-    --ours-endgame-policy-mode "$OURS_ENDGAME_POLICY_MODE" \
-    $([[ "$LIGHTWEIGHT_RAW_COST_CURRENCY_ENABLED" == true ]] && echo --lightweight-raw-cost-currency) \
+    $([[ "${ENABLE_RAW_COSTMAP_PAIR_OBSERVABILITY:-false}" == true ]] && echo --raw-costmap-pair-observability) \
+    --ours-endgame-policy-mode "${OURS_ENDGAME_POLICY_MODE:-off}" \
+    --candidate-gain-exponent "${CANDIDATE_GAIN_EXPONENT:-0.0}" \
+    $([[ "${LIGHTWEIGHT_RAW_COST_CURRENCY_ENABLED:-false}" == true ]] && echo --lightweight-raw-cost-currency) \
     --timeout-s 15 >"$OUTPUT_DIRECTORY/prestart_parameter_gate.log" 2>&1 || gate_rc=$?
   python3 "$(dirname "$0")/prestart_parameter_gate.py" \
     --validate-readback --mode "$parameter_mode" \
@@ -847,6 +862,7 @@ if [[ "$SKIP_TAG_CH2" != true ]]; then
   if [[ "$ALGORITHM_ID" == FULL_PLANCOST_DA_DIRECTION_V1 ]]; then
     launch_args+=(tag_ch2_selection_strategy:=FULL_PLANCOST_DA_DIRECTION_V1)
     launch_args+=(distance_weight:=1.0 sensor_range_m:=0.0 gain_exponent:=0.0)
+    launch_args+=(candidate_gain_exponent:="$CANDIDATE_GAIN_EXPONENT")
     launch_args+=(relative_cost_slack:=0.1 orientation_weight:=0.2)
     launch_args+=(full_plancost_episode_query_budget:=2400 full_plancost_max_decision_requests:=150)
   fi

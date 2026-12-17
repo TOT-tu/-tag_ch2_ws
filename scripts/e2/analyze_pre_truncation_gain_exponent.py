@@ -39,51 +39,35 @@ def _tie_eps(a: float, b: float) -> float:
 
 def _compute_score(item: dict[str, Any], alpha: float) -> float:
     dist = float(item["euclidean_distance_m"])
-    size = float(item["frontier_size"])
+    size_raw = item.get("frontier_size")
+    if isinstance(size_raw, bool) or not isinstance(size_raw, int) or size_raw <= 0:
+        raise ValueError(f"NON_POSITIVE_FRONTIER_SIZE:{item.get('source_index')}:{size_raw}")
     if alpha == 0.0:
         return dist
-    if size <= 0.0 or not math.isfinite(size):
-        raise ValueError(f"NON_POSITIVE_FRONTIER_SIZE:{item.get('source_index')}:{size}")
-    return dist / (size ** alpha)
+    try:
+        denom = float(size_raw) ** alpha
+    except OverflowError as exc:
+        raise ValueError(f"PREFILTER_POW_OVERFLOW:{item.get('source_index')}:{size_raw}^{alpha}") from exc
+    if not math.isfinite(denom) or denom <= 0.0:
+        raise ValueError(f"PREFILTER_POW_NON_FINITE:{item.get('source_index')}:{size_raw}^{alpha}")
+    score = dist / denom
+    if not math.isfinite(score) or (dist > 0.0 and score <= 0.0):
+        raise ValueError(f"PREFILTER_SCORE_UNDERFLOW_OR_NON_FINITE:{item.get('source_index')}:{score}")
+    return score
 
 
 def _rank_candidates(valid_candidates: list[dict[str, Any]], alpha: float) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
-    """Return (ranked_list, cross_score_tie_pairs) using explicit deterministic tie-breaking.
+    """Return (ranked_list, cross_score_tie_pairs) matching C++ `prefilter_less`.
 
-    At alpha=0, uses verified production `sorted_rank` as tie-breaker when distances
-    are equal (preserving exact C++ `normalized_less` order).
-    At alpha>0, orders by `score`, then deterministic geometry/metadata fields + `sorted_rank`.
+    Uses exact unrounded score ascending, with ties broken by verified canonical
+    `sorted_rank` (which already encodes C++ `normalized_less` deterministic tie-breaking).
     """
     scored = []
     for item in valid_candidates:
         sc = _compute_score(item, alpha)
         scored.append((sc, item))
 
-    if alpha == 0.0:
-        def key_a0(pair: tuple[float, dict[str, Any]]) -> tuple[Any, ...]:
-            sc, it = pair
-            return (round(sc, 12), int(it["sorted_rank"]), int(it["source_index"]))
-        scored.sort(key=key_a0)
-    else:
-        def key_apos(pair: tuple[float, dict[str, Any]]) -> tuple[Any, ...]:
-            sc, it = pair
-            src_id = it.get("source_id")
-            rep = it["representative_position"]
-            cent = it["centroid"]
-            return (
-                round(sc, 12),
-                0 if src_id is not None else 1,
-                src_id if src_id is not None else "",
-                float(rep["x"]),
-                float(rep["y"]),
-                float(cent["x"]),
-                float(cent["y"]),
-                int(it["frontier_size"]),
-                str(it.get("representative_position_source", "")),
-                int(it["sorted_rank"]),
-                int(it["source_index"]),
-            )
-        scored.sort(key=key_apos)
+    scored.sort(key=lambda pair: (pair[0], int(pair[1]["sorted_rank"])))
 
     tie_pairs = []
     for i in range(len(scored)):
@@ -199,9 +183,52 @@ def _validate_and_recompute_pre_truncation(
         errors.append("AVAILABLE_STATUS_WITH_ZERO_M")
         return False, errors, {}
 
-    # Check baseline sorting parameters if present
+    # Detect V6.5 legacy vs V6.7 prefilter schema strictly (never silently fall back to 0 on partial V6.7).
     sort_params = pre.get("active_sorting_parameters")
-    if isinstance(sort_params, dict):
+    idx_bases = pre.get("index_bases")
+    has_cge_param = isinstance(sort_params, dict) and ("candidate_gain_exponent" in sort_params)
+    has_pf_base = isinstance(idx_bases, dict) and ("prefilter_rank_base" in idx_bases)
+    cand_pf_keys = ("prefilter_rank", "prefilter_score", "prefilter_score_status")
+    any_cand_pf = any(any(k in vc for k in cand_pf_keys) for vc in valid_cands)
+    all_cand_pf = all(all(k in vc for k in cand_pf_keys) for vc in valid_cands)
+
+    if not has_cge_param and not has_pf_base and not any_cand_pf:
+        record_format = "V6_5_LEGACY"
+        active_cge = 0.0
+    elif has_cge_param and has_pf_base and all_cand_pf:
+        record_format = "V6_7_PREFILTER"
+        if idx_bases.get("prefilter_rank_base") != 1:
+            errors.append(f"INVALID_PREFILTER_RANK_BASE:{idx_bases.get('prefilter_rank_base')}")
+        raw_cge = sort_params.get("candidate_gain_exponent")
+        if (isinstance(raw_cge, bool) or not isinstance(raw_cge, (int, float))
+                or not math.isfinite(float(raw_cge)) or not (0.0 <= float(raw_cge) <= 2.0)):
+            errors.append(f"INVALID_CANDIDATE_GAIN_EXPONENT:{raw_cge}")
+            active_cge = 0.0
+        else:
+            active_cge = float(raw_cge)
+    else:
+        errors.append(
+            f"PARTIAL_V6_7_PREFILTER_FIELDS:has_cge={has_cge_param},has_pf_base={has_pf_base},all_cand_pf={all_cand_pf}"
+        )
+        return False, errors, {}
+
+    # V6.7 records MUST carry and satisfy the three unified path-cost parameters.
+    if record_format == "V6_7_PREFILTER":
+        for pname, pexpected in (
+            ("distance_weight", 1.0), ("gain_exponent", 0.0), ("sensor_range_m", 0.0)
+        ):
+            if pname not in sort_params:
+                errors.append(f"V6_7_PATH_PARAMETER_MISSING:{pname}")
+                continue
+            raw = sort_params[pname]
+            if isinstance(raw, bool) or not isinstance(raw, (int, float)):
+                errors.append(f"V6_7_PATH_PARAMETER_NOT_NUMERIC:{pname}:{raw!r}")
+            elif not math.isfinite(float(raw)):
+                errors.append(f"V6_7_PATH_PARAMETER_NON_FINITE:{pname}:{raw!r}")
+            elif abs(float(raw) - pexpected) > 1e-9:
+                errors.append(f"V6_7_PATH_PARAMETER_VALUE_MISMATCH:{pname}:expected={pexpected}:got={raw}")
+    # Check baseline unified path-cost sorting parameters if present (V6.5 legacy behavior unchanged)
+    elif isinstance(sort_params, dict):
         dw = sort_params.get("distance_weight")
         ge = sort_params.get("gain_exponent")
         sr = sort_params.get("sensor_range_m")
@@ -219,8 +246,8 @@ def _validate_and_recompute_pre_truncation(
         robot_xy = (float(rpos["x"]), float(rpos["y"]))
 
     seen_identities: set[tuple[Any, ...]] = set()
-    admitted_count = 0
     prev_dist = -1.0
+    recomp_scores: list[tuple[float, int]] = []
     for idx, vc in enumerate(valid_cands):
         cid = _candidate_identity(vc)
         if cid in seen_identities:
@@ -231,26 +258,10 @@ def _validate_and_recompute_pre_truncation(
         if vc.get("sorted_rank") != expected_rank:
             errors.append(f"SORTED_RANK_MISMATCH:idx={idx}:got={vc.get('sorted_rank')}")
 
-        admitted = vc.get("admitted_to_pool")
-        expected_admitted = idx < recomputed_m
-        if admitted is not expected_admitted:
-            errors.append(f"ADMITTED_FLAG_MISMATCH:idx={idx}:got={admitted}")
-        if admitted:
-            admitted_count += 1
-            if vc.get("pooled_candidate_id") != idx + 1:
-                errors.append(f"POOLED_CANDIDATE_ID_MISMATCH:idx={idx}:got={vc.get('pooled_candidate_id')}")
-            if vc.get("exclusion_reason") != "NONE":
-                errors.append(f"ADMITTED_HAS_EXCLUSION_REASON:idx={idx}:{vc.get('exclusion_reason')}")
-        else:
-            if vc.get("pooled_candidate_id") is not None:
-                errors.append(f"EXCLUDED_HAS_POOLED_ID:idx={idx}:{vc.get('pooled_candidate_id')}")
-            if vc.get("exclusion_reason") != "TRUNCATED_BY_MAX_CANDIDATES":
-                errors.append(f"EXCLUDED_REASON_MISMATCH:idx={idx}:{vc.get('exclusion_reason')}")
-
-        # Distance & sorting_cost verification
+        # Distance & sorting_cost verification (canonical normalized_less order)
         dist = vc.get("euclidean_distance_m")
         scost = vc.get("sorting_cost")
-        if not isinstance(dist, (int, float)) or not math.isfinite(float(dist)) or float(dist) < 0.0:
+        if isinstance(dist, bool) or not isinstance(dist, (int, float)) or not math.isfinite(float(dist)) or float(dist) < 0.0:
             errors.append(f"INVALID_EUCLIDEAN_DISTANCE:idx={idx}:{dist}")
         else:
             fdist = float(dist)
@@ -264,15 +275,66 @@ def _validate_and_recompute_pre_truncation(
                     errors.append(f"EUCLIDEAN_DISTANCE_COORD_MISMATCH:idx={idx}:{fdist}!={recomp_d:.6f}")
             if isinstance(scost, (int, float)) and abs(float(scost) - fdist) > DIST_TOL_M:
                 errors.append(f"SORTING_COST_MISMATCH:idx={idx}:{scost}!={fdist}")
+            try:
+                sc_val = _compute_score(vc, active_cge)
+                recomp_scores.append((sc_val, idx))
+            except ValueError as exc:
+                errors.append(str(exc))
+
+    # Recompute expected prefilter_rank, admitted_to_pool, and canonical pooled_candidate_id
+    if len(recomp_scores) == recomputed_n:
+        pf_order = sorted(recomp_scores, key=lambda pair: (pair[0], pair[1]))
+        expected_pf_rank = {idx: r + 1 for r, (_, idx) in enumerate(pf_order)}
+        expected_admitted_set = {idx for _, idx in pf_order[:recomputed_m]}
+        expected_pool_id: dict[int, int] = {}
+        next_pid = 1
+        for idx in range(recomputed_n):
+            if idx in expected_admitted_set:
+                expected_pool_id[idx] = next_pid
+                next_pid += 1
+
+        score_by_idx = {idx: sc for sc, idx in recomp_scores}
+        admitted_count = 0
+        for idx, vc in enumerate(valid_cands):
+            exp_adm = idx in expected_admitted_set
+            admitted = vc.get("admitted_to_pool")
+            if admitted is not exp_adm:
+                errors.append(f"ADMITTED_FLAG_MISMATCH:idx={idx}:expected={exp_adm}:got={admitted}")
+            if exp_adm:
+                admitted_count += 1
+                if vc.get("pooled_candidate_id") != expected_pool_id[idx]:
+                    errors.append(
+                        f"POOLED_CANDIDATE_ID_MISMATCH:idx={idx}:expected={expected_pool_id[idx]}:got={vc.get('pooled_candidate_id')}"
+                    )
+                if vc.get("exclusion_reason") != "NONE":
+                    errors.append(f"ADMITTED_HAS_EXCLUSION_REASON:idx={idx}:{vc.get('exclusion_reason')}")
+            else:
+                if vc.get("pooled_candidate_id") is not None:
+                    errors.append(f"EXCLUDED_HAS_POOLED_ID:idx={idx}:{vc.get('pooled_candidate_id')}")
+                if vc.get("exclusion_reason") != "TRUNCATED_BY_MAX_CANDIDATES":
+                    errors.append(f"EXCLUDED_REASON_MISMATCH:idx={idx}:{vc.get('exclusion_reason')}")
+
+            if record_format == "V6_7_PREFILTER":
+                if vc.get("prefilter_rank") != expected_pf_rank[idx]:
+                    errors.append(
+                        f"PREFILTER_RANK_MISMATCH:idx={idx}:expected={expected_pf_rank[idx]}:got={vc.get('prefilter_rank')}"
+                    )
+                if vc.get("prefilter_score_status") != "FINITE":
+                    errors.append(f"PREFILTER_SCORE_STATUS_INVALID:idx={idx}:{vc.get('prefilter_score_status')}")
+                rec_ps = vc.get("prefilter_score")
+                if isinstance(rec_ps, bool) or not isinstance(rec_ps, (int, float)) or not math.isfinite(float(rec_ps)):
+                    errors.append(f"PREFILTER_SCORE_NON_FINITE:idx={idx}:{rec_ps}")
+                elif abs(float(rec_ps) - score_by_idx[idx]) > DIST_TOL_M:
+                    errors.append(f"PREFILTER_SCORE_MISMATCH:idx={idx}:{rec_ps}!={score_by_idx[idx]:.6f}")
+
+        if admitted_count != recomputed_m:
+            errors.append(f"ADMITTED_COUNT_MISMATCH:{admitted_count}!={recomputed_m}")
 
     for rc in rej_cands:
         cid = _candidate_identity(rc)
         if cid in seen_identities:
             errors.append(f"DUPLICATE_CANDIDATE_IDENTITY:{cid}")
         seen_identities.add(cid)
-
-    if admitted_count != recomputed_m:
-        errors.append(f"ADMITTED_COUNT_MISMATCH:{admitted_count}!={recomputed_m}")
 
     return len(errors) == 0, errors, {
         "snapshot_status": "AVAILABLE",
@@ -283,6 +345,8 @@ def _validate_and_recompute_pre_truncation(
         "recomputed_trunc_cnt": recomputed_trunc_cnt,
         "recomputed_trunc_applied": recomputed_trunc_applied,
         "max_k": max_k,
+        "record_format": record_format,
+        "active_candidate_gain_exponent": active_cge,
     }
 
 
@@ -388,10 +452,134 @@ def _finalize_scope_bucket(bucket: dict[str, Any]) -> None:
             st["mean_replacements_per_truncated_round"] = st["total_replacements_among_truncated"] / denom
 
 
+ALGO_NODE = "/tag_ch2_online_decision_node"
+PATH_PARAM_EXPECTED = {"distance_weight": 1.0, "gain_exponent": 0.0, "sensor_range_m": 0.0}
+
+
+def _strict_number(raw: Any, name: str, errors: list[str], prefix: str) -> float | None:
+    if isinstance(raw, bool) or not isinstance(raw, (int, float)):
+        errors.append(f"{prefix}_NOT_NUMERIC:{name}:{raw!r}")
+        return None
+    if not math.isfinite(float(raw)):
+        errors.append(f"{prefix}_NON_FINITE:{name}:{raw!r}")
+        return None
+    return float(raw)
+
+
+def _parse_formal_readback(path: Path) -> dict[str, Any]:
+    """Parse formal prestart_parameter_readback.json (parameter_results[node] -> list)."""
+    info: dict[str, Any] = {"present": True, "path": str(path), "errors": [],
+                            "candidate_gain_exponent": None, "candidate_entry_present": False}
+    errs = info["errors"]
+    try:
+        data = json.loads(path.read_text())
+    except Exception as exc:  # noqa: BLE001
+        errs.append(f"READBACK_UNREADABLE:{type(exc).__name__}")
+        return info
+    if not isinstance(data, dict) or data.get("schema") != "tag_ch2_prestart_parameter_readback_v1":
+        errs.append("READBACK_SCHEMA_INVALID")
+        return info
+    if data.get("status") != "PASS" or data.get("all_required_parameters_verified") is not True:
+        errs.append(f"READBACK_GATE_NOT_PASS:status={data.get('status')}")
+    results = data.get("parameter_results")
+    group = results.get(ALGO_NODE) if isinstance(results, dict) else None
+    if not isinstance(group, list):
+        errs.append(f"READBACK_NODE_PARAMETERS_MISSING:{ALGO_NODE}")
+        return info
+    by_name: dict[str, list[dict[str, Any]]] = {}
+    for entry in group:
+        if isinstance(entry, dict) and isinstance(entry.get("name"), str):
+            by_name.setdefault(entry["name"], []).append(entry)
+        else:
+            errs.append("READBACK_ENTRY_MALFORMED")
+    for name, entries in by_name.items():
+        if len(entries) > 1:
+            errs.append(f"READBACK_DUPLICATE_ENTRY:{name}")
+
+    def check(name: str, expected_exact: float | None, lo: float | None = None, hi: float | None = None):
+        entries = by_name.get(name)
+        if not entries:
+            return None
+        entry = entries[0]
+        if entry.get("status") != "PASS":
+            errs.append(f"READBACK_ENTRY_STATUS_NOT_PASS:{name}:{entry.get('status')}")
+        if entry.get("actual_type") != "double" or entry.get("expected_type") != "double":
+            errs.append(f"READBACK_ENTRY_TYPE_NOT_DOUBLE:{name}:{entry.get('actual_type')}")
+        actual = _strict_number(entry.get("actual_value"), name, errs, "READBACK_ENTRY")
+        expected = _strict_number(entry.get("expected_value"), name, errs, "READBACK_ENTRY")
+        if actual is None or expected is None:
+            return None
+        if abs(actual - expected) > 1e-9:
+            errs.append(f"READBACK_ENTRY_ACTUAL_EXPECTED_MISMATCH:{name}:{actual}!={expected}")
+        if expected_exact is not None and abs(actual - expected_exact) > 1e-9:
+            errs.append(f"READBACK_PATH_PARAMETER_VALUE_MISMATCH:{name}:expected={expected_exact}:got={actual}")
+        if lo is not None and not (lo <= actual <= hi):
+            errs.append(f"READBACK_ENTRY_OUT_OF_RANGE:{name}:{actual}")
+        return actual
+
+    for pname, pexp in PATH_PARAM_EXPECTED.items():
+        info[pname] = check(pname, pexp)
+        info[pname + "_entry_present"] = pname in by_name
+    info["candidate_entry_present"] = "candidate_gain_exponent" in by_name
+    info["candidate_gain_exponent"] = check("candidate_gain_exponent", None, 0.0, 2.0)
+    return info
+
+
+def _parse_request(path: Path) -> dict[str, Any]:
+    info: dict[str, Any] = {"present": True, "path": str(path), "errors": [],
+                            "candidate_gain_exponent": None, "field_present": False}
+    try:
+        data = json.loads(path.read_text())
+        cfg = data["configuration"]
+        if not isinstance(cfg, dict):
+            raise ValueError("configuration not object")
+    except Exception as exc:  # noqa: BLE001
+        info["errors"].append(f"REQUEST_UNREADABLE:{type(exc).__name__}")
+        return info
+    if "candidate_gain_exponent" in cfg:
+        info["field_present"] = True
+        v = _strict_number(cfg["candidate_gain_exponent"], "candidate_gain_exponent",
+                           info["errors"], "REQUEST_FIELD")
+        if v is not None and not (0.0 <= v <= 2.0):
+            info["errors"].append(f"REQUEST_FIELD_OUT_OF_RANGE:candidate_gain_exponent:{v}")
+            v = None
+        info["candidate_gain_exponent"] = v
+    return info
+
+
+def _collect_parameter_sources(episode_dir: Path, explicit: float | None) -> dict[str, Any]:
+    """Collect formal sources. Never reports verification when evidence is missing."""
+    rb_path = episode_dir / "prestart_parameter_readback.json"
+    rq_path = episode_dir / "episode_request.json"
+    ctx: dict[str, Any] = {
+        "explicit": explicit,
+        "readback": _parse_formal_readback(rb_path) if rb_path.is_file() else {"present": False, "errors": []},
+        "request": _parse_request(rq_path) if rq_path.is_file() else {"present": False, "errors": []},
+        "fatal_errors": [],
+    }
+    fatal = ctx["fatal_errors"]
+    if explicit is not None:
+        if isinstance(explicit, bool) or not math.isfinite(explicit) or not (0.0 <= explicit <= 2.0):
+            fatal.append(f"EXPLICIT_EXPECTED_INVALID:{explicit}")
+    for key in ("readback", "request"):
+        fatal.extend(ctx[key]["errors"])
+    values = {"explicit": explicit,
+              "readback": ctx["readback"].get("candidate_gain_exponent"),
+              "request": ctx["request"].get("candidate_gain_exponent")}
+    present = {k: v for k, v in values.items() if v is not None}
+    ctx["source_values"] = values
+    if present and max(present.values()) - min(present.values()) > 1e-9:
+        fatal.append(f"PARAMETER_SOURCE_CONFLICT:{present}")
+    ctx["consensus_value"] = next(iter(present.values())) if present and not any(
+        e.startswith("PARAMETER_SOURCE_CONFLICT") for e in fatal) else None
+    return ctx
+
+
 def analyze_episode_directory(
     episode_dir: Path,
     *,
     data_provenance: str = "OFFLINE_UNSPECIFIED",
+    expected_candidate_gain_exponent: float | None = None,
 ) -> dict[str, Any]:
     round_files = _load_round_files(episode_dir)
     rounds = []
@@ -399,6 +587,15 @@ def analyze_episode_directory(
     invalid_or_inconsistent_rounds = []
     snapshot_missing_rounds = []
     empty_pool_rounds = []
+    seen_cges: list[float] = []
+    seen_formats: set[str] = set()
+    episode_param_errors: list[str] = []
+
+    explicit_expected = expected_candidate_gain_exponent
+    param_ctx = _collect_parameter_sources(episode_dir, explicit_expected)
+    expected_candidate_gain_exponent = param_ctx["consensus_value"]
+    episode_param_errors.extend(param_ctx["fatal_errors"])
+    param_round_rejections = 0
 
     scope_all = _init_scope_bucket()
     scope_pub = _init_scope_bucket()
@@ -479,18 +676,59 @@ def analyze_episode_directory(
         valid_n = recomp["recomputed_n"]
         pooled_m = recomp["recomputed_m"]
         trunc_applied = recomp["recomputed_trunc_applied"]
+        active_cge = recomp["active_candidate_gain_exponent"]
+        record_format = recomp["record_format"]
+        seen_cges.append(active_cge)
+        seen_formats.add(record_format)
 
-        ranked_0, _ = _rank_candidates(valid_cands, 0.0)
-        pool_0_ids = [_candidate_identity(c) for c in ranked_0[:max_k]]
-        recorded_pool_ids = [_candidate_identity(c) for c in valid_cands if c.get("admitted_to_pool")]
-        if pool_0_ids != recorded_pool_ids:
+        param_reasons: list[str] = []
+        if param_ctx["fatal_errors"]:
+            param_reasons.extend(param_ctx["fatal_errors"])
+        else:
+            if record_format == "V6_7_PREFILTER":
+                if param_ctx["readback"]["present"] and not param_ctx["readback"]["candidate_entry_present"]:
+                    param_reasons.append("READBACK_CANDIDATE_GAIN_EXPONENT_ENTRY_MISSING_FOR_V6_7_RECORDS")
+                if param_ctx["request"]["present"] and not param_ctx["request"]["field_present"]:
+                    param_reasons.append("REQUEST_CANDIDATE_GAIN_EXPONENT_MISSING_FOR_V6_7_RECORDS")
+        if param_reasons:
+            param_round_rejections += 1
             invalid_or_inconsistent_rounds.append({
                 "decision_id": did,
                 "source_file": str(trace_path or audit_path),
-                "reasons": ["ALPHA0_RECOMPUTED_POOL_MISMATCH_WITH_RECORDED_POOL"],
+                "reasons": ["PARAMETER_SOURCE_VERIFICATION_FAILED"] + param_reasons,
             })
             continue
+
+        if expected_candidate_gain_exponent is not None and abs(active_cge - expected_candidate_gain_exponent) > 1e-9:
+            param_round_rejections += 1
+            invalid_or_inconsistent_rounds.append({
+                "decision_id": did,
+                "source_file": str(trace_path or audit_path),
+                "reasons": [
+                    f"EPISODE_CANDIDATE_GAIN_EXPONENT_CONFIG_MISMATCH:expected={expected_candidate_gain_exponent}:got={active_cge}"
+                ],
+            })
+            continue
+
+        ranked_0, _ = _rank_candidates(valid_cands, 0.0)
+        pool_0_ids = [_candidate_identity(c) for c in ranked_0[:max_k]]
         pool_0_set = set(pool_0_ids)
+
+        ranked_active, _ = _rank_candidates(valid_cands, active_cge)
+        active_admitted_set = {_candidate_identity(c) for c in ranked_active[:max_k]}
+        # Canonical pooled order is sorted_rank order filtered by active_admitted_set
+        expected_actual_pool_ids = [
+            _candidate_identity(c) for c in valid_cands if _candidate_identity(c) in active_admitted_set
+        ]
+        recorded_pool_cands = [c for c in valid_cands if c.get("admitted_to_pool")]
+        recorded_pool_ids = [_candidate_identity(c) for c in recorded_pool_cands]
+        if expected_actual_pool_ids != recorded_pool_ids:
+            invalid_or_inconsistent_rounds.append({
+                "decision_id": did,
+                "source_file": str(trace_path or audit_path),
+                "reasons": ["ACTIVE_ALPHA_RECOMPUTED_POOL_MISMATCH_WITH_RECORDED_POOL"],
+            })
+            continue
 
         pub_ok, pub_reason = _is_successful_published_decision(audit_data, trace_data, pooled_m)
         target_scopes = [scope_all]
@@ -508,6 +746,8 @@ def analyze_episode_directory(
         round_entry = {
             "decision_id": did,
             "batch_id": pre.get("batch_id"),
+            "record_format_version": record_format,
+            "recorded_candidate_gain_exponent": active_cge,
             "valid_count_n": valid_n,
             "pooled_count_m": pooled_m,
             "max_candidates_limit": max_k,
@@ -515,6 +755,7 @@ def analyze_episode_directory(
             "truncation_applied": trunc_applied,
             "successful_published_decision": pub_ok,
             "published_scope_status": pub_reason,
+            "recorded_actual_pool_source_indices": [c["source_index"] for c in recorded_pool_cands],
             "alpha_0_pool_source_indices": [c["source_index"] for c in ranked_0[:max_k]],
             "comparisons": {},
         }
@@ -524,11 +765,12 @@ def analyze_episode_directory(
                 continue
             key = f"alpha_{alpha:g}_vs_alpha_0"
             ranked_a, tie_pairs = _rank_candidates(valid_cands, alpha)
-            pool_a_ids = [_candidate_identity(c) for c in ranked_a[:max_k]]
-            pool_a_set = set(pool_a_ids)
+            pool_a_prefilter_ids = [_candidate_identity(c) for c in ranked_a[:max_k]]
+            pool_a_set = set(pool_a_prefilter_ids)
+            canonical_pool_a = [c for c in valid_cands if _candidate_identity(c) in pool_a_set]
             replaced_count = len(pool_a_set - pool_0_set)
             set_changed = replaced_count > 0
-            reorder_only = (not set_changed) and (pool_a_ids != pool_0_ids)
+            reorder_only = (not set_changed) and (pool_a_prefilter_ids != pool_0_ids)
             cross_cutoff_ties = [
                 tp for tp in tie_pairs
                 if tp["rank_a"] <= max_k < tp["rank_b"]
@@ -537,7 +779,8 @@ def analyze_episode_directory(
                 "decision_id": did,
                 "batch_id": pre.get("batch_id"),
                 "truncation_applied": trunc_applied,
-                "alpha_pool_source_indices": [c["source_index"] for c in ranked_a[:max_k]],
+                "alpha_pool_source_indices": [c["source_index"] for c in canonical_pool_a],
+                "alpha_prefilter_rank_source_indices": [c["source_index"] for c in ranked_a[:max_k]],
                 "set_changed": set_changed,
                 "replaced_count": replaced_count,
                 "reorder_only": reorder_only,
@@ -564,11 +807,48 @@ def analyze_episode_directory(
     _finalize_scope_bucket(scope_all)
     _finalize_scope_bucket(scope_pub)
     nav_dispatched_ids = _extract_nav_dispatched_decision_ids(episode_dir)
+    unique_cges = sorted({round(v, 12) for v in seen_cges})
+    if len(unique_cges) > 1:
+        episode_param_errors.append(
+            f"MIXED_CANDIDATE_GAIN_EXPONENT_ACROSS_EPISODE:{unique_cges}"
+        )
+
+    rb, rq = param_ctx["readback"], param_ctx["request"]
+    if param_ctx["fatal_errors"] or param_round_rejections:
+        pv_status = "CONFLICT_OR_INVALID_PARAMETER_EVIDENCE"
+    elif rb["present"] and rq["present"] and seen_formats == {"V6_7_PREFILTER"} and rb["candidate_entry_present"] \
+            and rq["field_present"]:
+        pv_status = "FORMAL_PARAMETER_EVIDENCE_CROSS_VERIFIED"
+    elif rb["present"] or rq["present"]:
+        if seen_formats == {"V6_5_LEGACY"} and not rb.get("candidate_entry_present") and not rq.get("field_present"):
+            pv_status = "HISTORICAL_V6_5_NO_CANDIDATE_GAIN_FIELD"
+        else:
+            pv_status = "PARTIAL_PARAMETER_EVIDENCE_NOT_A_COMPLETE_LIVE_CHECK"
+    elif explicit_expected is not None:
+        pv_status = "EXPLICIT_EXPECTATION_ONLY_NO_GATE_FILES"
+    else:
+        pv_status = "ISOLATED_EXPORT_NO_GATE_FILES_CANDIDATE_LAYER_ONLY"
+    parameter_verification = {
+        "status": pv_status,
+        "live_parameter_check_completed": pv_status == "FORMAL_PARAMETER_EVIDENCE_CROSS_VERIFIED",
+        "source_values": param_ctx["source_values"],
+        "readback_present": rb["present"],
+        "request_present": rq["present"],
+        "consensus_value": param_ctx["consensus_value"],
+        "rounds_rejected_for_parameter_evidence": param_round_rejections,
+        "fatal_errors": param_ctx["fatal_errors"],
+    }
 
     return {
         "schema": "tag_ch2_pre_truncation_gain_exponent_analysis_v2",
+        "parameter_verification": parameter_verification,
         "episode_directory": str(episode_dir),
         "data_provenance": data_provenance,
+        "episode_candidate_gain_exponent": unique_cges[0] if len(unique_cges) == 1 else None,
+        "recorded_candidate_gain_exponents_seen": unique_cges,
+        "episode_format_versions_seen": sorted(seen_formats),
+        "expected_candidate_gain_exponent": expected_candidate_gain_exponent,
+        "episode_parameter_consistency_errors": episode_param_errors,
         "scope_note": (
             "Independently recomputes N, M, counts, distances, and truncation_applied from "
             "valid_candidates/rejected_candidates; cross-checks audit vs trace when both exist; "
@@ -603,8 +883,13 @@ def main() -> int:
     parser.add_argument("--episode-dir", required=True, type=Path)
     parser.add_argument("--output", type=Path)
     parser.add_argument("--provenance", default="OFFLINE_UNSPECIFIED")
+    parser.add_argument("--expected-candidate-gain-exponent", type=float, default=None)
     args = parser.parse_args()
-    result = analyze_episode_directory(args.episode_dir.resolve(), data_provenance=args.provenance)
+    result = analyze_episode_directory(
+        args.episode_dir.resolve(),
+        data_provenance=args.provenance,
+        expected_candidate_gain_exponent=args.expected_candidate_gain_exponent,
+    )
     text = json.dumps(result, indent=2, sort_keys=True) + "\n"
     if args.output:
         args.output.parent.mkdir(parents=True, exist_ok=True)

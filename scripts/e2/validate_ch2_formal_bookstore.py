@@ -17,7 +17,7 @@ ALGORITHMS = {
     'full_plancost': ('FULL_PLANCOST_DA_DIRECTION_V1', 'FULL_PLANCOST_DA_DIRECTION_V1', 16, False),
 }
 FROZEN = {
-    'config': '879deea0c021047ef6308ff794d9e61cfde715ceb9bbad52760d0226fafcd2a1',
+    'config': 'f30c90bebd39bb920f4a3f8b9f55028e9694d5bb768542314d76c9bc64bcbb24',
     'original_yaml': 'b2f8b5875d0adb560dfd294a3d5c27b0aceba870fb92f4f5348c56a0866ceaa8',
     'heuristic_yaml': '5bebb6c938c11a2dd37abae68d77b39d7fb9cd03d7895d07171a2c3388b5b677',
     'ours_yaml': 'cd56e03f4761ad9edac2a02394f8334e26b1d91d979fbade5ae8f0c23bcd83b7',
@@ -35,9 +35,17 @@ def git_head(path):
     return subprocess.check_output(['git','-C',str(path),'rev-parse','HEAD'],text=True).strip()
 
 
-def validate(repo, explorer, world, algorithm, strategy, algorithm_sha, explorer_sha, seed, start_name='S1'):
+def validate(repo, explorer, world, algorithm, strategy, algorithm_sha, explorer_sha, seed, start_name='S1', candidate_gain_exponent=0.0):
+    import math
     if algorithm not in ALGORITHMS:
         raise ValueError('ALGORITHM_INVALID')
+    if isinstance(candidate_gain_exponent, bool) or not isinstance(candidate_gain_exponent, (int, float)):
+        raise ValueError('CANDIDATE_GAIN_EXPONENT_INVALID')
+    cge_val = float(candidate_gain_exponent)
+    if not math.isfinite(cge_val) or cge_val < 0.0 or cge_val > 2.0:
+        raise ValueError('CANDIDATE_GAIN_EXPONENT_INVALID')
+    if abs(cge_val) > 1e-12 and algorithm != 'full_plancost':
+        raise ValueError('CANDIDATE_GAIN_EXPONENT_FULL_PLANCOST_ONLY')
     mode, required_strategy, budget, lightweight = ALGORITHMS[algorithm]
     if strategy != required_strategy:
         raise ValueError('ALGORITHM_STRATEGY_MISMATCH')
@@ -64,7 +72,8 @@ def validate(repo, explorer, world, algorithm, strategy, algorithm_sha, explorer
             config.get('max_candidates') != 4 or config.get('planning_horizon') != 3 or
             config.get('dp_budget') != 32 or config.get('phase1_alpha') != .4 or
             config.get('distance_weight') != 1.0 or config.get('sensor_range_m') != 0.0 or
-            config.get('gain_exponent') != 0.0 or config.get('relative_cost_slack') != .1 or
+            config.get('gain_exponent') != 0.0 or config.get('candidate_gain_exponent', 0.0) != 0.0 or
+            config.get('relative_cost_slack') != .1 or
             config.get('orientation_weight') != .2 or
             config.get('full_plancost_max_decision_requests') != 150 or
             config.get('full_plancost_episode_query_budget') != 2400):
@@ -91,7 +100,8 @@ def validate(repo, explorer, world, algorithm, strategy, algorithm_sha, explorer
             raise ValueError('UNREGISTERED_YAML_DIFFERENCE')
     specs = expected_parameters(mode,yaml_path,paths['config'],explorer_sha,'PREFLIGHT','/tmp/preflight',
                                  lightweight_raw_cost_currency_enabled=lightweight,
-                                 ours_endgame_policy_mode='off')
+                                 ours_endgame_policy_mode='off',
+                                 candidate_gain_exponent=cge_val)
     values = {node:{s.name:s.value for s in entries} for node,entries in specs.items()}
     if values['/frontier_explorer']['ours_endgame_policy_mode'] != 'off':
         raise ValueError('PRESTART_EXPECTATION_MISMATCH')
@@ -100,6 +110,8 @@ def validate(repo, explorer, world, algorithm, strategy, algorithm_sha, explorer
     if algorithm == 'full_plancost':
         if (values['/tag_ch2_online_decision_node'].get('max_candidates') != 4 or
             values['/tag_ch2_online_decision_node'].get('planning_horizon') != 3 or
+            values['/tag_ch2_online_decision_node'].get('gain_exponent') != 0.0 or
+            abs(values['/tag_ch2_online_decision_node'].get('candidate_gain_exponent', -1.0) - cge_val) > 1e-12 or
             values['/frontier_explorer'].get('dp_planning_horizon') != 8 or
             values['/frontier_explorer'].get('tag_ch2_baseline_fallback_enabled') is not False):
             raise ValueError('PRESTART_EXPECTATION_MISMATCH')
@@ -112,7 +124,8 @@ def validate(repo, explorer, world, algorithm, strategy, algorithm_sha, explorer
     if pose != expected_pose:
         raise ValueError(f'{start_name}_POSE_MISMATCH')
     return {'status':'PASS_STATIC','algorithm':algorithm,'algorithm_id':mode,'strategy':strategy,
-            'query_budget':budget,'lightweight':lightweight,'endgame':'NOT_APPLICABLE' if algorithm == 'original' else 'off','start':start_name,
+            'query_budget':budget,'lightweight':lightweight,'candidate_gain_exponent':cge_val,
+            'endgame':'NOT_APPLICABLE' if algorithm == 'original' else 'off','start':start_name,
             'seed_recorded':int(seed),'seed_applied_to_simulator':'NOT_VERIFIED',
             'source_sha':algorithm_sha,'explorer_sha':explorer_sha,
             'resource_sha256':{key:sha(path) for key,path in paths.items()},
@@ -125,8 +138,9 @@ def main():
     for name in ('repo','explorer','world'): p.add_argument('--'+name,required=True,type=pathlib.Path)
     for name in ('algorithm','strategy','algorithm-sha','explorer-sha','seed'): p.add_argument('--'+name,required=True)
     p.add_argument('--start', choices=('S0','S1'), default='S1')
+    p.add_argument('--candidate-gain-exponent', type=float, default=0.0)
     p.add_argument('--output',required=True,type=pathlib.Path); a=p.parse_args()
-    value=validate(a.repo,a.explorer,a.world,a.algorithm,a.strategy,a.algorithm_sha,a.explorer_sha,a.seed,a.start)
+    value=validate(a.repo,a.explorer,a.world,a.algorithm,a.strategy,a.algorithm_sha,a.explorer_sha,a.seed,a.start,a.candidate_gain_exponent)
     a.output.write_text(json.dumps(value,indent=2,sort_keys=True)+'\n')
     print(json.dumps(value,sort_keys=True))
 

@@ -22,6 +22,7 @@ def generate_launch_description():
         DeclareLaunchArgument("distance_weight", default_value="1.0"),
         DeclareLaunchArgument("sensor_range_m", default_value="1.5"),
         DeclareLaunchArgument("gain_exponent", default_value="1.0"),
+        DeclareLaunchArgument("candidate_gain_exponent", default_value="0.0"),
         DeclareLaunchArgument("relative_cost_slack", default_value="0.1"),
         DeclareLaunchArgument("orientation_weight", default_value="0.2"),
         DeclareLaunchArgument("full_plancost_episode_query_budget", default_value="0"),
@@ -58,6 +59,8 @@ def generate_launch_description():
                 "distance_weight": ParameterValue(LaunchConfiguration("distance_weight"), value_type=float),
                 "sensor_range_m": ParameterValue(LaunchConfiguration("sensor_range_m"), value_type=float),
                 "gain_exponent": ParameterValue(LaunchConfiguration("gain_exponent"), value_type=float),
+                "candidate_gain_exponent": ParameterValue(
+                    LaunchConfiguration("candidate_gain_exponent"), value_type=float),
                 "relative_cost_slack": ParameterValue(
                     LaunchConfiguration("relative_cost_slack"), value_type=float),
                 "orientation_weight": ParameterValue(

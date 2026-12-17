@@ -130,6 +130,7 @@ struct JointSnapshotBuildRequest
   std::string required_source_revision;
   std::size_t max_candidates{};
   UnifiedCostConfig unified_cost;
+  double candidate_gain_exponent{0.0};
   std::uint64_t local_parameter_version{};
   JointRiskConfiguration risk_configuration;
   StrictMapAssociationEvidence map_evidence;

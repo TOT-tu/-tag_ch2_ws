@@ -14,6 +14,7 @@ struct QueryConfigurationValues
   double distance_weight{1.0};
   double sensor_range_m{0.0};
   double gain_exponent{0.0};
+  double candidate_gain_exponent{0.0};
   std::string endpoint_policy{"REQUEST_ENDPOINT_ADJUSTED"};
   double start_tolerance_m{0.0};
   double goal_tolerance_m{0.0};

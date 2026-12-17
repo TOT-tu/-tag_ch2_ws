@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Host wrapper; all ROS behavior uses the existing Capture -> E2 -> E1 chain.
 set -euo pipefail
-mode=; deployment=; evidence=; run_id=; algorithm=; seed=; start_name=S0; policy_mode=off; runtime_checkout=; identity_registry=; engineering_pilot=false
+mode=; deployment=; evidence=; run_id=; algorithm=; seed=; start_name=S0; policy_mode=off; runtime_checkout=; identity_registry=; engineering_pilot=false; candidate_gain_exponent=0.0
 while (($#)); do
   case "$1" in
     --preflight|--offline-preflight|--calibration-preflight|--calibration|--real-execution-authorized) [[ -z "$mode" ]] || { echo EXECUTION_MODE_CONFLICT >&2; exit 2; }; mode=$1; shift ;;
@@ -12,6 +12,7 @@ while (($#)); do
     --seed) seed=$2; shift 2 ;;
     --start) start_name=$2; shift 2 ;;
     --endgame) policy_mode=$2; shift 2 ;;
+    --candidate-gain-exponent) candidate_gain_exponent=$2; shift 2 ;;
     --runtime-checkout) runtime_checkout=$2; shift 2 ;;
     --identity-registry) identity_registry=$2; shift 2 ;;
     --engineering-pilot) engineering_pilot=true; shift ;;
@@ -36,6 +37,7 @@ else
 fi
 engineering_flag=()
 [[ "$engineering_pilot" == true ]] && engineering_flag=(--engineering-pilot)
+cge_flag=(--candidate-gain-exponent "$candidate_gain_exponent")
 repo=$(cd "$(dirname "$0")/../.." && pwd)
 cd "$repo"
 # Coverage is a post-Episode metric now.  Start admission is based on the
@@ -58,7 +60,7 @@ if [[ "$mode" == --offline-preflight ]]; then
   python3 -m scripts.e2.validate_ch2_formal_bookstore --repo "$repo" --explorer "$explorer" \
     --world "$world" --algorithm "$algorithm" --strategy "$strategy" \
     --algorithm-sha "$algorithm_sha" --explorer-sha "$explorer_sha" --seed "$seed" \
-    --start S0 --output "$evidence.static_gate.json"
+    --start S0 --candidate-gain-exponent "$candidate_gain_exponent" --output "$evidence.static_gate.json"
   identity_args=()
   [[ -n "$identity_registry" ]] && identity_args+=(--registry "$identity_registry")
   python3 scripts/c4/check_and_reserve_run_identity.py --run-id "$run_id" \
@@ -144,7 +146,7 @@ world=/home/robot/autonomous-exploration-demo-benchmark/simulation/worlds/bookst
 python3 -m scripts.e2.validate_ch2_formal_bookstore --repo "$repo" --explorer "$explorer" \
   --world "$world" --algorithm "$algorithm" --strategy "$strategy" \
   --algorithm-sha "$algorithm_sha" --explorer-sha "$explorer_sha" --seed "$seed" \
-  --start "$start_name" \
+  --start "$start_name" --candidate-gain-exponent "$candidate_gain_exponent" \
   --output "$evidence.static_gate.json"
 image=autonomous-exploration-benchmark:jazzy-harmonic
 image_id=$(docker image inspect "$image" --format '{{.Id}}')
@@ -195,7 +197,7 @@ docker create --name "$container" --runtime runc --network bridge --shm-size 1g 
       --ours-endgame-policy-mode off "${@:7}" --enable-nav-stall-observer \
       --nav-stall-observer-config scripts/e2/nav_stall_observer_bookstore_velocity_v1.json \
       --enable-raw-costmap-pair-observability
-  ' pilot "$inner_mode" "$(basename "$evidence")" "$run_id" "$start_name" "$algorithm_id" "$episode_prefix" "${lightweight_flag[@]}" "${calibration_flag[@]}" "${engineering_flag[@]}" >/dev/null
+  ' pilot "$inner_mode" "$(basename "$evidence")" "$run_id" "$start_name" "$algorithm_id" "$episode_prefix" "${lightweight_flag[@]}" "${calibration_flag[@]}" "${engineering_flag[@]}" "${cge_flag[@]}" >/dev/null
 # G0/G1: retain actual container configuration before any Benchmark can start.
 docker inspect "$container" >"$evidence.container_prestart_state.json"
 python3 - "$evidence.container_prestart_state.json" "$evidence.runtime_environment_comparison.json" "$mode" <<'PYG0' || { docker rm "$container" >"$evidence.prestart_rejected_cleanup.log" 2>&1; exit 78; }
