@@ -1,0 +1,47 @@
+STRUCTURED_TEST_RESULT
+G0–2	PASS	冻结、Debug 三包、环境、显示、证据权限、部署指纹
+87008 G3–5	PASS	无 Start，双就绪及读回，清理
+间隔	PASS	清理后主动等待 20.006 秒，未证明因果
+87009 G3–6	PASS	双就绪、身份和参数，唯一 Start
+G7	PASS	20 次决策，222 次规划，14 次前沿派发及返航
+无进展在线触发	NOT_RUN	最长反馈跨度 16.04 秒，未见达到窗口条件的目标
+停滞取消和再决策	PARTIAL	离线有证据，本局未触发，不计作在线通过
+G8	PASS	规划、导航终态，Stop idle，Oracle、进程、容器和指标
+RViz	FAIL	两局退出信号后 -11
+远程回读	NOT_RUN	仅本地归档
+87008 7895ce2a7bc6bfd8e000db708de5b176496df64b 7dd059fc508fc70209ebcf9c67d1519102a3328c FULL_PLANCOST_DA_DIRECTION_V1 450 None 11.849408372
+87009 7895ce2a7bc6bfd8e000db708de5b176496df64b 7dd059fc508fc70209ebcf9c67d1519102a3328c FULL_PLANCOST_DA_DIRECTION_V1 450 9696437895490 11.821796853
+{'explore_distance_m': 53.5935, 'explore_time_s': 103.9, 'return_distance_m': 7.9261, 'return_time_s': 14.48, 'total_distance_m': 61.5196, 'total_time_s': 118.38}
+exploration_end 70388 77130 91.25891352262414
+return_succeeded 70417 77130 91.29651238169325
+14 14 Counter({'active': 8, 'GLOBAL_COST_UNVERIFIED': 2, 'LOCAL_GRID_STALE_OR_FUTURE': 2, 'TAG_CH2_PREEMPTION_REQUIRES_TRUSTED_TERMINAL:': 2, '': 1})
+max feedback 16.04 max recoveries 0
+wall bound 26.14945960044861
+0.0033818382371808018
+8 2026-12-18T20:14:10.657381391Z 2026-12-18T20:15:09.455202328Z
+9 2026-12-18T20:15:35.135005201Z 2026-12-18T20:19:45.262720134Z
+Counter({'SUCCEEDED': 214, 'ABORTED': 8})
+id,uuid,terminal,start,end,span,recoveries,odom,cancel
+1,5407fcafe5e121925216deb21ae775fe,5,35.4,39.31,3.91,0,2.236,"active frontier considered complete by goal_preemption_complete_if_within_m (distance=0.33 m, threshold=0.50 m)"
+2,395c6e8a2ada2deadf6d67cdd9859827,5,40.41,42.5,2.09,0,0.958,GLOBAL_COST_UNVERIFIED
+3,cc05d5e3db5b6b7e4a9f487a88f15933,5,44.4,51.62,7.22,0,4.312,"active frontier considered complete by goal_preemption_complete_if_within_m (distance=0.36 m, threshold=0.50 m)"
+4,09b38f83091556ad8d46028b7060e3bb,5,52.4,56.95,4.55,0,2.405,"active frontier considered complete by goal_preemption_complete_if_within_m (distance=0.45 m, threshold=0.50 m)"
+5,bb4003fcfe8238d538aac172d157c74d,5,57.6,61.6,4.0,0,1.987,"active frontier considered complete by goal_preemption_complete_if_within_m (distance=0.49 m, threshold=0.50 m)"
+6,55b19fc6737736711e179a770e7b70c7,5,63.05,64.0,0.95,0,0.0,LOCAL_GRID_STALE_OR_FUTURE
+7,4fca73706f82057f5d62df60cb1ad71e,5,64.66,71.2,6.54,0,3.21,"active frontier considered complete by goal_preemption_complete_if_within_m (distance=0.29 m, threshold=0.50 m)"
+8,4708309e44249f26c1b41284185bfd51,5,71.87,80.76,8.89,0,5.934,"active frontier considered complete by goal_preemption_complete_if_within_m (distance=0.33 m, threshold=0.50 m)"
+9,f8d6b388e29018cbbab746021e708b64,5,81.6,88.74,7.14,0,3.98,"active frontier considered complete by goal_preemption_complete_if_within_m (distance=0.20 m, threshold=0.50 m)"
+10,06790510b962260543917888cf44a1c4,5,89.48,93.6,4.12,0,1.756,TAG_CH2_PREEMPTION_REQUIRES_TRUSTED_TERMINAL: TAG_CH2_STABLE_REPLACEMENT_REQUIRED
+11,dfa98878872a9809dd3061c3191dd815,5,94.25,103.22,8.97,0,3.878,"active frontier considered complete by goal_preemption_complete_if_within_m (distance=0.31 m, threshold=0.50 m)"
+12,c03c7e3166d049298de629160929bb75,5,103.85,117.54,13.69,0,7.866,TAG_CH2_PREEMPTION_REQUIRES_TRUSTED_TERMINAL: TAG_CH2_STABLE_REPLACEMENT_REQUIRED
+13,b6c1846ca33eb820ed80b872618c4de3,5,117.8,120.95,3.15,0,1.344,GLOBAL_COST_UNVERIFIED
+14,5c4b324e7f2b4e8ddaaefd13cbc1db04,5,121.21,137.25,16.04,0,11.315,LOCAL_GRID_STALE_OR_FUTURE
+15,56d2b9bf75eacd7ff8bb3d237f259fa0,4,137.45,151.88,14.43,0,7.895,
+VERBATIM_EXCERPT
+application_stop=CONFIRMED
+explorer_stop_exit=0
+start_request_state=SENT_CONFIRMED
+exploration_complete=true
+exploration_termination=FRONTIER_EXHAUSTED
+oracle_cleanup=CONFIRMED
+run_exit=0 remove_exit=0 absent_exit=1
