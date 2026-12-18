@@ -1,0 +1,6 @@
+static20 count 199 dispatches ['4']
+progress failures 12 snapshots [(56.05, 'odom')]
+max odom gap 0.20000000000000284
+alerts ['10', '4', '7'] 120
+matched [['4', 0.25, 20, 76.17, 3.3336108851731385, 0.28]]
+initial zeros 9 frontier 8

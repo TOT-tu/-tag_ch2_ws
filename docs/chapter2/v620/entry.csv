@@ -1,0 +1,13 @@
+scene,start,mode,wrapper,E1
+bookstore,S0,--readiness-only,ALLOW_BRANCH,ALLOW_BRANCH
+bookstore,S0,--real-execution-authorized,ALLOW_BRANCH,ALLOW_BRANCH
+bookstore,S1,--readiness-only,ALLOW_BRANCH,ALLOW_BRANCH
+bookstore,S1,--real-execution-authorized,ALLOW_BRANCH,ALLOW_BRANCH
+bookstore,S2,--readiness-only,ALLOW_BRANCH,ALLOW_BRANCH
+bookstore,S2,--real-execution-authorized,REAL_SCENE_OR_START_NOT_AUTHORIZED_BY_OFFLINE_ONLY_TASK,E1_SCENE_OR_START_OFFLINE_ONLY
+corridor,C0,--readiness-only,ALLOW_BRANCH,ALLOW_BRANCH
+corridor,C0,--real-execution-authorized,REAL_SCENE_OR_START_NOT_AUTHORIZED_BY_OFFLINE_ONLY_TASK,E1_SCENE_OR_START_OFFLINE_ONLY
+corridor,C1,--readiness-only,ALLOW_BRANCH,ALLOW_BRANCH
+corridor,C1,--real-execution-authorized,REAL_SCENE_OR_START_NOT_AUTHORIZED_BY_OFFLINE_ONLY_TASK,E1_SCENE_OR_START_OFFLINE_ONLY
+corridor,C2,--readiness-only,ALLOW_BRANCH,ALLOW_BRANCH
+corridor,C2,--real-execution-authorized,REAL_SCENE_OR_START_NOT_AUTHORIZED_BY_OFFLINE_ONLY_TASK,E1_SCENE_OR_START_OFFLINE_ONLY
