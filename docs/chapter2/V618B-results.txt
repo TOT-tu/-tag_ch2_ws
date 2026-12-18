@@ -1,0 +1,12 @@
+[       OK ] TagCh2V61ExplorerAcceptance.V618BPreemptionAndFinalBoundary (1 ms)
+[       OK ] TagCh2V61ExplorerAcceptance.V618BEscapeAndCache (0 ms)
+[       OK ] TagCh2V61ExplorerAcceptance.V618BKnownGoalAndLiveInvalidation (4 ms)
+[       OK ] TagCh2V61ExplorerAcceptance.V618BNoEligibleGoalIsNotCompletion (0 ms)
+[       OK ] TagCh2V61ExplorerAcceptance.V618BProjectionAndRawPair (1 ms)
+[       OK ] TagCh2V61ExplorerAcceptance.V618BArchived87003Scheduler (363 ms)
+100% tests passed, 0 tests failed out of 13
+100% tests passed, 0 tests failed out of 26
+Ran 117 tests in 13.824s
+OK
+Ran 231 tests in 72.334s
+OK
