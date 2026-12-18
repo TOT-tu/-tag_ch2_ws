@@ -1,0 +1,37 @@
+VERBATIM_EXCERPT
+87006 2dfe83ebb635e5bb10abca6fb8dba5fb8c0d087f b1cf28ab1f767808ca9bb2b2b4bae4a1f90be27a FULL_PLANCOST_DA_DIRECTION_V1 450 None 13.765012413
+87007 2dfe83ebb635e5bb10abca6fb8dba5fb8c0d087f b1cf28ab1f767808ca9bb2b2b4bae4a1f90be27a FULL_PLANCOST_DA_DIRECTION_V1 450 6469435974265 13.005991245
+exploration_end 77130 91.11759367301958
+return_succeeded 77130 91.19927395306625
+admission, return, dispatch, cleanup PASS
+odom_pose 500 {'x': 4.9450700476898275, 'y': 9.380299513306527, 'z': 0.0} 0.0
+velocity_upstream 625 [0.00191045505926013, 0.0, 0.049591828137636185]
+velocity_collision_input 753 [0.0, 0.0, 0.0]
+velocity_collision_output 0 [None, None, None]
+application_stop=CONFIRMED
+explorer_stop_exit=0
+start_request_state=SENT_CONFIRMED
+exploration_complete=true
+exploration_termination=FRONTIER_EXHAUSTED
+oracle_cleanup=CONFIRMED
+STRUCTURED_TEST_RESULT
+G0-2	PASS	双仓冻结、Debug 三包、镜像、X11、读写、部署哈希和进程映射
+87004	FAIL	PLAN_KEY_ALREADY_USED，无容器
+87006	PASS	双就绪、参数、无 Start、清理
+87005	FAIL	SLAM inactive，INITIAL_WAIT 超时，NOT_SENT
+87007 G3-6	PASS	两轮就绪、参数读回、唯一 Start
+87007 G7	PASS	14 次决策，155 次提交，9 次派发校验，0 次全局未知拒绝
+87007 G8	PASS	返航、终态、清理、指标准入、证据索引
+上限触发	NOT_RUN	未触及 450
+RViz	FAIL	三次 Benchmark 均有退出码 -11
+远程回读	NOT_RUN	本地归档，未推送
+dispatch,decision,batch,x,y,terminal,preceding_change_matches
+1,1,1,2.111806733028481,1.2729236000792539,5,[]
+2,5,6,4.140097539105232,4.777539278904501,5,"[('4.1401,4.72754', '-1', '-1', '4.1401,4.77754', '0')]"
+3,8,11,5.146091455396094,6.6275393064716495,5,"[('5.09609,6.62754', '-1', '-1', '5.14609,6.62754', '0')]"
+4,9,13,5.146091455396094,10.377539362351005,5,"[('5.09609,10.4775', '-1', '-1', '5.14609,10.3775', '29')]"
+5,10,14,4.846091450925746,12.127539388428037,5,"[('4.89609,12.1275', '-1', '-1', '4.84609,12.1275', '0')]"
+6,11,17,7.946091497119346,10.77753936831147,5,"[('7.89609,10.7775', '-1', '-1', '7.94609,10.7775', '40')]"
+7,12,20,0.5960913875958109,11.677539381722514,5,"[('0.596091,11.6275', '-1', '-1', '0.596091,11.6775', '0')]"
+8,13,22,-2.4539086578527307,9.927539355645482,5,"[('-2.45391,9.97754', '-1', '-1', '-2.45391,9.92754', '0')]"
+9,14,24,-1.4358710718269734,7.977539326588217,5,"[('-1.43587,7.92754', '-1', '-1', '-1.43587,7.97754', '31')]"
