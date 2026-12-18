@@ -10,10 +10,16 @@ PARAMS_FILE=""
 START_BENCHMARK=false
 SCENE=bookstore
 READINESS_ONLY=false
+EXECUTION_MODE_COUNT=0
 REAL_EXECUTION_AUTHORIZED=false
 PREFLIGHT_ONLY=false
 CALIBRATION_ONLY=false
 START_NAME="S0"
+START_ALIAS=""
+REPETITION=1
+SEED=""
+PLAN_KEY=""
+IDENTITY_MANIFEST=""
 SCENE_SHA="NOT_VERIFIED"
 ENGINEERING_PILOT=false
 REQUIRE_FULL_MAP_TF_COLLECTOR=false
@@ -26,7 +32,7 @@ OURS_ENDGAME_POLICY_MODE=off
 LIFECYCLE_GATE_MODE="persistent"
 SKIP_TAG_CH2=false
 MAX_DECISIONS=15
-MAX_PLANNER_SUBMISSIONS=45
+MAX_PLANNER_SUBMISSIONS=""
 MAX_NAVIGATE_SUBMISSIONS=10
 RUN_MODE="E1_VALIDATION_MODE"
 ALGORITHM_ID=""
@@ -42,6 +48,7 @@ START_REQUEST_STATE="NOT_SENT"
 CONTROL_SESSION_PID=""
 CONTROL_SOCKET=""
 CONTROL_STOP_RESULT="NOT_RUN"
+READINESS_CLEANUP_STATUS="NOT_RUN"
 METRICS_PID=""
 OBSERVER_PID=""
 OBSERVER_IDENTITY=""
@@ -175,11 +182,16 @@ while [[ $# -gt 0 ]]; do
     --params-file) PARAMS_FILE="$2"; shift 2 ;;
     --bookstore) START_BENCHMARK=true; SCENE=bookstore; shift ;;
     --scene) SCENE="$2"; START_BENCHMARK=true; shift 2 ;;
-    --readiness-only) READINESS_ONLY=true; shift ;;
-    --real-execution-authorized) REAL_EXECUTION_AUTHORIZED=true; shift ;;
-    --preflight) PREFLIGHT_ONLY=true; shift ;;
+    --real-execution-authorized) EXECUTION_MODE_COUNT=$((EXECUTION_MODE_COUNT + 1)); REAL_EXECUTION_AUTHORIZED=true; shift ;;
+    --preflight) EXECUTION_MODE_COUNT=$((EXECUTION_MODE_COUNT + 1)); PREFLIGHT_ONLY=true; shift ;;
+    --readiness-only) EXECUTION_MODE_COUNT=$((EXECUTION_MODE_COUNT + 1)); READINESS_ONLY=true; shift ;;
     --calibration-only) CALIBRATION_ONLY=true; shift ;;
     --start-name) START_NAME="$2"; shift 2 ;;
+    --start-alias) START_ALIAS="$2"; shift 2 ;;
+    --repetition) REPETITION="$2"; shift 2 ;;
+    --seed) SEED="$2"; shift 2 ;;
+    --plan-key) PLAN_KEY="$2"; shift 2 ;;
+    --identity-manifest) IDENTITY_MANIFEST="$2"; shift 2 ;;
     --scene-sha) SCENE_SHA="$2"; shift 2 ;;
     --engineering-pilot) ENGINEERING_PILOT=true; shift ;;
     --require-full-map-tf-collector) REQUIRE_FULL_MAP_TF_COLLECTOR=true; shift ;;
@@ -207,6 +219,18 @@ while [[ $# -gt 0 ]]; do
     *) echo "unknown argument: $1" >&2; exit 2 ;;
   esac
 done
+if (( EXECUTION_MODE_COUNT > 1 )); then
+  echo E1_EXECUTION_MODE_CONFLICT >&2
+  exit 2
+fi
+if "$READINESS_ONLY" && { "$PREFLIGHT_ONLY" || "$REAL_EXECUTION_AUTHORIZED" || "$CALIBRATION_ONLY" || "$ENGINEERING_PILOT"; }; then
+  echo E1_READINESS_MODE_CONFLICT >&2
+  exit 2
+fi
+if "$READINESS_ONLY" && [[ "$START_BENCHMARK" != true ]]; then
+  echo E1_READINESS_SCENE_REQUIRED >&2
+  exit 2
+fi
 if "$CALIBRATION_ONLY"; then
   [[ ( "$REAL_EXECUTION_AUTHORIZED" == true || "$PREFLIGHT_ONLY" == true ) && "$ALGORITHM_ID" == TWO_STAGE_OURS_ONLINE && "$OURS_ENDGAME_POLICY_MODE" == off && "$LIGHTWEIGHT_RAW_COST_CURRENCY_ENABLED" == true ]] || {
     echo E1_CALIBRATION_CONFIGURATION_INVALID >&2; exit 2;
@@ -221,6 +245,16 @@ fi
 if [[ "$LIFECYCLE_GATE_MODE" == cli ]]; then
   echo "CLI_LIFECYCLE_GATE_FORBIDDEN_IN_PRODUCTION: Use --lifecycle-gate-mode persistent" >&2
   exit 2
+fi
+if [[ "$ALGORITHM_ID" == FULL_PLANCOST_* ]]; then
+  MAX_PLANNER_SUBMISSIONS="${MAX_PLANNER_SUBMISSIONS:-450}"
+  EPISODE_QUERY_BUDGET_OVERRIDE="${EPISODE_QUERY_BUDGET_OVERRIDE:-450}"
+  if [[ "$MAX_PLANNER_SUBMISSIONS" != 450 || "$EPISODE_QUERY_BUDGET_OVERRIDE" != "$MAX_PLANNER_SUBMISSIONS" ]]; then
+    echo FULL_PLANCOST_EPISODE_BUDGET_MISMATCH >&2
+    exit 2
+  fi
+else
+  MAX_PLANNER_SUBMISSIONS="${MAX_PLANNER_SUBMISSIONS:-45}"
 fi
 RUN_ID="${E2_EPISODE_ID:-$(basename "${OUTPUT_DIRECTORY:-run}")}"
 if [[ -f "${OUTPUT_DIRECTORY:-.}/episode_request.json" ]]; then
@@ -237,9 +271,68 @@ fi
 RUNNER_DIAGNOSTICS="${OUTPUT_DIRECTORY:-.}/runner_exit_diagnostics.jsonl"
 LIFECYCLE_QUERIES="${OUTPUT_DIRECTORY:-.}/nav2_lifecycle_queries.jsonl"
 [[ "$SCENE" == bookstore || "$SCENE" == corridor ]] || { echo "invalid scene: $SCENE" >&2; exit 2; }
-[[ "$START_NAME" == S0 || "$START_NAME" == S1 ]] || { echo "invalid start name: $START_NAME" >&2; exit 2; }
+if [[ "$SCENE" == bookstore ]]; then
+  [[ "$START_NAME" == S0 || "$START_NAME" == S1 || "$START_NAME" == S2 ]] || { echo "invalid start name: $START_NAME" >&2; exit 2; }
+  expected_start_alias="B${START_NAME#S}"
+else
+  [[ "$START_NAME" == C0 || "$START_NAME" == C1 || "$START_NAME" == C2 ]] || { echo "invalid start name: $START_NAME" >&2; exit 2; }
+  expected_start_alias="$START_NAME"
+fi
+[[ -z "$START_ALIAS" ]] && START_ALIAS="$expected_start_alias"
+[[ "$START_ALIAS" == "$expected_start_alias" ]] || { echo E1_START_ALIAS_MISMATCH >&2; exit 2; }
+[[ "$REPETITION" == 1 || "$REPETITION" == 2 ]] || { echo E1_REPETITION_INVALID >&2; exit 2; }
+if [[ -n "$SEED" ]]; then
+  [[ "$SEED" =~ ^[0-9]+$ ]] && (( SEED <= 4294967295 )) || { echo E1_SEED_INVALID >&2; exit 2; }
+fi
+if [[ "$SCENE" != bookstore || "$START_NAME" == S2 || "$START_NAME" == C2 ]]; then
+  [[ "$PREFLIGHT_ONLY" == true || "$READINESS_ONLY" == true ]] || { echo E1_SCENE_OR_START_OFFLINE_ONLY >&2; exit 78; }
+  [[ -n "$IDENTITY_MANIFEST" ]] || { echo E1_IDENTITY_MANIFEST_REQUIRED >&2; exit 78; }
+fi
+IDENTITY_SHA256="NOT_SUPPLIED"
+if [[ -n "$IDENTITY_MANIFEST" ]]; then
+  [[ -f "$IDENTITY_MANIFEST" ]] || { echo E1_IDENTITY_MANIFEST_MISSING >&2; exit 78; }
+  IDENTITY_SHA256=$(python3 - "$(cd "$(dirname "$0")/../.." && pwd)" "$IDENTITY_MANIFEST" "$SCENE" \
+    "$START_NAME" "$START_ALIAS" "$ALGORITHM_ID" "$REPETITION" "$SEED" "$PLAN_KEY" \
+    "${E2_EPISODE_ID:-}" "$SCENE_SHA" <<'PYIDENTITY'
+import json, os, pathlib, sys
+sys.path.insert(0, sys.argv[1])
+from scripts.e2.multistart_contract import identity_contract_error, resolve_scene_start, verify_episode_identity
+repo_root, path, scene, start, alias, algorithm, repetition, seed, plan_key, episode_id, scene_sha = sys.argv[1:]
+try:
+    value = json.loads(pathlib.Path(path).read_text())
+except (OSError, ValueError) as exc:
+    raise SystemExit("E1_IDENTITY_MANIFEST_INVALID: " + str(exc))
+if not verify_episode_identity(value):
+    raise SystemExit("E1_IDENTITY_DIGEST_INVALID")
+error = identity_contract_error(value)
+if error:
+    raise SystemExit("E1_" + error)
+world_root = pathlib.Path(os.environ.get(
+    "TAG_CH2_BENCHMARK_WORLDS",
+    "/home/robot/autonomous-exploration-demo-benchmark/simulation/worlds"))
+try:
+    resolved = resolve_scene_start(pathlib.Path(repo_root), scene, alias,
+                                   world_root=world_root)
+except (OSError, ValueError) as exc:
+    raise SystemExit("E1_SCENE_START_RESOLUTION_FAILED: " + str(exc))
+identity_fields = ("scene_id", "start_name", "start_alias", "start_pose_world",
+                   "start_pose_sha256", "start_config_sha256",
+                   "roi_definition_sha256", "world_sha256")
+if (value.get("scene_id") != scene or value.get("start_name") != start or
+        value.get("start_alias") != alias or value.get("algorithm_id") != algorithm or
+        value.get("repetition") != int(repetition) or
+        (seed and value.get("seed") != int(seed)) or
+        (plan_key and value.get("plan_key") != plan_key) or
+        (episode_id and value.get("episode_id") != episode_id) or
+        value.get("world_sha256") != scene_sha or
+        any(value.get(key) != resolved.get(key) for key in identity_fields)):
+    raise SystemExit("E1_IDENTITY_BINDING_MISMATCH")
+print(value["identity_sha256"])
+PYIDENTITY
+  ) || exit 78
+fi
 [[ "$ALGORITHM_ID" == ORIGINAL_MRTSP || "$ALGORITHM_ID" == HEURISTIC_DP_ONLINE || "$ALGORITHM_ID" == TWO_STAGE_OURS_ONLINE ]] || {
-  [[ "$ALGORITHM_ID" == FULL_PLANCOST_DA_DIRECTION_V1 ]] || {
+  [[ "$ALGORITHM_ID" == FULL_PLANCOST_DP_V1 || "$ALGORITHM_ID" == FULL_PLANCOST_DA_V1 || "$ALGORITHM_ID" == FULL_PLANCOST_DIRECTION_V1 || "$ALGORITHM_ID" == FULL_PLANCOST_DA_DIRECTION_V1 ]] || {
   echo "UNKNOWN_ALGORITHM: --algorithm-id is required and must be a supported production mode" >&2
   exit 2
   }
@@ -318,7 +411,16 @@ fi
 python3 "$(dirname "$0")/runtime_guards.py" validate-manifest "$DEPLOYMENT_MANIFEST" \
   --algorithm-sha "$algorithm_revision" --explorer-sha "$actual_source_revision"
 if "$PREFLIGHT_ONLY"; then
-  printf '{"preflight":"PASS","real_execution_authorized":%s}\n' "$REAL_EXECUTION_AUTHORIZED" >"$OUTPUT_DIRECTORY/preflight_result.json"
+  python3 - "$OUTPUT_DIRECTORY/preflight_result.json" "$REAL_EXECUTION_AUTHORIZED" "$SCENE" \
+    "$START_NAME" "$START_ALIAS" "$REPETITION" "$SEED" "$PLAN_KEY" "$IDENTITY_SHA256" <<'PREFLIGHT'
+import json, pathlib, sys
+path, authorized, scene, start, alias, repetition, seed, plan_key, identity_sha = sys.argv[1:]
+payload = {"preflight":"PASS","real_execution_authorized":authorized == "true",
+    "scene_id":scene,"start_name":start,"start_alias":alias,"repetition":int(repetition),
+    "seed_recorded":int(seed) if seed else None,"seed_applied_to_simulator":"NOT_VERIFIED",
+    "plan_key":plan_key or None,"identity_sha256":identity_sha}
+pathlib.Path(path).write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n")
+PREFLIGHT
   printf '{"schema":"tag_ch2_nav_stall_observer_request_v1","enabled":%s,"mode":"preflight","runtime_started":false}\n' "$ENABLE_NAV_STALL_OBSERVER" >"$OUTPUT_DIRECTORY/nav_stall_observer_request.json"
   exit 0
 fi
@@ -362,6 +464,8 @@ require_control_service() {
 }
 
 run_prestart_parameter_gate() {
+  local audit_mode=()
+  if "${READINESS_ONLY:-false}"; then audit_mode=(--readiness-only); fi
   local parameter_mode="$ALGORITHM_ID"
   local gate_output="$OUTPUT_DIRECTORY/prestart_parameter_readback.json"
   local gate_rc=0
@@ -379,12 +483,12 @@ run_prestart_parameter_gate() {
     $([[ "${LIGHTWEIGHT_RAW_COST_CURRENCY_ENABLED:-false}" == true ]] && echo --lightweight-raw-cost-currency) \
     --timeout-s 15 >"$OUTPUT_DIRECTORY/prestart_parameter_gate.log" 2>&1 || gate_rc=$?
   python3 "$(dirname "$0")/prestart_parameter_gate.py" \
-    --validate-readback --mode "$parameter_mode" \
+    --validate-readback "${audit_mode[@]}" --mode "$parameter_mode" \
     --source-revision "$SOURCE_REVISION" --run-id "$RUN_ID" \
     --readback "$gate_output" --audit "$OUTPUT_DIRECTORY/prestart_start_gate_audit.json" \
     --gate-exit-code "$gate_rc" >>"$OUTPUT_DIRECTORY/prestart_parameter_gate.log" 2>&1 || gate_rc=1
   python3 "$(dirname "$0")/prestart_parameter_gate.py" \
-    --validate-audit --mode "$parameter_mode" \
+    --validate-audit "${audit_mode[@]}" --mode "$parameter_mode" \
     --source-revision "$SOURCE_REVISION" --run-id "$RUN_ID" \
     --readback "$gate_output" --audit "$OUTPUT_DIRECTORY/prestart_start_gate_audit.json" \
     >>"$OUTPUT_DIRECTORY/prestart_parameter_gate.log" 2>&1 || gate_rc=1
@@ -481,6 +585,7 @@ require_unique_frontier() {
 
 cleanup() {
   local prior_status=$?
+  local final_status=$prior_status
   set +e
   RUNNER_CLEANUP_ENTERED=true
   [[ "$RUNNER_CLEANUP_TRIGGER" != "NONE" ]] || RUNNER_CLEANUP_TRIGGER="EXIT_STATUS_${prior_status}"
@@ -633,6 +738,64 @@ if p.is_file():
         pass
 PY
   fi
+  if "$READINESS_ONLY"; then
+    readiness_cleanup_result=$(python3 - "$OUTPUT_DIRECTORY" "$prior_status" "$SCENE" \
+      "$START_REQUEST_STATE" "$ENABLE_NAV_STALL_OBSERVER" "$SKIP_TAG_CH2" <<'PY'
+import json
+import pathlib
+import sys
+
+root = pathlib.Path(sys.argv[1])
+runner_exit = int(sys.argv[2])
+scene, start_state, observer_enabled, skip_tag_ch2 = sys.argv[3:]
+summary = {}
+try:
+    for line in (root / "process_cleanup_summary.txt").read_text().splitlines():
+        if "=" in line:
+            key, value = line.split("=", 1)
+            summary[key] = value
+except OSError:
+    pass
+checks = {
+    "runner_exit_zero": runner_exit == 0,
+    "start_not_sent": start_state == "NOT_SENT" and summary.get("start_request_state") == "NOT_SENT",
+    "stop_not_requested": summary.get("application_stop") == "NOT_RUN" and summary.get("explorer_stop_exit") == "0",
+    "explorer_process": summary.get("cleanup_explorer_process") == "CONFIRMED",
+    "explorer_launch": summary.get("cleanup_explorer_launch") == "CONFIRMED",
+    "benchmark_process": summary.get("cleanup_benchmark_process") == "CONFIRMED",
+    "metrics_collector": summary.get("cleanup_metrics_collector") == "CONFIRMED",
+    "control_session": summary.get("cleanup_control_session") == "CONFIRMED",
+    "tag_ch2_process": summary.get("cleanup_tag_ch2_process") == (
+        "NOT_APPLICABLE" if skip_tag_ch2 == "true" else "CONFIRMED"),
+    "tag_ch2_launch": summary.get("cleanup_tag_ch2_launch") == (
+        "NOT_APPLICABLE" if skip_tag_ch2 == "true" else "CONFIRMED"),
+    "nav_stall_observer": summary.get("cleanup_nav_stall_observer") == (
+        "CONFIRMED" if observer_enabled == "true" else "NOT_APPLICABLE"),
+}
+passed = all(checks.values())
+result = {
+    "schema": "tag_ch2_e2_readiness_only_v1",
+    "status": "READY_NO_START" if passed else "FAILED",
+    "cleanup_status": "PASS" if passed else "FAIL",
+    "scene": scene,
+    "start_request_state": start_state,
+    "explorer_start_sent": False,
+    "checks": checks,
+    "process_cleanup_summary": summary,
+}
+(root / "readiness_only_result.json").write_text(
+    json.dumps(result, indent=2, sort_keys=True) + "\n")
+print("PASS" if passed else "FAIL")
+PY
+)
+    if [[ "$readiness_cleanup_result" == PASS ]]; then
+      READINESS_CLEANUP_STATUS=PASS
+    else
+      READINESS_CLEANUP_STATUS=FAIL
+      [[ "$final_status" -ne 0 ]] || final_status=1
+      record_runner_event readiness_cleanup_failed 1
+    fi
+  fi
   # The final index is created only after Stop, observer flush, and identity
   # cleanup. It records the bytes that remain in the episode directory; it
   # never replaces raw evidence and excludes itself.
@@ -670,6 +833,7 @@ temporary = index_path.with_name(index_path.name + ".tmp.final")
 temporary.write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n")
 temporary.replace(index_path)
 PY
+  exit "$final_status"
 }
 trap cleanup EXIT INT TERM
 RUNNER_STAGE="CONTROL_SESSION_START"
@@ -859,12 +1023,12 @@ fi
 
 if [[ "$SKIP_TAG_CH2" != true ]]; then
   launch_args=(required_source_revision:="$SOURCE_REVISION" output_directory:="$OUTPUT_DIRECTORY")
-  if [[ "$ALGORITHM_ID" == FULL_PLANCOST_DA_DIRECTION_V1 ]]; then
-    launch_args+=(tag_ch2_selection_strategy:=FULL_PLANCOST_DA_DIRECTION_V1)
+  if [[ "$ALGORITHM_ID" == FULL_PLANCOST_DP_V1 || "$ALGORITHM_ID" == FULL_PLANCOST_DA_V1 || "$ALGORITHM_ID" == FULL_PLANCOST_DIRECTION_V1 || "$ALGORITHM_ID" == FULL_PLANCOST_DA_DIRECTION_V1 ]]; then
+    launch_args+=(tag_ch2_selection_strategy:="$ALGORITHM_ID")
     launch_args+=(distance_weight:=1.0 sensor_range_m:=0.0 gain_exponent:=0.0)
     launch_args+=(candidate_gain_exponent:="$CANDIDATE_GAIN_EXPONENT")
     launch_args+=(relative_cost_slack:=0.1 orientation_weight:=0.2)
-    launch_args+=(full_plancost_episode_query_budget:=2400 full_plancost_max_decision_requests:=150)
+    launch_args+=(full_plancost_episode_query_budget:="$MAX_PLANNER_SUBMISSIONS" full_plancost_max_decision_requests:=150)
   fi
   [[ "$LIGHTWEIGHT_RAW_COST_CURRENCY_ENABLED" == true ]] && launch_args+=(lightweight_raw_cost_currency_enabled:=true)
   [[ "$ENABLE_RAW_COSTMAP_PAIR_OBSERVABILITY" == true ]] && launch_args+=(raw_costmap_pair_observability_enabled:=true)
@@ -1032,11 +1196,14 @@ fi
 # Calibration and every real Bookstore readiness/run use the same actual
 # Gazebo readback gate.  Preflight exits above and therefore never requires
 # Gazebo.  The readback must complete before the only Explorer Start request.
-if [[ "$CALIBRATION_ONLY" == true || ( "$START_BENCHMARK" == true && "$SCENE" == bookstore ) ]]; then
+if [[ "$CALIBRATION_ONLY" == true || "$START_BENCHMARK" == true ]]; then
+  pose_world=default
+  [[ "$SCENE" != corridor ]] || pose_world=corridor
   RUNNER_STAGE="GAZEBO_ENTITY_POSE_READBACK"
   if ! python3 "$(dirname "$0")/../e2/read_gazebo_entity_pose.py" \
-      --starts "$(dirname "$0")/../e2/config/bookstore_multistart_starts.json" \
-      --start "$START_NAME" --world default --entity mogi_bot \
+      --scene "$SCENE" \
+      --starts "$(dirname "$0")/../e2/config/${SCENE}_multistart_starts.json" \
+      --start "$START_NAME" --start-alias "$START_ALIAS" --world "$pose_world" --entity mogi_bot \
       --episode-id "$RUN_ID" --algorithm-sha "$algorithm_revision" --scene-sha "$SCENE_SHA" \
       --output "$OUTPUT_DIRECTORY/gazebo_initial_entity_pose.json" \
       >"$OUTPUT_DIRECTORY/gazebo_initial_entity_pose.log" 2>&1; then
@@ -1045,11 +1212,8 @@ if [[ "$CALIBRATION_ONLY" == true || ( "$START_BENCHMARK" == true && "$SCENE" ==
   fi
 fi
 if "$READINESS_ONLY"; then
-  START_REQUEST_STATE="NOT_SENT"
-  cat >"$OUTPUT_DIRECTORY/readiness_only_result.json" <<EOF
-{"schema":"tag_ch2_e2_readiness_only_v1","status":"READY_NO_START","scene":"$SCENE","explorer_start_sent":false,"action_submission_count":0}
-EOF
-  exit 0
+START_REQUEST_STATE="NOT_SENT"
+exit 0
 fi
 START_REQUEST_STATE="SEND_ATTEMPTED"
 if control_request START >"$OUTPUT_DIRECTORY/explorer_start.log" 2>&1; then

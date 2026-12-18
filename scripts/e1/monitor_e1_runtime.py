@@ -76,6 +76,8 @@ def run_monitor(
                     explorer_stop_event_observed = True
                     explorer_stop_confidence = stats.get("explorer_stop_confidence")
                     reason = explorer_stop_reason or "EXPLORER_STOP_REQUESTED"
+                    if category == "GLOBAL_BUDGET_EXHAUSTED" and explorer_stop_reason == "PLANNER_RESOURCE_EXHAUSTED":
+                        reason = "GLOBAL_BUDGET"
                     break
             if stats["formal_decision_request_count"] >= max_decisions or stats["planner_submission_count"] >= max_planner_submissions or stats["navigate_submission_count"] >= max_navigate_submissions:
                 reason = "GLOBAL_BUDGET"

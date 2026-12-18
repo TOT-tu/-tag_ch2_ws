@@ -63,6 +63,25 @@ def _cold_idle_line(run_id: str) -> str:
 
 
 class ReturnRetryAnalyzerTests(unittest.TestCase):
+    def test_v616_matrix_refused_before_monitor_ceiling(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "frontier_explorer.log").write_text(
+                _cold_idle_line("ep-1")
+                + 'EXPLORATION_SESSION_STOP_REQUESTED event_name=EXPLORATION_SESSION_STOP_REQUESTED '
+                'reason="PLANNER_RESOURCE_EXHAUSTED" reason_category=GLOBAL_BUDGET_EXHAUSTED '
+                'run_id="ep-1" session_id="sess-1" monotonic_timestamp_ns=9000000000 source_component=frontier_explorer_core '
+                'source_function=FrontierExplorerCore::stop_exploration_session\n')
+            trigger = run_monitor(
+                evidence_root=root, duration_s=5.0, pid=999999, output=root / "summary.json",
+                run_id="ep-1", mode="EXPERIMENT_MODE", max_planner_submissions=450,
+                sleep_fn=lambda _: self.fail("monitor ignored typed stop"),
+                process_alive_fn=lambda _: True)
+            self.assertEqual(trigger["reason"], "GLOBAL_BUDGET")
+            self.assertEqual(trigger["explorer_stop_reason"], "PLANNER_RESOURCE_EXHAUSTED")
+            self.assertTrue(trigger["explorer_stop_event_observed"])
+            self.assertFalse(trigger["episode_complete"])
+
     def test_first_attempt_success_preserves_legacy_behavior(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

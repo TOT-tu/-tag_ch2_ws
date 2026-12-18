@@ -44,15 +44,21 @@ def collision_resource_hashes(world):
     return result
 
 
-def generate(world, starts, navigation, start_name='S1'):
+def generate(world, starts, navigation, start_name='S1', roi_definition=None):
     if sha(world) != WORLD_SHA:
         raise ValueError('WORLD_SHA_MISMATCH')
     nav = Path(navigation).read_text()
     footprint = 'footprint: "[[0.22, 0.19], [0.22, -0.19], [-0.22, -0.19], [-0.22, 0.19]]"'
     if nav.count(footprint) != 2 or nav.count('footprint_padding: 0.01') != 2:
         raise ValueError('FOOTPRINT_SOURCE_MISMATCH')
-    if start_name not in {'S0', 'S1'}:
+    if start_name not in {'S0', 'S1', 'S2'}:
         raise ValueError('START_NAME_INVALID')
+    roi_identity = None
+    if roi_definition is not None:
+        roi_identity = json.loads(Path(roi_definition).read_text())
+        if (roi_identity.get('scene_id') != 'bookstore' or
+                roi_identity.get('world_sha256') != WORLD_SHA):
+            raise ValueError('ROI_SCENE_OR_WORLD_MISMATCH')
     start = json.loads(Path(starts).read_text())['starts'][start_name]
     sx, sy = start['world_x_m'], start['world_y_m']
     boxes = collision_boxes(Path(world))
@@ -126,15 +132,25 @@ def generate(world, starts, navigation, start_name='S1'):
                   live_deployed_collision_identity='NOT_VERIFIED',
                   reference_admission='REFERENCE_REGION_NOT_VERIFIED',
                   admission_reason='Conservative 2D collision envelopes may exclude passable space')
+    if roi_identity is not None:
+        detail['roi_definition_sha256'] = sha(roi_definition)
+        detail['roi_resolution_m'] = roi_identity.get('resolution_m')
+        detail['roi_reference_admission'] = roi_identity.get('reference_admission')
+        detail['roi_qualification_limit'] = roi_identity.get('qualification_limit')
     return mask, occupied, interior, detail
 
 
 def registration_gate(world_points, map_points, rotation, translation, regions):
-    a,b = np.asarray(world_points,float), np.asarray(map_points,float)
+    try:
+        a,b = np.asarray(world_points,float), np.asarray(map_points,float)
+        r,t = np.asarray(rotation,float), np.asarray(translation,float)
+    except (TypeError, ValueError):
+        return 'NOT_VERIFIED'
+    if not np.isfinite(a).all() or not np.isfinite(b).all():
+        return 'NOT_VERIFIED'
     if a.shape != b.shape or a.ndim != 2 or a.shape[1] != 2 or len(a) < 4:
         return 'NOT_VERIFIED'
-    r,t = np.asarray(rotation,float), np.asarray(translation,float)
-    if len(regions) != len(a) or len(set(regions)) < 4 or np.linalg.matrix_rank(a-a.mean(axis=0)) < 2:
+    if regions is None or len(regions) != len(a) or len(set(regions)) < 4 or np.linalg.matrix_rank(a-a.mean(axis=0)) < 2:
         return 'NOT_VERIFIED'
     if r.shape != (2,2) or t.shape != (2,) or not np.all(np.isfinite(r)) or not np.all(np.isfinite(t)):
         return 'NOT_VERIFIED'

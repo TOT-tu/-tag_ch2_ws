@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Isolated ROS-domain test of the production parameter gate."""
 import pathlib
+import os
 import subprocess
 import tempfile
 import threading
@@ -8,6 +9,7 @@ import time
 import unittest
 
 import rclpy
+from rclpy.context import Context
 from rclpy.executors import MultiThreadedExecutor
 from rclpy.node import Node
 from rclpy.parameter import Parameter
@@ -19,16 +21,19 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 REVISION = "a" * 40
 
 
-def node_from_specs(name, specs):
+def node_from_specs(name, specs, context):
     values = {item.name: item.value for item in specs}
     overrides = [Parameter(key, value=value) for key, value in values.items()]
     return Node(name.lstrip("/"), namespace="/", parameter_overrides=overrides,
-                allow_undeclared_parameters=True, automatically_declare_parameters_from_overrides=True)
+                allow_undeclared_parameters=True, automatically_declare_parameters_from_overrides=True,
+                context=context)
 
 
 class PrestartParameterGateRosTest(unittest.TestCase):
     def run_gate(self, mode):
-        rclpy.init()
+        domain_id = int(os.environ.get("ROS_DOMAIN_ID", "42"))
+        context = Context()
+        rclpy.init(context=context, domain_id=domain_id)
         expected = expected_parameters(
             mode,
             ROOT / "scripts/e2/config" / {
@@ -38,10 +43,11 @@ class PrestartParameterGateRosTest(unittest.TestCase):
             }[mode],
             ROOT / "scripts/e2/e2_pilot_configuration.json",
             REVISION, "ROS-GATE-1", "/tmp/ROS-GATE-1")
-        nodes = [node_from_specs("frontier_explorer", expected["/frontier_explorer"])]
+        nodes = [node_from_specs("frontier_explorer", expected["/frontier_explorer"], context)]
         if mode != "ORIGINAL_MRTSP":
-            nodes.append(node_from_specs("tag_ch2_online_decision_node", expected["/tag_ch2_online_decision_node"]))
-        executor = MultiThreadedExecutor()
+            nodes.append(node_from_specs(
+                "tag_ch2_online_decision_node", expected["/tag_ch2_online_decision_node"], context))
+        executor = MultiThreadedExecutor(context=context)
         for node in nodes:
             executor.add_node(node)
         thread = threading.Thread(target=executor.spin, daemon=True)
@@ -61,14 +67,13 @@ class PrestartParameterGateRosTest(unittest.TestCase):
                 "--source-revision", REVISION, "--run-id", "ROS-GATE-1",
                 "--output-directory", "/tmp/ROS-GATE-1", "--output", str(output_path),
                 "--timeout-s", "5"], capture_output=True, text=True,
-                env={**__import__("os").environ, "ROS_DOMAIN_ID": __import__("os").environ.get("ROS_DOMAIN_ID", "247")})
+                env={**os.environ, "ROS_DOMAIN_ID": str(domain_id)})
             result.readback = output_path.read_text() if output_path.exists() else "NO_READBACK"
-            result.readback = output_path.read_text()
         executor.shutdown()
         thread.join(timeout=5)
         for node in nodes:
             node.destroy_node()
-        rclpy.shutdown()
+        rclpy.shutdown(context=context)
         return result
 
     def test_heuristic_formal_ros_readback_passes(self):

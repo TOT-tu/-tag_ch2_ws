@@ -1,27 +1,37 @@
 #!/usr/bin/env bash
 # Host wrapper; all ROS behavior uses the existing Capture -> E2 -> E1 chain.
 set -euo pipefail
-mode=; deployment=; evidence=; run_id=; algorithm=; seed=; start_name=S0; policy_mode=off; runtime_checkout=; identity_registry=; engineering_pilot=false; candidate_gain_exponent=0.0
+mode=; deployment=; evidence=; run_id=; algorithm=; seed=; start_selector=S0; scene=bookstore; repetition=1; plan_key=; offline_e1_manifest=; policy_mode=off; runtime_checkout=; identity_registry=; engineering_pilot=false; candidate_gain_exponent=0.0
 while (($#)); do
   case "$1" in
-    --preflight|--offline-preflight|--calibration-preflight|--calibration|--real-execution-authorized) [[ -z "$mode" ]] || { echo EXECUTION_MODE_CONFLICT >&2; exit 2; }; mode=$1; shift ;;
+    --preflight|--offline-preflight|--calibration-preflight|--calibration|--real-execution-authorized|--readiness-only) [[ -z "$mode" ]] || { echo EXECUTION_MODE_CONFLICT >&2; exit 2; }; mode=$1; shift ;;
     --deployment) deployment=$2; shift 2 ;;
     --evidence) evidence=$2; shift 2 ;;
     --run-id) run_id=$2; shift 2 ;;
     --algorithm) algorithm=$2; shift 2 ;;
     --seed) seed=$2; shift 2 ;;
-    --start) start_name=$2; shift 2 ;;
+    --start) start_selector=$2; shift 2 ;;
     --endgame) policy_mode=$2; shift 2 ;;
     --candidate-gain-exponent) candidate_gain_exponent=$2; shift 2 ;;
     --runtime-checkout) runtime_checkout=$2; shift 2 ;;
     --identity-registry) identity_registry=$2; shift 2 ;;
+    --scene) scene=$2; shift 2 ;;
+    --repetition) repetition=$2; shift 2 ;;
+    --plan-key) plan_key=$2; shift 2 ;;
+    --offline-e1-manifest) offline_e1_manifest=$2; shift 2 ;;
     --engineering-pilot) engineering_pilot=true; shift ;;
     *) echo UNKNOWN_ARGUMENT:"$1" >&2; exit 2 ;;
   esac
 done
-[[ -n "$mode" && -n "$deployment" && -n "$evidence" && -n "$run_id" && -n "$algorithm" && -n "$seed" ]] || { echo REQUIRED_ARGUMENT_MISSING >&2; exit 2; }
-[[ "$start_name" == S0 || "$start_name" == S1 ]] && [[ "$policy_mode" == off ]] || { echo FORMAL_S0_OR_S1_ENDGAME_OFF_REQUIRED >&2; exit 2; }
-[[ "$deployment" = /* && "$evidence" = /* && "$run_id" =~ ^[1-9][0-9]*$ ]]
+[[ -n "$mode" && -n "$evidence" && -n "$run_id" && -n "$algorithm" && -n "$seed" ]] || { echo REQUIRED_ARGUMENT_MISSING >&2; exit 2; }
+[[ "$policy_mode" == off ]] || { echo FORMAL_ENDGAME_OFF_REQUIRED >&2; exit 2; }
+[[ "$evidence" = /* && "$run_id" =~ ^[1-9][0-9]*$ && "$seed" =~ ^[0-9]+$ ]]
+[[ "$repetition" == 1 || "$repetition" == 2 ]] || { echo REPETITION_INVALID >&2; exit 2; }
+[[ "$scene" == bookstore || "$scene" == corridor ]] || { echo SCENE_INVALID >&2; exit 2; }
+if [[ "$mode" != --offline-preflight ]]; then
+  [[ -n "$deployment" && "$deployment" = /* ]] || { echo DEPLOYMENT_ARGUMENT_MISSING >&2; exit 2; }
+  [[ -z "$offline_e1_manifest" ]] || { echo OFFLINE_E1_MANIFEST_MODE_INVALID >&2; exit 2; }
+fi
 if [[ "$engineering_pilot" == true ]]; then
   [[ "$mode" == --preflight || "$mode" == --real-execution-authorized ]] || { echo ENGINEERING_PILOT_MODE_INVALID >&2; exit 2; }
 fi
@@ -45,45 +55,128 @@ cd "$repo"
 # not depend on an end-of-Episode map or the historical S1 reference.
 if [[ "$mode" == --offline-preflight ]]; then
   [[ ! -e "$evidence" ]] || { echo EVIDENCE_PATH_ALREADY_EXISTS >&2; exit 78; }
+  for suffix in static_gate.json identity_manifest.json identity.json offline_preflight_result.json; do
+    [[ ! -e "$evidence.$suffix" ]] || { echo EVIDENCE_PATH_ALREADY_EXISTS >&2; exit 78; }
+  done
   mkdir -p "$evidence"
   explorer=/home/robot/frontier_exploration_ros2
   algorithm_sha=$(git rev-parse HEAD)
   explorer_sha=$(git -C "$explorer" rev-parse HEAD)
-  world=/home/robot/autonomous-exploration-demo-benchmark/simulation/worlds/bookstore/bookstore.world
+  case "$scene" in
+    bookstore) world=/home/robot/autonomous-exploration-demo-benchmark/simulation/worlds/bookstore/bookstore.world ;;
+    corridor) world=/home/robot/autonomous-exploration-demo-benchmark/simulation/worlds/corridor/corridor.world ;;
+  esac
   case "$algorithm" in
     original) algorithm_id=ORIGINAL_MRTSP; strategy=original_mrtsp ;;
     heuristic) algorithm_id=HEURISTIC_DP_ONLINE; strategy=heuristic_dp ;;
     ours) algorithm_id=TWO_STAGE_OURS_ONLINE; strategy=two_stage_ours ;;
-    full_plancost) algorithm_id=FULL_PLANCOST_DA_DIRECTION_V1; strategy=FULL_PLANCOST_DA_DIRECTION_V1 ;;
+    full_plancost_dp) algorithm_id=FULL_PLANCOST_DP_V1; strategy=FULL_PLANCOST_DP_V1 ;;
+    full_plancost_da) algorithm_id=FULL_PLANCOST_DA_V1; strategy=FULL_PLANCOST_DA_V1 ;;
+    full_plancost_direction) algorithm_id=FULL_PLANCOST_DIRECTION_V1; strategy=FULL_PLANCOST_DIRECTION_V1 ;;
+    full_plancost|full_plancost_da_direction) algorithm_id=FULL_PLANCOST_DA_DIRECTION_V1; strategy=FULL_PLANCOST_DA_DIRECTION_V1 ;;
     *) echo ALGORITHM_INVALID >&2; exit 2 ;;
   esac
+  plan_args=()
+  [[ -n "$plan_key" ]] && plan_args+=(--plan-key "$plan_key")
   python3 -m scripts.e2.validate_ch2_formal_bookstore --repo "$repo" --explorer "$explorer" \
     --world "$world" --algorithm "$algorithm" --strategy "$strategy" \
     --algorithm-sha "$algorithm_sha" --explorer-sha "$explorer_sha" --seed "$seed" \
-    --start S0 --candidate-gain-exponent "$candidate_gain_exponent" --output "$evidence.static_gate.json"
+    --scene "$scene" --start "$start_selector" --repetition "$repetition" "${plan_args[@]}" \
+    --candidate-gain-exponent "$candidate_gain_exponent" --output "$evidence.static_gate.json"
+  episode_start_identity="$evidence.identity_manifest.json"
+  if [[ "$scene" == bookstore ]]; then
+    start_name=${start_selector#B}
+    [[ "$start_name" == "$start_selector" ]] || start_name="S$start_name"
+  else
+    start_name="$start_selector"
+  fi
+  episode_id="CH2_FORMAL_${algorithm_id}_${scene}_${start_name}_$run_id"
+  [[ "$scene" == bookstore ]] && episode_id="CH2_FORMAL_${algorithm_id}_${start_name}_$run_id"
+  gate_plan_key=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["plan_key"])' "$evidence.static_gate.json")
+  [[ -z "$plan_key" ]] && plan_key="$gate_plan_key"
+  [[ "$plan_key" == "$gate_plan_key" ]] || { echo PLAN_KEY_MISMATCH >&2; exit 78; }
+  python3 - "$evidence.static_gate.json" "$episode_start_identity" "$algorithm_id" "$strategy" \
+    "$repetition" "$seed" "$plan_key" "$episode_id" "$run_id" "$evidence" <<'PYID'
+import json, pathlib, sys
+from scripts.e2.multistart_contract import bind_episode_identity
+gate_path, output, algorithm_id, strategy, repetition, seed, plan_key, episode_id, run_id, evidence = sys.argv[1:]
+gate = json.loads(pathlib.Path(gate_path).read_text())
+identity = bind_episode_identity(gate["start_identity"], algorithm_id=algorithm_id,
+    strategy=strategy, repetition=int(repetition), seed=int(seed), plan_key=plan_key,
+    episode_id=episode_id, run_id=int(run_id), evidence_path=pathlib.Path(evidence))
+pathlib.Path(output).write_text(json.dumps(identity, indent=2, sort_keys=True) + "\n")
+PYID
   identity_args=()
-  [[ -n "$identity_registry" ]] && identity_args+=(--registry "$identity_registry")
+  identity_registry=${identity_registry:-$evidence.identity_registry.json}
+  identity_args=(--registry "$identity_registry" --identity-manifest "$episode_start_identity")
   python3 scripts/c4/check_and_reserve_run_identity.py --run-id "$run_id" \
-    --episode-id "CH2_FORMAL_${algorithm_id}_S0_$run_id" --output "$evidence" "${identity_args[@]}" >"$evidence.identity.json"
+    --episode-id "$episode_id" --output "$evidence" "${identity_args[@]}" >"$evidence.identity.json"
+  if [[ -n "$offline_e1_manifest" ]]; then
+    [[ "$offline_e1_manifest" = /* ]] || { echo OFFLINE_E1_MANIFEST_PATH_NOT_ABSOLUTE >&2; exit 78; }
+    [[ -f "$offline_e1_manifest" ]] || { echo OFFLINE_E1_MANIFEST_MISSING >&2; exit 78; }
+    scene_sha=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["start_identity"]["world_sha256"])' "$evidence.static_gate.json")
+    bash scripts/e2/run_e2_experiment.sh --preflight --algorithm-id "$algorithm_id" \
+      --episode-id "$episode_id" --output "$evidence/episode" \
+      --configuration scripts/e2/e2_pilot_configuration.json --scene "$scene" \
+      --start-name "$start_name" --start-alias "$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["start_alias"])' "$evidence.static_gate.json")" \
+      --scene-sha "$scene_sha" --source-revision "$explorer_sha" \
+      --deployment-manifest "$offline_e1_manifest" --lifecycle-gate-mode persistent \
+      --repetition "$repetition" --seed "$seed" --plan-key "$plan_key" \
+      --identity-manifest "$episode_start_identity" \
+      --ours-endgame-policy-mode off --candidate-gain-exponent "$candidate_gain_exponent"
+  fi
   python3 - "$evidence/offline_preflight_result.json" "$algorithm_id" "$algorithm_sha" "$explorer_sha" <<'PYOFF'
 import json, pathlib, sys
 pathlib.Path(sys.argv[1]).write_text(json.dumps({
     'schema':'tag_ch2_formal_bookstore_offline_preflight_v1',
-    'status':'PASS', 'algorithm_id':sys.argv[2], 'start':'S0',
+    'status':'STATIC_ONLY', 'algorithm_id':sys.argv[2],
     'endgame':'NOT_APPLICABLE' if sys.argv[2]=='ORIGINAL_MRTSP' else 'off',
     'algorithm_source_sha':sys.argv[3], 'explorer_source_sha':sys.argv[4],
     'gazebo_started':False, 'explorer_start_sent':False,
     'compute_path_to_pose_submissions':0, 'navigate_to_pose_submissions':0,
-    'collector_runtime_started':False, 'evidence_scope':'MOCKED_E1_PREFLIGHT'},
+    'collector_runtime_started':False, 'evidence_scope':'OFFLINE_ONLY'},
     indent=2, sort_keys=True)+'\n')
 PYOFF
+  python3 - "$evidence/offline_preflight_result.json" "$evidence/episode/preflight_forwarding_status.json" "$evidence/episode" <<'PYRESULT'
+import json, pathlib, sys
+result_path, forwarding_path, episode_root = map(pathlib.Path, sys.argv[1:])
+result = json.loads(result_path.read_text())
+if forwarding_path.is_file():
+    forwarding = json.loads(forwarding_path.read_text())
+    request = json.loads((episode_root / "episode_request.json").read_text())
+    result.update(status="PASS" if forwarding.get("status") == "PASS" else "FAIL",
+                  e2_e1_preflight=forwarding,
+                  episode_request_path=str(episode_root / "episode_request.json"),
+                  real_ros_start_count=request.get("real_ros_start_count"),
+                  real_action_submission_count=request.get("real_action_submission_count"))
+    result["evidence_scope"] = "SYNTHETIC_DEPLOYMENT_MANIFEST_E1_PREFLIGHT"
+    result_path.write_text(json.dumps(result, indent=2, sort_keys=True) + "\n")
+PYRESULT
   exit 0
 fi
+if [[ "$mode" == --readiness-only ]]; then
+  case "$scene:$start_selector" in
+    bookstore:B0|bookstore:S0) start_name=S0; start_alias=B0 ;;
+    bookstore:B1|bookstore:S1) start_name=S1; start_alias=B1 ;;
+    bookstore:B2|bookstore:S2) start_name=S2; start_alias=B2 ;;
+    corridor:C0) start_name=C0; start_alias=C0 ;;
+    corridor:C1) start_name=C1; start_alias=C1 ;;
+    corridor:C2) start_name=C2; start_alias=C2 ;;
+    *) echo REAL_SCENE_OR_START_NOT_AUTHORIZED_BY_OFFLINE_ONLY_TASK >&2; exit 78 ;;
+  esac
+else
+  if [[ "$scene" != bookstore || "$start_selector" != S0 && "$start_selector" != S1 ]]; then
+    echo "REAL_SCENE_OR_START_NOT_AUTHORIZED_BY_OFFLINE_ONLY_TASK" >&2
+    exit 78
+  fi
+  start_name="$start_selector"
+  start_alias="B${start_name#S}"
+fi
 [[ ! -e "$evidence" ]] || { echo EVIDENCE_PATH_ALREADY_EXISTS >&2; exit 78; }
-for suffix in static_gate.json identity.json container_prestart_state.json runtime_environment_comparison.json spawn_override_manifest.json container.log container_state.json container_remove.log cleanup.txt; do
+for suffix in readiness_final.json identity_manifest.json static_gate.json identity.json container_prestart_state.json runtime_environment_comparison.json spawn_override_manifest.json container.log container_state.json container_remove.log cleanup.txt; do
   [[ ! -e "$evidence.$suffix" ]] || { echo EVIDENCE_PATH_ALREADY_EXISTS >&2; exit 78; }
 done
-[[ "$algorithm" == original || "$algorithm" == heuristic || "$algorithm" == ours || "$algorithm" == full_plancost ]]
+[[ "$algorithm" == original || "$algorithm" == heuristic || "$algorithm" == ours || "$algorithm" == full_plancost || "$algorithm" == full_plancost_dp || "$algorithm" == full_plancost_da || "$algorithm" == full_plancost_direction || "$algorithm" == full_plancost_da_direction ]]
 [[ "$seed" =~ ^[0-9]+$ ]]
 [[ "$run_id" != 75001 && "$run_id" != 76002 && "$run_id" != 77002 && "$run_id" != 78002 ]]
 explorer=/home/robot/frontier_exploration_ros2
@@ -103,18 +196,37 @@ PY
 prod_paths=(
   src CMakeLists.txt package.xml
   scripts/e1/run_e1_online.sh scripts/e1/prestart_parameter_gate.py scripts/e1/runtime_guards.py
+  scripts/e2/run_ch2_formal_bookstore.sh scripts/e2/validate_ch2_formal_bookstore.py scripts/e2/multistart_contract.py
+  scripts/e2/e2_experiment_config.py scripts/e2/finalize_episode_metrics.py
+  scripts/c4/check_and_reserve_run_identity.py scripts/e2/read_gazebo_entity_pose.py
+  scripts/e2/config/bookstore_multistart_starts.json scripts/e2/config/bookstore_roi_definition.json
+  scripts/e2/config/corridor_multistart_starts.json scripts/e2/config/corridor_roi_definition.json
+  scripts/e2/config/original_mrtsp_explorer.yaml
+  scripts/e2/nav_stall_observer_bookstore_velocity_v1.json
   scripts/e2/run_e2_experiment.sh scripts/e2/capture_e2_runner.py scripts/e2/prepare_multistart_spawn.py
   scripts/e2/collect_episode_metrics.py scripts/e2/nav_stall_observer.py scripts/e2/e2_pilot_configuration.json
   scripts/e2/config/tag_ch2_online_explorer_heuristic.yaml
   scripts/e2/config/tag_ch2_online_explorer_ours.yaml
+  scripts/e2/config/tag_ch2_online_explorer_full_plancost_dp.yaml
+  scripts/e2/config/tag_ch2_online_explorer_full_plancost_da.yaml
+  scripts/e2/config/tag_ch2_online_explorer_full_plancost_direction.yaml
   scripts/e2/config/tag_ch2_online_explorer_full_plancost_da_direction.yaml
 )
-if ! git -C "$repo" diff --quiet HEAD -- "${prod_paths[@]}"; then
-  echo PRODUCTION_SOURCE_DIRTY_UNCOMMITTED:repo >&2; exit 78
-fi
-if ! git -C "$runtime_checkout" diff --quiet HEAD -- "${prod_paths[@]}"; then
-  echo PRODUCTION_SOURCE_DIRTY_UNCOMMITTED:runtime_checkout >&2; exit 78
-fi
+# Git diff cannot see newly supplied production files outside the index.
+check_production_tree() {
+  local tree=$1 role=$2 extras
+  if ! git -C "$tree" diff --quiet HEAD -- "${prod_paths[@]}"; then
+    echo "PRODUCTION_SOURCE_DIRTY_UNCOMMITTED:$role" >&2; exit 78
+  fi
+  if ! extras=$(git -C "$tree" ls-files --others --exclude-standard -- "${prod_paths[@]}"); then
+    echo "PRODUCTION_SOURCE_SCAN_FAILED:$role" >&2; exit 78
+  fi
+  if [[ -n "$extras" ]]; then
+    echo "PRODUCTION_SOURCE_UNTRACKED:$role:$extras" >&2; exit 78
+  fi
+}
+check_production_tree "$repo" repo
+check_production_tree "$runtime_checkout" runtime_checkout
 set +e
 diff_output=$(git -C "$repo" diff --name-only "$runtime_sha" "$algorithm_sha" -- "${prod_paths[@]}" 2>&1)
 diff_rc=$?
@@ -133,7 +245,19 @@ elif [[ "$algorithm" == heuristic ]]; then
   algorithm_id=HEURISTIC_DP_ONLINE
   strategy=heuristic_dp
   lightweight_flag=(--enable-lightweight-raw-cost-currency)
-elif [[ "$algorithm" == full_plancost ]]; then
+elif [[ "$algorithm" == full_plancost_dp ]]; then
+  algorithm_id=FULL_PLANCOST_DP_V1
+  strategy=FULL_PLANCOST_DP_V1
+  lightweight_flag=()
+elif [[ "$algorithm" == full_plancost_da ]]; then
+  algorithm_id=FULL_PLANCOST_DA_V1
+  strategy=FULL_PLANCOST_DA_V1
+  lightweight_flag=()
+elif [[ "$algorithm" == full_plancost_direction ]]; then
+  algorithm_id=FULL_PLANCOST_DIRECTION_V1
+  strategy=FULL_PLANCOST_DIRECTION_V1
+  lightweight_flag=()
+elif [[ "$algorithm" == full_plancost || "$algorithm" == full_plancost_da_direction ]]; then
   algorithm_id=FULL_PLANCOST_DA_DIRECTION_V1
   strategy=FULL_PLANCOST_DA_DIRECTION_V1
   lightweight_flag=()
@@ -142,22 +266,47 @@ else
   strategy=two_stage_ours
   lightweight_flag=(--enable-lightweight-raw-cost-currency)
 fi
-world=/home/robot/autonomous-exploration-demo-benchmark/simulation/worlds/bookstore/bookstore.world
+world="/home/robot/autonomous-exploration-demo-benchmark/simulation/worlds/$scene/$scene.world"
+plan_args=()
+[[ -n "$plan_key" ]] && plan_args+=(--plan-key "$plan_key")
 python3 -m scripts.e2.validate_ch2_formal_bookstore --repo "$repo" --explorer "$explorer" \
+  "${plan_args[@]}" \
   --world "$world" --algorithm "$algorithm" --strategy "$strategy" \
   --algorithm-sha "$algorithm_sha" --explorer-sha "$explorer_sha" --seed "$seed" \
-  --start "$start_name" --candidate-gain-exponent "$candidate_gain_exponent" \
+  --scene "$scene" --start "$start_name" --repetition "$repetition" \
+  --candidate-gain-exponent "$candidate_gain_exponent" \
   --output "$evidence.static_gate.json"
+gate_plan_key=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["plan_key"])' "$evidence.static_gate.json")
+if [[ -z "$plan_key" ]]; then plan_key="$gate_plan_key"; fi
+[[ "$plan_key" == "$gate_plan_key" ]] || { echo PLAN_KEY_MISMATCH >&2; exit 78; }
+episode_id="${episode_prefix}_${algorithm_id}_${start_name}_$run_id"
+if [[ "$scene" == corridor ]]; then episode_id="${episode_prefix}_${algorithm_id}_corridor_${start_name}_$run_id"; fi
+episode_start_identity="$evidence.identity_manifest.json"
+python3 - "$evidence.static_gate.json" "$episode_start_identity" "$algorithm_id" "$strategy" \
+  "$repetition" "$seed" "$plan_key" "$episode_id" "$run_id" "$evidence" <<'PYID'
+import json, pathlib, sys
+from scripts.e2.multistart_contract import bind_episode_identity
+gate_path, output, algorithm_id, strategy, repetition, seed, plan_key, episode_id, run_id, evidence = sys.argv[1:]
+gate = json.loads(pathlib.Path(gate_path).read_text())
+identity = bind_episode_identity(gate["start_identity"], algorithm_id=algorithm_id,
+    strategy=strategy, repetition=int(repetition), seed=int(seed), plan_key=plan_key,
+    episode_id=episode_id, run_id=int(run_id), evidence_path=pathlib.Path(evidence))
+pathlib.Path(output).write_text(json.dumps(identity, indent=2, sort_keys=True) + "\n")
+PYID
 image=autonomous-exploration-benchmark:jazzy-harmonic
 image_id=$(docker image inspect "$image" --format '{{.Id}}')
 [[ "$image_id" == sha256:8a4fb7bc31bc7ea81893e34e5d979acd02bf8f220ed95f17c56500242c2a1e59 ]]
 [[ -f "$deployment/deployment_manifest.json" ]]
 mkdir -p "$(dirname "$evidence")"
 python3 scripts/c4/check_and_reserve_run_identity.py --run-id "$run_id" \
-  --episode-id "${episode_prefix}_${algorithm_id}_${start_name}_$run_id" --output "$evidence" >"$evidence.identity.json"
-if [[ "$mode" == --real-execution-authorized || "$mode" == --calibration ]]; then
-  DISPLAY=:0 XAUTHORITY=/run/user/1000/gdm/Xauthority xdpyinfo >/dev/null
-  [[ -z "$(docker ps --format '{{.Names}}' | grep -E 'tag_ch2.*(pilot|runtime)' || true)" ]]
+  --episode-id "$episode_id" --output "$evidence" --identity-manifest "$episode_start_identity" >"$evidence.identity.json"
+if [[ "$mode" == --real-execution-authorized || "$mode" == --calibration || "$mode" == --readiness-only ]]; then
+  DISPLAY=:0 XAUTHORITY=/run/user/1000/gdm/Xauthority xdpyinfo >/dev/null || { echo BLOCKED_X11_ACCESS >&2; exit 78; }
+  running=$(docker ps --format '{{.Names}}')
+  if grep -Eq '^tag_ch2.*(pilot|runtime|formal|calibration)' <<<"$running"; then
+    echo RUNTIME_CONTAINER_CONFLICT >&2
+    exit 78
+  fi
 fi
 [[ "$mode" == --calibration || "$mode" == --calibration-preflight ]] && container="tag_ch2_calibration_${start_name,,}_${run_id}" || container="tag_ch2_formal_${start_name,,}_${run_id}"
 docker create --name "$container" --runtime runc --network bridge --shm-size 1g \
@@ -169,6 +318,7 @@ docker create --name "$container" --runtime runc --network bridge --shm-size 1g 
   -e DISPLAY=:0 -e XAUTHORITY=/tmp/c1_xauth -e ROS_DOMAIN_ID=223 -e ROS_LOCALHOST_ONLY=0 \
   -e LIBGL_ALWAYS_SOFTWARE=0 -e QT_X11_NO_MITSHM=1 -e NVIDIA_DRIVER_CAPABILITIES=all \
   -e TAG_CH2_OVERLAY=/validation -e TAG_CH2_IMAGE_ID="$image_id" \
+  -e TAG_CH2_BENCHMARK_WORLDS=/opt/benchmark_ws/simulation/worlds \
   -e TAG_CH2_ALGORITHM_RUNTIME_SHA="$runtime_sha" -e TAG_CH2_EXPLORER_RUNTIME_SHA="$explorer_sha" \
   -e TAG_CH2_ALGORITHM_CHECKOUT=/runtime_source \
   -e TAG_CH2_FORMAL_SEED="$seed" \
@@ -181,23 +331,27 @@ docker create --name "$container" --runtime runc --network bridge --shm-size 1g 
     source /opt/benchmark_ws/install/setup.bash
     source /validation/install/setup.bash
     cd /workspace/tag_ch2_ws
-    python3 scripts/e2/prepare_multistart_spawn.py --start "$4" \
-      --config scripts/e2/config/bookstore_multistart_starts.json \
+    python3 scripts/e2/prepare_multistart_spawn.py --scene "$7" --start "$4" \
+      --config "scripts/e2/config/${7}_multistart_starts.json" \
       --output "/evidence_parent/$2.spawn_override_manifest.json"
     bash -n /opt/benchmark_ws/launch.sh
-    if [[ "$1" == --real-execution-authorized ]]; then glxinfo -B; fi
+    if [[ "$1" == --readiness-only ]]; then
+      glxinfo -B || { echo BLOCKED_X11_ACCESS >&2; exit 78; }
+    elif [[ "$1" == --real-execution-authorized ]]; then glxinfo -B; fi
     exec python3 scripts/e2/capture_e2_runner.py --run-id "$3" --require-runtime-fingerprint \
       --evidence-root "/evidence_parent/$2" -- bash scripts/e2/run_e2_experiment.sh "$1" \
-      --algorithm-id "$5" --episode-id "${6}_${5}_$4_$3" \
+      --algorithm-id "$5" --episode-id "$8" \
       --output "/evidence_parent/$2/episode" --configuration scripts/e2/e2_pilot_configuration.json \
-      --scene bookstore --start-name "$4" \
-      --scene-sha "$(sha256sum /opt/benchmark_ws/simulation/worlds/bookstore/bookstore.world | cut -d " " -f1)" \
+      --scene "$7" --start-name "$4" --start-alias "$9" \
+      --repetition "${10}" --seed "${11}" --plan-key "${12}" \
+      --identity-manifest "/evidence_parent/$2.identity_manifest.json" \
+      --scene-sha "$(sha256sum "/opt/benchmark_ws/simulation/worlds/$7/$7.world" | cut -d " " -f1)" \
       --source-revision "$TAG_CH2_EXPLORER_RUNTIME_SHA" \
       --deployment-manifest /validation/deployment_manifest.json --lifecycle-gate-mode persistent \
-      --ours-endgame-policy-mode off "${@:7}" --enable-nav-stall-observer \
+      --ours-endgame-policy-mode off "${@:13}" --enable-nav-stall-observer \
       --nav-stall-observer-config scripts/e2/nav_stall_observer_bookstore_velocity_v1.json \
       --enable-raw-costmap-pair-observability
-  ' pilot "$inner_mode" "$(basename "$evidence")" "$run_id" "$start_name" "$algorithm_id" "$episode_prefix" "${lightweight_flag[@]}" "${calibration_flag[@]}" "${engineering_flag[@]}" "${cge_flag[@]}" >/dev/null
+  ' pilot "$inner_mode" "$(basename "$evidence")" "$run_id" "$start_name" "$algorithm_id" "$episode_prefix" "$scene" "$episode_id" "$start_alias" "$repetition" "$seed" "$plan_key" "${lightweight_flag[@]}" "${calibration_flag[@]}" "${engineering_flag[@]}" "${cge_flag[@]}" >/dev/null
 # G0/G1: retain actual container configuration before any Benchmark can start.
 docker inspect "$container" >"$evidence.container_prestart_state.json"
 python3 - "$evidence.container_prestart_state.json" "$evidence.runtime_environment_comparison.json" "$mode" <<'PYG0' || { docker rm "$container" >"$evidence.prestart_rejected_cleanup.log" 2>&1; exit 78; }
@@ -214,7 +368,7 @@ mounts=record['Mounts']
 auth_readonly=any(m['Destination']=='/tmp/c1_xauth' and m['RW'] is False for m in mounts)
 rows={k:{'historical':v,'actual':actual[k],'match':v==actual[k]} for k,v in expected.items()}
 value={'schema':'tag_ch2_endgame_runtime_comparison_v1','comparison':rows,
-    'xauthority_read_only':auth_readonly,'host_display_probe':'PASS' if sys.argv[3] in ('--real-execution-authorized','--calibration') else 'NOT_APPLICABLE',
+    'xauthority_read_only':auth_readonly,'host_display_probe':'PASS' if sys.argv[3] in ('--real-execution-authorized','--calibration','--readiness-only') else 'NOT_APPLICABLE',
     'ros_domain_id':env.get('ROS_DOMAIN_ID'),'historical_ros_domain_id':'223 (75001)',
     'configured_rmw':env.get('RMW_IMPLEMENTATION','<unset>'),'actual_rmw':'NOT_VERIFIED_UNTIL_CAPTURE_DIRECT_QUERY',
     'user_config':record['Config']['User'],'mounts':mounts,
@@ -236,6 +390,69 @@ else
 fi
 set -e
 printf 'run_exit=%s remove_exit=%s absent_exit=%s\n' "$run_rc" "$remove_rc" "$absent_rc" >"$evidence.cleanup.txt"
+if [[ "$mode" == --readiness-only ]]; then
+  # A failed inspect alone cannot distinguish removal from a daemon outage.
+  absent_verified=false
+  if names=$(docker ps -a --format '{{.Names}}') && ! grep -Fxq "$container" <<<"$names"; then
+    absent_verified=true
+  fi
+  python3 - "$evidence/episode/readiness_only_result.json" "$run_rc" "$remove_rc" "$absent_rc" "$absent_verified" "$evidence.readiness_final.json" <<'PYREADINESS'
+import json, pathlib, sys
+import hashlib
+path = pathlib.Path(sys.argv[1])
+run_rc, remove_rc, absent_rc = map(int, sys.argv[2:5])
+episode = path.parent
+raw = b""
+try:
+    raw = path.read_bytes()
+    result = json.loads(raw)
+    if not isinstance(result, dict):
+        result = {}
+except (OSError, ValueError):
+    result = {"schema": "tag_ch2_e2_readiness_only_v1"}
+def indexed(root):
+    try:
+        record = json.loads((root / "critical_evidence_index.json").read_text())["files"][str(path.relative_to(root))]
+        return bool(result) and path.is_file() and record["sha256"] == hashlib.sha256(raw).hexdigest()
+    except (OSError, ValueError, KeyError, TypeError):
+        return False
+def read_json(name):
+    try:
+        return json.loads((episode / name).read_text())
+    except (OSError, ValueError):
+        return {}
+request = read_json("episode_request.json")
+metric_status = read_json("metric_finalization_status.json")
+runner_status = read_json("runner_invocation_status.json")
+checks = {
+    "e2_e1_exit": run_rc == 0,
+    "container_remove": remove_rc == 0,
+    "container_absent": absent_rc != 0 and sys.argv[5] == "true",
+    "capture_index": indexed(episode.parent),
+    "e1_index": indexed(episode),
+    "explorer_start_withheld": result.get("explorer_start_sent") is False,
+    "e1_cleanup": result.get("cleanup_status") == "PASS",
+    "start_not_sent": result.get("start_request_state") == "NOT_SENT",
+    "e2_mode": request.get("status") == "READINESS_ONLY",
+    "e2_runner_exit": runner_status.get("runner_exit_code") == 0,
+    "metrics_not_applicable": metric_status.get("metric_finalization_status") == "NOT_APPLICABLE",
+    "formal_admission_not_granted": (
+        metric_status.get("episode_final_admission") == "NOT_APPLICABLE"
+        and request.get("formal_episode_admission") in ("UNDECIDED", "NOT_ADMITTED")),
+}
+passed = all(checks.values()) and result.get("status") == "READY_NO_START"
+result.update(status="READY_NO_START" if passed else "FAILED",
+              outer_exit_code=run_rc, container_remove_exit_code=remove_rc,
+              container_absent_exit_code=absent_rc, outer_cleanup_checks=checks)
+# Preserve both indexed E1 and Capture bytes. This sibling is the wrapper verdict.
+result.update(schema="tag_ch2_readiness_final_v1", e1_result_sha256=hashlib.sha256(raw).hexdigest() if raw else None)
+with pathlib.Path(sys.argv[6]).open("x") as output:
+    output.write(json.dumps(result, indent=2, sort_keys=True) + "\n")
+if not passed:
+    raise SystemExit(run_rc if run_rc != 0 else 78)
+PYREADINESS
+  exit 0
+fi
 [[ "$remove_rc" == 0 && "$absent_rc" != 0 ]] || exit 78
 if [[ -f "$evidence/episode/metrics/full_map_artifacts/artifact_manifest.json" ]]; then
   eval_stdout=$(mktemp)

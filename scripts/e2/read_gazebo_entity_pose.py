@@ -7,6 +7,12 @@ import math
 from pathlib import Path
 import subprocess
 import time
+if __package__ in (None, ""):
+    import sys
+    from pathlib import Path
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+
+from scripts.e2.multistart_contract import FROZEN, canonical_sha256, sha256_file
 
 
 def parse_json_stream(raw):
@@ -129,15 +135,38 @@ def read(world,name,start,output,metadata=None):
 
 def main():
     p=argparse.ArgumentParser();p.add_argument('--starts',type=Path,required=True)
-    p.add_argument('--start',default='S1');p.add_argument('--world',default='default')
+    p.add_argument('--scene',choices=('bookstore','corridor'),default='bookstore')
+    p.add_argument('--start',default='S1');p.add_argument('--start-alias')
+    p.add_argument('--world',default='default')
     p.add_argument('--entity',default='mogi_bot');p.add_argument('--output',type=Path,required=True)
     p.add_argument('--episode-id',default='NOT_VERIFIED');p.add_argument('--algorithm-sha',default='NOT_VERIFIED')
     p.add_argument('--scene-sha',default='NOT_VERIFIED')
-    a=p.parse_args();starts=json.loads(a.starts.read_text())['starts']
-    if a.start not in starts: raise SystemExit('GAZEBO_START_NAME_NOT_FOUND')
-    start=starts[a.start]
-    result=read(a.world,a.entity,start,a.output,{'start_name':a.start,'episode_id':a.episode_id,
-        'algorithm_runtime_sha':a.algorithm_sha,'scene_sha256':a.scene_sha})
+    a=p.parse_args()
+    if a.world != {"bookstore": "default", "corridor": "corridor"}[a.scene]:
+        raise SystemExit("GAZEBO_WORLD_NAME_MISMATCH")
+    if sha256_file(a.starts) != FROZEN[a.scene]['starts']:
+        raise SystemExit('GAZEBO_START_CONFIG_SHA_MISMATCH')
+    if a.scene_sha != FROZEN[a.scene]['world']:
+        raise SystemExit('GAZEBO_SCENE_SHA_MISMATCH')
+    starts=json.loads(a.starts.read_text())['starts']
+    if a.scene == 'bookstore':
+        aliases={f'B{i}':f'S{i}' for i in range(3)}
+        aliases.update({f'S{i}':f'S{i}' for i in range(3)})
+    else:
+        aliases={f'C{i}':f'C{i}' for i in range(3)}
+    if a.start not in aliases:
+        raise SystemExit('GAZEBO_START_NAME_NOT_FOUND')
+    start_name=aliases[a.start]
+    alias=a.start_alias or (f'B{start_name[1:]}' if a.scene=='bookstore' else start_name)
+    if alias != (f'B{start_name[1:]}' if a.scene=='bookstore' else start_name):
+        raise SystemExit('GAZEBO_START_ALIAS_MISMATCH')
+    if start_name not in starts: raise SystemExit('GAZEBO_START_NAME_NOT_FOUND')
+    start=starts[start_name]
+    pose=[start[k] for k in ('world_x_m','world_y_m','world_z_m','world_yaw_rad')]
+    result=read(a.world,a.entity,start,a.output,{'scene_id':a.scene,'start_name':start_name,
+        'start_alias':alias,'start_pose_sha256':canonical_sha256(pose),
+        'start_config_sha256':sha256_file(a.starts),'world_sha256':a.scene_sha,
+        'episode_id':a.episode_id,'algorithm_runtime_sha':a.algorithm_sha,'scene_sha256':a.scene_sha})
     print(json.dumps(result,sort_keys=True))
     if result['status']!='PASS':raise SystemExit(78)
 

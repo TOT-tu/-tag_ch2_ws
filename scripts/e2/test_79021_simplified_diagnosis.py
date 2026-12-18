@@ -19,6 +19,18 @@ V1 = ROOT / 'TAG_CH2_BOOKSTORE_S1_REFERENCE_MASK_V1.npz'
 TF = ROOT / 'TAG_CH2_79021_TF_TEMPORAL_CONSISTENCY.json'
 RAW = Path('/home/robot/TAG_CH2_CH2_CALIBRATION_20261212_PILOT_79021')
 RVIZ = Path('/home/robot/autonomous-exploration-demo-benchmark/simulation/Week-7-8-ROS2-Navigation/bme_ros2_navigation/rviz/navigation.rviz')
+EXPLORER = Path('/home/robot/frontier_exploration_ros2')
+HISTORICAL_EXPLORER_SHA = '11bf6c2a542d05c924d1902e1e72588f9932ece2'
+
+
+def current_source_shas():
+    algorithm_sha = subprocess.check_output(
+        ['git', '-C', str(ROOT), 'rev-parse', 'HEAD'], text=True
+    ).strip()
+    explorer_sha = subprocess.check_output(
+        ['git', '-C', str(EXPLORER), 'rev-parse', 'HEAD'], text=True
+    ).strip()
+    return algorithm_sha, explorer_sha
 
 
 class SimplifiedDiagnosisTests(unittest.TestCase):
@@ -102,19 +114,36 @@ class SimplifiedDiagnosisTests(unittest.TestCase):
         self.assertIn('Value: /map_updates', text)
 
     def test_s0_static_entry_is_valid_for_both_modes(self):
-        alg = subprocess.check_output(['git', '-C', str(ROOT), 'rev-parse', 'HEAD'], text=True).strip()
-        exp = '11bf6c2a542d05c924d1902e1e72588f9932ece2'
-        h = validate(ROOT, Path('/home/robot/frontier_exploration_ros2'), WORLD, 'heuristic', 'heuristic_dp', alg, exp, '79021', 'S0')
-        o = validate(ROOT, Path('/home/robot/frontier_exploration_ros2'), WORLD, 'ours', 'two_stage_ours', alg, exp, '79021', 'S0')
+        alg, exp = current_source_shas()
+        h = validate(ROOT, EXPLORER, WORLD, 'heuristic', 'heuristic_dp', alg, exp, '79021', 'S0')
+        o = validate(ROOT, EXPLORER, WORLD, 'ours', 'two_stage_ours', alg, exp, '79021', 'S0')
         self.assertEqual((h['start'], o['start']), ('S0', 'S0'))
+        self.assertEqual((h['status'], o['status']), ('PASS_STATIC', 'PASS_STATIC'))
+        self.assertEqual((h['algorithm_id'], o['algorithm_id']),
+                         ('HEURISTIC_DP_ONLINE', 'TWO_STAGE_OURS_ONLINE'))
+        self.assertEqual((h['strategy'], o['strategy']), ('heuristic_dp', 'two_stage_ours'))
 
     def test_endgame_and_lightweight_are_isolated(self):
-        alg = subprocess.check_output(['git', '-C', str(ROOT), 'rev-parse', 'HEAD'], text=True).strip()
-        exp = '11bf6c2a542d05c924d1902e1e72588f9932ece2'
-        h = validate(ROOT, Path('/home/robot/frontier_exploration_ros2'), WORLD, 'heuristic', 'heuristic_dp', alg, exp, '79021', 'S0')
-        o = validate(ROOT, Path('/home/robot/frontier_exploration_ros2'), WORLD, 'ours', 'two_stage_ours', alg, exp, '79021', 'S0')
+        alg, exp = current_source_shas()
+        h = validate(ROOT, EXPLORER, WORLD, 'heuristic', 'heuristic_dp', alg, exp, '79021', 'S0')
+        o = validate(ROOT, EXPLORER, WORLD, 'ours', 'two_stage_ours', alg, exp, '79021', 'S0')
         self.assertTrue(h['lightweight']); self.assertTrue(o['lightweight'])
         self.assertEqual((h['endgame'], o['endgame']), ('off', 'off'))
+        self.assertEqual((h['query_budget'], o['query_budget']), (0, 3))
+
+    def test_historical_explorer_sha_is_rejected_for_both_modes(self):
+        algorithm_sha, current_explorer_sha = current_source_shas()
+        self.assertNotEqual(current_explorer_sha, HISTORICAL_EXPLORER_SHA)
+        for algorithm, strategy in (
+            ('heuristic', 'heuristic_dp'),
+            ('ours', 'two_stage_ours'),
+        ):
+            with self.subTest(algorithm=algorithm):
+                with self.assertRaisesRegex(ValueError, '^SOURCE_SHA_MISMATCH$'):
+                    validate(
+                        ROOT, EXPLORER, WORLD, algorithm, strategy,
+                        algorithm_sha, HISTORICAL_EXPLORER_SHA, '79021', 'S0',
+                    )
 
     def test_archived_run_identity_is_unchanged(self):
         manifest = json.loads((RAW / 'episode/metrics/full_map_artifacts/artifact_manifest.json').read_text())

@@ -607,6 +607,28 @@ void test_r03_cross_decision_b07_and_b17()
     }
   }
 
+  // V6.16: the last complete M=2 matrix must fit before any submission.
+  for (const auto used : {446U, 447U}) {
+    BundleSetup setup(2U, 3U, 3U);
+    auto transport = std::make_shared<ReworkTransport>();
+    auto counter = std::make_shared<std::atomic<std::size_t>>(used);
+    RealRosDecisionOracle oracle(make_oracle_cfg(setup, transport, counter, 450U));
+    DecisionCycleConfig dc;
+    dc.query_selection_policy = QuerySelectionPolicy::FULL_PLANCOST_DA_DIRECTION_V1;
+    dc.full_plancost_rolling_decision = true;
+    dc.horizon = 3U;
+    dc.cycle_duration = 5s;
+    const auto res = run_with_ros_driver(oracle, dc, 3U);
+    const auto expected = used == 446U ? 4U : 0U;
+    assert(res.submitted_q == expected && transport->sent_count.load() == expected);
+    assert(counter->load() == used + expected);
+    const auto msg = populate_tag_ch2_decision_result_message(
+      make_request(setup.batch, 3U), res, "", setup.bundle, oracle.ros_idle(), true);
+    assert(msg.query_cleanup_confirmed);
+    assert(msg.full_plancost_status == (expected ? ResultMsg::FULL_STATUS_DECISION_SELECTED :
+      ResultMsg::FULL_STATUS_RESOURCE_EXHAUSTED));
+  }
+
   // End-to-end B17: Limit = 20, used = 11 -> Decision 2 needs 16 -> rejected BEFORE submit!
   {
     FastCorridorWorkspace ws;

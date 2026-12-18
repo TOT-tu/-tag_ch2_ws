@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
+from functools import partial
 import time
 from pathlib import Path
 
@@ -15,6 +17,22 @@ def atomic_json(path: Path, value: dict) -> None:
     temporary = path.with_name(path.name + ".tmp")
     temporary.write_text(json.dumps(value, indent=2, sort_keys=True) + "\n")
     temporary.replace(path)
+
+
+def valid_sample(key, msg):
+    if key == "scan":
+        return sum(math.isfinite(x) and msg.range_min <= x <= msg.range_max for x in msg.ranges)
+    if key == "global_raw":
+        w, h = msg.metadata.size_x, msg.metadata.size_y
+    else:
+        w, h = msg.info.width, msg.info.height
+    return len(msg.data) if len(msg.data) == w * h else 0
+
+
+def fresh(sample, now, ros):
+    return bool(sample and sample["valid"] and ros and sample["stamp"] > 0
+                and 0 <= now - sample["received"] <= 3_000_000_000
+                and 0 <= ros - sample["stamp"] <= 3_000_000_000)
 
 
 def main() -> int:
@@ -36,14 +54,27 @@ def main() -> int:
     node = rclpy.create_node("tag_ch2_e1_readiness_guard")
     counts = {"occupancy": 0, "global_costmap": 0, "local_costmap": 0}
     clock = {"first": None, "last": None, "last_advance_steady_ns": None}
-    node.create_subscription(
-        OccupancyGrid, "/map", lambda _: counts.__setitem__("occupancy", counts["occupancy"] + 1), 10)
-    node.create_subscription(
-        OccupancyGrid, "/global_costmap/costmap",
-        lambda _: counts.__setitem__("global_costmap", counts["global_costmap"] + 1), 10)
-    node.create_subscription(
-        OccupancyGrid, "/local_costmap/costmap",
-        lambda _: counts.__setitem__("local_costmap", counts["local_costmap"] + 1), 10)
+    from nav2_msgs.msg import Costmap
+    from sensor_msgs.msg import LaserScan
+    from rclpy.qos import qos_profile_sensor_data
+    samples = {}
+
+    def receive(key, msg):
+        stamp = msg.header.stamp
+        counts[key] += 1
+        samples[key] = {"received": time.monotonic_ns(), "valid": valid_sample(key, msg),
+                        "stamp": stamp.sec * 1_000_000_000 + stamp.nanosec}
+
+    for key, kind, topic in (
+        ("occupancy", OccupancyGrid, "/map"),
+        ("global_costmap", OccupancyGrid, "/global_costmap/costmap"),
+        ("local_costmap", OccupancyGrid, "/local_costmap/costmap"),
+        ("global_raw", Costmap, "/global_costmap/costmap_raw"),
+        ("scan", LaserScan, "/scan"),
+    ):
+        counts[key] = 0
+        node.create_subscription(kind, topic, partial(receive, key),
+                                 qos_profile_sensor_data if key == "scan" else 10)
 
     def observe_clock(message: Clock) -> None:
         value = message.clock.sec * 1_000_000_000 + message.clock.nanosec
@@ -106,6 +137,11 @@ def main() -> int:
             failures = []
             failures += [f"{name.upper()}_NOT_ACTIVE" for name, state in states.items() if state != ACTIVE]
             failures += [f"{name.upper()}_MISSING" for name, count in counts.items() if count <= 0]
+            now = time.monotonic_ns()
+            result["samples"] = samples
+            result["checked_ns"] = now
+            failures += [key.upper() + "_STALE_OR_INVALID" for key in counts
+                         if not fresh(samples.get(key), now, clock["last"])]
             if not result["clock_advancing"]:
                 failures.append("CLOCK_NOT_ADVANCING")
             failures += [f"TF_{name.upper()}_MISSING" for name, ready in transforms.items() if not ready]

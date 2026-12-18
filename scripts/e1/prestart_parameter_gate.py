@@ -48,6 +48,48 @@ MODE_CONTRACTS: dict[str, dict[str, Any]] = {
         "tag_ch2_baseline_fallback_enabled": True,
         "tag_ch2_legacy_decision_path_enabled": False,
     },
+    "FULL_PLANCOST_DP_V1": {
+        "decision_mode": "tag_ch2_refinement", "selection_strategy": "FULL_PLANCOST_DP_V1",
+        "query_budget": 16, "max_candidates": 4, "planning_horizon": 3,
+        "explorer_dp_planning_horizon": 8,
+        "dp_budget": 32, "phase1_alpha": 0.4,
+        "tag_ch2_candidate_export_enabled": True,
+        "tag_ch2_baseline_fallback_enabled": False,
+        "tag_ch2_legacy_decision_path_enabled": False,
+        "distance_weight": 1.0, "sensor_range_m": 0.0, "gain_exponent": 0.0,
+        "candidate_gain_exponent": 0.0,
+        "relative_cost_slack": 0.1, "orientation_weight": 0.2,
+        "full_plancost_episode_query_budget": 450,
+        "full_plancost_max_decision_requests": 150,
+    },
+    "FULL_PLANCOST_DA_V1": {
+        "decision_mode": "tag_ch2_refinement", "selection_strategy": "FULL_PLANCOST_DA_V1",
+        "query_budget": 16, "max_candidates": 4, "planning_horizon": 3,
+        "explorer_dp_planning_horizon": 8,
+        "dp_budget": 32, "phase1_alpha": 0.4,
+        "tag_ch2_candidate_export_enabled": True,
+        "tag_ch2_baseline_fallback_enabled": False,
+        "tag_ch2_legacy_decision_path_enabled": False,
+        "distance_weight": 1.0, "sensor_range_m": 0.0, "gain_exponent": 0.0,
+        "candidate_gain_exponent": 0.0,
+        "relative_cost_slack": 0.1, "orientation_weight": 0.2,
+        "full_plancost_episode_query_budget": 450,
+        "full_plancost_max_decision_requests": 150,
+    },
+    "FULL_PLANCOST_DIRECTION_V1": {
+        "decision_mode": "tag_ch2_refinement", "selection_strategy": "FULL_PLANCOST_DIRECTION_V1",
+        "query_budget": 16, "max_candidates": 4, "planning_horizon": 3,
+        "explorer_dp_planning_horizon": 8,
+        "dp_budget": 32, "phase1_alpha": 0.4,
+        "tag_ch2_candidate_export_enabled": True,
+        "tag_ch2_baseline_fallback_enabled": False,
+        "tag_ch2_legacy_decision_path_enabled": False,
+        "distance_weight": 1.0, "sensor_range_m": 0.0, "gain_exponent": 0.0,
+        "candidate_gain_exponent": 0.0,
+        "relative_cost_slack": 0.1, "orientation_weight": 0.2,
+        "full_plancost_episode_query_budget": 450,
+        "full_plancost_max_decision_requests": 150,
+    },
     "FULL_PLANCOST_DA_DIRECTION_V1": {
         "decision_mode": "tag_ch2_refinement", "selection_strategy": "FULL_PLANCOST_DA_DIRECTION_V1",
         "query_budget": 16, "max_candidates": 4, "planning_horizon": 3,
@@ -59,9 +101,15 @@ MODE_CONTRACTS: dict[str, dict[str, Any]] = {
         "distance_weight": 1.0, "sensor_range_m": 0.0, "gain_exponent": 0.0,
         "candidate_gain_exponent": 0.0,
         "relative_cost_slack": 0.1, "orientation_weight": 0.2,
-        "full_plancost_episode_query_budget": 2400,
+        "full_plancost_episode_query_budget": 450,
         "full_plancost_max_decision_requests": 150,
     },
+}
+FULL_PLANCOST_MODES = {
+    "FULL_PLANCOST_DP_V1",
+    "FULL_PLANCOST_DA_V1",
+    "FULL_PLANCOST_DIRECTION_V1",
+    "FULL_PLANCOST_DA_DIRECTION_V1",
 }
 
 COMMON_EXPLORER_CONTRACT = {
@@ -202,8 +250,9 @@ def expected_parameters(
         "oracle_query_wait_timeout_s": 16.0,
         "oracle_cleanup_wait_timeout_s": 6.0,
     }
-    if mode == "FULL_PLANCOST_DA_DIRECTION_V1":
+    if mode in FULL_PLANCOST_MODES:
         algorithm_values.update({
+            "tag_ch2_selection_strategy": contract["selection_strategy"],
             "candidate_gain_exponent": cge_val,
             "relative_cost_slack": contract["relative_cost_slack"],
             "orientation_weight": contract["orientation_weight"],
@@ -307,7 +356,7 @@ def read_from_ros(node_name: str, expected: dict[str, list[ExpectedParameter]], 
 
 def validate_readback_and_write_audit(readback_path: pathlib.Path, audit_path: pathlib.Path,
                                       run_id: str, algorithm_id: str, source_revision: str,
-                                      gate_exit_code: int) -> int:
+                                      gate_exit_code: int, readiness_only: bool = False) -> int:
     import hashlib
     digest = None
     payload: dict[str, Any] = {}
@@ -378,10 +427,13 @@ def validate_readback_and_write_audit(readback_path: pathlib.Path, audit_path: p
     if not flat_results:
         errors.append("READBACK_PARAMETER_RESULTS_EMPTY")
     completed = payload.get("readback_completed_monotonic_ns")
-    authorized = time.monotonic_ns() if not errors else None
+    authorized = time.monotonic_ns() if not errors and not readiness_only else None
     attempted = time.monotonic_ns() if authorized is not None else None
     authorized_ok = bool(authorized is not None and attempted is not None and isinstance(completed, int) and completed < authorized <= attempted)
-    if not authorized_ok:
+    if readiness_only:
+        if not isinstance(completed, int) or not 0 < completed < time.monotonic_ns():
+            errors.append("READBACK_TIME_INVALID")
+    elif not authorized_ok:
         errors.append("START_TIME_ORDER_INVALID")
     audit = {
         "schema": "tag_ch2_prestart_start_gate_audit_v2",
@@ -400,11 +452,11 @@ def validate_readback_and_write_audit(readback_path: pathlib.Path, audit_path: p
     }
     audit_path.parent.mkdir(parents=True, exist_ok=True)
     audit_path.write_text(json.dumps(audit, indent=2, sort_keys=True) + "\n", encoding="utf-8")
-    return 0 if audit["start_authorized"] else 1
+    return 0 if not errors else 1
 
 
 def validate_start_gate_audit(audit_path: pathlib.Path, readback_path: pathlib.Path,
-                              run_id: str, algorithm_id: str, source_revision: str) -> int:
+                              run_id: str, algorithm_id: str, source_revision: str, readiness_only: bool = False) -> int:
     import hashlib
     errors: list[str] = []
     try:
@@ -418,12 +470,17 @@ def validate_start_gate_audit(audit_path: pathlib.Path, readback_path: pathlib.P
                           ("run_id", run_id), ("algorithm_id", algorithm_id),
                           ("explorer_source_sha", source_revision),
                           ("readback_result_sha256", readback_digest),
-                          ("gate_status", "PASS"), ("start_authorized", True)):
+                          ("gate_status", "PASS"), ("start_authorized", not readiness_only)):
         if audit.get(key) != expected:
             errors.append(f"AUDIT_FIELD_MISMATCH:{key}")
     completed = audit.get("readback_completed_monotonic_ns")
     authorized = audit.get("start_authorized_monotonic_ns")
     attempted = audit.get("start_attempted_monotonic_ns")
+    if readiness_only:
+        return 0 if (not errors and authorized is None and attempted is None
+                     and audit.get("start_authorized") is False
+                     and audit.get("readback_preceded_start") is False
+                     and isinstance(completed, int) and 0 < completed < time.monotonic_ns()) else 1
     if not (isinstance(completed, int) and isinstance(authorized, int) and isinstance(attempted, int)
             and completed < authorized <= attempted):
         errors.append("AUDIT_TIME_ORDER_INVALID")
@@ -434,6 +491,7 @@ def validate_start_gate_audit(audit_path: pathlib.Path, readback_path: pathlib.P
 
 def main() -> int:
     parser = argparse.ArgumentParser()
+    parser.add_argument("--readiness-only", action="store_true")
     parser.add_argument("--mode", required=True, choices=list(MODE_CONTRACTS))
     parser.add_argument("--explorer-yaml", type=pathlib.Path)
     parser.add_argument("--e2-configuration", type=pathlib.Path)
@@ -456,12 +514,12 @@ def main() -> int:
         if args.readback is None or args.audit is None:
             raise SystemExit("VALIDATION_OUTPUTS_REQUIRED")
         return validate_readback_and_write_audit(args.readback, args.audit, args.run_id, args.mode,
-                                                 args.source_revision, args.gate_exit_code)
+                                                 args.source_revision, args.gate_exit_code, args.readiness_only)
     if args.validate_audit:
         if args.readback is None or args.audit is None:
             raise SystemExit("VALIDATION_OUTPUTS_REQUIRED")
         return validate_start_gate_audit(args.audit, args.readback, args.run_id, args.mode,
-                                         args.source_revision)
+                                         args.source_revision, args.readiness_only)
     required = {
         "--explorer-yaml": args.explorer_yaml,
         "--e2-configuration": args.e2_configuration,

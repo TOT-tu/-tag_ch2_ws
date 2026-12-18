@@ -3,14 +3,17 @@
 from __future__ import annotations
 import argparse
 import json
+import os
 import re
 from pathlib import Path
 import sys
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "scripts/e1"))
 from analyze_e1_runtime import analyze
 from collect_episode_metrics import validate_completion_crosscheck
+from scripts.e2.multistart_contract import identity_contract_error, resolve_scene_start, verify_episode_identity
 
 
 def _exit_code(path: Path):
@@ -173,6 +176,78 @@ def validate_boundary_associations(path: Path, episode_id: str, events: list[dic
     return sorted(set(reasons))
 
 
+def validate_episode_identity_for_metrics(root: Path, request: dict) -> dict:
+    scene = request.get("scene_id", "bookstore")
+    start_name = request.get("start_name", "S0")
+    new_identity_required = (scene != "bookstore" or start_name not in ("S0", "S1") or
+                             bool(request.get("identity_sha256") or request.get("plan_key")))
+    path = root / "identity_manifest.json"
+    if not path.is_file():
+        return {
+            "status": "FAIL" if new_identity_required else "NOT_PRESENT_LEGACY",
+            "reason": "IDENTITY_MANIFEST_MISSING" if new_identity_required else None,
+        }
+    try:
+        identity = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {"status": "FAIL", "reason": "IDENTITY_MANIFEST_INVALID"}
+    if not verify_episode_identity(identity):
+        return {"status": "FAIL", "reason": "IDENTITY_DIGEST_INVALID"}
+    error = identity_contract_error(identity)
+    if error:
+        return {"status": "FAIL", "reason": error}
+    world_root = Path(os.environ.get(
+        "TAG_CH2_BENCHMARK_WORLDS",
+        "/home/robot/autonomous-exploration-demo-benchmark/simulation/worlds"))
+    try:
+        resolved = resolve_scene_start(ROOT, scene, identity.get("start_alias", ""),
+                                       world_root=world_root)
+    except (OSError, ValueError) as exc:
+        return {"status": "FAIL", "reason": "SCENE_START_RESOLUTION_FAILED",
+                "detail": str(exc)}
+    for key in ("scene_id", "start_alias", "start_name", "start_pose_world",
+                "start_pose_sha256", "start_config_sha256",
+                "roi_definition_sha256", "world_sha256"):
+        if identity.get(key) != resolved.get(key):
+            return {"status": "FAIL", "reason": "SCENE_START_RESOURCE_MISMATCH",
+                    "mismatched_field": key}
+    comparisons = {
+        "scene_id": scene,
+        "start_name": start_name,
+        "start_alias": request.get("start_alias"),
+        "episode_id": request.get("episode_id"),
+        "algorithm_id": request.get("algorithm_id"),
+        "repetition": request.get("repetition"),
+        "seed": request.get("seed_recorded"),
+        "plan_key": request.get("plan_key"),
+        "world_sha256": request.get("scene_sha256"),
+        "identity_sha256": request.get("identity_sha256"),
+    }
+    mismatches = [key for key, expected in comparisons.items()
+                  if expected is None or identity.get(key) != expected]
+    required = ("start_pose_world", "start_pose_sha256", "start_config_sha256",
+                "roi_definition_sha256", "world_sha256", "seed_applied_to_simulator")
+    missing = [key for key in required if key not in identity]
+    if missing:
+        return {"status": "FAIL", "reason": "IDENTITY_FIELDS_MISSING", "missing": missing}
+    if mismatches:
+        return {"status": "FAIL", "reason": "IDENTITY_BINDING_MISMATCH",
+                "mismatched_fields": mismatches}
+    return {
+        "status": "PASS",
+        "identity_sha256": identity["identity_sha256"],
+        "scene_id": identity["scene_id"],
+        "start_alias": identity["start_alias"],
+        "start_name": identity["start_name"],
+        "start_pose_world": identity["start_pose_world"],
+        "start_config_sha256": identity["start_config_sha256"],
+        "roi_definition_sha256": identity["roi_definition_sha256"],
+        "world_sha256": identity["world_sha256"],
+        "plan_key": identity["plan_key"],
+        "seed_applied_to_simulator": identity["seed_applied_to_simulator"],
+    }
+
+
 def finalize_episode(root: Path, output: Path) -> dict:
     request_path = root / "episode_request.json"
     metrics_path = root / "metrics" / "episode_interval_metrics.json"
@@ -187,6 +262,11 @@ def finalize_episode(root: Path, output: Path) -> dict:
     metrics = json.loads(metrics_path.read_text()) if metrics_path.is_file() else {}
     collector = json.loads(collector_status_path.read_text()) if collector_status_path.is_file() else {}
     episode_id = request.get("episode_id")
+    if request.get("status") in ("PREFLIGHT_ONLY", "READINESS_ONLY"):
+        reasons.append("NON_EXECUTION_REQUEST")
+    identity_validation = validate_episode_identity_for_metrics(root, request)
+    if identity_validation["status"] == "FAIL":
+        reasons.append(identity_validation.get("reason", "IDENTITY_VALIDATION_FAILED"))
     if episode_id != metrics.get("episode_id"):
         reasons.append("EPISODE_IDENTITY_MISMATCH")
     raw_events, raw_event_reasons = validate_raw_boundary_events(events_path, episode_id)
@@ -240,6 +320,7 @@ def finalize_episode(root: Path, output: Path) -> dict:
         "collector_return_goal_uuid": metrics.get("return_goal_uuid"),
         "collector_return_dispatch_id": metrics.get("return_dispatch_id"),
         "return_identity_crosscheck": crosscheck, "completion_validation": completion,
+        "start_identity_validation": identity_validation,
         "evidence_quality": evidence_quality,
         "cleanup_validation": {"collector_closed": collector_ok, "process_cleanup_pass": cleanup_ok,
                                 "parsed": cleanup_validation},

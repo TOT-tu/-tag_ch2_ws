@@ -47,10 +47,11 @@ class FormalPreflight(unittest.TestCase):
         self.assertEqual((r['query_budget'],r['lightweight'],r['endgame']),(0,True,'off'))
 
     def test_T02b_full_plancost_config(self):
+        from scripts.e1.prestart_parameter_gate import expected_parameters
         from scripts.e2.e2_experiment_config import validate_config
         r=self.check_algorithm('full_plancost')
         self.assertEqual((r['query_budget'], r['lightweight'], r['endgame']), (16, False, 'off'))
-        self.assertEqual(r['expected_parameter_counts']['/tag_ch2_online_decision_node'], 39)
+        self.assertEqual(r['expected_parameter_counts']['/tag_ch2_online_decision_node'], 40)
         r_s0 = validate(ROOT, EXPLORER, WORLD, 'full_plancost', 'FULL_PLANCOST_DA_DIRECTION_V1',
                         self.alg_sha, self.exp_sha, '1', 'S0')
         self.assertEqual(r_s0['status'], 'PASS_STATIC')
@@ -63,6 +64,50 @@ class FormalPreflight(unittest.TestCase):
                           cfg['algorithms']['FULL_PLANCOST_DA_DIRECTION_V1']['planning_horizon']), (4, 3))
         self.assertEqual((cfg['algorithms']['ORIGINAL_MRTSP']['max_candidates'],
                           cfg['algorithms']['ORIGINAL_MRTSP']['planning_horizon']), (12, 8))
+        mode_yaml = {
+            'FULL_PLANCOST_DP_V1': 'tag_ch2_online_explorer_full_plancost_dp.yaml',
+            'FULL_PLANCOST_DA_V1': 'tag_ch2_online_explorer_full_plancost_da.yaml',
+            'FULL_PLANCOST_DIRECTION_V1': 'tag_ch2_online_explorer_full_plancost_direction.yaml',
+            'FULL_PLANCOST_DA_DIRECTION_V1': 'tag_ch2_online_explorer_full_plancost_da_direction.yaml',
+        }
+        expected_contract = {
+            'tag_ch2_selection_strategy': ('string', None),
+            'candidate_gain_exponent': ('double', 0.0),
+            'relative_cost_slack': ('double', 0.10),
+            'orientation_weight': ('double', 0.20),
+            'max_candidates': ('integer', 4),
+            'planning_horizon': ('integer', 3),
+            'distance_weight': ('double', 1.0),
+            'sensor_range_m': ('double', 0.0),
+            'gain_exponent': ('double', 0.0),
+        }
+        for mode, yaml_name in mode_yaml.items():
+            groups = expected_parameters(
+                mode,
+                ROOT / 'scripts/e2/config' / yaml_name,
+                ROOT / 'scripts/e2/e2_pilot_configuration.json',
+                self.alg_sha,
+                f'T02B_{mode}',
+                f'/tmp/T02B_{mode}',
+            )
+            explorer_values = {
+                item.name: (item.ros_type, item.value)
+                for item in groups['/frontier_explorer']
+            }
+            decision_values = {
+                item.name: (item.ros_type, item.value)
+                for item in groups['/tag_ch2_online_decision_node']
+            }
+            self.assertEqual(len(decision_values), 40)
+            self.assertEqual(explorer_values['tag_ch2_selection_strategy'], ('string', mode))
+            for name, (ros_type, value) in expected_contract.items():
+                self.assertEqual(
+                    decision_values[name],
+                    (ros_type, mode if name == 'tag_ch2_selection_strategy' else value),
+                    f'{mode}:{name}',
+                )
+            self.assertEqual(explorer_values['tag_ch2_baseline_fallback_enabled'], ('bool', False))
+            self.assertEqual(decision_values['query_budget'], ('integer', 16))
         bad_cfg = json.loads(json.dumps(cfg))
         bad_cfg['algorithms']['FULL_PLANCOST_DA_DIRECTION_V1']['planning_horizon'] = 8
         with self.assertRaisesRegex(ValueError, 'E2_PARAMETER_MISMATCH:FULL_PLANCOST_DA_DIRECTION_V1:planning_horizon'):
@@ -73,8 +118,12 @@ class FormalPreflight(unittest.TestCase):
                         'scripts/e2/config/original_mrtsp_explorer.yaml',
                         'scripts/e2/config/tag_ch2_online_explorer_heuristic.yaml',
                         'scripts/e2/config/tag_ch2_online_explorer_ours.yaml',
+                        'scripts/e2/config/tag_ch2_online_explorer_full_plancost_dp.yaml',
+                        'scripts/e2/config/tag_ch2_online_explorer_full_plancost_da.yaml',
+                        'scripts/e2/config/tag_ch2_online_explorer_full_plancost_direction.yaml',
                         'scripts/e2/config/tag_ch2_online_explorer_full_plancost_da_direction.yaml',
-                        'scripts/e2/config/bookstore_multistart_starts.json'):
+                        'scripts/e2/config/bookstore_multistart_starts.json',
+                        'scripts/e2/config/bookstore_roi_definition.json'):
                 dst = repo / rel; dst.parent.mkdir(parents=True, exist_ok=True); shutil.copyfile(ROOT / rel, dst)
             legacy_4_8 = json.loads((repo / 'scripts/e2/e2_pilot_configuration.json').read_text())
             legacy_4_8['algorithms']['FULL_PLANCOST_DA_DIRECTION_V1']['planning_horizon'] = 8
@@ -120,15 +169,19 @@ class FormalPreflight(unittest.TestCase):
     def test_T07_corrupt_config_and_world_sha(self):
         with tempfile.TemporaryDirectory() as d:
             bad=Path(d)/'world.sdf'; bad.write_bytes(WORLD.read_bytes()+b'\n')
-            with self.assertRaisesRegex(ValueError,'FROZEN_RESOURCE_SHA_MISMATCH:world'):
+            with self.assertRaisesRegex(ValueError,'WORLD_SHA_MISMATCH'):
                 self.check_algorithm('ours',world=bad)
             repo=Path(d)/'repo'
             for rel in ('scripts/e2/e2_pilot_configuration.json',
                         'scripts/e2/config/original_mrtsp_explorer.yaml',
                         'scripts/e2/config/tag_ch2_online_explorer_heuristic.yaml',
                         'scripts/e2/config/tag_ch2_online_explorer_ours.yaml',
+                        'scripts/e2/config/tag_ch2_online_explorer_full_plancost_dp.yaml',
+                        'scripts/e2/config/tag_ch2_online_explorer_full_plancost_da.yaml',
+                        'scripts/e2/config/tag_ch2_online_explorer_full_plancost_direction.yaml',
                         'scripts/e2/config/tag_ch2_online_explorer_full_plancost_da_direction.yaml',
-                        'scripts/e2/config/bookstore_multistart_starts.json'):
+                        'scripts/e2/config/bookstore_multistart_starts.json',
+                        'scripts/e2/config/bookstore_roi_definition.json'):
                 dst=repo/rel; dst.parent.mkdir(parents=True,exist_ok=True); shutil.copyfile(ROOT/rel,dst)
             repo_bad_yaml = Path(d) / 'repo_bad_yaml'
             shutil.copytree(repo, repo_bad_yaml)

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Patch only Bookstore Gazebo spawn arguments in a disposable run container."""
+"""Patch one frozen scene spawn block in a disposable run container."""
 import argparse
 import hashlib
 import json
@@ -8,17 +8,30 @@ import os
 import pathlib
 import stat
 import tempfile
+if __package__ in (None, ""):
+    import sys
+    from pathlib import Path
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+
+from scripts.e2.multistart_contract import FROZEN
 
 
 def sha(data):
     return hashlib.sha256(data).hexdigest()
 
 
-def prepare(start_name, config_path, launch_path, spawn_launch_path, world_path, output_path):
+def prepare(start_name, config_path, launch_path, spawn_launch_path, world_path, output_path,
+            scene="bookstore"):
+    if scene not in FROZEN:
+        raise ValueError("SCENE_INVALID")
     config_bytes = config_path.read_bytes()
     cfg = json.loads(config_bytes)
-    if start_name not in {"S0", "S1", "S2"}:
-        raise ValueError("only frozen starts are authorized")
+    expected_config_sha = FROZEN[scene]["starts"]
+    if sha(config_bytes) != expected_config_sha:
+        raise ValueError("START_CONFIG_SHA_MISMATCH")
+    if (scene == "bookstore" and start_name not in {"S0", "S1", "S2"}) or (
+            scene == "corridor" and start_name not in {"C0", "C1", "C2"}):
+        raise ValueError("START_SCENE_ALIAS_MISMATCH")
     start = cfg["starts"][start_name]
     expected = {
         launch_path: cfg["benchmark_launch_sha256"],
@@ -33,22 +46,28 @@ def prepare(start_name, config_path, launch_path, spawn_launch_path, world_path,
            for v in numbers):
         raise ValueError("invalid frozen spawn coordinates")
     source = launch_path.read_text()
-    block = ('if [[ "${WORLD}" == "bookstore" ]]; then\n'
-             '  SPAWN_X="1.23"\n'
-             '  SPAWN_Y="6.35"\n'
-             '  SPAWN_Z="0.11"\n'
-             '  SPAWN_YAW="-3.10"\n'
-             'fi')
+    default_values = {
+        "bookstore": ("1.23", "6.35", "0.11", "-3.10"),
+        "corridor": ("-8.11", "0.31", "0.10", "0.00"),
+    }
+    default_x, default_y, default_z, default_yaw = default_values[scene]
+    block = (
+        f'if [[ "${{WORLD}}" == "{scene}" ]]; then\n'
+        f'  SPAWN_X="{default_x}"\n'
+        f'  SPAWN_Y="{default_y}"\n'
+        f'  SPAWN_Z="{default_z}"\n'
+        f'  SPAWN_YAW="{default_yaw}"\n'
+        'fi')
     if source.count(block) != 1:
-        raise ValueError("BENCHMARK_SPAWN_BLOCK_NOT_UNIQUE")
-    replacement = ('if [[ "${WORLD}" == "bookstore" ]]; then\n'
+        raise ValueError(f"BENCHMARK_SPAWN_BLOCK_NOT_UNIQUE:{scene}")
+    replacement = (f'if [[ "${{WORLD}}" == "{scene}" ]]; then\n'
                    f'  SPAWN_X="{numbers[0]:.17g}"\n'
                    f'  SPAWN_Y="{numbers[1]:.17g}"\n'
                    f'  SPAWN_Z="{numbers[2]:.17g}"\n'
                    f'  SPAWN_YAW="{numbers[3]:.17g}"\n'
                    'fi')
-    # S0 is the benchmark's immutable default spawn; preserve its bytes.
-    modified = source.encode() if start_name == "S0" else source.replace(block, replacement).encode()
+    default_start = "S0" if scene == "bookstore" else "C0"
+    modified = source.encode() if start_name == default_start else source.replace(block, replacement).encode()
     mode = stat.S_IMODE(launch_path.stat().st_mode)
     with tempfile.NamedTemporaryFile(dir=launch_path.parent, delete=False) as tmp:
         tmp.write(modified)
@@ -56,7 +75,8 @@ def prepare(start_name, config_path, launch_path, spawn_launch_path, world_path,
     tmp_path.chmod(mode)
     os.replace(tmp_path, launch_path)
     manifest = {
-        "schema": "tag_ch2_bookstore_multistart_spawn_override_v1",
+        "schema": "tag_ch2_scene_multistart_spawn_override_v1",
+        "scene_id": scene,
         "start_name": start_name,
         "start": start,
         "configuration_sha256": sha(config_bytes),
@@ -64,9 +84,10 @@ def prepare(start_name, config_path, launch_path, spawn_launch_path, world_path,
         "patched_launch_sha256": sha(modified),
         "spawn_launch_sha256": actual[str(spawn_launch_path)],
         "world_sha256": actual[str(world_path)],
-        "modified_fields": [] if start_name == "S0" else ["SPAWN_X", "SPAWN_Y", "SPAWN_Z", "SPAWN_YAW"],
-        "spawn_override_applied": start_name != "S0",
+        "modified_fields": [] if start_name == default_start else ["SPAWN_X", "SPAWN_Y", "SPAWN_Z", "SPAWN_YAW"],
+        "spawn_override_applied": start_name != default_start,
         "benchmark_original_immutable": True,
+        "output_launch_sha256": sha(modified),
     }
     output_path.parent.mkdir(parents=True, exist_ok=True)
     output_path.write_text(json.dumps(manifest, indent=2) + "\n")
@@ -76,15 +97,26 @@ def prepare(start_name, config_path, launch_path, spawn_launch_path, world_path,
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--start", required=True)
-    parser.add_argument("--config", required=True, type=pathlib.Path)
+    parser.add_argument("--scene", choices=("bookstore", "corridor"), default="bookstore")
+    parser.add_argument("--benchmark-root", type=pathlib.Path, default=pathlib.Path("/opt/benchmark_ws"))
+    parser.add_argument("--config", type=pathlib.Path)
     parser.add_argument("--output", required=True, type=pathlib.Path)
     args = parser.parse_args()
+    cfg = args.config or pathlib.Path(__file__).parent / "config" / (
+        "bookstore_multistart_starts.json" if args.scene == "bookstore"
+        else "corridor_multistart_starts.json")
+    root = args.benchmark_root
+    spawn_candidates = (
+        root / "install/bme_ros2_navigation/share/bme_ros2_navigation/launch/spawn_robot.launch.py",
+        root / "simulation/Week-7-8-ROS2-Navigation/bme_ros2_navigation/launch/spawn_robot.launch.py",
+    )
+    spawn_launch = next((path for path in spawn_candidates if path.is_file()), None)
+    if spawn_launch is None:
+        raise SystemExit("BENCHMARK_SPAWN_LAUNCH_MISSING")
     print(json.dumps(prepare(
-        args.start, args.config,
-        pathlib.Path("/opt/benchmark_ws/launch.sh"),
-        pathlib.Path("/opt/benchmark_ws/install/bme_ros2_navigation/share/bme_ros2_navigation/launch/spawn_robot.launch.py"),
-        pathlib.Path("/opt/benchmark_ws/simulation/worlds/bookstore/bookstore.world"),
-        args.output), indent=2))
+        args.start, cfg, root / "launch.sh", spawn_launch,
+        root / "simulation/worlds" / args.scene / f"{args.scene}.world",
+        args.output, args.scene), indent=2))
 
 
 if __name__ == "__main__":

@@ -1477,11 +1477,196 @@ void test_replay_loader_negative_counterexamples()
   }
 }
 
+// Independent 3! enumeration for each directed graph. Coordinates are in map metres.
+// Only the external transport is simulated. Publish real ROS requests and read both files.
+void test_v68_node(const std::string & mode, const std::filesystem::path & tmp_dir)
+{
+  std::filesystem::create_directories(tmp_dir);
+  auto transport = std::make_shared<V64MatrixTransport>();
+  tag_ch2_test_set_planner_transport_factory([transport]() {return transport;});
+  rclcpp::NodeOptions opts;
+  opts.parameter_overrides({
+    rclcpp::Parameter("use_sim_time", true),
+    rclcpp::Parameter("required_source_revision", kRevision),
+    rclcpp::Parameter("output_directory", tmp_dir.string()),
+    rclcpp::Parameter("tag_ch2_selection_strategy", mode),
+    rclcpp::Parameter("query_budget", 16), rclcpp::Parameter("episode_query_budget", 450),
+    rclcpp::Parameter("full_plancost_episode_query_budget", 2400),
+    rclcpp::Parameter("full_plancost_max_decision_requests", 150),
+    rclcpp::Parameter("dp_budget", 32),
+    rclcpp::Parameter("max_candidates", 4), rclcpp::Parameter("planning_horizon", 3),
+    rclcpp::Parameter("distance_weight", 1.0), rclcpp::Parameter("sensor_range_m", 0.0),
+    rclcpp::Parameter("gain_exponent", 0.0), rclcpp::Parameter("candidate_gain_exponent", 0.0),
+    rclcpp::Parameter("relative_cost_slack", 0.10), rclcpp::Parameter("orientation_weight", 0.20)});
+  auto node = tag_ch2_test_make_online_decision_node(opts);
+  assert(node->get_parameter("tag_ch2_selection_strategy").as_string() == mode);
+  auto client = std::make_shared<rclcpp::Node>("v68_offline_client");
+  auto qos = rclcpp::QoS(10).reliable().durability_volatile();
+  auto req_pub = client->create_publisher<RequestMsg>("/explore/tag_ch2/decision_request", qos);
+  auto batch_pub = client->create_publisher<BatchMsg>("/explore/tag_ch2/frontier_batch", qos);
+  auto clock_pub = client->create_publisher<rosgraph_msgs::msg::Clock>("/clock", rclcpp::ClockQoS());
+  auto occ = client->create_publisher<nav_msgs::msg::OccupancyGrid>(
+    "/map", rclcpp::QoS(10).reliable().transient_local());
+  auto cost = client->create_publisher<nav2_msgs::msg::Costmap>(
+    "/global_costmap/costmap_raw", rclcpp::QoS(10).reliable());
+  std::vector<ResultMsg> results;
+  auto sub = client->create_subscription<ResultMsg>("/explore/tag_ch2/decision_result", qos,
+    [&](ResultMsg::ConstSharedPtr r) {results.push_back(*r);});
+  rclcpp::executors::SingleThreadedExecutor exec;
+  exec.add_node(node);
+  exec.add_node(client);
+  rosgraph_msgs::msg::Clock clock;
+  clock.clock.sec = 10;
+  auto tick = [&]() {
+      clock_pub->publish(clock);
+      exec.spin_some(5ms);
+      std::this_thread::sleep_for(5ms);
+    };
+  for (int i = 0; i < 200 && (!req_pub->get_subscription_count() ||
+    !batch_pub->get_subscription_count() || !cost->get_subscription_count() ||
+    !occ->get_subscription_count() || !sub->get_publisher_count() ||
+    node->get_clock()->now().seconds() < 9.5); ++i) {tick();}
+  occ->publish(make_occ());
+  cost->publish(make_cost());
+  for (int i = 0; i < 10; ++i) {tick();}
+
+  const double xs[] = {4.96, 5., 5.04, 5.04, 5.04};
+  for (std::size_t round = 0; round < 5; ++round) {
+    const auto id = round + 1;
+    const std::size_t m = round == 4 ? 1 : 3;
+    const Point2d points[] = {{xs[round],5.}, {3.8,5.}, {5.,6.4}, {6.6,5.}};
+    auto batch = make_batch(m, id);
+    batch.robot_pose.position.x = points[0].x;
+    batch.robot_pose.position.y = points[0].y;
+    for (std::size_t i = 1; i <= m; ++i) {
+      auto & c = batch.candidates.at(i - 1);
+      c.centroid.x = points[i].x;
+      c.centroid.y = points[i].y;
+      c.goal_point = c.center_point = c.centroid;
+    }
+    using Matrix = std::vector<std::vector<double>>;
+    Matrix graph = {{0,4.17,4.18,4.22},{0,0,3.77,3.89},{0,4.50,0,5.22},{0,5.19,4.13,0}};
+    if (round == 2) {
+      graph = {{0,3.73,4.45,4.21},{0,0,5.18,4.61},{0,4.44,0,3.88},{0,5.38,5.57,0}};
+    }
+    if (round >= 3) {graph.assign(4, std::vector<double>(4, 4.));}
+    std::vector<std::uint32_t> order(m);
+    std::iota(order.begin(), order.end(), 0U);
+    std::vector<std::vector<std::uint32_t>> paths(m);
+    std::vector<double> best(m, 1e6);
+    do {
+      double sum = 0;
+      std::size_t prev = 0;
+      for (auto j : order) {sum += graph[prev][j+1]; prev = j+1;}
+      if (sum < best[order[0]]) {best[order[0]] = sum; paths[order[0]] = order;}
+    } while (std::next_permutation(order.begin(), order.end()));
+    const auto cap = 1.10 * *std::min_element(best.begin(), best.end());
+    double scale = 1.;
+    for (std::size_t i = 0; i < m; ++i) {
+      if (best[i] <= cap) {scale = std::max(scale, graph[0][i+1]);}
+    }
+    const bool moving = round == 1 || round == 2;
+    std::size_t first = 0;
+    double winner = -1e6;
+    std::vector<double> expected_scores(m);
+    for (std::size_t i = 0; i < m; ++i) {
+      if (best[i] > cap) {continue;}
+      const auto j = i+1;
+      const double dx = points[j].x - points[0].x;
+      const double dir = moving ? dx / std::hypot(dx,points[j].y-5.) : 0.;
+      double outgoing = 0.;
+      for (std::size_t other = 1; other <= m; ++other) {
+        if (other != j) {outgoing += graph[j][other];}
+      }
+      const double da = m == 1 ? 0. : (outgoing / (m - 1) - graph[0][j]) / scale;
+      const double score = mode == "FULL_PLANCOST_DP_V1" ? -best[i] :
+        mode == "FULL_PLANCOST_DA_V1" ? da :
+        mode == "FULL_PLANCOST_DIRECTION_V1" ? dir : da + 0.2*dir;
+      expected_scores[i] = score;
+      if (score > winner || (score == winner && best[i] < best[first])) {
+        first = i;
+        winner = score;
+      }
+    }
+    auto index = [&](const Point2d & p) {
+        for (std::size_t i=0; i<=m; ++i) {
+          if (std::hypot(p.x-points[i].x,p.y-points[i].y)<1e-6) {return i;}
+        }
+        throw std::runtime_error("unexpected query endpoint");
+      };
+    const auto prior = transport->sent_count.load();
+    transport->edge_fn = [&](const PlannerQueryRequest & req) {
+        const auto a = index(req.start.position), b = index(req.goal.position);
+        assert(b != 0 && a != b);
+        return graph.at(a).at(b);
+      };
+    batch_pub->publish(batch);
+    for (int i=0; i<4; ++i) {tick();}
+    req_pub->publish(make_request(batch,id));
+    const auto deadline = std::chrono::steady_clock::now()+4s;
+    while (results.size() < id && std::chrono::steady_clock::now()<deadline) {tick();}
+    assert(results.size() == id);
+    const auto & res = results.back();
+    std::cerr << mode << " case=" << id << " expected=" << first << " actual="
+              << res.selected_source_index << " reason=" << res.reason << std::endl;
+    assert(res.status == ResultMsg::STATUS_ONLINE_SELECTED);
+    assert(res.decision_id == id && res.batch_id == id && res.session_id == batch.session_id);
+    assert(res.submitted_queries == m*m && transport->sent_count.load()-prior == m*m);
+    assert(res.selected_source_index == first && res.selected_sequence == paths[first]);
+    nlohmann::json audit, trace;
+    const auto prefix = "decision_"+std::to_string(id);
+    std::ifstream(tmp_dir/(prefix+".json")) >> audit;
+    std::ifstream(tmp_dir/(prefix+"_traces.json")) >> trace;
+    for (const auto * record : {&audit,&trace}) {
+      assert(record->at("selection_strategy") == mode && record->at("solved_horizon") == m);
+      assert(record->at("decision_id") == id && record->at("candidate_count") == m);
+    }
+    assert(audit.at("selected_sequence_source_indices") == paths[first]);
+    assert(trace.at("motion_heading_valid") == moving);
+    assert(trace.at("horizon_attempts").size() == 1);
+    assert(trace.at("resolved_relation_count") == m*m);
+    assert(trace.at("selected_sequence").size() == m);
+    for (std::size_t i=0; i<m; ++i) {
+      if (mode != "FULL_PLANCOST_DP_V1") {
+        const auto & item = trace.at("first_goal_scores").at(i);
+        assert(item.at("first") == i + 1 && item.at("in_cost_band") == (best[i] <= cap));
+        if (best[i] <= cap) {
+          assert(std::abs(item.at("combined_score").get<double>() - expected_scores[i]) < 1e-5);
+        } else {
+          assert(item.at("combined_score").is_null());
+        }
+      }
+      assert(trace.at("frozen_candidates")[i].at("source_index") == i);
+      assert(trace.at("selected_sequence")[i] == paths[first][i]+1);
+      const auto & f = trace.at("horizon_attempts")[0].at("first_target_costs")[i];
+      assert(f.at("first") == i+1 && std::abs(f.at("cost").get<double>()-best[i]) < 1e-5);
+    }
+    std::set<std::pair<std::size_t,std::size_t>> seen;
+    for (const auto & q : trace.at("query_trace")) {
+      auto a = q.at("source").get<std::size_t>(), b = q.at("target").get<std::size_t>();
+      assert(a<=m && b>=1 && b<=m && a!=b && seen.emplace(a,b).second);
+      assert(q.at("admission_accepted") == true && q.at("submitted") == true);
+      assert(std::abs(q.at("cost_after").get<double>()-graph[a][b])<1e-5);
+      assert(std::abs(q.at("physical_path_length_m").get<double>()-graph[a][b])<1e-5);
+    }
+    assert(seen.size() == m*m);
+    std::cout << "V68_NODE " << mode << " " << id << " "
+              << nlohmann::json(paths[first]) << " " << nlohmann::json(res.selected_sequence)
+              << " " << seen.size() << std::endl;
+  }
+  tag_ch2_test_set_planner_transport_factory({});
+}
+
 }  // namespace
 
 int main(int argc, char ** argv)
 {
   rclcpp::init(argc, argv);
+  if (argc == 4 && std::string(argv[1]) == "--v68") {
+    test_v68_node(argv[2], argv[3]);
+    rclcpp::shutdown();
+    return 0;
+  }
   std::optional<std::filesystem::path> replay_dir;
   for (int i = 1; i < argc; ++i) {
     if (std::string(argv[i]) == "--replay") {

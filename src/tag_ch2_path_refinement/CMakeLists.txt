@@ -94,9 +94,20 @@ if(BUILD_TESTING)
   target_link_libraries(test_tag_ch2_cost_model_golden PRIVATE tag_ch2_core)
   target_compile_options(test_tag_ch2_cost_model_golden PRIVATE -Wall -Wextra -Wpedantic)
   add_test(NAME test_tag_ch2_cost_model_golden COMMAND test_tag_ch2_cost_model_golden)
+  add_executable(test_tag_ch2_v6_8_exhaustive_65536_and_four_mode
+    test/test_tag_ch2_v6_8_exhaustive_65536_and_four_mode.cpp)
+  target_link_libraries(test_tag_ch2_v6_8_exhaustive_65536_and_four_mode PRIVATE tag_ch2_core)
+  target_compile_options(test_tag_ch2_v6_8_exhaustive_65536_and_four_mode PRIVATE -Wall -Wextra -Wpedantic)
+  add_test(NAME test_tag_ch2_v6_8_exhaustive_65536_and_four_mode
+    COMMAND test_tag_ch2_v6_8_exhaustive_65536_and_four_mode)
   find_package(Threads REQUIRED)
   target_link_libraries(test_tag_ch2_integration PRIVATE Threads::Threads)
 endif()
+
+add_executable(tag_ch2_v6_8_dp_timing_bench
+  tools/tag_ch2_v6_8_dp_timing_bench.cpp)
+target_link_libraries(tag_ch2_v6_8_dp_timing_bench PRIVATE tag_ch2_core)
+target_compile_options(tag_ch2_v6_8_dp_timing_bench PRIVATE -Wall -Wextra -Wpedantic)
 
 include(CMakePackageConfigHelpers)
 configure_package_config_file(

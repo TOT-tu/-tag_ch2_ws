@@ -8,6 +8,11 @@ output=""
 configuration=""
 scene="bookstore"
 start_name="S0"
+start_alias=""
+repetition=1
+seed=""
+plan_key=""
+identity_manifest=""
 scene_sha="NOT_VERIFIED"
 source_revision=""
 deployment_manifest=""
@@ -36,6 +41,11 @@ while (($#)); do
     --configuration) configuration=$2; shift 2 ;;
     --scene) scene=$2; shift 2 ;;
     --start-name) start_name=$2; shift 2 ;;
+    --start-alias) start_alias=$2; shift 2 ;;
+    --repetition) repetition=$2; shift 2 ;;
+    --seed) seed=$2; shift 2 ;;
+    --plan-key) plan_key=$2; shift 2 ;;
+    --identity-manifest) identity_manifest=$2; shift 2 ;;
     --scene-sha) scene_sha=$2; shift 2 ;;
     --readiness-only) mode_flags+=(readiness); shift ;;
     --source-revision) source_revision=$2; shift 2 ;;
@@ -94,6 +104,11 @@ fi
 if (( ${#mode_flags[@]} == 1 )); then
   mode=${mode_flags[0]}
 fi
+if [[ "$mode" == readiness && ( "$calibration_only" == true ||
+      "$engineering_pilot" == true ) ]]; then
+  echo E2_READINESS_MODE_CONFLICT >&2
+  exit 2
+fi
 if [[ "$calibration_only" == true && "$mode" != run && "$mode" != preflight ]]; then
   echo E2_CALIBRATION_MODE_INVALID >&2; exit 2
 fi
@@ -118,12 +133,23 @@ if [[ -n "$diagnostic_max_navigate_submissions" ]]; then
   (( diagnostic_max_navigate_submissions <= 100 )) || { echo E2_DIAGNOSTIC_NAVIGATION_OVERRIDE_EXCEEDS_LIMIT >&2; exit 2; }
 fi
 [[ "$scene" == bookstore || "$scene" == corridor ]] || { echo E2_SCENE_INVALID >&2; exit 2; }
-[[ "$start_name" == S0 || "$start_name" == S1 ]] || { echo E2_START_NAME_INVALID >&2; exit 2; }
+if [[ "$scene" == bookstore ]]; then
+  [[ "$start_name" == S0 || "$start_name" == S1 || "$start_name" == S2 ]] || { echo E2_START_NAME_INVALID >&2; exit 2; }
+else
+  [[ "$start_name" == C0 || "$start_name" == C1 || "$start_name" == C2 ]] || { echo E2_START_NAME_INVALID >&2; exit 2; }
+fi
+[[ "$repetition" == 1 || "$repetition" == 2 ]] || { echo E2_REPETITION_INVALID >&2; exit 2; }
 if [[ "$diagnostic_only" == true ]]; then
   if [[ -n "$diagnostic_params_file" ]]; then
     params_file="$diagnostic_params_file"
   elif [[ "$algorithm_id" == "TWO_STAGE_OURS_ONLINE" ]]; then
     params_file="$(dirname "$0")/config/tag_ch2_online_explorer_ours.yaml"
+  elif [[ "$algorithm_id" == "FULL_PLANCOST_DP_V1" ]]; then
+    params_file="$(dirname "$0")/config/tag_ch2_online_explorer_full_plancost_dp.yaml"
+  elif [[ "$algorithm_id" == "FULL_PLANCOST_DA_V1" ]]; then
+    params_file="$(dirname "$0")/config/tag_ch2_online_explorer_full_plancost_da.yaml"
+  elif [[ "$algorithm_id" == "FULL_PLANCOST_DIRECTION_V1" ]]; then
+    params_file="$(dirname "$0")/config/tag_ch2_online_explorer_full_plancost_direction.yaml"
   elif [[ "$algorithm_id" == "FULL_PLANCOST_DA_DIRECTION_V1" ]]; then
     params_file="$(dirname "$0")/config/tag_ch2_online_explorer_full_plancost_da_direction.yaml"
   fi
@@ -133,6 +159,12 @@ elif [[ "$algorithm_id" == "HEURISTIC_DP_ONLINE" ]]; then
   params_file="$(dirname "$0")/config/tag_ch2_online_explorer_heuristic.yaml"
 elif [[ "$algorithm_id" == "TWO_STAGE_OURS_ONLINE" ]]; then
   params_file="$(dirname "$0")/config/tag_ch2_online_explorer_ours.yaml"
+elif [[ "$algorithm_id" == "FULL_PLANCOST_DP_V1" ]]; then
+  params_file="$(dirname "$0")/config/tag_ch2_online_explorer_full_plancost_dp.yaml"
+elif [[ "$algorithm_id" == "FULL_PLANCOST_DA_V1" ]]; then
+  params_file="$(dirname "$0")/config/tag_ch2_online_explorer_full_plancost_da.yaml"
+elif [[ "$algorithm_id" == "FULL_PLANCOST_DIRECTION_V1" ]]; then
+  params_file="$(dirname "$0")/config/tag_ch2_online_explorer_full_plancost_direction.yaml"
 elif [[ "$algorithm_id" == "FULL_PLANCOST_DA_DIRECTION_V1" ]]; then
   params_file="$(dirname "$0")/config/tag_ch2_online_explorer_full_plancost_da_direction.yaml"
 else
@@ -149,18 +181,61 @@ elif [[ "$diagnostic_only" == true ]]; then
 else
   effective_max_navigate_submissions="100"
 fi
-python3 - "$mode" "$algorithm_id" "$episode_id" "$output" "$configuration" "$scene" "$start_name" "$scene_sha" "$enable_nav_stall_observer" "$nav_stall_observer_config" "$diagnostic_only" "$effective_max_navigate_submissions" "$calibration_only" "$engineering_pilot" "$candidate_gain_exponent" <<'PY'
-import json, pathlib, sys
+python3 - "$mode" "$algorithm_id" "$episode_id" "$output" "$configuration" "$scene" "$start_name" "$scene_sha" "$enable_nav_stall_observer" "$nav_stall_observer_config" "$diagnostic_only" "$effective_max_navigate_submissions" "$calibration_only" "$engineering_pilot" "$candidate_gain_exponent" "$start_alias" "$repetition" "$seed" "$plan_key" "$identity_manifest" "$(cd "$(dirname "$0")/../.." && pwd)" <<'PY'
+import json, os, pathlib, sys
 from scripts.e2.e2_experiment_config import ALGORITHMS, validate_config
-mode, algorithm_id, episode_id, output, config_path, scene, start_name, scene_sha, observer_enabled, observer_config_path, diagnostic_only, effective_max_navigate_submissions, calibration_only, engineering_pilot, candidate_gain_exponent = sys.argv[1:]
+from scripts.e2.multistart_contract import identity_contract_error, resolve_scene_start, verify_episode_identity
+(mode, algorithm_id, episode_id, output, config_path, scene, start_name, scene_sha,
+ observer_enabled, observer_config_path, diagnostic_only, effective_max_navigate_submissions,
+ calibration_only, engineering_pilot, candidate_gain_exponent, start_alias, repetition,
+ seed, plan_key, identity_path, repo_root) = sys.argv[1:]
 cfg = validate_config(json.loads(pathlib.Path(config_path).read_text()))
 if algorithm_id not in ALGORITHMS:
     raise SystemExit('E2_ALGORITHM_ID_INVALID')
 algo_cfg = dict(cfg['algorithms'][algorithm_id])
-if algorithm_id == 'FULL_PLANCOST_DA_DIRECTION_V1':
+if algorithm_id in ('FULL_PLANCOST_DP_V1', 'FULL_PLANCOST_DA_V1', 'FULL_PLANCOST_DIRECTION_V1', 'FULL_PLANCOST_DA_DIRECTION_V1'):
     algo_cfg['candidate_gain_exponent'] = float(candidate_gain_exponent)
 root = pathlib.Path(output)
+if root.exists():
+    raise SystemExit('E2_OUTPUT_PATH_ALREADY_EXISTS')
+identity = None
+if identity_path:
+    try:
+        identity = json.loads(pathlib.Path(identity_path).read_text())
+    except (OSError, ValueError) as exc:
+        raise SystemExit('E2_IDENTITY_MANIFEST_INVALID: ' + str(exc))
+    if not verify_episode_identity(identity):
+        raise SystemExit('E2_IDENTITY_DIGEST_INVALID')
+    error = identity_contract_error(identity)
+    if error:
+        raise SystemExit("E2_" + error)
+    expected_alias = start_alias or (f"B{start_name[1:]}" if scene == "bookstore" else start_name)
+    world_root = pathlib.Path(os.environ.get(
+        "TAG_CH2_BENCHMARK_WORLDS",
+        "/home/robot/autonomous-exploration-demo-benchmark/simulation/worlds"))
+    try:
+        resolved = resolve_scene_start(pathlib.Path(repo_root), scene, expected_alias,
+                                       world_root=world_root)
+    except (OSError, ValueError) as exc:
+        raise SystemExit('E2_SCENE_START_RESOLUTION_FAILED: ' + str(exc))
+    identity_fields = ("scene_id", "start_alias", "start_name", "start_pose_world",
+                       "start_pose_sha256", "start_config_sha256",
+                       "roi_definition_sha256", "world_sha256")
+    if (identity.get('scene_id') != scene or identity.get('start_name') != start_name or
+            identity.get('start_alias') != expected_alias or identity.get('episode_id') != episode_id or
+            identity.get('algorithm_id') != algorithm_id or identity.get('repetition') != int(repetition) or
+            identity.get('seed') != (int(seed) if seed else None) or
+            identity.get('plan_key') != plan_key or
+            (scene_sha != 'NOT_VERIFIED' and identity.get('world_sha256') != scene_sha) or
+            any(identity.get(key) != resolved.get(key) for key in identity_fields)):
+        raise SystemExit('E2_IDENTITY_BINDING_MISMATCH')
+elif scene != 'bookstore' or start_name == 'S2':
+    raise SystemExit('E2_IDENTITY_MANIFEST_REQUIRED')
+if start_alias and start_alias != (f"B{start_name[1:]}" if scene == "bookstore" else start_name):
+    raise SystemExit('E2_START_ALIAS_MISMATCH')
 root.mkdir(parents=True, exist_ok=False)
+if identity is not None:
+    (root/'identity_manifest.json').write_text(json.dumps(identity, indent=2, sort_keys=True)+'\n')
 if observer_enabled == 'true' and observer_config_path:
     import hashlib
     from scripts.e2.nav_stall_observer import validate_config as validate_observer_config
@@ -171,7 +246,7 @@ if observer_enabled == 'true' and observer_config_path:
         raise SystemExit('E2_NAV_STALL_OBSERVER_CONFIG_INVALID: ' + str(exc))
     raw=observer_path.read_bytes()
     (root/'nav_stall_observer_config_identity.json').write_text(json.dumps({'path':str(observer_path),'sha256':hashlib.sha256(raw).hexdigest(),'schema':observer_data.get('schema')},indent=2,sort_keys=True)+'\n')
-payload = {'schema':'tag_ch2_e2_episode_request_v1','status':('PREFLIGHT_ONLY' if mode == 'preflight' else 'READINESS_ONLY' if mode == 'readiness' else 'AUTHORIZED_FOR_RUN'),'algorithm_id':algorithm_id,'episode_id':episode_id,'scene_id':scene,'start_name':start_name,'scene_sha256':scene_sha,'configuration':algo_cfg,'real_ros_start_count':0,'real_action_submission_count':0,'max_navigate_submissions':('NOT_APPLICABLE' if effective_max_navigate_submissions == 'NOT_APPLICABLE' else int(effective_max_navigate_submissions)),'diagnostic_navigation_override':(int(effective_max_navigate_submissions) if diagnostic_only == 'true' and effective_max_navigate_submissions not in ('8', 'NOT_APPLICABLE') else None),'nav_stall_observer_enabled':observer_enabled == 'true','engineering_pilot':engineering_pilot == 'true','execution_class':'ENGINEERING_PILOT_ONLY' if engineering_pilot == 'true' else 'CALIBRATION_ONLY' if calibration_only == 'true' else 'DIAGNOSTIC_ONLY' if diagnostic_only == 'true' else 'NORMAL','formal_episode_admission':'NOT_ADMITTED' if calibration_only == 'true' or diagnostic_only == 'true' else 'UNDECIDED'}
+payload = {'schema':'tag_ch2_e2_episode_request_v1','status':('PREFLIGHT_ONLY' if mode == 'preflight' else 'READINESS_ONLY' if mode == 'readiness' else 'AUTHORIZED_FOR_RUN'),'algorithm_id':algorithm_id,'episode_id':episode_id,'scene_id':scene,'start_name':start_name,'start_alias':start_alias or (f"B{start_name[1:]}" if scene == 'bookstore' else start_name),'repetition':int(repetition),'seed_recorded':int(seed) if seed else None,'seed_applied_to_simulator':'NOT_VERIFIED','plan_key':plan_key or (identity or {}).get('plan_key'),'identity_sha256':(identity or {}).get('identity_sha256'),'scene_sha256':scene_sha,'configuration':algo_cfg,'real_ros_start_count':0,'real_action_submission_count':0,'max_navigate_submissions':('NOT_APPLICABLE' if effective_max_navigate_submissions == 'NOT_APPLICABLE' else int(effective_max_navigate_submissions)),'diagnostic_navigation_override':(int(effective_max_navigate_submissions) if diagnostic_only == 'true' and effective_max_navigate_submissions not in ('8', 'NOT_APPLICABLE') else None),'nav_stall_observer_enabled':observer_enabled == 'true','engineering_pilot':engineering_pilot == 'true','execution_class':'ENGINEERING_PILOT_ONLY' if engineering_pilot == 'true' else 'CALIBRATION_ONLY' if calibration_only == 'true' else 'DIAGNOSTIC_ONLY' if diagnostic_only == 'true' else 'NORMAL','formal_episode_admission':'NOT_ADMITTED' if calibration_only == 'true' or diagnostic_only == 'true' else 'UNDECIDED'}
 (root/'episode_request.json').write_text(json.dumps(payload, indent=2, sort_keys=True)+'\n')
 print(json.dumps(payload, sort_keys=True))
 PY
@@ -186,6 +261,10 @@ if [[ "$mode" == "preflight" || "$mode" == "run" || "$mode" == "readiness" ]]; t
   query_budget=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["algorithms"][sys.argv[2]]["query_budget"])' "$configuration" "$algorithm_id")
   max_candidates=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["algorithms"][sys.argv[2]]["max_candidates"])' "$configuration" "$algorithm_id")
   planning_horizon=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["algorithms"][sys.argv[2]]["planning_horizon"])' "$configuration" "$algorithm_id")
+  episode_limit=450
+  if [[ "$algorithm_id" == FULL_PLANCOST_* ]]; then
+    episode_limit=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["algorithms"][sys.argv[2]]["full_plancost_episode_query_budget"])' "$configuration" "$algorithm_id")
+  fi
   dp_budget=""
   phase1_alpha=""
   if [[ "$mode" == "preflight" ]]; then
@@ -194,10 +273,21 @@ if [[ "$mode" == "preflight" || "$mode" == "run" || "$mode" == "readiness" ]]; t
     max_navigate_submissions=100
     [[ "$diagnostic_only" == true ]] && max_navigate_submissions=8
     [[ "$diagnostic_only" == true && -n "$diagnostic_max_navigate_submissions" ]] && max_navigate_submissions="$diagnostic_max_navigate_submissions"
-    args=(--source-revision "$source_revision" --output "$output" --deployment-manifest "$deployment_manifest" --duration-s "$duration_s" --scene "$scene" --start-name "$start_name" --scene-sha "$scene_sha" --mode EXPERIMENT_MODE --max-decisions 150 --max-planner-submissions 450 --max-navigate-submissions "$max_navigate_submissions" --lifecycle-gate-mode "$lifecycle_gate_mode")
+    args=(--source-revision "$source_revision" --output "$output" --deployment-manifest "$deployment_manifest" --duration-s "$duration_s" --scene "$scene" --start-name "$start_name" --scene-sha "$scene_sha" --mode EXPERIMENT_MODE --max-decisions 150 --max-planner-submissions "$episode_limit" --max-navigate-submissions "$max_navigate_submissions" --lifecycle-gate-mode "$lifecycle_gate_mode")
   fi
+  if [[ "$mode" == preflight && "$algorithm_id" == FULL_PLANCOST_* ]]; then
+    args+=(--max-planner-submissions "$episode_limit")
+  fi
+  resolved_start_alias=$start_alias
+  if [[ -z "$resolved_start_alias" ]]; then
+    if [[ "$scene" == bookstore ]]; then resolved_start_alias="B${start_name#S}"; else resolved_start_alias="$start_name"; fi
+  fi
+  args+=(--start-alias "$resolved_start_alias" --repetition "$repetition")
+  [[ -n "$seed" ]] && args+=(--seed "$seed")
+  [[ -n "$plan_key" ]] && args+=(--plan-key "$plan_key")
+  [[ -n "$identity_manifest" ]] && args+=(--identity-manifest "$identity_manifest")
   args+=(--ours-endgame-policy-mode "$ours_endgame_policy_mode")
-  if [[ "$algorithm_id" == "FULL_PLANCOST_DA_DIRECTION_V1" ]]; then
+  if [[ "$algorithm_id" == "FULL_PLANCOST_DP_V1" || "$algorithm_id" == "FULL_PLANCOST_DA_V1" || "$algorithm_id" == "FULL_PLANCOST_DIRECTION_V1" || "$algorithm_id" == "FULL_PLANCOST_DA_DIRECTION_V1" ]]; then
     args+=(--candidate-gain-exponent "$candidate_gain_exponent")
   fi
   [[ "$calibration_only" == true ]] && args+=(--calibration-only)
@@ -211,13 +301,22 @@ if [[ "$mode" == "preflight" || "$mode" == "run" || "$mode" == "readiness" ]]; t
   [[ "$algorithm_id" == "ORIGINAL_MRTSP" ]] && args+=(--skip-tag-ch2)
   if [[ "$mode" != "preflight" ]]; then
     [[ "$mode" == "run" ]] && args+=(--real-execution-authorized) || args+=(--readiness-only)
-    args+=(--params-file "$params_file" --algorithm-id "$algorithm_id")
+    args+=(--algorithm-id "$algorithm_id")
+  fi
+  if [[ "$mode" != "preflight" || -n "$identity_manifest" ]]; then
+    args+=(--params-file "$params_file")
     if [[ "$algorithm_id" != "ORIGINAL_MRTSP" ]]; then
       dp_budget=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["algorithms"][sys.argv[2]]["dp_budget"])' "$configuration" "$algorithm_id")
       phase1_alpha=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["algorithms"][sys.argv[2]]["phase1_alpha"])' "$configuration" "$algorithm_id")
-      args+=(--query-budget "$query_budget" --planning-horizon "$planning_horizon" --max-candidates "$max_candidates" --episode-query-budget 450 --dp-budget "$dp_budget" --phase1-alpha "$phase1_alpha")
+      args+=(--query-budget "$query_budget" --planning-horizon "$planning_horizon" --max-candidates "$max_candidates" --episode-query-budget "$episode_limit" --dp-budget "$dp_budget" --phase1-alpha "$phase1_alpha")
     fi
   fi
+  python3 - "$output/runner_invocation_argv.json" "$runner" "${args[@]}" <<'PYARGV'
+import json, pathlib, sys
+
+path = pathlib.Path(sys.argv[1])
+path.write_text(json.dumps({"argv": sys.argv[2:]}, indent=2) + "\n")
+PYARGV
   if [[ "$mode" == "preflight" ]]; then
     set +e
     E2_EPISODE_ID="$episode_id" timeout "$wall_time_safety_limit" "$runner" "${args[@]}"
@@ -235,19 +334,42 @@ import json, pathlib, sys
 root = pathlib.Path(sys.argv[1]); episode_id = sys.argv[2]; runner_code = int(sys.argv[3])
 preflight_path = root / "preflight_result.json"
 observer_path = root / "nav_stall_observer_request.json"
+preflight = {}
 preflight_status = None; runtime_started = None
-try: preflight_status = json.loads(preflight_path.read_text()).get("preflight")
+try:
+    preflight = json.loads(preflight_path.read_text())
+    preflight_status = preflight.get("preflight")
 except (OSError, ValueError): pass
 try: runtime_started = json.loads(observer_path.read_text()).get("runtime_started")
 except (OSError, ValueError): pass
 try: request = json.loads((root / "episode_request.json").read_text())
 except (OSError, ValueError): request = {}
+has_identity = request.get("identity_sha256") is not None
+if has_identity:
+    identity_matches = (
+        preflight.get("identity_sha256") == request.get("identity_sha256") and
+        preflight.get("scene_id") == request.get("scene_id") and
+        preflight.get("start_name") == request.get("start_name") and
+        preflight.get("start_alias") == request.get("start_alias") and
+        preflight.get("repetition") == request.get("repetition") and
+        preflight.get("plan_key") == request.get("plan_key") and
+        preflight.get("seed_recorded") == request.get("seed_recorded") and
+        preflight.get("seed_applied_to_simulator") == "NOT_VERIFIED"
+    )
+else:
+    identity_matches = preflight.get("identity_sha256") in (None, "NOT_SUPPLIED")
 status = "PASS" if (runner_code == 0 and preflight_status == "PASS" and runtime_started is False
-                     and request.get("episode_id") == episode_id and request.get("status") == "PREFLIGHT_ONLY") else "FAIL"
+                     and request.get("episode_id") == episode_id and request.get("status") == "PREFLIGHT_ONLY"
+                     and identity_matches and request.get("real_ros_start_count") == 0
+                     and request.get("real_action_submission_count") == 0) else "FAIL"
 payload = {"schema":"tag_ch2_e2_preflight_forwarding_status_v1","e2_mode":"preflight",
     "e1_invoked":True,"e1_exit_code":runner_code,"e1_timeout":runner_code == 124,
     "preflight_result_path":str(preflight_path),"observer_request_path":str(observer_path),
-    "preflight_result_status":preflight_status,"observer_runtime_started":runtime_started,"status":status}
+    "preflight_result_status":preflight_status,"observer_runtime_started":runtime_started,
+    "identity_binding_status":("PASS" if identity_matches and has_identity else
+                               "NOT_REQUIRED_LEGACY" if identity_matches else "FAIL"),
+    "real_ros_start_count":request.get("real_ros_start_count"),
+    "real_action_submission_count":request.get("real_action_submission_count"),"status":status}
 (root / "preflight_forwarding_status.json").write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n")
 if status != "PASS": raise SystemExit(runner_code if runner_code else 1)
 PY
