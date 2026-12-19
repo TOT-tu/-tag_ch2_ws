@@ -1,0 +1,45 @@
+uid=1000(robot) gid=1000(robot) 组=1000(robot),4(adm),24(cdrom),27(sudo),30(dip),46(plugdev),122(lpadmin),135(lxd),136(sambashare),999(docker)
+host 2 -j2 sha256:8a4fb7bc31bc7ea81893e34e5d979acd02bf8f220ed95f17c56500242c2a1e59
+uid=1000(ubuntu) gid=1000(ubuntu) groups=1000(ubuntu)
+jazzy 2 -j2
+[ 86%] Built target tag_ch2_map_adapter
+[ 90%] Building CXX object CMakeFiles/test_tag_ch2_v6_7_prefilter_production.dir/src/tag_ch2_online_decision_node.cpp.o
+[ 95%] Building CXX object CMakeFiles/test_tag_ch2_v6_7_prefilter_production.dir/test/test_tag_ch2_v6_7_prefilter_production.cpp.o
+[100%] Linking CXX executable test_tag_ch2_v6_7_prefilter_production
+[100%] Built target test_tag_ch2_v6_7_prefilter_production
+UpdateCTestConfiguration  from :/out/build/tag_ch2_ros_adapter/CTestConfiguration.ini
+Parse Config file:/out/build/tag_ch2_ros_adapter/CTestConfiguration.ini
+ Add coverage exclude regular expressions.
+UpdateCTestConfiguration  from :/out/build/tag_ch2_ros_adapter/CTestConfiguration.ini
+Parse Config file:/out/build/tag_ch2_ros_adapter/CTestConfiguration.ini
+Test project /out/build/tag_ch2_ros_adapter
+Constructing a list of tests
+Done constructing a list of tests
+Updating test list for fixtures
+Added 0 tests to meet fixture requirements
+Checking test dependency graph...
+Checking test dependency graph end
+test 19
+    Start 19: test_tag_ch2_v6_7_prefilter_production
+
+19: Test command: /out/build/tag_ch2_ros_adapter/test_tag_ch2_v6_7_prefilter_production
+19: Working Directory: /out/build/tag_ch2_ros_adapter
+19: Test timeout computed to be: 30
+19: [INFO] [1797643076.098528945] [tag_ch2_online_decision_node]: TAG_CH2 online decision node ready; query_budget=16 build_source_revision=0248f357eb9539e1cd9d860385e97a80c62bb9e0 required_source_revision=ffffffffffffffffffffffffffffffffffffffff
+19: [INFO] [1797643078.307002368] [tag_ch2_online_decision_node]: TAG_CH2 online decision node ready; query_budget=16 build_source_revision=0248f357eb9539e1cd9d860385e97a80c62bb9e0 required_source_revision=ffffffffffffffffffffffffffffffffffffffff
+19: [INFO] [1797643080.467379244] [tag_ch2_online_decision_node]: TAG_CH2 online decision node ready; query_budget=16 build_source_revision=0248f357eb9539e1cd9d860385e97a80c62bb9e0 required_source_revision=ffffffffffffffffffffffffffffffffffffffff
+19: [INFO] [1797643081.271351974] [tag_ch2_online_decision_node]: MATRIX_START decision=2 batch=2 state=WAIT request_us=5787 wait_us=0 occ=3 cost=1
+19: [INFO] [1797643081.398048271] [tag_ch2_online_decision_node]: MATRIX_START decision=2 batch=2 state=ALIGNED request_us=132484 wait_us=126697 occ=3 cost=2
+19: [INFO] [1797643081.968294331] [tag_ch2_online_decision_node]: MATRIX_START decision=3 batch=3 state=WAIT request_us=5629 wait_us=0 occ=4 cost=2
+19: [INFO] [1797643082.597884440] [tag_ch2_online_decision_node]: MATRIX_START decision=4 batch=4 state=WAIT request_us=5728 wait_us=0 occ=5 cost=2
+19: [INFO] [1797643082.995418127] [tag_ch2_online_decision_node]: MATRIX_START decision=4 batch=4 state=EXPIRED request_us=403260 wait_us=397532 occ=6 cost=2
+19: V627 stable, aligned, cancel, bounded expiry, next request PASS
+19: test_tag_ch2_v6_7_prefilter_production: ALL PASS
+1/1 Test #19: test_tag_ch2_v6_7_prefilter_production ...   Passed    8.19 sec
+
+The following tests passed:
+	test_tag_ch2_v6_7_prefilter_production
+
+100% tests passed, 0 tests failed out of 1
+
+Total Test time (real) =   8.19 sec

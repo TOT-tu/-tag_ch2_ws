@@ -1,0 +1,8 @@
+[INFO] [1797643196.467131718] [tag_ch2_online_decision_node]: MATRIX_START decision=2 batch=2 state=WAIT request_us=5497 wait_us=0 occ=3 cost=1
+[INFO] [1797643196.594658505] [tag_ch2_online_decision_node]: MATRIX_START decision=2 batch=2 state=ALIGNED request_us=133025 wait_us=127528 occ=3 cost=2
+[INFO] [1797643197.190746688] [tag_ch2_online_decision_node]: MATRIX_START decision=3 batch=3 state=WAIT request_us=11224 wait_us=0 occ=4 cost=2
+[INFO] [1797643197.818019406] [tag_ch2_online_decision_node]: MATRIX_START decision=4 batch=4 state=WAIT request_us=5523 wait_us=0 occ=5 cost=2
+[INFO] [1797643198.220505083] [tag_ch2_online_decision_node]: MATRIX_START decision=4 batch=4 state=EXPIRED request_us=408010 wait_us=402487 occ=6 cost=2
+V627 stable, aligned, cancel, bounded expiry, next request PASS
+100% tests passed, 0 tests failed out of 26
+100% tests passed, 0 tests failed out of 13

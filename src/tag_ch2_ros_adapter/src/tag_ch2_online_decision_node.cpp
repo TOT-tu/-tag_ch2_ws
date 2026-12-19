@@ -1,3 +1,4 @@
+#include "tag_ch2_matrix_start.hpp"
 #include "tag_ch2_ros_adapter/tag_ch2_decision_ros_bridge.hpp"
 #include "tag_ch2_ros_adapter/tag_ch2_query_configuration.hpp"
 #include "tag_ch2_ros_adapter/tag_ch2_real_decision_oracle.hpp"
@@ -463,11 +464,21 @@ public:
     occupancy_sub_ = create_subscription<nav_msgs::msg::OccupancyGrid>(
       "/map", rclcpp::QoS(10).reliable().transient_local(),
       [this](nav_msgs::msg::OccupancyGrid::ConstSharedPtr message) {
+        const auto previous = full_plancost_mode_ ? maps_->observe().occupancy : nullptr;
         if (oracle_) {
           oracle_->ros_receive_occupancy(*message, get_clock()->now().nanoseconds(),
             std::chrono::steady_clock::now());
         } else {
           maps_->receive_occupancy(*message, get_clock()->now().nanoseconds());
+        }
+        if (previous) {
+          const auto current = maps_->observe().occupancy;
+          if (current && previous->epoch == current->epoch &&
+            previous->metadata.frame_id == current->metadata.frame_id &&
+            !grid_geometry_exactly_equal(previous->grid->geometry(), current->grid->geometry()))
+          {
+            matrix_start_.note_change(current->received_steady_time, current->epoch);
+          }
         }
       });
     cost_sub_ = create_subscription<nav2_msgs::msg::Costmap>(
@@ -563,6 +574,8 @@ private:
     }
     pending_request_ = request;
     preparation_started_ = std::chrono::steady_clock::now();
+    matrix_start_.begin(preparation_started_, decision_config_.prepare_duration);
+    matrix_wait_started_.reset();
     preparation_attempts_ = 0U;
     preparation_failure_reason_ = "PREPARATION_TIMEOUT";
     preparation_failure_ros_status_ =
@@ -641,6 +654,41 @@ private:
       publish_terminal(request, frontier_exploration_ros2::msg::TagCh2DecisionResult::STATUS_NO_VALID_DECISION,
         "INITIAL_FREEZE_PREPARATION_TIMEOUT:MISSING_JOINT_SNAPSHOT");
       return;
+    }
+    // Yield the single-threaded executor before freezing or sending any query.
+    // Each timer tick captures fresh records and validates the request again.
+    const auto now = std::chrono::steady_clock::now();
+    const auto & snapshot = *captured.snapshot;
+    const auto action = matrix_start_.check(full_plancost_mode_, now, snapshot.epoch,
+      snapshot.cost->received_steady_time, snapshot.occupancy->grid->geometry(),
+      snapshot.cost->grid->geometry());
+    using StartAction = MatrixStart::Action;
+    if (action != StartAction::PROCEED) {
+      if (!matrix_wait_started_ || action != StartAction::WAIT) {
+        const char * state = action == StartAction::WAIT ? "WAIT" :
+          action == StartAction::ALIGNED ? "ALIGNED" :
+          action == StartAction::RESET ? "EPOCH_RESET" : "EXPIRED";
+        RCLCPP_INFO(get_logger(),
+          "MATRIX_START decision=%llu batch=%llu state=%s request_us=%lld wait_us=%lld occ=%llu cost=%llu",
+          static_cast<unsigned long long>(request.decision_id),
+          static_cast<unsigned long long>(request.batch_id), state,
+          static_cast<long long>(std::chrono::duration_cast<std::chrono::microseconds>(
+            now - preparation_started_).count()),
+          static_cast<long long>(std::chrono::duration_cast<std::chrono::microseconds>(
+            now - matrix_wait_started_.value_or(now)).count()),
+          static_cast<unsigned long long>(snapshot.occupancy->receive_version),
+          static_cast<unsigned long long>(snapshot.cost->receive_version));
+      }
+      if (action == StartAction::WAIT) {
+        if (!matrix_wait_started_) {matrix_wait_started_ = now;}
+        return;
+      }
+      if (action == StartAction::RESET) {
+        publish_terminal(request,
+          frontier_exploration_ros2::msg::TagCh2DecisionResult::STATUS_NO_VALID_DECISION,
+          "INITIAL_FREEZE_MATRIX_EPOCH_RESET");
+        return;
+      }
     }
     JointSnapshotBuildRequest joint;
     joint.joint_snapshot_id = ++snapshot_id_;
@@ -1501,6 +1549,8 @@ private:
   bool active_cancelled_{false};
   bool safety_blocked_{false};
   std::optional<frontier_exploration_ros2::msg::TagCh2DecisionRequest> active_request_;
+  MatrixStart matrix_start_;
+  std::optional<SteadyTimePoint> matrix_wait_started_;
   std::optional<frontier_exploration_ros2::msg::TagCh2DecisionRequest> pending_request_;
   SteadyTimePoint preparation_started_{};
   std::uint64_t preparation_attempts_{0U};

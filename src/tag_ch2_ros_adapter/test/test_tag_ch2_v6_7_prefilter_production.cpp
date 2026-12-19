@@ -1,3 +1,5 @@
+#include "../src/tag_ch2_matrix_start.hpp"
+#include <frontier_exploration_ros2/msg/tag_ch2_decision_cancel.hpp>
 #include "tag_ch2_ros_adapter/tag_ch2_planner_action_executor.hpp"
 
 #ifdef NDEBUG
@@ -181,7 +183,7 @@ public:
 
 rclcpp::NodeOptions base_opts(
   const std::string & out_dir, double cand_alpha, double path_gain_exp = 0.0,
-  const std::string & strategy = "FULL_PLANCOST_DA_DIRECTION_V1")
+  const std::string & strategy = "FULL_PLANCOST_DA_DIRECTION_V1", double prepare = 0.25)
 {
   rclcpp::NodeOptions opts;
   opts.parameter_overrides({
@@ -200,7 +202,7 @@ rclcpp::NodeOptions base_opts(
     rclcpp::Parameter("query_budget", 16),
     rclcpp::Parameter("full_plancost_episode_query_budget", 2400),
     rclcpp::Parameter("full_plancost_max_decision_requests", 150),
-    rclcpp::Parameter("prepare_timeout_s", 0.25),
+    rclcpp::Parameter("prepare_timeout_s", prepare),
     rclcpp::Parameter("decision_cycle_duration_s", 5.0),
     rclcpp::Parameter("output_directory", out_dir)
   });
@@ -450,6 +452,99 @@ int main(int argc, char ** argv)
     }, 5000ms));
   }
 
+  // V6.27: deterministic boundaries independent of executor scheduling.
+  using A = MatrixStart::Action;
+  const MatrixStart::Time t{};
+  GridGeometry a{}, b{};
+  a.width = b.width = 200;
+  b.origin.y = 0.00484;
+  MatrixStart gate;
+  gate.begin(t, 5s);
+  assert(gate.check(true, t, 0, t, a, b) == A::PROCEED);
+  gate.note_change(t, 0);
+  gate.begin(t, 5s);
+  assert(gate.check(false, t, 0, t - 1ms, a, b) == A::PROCEED);
+  gate.begin(t, 5s);
+  assert(gate.check(true, t, 0, t, a, b) == A::PROCEED);
+  gate.begin(t + 1001ms, 5s);
+  assert(gate.check(true, t + 1001ms, 0, t - 1ms, a, b) == A::PROCEED);
+  gate.begin(t, 5s);
+  assert(gate.check(true, t, 0, t - 1ms, a, b) == A::WAIT);
+  assert(gate.check(true, t + 25ms, 1, t, a, a) == A::RESET);
+  gate.begin(t, 250ms);
+  assert(gate.check(true, t, 0, t - 1ms, a, b) == A::WAIT);
+  assert(gate.check(true, t + 125ms, 0, t, a, b) == A::EXPIRED);
+  gate.begin(t, 5s);
+  assert(gate.check(true, t, 0, t - 1ms, a, b) == A::WAIT);
+  gate.note_change(t + 350ms, 0);
+  assert(gate.check(true, t + 399ms, 0, t, a, b) == A::WAIT);
+  assert(gate.check(true, t + 400ms, 0, t, a, b) == A::EXPIRED);
+  assert(gate.check(true, t + 401ms, 0, t, a, b) == A::PROCEED);
+
+  // Exercise production subscriptions, timer, freeze, planner transport and result.
+  exec.remove_node(decision_node0);
+  decision_node0.reset();
+  using Cancel = frontier_exploration_ros2::msg::TagCh2DecisionCancel;
+  auto cancel_pub = harness->create_publisher<Cancel>("/explore/tag_ch2/decision_cancel", 10);
+  auto node = tag_ch2_test_make_online_decision_node(
+    base_opts((out_dir / "timing").string(), 0.0, 0.0, "FULL_PLANCOST_DA_DIRECTION_V1", 5.0));
+  exec.add_node(node);
+  clock_pub->publish(clk);
+  occ_pub->publish(make_occ());
+  cost_pub->publish(make_cost());
+  spin_until([]() {return false;}, 150ms);
+  auto count = [&]() {
+      std::lock_guard<std::mutex> lock(transport->mtx);
+      return transport->queried_endpoints.size();
+    };
+  for (unsigned id = 1; id <= 5; ++id) {
+    const auto batch = make_batch(id, batch1.candidates);
+    batch_pub->publish(batch);
+    if (id == 2) {occ_pub->publish(make_occ(201));}
+    if (id == 3) {occ_pub->publish(make_occ(202));}
+    if (id == 4) {occ_pub->publish(make_occ(203));}
+    if (id == 5) {cost_pub->publish(make_cost(204));}
+    spin_until([]() {return false;}, 75ms);
+    const auto before = count();
+    const auto old_results = results.size();
+    req_pub->publish(make_request(batch, id));
+    if (id == 2 || id == 3 || id == 4) {
+      spin_until([]() {return false;}, 120ms);
+      assert(count() == before && results.size() == old_results);
+      if (id == 2) {cost_pub->publish(make_cost(201));}
+      if (id == 3) {
+        Cancel cancel;
+        cancel.session_id = batch.session_id;
+        cancel.batch_id = id;
+        cancel.decision_id = id;
+        cancel.reason = Cancel::REASON_STOP;
+        cancel_pub->publish(cancel);
+        assert(spin_until([&]() {return results.size() > old_results;}, 1s));
+        assert(results.back().reason == "INITIAL_FREEZE_CANCELLED");
+        spin_until([]() {return false;}, 420ms);
+        assert(count() == before && results.size() == old_results + 1);
+        continue;
+      }
+      if (id == 4) {
+        occ_pub->publish(make_occ(204));
+        spin_until([]() {return false;}, 160ms);
+        assert(count() == before);
+      }
+    }
+    assert(spin_until([&]() {return count() > before;}, 250ms));
+    assert(spin_until([&]() {return results.size() > old_results;}, 5s));
+    assert(results.back().decision_id == id);
+    assert(results.back().status == ResultMsg::STATUS_ONLINE_SELECTED);
+    assert(count() == before + 16U);
+    const auto trace = nlohmann::json::parse(std::ifstream(
+      out_dir / "timing" / ("decision_" + std::to_string(id) + "_traces.json")));
+    const auto & frozen = trace.at("currency_diagnostics").at(0);
+    assert(frozen.at("frozen_occupancy_geometry").at("width") ==
+      (id == 1 ? 200 : id == 2 ? 201 : 204));
+    assert(frozen.at("frozen_cost_geometry").at("width") ==
+      (id == 1 ? 200 : id == 5 ? 204 : 201));
+  }
+  std::cout << "V627 stable, aligned, cancel, bounded expiry, next request PASS\n";
   std::cout << "test_tag_ch2_v6_7_prefilter_production: ALL PASS\n";
   rclcpp::shutdown();
   return 0;

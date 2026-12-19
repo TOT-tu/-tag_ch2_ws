@@ -1,0 +1,5 @@
+set -eo pipefail
+cd /out/build/tag_ch2_ros_adapter
+! grep -q -- -DNDEBUG compile_commands.json || exit 5
+cmake --build . --parallel 2 --target test_tag_ch2_v6_7_prefilter_production
+ctest -V -R '^test_tag_ch2_v6_7_prefilter_production$'

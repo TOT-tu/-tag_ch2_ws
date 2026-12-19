@@ -1,0 +1,13 @@
+set -eo pipefail
+grep -q '100% tests passed, 0 tests failed out of 26' tag_ch2_ros_adapter.log
+grep -q '100% tests passed, 0 tests failed out of 13' frontier_exploration_ros2.log
+cp build/tag_ch2_ros_adapter/Testing/Temporary/LastTest.log adapter.LastTest.log
+for f in cases.log adapter.LastTest.log;do
+ grep -q 'V627 stable, aligned, cancel, bounded expiry, next request PASS' "$f"
+ test "$(grep -c 'MATRIX_START decision=' "$f")" = 5
+ grep -q 'decision=2 batch=2 state=ALIGNED' "$f"
+ grep -q 'decision=4 batch=4 state=EXPIRED' "$f"
+done
+{ grep -E 'MATRIX_START decision=|V627 stable' adapter.LastTest.log; grep -h '100% tests passed' tag_ch2_ros_adapter.log frontier_exploration_ros2.log; } >excerpt.log
+sha256sum container check regress evidence cases.log build.log regress.log adapter.LastTest.log tag_ch2_ros_adapter.log frontier_exploration_ros2.log excerpt.log >checks.sha256
+sha256sum -c --quiet checks.sha256

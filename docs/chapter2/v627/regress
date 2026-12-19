@@ -1,0 +1,11 @@
+set -e
+export TAG_CH2_87003_FIXTURE=/out/replay
+for pkg in frontier_exploration_ros2 tag_ch2_ros_adapter tag_ch2_path_refinement; do
+  cd "/out/build/$pkg"
+  test -s compile_commands.json
+  ! grep -q -- -DNDEBUG compile_commands.json || exit 5
+  echo "$pkg Debug NDEBUG absent"
+done
+for pkg in tag_ch2_ros_adapter frontier_exploration_ros2; do
+  (cd /out/build/$pkg; ctest --output-on-failure -j1) > /out/$pkg.log 2>&1 || echo "$pkg failed"
+done
