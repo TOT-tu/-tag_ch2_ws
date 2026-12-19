@@ -15,6 +15,7 @@ import sys
 from typing import Any
 
 
+HOST_AUTHORITY = "/run/user/1000/gdm/Xauthority"
 EXPECTED = {
     "image_id": "sha256:8a4fb7bc31bc7ea81893e34e5d979acd02bf8f220ed95f17c56500242c2a1e59",
     "runtime": "runc",
@@ -99,7 +100,7 @@ def check_bindings(value, record, args):
         "/validation": (args.deployment, False),
         "/evidence_parent": (args.parent, True),
         "/tmp/.X11-unix": ("/tmp/.X11-unix", True),
-        "/tmp/c1_xauth": ("/run/user/1000/gdm/Xauthority", False),
+        EXPECTED["XAUTHORITY"]: (HOST_AUTHORITY, False),
     }
     checks = {"domain": value["ros_domain_id"] == "223",
               "id": record["Id"] == args.id, "name": record["Name"] == "/" + args.name,

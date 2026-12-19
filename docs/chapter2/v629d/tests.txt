@@ -1,0 +1,64 @@
+test_lifecycle (scripts.e2.test_formal_runtime_cleanup.WrapperTests) ...
+no_display 78 ['image']
+occupied 78 ['image', 'ps']
+first 78 ['image', 'ps', 'create', 'inspect', 'ps', 'rm', 'inspect', 'ps']
+g0 78 ['image', 'ps', 'create', 'inspect', 'ps', 'rm', 'inspect', 'ps']
+domain 78 ['image', 'ps', 'create', 'inspect', 'ps', 'rm', 'inspect', 'ps']
+missing 78 ['image', 'ps', 'create', 'inspect', 'ps', 'rm', 'inspect', 'ps']
+duplicate 78 ['image', 'ps', 'create', 'inspect', 'ps', 'rm', 'inspect', 'ps']
+source 78 ['image', 'ps', 'create', 'inspect', 'ps', 'rm', 'inspect', 'ps']
+rw 78 ['image', 'ps', 'create', 'inspect', 'ps', 'rm', 'inspect', 'ps']
+malformed 78 ['image', 'ps', 'create', 'inspect', 'ps', 'rm', 'inspect', 'ps']
+wrong 78 ['image', 'ps', 'create', 'inspect', 'ps']
+attach_timeout 78 ['image', 'ps', 'create', 'inspect', 'start', 'inspect', 'stop', 'inspect', 'ps', 'rm', 'inspect', 'ps']
+signal 78 ['image', 'ps', 'create', 'inspect', 'start', 'inspect', 'stop', 'inspect', 'ps', 'rm', 'inspect', 'ps']
+stop_fail 78 ['image', 'ps', 'create', 'inspect', 'start', 'inspect', 'stop', 'inspect', 'ps']
+foreign 78 ['image', 'ps', 'create', 'inspect', 'start', 'inspect', 'inspect', 'ps']
+ready_timeout 78 ['image', 'ps', 'create', 'inspect', 'start', 'inspect', 'stop', 'inspect', 'ps', 'rm', 'inspect', 'ps']
+create_fail 78 ['image', 'ps', 'create']
+invalid 78 ['image', 'ps', 'create']
+normal 0 ['image', 'ps', 'create', 'inspect', 'start', 'inspect', 'ps', 'rm', 'inspect', 'ps']
+ready 0 ['image', 'ps', 'create', 'inspect', 'start', 'inspect', 'ps', 'rm', 'inspect', 'ps']
+ready_inspect_timeout 78 ['image', 'ps', 'create', 'inspect', 'start', 'inspect', 'ps', 'rm', 'inspect', 'ps']
+nonzero 17 ['image', 'ps', 'create', 'inspect', 'start', 'inspect', 'inspect', 'ps', 'rm', 'inspect', 'ps']
+end 78 ['image', 'ps', 'create', 'inspect', 'start', 'inspect', 'ps', 'rm', 'inspect', 'ps']
+end_wrong 78 ['image', 'ps', 'create', 'inspect', 'start', 'inspect', 'ps']
+remove 78 ['image', 'ps', 'create', 'inspect', 'start', 'inspect', 'ps', 'rm', 'inspect', 'ps']
+exists 78 ['image', 'ps', 'create', 'inspect', 'start', 'inspect', 'ps', 'rm', 'inspect', 'ps']
+daemon 78 ['image', 'ps', 'create', 'inspect', 'start', 'inspect', 'ps', 'rm', 'inspect', 'ps']
+collision 78 ['image', 'ps', 'create', 'inspect', 'start', 'inspect', 'ps', 'rm', 'inspect', 'ps']
+busy 78 ['image', 'ps', 'create', 'inspect', 'start', 'inspect', 'ps']
+test_dirty_uncommitted_repo_is_rejected_even_when_manifest_matches_head (scripts.e2.test_ch2_formal_bookstore_source_gate.FormalBookstoreSourceGateTests) ...
+test_each_full_plancost_yaml_commit_is_rejected_by_source_delta_gate (scripts.e2.test_ch2_formal_bookstore_source_gate.FormalBookstoreSourceGateTests) ...
+test_environment_module_drift (scripts.e2.test_ch2_formal_bookstore_source_gate.FormalBookstoreSourceGateTests) ...
+test_manifest_sha_mismatch_is_rejected_with_exit_78 (scripts.e2.test_ch2_formal_bookstore_source_gate.FormalBookstoreSourceGateTests) ...
+test_matching_deployment_passes_source_gate_and_reaches_downstream_static_gate (scripts.e2.test_ch2_formal_bookstore_source_gate.FormalBookstoreSourceGateTests) ...
+test_source_gate_checks_untracked_yaml_and_dirty_config_on_both_sides (scripts.e2.test_ch2_formal_bookstore_source_gate.FormalBookstoreSourceGateTests) ...
+test_unresolvable_runtime_sha_in_repo_fails_with_diff_error_not_empty_stdout (scripts.e2.test_ch2_formal_bookstore_source_gate.FormalBookstoreSourceGateTests) ...
+test_auth_mount_must_be_read_only_and_input_must_be_structured (scripts.e2.test_formal_runtime_environment.FormalRuntimeEnvironmentTests) ... ok
+test_each_frozen_field_rejects_a_mutation (scripts.e2.test_formal_runtime_environment.FormalRuntimeEnvironmentTests) ... ok
+test_valid_fixture_matches_frozen_contract (scripts.e2.test_formal_runtime_environment.FormalRuntimeEnvironmentTests) ... ok
+test_M10_same_physical_map_under_rigid_rotation (scripts.e2.test_simple_map_coverage_and_runner.SimpleCoverageTests) ... ok
+test_M11_invalid_origin_is_rejected (scripts.e2.test_simple_map_coverage_and_runner.SimpleCoverageTests) ... ok
+test_M12_historical_79021_result_is_independent (scripts.e2.test_simple_map_coverage_and_runner.SimpleCoverageTests) ... ok
+test_M13_coverage_result_does_not_claim_formal_qualification (scripts.e2.test_simple_map_coverage_and_runner.SimpleCoverageTests) ... ok
+test_M14_runner_has_post_run_not_prestart_coverage_gate (scripts.e2.test_simple_map_coverage_and_runner.SimpleCoverageTests) ... ok
+test_M15_generic_evaluator_does_not_inherit_historical_run_identity (scripts.e2.test_simple_map_coverage_and_runner.SimpleCoverageTests) ... ok
+test_M15_map_sha_mismatch_is_rejected (scripts.e2.test_simple_map_coverage_and_runner.SimpleCoverageTests) ... ok
+test_M1_all_known (scripts.e2.test_simple_map_coverage_and_runner.SimpleCoverageTests) ... ok
+test_M2_all_unknown (scripts.e2.test_simple_map_coverage_and_runner.SimpleCoverageTests) ... ok
+test_M3_partial_free_and_occupied (scripts.e2.test_simple_map_coverage_and_runner.SimpleCoverageTests) ... ok
+test_M4_map_dimensions_change (scripts.e2.test_simple_map_coverage_and_runner.SimpleCoverageTests) ... ok
+test_M5_origin_translation (scripts.e2.test_simple_map_coverage_and_runner.SimpleCoverageTests) ... ok
+test_M6_origin_rotation_is_applied (scripts.e2.test_simple_map_coverage_and_runner.SimpleCoverageTests) ... ok
+test_M7_roi_inside_map (scripts.e2.test_simple_map_coverage_and_runner.SimpleCoverageTests) ... ok
+test_M8_roi_partly_outside_map (scripts.e2.test_simple_map_coverage_and_runner.SimpleCoverageTests) ... ok
+test_M9_fixed_polygon_is_algorithm_independent (scripts.e2.test_simple_map_coverage_and_runner.SimpleCoverageTests) ... ok
+test_filter_cannot_hide_bad_row (scripts.e2.test_run_60_slot_batch.ScheduleTests) ... ok
+test_identity (scripts.e2.test_run_60_slot_batch.ScheduleTests) ... ok
+test_template (scripts.e2.test_run_60_slot_batch.ScheduleTests) ... ok
+test_legacy_module_exports_the_same_contract (scripts.e2.test_navigation_terminal_classification.NavigationTerminalClassificationTest) ... ok
+test_status_precedence_and_known_reasons (scripts.e2.test_navigation_terminal_classification.NavigationTerminalClassificationTest) ... ok
+test_unknown_and_empty_reasons (scripts.e2.test_navigation_terminal_classification.NavigationTerminalClassificationTest) ... ok
+Ran 33 tests in 27.051s
+OK

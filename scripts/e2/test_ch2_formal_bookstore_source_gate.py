@@ -27,6 +27,7 @@ def _init_temp_repo(root: pathlib.Path, omit=None) -> pathlib.Path:
     for rel in (
         "scripts/e2/run_ch2_formal_bookstore.sh",
         "scripts/e2/formal_runtime_environment.py",
+        "scripts/e2/formal_attach.py",
         "scripts/e2/validate_ch2_formal_bookstore.py",
         "scripts/e2/multistart_contract.py",
         "scripts/e2/e2_pilot_configuration.json",
@@ -160,6 +161,7 @@ class FormalBookstoreSourceGateTests(unittest.TestCase):
     def test_each_full_plancost_yaml_commit_is_rejected_by_source_delta_gate(self):
         yaml_paths = (
             "scripts/e2/formal_runtime_environment.py",
+            "scripts/e2/formal_attach.py",
             "scripts/e2/e2_experiment_config.py",
             "scripts/e2/config/tag_ch2_online_explorer_full_plancost_dp.yaml",
             "scripts/e2/config/tag_ch2_online_explorer_full_plancost_da.yaml",

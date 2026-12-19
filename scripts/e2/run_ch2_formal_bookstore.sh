@@ -173,8 +173,8 @@ else
   start_alias="B${start_name#S}"
 fi
 [[ ! -e "$evidence" ]] || { echo EVIDENCE_PATH_ALREADY_EXISTS >&2; exit 78; }
-for suffix in readiness_final.json identity_manifest.json static_gate.json identity.json container_prestart_state.json runtime_environment_comparison.json spawn_override_manifest.json container.log container_state.json container_remove.log cleanup.txt; do
-  [[ ! -e "$evidence.$suffix" ]] || { echo EVIDENCE_PATH_ALREADY_EXISTS >&2; exit 78; }
+for suffix in readiness_final.json identity_manifest.json static_gate.json identity.json container_prestart_state.json runtime_environment_comparison.json spawn_override_manifest.json container.log container_state.json container_remove.log cleanup.txt attach.json interrupt stop.log before_stop.json blocked before_remove.txt after_remove.txt after_remove.log prestart_rejected_cleanup.log; do
+  [[ ! -e "$evidence.$suffix" && ! -L "$evidence.$suffix" ]] || { echo EVIDENCE_PATH_ALREADY_EXISTS >&2; exit 78; }
 done
 [[ "$algorithm" == original || "$algorithm" == heuristic || "$algorithm" == ours || "$algorithm" == full_plancost || "$algorithm" == full_plancost_dp || "$algorithm" == full_plancost_da || "$algorithm" == full_plancost_direction || "$algorithm" == full_plancost_da_direction ]]
 [[ "$seed" =~ ^[0-9]+$ ]]
@@ -183,7 +183,6 @@ explorer=/home/robot/frontier_exploration_ros2
 algorithm_sha=$(git rev-parse HEAD)
 explorer_sha=$(git -C "$explorer" rev-parse HEAD)
 runtime_checkout=${runtime_checkout:-$repo}
-readonly host_display=:0 host_xauthority=/run/user/1000/gdm/Xauthority container_xauthority=/tmp/c1_xauth
 [[ "$runtime_checkout" = /* && -d "$runtime_checkout/.git" ]]
 runtime_sha=$(git -C "$runtime_checkout" rev-parse HEAD)
 manifest_sha=$(python3 - "$deployment/deployment_manifest.json" <<'PY'
@@ -198,7 +197,7 @@ prod_paths=(
   src CMakeLists.txt package.xml
   scripts/e1/run_e1_online.sh scripts/e1/prestart_parameter_gate.py scripts/e1/runtime_guards.py
   scripts/e2/run_ch2_formal_bookstore.sh scripts/e2/validate_ch2_formal_bookstore.py scripts/e2/multistart_contract.py
-  scripts/e2/formal_runtime_environment.py
+  scripts/e2/formal_runtime_environment.py scripts/e2/formal_attach.py
   scripts/e2/e2_experiment_config.py scripts/e2/finalize_episode_metrics.py
   scripts/c4/check_and_reserve_run_identity.py scripts/e2/read_gazebo_entity_pose.py
   scripts/e2/config/bookstore_multistart_starts.json scripts/e2/config/bookstore_roi_definition.json
@@ -295,6 +294,11 @@ identity = bind_episode_identity(gate["start_identity"], algorithm_id=algorithm_
     episode_id=episode_id, run_id=int(run_id), evidence_path=pathlib.Path(evidence))
 pathlib.Path(output).write_text(json.dumps(identity, indent=2, sort_keys=True) + "\n")
 PYID
+graphics=$(python3 -c 'from scripts.e2.formal_runtime_environment import EXPECTED, HOST_AUTHORITY; print(EXPECTED["DISPLAY"], HOST_AUTHORITY, EXPECTED["XAUTHORITY"])')
+read -r host_display host_xauthority container_xauthority <<<"$graphics"
+readonly host_display host_xauthority container_xauthority
+# Bound daemon calls even during cleanup. Attached execution has its own clock.
+docker() { timeout -k 5 45 docker "$@"; }
 image=autonomous-exploration-benchmark:jazzy-harmonic
 image_id=$(docker image inspect "$image" --format '{{.Id}}')
 [[ "$image_id" == sha256:8a4fb7bc31bc7ea81893e34e5d979acd02bf8f220ed95f17c56500242c2a1e59 ]]
@@ -303,7 +307,7 @@ mkdir -p "$(dirname "$evidence")"
 python3 scripts/c4/check_and_reserve_run_identity.py --run-id "$run_id" \
   --episode-id "$episode_id" --output "$evidence" --identity-manifest "$episode_start_identity" >"$evidence.identity.json"
 if [[ "$mode" == --real-execution-authorized || "$mode" == --calibration || "$mode" == --readiness-only ]]; then
-  DISPLAY="$host_display" XAUTHORITY="$host_xauthority" xdpyinfo >/dev/null || { echo BLOCKED_X11_ACCESS >&2; exit 78; }
+  DISPLAY="$host_display" XAUTHORITY="$host_xauthority" timeout -k 2 15 xdpyinfo >/dev/null || { echo BLOCKED_X11_ACCESS >&2; exit 78; }
   running=$(docker ps --format '{{.Names}}')
   if grep -Eq '^tag_ch2.*(pilot|runtime|formal|calibration)' <<<"$running"; then
     echo RUNTIME_CONTAINER_CONFLICT >&2
@@ -376,7 +380,7 @@ cleanup_owned() {
     if docker inspect "$container_id" >"$evidence.after_remove.log" 2>&1; then absent_rc=0; else absent_rc=$?; fi
     if listing=$(docker ps -a --no-trunc --format '{{.ID}} {{.Names}} {{.State}}'); then
       printf '%s\n' "$listing" >"$evidence.after_remove.txt"
-      absent_verified=true
+      if [[ "$absent_rc" == 1 ]]; then absent_verified=true; fi
       while read -r id name state extra; do
         [[ -z "$id" ]] && continue
         if [[ ! "$id" =~ ^[0-9a-f]{64}$ || -z "$name" || -z "$state" || -n "$extra" || "$id" == "$container_id" || "$name" == "$container" ]]; then
@@ -407,8 +411,32 @@ PYOWNER
   cleanup_owned "$phase" "$evidence.prestart_rejected_cleanup.log"
   exit 78
 fi
+trap 'printf "%s\n" INTERRUPTED >"$evidence.interrupt"' INT TERM HUP
+python3 scripts/e2/formal_attach.py "$container_id" "$evidence" &
+monitor=$!
 run_rc=0
-docker start -a "$container_id" >"$evidence.container.log" 2>&1 || run_rc=$?
+wait "$monitor" || run_rc=$?
+if [[ -f "$evidence.interrupt" ]]; then
+  trap '' INT TERM HUP
+  wait "$monitor" 2>/dev/null || true
+  run_rc=78
+fi
+if [[ "$run_rc" != 0 ]]; then
+  printf 'HOLD id=%s run_exit=%s Start=UNKNOWN Action=UNKNOWN Oracle=UNKNOWN\n' "$container_id" "$run_rc" >"$evidence.blocked"
+  # An attached client exiting does not imply that its container exited.
+  if docker inspect "$container_id" >"$evidence.before_stop.json" &&
+    python3 - "$evidence.before_stop.json" "$container_id" "$container" <<'PYRUNNING'
+import json, sys
+with open(sys.argv[1]) as stream:
+    record, = json.load(stream)
+if not (record["Id"] == sys.argv[2] and record["Name"] == "/" + sys.argv[3]
+        and record["State"]["Running"] is True and record["State"]["Status"] == "running"):
+    raise SystemExit(78)
+PYRUNNING
+  then
+    docker stop --time 20 "$container_id" >"$evidence.stop.log" 2>&1 || echo "stop_exit=$?" >>"$evidence.blocked"
+  fi
+fi
 phase=finished
 docker inspect "$container_id" >"$evidence.container_state.json" || inspect_rc=$?
 if [[ "$inspect_rc" == 0 ]]; then
@@ -423,6 +451,11 @@ PYEND
   [[ "$inspect_rc" == 0 ]] || phase=conflict
 fi
 cleanup_owned "$phase" "$evidence.container_remove.log"
+trap - INT TERM HUP
+if [[ -f "$evidence.interrupt" ]]; then run_rc=78; fi
+if [[ "$inspect_rc" != 0 || "$remove_rc" != 0 || "$absent_rc" != 1 || "$absent_verified" != true || "$run_rc" != 0 ]]; then
+  printf 'HOLD inspect=%s remove=%s absent_rc=%s verified=%s run=%s\n' "$inspect_rc" "$remove_rc" "$absent_rc" "$absent_verified" "$run_rc" >>"$evidence.blocked"
+fi
 if [[ "$mode" == --readiness-only ]]; then
   python3 - "$evidence/episode/readiness_only_result.json" "$run_rc" "$remove_rc" "$absent_rc" "$absent_verified" "$evidence.readiness_final.json" "$inspect_rc" <<'PYREADINESS'
 import json, pathlib, sys
