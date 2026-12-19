@@ -4,7 +4,7 @@
 
 ## 一、用户观察到的近点折返
 
-最吻合的片段是 D14 至 D18。未提供观察时刻，不能唯一确定。图中以地图左上方的 A 为参照，后来相邻候选 A′ 距 A 约 0.28 m。前沿大小从 55 变成 25 再变成 21，按空间位置关联，不宣称同一物理簇严格连续。地图来源关联状态为 NOT_VERIFIED。底图为邻近时刻快照，D14 派发时钟 71.86 s，D18 为 103.85 s。未将 odom 轨迹直接叠到 map。
+用户澄清关注的是 (-2, 6)，不是下图 A。87009 的 D8 已派发 (-2.77, 6.44)，进入 0.45 m 范围后取消。D14–20 所有有效候选的目标、中心及质心距 (-2, 6) 均超过 5.8 m。D18 从右侧转向 A′，D19 转向 (6.42, 2.24)。无法凭现存记录确认用户所见红线是去 (-2, 6) 的导航。下文 D14–18 仅作独立视距案例。图中以地图左上方的 A 为参照，后来相邻候选 A′ 距 A 约 0.28 m。前沿大小从 55 变成 25 再变成 21，按空间位置关联，不宣称同一物理簇严格连续。地图来源关联状态为 NOT_VERIFIED。底图为邻近时刻快照，D14 派发时钟 71.86 s，D18 为 103.85 s。未将 odom 轨迹直接叠到 map。
 
 ![D14 和 D18 候选及机器人位置](v623/V623-map.png)
 
@@ -61,3 +61,7 @@ D18 三个首点固定代价为 28.170、27.444、28.002。此时必须考虑三
 两局原有 runs.sha256 均通过。冻结版本 87009 Algorithm 7895ce2 / Explorer 7dd059f。原始目录 /home/robot/TAG_CH2_V622/runs/B0J_87009/episode 和 /home/robot/TAG_CH2_V619/runs/B0J_87007/episode。复算依据为 decision_*、prestart_parameter_readback、frontier_explorer.log、nav_diagnostic/odom_pose 和 snapshots。生产首目标逻辑见 tag_ch2_full_plancost.cpp 第 562 行附近。脚本在独立临时目录执行 python3 review.py 与 python3 plot.py，依赖原始目录，图形另需 NumPy、Matplotlib、Noto CJK 和 fontconfig。
 
 [时间核对](v623/clock.csv) · [候选演变](v623/area.csv) · [固定首点评分](v623/choices.csv) · [102 个详细枚举序列](v623/routes.csv) · [四候选扫描](v623/scan.csv) · [复算程序](v623/review.py)。D14、D17、D18 均核对三点最优值、入带与选点。四点静态对照不是生产 K=4 运行；在线改善、回调顺序和实际节省未验证。
+
+## RViz 显示复核
+
+宿主 benchmark navigation.rviz 的 Global plan 订阅 /plan，颜色为 255、25、0，缓冲长度 1。参数读回为 /compute_path_to_pose。Jazzy PlannerServer 可发布试算成功的路径，见 [上游实现](https://github.com/ros-navigation/navigation2/blob/jazzy/nav2_planner/src/planner_server.cpp#L518)。D4–7 共提交 35 次，前三批失效，D7 才产生下一次派发。43.00–44.35 s 里程计相对起点最大位置变化约 0.055 m。此时尚未发生本局第一次未来图取消。未录制逐帧 /plan，不能唯一归因。
