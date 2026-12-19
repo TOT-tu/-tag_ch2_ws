@@ -1,0 +1,7 @@
+87007 resize messages 35 wall gaps min median max 0.331 0.667 456.334 compute_ack_timeouts 0 follow_halt_errors 7
+87009 resize messages 36 wall gaps min median max 0.33 1.0 41.335 compute_ack_timeouts 0 follow_halt_errors 12
+87011 resize messages 59 wall gaps min median max 0.331 0.831 22.0 compute_ack_timeouts 0 follow_halt_errors 9
+87013 resize messages 27 wall gaps min median max 0.333 0.667 19.0 compute_ack_timeouts 1 follow_halt_errors 9
+decision 2 next resize log ms 103.9
+decision 3 next resize log ms 3203.92
+decision 5 next resize log ms 487.77
