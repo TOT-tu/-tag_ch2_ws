@@ -1,4 +1,4 @@
-"""Read-only schedule audit. No launch, reservation or resume authority."""
+"""Read-only schedule audit and isolated rehearsal. No real launch authority."""
 import argparse
 import csv
 import json
@@ -80,13 +80,33 @@ def audit(plan, registry=DEFAULT_REGISTRY):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
-    parser.add_argument("--dry-run", action="store_true", required=True)
+    mode = parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--dry-run", action="store_true")
+    mode.add_argument("--rehearse", choices=("init", "advance", "status", "review", "reconcile"))
+    parser.add_argument("--state", type=Path)
+    parser.add_argument("--limit", type=int)
+    parser.add_argument("--fault")
+    parser.add_argument("--through", type=int)
     parser.add_argument("--plan", type=Path, default=PLAN)
     group = parser.add_mutually_exclusive_group()
     group.add_argument("--slots", nargs="+", type=int, choices=range(1, 61))
     group.add_argument("--blocks", nargs="+", type=int, choices=range(1, 13))
     args = parser.parse_args()
     try:
+        if args.rehearse:
+            from scripts.e2.slot_rehearsal import dispatch
+            if (not args.state or args.plan != PLAN or args.slots or args.blocks or
+                    (args.rehearse=="review") != (args.through is not None) or
+                    (args.limit is not None and args.rehearse!="advance")):
+                parser.error("INVALID_REHEARSAL_ARGUMENTS")
+            status = dispatch(args.state, args.rehearse, 5 if args.limit is None else args.limit,
+                              args.fault, args.through)
+            print(json.dumps(status))
+            if status["state"] == "HOLD":
+                raise SystemExit(78)
+            return
+        if any(v is not None for v in (args.state,args.through,args.limit,args.fault)):
+            parser.error("DRY_RUN_ONLY")
         rows = audit(args.plan)
     except (OSError, ValueError, csv.Error, KeyError, TypeError) as exc:
         parser.error(str(exc))

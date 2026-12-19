@@ -37,7 +37,7 @@ FROZEN = {
     'full_plancost_da_yaml': '8dfae4fab09458ad3c35d89b803fcf90704720f7e84fb627ad5d0196cadab86f',
     'full_plancost_direction_yaml': '4e5a4caf14f2d3bdc547c13595222d17a4bf3c4f7316983402d151aeb4537c4c',
     'full_plancost_yaml': '909bbd5608fa5d9105690ef919940973e7e42b8550484569d74948d2354c8f37',
-    'starts': '1848f85e3da7e3254bd13d8a8d5648937b8366fe1bba2d9bf81ffb621bea594e',
+    'starts': '4f6e2b6afcfc5a15bac4cb894af86d65c1e21f5b637311f8c30f5189701eac69',
     'world': 'ff40af6491f64be438fbf6d40298d981ef7a5f5ffb7f4489aeee00d885121498',
 }
 

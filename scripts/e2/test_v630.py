@@ -27,7 +27,9 @@ class EngineeringTests(unittest.TestCase):
             for name, row in report["starts"].items():
                 self.assertGreater(row["rotation_reserve_m"],0)
                 self.assertGreater(row["net_gap_m"],0)
-                self.assertEqual(row["straight_30cm_clear"],name != "S1")
+                self.assertTrue(row["straight_30cm_clear"])
+                if name == "S1":
+                    self.assertGreater(row["net_gap_m"], .43)
                 x,y,_,yaw = row["pose"]
                 c,s = np.cos(-yaw),np.sin(-yaw)
                 # Change world and grid frames together, keep the same known cells.
@@ -67,7 +69,7 @@ class EngineeringTests(unittest.TestCase):
             subprocess.run(["git","commit","-qm","isolated registry",str(registrar)],cwd=repo,check=True)
             head = subprocess.check_output(["git","rev-parse","HEAD"],cwd=repo,text=True).strip()
             (base/"deployment_manifest.json").write_text(json.dumps(dict(algorithm_source_sha=head)))
-            for i,(scene,alias,name) in enumerate(STARTS):
+            for i,(scene,alias,name) in enumerate((*STARTS, ("bookstore","B1","S1"))):
                 with self.subTest(alias=alias):
                     root = base/alias
                     root.mkdir()
@@ -100,6 +102,11 @@ class EngineeringTests(unittest.TestCase):
                     self.assertEqual((argv[3],argv[6],argv[8]),(name,scene,alias))
                     self.assertIn("--engineering-pilot",argv[12:])
                     identity = json.loads((root/"ev.identity_manifest.json").read_text())
+                    if name == "S1":
+                        # S1 remains a legacy selector outside explicit engineering mode.
+                        self.assertEqual(identity["start_pose_world"], geometry["starts"]["S1"]["pose"])
+                        self.assertGreater(geometry["starts"]["S1"]["net_gap_m"], .43)
+                        continue
                     # Stop at E1 source verification, before sourcing ROS.
                     episode = root/"episode"
                     e2 = ["bash","scripts/e2/run_e2_experiment.sh",argv[0],

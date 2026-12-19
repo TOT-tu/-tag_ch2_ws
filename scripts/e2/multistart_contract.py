@@ -12,7 +12,7 @@ from typing import Any
 WORLD_ROOT = Path("/home/robot/autonomous-exploration-demo-benchmark/simulation/worlds")
 FROZEN = {
     "bookstore": {
-        "starts": "1848f85e3da7e3254bd13d8a8d5648937b8366fe1bba2d9bf81ffb621bea594e",
+        "starts": "4f6e2b6afcfc5a15bac4cb894af86d65c1e21f5b637311f8c30f5189701eac69",
         "roi": "0769a1747ac43d15e99423ba4652859128ee4dcd532762542c4f1a3791d28882",
         "world": "ff40af6491f64be438fbf6d40298d981ef7a5f5ffb7f4489aeee00d885121498",
         "start_file": "scripts/e2/config/bookstore_multistart_starts.json",

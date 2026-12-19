@@ -298,7 +298,7 @@ identity = bind_episode_identity(gate["start_identity"], algorithm_id=algorithm_
     episode_id=episode_id, run_id=int(run_id), evidence_path=pathlib.Path(evidence))
 pathlib.Path(output).write_text(json.dumps(identity, indent=2, sort_keys=True) + "\n")
 PYID
-if [[ "$scene" == corridor || "$start_name" == S2 ]]; then
+if [[ "$scene" == corridor || "$start_name" == S2 || "$start_name" == S1 ]]; then
   python3 -m scripts.e2.scene_start_audit --scene "$scene" --start "$start_name" >"$evidence.geometry.json" || {
     echo START_GEOMETRY_REJECTED >&2; exit 78;
   }

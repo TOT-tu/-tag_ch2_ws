@@ -180,7 +180,7 @@ class TestV69MultistartOffline(unittest.TestCase):
     def test_a_six_scene_start_identities_and_static_gate_rejections(self):
         expected = {
             "B0": ("bookstore", [1.23, 6.35, 0.11, -3.10]),
-            "B1": ("bookstore", [-4.956198621824216, 5.530404044356381, 0.11, -2.653717756491]),
+            "B1": ("bookstore", [-4.691199323635215, 5.671028977989564, 0.11, -2.653717756491]),
             "B2": ("bookstore", [1.3212591970558576, -6.202719720052776, 0.11, -0.05417250159000009]),
             "C0": ("corridor", [-8.11, 0.31, 0.10, 0.0]),
             "C1": ("corridor", [8.11, -0.31, 0.10, math.pi]),
