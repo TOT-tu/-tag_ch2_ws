@@ -40,7 +40,7 @@ def audit(plan, registry=DEFAULT_REGISTRY):
         cli, algorithm, strategy = METHODS[method]
         scene = "bookstore" if alias.startswith("B") else "corridor"
         start = resolve_scene_start(ROOT, scene, alias)
-        interface = "S0_S1_GATE_ONLY" if alias in ("B0", "B1") else "START_BLOCKED"
+        interface = "S0_S1_GATE_ONLY" if alias in ("B0", "B1") else "ENGINEERING_PILOT_ONLY"
         expected = [str(i+1), str(block+1), str(order+1), scene, alias, start["start_name"],
                     str(rep), method, cli, algorithm, strategy, interface, "NOT_RUN"]
         if (None in row or None in row.values() or list(row.values())[:13] != expected

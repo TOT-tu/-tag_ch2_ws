@@ -154,7 +154,7 @@ if forwarding_path.is_file():
 PYRESULT
   exit 0
 fi
-if [[ "$mode" == --readiness-only ]]; then
+if [[ "$mode" == --readiness-only || "$engineering_pilot" == true ]]; then
   case "$scene:$start_selector" in
     bookstore:B0|bookstore:S0) start_name=S0; start_alias=B0 ;;
     bookstore:B1|bookstore:S1) start_name=S1; start_alias=B1 ;;
@@ -173,7 +173,7 @@ else
   start_alias="B${start_name#S}"
 fi
 [[ ! -e "$evidence" ]] || { echo EVIDENCE_PATH_ALREADY_EXISTS >&2; exit 78; }
-for suffix in readiness_final.json identity_manifest.json static_gate.json identity.json container_prestart_state.json runtime_environment_comparison.json spawn_override_manifest.json container.log container_state.json container_remove.log cleanup.txt attach.json interrupt stop.log before_stop.json blocked before_remove.txt after_remove.txt after_remove.log prestart_rejected_cleanup.log; do
+for suffix in geometry.json readiness_final.json identity_manifest.json static_gate.json identity.json container_prestart_state.json runtime_environment_comparison.json spawn_override_manifest.json container.log container_state.json container_remove.log cleanup.txt attach.json interrupt stop.log before_stop.json blocked before_remove.txt after_remove.txt after_remove.log prestart_rejected_cleanup.log; do
   [[ ! -e "$evidence.$suffix" && ! -L "$evidence.$suffix" ]] || { echo EVIDENCE_PATH_ALREADY_EXISTS >&2; exit 78; }
 done
 [[ "$algorithm" == original || "$algorithm" == heuristic || "$algorithm" == ours || "$algorithm" == full_plancost || "$algorithm" == full_plancost_dp || "$algorithm" == full_plancost_da || "$algorithm" == full_plancost_direction || "$algorithm" == full_plancost_da_direction ]]
@@ -198,6 +198,10 @@ prod_paths=(
   scripts/e1/run_e1_online.sh scripts/e1/prestart_parameter_gate.py scripts/e1/runtime_guards.py
   scripts/e2/run_ch2_formal_bookstore.sh scripts/e2/validate_ch2_formal_bookstore.py scripts/e2/multistart_contract.py
   scripts/e2/formal_runtime_environment.py scripts/e2/formal_attach.py
+  scripts/e2/scene_start_audit.py scripts/e2/scene_roi_reference.py
+  scripts/e2/bookstore_coverage_reference.py scripts/e2/verify_bookstore_spawn_clearance.py
+  scripts/e2/tag_ch2_simple_map_coverage_evaluator.py scripts/e2/evaluate_ch2_calibration_map.py
+  scripts/e2/formal_episode_artifacts.py
   scripts/e2/e2_experiment_config.py scripts/e2/finalize_episode_metrics.py
   scripts/c4/check_and_reserve_run_identity.py scripts/e2/read_gazebo_entity_pose.py
   scripts/e2/config/bookstore_multistart_starts.json scripts/e2/config/bookstore_roi_definition.json
@@ -294,6 +298,11 @@ identity = bind_episode_identity(gate["start_identity"], algorithm_id=algorithm_
     episode_id=episode_id, run_id=int(run_id), evidence_path=pathlib.Path(evidence))
 pathlib.Path(output).write_text(json.dumps(identity, indent=2, sort_keys=True) + "\n")
 PYID
+if [[ "$scene" == corridor || "$start_name" == S2 ]]; then
+  python3 -m scripts.e2.scene_start_audit --scene "$scene" --start "$start_name" >"$evidence.geometry.json" || {
+    echo START_GEOMETRY_REJECTED >&2; exit 78;
+  }
+fi
 graphics=$(python3 -c 'from scripts.e2.formal_runtime_environment import EXPECTED, HOST_AUTHORITY; print(EXPECTED["DISPLAY"], HOST_AUTHORITY, EXPECTED["XAUTHORITY"])')
 read -r host_display host_xauthority container_xauthority <<<"$graphics"
 readonly host_display host_xauthority container_xauthority
@@ -517,12 +526,16 @@ PYREADINESS
 fi
 [[ "$remove_rc" == 0 && "$absent_rc" != 0 && "$absent_verified" == true && "$inspect_rc" == 0 ]] || exit 78
 if [[ -f "$evidence/episode/metrics/full_map_artifacts/artifact_manifest.json" ]]; then
+  roi_args=(--roi "$repo/TAG_CH2_BOOKSTORE_SIMPLE_INDOOR_ROI_V1.json")
+  if [[ "$engineering_pilot" == true || "$scene" == corridor || "$start_name" == S2 ]]; then
+    roi_args=(--scene "$scene" --start "$start_name")
+  fi
   eval_stdout=$(mktemp)
   eval_stderr=$(mktemp)
   set +e
   python3 -m scripts.e2.tag_ch2_simple_map_coverage_evaluator \
     --episode-root "$evidence/episode" \
-    --roi "$repo/TAG_CH2_BOOKSTORE_SIMPLE_INDOOR_ROI_V1.json" \
+    "${roi_args[@]}" \
     --output "$evidence.coverage_evaluation.json" >"$eval_stdout" 2>"$eval_stderr"
   eval_rc=$?
   set -e

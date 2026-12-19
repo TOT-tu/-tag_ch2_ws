@@ -102,9 +102,34 @@ def evaluate_snapshot(meta, grid, roi, points, transform):
     return metrics
 
 
-def evaluate_episode(episode_root, roi_path):
+def engineering_reference(episode, scene, start, manifest, gazebo):
+    from scripts.e2.finalize_episode_metrics import validate_episode_identity_for_metrics
+    from scripts.e2.multistart_contract import resolve_scene_start
+    from scripts.e2.scene_start_audit import ROOT, calibrate
+
+    binding = resolve_scene_start(ROOT, scene, start)
+    request = json.loads((episode / "episode_request.json").read_text())
+    if (validate_episode_identity_for_metrics(episode, request)["status"] != "PASS"
+            or request.get("engineering_pilot") is not True
+            or not gazebo or not manifest.get("run_id")
+            or any(record.get("episode_id") != manifest["run_id"]
+                   for record in (request, gazebo))
+            or any(record.get(k) != binding[k] for record in (request, gazebo)
+                   for k in ("scene_id", "start_name", "start_alias"))
+            or any(gazebo.get(k) != binding[k]
+                   for k in ("world_sha256", "start_pose_sha256", "start_config_sha256"))):
+        raise ValueError("ENGINEERING_ROI_BINDING_MISMATCH")
+    report, points = calibrate(scene)
+    return dict(reference_raster_resolution_m=report["resolution"],
+                roi_definition_sha256=report["roi_definition_sha256"],
+                qualification_status="STATIC_ENGINEERING_ONLY",
+                mask_sha256=report["mask_sha256"]), points
+
+
+def evaluate_episode(episode_root, roi_path=None, *, scene=None, start=None):
     root = Path(episode_root) / 'metrics/full_map_artifacts'
-    roi = json.loads(Path(roi_path).read_text())
+    if (scene is None) != (start is None) or (scene is None) == (roi_path is None):
+        raise ValueError("EXACTLY_ONE_ROI_SOURCE_REQUIRED")
     manifest = json.loads((root / 'artifact_manifest.json').read_text())
     pose_path = Path(episode_root) / 'gazebo_initial_entity_pose.json'
     pose_error = None
@@ -125,7 +150,11 @@ def evaluate_episode(episode_root, roi_path):
     except (KeyError, TypeError, ValueError, OSError) as exc:
         transform_tuple = None
         transform_detail = {'status': 'NOT_VERIFIED', 'reason': str(exc)}
-    points = roi_points(roi)
+    if scene is not None:
+        roi, points = engineering_reference(Path(episode_root), scene, start, manifest, gazebo)
+    else:
+        roi = json.loads(Path(roi_path).read_text())
+        points = roi_points(roi)
     snapshots = []
     for entry in manifest['files']:
         meta, grid, raw_sha, compressed_sha = load_snapshot(root, entry)
@@ -149,7 +178,7 @@ def evaluate_episode(episode_root, roi_path):
         snapshots.append(values)
     preferred = next((x for x in snapshots if x['name'] == 'exploration_end'), snapshots[-1] if snapshots else None)
     qualified = transform_tuple is not None and transform_error is None
-    return {'schema': 'tag_ch2_simple_map_coverage_result_v1', 'status': 'MAP_METRIC_COMPUTED',
+    result = {'schema': 'tag_ch2_simple_map_coverage_result_v1', 'status': 'MAP_METRIC_COMPUTED',
             'episode_id': manifest.get('run_id'), 'roi_sha256': roi.get('roi_definition_sha256'),
             'roi_qualification_status': roi.get('qualification_status'),
             'raw_map_metric_status': 'PASS' if snapshots else 'NOT_VERIFIED',
@@ -162,15 +191,23 @@ def evaluate_episode(episode_root, roi_path):
             'formal_coverage_reason': 'Fixed ROI metrics have a verified Gazebo start pose and explicit TF registration; this is reproducible diagnostic geometry evidence, not absolute world-truth coverage.' if qualified else 'Raw map metrics may be computed, but the fixed ROI cannot be qualified without a valid actual Gazebo initial pose and registration; diagnostic geometry evidence only.',
             'historical_reference_scope': 'NOT_APPLICABLE',
             'raw_evidence_immutable': True}
+    if scene is not None:
+        result.update(scene_id=scene, start_name=start, mask_sha256=roi["mask_sha256"],
+                      formal_coverage_qualification="NOT_VERIFIED",
+                      formal_coverage_reason="Engineering raster only. Live landmark registration pending.")
+    return result
 
 
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--episode-root', type=Path, required=True)
-    parser.add_argument('--roi', type=Path, required=True)
+    source = parser.add_mutually_exclusive_group(required=True)
+    source.add_argument('--roi', type=Path)
+    source.add_argument('--scene', choices=("bookstore", "corridor"))
+    parser.add_argument('--start')
     parser.add_argument('--output', type=Path, required=True)
     args = parser.parse_args()
-    result = evaluate_episode(args.episode_root, args.roi)
+    result = evaluate_episode(args.episode_root, args.roi, scene=args.scene, start=args.start)
     args.output.write_text(json.dumps(result, indent=2, sort_keys=True) + '\n')
     print(json.dumps({'status': result['status'], 'preferred': result['preferred_exploration_snapshot']}, sort_keys=True))
 

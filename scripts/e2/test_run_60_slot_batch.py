@@ -48,7 +48,7 @@ class ScheduleTests(unittest.TestCase):
         self.save()
         rows = batch.audit(self.plan, self.registry)
         self.assertEqual(len(rows), 60)
-        self.assertEqual(sum(r["interface"] == "START_BLOCKED" for r in rows), 40)
+        self.assertEqual(sum(r["interface"] == "ENGINEERING_PILOT_ONLY" for r in rows), 40)
         self.assertTrue(all(not r["executable"] and r["identity"] == "UNSET" for r in rows))
         proc = self.cli("--dry-run", "--blocks", "2")
         self.assertEqual(proc.returncode, 0, proc.stderr)

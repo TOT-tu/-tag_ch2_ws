@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "scripts/e1"))
 from analyze_e1_runtime import analyze
-from collect_episode_metrics import validate_completion_crosscheck
+from scripts.e2.collect_episode_metrics import validate_completion_crosscheck
 from scripts.e2.multistart_contract import identity_contract_error, resolve_scene_start, verify_episode_identity
 
 

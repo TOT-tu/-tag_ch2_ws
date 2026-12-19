@@ -1,0 +1,94 @@
+[
+  {
+    "grid_resolution_m": 0.05,
+    "identity_map": {
+      "counts": {
+        "known_free": 15415,
+        "known_occupied": 3609,
+        "outside_map": 0,
+        "unknown": 20498
+      },
+      "coverage": 0.48135215829158445,
+      "formal_reference_admission": "NOT_VERIFIED",
+      "known_free_coverage": 0.39003592935580184,
+      "qualification_limit": "Offline static geometry and synthetic registration only; no live TF, map, or deployed-resource identity",
+      "reference_cells": 39522,
+      "reference_free_marked_occupied": 3609,
+      "registration_status": "PASS",
+      "roi_definition_sha256": "0769a1747ac43d15e99423ba4652859128ee4dcd532762542c4f1a3791d28882",
+      "scene_id": "bookstore",
+      "status": "SYNTHETIC_ONLY",
+      "status_partition_total": 39522,
+      "unknown_area_m2": 51.24500000000001,
+      "world_sha256": "ff40af6491f64be438fbf6d40298d981ef7a5f5ffb7f4489aeee00d885121498"
+    },
+    "rotated_map": {
+      "counts": {
+        "known_free": 15415,
+        "known_occupied": 3609,
+        "outside_map": 0,
+        "unknown": 20498
+      },
+      "coverage": 0.48135215829158445,
+      "formal_reference_admission": "NOT_VERIFIED",
+      "known_free_coverage": 0.39003592935580184,
+      "qualification_limit": "Offline static geometry and synthetic registration only; no live TF, map, or deployed-resource identity",
+      "reference_cells": 39522,
+      "reference_free_marked_occupied": 3609,
+      "registration_status": "PASS",
+      "roi_definition_sha256": "0769a1747ac43d15e99423ba4652859128ee4dcd532762542c4f1a3791d28882",
+      "scene_id": "bookstore",
+      "status": "SYNTHETIC_ONLY",
+      "status_partition_total": 39522,
+      "unknown_area_m2": 51.24500000000001,
+      "world_sha256": "ff40af6491f64be438fbf6d40298d981ef7a5f5ffb7f4489aeee00d885121498"
+    },
+    "scene_id": "bookstore"
+  },
+  {
+    "grid_resolution_m": 0.05,
+    "identity_map": {
+      "counts": {
+        "known_free": 13300,
+        "known_occupied": 3392,
+        "outside_map": 0,
+        "unknown": 11835
+      },
+      "coverage": 0.5851298769586707,
+      "formal_reference_admission": "NOT_VERIFIED",
+      "known_free_coverage": 0.4662249798436569,
+      "qualification_limit": "Offline static geometry and synthetic registration only; no live TF, map, or deployed-resource identity",
+      "reference_cells": 28527,
+      "reference_free_marked_occupied": 3392,
+      "registration_status": "PASS",
+      "roi_definition_sha256": "504ec6a9df2d0642fab133639db45b0e0b8967aae169a5802982d1b3affbe141",
+      "scene_id": "corridor",
+      "status": "SYNTHETIC_ONLY",
+      "status_partition_total": 28527,
+      "unknown_area_m2": 29.587500000000006,
+      "world_sha256": "2b52a0ad88202c2f2b72f39a9101340ae9b9443c4245356c7a2c6ea11a5c07de"
+    },
+    "rotated_map": {
+      "counts": {
+        "known_free": 13300,
+        "known_occupied": 3392,
+        "outside_map": 0,
+        "unknown": 11835
+      },
+      "coverage": 0.5851298769586707,
+      "formal_reference_admission": "NOT_VERIFIED",
+      "known_free_coverage": 0.4662249798436569,
+      "qualification_limit": "Offline static geometry and synthetic registration only; no live TF, map, or deployed-resource identity",
+      "reference_cells": 28527,
+      "reference_free_marked_occupied": 3392,
+      "registration_status": "PASS",
+      "roi_definition_sha256": "504ec6a9df2d0642fab133639db45b0e0b8967aae169a5802982d1b3affbe141",
+      "scene_id": "corridor",
+      "status": "SYNTHETIC_ONLY",
+      "status_partition_total": 28527,
+      "unknown_area_m2": 29.587500000000006,
+      "world_sha256": "2b52a0ad88202c2f2b72f39a9101340ae9b9443c4245356c7a2c6ea11a5c07de"
+    },
+    "scene_id": "corridor"
+  }
+]

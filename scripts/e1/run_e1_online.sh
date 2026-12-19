@@ -285,7 +285,12 @@ if [[ -n "$SEED" ]]; then
   [[ "$SEED" =~ ^[0-9]+$ ]] && (( SEED <= 4294967295 )) || { echo E1_SEED_INVALID >&2; exit 2; }
 fi
 if [[ "$SCENE" != bookstore || "$START_NAME" == S2 || "$START_NAME" == C2 ]]; then
-  [[ "$PREFLIGHT_ONLY" == true || "$READINESS_ONLY" == true ]] || { echo E1_SCENE_OR_START_OFFLINE_ONLY >&2; exit 78; }
+  if [[ "$PREFLIGHT_ONLY" != true && "$READINESS_ONLY" != true ]]; then
+    [[ "$REAL_EXECUTION_AUTHORIZED" == true && "$ENGINEERING_PILOT" == true &&
+       "$START_BENCHMARK" == true && -n "$PLAN_KEY" && -n "$SEED" && -n "${E2_EPISODE_ID:-}" ]] || {
+      echo E1_NEW_START_REQUIRES_BOUND_ENGINEERING_PILOT >&2; exit 78;
+    }
+  fi
   [[ -n "$IDENTITY_MANIFEST" ]] || { echo E1_IDENTITY_MANIFEST_REQUIRED >&2; exit 78; }
 fi
 IDENTITY_SHA256="NOT_SUPPLIED"
