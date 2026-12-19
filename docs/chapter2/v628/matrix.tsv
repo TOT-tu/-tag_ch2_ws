@@ -1,0 +1,8 @@
+id	entry	assertion	evidence	status
+G0-G2	build verify pre	dual SHA overlay image renderer RMW UID world	runs/write_probe environment.log deployment.sha256	PASS
+G3-G5	readycheck gate.py 87012	pose stable Persistent hashes no Start cleanup	ready.log ready.pass	PASS
+G3-G6	gate.py 87013	loaded libraries parameters readback before single authorization and attempt	pilot.gate	PASS
+G7	study.py timing.py	identity terminal per submission WAIT outcome linkage	timing.csv matrices.csv	PASS
+G7	verify28.py	local clock TF stamp and later global veto	verify28.log excerpt.log	PASS
+G8	close.py verify28.py	goal closure return attempts 12 and 13 metrics ROI Stop idle flush cleanup	close.log goals.csv	PASS
+causality	engineering sample	no matched counterfactual	timing.log	NOT_VERIFIED

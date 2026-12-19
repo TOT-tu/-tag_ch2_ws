@@ -1,0 +1,9 @@
+set -eo pipefail
+test -z "$(docker ps -q)"
+test -z "$(docker ps -aq --filter name=tag_ch2_formal_s0_87012)"
+test -z "$(ps -eo comm= |grep -E '^(gz|gzserver|gzclient|frontier_explor|slam_toolbox|bt_navigator|planner_server|controller_server|ros2|rviz2)$' || true)"
+test ! -e B0J_87013.log
+if grep -q 87013 ~/TAG_CH2_RUN_ID_REGISTRY.json;then exit 3;fi
+python3 gate.py 87012 |cmp - ready.pass
+python3 snapshot.py >snapshot.log 2>&1 & pid=$!
+rc=0; bash run 87013 || rc=$?; if test -f B0J_87013.rc;then wait "$pid";else kill "$pid";fi; exit "$rc"

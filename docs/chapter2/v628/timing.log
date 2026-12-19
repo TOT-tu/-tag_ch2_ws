@@ -1,0 +1,12 @@
+87009 windows 14 rebuilds 6 lost/q 36 222 sum/mean/median/max wall 15.0729 1.0766 0.9076 3.0914
+rebuild True 3 2.1625
+rebuild False 11 0.883
+87011 windows 10 rebuilds 9 lost/q 42 195 sum/mean/median/max wall 15.1505 1.5151 1.4196 2.7157
+rebuild True 5 2.1354
+rebuild False 5 0.8874
+87013 windows 11 rebuilds 3 lost/q 8 162 sum/mean/median/max wall 11.5527 1.0502 0.9327 2.4619
+rebuild True 2 2.2561
+rebuild False 9 0.9087
+NO_WAIT 11 ok 10 wait_ms 0 lost 5
+ALIGNED 1 ok 1 wait_ms 224.96 lost 0
+EXPIRED 2 ok 0 wait_ms 800.046 lost 3

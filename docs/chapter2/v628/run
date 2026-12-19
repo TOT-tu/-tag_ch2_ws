@@ -1,0 +1,22 @@
+set -eo pipefail
+D=/home/robot/TAG_CH2_V628
+cd "$D"
+export PYTHONDONTWRITEBYTECODE=1
+sha256sum -c deployment.sha256
+test -z "$(git -C source status --porcelain)"
+test -z "$(git -C explorer status --porcelain)"
+test -z "$(docker ps -q)"
+xdpyinfo >/dev/null
+case "$1" in
+ 87012) options=(--readiness-only --seed 62800);;
+ 87013) test -s ready.pass; options=(--real-execution-authorized --engineering-pilot --seed 62801);;
+ *) exit 2;;
+esac
+name=B0J_$1
+test ! -e "$D/$name.log"
+cd "$D/source"
+rc=0
+bash scripts/e2/run_ch2_formal_bookstore.sh "${options[@]}" --deployment "$D/deploy" --run-id "$1" --repetition 1 --scene bookstore --start S0 --evidence "$D/runs/$name" --algorithm full_plancost >"$D/$name.log" 2>&1 || rc=$?
+echo "$rc" >"$D/$name.rc"
+tail -3 "$D/$name.log" |cut -c1-150
+exit "$rc"

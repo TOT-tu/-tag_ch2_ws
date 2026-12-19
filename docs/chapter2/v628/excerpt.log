@@ -1,0 +1,19 @@
+[tag_ch2_online_decision_node-1] [INFO] [1797643838.603038478] [tag_ch2_online_decision_node]: MATRIX_START decision=2 batch=3 state=WAIT request_us=21490 wait_us=0 occ=103 cost=31
+[tag_ch2_online_decision_node-1] [INFO] [1797643839.003037852] [tag_ch2_online_decision_node]: MATRIX_START decision=2 batch=3 state=EXPIRED request_us=421491 wait_us=400001 occ=104 cost=31
+[tag_ch2_online_decision_node-1] [INFO] [1797643839.503026094] [tag_ch2_online_decision_node]: MATRIX_START decision=3 batch=4 state=WAIT request_us=8383 wait_us=0 occ=106 cost=31
+[tag_ch2_online_decision_node-1] [INFO] [1797643839.727985337] [tag_ch2_online_decision_node]: MATRIX_START decision=3 batch=4 state=ALIGNED request_us=233344 wait_us=224960 occ=106 cost=32
+[tag_ch2_online_decision_node-1] [INFO] [1797643848.552989725] [tag_ch2_online_decision_node]: MATRIX_START decision=5 batch=7 state=WAIT request_us=12187 wait_us=0 occ=136 cost=38
+[tag_ch2_online_decision_node-1] [INFO] [1797643848.953034480] [tag_ch2_online_decision_node]: MATRIX_START decision=5 batch=7 state=EXPIRED request_us=412233 wait_us=400045 occ=137 cost=38
+[frontier_explorer-1] [INFO] [1797643844.415410081] [frontier_explorer]: FRONTIER_GRID_CHECK phase=active decision=0 batch=0 current_dispatch=2 source=map target=odom grid_ns=41390000000 now_ns=41390000000 tf_ns=41390000000 x=0.66995490739804486 y=3.673710289620201 threshold=65 initial_now_ns=41380000000 lead_ns=10000000 wait_us=1174 dx=-0.02910281799997283 dy=-0.022102875140760144 yaw=0.0034900000000000677 local_x=0.62802678645988785 local_y=3.6539231793031539 origin_x=-1.0500000003725318 origin_y=-1.4000000003725321 origin_yaw=0 resolution=0.05000000074505806 width=120 height=120 mx=33 my=101 cost=0 global_cost=23 result=PASS
+[frontier_explorer-1] [INFO] [1797643847.710001658] [frontier_explorer]: PREEMPTION_EVALUATED dispatch_id=2 session_id=frontier-explorer-1797643807322664966-1 navigation_opportunity_id=2 goal_kind=tag_ch2_refinement map_generation=NOT_AVAILABLE candidate_batch_id=NOT_ASSIGNED cancel_reason=Current frontier target is blocked in global costmap (cost=94)
+[frontier_explorer-1] [INFO] [1797643947.741551886] [frontier_explorer]: TAG_CH2 dispatch_id=12 NavigateToPose goal accepted goal_uuid=9702f01bd2a665df95544c460e2d7004
+[frontier_explorer-1] [INFO] [1797643970.318181912] [frontier_explorer]: TAG_CH2 dispatch_id=12 NavigateToPose terminal_status=6 goal_uuid=9702f01bd2a665df95544c460e2d7004
+[frontier_explorer-1] [INFO] [1797643970.792423920] [frontier_explorer]: TAG_CH2 dispatch_id=13 NavigateToPose goal accepted goal_uuid=5ec2c4a7bed805cfd9b9ccf43f15649c
+[frontier_explorer-1] [INFO] [1797643986.762900152] [frontier_explorer]: TAG_CH2 dispatch_id=13 NavigateToPose terminal_status=4 goal_uuid=5ec2c4a7bed805cfd9b9ccf43f15649c
+[bt_navigator-8] [WARN] [1797643970.290990770] [bt_navigator_navigate_to_pose_rclcpp_node]: Timed out while waiting for action server to acknowledge goal request for compute_path_to_pose
+[bt_navigator-8] [ERROR] [1797643970.315699247] [bt_navigator_navigate_to_pose_rclcpp_node]: Failed to get result for follow_path in node halt!
+[bt_navigator-8] [WARN] [1797643970.316007459] [bt_navigator]: [navigate_to_pose] [ActionServer] Aborting handle.
+[bt_navigator-8] [ERROR] [1797643970.316299258] [bt_navigator]: Goal failed
+[controller_server-3] [INFO] [1797643970.322822198] [controller_server]: Cancellation was successful. Stopping the robot.
+[controller_server-3] [INFO] [1797643970.322918580] [controller_server]: [follow_path] [ActionServer] Client requested to cancel the goal. Cancelling.
+[controller_server-3] [INFO] [1797643970.323250258] [controller_server]: Optimizer reset

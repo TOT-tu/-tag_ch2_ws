@@ -1,0 +1,10 @@
+set -eo pipefail
+bash pre
+grep -aq MATRIX_START deploy/install/tag_ch2_ros_adapter/lib/tag_ch2_ros_adapter/tag_ch2_online_decision_node
+grep -aq LOCAL_GRID_SYNC_TIMEOUT deploy/install/frontier_exploration_ros2/lib/libfrontier_exploration_ros2_core.so
+test -z "$(docker ps -aq --filter name=tag_ch2_formal_s0_87012)"
+if grep -Eq '87012|87013' ~/TAG_CH2_RUN_ID_REGISTRY.json; then exit 3; fi
+bash run 87012
+bash readycheck >ready.log
+python3 gate.py 87012 >ready.pass
+cat ready.log ready.pass runs/B0J_87012.cleanup.txt

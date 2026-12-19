@@ -1,0 +1,5 @@
+dispatch 2 synced then blocked, 12 aborted, 13 succeeded
+prior09/ all M4 windows 10 mean 1.3475 median 0.92
+prior11/ all M4 windows 9 mean 1.6274 median 1.8655
+87013 all M4 windows 9 mean 1.219 median 0.9394
+observed wait sum ms 1025.006
