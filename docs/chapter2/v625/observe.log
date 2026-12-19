@@ -1,0 +1,2 @@
+goals 11 feedback 11 terminal Counter({'5': 10, '4': 1}) stall 0
+longest [['11', '55eab6d50b2bdb9f4104ce31b8e46be4', '4', 102.5, 122.05, 19.55, 0, 11.708, ''], ['10', 'dffd68cb2bb5afa5c3b431fdd46c62bf', '5', 91.45, 102.26, 10.81, 0, 4.23, 'active frontier considered complete by goal_preemption_complete_if_within_m (distance=0.39 m, threshold=0.50 m)']]

@@ -1,0 +1,12 @@
+id,uuid,terminal,start,end,span,recoveries,odom,cancel
+1,3c9373edef18a827cfbfd77372da2f03,5,30.02,33.4,3.38,0,1.935,"active frontier considered complete by goal_preemption_complete_if_within_m (distance=0.44 m, threshold=0.50 m)"
+2,2b713cbc69e2242f11e2a681b07c481a,5,34.48,42.65,8.17,0,4.941,"active frontier considered complete by goal_preemption_complete_if_within_m (distance=0.43 m, threshold=0.50 m)"
+3,99be9a9f84d0d3189d2f698f20db91b0,5,44.44,49.72,5.28,0,2.915,"active frontier considered complete by goal_preemption_complete_if_within_m (distance=0.32 m, threshold=0.50 m)"
+4,587345fca6a478d00413f86195c725ed,5,51.2,58.7,7.5,0,5.005,"active frontier considered complete by goal_preemption_complete_if_within_m (distance=0.34 m, threshold=0.50 m)"
+5,4d0449d9a5555fc4c92ef071171a5752,5,59.75,63.07,3.32,0,1.385,Current frontier target is blocked in global costmap (cost=71)
+6,47624906eb5b187a715fa0ae805069b2,5,63.75,64.82,1.07,0,0.305,Current frontier target is blocked in global costmap (cost=69)
+7,b650d4211784955c2f3c1abe684d9625,5,65.45,73.35,7.9,0,4.593,"active frontier considered complete by goal_preemption_complete_if_within_m (distance=0.39 m, threshold=0.50 m)"
+8,e124e9df030e6bfffe86690ee4ccb296,5,74.05,83.55,9.5,0,6.003,"active frontier considered complete by goal_preemption_complete_if_within_m (distance=0.38 m, threshold=0.50 m)"
+9,90d870f3618ba15cffcca41c6f912115,5,84.15,90.28,6.13,0,4.022,"active frontier considered complete by goal_preemption_complete_if_within_m (distance=0.50 m, threshold=0.50 m)"
+10,dffd68cb2bb5afa5c3b431fdd46c62bf,5,91.45,102.26,10.81,0,4.23,"active frontier considered complete by goal_preemption_complete_if_within_m (distance=0.39 m, threshold=0.50 m)"
+11,55eab6d50b2bdb9f4104ce31b8e46be4,4,102.5,122.05,19.55,0,11.708,

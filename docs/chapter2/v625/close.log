@@ -1,0 +1,5 @@
+indices ok
+closed 11 Counter({'5': 10, '4': 1})
+PASS PASS {'explore_distance_m': 37.3411, 'explore_time_s': 73.96, 'return_distance_m': 11.7148, 'return_time_s': 19.65, 'total_distance_m': 49.0559, 'total_time_s': 93.61}
+exploration_end 69947 77130 90.68715156229742
+return_succeeded 70074 77130 90.85180863477247

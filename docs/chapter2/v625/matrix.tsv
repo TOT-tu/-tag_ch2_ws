@@ -1,0 +1,8 @@
+id	entry	verification	evidence	status
+G0-G2	build/verify	three Debug packages, revision, hashes, X11, mounts, UID, world	build.log environment.log deployment.sha256	PASS
+G3-G5	87010 readycheck/gate.py	pose, persistent, stable checks, no Start, cleanup	ready.log ready.pass	PASS
+G3-G6	87011 gate.py	loaded files, stable samples, strategy, budgets, readback before Start	pilot.gate	PASS
+G7	study.py	request and outcome join, terminal per submitted query, discard counts	study.log matrices.csv windows.csv	PASS
+G7	active local grid	zero observed synchronization events	study.log	NOT_VERIFIED
+G7	final geometry	diagnostic tail truncated D9 D18	matrices.csv	PARTIAL
+G8	close.py	indices, goal UUID closure, Stop, Oracle idle, observer flush, cleanup and ROI	close.log	PASS

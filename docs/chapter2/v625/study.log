@@ -1,0 +1,9 @@
+requests/ends 19 19
+clock offset range ms 0.041
+Counter({'SUCCEEDED': 188, 'ABORTED': 7}) Counter({'ok': 10, 'GEOMETRY_REBUILD_REQUIRED': 5, 'V6_ROLLING_VALIDITY_STRUCTURAL_INVALID': 3, 'PUBLISH_REJECTED': 1}) lost 42
+{'first': 2, 'last': 4, 'rebuilds': 2, 'lost': 7, 'wall_s': 2.1354, 'before_final_s': 1.1958, 'samples': 8, 'sim_span': 0.84, 'odom_m': 0.1123, 'turn_rad': 0.0003}
+{'first': 5, 'last': 7, 'rebuilds': 2, 'lost': 8, 'wall_s': 2.146, 'before_final_s': 1.2505, 'samples': 13, 'sim_span': 1.44, 'odom_m': 0.121, 'turn_rad': 0.0033}
+{'first': 8, 'last': 10, 'rebuilds': 2, 'lost': 17, 'wall_s': 2.7157, 'before_final_s': 1.7931, 'samples': 11, 'sim_span': 1.2, 'odom_m': 0.0339, 'turn_rad': 0.0}
+{'first': 11, 'last': 13, 'rebuilds': 2, 'lost': 2, 'wall_s': 2.1035, 'before_final_s': 1.1778, 'samples': 7, 'sim_span': 0.72, 'odom_m': 0.0443, 'turn_rad': 0.0073}
+{'first': 18, 'last': 19, 'rebuilds': 1, 'lost': 8, 'wall_s': 1.8655, 'before_final_s': 0.9518, 'samples': 8, 'sim_span': 0.84, 'odom_m': 0.1363, 'turn_rad': 0.0152}
+sync Counter()

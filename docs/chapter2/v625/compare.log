@@ -1,0 +1,10 @@
+prior lost/total 36 222
+different_at_freeze True failed/total 4 4 lost 31 successful []
+different_at_freeze False failed/total 2 16 lost 5 successful ['1', '3', '7', '8', '9', '12', '13', '14', '15', '16', '17', '18', '19', '20']
+rebuilt True n 3 median wall 2.163 before final sum 4.37
+rebuilt False n 11 median wall 0.883 before final sum 0.0
+. lost/total 42 195
+different_at_freeze True failed/total 7 8 lost 32 successful ['4']
+different_at_freeze False failed/total 2 11 lost 10 successful ['1', '7', '10', '13', '14', '15', '16', '17', '19']
+rebuilt True n 5 median wall 2.135 before final sum 6.369
+rebuilt False n 5 median wall 0.887 before final sum 0.0
