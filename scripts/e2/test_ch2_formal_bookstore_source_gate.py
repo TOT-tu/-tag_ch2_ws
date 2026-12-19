@@ -21,11 +21,12 @@ def _git(repo: pathlib.Path, *args: str) -> str:
     ).strip()
 
 
-def _init_temp_repo(root: pathlib.Path) -> pathlib.Path:
+def _init_temp_repo(root: pathlib.Path, omit=None) -> pathlib.Path:
     repo = root / "algo_repo"
     repo.mkdir(parents=True, exist_ok=True)
     for rel in (
         "scripts/e2/run_ch2_formal_bookstore.sh",
+        "scripts/e2/formal_runtime_environment.py",
         "scripts/e2/validate_ch2_formal_bookstore.py",
         "scripts/e2/multistart_contract.py",
         "scripts/e2/e2_pilot_configuration.json",
@@ -41,6 +42,8 @@ def _init_temp_repo(root: pathlib.Path) -> pathlib.Path:
         "scripts/e2/config/bookstore_multistart_starts.json",
         "scripts/e2/config/bookstore_roi_definition.json",
     ):
+        if rel == omit:
+            continue
         dst = repo / rel
         dst.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(ROOT / rel, dst)
@@ -156,6 +159,7 @@ class FormalBookstoreSourceGateTests(unittest.TestCase):
 
     def test_each_full_plancost_yaml_commit_is_rejected_by_source_delta_gate(self):
         yaml_paths = (
+            "scripts/e2/formal_runtime_environment.py",
             "scripts/e2/e2_experiment_config.py",
             "scripts/e2/config/tag_ch2_online_explorer_full_plancost_dp.yaml",
             "scripts/e2/config/tag_ch2_online_explorer_full_plancost_da.yaml",
@@ -252,6 +256,28 @@ class FormalBookstoreSourceGateTests(unittest.TestCase):
             self.assertEqual(proc.returncode, 78)
             self.assertIn("PRODUCTION_SOURCE_DIRTY_UNCOMMITTED:repo", proc.stderr)
             self.assertFalse(ev.exists())
+
+
+    def test_environment_module_drift(self):
+        rel = "scripts/e2/formal_runtime_environment.py"
+        for role in ("repo", "runtime_checkout"):
+            for kind in ("untracked", "dirty", "staged"):
+                with self.subTest(role=role, kind=kind), tempfile.TemporaryDirectory() as d:
+                    root = pathlib.Path(d)
+                    repo = _init_temp_repo(root, rel if kind == "untracked" else None)
+                    runtime = root / "runtime"
+                    shutil.copytree(repo, runtime)
+                    target = repo if role == "repo" else runtime
+                    (target / rel).write_text((ROOT / rel).read_text() + "\n# mutation\n")
+                    if kind == "staged":
+                        _git(target, "add", rel)
+                    (root / "deployment_manifest.json").write_text(json.dumps({
+                        "algorithm_source_sha": _git(runtime, "rev-parse", "HEAD")}))
+                    proc = self._run_gate(repo, root, root / "ev", runtime)
+                    code = "UNTRACKED" if kind == "untracked" else "DIRTY_UNCOMMITTED"
+                    self.assertEqual(proc.returncode, 78)
+                    self.assertIn(f"PRODUCTION_SOURCE_{code}:{role}", proc.stderr)
+                    self.assertFalse((root / "docker_stub.log").exists())
 
 
 if __name__ == "__main__":

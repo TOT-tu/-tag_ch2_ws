@@ -183,6 +183,7 @@ explorer=/home/robot/frontier_exploration_ros2
 algorithm_sha=$(git rev-parse HEAD)
 explorer_sha=$(git -C "$explorer" rev-parse HEAD)
 runtime_checkout=${runtime_checkout:-$repo}
+readonly host_display=:0 host_xauthority=/run/user/1000/gdm/Xauthority container_xauthority=/tmp/c1_xauth
 [[ "$runtime_checkout" = /* && -d "$runtime_checkout/.git" ]]
 runtime_sha=$(git -C "$runtime_checkout" rev-parse HEAD)
 manifest_sha=$(python3 - "$deployment/deployment_manifest.json" <<'PY'
@@ -197,6 +198,7 @@ prod_paths=(
   src CMakeLists.txt package.xml
   scripts/e1/run_e1_online.sh scripts/e1/prestart_parameter_gate.py scripts/e1/runtime_guards.py
   scripts/e2/run_ch2_formal_bookstore.sh scripts/e2/validate_ch2_formal_bookstore.py scripts/e2/multistart_contract.py
+  scripts/e2/formal_runtime_environment.py
   scripts/e2/e2_experiment_config.py scripts/e2/finalize_episode_metrics.py
   scripts/c4/check_and_reserve_run_identity.py scripts/e2/read_gazebo_entity_pose.py
   scripts/e2/config/bookstore_multistart_starts.json scripts/e2/config/bookstore_roi_definition.json
@@ -301,7 +303,7 @@ mkdir -p "$(dirname "$evidence")"
 python3 scripts/c4/check_and_reserve_run_identity.py --run-id "$run_id" \
   --episode-id "$episode_id" --output "$evidence" --identity-manifest "$episode_start_identity" >"$evidence.identity.json"
 if [[ "$mode" == --real-execution-authorized || "$mode" == --calibration || "$mode" == --readiness-only ]]; then
-  DISPLAY=:0 XAUTHORITY=/run/user/1000/gdm/Xauthority xdpyinfo >/dev/null || { echo BLOCKED_X11_ACCESS >&2; exit 78; }
+  DISPLAY="$host_display" XAUTHORITY="$host_xauthority" xdpyinfo >/dev/null || { echo BLOCKED_X11_ACCESS >&2; exit 78; }
   running=$(docker ps --format '{{.Names}}')
   if grep -Eq '^tag_ch2.*(pilot|runtime|formal|calibration)' <<<"$running"; then
     echo RUNTIME_CONTAINER_CONFLICT >&2
@@ -309,13 +311,13 @@ if [[ "$mode" == --real-execution-authorized || "$mode" == --calibration || "$mo
   fi
 fi
 [[ "$mode" == --calibration || "$mode" == --calibration-preflight ]] && container="tag_ch2_calibration_${start_name,,}_${run_id}" || container="tag_ch2_formal_${start_name,,}_${run_id}"
-docker create --name "$container" --runtime runc --network bridge --shm-size 1g \
+if ! container_id=$(docker create --name "$container" --runtime runc --network bridge --shm-size 1g \
   -v "$repo:/workspace/tag_ch2_ws:ro" -v "$explorer:/workspace/frontier_exploration_ros2:ro" \
   -v "$runtime_checkout:/runtime_source:ro" \
   -v "$deployment:/validation:ro" -v "$(dirname "$evidence"):/evidence_parent:rw" \
   -v /tmp/.X11-unix:/tmp/.X11-unix:rw \
-  -v /run/user/1000/gdm/Xauthority:/tmp/c1_xauth:ro \
-  -e DISPLAY=:0 -e XAUTHORITY=/tmp/c1_xauth -e ROS_DOMAIN_ID=223 -e ROS_LOCALHOST_ONLY=0 \
+  -v "$host_xauthority:$container_xauthority:ro" \
+  -e DISPLAY="$host_display" -e XAUTHORITY="$container_xauthority" -e ROS_DOMAIN_ID=223 -e ROS_LOCALHOST_ONLY=0 \
   -e LIBGL_ALWAYS_SOFTWARE=0 -e QT_X11_NO_MITSHM=1 -e NVIDIA_DRIVER_CAPABILITIES=all \
   -e TAG_CH2_OVERLAY=/validation -e TAG_CH2_IMAGE_ID="$image_id" \
   -e TAG_CH2_BENCHMARK_WORLDS=/opt/benchmark_ws/simulation/worlds \
@@ -351,52 +353,78 @@ docker create --name "$container" --runtime runc --network bridge --shm-size 1g 
       --ours-endgame-policy-mode off "${@:13}" --enable-nav-stall-observer \
       --nav-stall-observer-config scripts/e2/nav_stall_observer_bookstore_velocity_v1.json \
       --enable-raw-costmap-pair-observability
-  ' pilot "$inner_mode" "$(basename "$evidence")" "$run_id" "$start_name" "$algorithm_id" "$episode_prefix" "$scene" "$episode_id" "$start_alias" "$repetition" "$seed" "$plan_key" "${lightweight_flag[@]}" "${calibration_flag[@]}" "${engineering_flag[@]}" "${cge_flag[@]}" >/dev/null
-# G0/G1: retain actual container configuration before any Benchmark can start.
-docker inspect "$container" >"$evidence.container_prestart_state.json"
-python3 - "$evidence.container_prestart_state.json" "$evidence.runtime_environment_comparison.json" "$mode" <<'PYG0' || { docker rm "$container" >"$evidence.prestart_rejected_cleanup.log" 2>&1; exit 78; }
-import json, pathlib, sys
-record=json.loads(pathlib.Path(sys.argv[1]).read_text())[0]
-host=record['HostConfig']; env=dict(x.split('=',1) for x in record['Config']['Env'])
-expected={'image_id':'sha256:8a4fb7bc31bc7ea81893e34e5d979acd02bf8f220ed95f17c56500242c2a1e59',
-    'runtime':'runc','network':'bridge','shm_bytes':1073741824,'ROS_LOCALHOST_ONLY':'0',
-    'DISPLAY':':0','XAUTHORITY':'/tmp/c1_xauth','LIBGL_ALWAYS_SOFTWARE':'0',
-    'NVIDIA_DRIVER_CAPABILITIES':'all','QT_X11_NO_MITSHM':'1'}
-actual={'image_id':record['Image'],'runtime':host['Runtime'],'network':host['NetworkMode'],
-    'shm_bytes':host['ShmSize'],**{k:env.get(k,'NOT_VERIFIED') for k in expected if k not in {'image_id','runtime','network','shm_bytes'}}}
-mounts=record['Mounts']
-auth_readonly=any(m['Destination']=='/tmp/c1_xauth' and m['RW'] is False for m in mounts)
-rows={k:{'historical':v,'actual':actual[k],'match':v==actual[k]} for k,v in expected.items()}
-value={'schema':'tag_ch2_endgame_runtime_comparison_v1','comparison':rows,
-    'xauthority_read_only':auth_readonly,'host_display_probe':'PASS' if sys.argv[3] in ('--real-execution-authorized','--calibration','--readiness-only') else 'NOT_APPLICABLE',
-    'ros_domain_id':env.get('ROS_DOMAIN_ID'),'historical_ros_domain_id':'223 (75001)',
-    'configured_rmw':env.get('RMW_IMPLEMENTATION','<unset>'),'actual_rmw':'NOT_VERIFIED_UNTIL_CAPTURE_DIRECT_QUERY',
-    'user_config':record['Config']['User'],'mounts':mounts,
-    'expected_differences':['new source/build identities','isolated validation and evidence mounts','new run id','frozen Bookstore start spawn identity','formal comparison Endgame off'],
-    'pass':all(r['match'] for r in rows.values()) and auth_readonly}
-pathlib.Path(sys.argv[2]).write_text(json.dumps(value,indent=2)+'\n')
-if not value['pass']: raise SystemExit('G0_RUNTIME_COMPARISON_FAILED')
-PYG0
-set +e
-docker start -a "$container" >"$evidence.container.log" 2>&1
-run_rc=$?
-docker inspect "$container" >"$evidence.container_state.json"
-docker rm "$container" >"$evidence.container_remove.log" 2>&1
-remove_rc=$?
-if docker inspect "$container" >/dev/null 2>&1; then
-  absent_rc=0
-else
-  absent_rc=$?
+  ' pilot "$inner_mode" "$(basename "$evidence")" "$run_id" "$start_name" "$algorithm_id" "$episode_prefix" "$scene" "$episode_id" "$start_alias" "$repetition" "$seed" "$plan_key" "${lightweight_flag[@]}" "${calibration_flag[@]}" "${engineering_flag[@]}" "${cge_flag[@]}"); then
+  echo CREATE_FAILED >&2
+  exit 78
 fi
-set -e
-printf 'run_exit=%s remove_exit=%s absent_exit=%s\n' "$run_rc" "$remove_rc" "$absent_rc" >"$evidence.cleanup.txt"
-if [[ "$mode" == --readiness-only ]]; then
-  # A failed inspect alone cannot distinguish removal from a daemon outage.
-  absent_verified=false
-  if names=$(docker ps -a --format '{{.Names}}') && ! grep -Fxq "$container" <<<"$names"; then
-    absent_verified=true
+[[ "$container_id" =~ ^[0-9a-f]{64}$ ]] || { echo INVALID_CONTAINER_ID >&2; exit 78; }
+
+# Never remove by name. Confirm ownership and an inactive state independently.
+cleanup_owned() {
+  local phase=$1 log=$2 listing line id name state extra owned=false
+  remove_rc=125 absent_rc=0 absent_verified=false
+  if listing=$(docker ps -a --no-trunc --format '{{.ID}} {{.Names}} {{.State}}'); then
+    printf '%s\n' "$listing" >"$evidence.before_remove.txt"
+    while read -r id name state extra; do
+      if [[ "$id" == "$container_id" && "$name" == "$container" && -z "$extra" ]]; then
+        if [[ "$state" == created || ( "$phase" == finished && "$state" == exited ) ]]; then owned=true; fi
+      fi
+    done <<<"$listing"
   fi
-  python3 - "$evidence/episode/readiness_only_result.json" "$run_rc" "$remove_rc" "$absent_rc" "$absent_verified" "$evidence.readiness_final.json" <<'PYREADINESS'
+  if [[ "$owned" == true && "$phase" != conflict ]]; then
+    if docker rm "$container_id" >"$log" 2>&1; then remove_rc=0; else remove_rc=$?; fi
+    if docker inspect "$container_id" >"$evidence.after_remove.log" 2>&1; then absent_rc=0; else absent_rc=$?; fi
+    if listing=$(docker ps -a --no-trunc --format '{{.ID}} {{.Names}} {{.State}}'); then
+      printf '%s\n' "$listing" >"$evidence.after_remove.txt"
+      absent_verified=true
+      while read -r id name state extra; do
+        [[ -z "$id" ]] && continue
+        if [[ ! "$id" =~ ^[0-9a-f]{64}$ || -z "$name" || -z "$state" || -n "$extra" || "$id" == "$container_id" || "$name" == "$container" ]]; then
+          absent_verified=false
+        fi
+      done <<<"$listing"
+    fi
+  fi
+  printf 'run_exit=%s remove_exit=%s absent_exit=%s\n' "$run_rc" "$remove_rc" "$absent_rc" >"$evidence.cleanup.txt"
+  printf 'id=%s phase=%s inspect_exit=%s absent_verified=%s\n' "$container_id" "$phase" "$inspect_rc" "$absent_verified" >>"$evidence.cleanup.txt"
+}
+run_rc=NOT_STARTED
+inspect_rc=0
+docker inspect "$container_id" >"$evidence.container_prestart_state.json" || inspect_rc=$?
+if [[ "$inspect_rc" != 0 ]] || ! python3 scripts/e2/formal_runtime_environment.py \
+  --inspect "$evidence.container_prestart_state.json" --output "$evidence.runtime_environment_comparison.json" \
+  --repo "$repo" --explorer "$explorer" --checkout "$runtime_checkout" --deployment "$deployment" \
+  --parent "$(dirname "$evidence")" --id "$container_id" --name "$container" --mode="$mode"; then
+  phase=prestart
+  if [[ "$inspect_rc" == 0 ]] && ! python3 - "$evidence.container_prestart_state.json" "$container_id" "$container" <<'PYOWNER'
+import json, sys
+with open(sys.argv[1]) as stream:
+    record, = json.load(stream)
+if record["Id"] != sys.argv[2] or record["Name"] != "/" + sys.argv[3]:
+    raise SystemExit(78)
+PYOWNER
+  then phase=conflict; fi
+  cleanup_owned "$phase" "$evidence.prestart_rejected_cleanup.log"
+  exit 78
+fi
+run_rc=0
+docker start -a "$container_id" >"$evidence.container.log" 2>&1 || run_rc=$?
+phase=finished
+docker inspect "$container_id" >"$evidence.container_state.json" || inspect_rc=$?
+if [[ "$inspect_rc" == 0 ]]; then
+  python3 - "$evidence.container_state.json" "$container_id" "$container" <<'PYEND' || inspect_rc=$?
+import json, sys
+with open(sys.argv[1]) as stream:
+    record, = json.load(stream)
+if (record["Id"] != sys.argv[2] or record["Name"] != "/" + sys.argv[3]
+        or record["State"]["Running"] is not False or record["State"]["Status"] != "exited"):
+    raise SystemExit(78)
+PYEND
+  [[ "$inspect_rc" == 0 ]] || phase=conflict
+fi
+cleanup_owned "$phase" "$evidence.container_remove.log"
+if [[ "$mode" == --readiness-only ]]; then
+  python3 - "$evidence/episode/readiness_only_result.json" "$run_rc" "$remove_rc" "$absent_rc" "$absent_verified" "$evidence.readiness_final.json" "$inspect_rc" <<'PYREADINESS'
 import json, pathlib, sys
 import hashlib
 path = pathlib.Path(sys.argv[1])
@@ -426,6 +454,7 @@ metric_status = read_json("metric_finalization_status.json")
 runner_status = read_json("runner_invocation_status.json")
 checks = {
     "e2_e1_exit": run_rc == 0,
+    "end_inspect": sys.argv[7] == "0",
     "container_remove": remove_rc == 0,
     "container_absent": absent_rc != 0 and sys.argv[5] == "true",
     "capture_index": indexed(episode.parent),
@@ -453,7 +482,7 @@ if not passed:
 PYREADINESS
   exit 0
 fi
-[[ "$remove_rc" == 0 && "$absent_rc" != 0 ]] || exit 78
+[[ "$remove_rc" == 0 && "$absent_rc" != 0 && "$absent_verified" == true && "$inspect_rc" == 0 ]] || exit 78
 if [[ -f "$evidence/episode/metrics/full_map_artifacts/artifact_manifest.json" ]]; then
   eval_stdout=$(mktemp)
   eval_stderr=$(mktemp)

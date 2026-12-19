@@ -13,7 +13,7 @@ from unittest import mock
 import numpy as np
 
 from scripts.c4.check_and_reserve_run_identity import reserve
-from scripts.e2.audit_75001_frontier_navigation import classify
+from scripts.e2.navigation_terminal_classification import classify
 from scripts.e2.bookstore_coverage_reference import generate, coverage, registration_gate
 from scripts.e2.validate_ch2_formal_bookstore import validate, git_head
 

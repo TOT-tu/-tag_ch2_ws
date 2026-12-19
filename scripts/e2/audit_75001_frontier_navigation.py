@@ -12,6 +12,11 @@ import re
 import statistics
 import subprocess
 
+if __package__:
+    from .navigation_terminal_classification import classify
+else:
+    from navigation_terminal_classification import classify
+
 ALGORITHM_SHA = "eef5fb82be31e2970b41e5d54d00cec9ae3e2388"
 EXPLORER_SHA = "710f176b0d9be26884a2e92ab73b613b6922eb30"
 ARCHIVE_SHA = "097af1231fedbb346d21a782799086b923a67bfc7565a95aabdaee5b66062d80"
@@ -47,20 +52,6 @@ def legal_count(configured, effective):
     if not 0 < effective <= configured:
         raise ValueError("invalid effective horizon")
     return effective if effective < configured else None
-
-
-def classify(status, reason):
-    if status == 4:
-        return "NAVIGATION_SUCCEEDED"
-    if status == 6:
-        return "NAVIGATION_ABORTED"
-    if status == 5 and "considered complete by goal_preemption_complete_if_within_m" in reason:
-        return "EXPLORER_DISTANCE_COMPLETION"
-    if status == 5 and ("blocked" in reason or "invalid" in reason):
-        return "FRONTIER_INVALIDATED_OR_BLOCKED"
-    if status == 5 and ("RESELECTION" in reason or "REPLACEMENT" in reason):
-        return "PREEMPTED_FOR_RESELECTION"
-    return "TERMINAL_CAUSE_NOT_VERIFIED"
 
 
 def interpolate(points, time):

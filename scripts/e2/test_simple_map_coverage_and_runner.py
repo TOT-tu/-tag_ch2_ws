@@ -103,7 +103,7 @@ class SimpleCoverageTests(unittest.TestCase):
         self.assertNotIn('FORMAL_REFERENCE_NOT_ADMITTED', source)
         self.assertNotIn('FORMAL_EVIDENCE_GATE_NOT_IMPLEMENTED', source)
         self.assertIn('coverage_evaluation.json', source)
-        self.assertIn('if docker inspect "$container" >/dev/null 2>&1; then', source)
+        self.assertIn('if docker inspect "$container_id" >"$evidence.after_remove.log"', source)
         self.assertIn('NOT_VERIFIED_REAL_EPISODE_NO_ARTIFACT', source)
 
     def test_M15_generic_evaluator_does_not_inherit_historical_run_identity(self):
