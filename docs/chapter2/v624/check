@@ -1,0 +1,8 @@
+set -eo pipefail
+source /out/install/setup.bash
+cd /out/build/frontier_exploration_ros2
+! grep -q -- -DNDEBUG compile_commands.json || exit 5
+cmake --build . --parallel 2 --target test_tag_ch2_v6_1_explorer_acceptance test_frontier_suppression
+export LD_LIBRARY_PATH=$PWD:$LD_LIBRARY_PATH
+export TAG_CH2_87003_FIXTURE=/out/replay
+./test_tag_ch2_v6_1_explorer_acceptance --gtest_filter='*V624*'
