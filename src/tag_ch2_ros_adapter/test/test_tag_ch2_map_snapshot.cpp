@@ -81,6 +81,12 @@ int main()
     };
   try {
     test("occupancy_conversion_deep_copy_and_yaw", []() {
+      for (double angle : {-kPi, -0.7, 0.0, 0.7, kPi}) {
+        check(std::abs(adapt_occupancy_map(occupancy(angle)).grid->geometry().yaw - angle)
+          < 1e-12, "occupancy yaw changed");
+        check(std::abs(adapt_raw_costmap(costmap(angle)).grid->geometry().yaw - angle)
+          < 1e-12, "costmap yaw changed");
+      }
       auto message = occupancy(kPi / 4);
       message.info.origin.position.x = 3;
       message.info.origin.position.y = -7;

@@ -1,6 +1,7 @@
 #include "tag_ch2_ros_adapter/tag_ch2_map_adapter.hpp"
 
 #include <cmath>
+#include <tf2/utils.hpp>
 #include <stdexcept>
 
 namespace tag_ch2::ros_adapter
@@ -47,8 +48,7 @@ GridGeometry geometry(
   const geometry_msgs::msg::Pose & origin)
 {
   const auto & q = origin.orientation;
-  const double yaw = std::atan2(2.0 * (q.w * q.z + q.x * q.y),
-      1.0 - 2.0 * (q.y * q.y + q.z * q.z));
+  const double yaw = tf2::getYaw(tf2::Quaternion(q.x, q.y, q.z, q.w));
   GridGeometry result{width, height, resolution, {origin.position.x, origin.position.y}, yaw};
   validate_grid_geometry(result);
   return result;

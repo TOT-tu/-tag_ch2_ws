@@ -237,6 +237,18 @@ int main()
   try {
     test("schema2_formal_adapter_and_deep_copy", []() {
       BatchMessage source = batch(12U);
+      for (double yaw : {-3.141592653589793, -0.8, 0.0, 0.8, 3.141592653589793}) {
+        auto rotated = source;
+        auto & q = rotated.robot_pose.orientation;
+        q.z = std::sin(yaw / 2);
+        q.w = std::cos(yaw / 2);
+        const auto adapted = adapt_frontier_batch(rotated, adapter_config());
+        require(adapted.batch && std::abs(adapted.batch->robot_pose.yaw - yaw) < 1e-12,
+          "frontier yaw changed");
+        q.x = 1e-7;
+        require(adapt_frontier_batch(rotated, adapter_config()).status ==
+          FrontierBatchAdaptStatus::INVALID_ROBOT_POSE, "nonplanar orientation accepted");
+      }
       require(source.parameters.fingerprint_fnv1a64 ==
         formal_candidate_parameter_fingerprint(source.parameters),
         "formal batch fixture parameter fingerprint is not canonical");

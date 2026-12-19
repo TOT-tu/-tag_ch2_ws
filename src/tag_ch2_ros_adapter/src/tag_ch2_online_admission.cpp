@@ -1,10 +1,11 @@
 #include "tag_ch2_ros_adapter/tag_ch2_online_admission.hpp"
+#include "tag_ch2_path_refinement/tag_ch2_geometry.hpp"
 
 #include <algorithm>
 #include <cmath>
 #include <iomanip>
 #include <limits>
-#include <sstream>
+#include <nlohmann/json.hpp>
 
 namespace tag_ch2::ros_adapter
 {
@@ -20,11 +21,6 @@ CurrencyGeometryObservation geometry_observation(
 
 void reason(FullCurrencyObservation & o, const char * value) {o.reasons.emplace_back(value);}
 void reason(std::vector<std::string> & values, const char * value) {values.emplace_back(value);}
-
-bool same_point(const Point2d & a, const Point2d & b) noexcept
-{
-  return a.x == b.x && a.y == b.y;
-}
 
 bool planner_equal(const PlannerConfigurationIdentity & a,
   const PlannerConfigurationIdentity & b) noexcept
@@ -80,8 +76,8 @@ bool identity_matches_snapshot(const FrozenDecisionIdentity & identity,
     identity.local_parameter_version == snapshot.local_parameter_version() &&
     identity.source_node_id == relation.relation.source_node_id &&
     identity.target_node_id == relation.relation.target_node_id &&
-    same_point(identity.start, relation.relation.source_position) &&
-    same_point(identity.goal, relation.relation.target_position) &&
+    same_point_exact(identity.start, relation.relation.source_position) &&
+    same_point_exact(identity.goal, relation.relation.target_position) &&
     identity.frame_id == pool.map_frame_id();
 }
 
@@ -448,7 +444,7 @@ PlannerObservation build_planner_observation(
 
   const auto endpoint_matches = [](const PlannerPose & request_pose,
     const Point2d & frozen_position, const std::string & frozen_frame) {
-    return same_point(request_pose.position, frozen_position) &&
+    return same_point_exact(request_pose.position, frozen_position) &&
            request_pose.frame_id == frozen_frame;
   };
   if (!endpoint_matches(request.start, source_identity.start, source_identity.frame_id)) {
@@ -503,7 +499,7 @@ PlannerObservation build_planner_observation(
   const auto same_optional_point = [](const std::optional<Point2d> & left,
     const std::optional<Point2d> & right) {
     return left.has_value() == right.has_value() &&
-      (!left || same_point(*left, *right));
+      (!left || same_point_exact(*left, *right));
   };
   const bool result_matches = same_query_identity(gated.result.identity, request.identity) &&
     gated.result.identity.joint_snapshot_id == adapted.identity.joint_snapshot_id &&
@@ -542,44 +538,39 @@ bool same_frozen_identity(const FrozenDecisionIdentity & a, const FrozenDecision
     a.candidate_session_id == b.candidate_session_id && a.candidate_batch_id == b.candidate_batch_id &&
     a.source_revision == b.source_revision && a.explorer_parameter_fingerprint == b.explorer_parameter_fingerprint &&
     a.local_parameter_version == b.local_parameter_version && a.source_node_id == b.source_node_id &&
-    a.target_node_id == b.target_node_id && same_point(a.start, b.start) && same_point(a.goal, b.goal) &&
+    a.target_node_id == b.target_node_id && same_point_exact(a.start, b.start) && same_point_exact(a.goal, b.goal) &&
     a.frame_id == b.frame_id && planner_equal(a.planner, b.planner);
 }
 
 std::string frozen_identity_json(const FrozenDecisionIdentity & i)
 {
-  auto q = [](const std::string & s) {
-    std::ostringstream o; o << '"';
-    for (const char c : s) {
-      if (c == '"' || c == '\\') {o << '\\';}
-      o << c;
-    }
-    o << '"'; return o.str();
-  };
-  std::ostringstream o; o << "{\"run_id\":" << q(std::to_string(i.run_id))
-    << ",\"decision_id\":" << q(std::to_string(i.decision_id))
-    << ",\"freeze_id\":" << q(std::to_string(i.freeze_id))
-    << ",\"joint_snapshot_id\":" << q(std::to_string(i.joint_snapshot_id))
-    << ",\"candidate_pool_snapshot_id\":" << q(std::to_string(i.candidate_pool_snapshot_id))
-    << ",\"map_snapshot_id\":" << q(std::to_string(i.map_snapshot_id))
-    << ",\"map_epoch\":" << q(std::to_string(i.map_epoch))
-    << ",\"occupancy_content_version\":" << q(std::to_string(i.occupancy_content_version))
-    << ",\"cost_content_version\":" << q(std::to_string(i.cost_content_version))
-    << ",\"candidate_session_id\":" << q(i.candidate_session_id)
-    << ",\"candidate_batch_id\":" << q(std::to_string(i.candidate_batch_id))
-    << ",\"source_revision\":" << q(i.source_revision)
-    << ",\"explorer_parameter_fingerprint\":" << q(std::to_string(i.explorer_parameter_fingerprint))
-    << ",\"local_parameter_version\":" << q(std::to_string(i.local_parameter_version))
-    << ",\"source_node_id\":" << q(std::to_string(i.source_node_id))
-    << ",\"target_node_id\":" << q(std::to_string(i.target_node_id))
-    << ",\"frame_id\":" << q(i.frame_id)
-    << ",\"planner\":{\"action_name\":" << q(i.planner.action_name)
-    << ",\"planner_id\":" << q(i.planner.planner_id)
-    << ",\"use_start\":" << (i.planner.use_start ? "true" : "false")
-    << ",\"relevant_configuration_identity\":" << q(i.planner.relevant_configuration_identity)
-    << ",\"configuration_source\":" << q(i.planner.configuration_source)
-    << ",\"configuration_version\":" << q(std::to_string(i.planner.configuration_version)) << "}}";
-  return o.str();
+  const nlohmann::ordered_json planner = {
+    {"action_name", i.planner.action_name},
+    {"planner_id", i.planner.planner_id},
+    {"use_start", i.planner.use_start},
+    {"relevant_configuration_identity", i.planner.relevant_configuration_identity},
+    {"configuration_source", i.planner.configuration_source},
+    {"configuration_version", std::to_string(i.planner.configuration_version)}};
+  const nlohmann::ordered_json identity = {
+    {"run_id", std::to_string(i.run_id)},
+    {"decision_id", std::to_string(i.decision_id)},
+    {"freeze_id", std::to_string(i.freeze_id)},
+    {"joint_snapshot_id", std::to_string(i.joint_snapshot_id)},
+    {"candidate_pool_snapshot_id", std::to_string(i.candidate_pool_snapshot_id)},
+    {"map_snapshot_id", std::to_string(i.map_snapshot_id)},
+    {"map_epoch", std::to_string(i.map_epoch)},
+    {"occupancy_content_version", std::to_string(i.occupancy_content_version)},
+    {"cost_content_version", std::to_string(i.cost_content_version)},
+    {"candidate_session_id", i.candidate_session_id},
+    {"candidate_batch_id", std::to_string(i.candidate_batch_id)},
+    {"source_revision", i.source_revision},
+    {"explorer_parameter_fingerprint", std::to_string(i.explorer_parameter_fingerprint)},
+    {"local_parameter_version", std::to_string(i.local_parameter_version)},
+    {"source_node_id", std::to_string(i.source_node_id)},
+    {"target_node_id", std::to_string(i.target_node_id)},
+    {"frame_id", i.frame_id},
+    {"planner", planner}};
+  return identity.dump();
 }
 
 std::string full_currency_status_string(FullCurrencyStatus v) noexcept

@@ -33,6 +33,7 @@ find_package(frontier_exploration_ros2 REQUIRED)
 find_package(tag_ch2_path_refinement CONFIG REQUIRED)
 find_package(Threads REQUIRED)
 find_package(nlohmann_json REQUIRED)
+find_package(tf2 REQUIRED)
 find_package(ament_index_cpp REQUIRED)
 find_package(std_srvs REQUIRED)
 find_package(OpenSSL REQUIRED)
@@ -67,6 +68,7 @@ target_include_directories(tag_ch2_map_adapter PUBLIC
   $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include> $<INSTALL_INTERFACE:include>)
 target_link_libraries(tag_ch2_map_adapter PUBLIC tag_ch2::tag_ch2_core Threads::Threads OpenSSL::Crypto
   frontier_exploration_ros2::frontier_exploration_ros2__rosidl_typesupport_cpp)
+target_link_libraries(tag_ch2_map_adapter PRIVATE nlohmann_json::nlohmann_json tf2::tf2)
 ament_target_dependencies(tag_ch2_map_adapter PUBLIC
   frontier_exploration_ros2 nav_msgs nav2_msgs rclcpp_action)
 
@@ -155,7 +157,6 @@ ament_target_dependencies(tag_ch2_graph_discovery_probe PUBLIC rclcpp)
 if(TAG_CH2_BUILD_REAL_FRONTIER_PROBE)
   find_package(frontier_exploration_ros2 REQUIRED)
   find_package(geometry_msgs REQUIRED)
-  find_package(tf2 REQUIRED)
   find_package(tf2_ros REQUIRED)
   set(TAG_CH2_DEBUG_ANALYZER_SOURCE
     "${TAG_CH2_FRONTIER_EXPLORATION_SOURCE_DIR}/src/debug/debug_analyzer.cpp")
@@ -236,7 +237,7 @@ if(BUILD_TESTING)
   add_executable(test_tag_ch2_online_admission
     test/test_tag_ch2_online_admission.cpp)
   target_compile_options(test_tag_ch2_online_admission PRIVATE -Wall -Wextra -Wpedantic)
-  target_link_libraries(test_tag_ch2_online_admission PRIVATE tag_ch2_map_adapter)
+  target_link_libraries(test_tag_ch2_online_admission PRIVATE tag_ch2_map_adapter nlohmann_json::nlohmann_json)
   add_test(NAME test_tag_ch2_online_admission COMMAND test_tag_ch2_online_admission)
   add_executable(test_tag_ch2_decision_ros_bridge
     test/test_tag_ch2_decision_ros_bridge.cpp)
@@ -428,5 +429,6 @@ install(DIRECTORY include/ DESTINATION include)
 install(DIRECTORY launch config DESTINATION share/${PROJECT_NAME})
 ament_export_targets(tag_ch2_map_adapter_targets HAS_LIBRARY_TARGET)
 ament_export_dependencies(
+  tf2 nlohmann_json
   frontier_exploration_ros2 nav_msgs nav2_msgs tag_ch2_path_refinement Threads)
 ament_package()

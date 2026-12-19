@@ -1,4 +1,5 @@
 #include "tag_ch2_path_refinement/tag_ch2_full_plancost.hpp"
+#include "tag_ch2_path_refinement/tag_ch2_geometry.hpp"
 
 #include <algorithm>
 #include <chrono>
@@ -24,12 +25,6 @@ bool same_spatial_geometry(const RollingGeometry & lhs, const RollingGeometry & 
     std::abs(lhs.origin_x - rhs.origin_x) <= epsilon &&
     std::abs(lhs.origin_y - rhs.origin_y) <= epsilon &&
     std::abs(lhs.origin_yaw - rhs.origin_yaw) <= epsilon;
-}
-
-bool same_point(const Point2d & lhs, const Point2d & rhs) noexcept
-{
-  constexpr double epsilon = 1.0e-6;
-  return std::abs(lhs.x - rhs.x) <= epsilon && std::abs(lhs.y - rhs.y) <= epsilon;
 }
 
 Point2d node_position(const FullPlancostInput & input, std::size_t node)
@@ -75,10 +70,10 @@ bool relation_identity_valid(
   {
     return false;
   }
-  if (result.verified_start && !same_point(*result.verified_start, node_position(input, source))) {
+  if (result.verified_start && !same_point_near(*result.verified_start, node_position(input, source))) {
     return false;
   }
-  if (result.verified_goal && !same_point(*result.verified_goal, node_position(input, target))) {
+  if (result.verified_goal && !same_point_near(*result.verified_goal, node_position(input, target))) {
     return false;
   }
   return true;

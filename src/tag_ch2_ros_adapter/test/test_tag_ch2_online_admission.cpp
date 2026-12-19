@@ -1,3 +1,4 @@
+#include <nlohmann/json.hpp>
 #include "tag_ch2_ros_adapter/tag_ch2_online_admission.hpp"
 
 #include <algorithm>
@@ -584,5 +585,15 @@ int main()
   assert(json.find("\"run_id\":\"9007199254740993\"") != std::string::npos);
   assert(json.find("\"freeze_id\":\"3\"") != std::string::npos);
   assert(json.find("quote\\\\slash") != std::string::npos);
+  a.candidate_session_id = std::string("a\0b", 3) + "\"\\\n\r\t";
+  a.planner.planner_id = "planner\n\t\"";
+  a.planner.use_start = true;
+  const auto parsed = nlohmann::json::parse(frozen_identity_json(a));
+  assert(parsed.size() == 18 && parsed.at("planner").size() == 6);
+  assert(parsed.at("candidate_session_id") == a.candidate_session_id);
+  assert(parsed.at("run_id") == "9007199254740993");
+  assert(parsed.at("planner").at("planner_id") == a.planner.planner_id);
+  assert(parsed.at("planner").at("use_start") == true);
+  assert(parsed.at("planner").at("configuration_version").is_string());
   std::cout << "D-Fix-1 online admission synthetic tests passed\n";
 }

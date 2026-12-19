@@ -86,6 +86,14 @@ int main()
   using namespace tag_ch2;
   try {
     const Point2d a{0.0, 0.0};
+    require(same_point_exact(a, {-0.0, 0.0}), "signed zero");
+    require(!same_point_exact(a, {0.0, 1e-12}), "identity drift");
+    require(same_point_near(a, {-1e-6, 1e-6}), "inclusive per-axis boundary");
+    const double outside = std::nextafter(1e-6, 1.0);
+    require(!same_point_near(a, {outside, 0}) && !same_point_near(a, {0, -outside}),
+      "endpoint outside tolerance");
+    const Point2d invalid{std::numeric_limits<double>::quiet_NaN(), 0};
+    require(!same_point_exact(a, invalid) && !same_point_near(a, invalid), "NaN accepted");
     const Point2d b{4.0, 0.0};
 
     require_near(distance_point_to_segment({2.0, 1.0}, a, b), 1.0, 1.0e-12,

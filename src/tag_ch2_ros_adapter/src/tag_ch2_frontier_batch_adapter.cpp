@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <tf2/utils.hpp>
 #include <iomanip>
 #include <limits>
 #include <locale>
@@ -63,9 +64,7 @@ std::optional<double> planar_yaw(const geometry_msgs::msg::Quaternion & quaterni
   {
     return std::nullopt;
   }
-  return std::atan2(
-    2.0 * (quaternion.w * quaternion.z + quaternion.x * quaternion.y),
-    1.0 - 2.0 * (quaternion.y * quaternion.y + quaternion.z * quaternion.z));
+  return tf2::getYaw(tf2::Quaternion(quaternion.x, quaternion.y, quaternion.z, quaternion.w));
 }
 
 FrontierBatchAdaptResult rejected(FrontierBatchAdaptStatus status, std::string reason)

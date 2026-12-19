@@ -1,4 +1,5 @@
 #include "tag_ch2_ros_adapter/tag_ch2_decision_ros_bridge.hpp"
+#include "tag_ch2_path_refinement/tag_ch2_geometry.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -82,11 +83,6 @@ std::uint8_t map_full_plancost_status_enum(FullPlancostDecisionStatus status) no
       return ResultMsg::FULL_STATUS_RESOURCE_EXHAUSTED;
   }
   return ResultMsg::FULL_STATUS_SAFETY_BLOCKED;
-}
-
-bool same_point(const Point2d & left, const Point2d & right)
-{
-  return left.x == right.x && left.y == right.y;
 }
 
 bool identity_matches_snapshot(
@@ -383,8 +379,8 @@ PlannerQueryBuildResult build_frozen_planner_query(
     (result.request->action_name != bundle.planner_configuration.action_name ||
     result.request->planner_id != bundle.planner_configuration.planner_id ||
     result.request->use_start != bundle.planner_configuration.use_start ||
-    !same_point(result.request->start.position, risk->relation.source_position) ||
-    !same_point(result.request->goal.position, risk->relation.target_position)))
+    !same_point_exact(result.request->start.position, risk->relation.source_position) ||
+    !same_point_exact(result.request->goal.position, risk->relation.target_position)))
   {
     return {PlannerQueryStatus::INVALID_REQUEST, std::nullopt,
       "frozen planner identity or endpoints differ from the query contract"};

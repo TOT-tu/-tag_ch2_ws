@@ -1,9 +1,23 @@
 #pragma once
 
+#include <cmath>
+
 #include "tag_ch2_path_refinement/tag_ch2_cost_model.hpp"
 
 namespace tag_ch2
 {
+
+inline bool same_point_exact(const Point2d & a, const Point2d & b) noexcept
+{
+  return a.x == b.x && a.y == b.y;
+}
+
+// Per-axis planning endpoint tolerance. Never use for frozen identity.
+inline bool same_point_near(const Point2d & a, const Point2d & b) noexcept
+{
+  constexpr double epsilon = 1.0e-6;
+  return std::abs(a.x - b.x) <= epsilon && std::abs(a.y - b.y) <= epsilon;
+}
 
 struct AxisAlignedRectangle
 {

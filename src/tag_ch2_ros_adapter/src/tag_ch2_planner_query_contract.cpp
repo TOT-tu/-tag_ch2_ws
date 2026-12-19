@@ -1,4 +1,5 @@
 #include "tag_ch2_ros_adapter/tag_ch2_planner_query_contract.hpp"
+#include "tag_ch2_path_refinement/tag_ch2_geometry.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -52,11 +53,6 @@ PlannerQueryStatus transport_status(PlannerExecutionStatus status)
   throw std::logic_error("success has no transport failure status");
 }
 
-bool same_point(const Point2d & left, const Point2d & right)
-{
-  return left.x == right.x && left.y == right.y;
-}
-
 bool request_matches_frozen_snapshot(const PlannerQueryRequest & request)
 {
   if (!request.snapshot || !request.snapshot->maps() || !request.snapshot->candidate_pool() ||
@@ -84,15 +80,15 @@ bool request_matches_frozen_snapshot(const PlannerQueryRequest & request)
   if (relation == pool.relations().end() || request.identity.source_node_id == request.identity.target_node_id ||
     request.identity.target_node_id == 0U || request.relation.source_node_id != relation->source_node_id ||
     request.relation.target_node_id != relation->target_node_id ||
-    !same_point(request.relation.source_position, relation->source_position) ||
-    !same_point(request.relation.target_position, relation->target_position) ||
-    !same_point(request.start.position, relation->source_position) ||
-    !same_point(request.goal.position, relation->target_position) || request.start.frame_id != pool.map_frame_id() ||
+    !same_point_exact(request.relation.source_position, relation->source_position) ||
+    !same_point_exact(request.relation.target_position, relation->target_position) ||
+    !same_point_exact(request.start.position, relation->source_position) ||
+    !same_point_exact(request.goal.position, relation->target_position) || request.start.frame_id != pool.map_frame_id() ||
     request.goal.frame_id != pool.map_frame_id())
   {
     return false;
   }
-  const bool same_position = same_point(relation->source_position, relation->target_position);
+  const bool same_position = same_point_exact(relation->source_position, relation->target_position);
   const double direction = same_position ? 0.0 : heading(relation->source_position, relation->target_position);
   const double expected_start_yaw = relation->source_node_id == 0U ? pool.robot_pose().yaw :
     (same_position ? 0.0 : direction);
