@@ -6,7 +6,7 @@
     "max_high_rate_bytes": 52428800,
     "max_metadata_bytes": 10485760,
     "max_stall_proxy_events_per_goal": 2,
-    "max_costmap_snapshots_per_episode": 16,
+    "max_costmap_snapshots_per_episode": 128,
     "max_costmap_bytes_per_episode": 41943040
   },
   "sampling_hz": {"odom": 10, "velocity": 10, "feedback": 5, "clock": 2},

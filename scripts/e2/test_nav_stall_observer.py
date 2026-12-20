@@ -8,6 +8,50 @@ def odom(t,x=0.0):
     return {"header_stamp_ns":t,"frame_id":"odom","position":{"x":x,"y":0,"z":0},"orientation":{"x":0,"y":0,"z":0,"w":1},"twist":{"linear_x":0,"linear_y":0,"angular_z":0}}
 
 class ObserverTest(unittest.TestCase):
+    def test_snapshot_stream_boundaries(self):
+        config = Path(__file__).with_name("nav_stall_observer_bookstore_velocity_v1.json")
+        for base in (CFG, json.loads(config.read_text())):
+            self.assertEqual(base["limits"]["max_costmap_snapshots_per_episode"], 128)
+            self.assertEqual(base["limits"]["max_costmap_bytes_per_episode"], 40 * 1024**2)
+            for goals, stall, byte_limit, expected in (
+                (128, False, None, 128), (129, False, None, 128),
+                (64, True, None, 128), (2, False, 50_000, 1),
+            ):
+                with self.subTest(goals=goals, config=base["topics"]), tempfile.TemporaryDirectory() as root:
+                    cfg = json.loads(json.dumps(base))
+                    if byte_limit:
+                        cfg["limits"]["max_costmap_bytes_per_episode"] = byte_limit
+                    observer = PassiveObserver(root, "run", "ep", validate_config(cfg))
+                    size = 120
+                    self.assertTrue(observer.cache_costmap({
+                        "width": size, "height": size, "resolution": .05,
+                        "origin_pose": {}, "data": [0] * size**2}))
+                    wanted = []
+                    for i in range(goals):
+                        stamp = (1 + i * 30) * 10**9
+                        observer.observe_clock(stamp)
+                        observer.observe_odom(odom(stamp))
+                        uid = f"{i+1:032x}"
+                        observer.observe_status(i, "ACCEPTED", uid)
+                        observer.observe_status(i, "EXECUTING", uid)
+                        wanted.append((uid, "GOAL_ACTIVE"))
+                        if stall:
+                            for offset in (21, 22):
+                                now = stamp + offset * 10**9
+                                observer.observe_clock(now)
+                                observer.observe_odom(odom(now))
+                            wanted.append((uid, "FIRST_STALL_PROXY"))
+                        observer.observe_status(i, "SUCCEEDED", uid)
+                    self.assertEqual(observer.close(), len(wanted) == expected)
+                    path = Path(root) / "costmap_snapshots/snapshot.jsonl"
+                    rows = [json.loads(line) for line in path.read_text().splitlines()]
+                    self.assertEqual([(r["goal_uuid"], r["snapshot_reason"]) for r in rows],
+                                     wanted[:expected])
+                    status = json.loads((Path(root) / "observer_status.json").read_text())
+                    self.assertTrue(status["flush_complete"])
+                    self.assertEqual(status["truncation_reasons"],
+                                     [] if len(wanted) == expected else ["COSTMAP_RECORDING_TRUNCATED"])
+
     def test_bookstore_config_roles_types_and_invalid_type_rejection(self):
         bookstore=json.loads((Path(__file__).with_name("nav_stall_observer_bookstore_velocity_v1.json")).read_text())
         self.assertIs(validate_config(bookstore), bookstore)
