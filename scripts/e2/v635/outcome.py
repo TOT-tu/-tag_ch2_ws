@@ -104,6 +104,12 @@ def verify_budget(e):
         assert decision['query_cleanup_confirmed'] and decision['submission_uncertain_query_count']==0
         assert decision['submitted_queries']>=0
         total+=decision['submitted_queries']
-        assert decision['episode_cumulative_query_count']==total
+        # An input invalidation can return before the matrix copies the counter.
+        if decision['reason']==('HARD_INVALIDATION:INITIAL_FREEZE_ACQUIRE:'
+                'FULL_PLANCOST_INITIAL_INPUT_UNAVAILABLE:INPUT_REFRESH_REQUIRED:FORMAL_MAP_OR_COST_CHANGE'):
+            assert decision['attempted_query_count']==decision['submitted_queries']==0
+            assert decision['episode_cumulative_query_count'] in (0,total)
+        else:
+            assert decision['episode_cumulative_query_count']==total
     assert rows and decision['reason'].endswith(':RESOURCE_EXHAUSTED:EPISODE_QUERY_BUDGET_EXHAUSTED_BEFORE_MATRIX')
     assert decision['submitted_queries']==0 and 0<=limit-total<decision['candidate_count']**2

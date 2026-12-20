@@ -89,3 +89,17 @@ class ScientificLoss(unittest.TestCase):
                 f.write_text(json.dumps(dict(b.read(e/f.name),**{key:value})))
                 with self.assertRaises(AssertionError):
                     verify_budget(root)
+
+    def test_early_invalidation(self):
+        from scripts.e2.v635.outcome import verify_budget
+        e=Path(b.row_for(27)['evidence_path'])/'episode'
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            for f in [*e.glob('decision_*.json'),e/'prestart_parameter_readback.json']:
+                shutil.copy(f,root)
+            verify_budget(root)
+            f=root/'decision_2.json'
+            for key,value in [('attempted_query_count',1),('submitted_queries',1),('reason','UNKNOWN')]:
+                f.write_text(json.dumps(dict(b.read(e/f.name),**{key:value})))
+                with self.assertRaises(AssertionError):
+                    verify_budget(root)
