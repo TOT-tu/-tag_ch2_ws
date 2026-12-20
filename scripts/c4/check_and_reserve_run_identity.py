@@ -66,6 +66,88 @@ def _atomic_write(path: Path, data: dict) -> None:
             os.unlink(tmp)
 
 
+def prestart_evidence(parent, root):
+    """Fail closed on missing, ambiguous or conflicting runner evidence."""
+    from scripts.e2.formal_slot import verify_binding
+    def require(ok, message):
+        if not ok:
+            raise ValueError('RECOVERY_' + message)
+    def load(path):
+        return json.loads(path.read_bytes())
+    e = root/'episode'
+    identity = load(e/'identity_manifest.json')
+    verify_binding(parent['plan_index'], identity)
+    prior = load(root.with_suffix('.identity.json'))['entry']
+    require(prior['identity_sha256']==identity['identity_sha256'] and
+            prior['run_id']==parent['formal_run_id'] and prior['output']==parent['evidence_path']
+            and prior['episode_id']==parent['episode_id'] and prior['plan_key']==parent['plan_key'], 'IDENTITY')
+    req = load(e/'episode_request.json')
+    require(req['episode_id']==prior['episode_id'] and req['formal_slot']==parent['plan_index']
+            and req['real_ros_start_count']==req['real_action_submission_count']==0, 'ACTION')
+    lines = (e/'process_cleanup_summary.txt').read_text().splitlines()
+    def field(key):
+        values = [l.split('=',1)[1] for l in lines if l.startswith(key+'=')]
+        require(len(values)==1,key)
+        return values[0]
+    require(field('start_request_state')=='NOT_SENT' and field('application_stop')=='NOT_RUN'
+            and field('exploration_termination')=='NOT_RUN','START')
+    require(not any((e/name).exists() for name in ('gazebo_seed_check.json',
+            'metrics/episode_boundary_events.jsonl','decision_navigation_closure_summary.json'))
+            and not list(e.glob('decision_[0-9]*.json')), 'ACTION')
+    explorer = e/'frontier_explorer.log'
+    if explorer.exists():
+        text = explorer.read_text()
+        require(not any(x in text for x in ('EXPLORATION_STARTED','NavigateToPose goal accepted',
+                                             'EXPLORATION_SESSION_STARTED')), 'ACTION')
+    status = load(e/'runner_invocation_status.json')
+    require(status['runner_exit_code']!=0 and status['timeout_triggered'] is False, 'EXIT')
+    diag = json.loads((e/'runner_exit_diagnostics.jsonl').read_text().splitlines()[-1])
+    require(diag['run_id']==prior['episode_id'] and diag['cleanup_entered'] is True, 'RUNNER')
+    # Only failures directly evidenced by the startup infrastructure qualify.
+    if diag['cleanup_trigger']=='PERSISTENT_LIFECYCLE_GATE_FAILED':
+        nav = load(e/'nav2_startup_failure.json')
+        require(field('stage_aborted')=='PRE_START_LIFECYCLE_FAIL' and
+                nav['run_id']==prior['episode_id'] and nav['counts']['all_active']==0 and
+                diag['stage']=='NAV2_LIFECYCLE_WAIT' and not explorer.exists(), 'LIFECYCLE')
+    else:
+        pose = load(e/'gazebo_initial_entity_pose.json')
+        require(pose['episode_id']==prior['episode_id'] and pose['status']=='GAZEBO_ENTITY_POSE_NOT_VERIFIED'
+                and diag['exit_code']==78 and pose.get('error')!='GAZEBO_START_POSE_MISMATCH','POSE')
+    oracle = field('oracle_cleanup')
+    if oracle=='CONFIRMED':
+        o = load(e/'oracle_cleanup_status.json')
+        require(o['status']=='ORACLE_IDLE_CONFIRMED' and o['active_decision'] is False, 'ORACLE')
+    else:
+        require(oracle=='NOT_APPLICABLE' and not (e/'tag_ch2_process_identity.json').exists()
+                and not (e/'oracle_cleanup_status.json').exists(), 'ORACLE')
+    require(field('cleanup_control_session')==field('cleanup_benchmark_process')=='CONFIRMED','CLEANUP')
+    last = {}
+    for line in (e/'process_cleanup_trace.jsonl').read_text().splitlines():
+        t = json.loads(line)
+        require(t['event'] not in ('FAILED','MEMBERS_REMAIN'), 'TRACE')
+        last[t['identity_file']] = t
+    required = {f.name for f in e.glob('*_identity.json') if load(f).get('termination_scope')=='process_group'}
+    require({'control_session_identity.json','benchmark_process_identity.json'} <= required <= set(last), 'GROUPS')
+    for name,t in last.items():
+        require(t['identity']==load(e/name) and t['event'] in ('EMPTY','DRAINED')
+                and all(m['state']=='Z' for m in t['members']), 'RESIDUAL')
+    cid = load(root.with_suffix('.container_state.json'))[0]['Id']
+    summary = root.with_suffix('.cleanup.txt').read_text().splitlines()
+    require(len(summary)==2 and summary[0].endswith(' remove_exit=0 absent_exit=1')
+            and summary[1]==f'id={cid} phase=finished inspect_exit=0 absent_verified=true'
+            and root.with_suffix('.container_remove.log').read_text().strip()==cid
+            and cid in root.with_suffix('.after_remove.log').read_text(), 'CONTAINER')
+    return prior
+
+
+def eligible_parent(parent, reservations):
+    root = Path(parent['evidence_path'])
+    prior = prestart_evidence(parent, root)
+    if [x for x in reservations if x.get('plan_key')==prior['plan_key']] != [prior]:
+        raise ValueError('RECOVERY_PARENT_MISMATCH')
+    return prior
+
+
 def verify_recovery(existing, identity):
     """The only permitted repeat plan key is the archived pre-Start HOLD."""
     from scripts.e2.formal_slot import row_for, verify_binding
@@ -100,6 +182,14 @@ def reserve(run_id: str, episode_id: str, output: Path, registry: Path,
         raise ValueError(f"RUN_ID_ALREADY_USED:{run_id}:{existing[run_id].get('evidence', 'registry')}")
     entry = {"run_id": int(run_id), "episode_id": episode_id,
              "output": str(output), "status": "RESERVED"}
+    if 635062 <= int(run_id) <= 635120:
+        from scripts.e2.formal_slot import row_for, verify_binding
+        if not identity:
+            raise ValueError('RECOVERY_IDENTITY_REQUIRED')
+        row = verify_binding(int(run_id)-635000, identity)
+        parent = row_for(row['original_plan_index'])
+        eligible_parent(parent, data['reservations'])
+        entry['recovery_of'] = parent['formal_run_id']
     if run_id == '635061':
         if not identity:
             raise ValueError('RECOVERY_IDENTITY_REQUIRED')
@@ -120,7 +210,7 @@ def reserve(run_id: str, episode_id: str, output: Path, registry: Path,
         if (identity["run_id"] != int(run_id) or identity["episode_id"] != episode_id or
                 Path(identity["evidence_path"]).resolve() != output.resolve()):
             raise ValueError("IDENTITY_BINDING_MISMATCH")
-        if run_id != "635061" and any(item.get("plan_key") == identity["plan_key"] for item in existing.values()):
+        if "recovery_of" not in entry and any(item.get("plan_key") == identity["plan_key"] for item in existing.values()):
             raise ValueError(f"PLAN_KEY_ALREADY_USED:{identity['plan_key']}")
         entry.update({
             "identity_sha256": identity["identity_sha256"],

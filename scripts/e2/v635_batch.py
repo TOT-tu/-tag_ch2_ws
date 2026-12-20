@@ -1,4 +1,4 @@
-"""Read frozen rows only. Run one explicit range, never retry or rewrite runner output."""
+"""Read frozen rows only. Run one explicit range, one proved pre-Start replacement per slot, never replay a Start."""
 import argparse
 import fcntl
 import json
@@ -7,7 +7,8 @@ from pathlib import Path
 import subprocess as sp
 import sys
 import time
-from scripts.e2.formal_slot import row_for
+from scripts.e2.formal_slot import row_for, recovery_for
+from scripts.c4.check_and_reserve_run_identity import eligible_parent, DEFAULT_REGISTRY
 from scripts.e2.tag_ch2_simple_map_coverage_evaluator import evaluate_episode
 from scripts.e2.v635_calibrate import grade, read
 
@@ -49,7 +50,7 @@ def classify(rc, blocked, result):
 
 def review(r):
     p = Path(r['evidence_path'])
-    name = p.name if r['formal_run_id']==635061 else p.name.rsplit('_',1)[0]
+    name = p.name if 'recovery_of' in r else p.name.rsplit('_',1)[0]
     e = p/'episode'
     if int(Path(name+'.watchrc').read_text()) or read(p.with_suffix('.runtime_environment_comparison.json'))['pass'] is not True:
         raise ValueError('runtime')
@@ -94,6 +95,36 @@ def execute(r):
         json.dump(dict(command=cmd,**verdict),receipt)
 
 
+def replacement(parent):
+    if 'recovery_of' in parent:
+        raise ValueError('RECOVERY_ALREADY_ATTEMPTED')
+    prior = eligible_parent(parent, read(DEFAULT_REGISTRY)['reservations'])
+    new = recovery_for(parent['plan_index'])
+    dest = Path(new['evidence_path'])
+    if (WORK/(str(new['formal_run_id'])+'.v635a.json')).exists() or list(dest.parent.glob(dest.name+'*')):
+        raise ValueError('RECOVERY_OUTPUT_EXISTS')
+    cid = read(Path(prior['output']+'.container_state.json'))[0]['Id']
+    if cid in sp.check_output(['docker','ps','-aq','--no-trunc'],text=True).splitlines():
+        raise ValueError('RECOVERY_CONTAINER_PRESENT')
+    return new
+
+
+def guarded_run(r):
+    # A failed review is never itself authority to rerun. Only an original
+    # invocation that just failed before Start may use its single replacement.
+    try:
+        execute(r)
+    except FileExistsError:
+        raise
+    except (sp.CalledProcessError, OSError, ValueError):
+        if 'recovery_of' in r:
+            raise
+        new = replacement(r)
+        print('PRESTART_RECOVERY',r['formal_run_id'],new['formal_run_id'],flush=True)
+        time.sleep(20)
+        execute(new)
+
+
 if __name__=='__main__':
     parser=argparse.ArgumentParser()
     parser.add_argument('first',type=int)
@@ -102,18 +133,25 @@ if __name__=='__main__':
     mode.add_argument('--execute',action='store_true')
     mode.add_argument('--review',action='store_true')
     parser.add_argument('--recover-635015',action='store_true')
+    parser.add_argument('--recover-prestart',action='store_true')
     args=parser.parse_args()
     items=rows(args.first,args.last)
     if args.recover_635015:
         if (args.first,args.last)!=(15,15):
             parser.error('Recovery applies only to row 15')
         items=[row_for(61)]
+    if args.recover_prestart:
+        if args.first!=args.last or args.recover_635015:
+            parser.error('select one original slot')
+        items=[recovery_for(args.first)]
     os.chdir(WORK)
     if args.execute:
         with open('.batch.lock','a') as lock:
             fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
             sp.run(['bash',TOOLS/'env'],check=True)
-            sequence(items,execute)
+            if args.recover_prestart:
+                items=[replacement(row_for(args.first))]
+            sequence(items,guarded_run)
     else:
         for r in items:
             print(review(r) if args.review else command(r))

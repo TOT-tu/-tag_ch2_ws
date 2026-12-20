@@ -60,7 +60,7 @@ if [[ -n "$formal_slot" ]]; then
   python3 -m scripts.e2.formal_slot "$formal_slot" "$scene" "$start_selector" "$algorithm" \
     "$run_id" "$seed" "$repetition" "$plan_key" "$evidence" || exit 78
   engineering_flag=(--formal-slot "$formal_slot")
-elif [[ "$run_id" =~ ^6350(0[1-9]|[1-5][0-9]|6[01])$ || "$evidence" == /home/robot/TAG_CH2_V635/runs/* ]]; then
+elif [[ "$run_id" =~ ^635(00[1-9]|0[1-9][0-9]|1[01][0-9]|120)$ || "$evidence" == /home/robot/TAG_CH2_V635/runs/* ]]; then
   echo FORMAL_SLOT_REQUIRED >&2; exit 78
 fi
 # Coverage is a post-Episode metric now.  Start admission is based on the

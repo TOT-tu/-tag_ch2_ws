@@ -8,9 +8,12 @@ def get(name): return j(e/(name+'.json'))
 a=j(p.with_suffix('.identity.json'))['entry']
 reg=j(Path('../TAG_CH2_RUN_ID_REGISTRY.json'))['reservations']
 keys=[x for x in reg if x.get('plan_key')==a['plan_key']]
-if a['run_id']==635061:
- assert a['recovery_of']==635015
- parent=j(Path('runs/B1-R1_A_635015.identity.json'))['entry']
+if 'recovery_of' in a:
+ sys.path.insert(0,str(Path(__file__).resolve().parents[3]))
+ from scripts.e2.formal_slot import row_for
+ row=row_for(a['run_id']-635000)
+ assert row['recovery_of']==a['recovery_of']
+ parent=j(Path(row_for(row['original_plan_index'])['evidence_path']+'.identity.json'))['entry']
  assert keys==[parent,a]
 else:
  assert keys==[a]
@@ -57,7 +60,7 @@ spawn=j(p.with_suffix('.spawn_override_manifest.json'))
 assert spawn['rviz_enabled'] is False and 'rviz' in spawn['modified_fields']
 assert all('rviz2-' not in l for l in lines)
 assert any('gazebo-' in l for l in lines) and any('Managed nodes are active' in l for l in lines)
-procs=Path((p.name if a['run_id']==635061 else p.name.rsplit('_',1)[0])+'.processes').read_text().splitlines()
+procs=Path((p.name if 'recovery_of' in a else p.name.rsplit('_',1)[0])+'.processes').read_text().splitlines()
 assert len(procs)>2 and not any(l.split()[-1]=='rviz2' for l in procs)
 print('RViz disabled; Gazebo and Nav2 observed')
 for t in ['rviz_imu_plugin/Imu\' failed','active samplers with a different type','Failed to meet update rate','failed to send response']:

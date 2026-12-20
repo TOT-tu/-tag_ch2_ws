@@ -49,7 +49,7 @@ class SlotTest(unittest.TestCase):
             exp = git_head(EXPLORER)
             manifest = _fake_deployment(folder,sha,exp)
             env = dict(os.environ,TAG_CH2_ALGORITHM_CHECKOUT=str(repo),TAG_CH2_SOURCE_CHECKOUT=str(EXPLORER))
-            for i in [*range(1,31),61]:
+            for i in [*range(1,31),61,62]:
                 row = row_for(i)
                 output = folder/str(i)
                 path = folder/'identity.json'

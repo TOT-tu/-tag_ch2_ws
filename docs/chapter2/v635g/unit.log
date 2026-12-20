@@ -1,0 +1,26 @@
+test_evidence (scripts.e2.test_v635g.Recovery) ... ok
+test_mapping (scripts.e2.test_v635g.Recovery) ... ok
+test_stop (scripts.e2.test_v635g.Recovery) ... PRESTART_RECOVERY 635025 635062
+ok
+test_invalid (scripts.e2.test_v635e_pose.Pose) ... ok
+test_order (scripts.e2.test_v635e_pose.Pose) ... ok
+test_original_and_omissions (scripts.e2.test_v635e_pose.Pose) ... ok
+test_binding (scripts.e2.test_v635e_pose.Recovery) ... ok
+test_registry (scripts.e2.test_v635e_pose.Recovery) ... ok
+test_hold (scripts.e2.test_v635_batch.Batch) ... ok
+test_plan (scripts.e2.test_v635_batch.Batch) ... ok
+test_stop (scripts.e2.test_v635_batch.Batch) ... ok
+test_truncated (scripts.e2.test_v635_batch.Batch) ... ok
+test_cancel_then_success (scripts.e2.test_v635_recovery.Recovery) ... ok
+test_faults (scripts.e2.test_v635_recovery.Recovery) ... ok
+test_production (scripts.e2.test_v635_recovery.Recovery) ... ok
+test_bridge_and_tracker (scripts.e2.test_v635_shutdown.Shutdown) ... ok
+test_image_post_signal_only (scripts.e2.test_v635_shutdown.Shutdown) ... ok
+test_replay_and_faults (scripts.e2.test_v635_shutdown.Shutdown) ... ok
+
+----------------------------------------------------------------------
+Ran 18 tests in 1.383s
+
+OK
+navigation 6 preempted 4 return ('6', '4', 'db2f9f1efa1b243ced2de566b3389a30')
+{"cancel_then_success": ["c1390d782fe09ec72c9dc2b3efb7c861"], "nav_aborted_count": 0, "nav_aborted_uuids": [], "nav_terminal_count": 6}

@@ -4,7 +4,7 @@ D=/home/robot/TAG_CH2_V634A
 tools=$(dirname "$(realpath "$0")")
 name=$1; id=$2; shift 2
 base=$name
-if [[ "$id" == 635061 ]]; then name=${name}_635061; fi
+if (( id >= 635061 && id <= 635120 )); then name=${name}_${id}; fi
 E=$PWD
 cname=_$id
 test ! -e "$name.rc"
