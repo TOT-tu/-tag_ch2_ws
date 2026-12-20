@@ -21,7 +21,7 @@ def sha(data):
 
 
 def prepare(start_name, config_path, launch_path, spawn_launch_path, world_path, output_path,
-            scene="bookstore"):
+            scene="bookstore", *, enable_rviz=True):
     if scene not in FROZEN:
         raise ValueError("SCENE_INVALID")
     config_bytes = config_path.read_bytes()
@@ -68,6 +68,11 @@ def prepare(start_name, config_path, launch_path, spawn_launch_path, world_path,
                    'fi')
     default_start = "S0" if scene == "bookstore" else "C0"
     modified = source.encode() if start_name == default_start else source.replace(block, replacement).encode()
+    if not enable_rviz:
+        nav = b"ros2 launch bme_ros2_navigation navigation_with_slam.launch.py"
+        if modified.count(nav + b" &\n") != 1:
+            raise ValueError("BENCHMARK_NAV_LAUNCH_NOT_UNIQUE")
+        modified = modified.replace(nav + b" &\n", nav + b" rviz:=false &\n")
     mode = stat.S_IMODE(launch_path.stat().st_mode)
     with tempfile.NamedTemporaryFile(dir=launch_path.parent, delete=False) as tmp:
         tmp.write(modified)
@@ -89,6 +94,9 @@ def prepare(start_name, config_path, launch_path, spawn_launch_path, world_path,
         "benchmark_original_immutable": True,
         "output_launch_sha256": sha(modified),
     }
+    manifest["rviz_enabled"] = enable_rviz
+    if not enable_rviz:
+        manifest["modified_fields"].append("rviz")
     output_path.parent.mkdir(parents=True, exist_ok=True)
     output_path.write_text(json.dumps(manifest, indent=2) + "\n")
     return manifest
@@ -96,6 +104,7 @@ def prepare(start_name, config_path, launch_path, spawn_launch_path, world_path,
 
 def main():
     parser = argparse.ArgumentParser()
+    parser.add_argument("--disable-rviz", action="store_true")
     parser.add_argument("--start", required=True)
     parser.add_argument("--scene", choices=("bookstore", "corridor"), default="bookstore")
     parser.add_argument("--benchmark-root", type=pathlib.Path, default=pathlib.Path("/opt/benchmark_ws"))
@@ -116,7 +125,7 @@ def main():
     print(json.dumps(prepare(
         args.start, cfg, root / "launch.sh", spawn_launch,
         root / "simulation/worlds" / args.scene / f"{args.scene}.world",
-        args.output, args.scene), indent=2))
+        args.output, args.scene, enable_rviz=not args.disable_rviz), indent=2))
 
 
 if __name__ == "__main__":

@@ -35,6 +35,24 @@ class MultistartPreflightTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'BENCHMARK_SOURCE_IDENTITY_MISMATCH'):
                 prepare('S1', STARTS, launch, spawn, world, evidence)
 
+    def test_rviz_only_delta_after_spawn(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            launch = root / "launch.sh"
+            for scene, names in (("bookstore", ("S0", "S1", "S2")), ("corridor", ("C0", "C1", "C2"))):
+                for name in names:
+                    args = (name, STARTS.with_name(scene + "_multistart_starts.json"), launch,
+                            SPAWN, WORLD.parent.parent / scene / (scene + ".world"), root / "manifest", scene)
+                    shutil.copyfile(LAUNCH, launch)
+                    prepare(*args)
+                    before = launch.read_bytes()
+                    shutil.copyfile(LAUNCH, launch)
+                    result = prepare(*args, enable_rviz=False)
+                    self.assertFalse(result["rviz_enabled"])
+                    self.assertEqual(launch.read_bytes().count(b" rviz:=false"), 1)
+                    self.assertEqual(launch.read_bytes().replace(b" rviz:=false", b""), before)
+                    self.assertEqual(result["output_launch_sha256"], sha(launch.read_bytes()))
+
     def test_tampered_world_fails_before_spawn_patch(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = pathlib.Path(tmp)

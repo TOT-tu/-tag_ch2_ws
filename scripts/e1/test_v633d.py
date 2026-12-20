@@ -2,6 +2,7 @@
 import json
 import os
 from pathlib import Path
+import signal
 import subprocess
 import sys
 import tempfile
@@ -79,6 +80,22 @@ class IsolationTests(unittest.TestCase):
             self.assertTrue(guard.bounded_terminate(guard.capture_group(child.pid), .05))
             self.assertEqual(child.wait(1), -9)
 
+    def test_owned_benchmark_orphan(self):
+        self.runner_case("orphan")
+
+    def test_full_prestart_abort(self):
+        self.runner_case("full")
+
+    def test_unknown_member_refuses_signal(self):
+        for key in ("pid", "start_ticks", "sid", "pgid"):
+            row = dict(pid=102, start_ticks=15, sid=100, pgid=100, state="S")
+            row[key] += 1
+            with patch.object(guard, "_members", return_value=[row]), patch.object(
+                    signal, "pidfd_send_signal") as send:
+                with self.assertRaisesRegex(ValueError, "unverified"):
+                    guard._signal_pinned(100, {102: (7, 15)}, signal.SIGKILL)
+                send.assert_not_called()
+
     def test_runner_lifecycle_exit(self):
         self.runner_case("valid")
 
@@ -120,6 +137,9 @@ python3() {
   command python3 "$@"
 }
 setsid() {
+  if [[ "$1" == /opt/benchmark_ws/launch.sh && "$CASE" == orphan ]]; then
+    exec setsid bash -c 'trap "exit 0" INT TERM; (trap "" INT TERM; exec sleep 20) & wait'
+  fi
   if [[ "$1" == /opt/benchmark_ws/launch.sh || "$2" == */persistent_lifecycle_probe.py ]]; then
     exec setsid python3 -c 'import signal,time;signal.signal(2,signal.SIG_DFL);time.sleep(10)'
   fi
@@ -135,7 +155,7 @@ c,_=s.accept()
 with open(sys.argv[2],"a") as f: print(c.recv(100).decode().strip(),file=f)
 c.sendall(b"{\"ok\":true}")' "$5" "$OUTPUT_DIRECTORY/order"
   fi
-  exec setsid python3 -c 'import socket,signal,time,sys;signal.signal(2,signal.SIG_DFL);s=socket.socket(socket.AF_UNIX);s.bind(sys.argv[1]);time.sleep(1 if sys.argv[2]=="invalid" else 10)' "$5" "$CASE"
+  exec setsid python3 -c 'import socket,signal,time,sys;signal.signal(2,signal.SIG_DFL);s=socket.socket(socket.AF_UNIX);s.bind(sys.argv[1]);time.sleep(1 if sys.argv[2]=="invalid" else 30)' "$5" "$CASE"
 }
 """)
             sock = Path("/tmp/tag_ch2_e1_control_" + root.name + ".sock")
@@ -143,7 +163,9 @@ c.sendall(b"{\"ok\":true}")' "$5" "$OUTPUT_DIRECTORY/order"
                 result = subprocess.run(["bash", str(HERE / "run_e1_online.sh"), "--bookstore",
                                          "--readiness-only", "--enable-lifecycle-probe", "--source-revision", "1".zfill(40),
                                          "--deployment-manifest", "fixture", "--params-file", "fixture",
-                                         "--output", tmp, "--algorithm-id", "ORIGINAL_MRTSP", "--skip-tag-ch2"],
+                                         "--output", tmp, "--algorithm-id",
+                                         *(["FULL_PLANCOST_DA_DIRECTION_V1"] if case == "full"
+                                           else ["ORIGINAL_MRTSP", "--skip-tag-ch2"])],
                                         env=dict(os.environ, BASH_ENV=str(env), CASE=case, TAG_CH2_SOURCE_CHECKOUT=tmp,
                                                  TAG_CH2_ALGORITHM_CHECKOUT=tmp, E2_EPISODE_ID=root.name),
                                         capture_output=True, text=True, timeout=25, start_new_session=True)
@@ -183,6 +205,20 @@ c.sendall(b"{\"ok\":true}")' "$5" "$OUTPUT_DIRECTORY/order"
                     self.assertEqual(actions, [("QUIT", "ConnectionRefusedError"), ("SIGINT", "SENT")])
                 index = json.loads((root / "critical_evidence_index.json").read_text())
                 self.assertIn("process_cleanup_summary.txt", index["files"])
+                if case in ("idle", "noidle"):
+                    self.assertIn("runtime_stop_trigger.json", index["missing_required_files"])
+                else:
+                    self.assertEqual(index["stage_aborted"], "PRE_START_LIFECYCLE_FAIL")
+                    self.assertNotIn("runtime_stop_trigger.json", index["required_files"])
+                    self.assertIn("persistent_lifecycle_gate_summary.json", index["missing_required_files"])
+                    self.assertIn("oracle_cleanup=NOT_APPLICABLE", summary)
+                    for role in ("explorer_process", "explorer_launch", "metrics_collector", "nav_stall_observer"):
+                        self.assertIn("cleanup_" + role + "=NOT_APPLICABLE", summary)
+                if case == "orphan":
+                    residual = [r for r in trace if r["event"] == "PIDFD_SENT"]
+                    self.assertEqual(residual[-1]["action"], "SIGKILL")
+                    self.assertEqual(len(residual[-1]["pids"]), 1)
+                    self.assertTrue(any(r["event"] == "DRAINED" for r in trace))
                 for file in ("nav2_startup_failure.json", "process_cleanup_trace.jsonl"):
                     self.assertIn(file, index["files"])
                 for role in ("control_session", "benchmark_process", "persistent_probe"):

@@ -597,8 +597,28 @@ cleanup() {
   RUNNER_CLEANUP_ENTERED=true
   [[ "$RUNNER_CLEANUP_TRIGGER" != "NONE" ]] || RUNNER_CLEANUP_TRIGGER="EXIT_STATUS_${prior_status}"
   record_runner_event cleanup_enter "$prior_status"
+  # Only a proven failure upstream of the launch sites can waive runtime artifacts.
+  local gate_aborted=false
+  if [[ "$RUNNER_CLEANUP_TRIGGER" == PERSISTENT_LIFECYCLE_GATE_FAILED &&
+        "$LIFECYCLE_GATE_RESULT" == FAIL && "$START_REQUEST_STATE" == NOT_SENT &&
+        ! -e "$OUTPUT_DIRECTORY/explorer_start.log" &&
+        ! -e "$OUTPUT_DIRECTORY/prestart_start_gate_audit.json" &&
+        ! -e "$OUTPUT_DIRECTORY/oracle_cleanup_status.json" &&
+        ! -e "$OUTPUT_DIRECTORY/tag_ch2_online.log" &&
+        ! -e "$OUTPUT_DIRECTORY/frontier_explorer.log" &&
+        ! -e "$OUTPUT_DIRECTORY/metrics_collector_identity.json" &&
+        ! -e "$OUTPUT_DIRECTORY/nav_stall_observer_identity.json" &&
+        ! -e "$OUTPUT_DIRECTORY/runtime_stop_trigger.json" ]] &&
+      ! compgen -G "$OUTPUT_DIRECTORY/tag_ch2_*identity.json" >/dev/null &&
+      ! compgen -G "$OUTPUT_DIRECTORY/decision_*.json" >/dev/null &&
+      ! compgen -G "$OUTPUT_DIRECTORY/explorer_*identity.json" >/dev/null; then
+    gate_aborted=true
+  fi
   local stop_rc=0
   : > "${OUTPUT_DIRECTORY:-.}/process_cleanup_summary.txt"
+  if "$gate_aborted"; then
+    echo stage_aborted=PRE_START_LIFECYCLE_FAIL >>"$OUTPUT_DIRECTORY/process_cleanup_summary.txt"
+  fi
   if [[ "$START_REQUEST_STATE" != "NOT_SENT" ]]; then
     if [[ "$CONTROL_STOP_RESULT" == "NOT_RUN" ]]; then
       if [[ -n "$CONTROL_SOCKET" ]]; then
@@ -664,7 +684,7 @@ PY
   # Original mode never starts the TAG_CH2 online/oracle process.  It may
   # still emit the common closure summary (with an empty decisions array),
   # which must not be interpreted as an unconfirmed Oracle cleanup.
-  if [[ "$SKIP_TAG_CH2" == true ]]; then
+  if [[ "$SKIP_TAG_CH2" == true || "$gate_aborted" == true ]]; then
     echo "oracle_cleanup=NOT_APPLICABLE" >> "${OUTPUT_DIRECTORY:-.}/process_cleanup_summary.txt"
   elif [[ "${ALGORITHM_ID:-}" == FULL_PLANCOST_* ]]; then
     local oracle_tool="$(dirname "$0")/oracle_evidence.py" oracle_before oracle_reason
@@ -690,6 +710,11 @@ PY
   cleanup_identity_role() {
     local role="$1" identity="$2" timeout_s="$3" path="${OUTPUT_DIRECTORY:-.}/$2" rc
     if [[ ! -f "$path" ]]; then
+      if "$gate_aborted" && [[ "$role" == explorer_process || "$role" == explorer_launch ||
+                              "$role" == metrics_collector ]]; then
+        echo "cleanup_${role}=NOT_APPLICABLE" >>"$OUTPUT_DIRECTORY/process_cleanup_summary.txt"
+        return 0
+      fi
       [[ "$role" == nav_stall_observer_process ]] || echo "cleanup_${role}=CLEANUP_IDENTITY_MISSING" >>"${OUTPUT_DIRECTORY:-.}/process_cleanup_summary.txt"
       if [[ "$prior_status" -eq 0 && -n "${CONTROL_SESSION_PID:-}" ]]; then
         final_status=1
@@ -721,7 +746,9 @@ PY
     echo "cleanup_benchmark_process=NOT_APPLICABLE" >>"${OUTPUT_DIRECTORY:-.}/process_cleanup_summary.txt"
   fi
   cleanup_identity_role metrics_collector metrics_collector_identity.json 15
-  if [[ "$ENABLE_NAV_STALL_OBSERVER" == true ]]; then
+  if "$gate_aborted"; then
+    echo "cleanup_nav_stall_observer=NOT_APPLICABLE" >>"$OUTPUT_DIRECTORY/process_cleanup_summary.txt"
+  elif [[ "$ENABLE_NAV_STALL_OBSERVER" == true ]]; then
     observer_cleanup_output="${OUTPUT_DIRECTORY:-.}/nav_diagnostic"
     observer_process_rc=0
     cleanup_identity_role nav_stall_observer_process nav_stall_observer_identity.json 15 >"${OUTPUT_DIRECTORY:-.}/.observer_process_cleanup" 2>&1 || observer_process_rc=$?
@@ -743,7 +770,7 @@ PY
     echo "cleanup_nav_stall_observer=NOT_APPLICABLE" >>"${OUTPUT_DIRECTORY:-.}/process_cleanup_summary.txt"
   fi
   cleanup_identity_role control_session control_session_identity.json 15
-  if [[ "$SKIP_TAG_CH2" == true ]]; then
+  if [[ "$SKIP_TAG_CH2" == true || "$gate_aborted" == true ]]; then
     echo "cleanup_tag_ch2_process=NOT_APPLICABLE" >>"${OUTPUT_DIRECTORY:-.}/process_cleanup_summary.txt"
     echo "cleanup_tag_ch2_launch=NOT_APPLICABLE" >>"${OUTPUT_DIRECTORY:-.}/process_cleanup_summary.txt"
   else
@@ -844,7 +871,7 @@ PY
   # The final index is created only after Stop, observer flush, and identity
   # cleanup. It records the bytes that remain in the episode directory; it
   # never replaces raw evidence and excludes itself.
-  python3 - "$OUTPUT_DIRECTORY" "$RUN_ID" <<'PY' 2>>"${OUTPUT_DIRECTORY:-.}/evidence_index_error.log" || true
+  python3 - "$OUTPUT_DIRECTORY" "$RUN_ID" "$gate_aborted" <<'PY' 2>>"${OUTPUT_DIRECTORY:-.}/evidence_index_error.log" || true
 import hashlib
 import json
 import os
@@ -866,14 +893,21 @@ for path in sorted(root.rglob("*")):
             "sha256": digest.hexdigest(), "size_bytes": path.stat().st_size}
     except OSError:
         files[str(path.relative_to(root))] = {"status": "UNREADABLE"}
+early = sys.argv[3] == "true"
+required = (["runner_exit_diagnostics.jsonl", "nav2_startup_failure.json",
+             "persistent_lifecycle_gate_summary.json", "persistent_lifecycle_gate.jsonl",
+             "benchmark.log", "process_cleanup_trace.jsonl"] if early else ["runtime_stop_trigger.json"])
+required.append("process_cleanup_summary.txt")
 payload = {
     "schema": "tag_ch2_final_critical_evidence_index_v1",
     "run_id": sys.argv[2] if len(sys.argv) > 2 else "NOT_AVAILABLE",
     "files": files,
-    "required_files": ["runtime_stop_trigger.json", "process_cleanup_summary.txt"],
-    "missing_required_files": [name for name in ("runtime_stop_trigger.json", "process_cleanup_summary.txt")
-                               if not (root / name).is_file()],
+    "required_files": required,
+    "missing_required_files": [name for name in required if not (root / name).is_file()],
 }
+if early:
+    payload.update(stage_aborted="PRE_START_LIFECYCLE_FAIL",
+                   runtime_stop_trigger="NOT_APPLICABLE_PRE_START")
 temporary = index_path.with_name(index_path.name + ".tmp.final")
 temporary.write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n")
 temporary.replace(index_path)

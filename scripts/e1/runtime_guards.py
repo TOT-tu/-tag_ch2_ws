@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Small, production-used E1 deployment and process identity guards."""
 import argparse
+from contextlib import ExitStack
 import hashlib
 import json
 import os
@@ -208,7 +209,52 @@ def _quit_session(path: str, pid: int) -> str:
         return type(exc).__name__
 
 
-def bounded_terminate(identity: dict, timeout_s: float = 3.0, *, trace=None, quit_socket=None) -> bool:
+def _pin_members(leader, stack):
+    """Keep OS references only for live members observed in this owned session."""
+    pinned = {}
+    for member in _members(leader, True):
+        pid = member["pid"]
+        if pid == leader or member["state"] == "Z":
+            continue
+        if member["sid"] != leader or pid <= 1 or pid in (os.getpid(), os.getppid()):
+            raise ValueError("unsafe benchmark member")
+        try:
+            fd = os.pidfd_open(pid)
+        except ProcessLookupError:
+            continue
+        stack.callback(os.close, fd)
+        pinned[pid] = (fd, member["start_ticks"])
+    return pinned
+
+
+def _signal_pinned(leader, pinned, sig):
+    # Recheck the entire live set. Never use killpg or bare PIDs after leader loss.
+    targets = {}
+    for member in _members(leader, True):
+        if member["state"] == "Z":
+            continue
+        pid = member["pid"]
+        if (pid not in pinned or member["sid"] != leader or member["pgid"] != leader
+                or pinned[pid][1] != member["start_ticks"]):
+            raise ValueError("unverified leaderless benchmark member")
+        targets[pid] = pinned[pid][0]
+    sent = []
+    for pid, fd in targets.items():
+        try:
+            signal.pidfd_send_signal(fd, sig)
+            sent.append(pid)
+        except ProcessLookupError:
+            continue
+    return sent
+
+
+def bounded_terminate(identity: dict, timeout_s: float = 3.0, *, trace=None, quit_socket=None,
+                      owned_benchmark=False) -> bool:
+    with ExitStack() as stack:
+        return _terminate(identity, timeout_s, trace, quit_socket, stack if owned_benchmark else None)
+
+
+def _terminate(identity, timeout_s, trace, quit_socket, benchmark_stack):
     pid = int(identity["pid"])
     group = identity.get("termination_scope") == "process_group"
     if pid <= 1 or pid in (os.getpid(), os.getppid()):
@@ -257,6 +303,7 @@ def bounded_terminate(identity: dict, timeout_s: float = 3.0, *, trace=None, qui
         if not group:
             raise ValueError("QUIT requires an owned session")
         stages.insert(0, (None, 1.0))
+    pinned = None
     for index, (sig, grace) in enumerate(stages):
         action = sig.name if sig else "QUIT"
         if not alive():
@@ -265,16 +312,30 @@ def bounded_terminate(identity: dict, timeout_s: float = 3.0, *, trace=None, qui
         record("BEFORE", action=action)
         try:
             validate()
+            if (benchmark_stack is not None and group and pinned is None
+                    and hasattr(os, "pidfd_open") and hasattr(signal, "pidfd_send_signal")):
+                snapshot = _pin_members(pid, benchmark_stack)
+                validate()
+                pinned = snapshot
+                record("PINNED", pids=sorted(pinned))
             if sig is None:
                 result = _quit_session(quit_socket, pid)
             else:
                 (os.killpg if group else os.kill)(pid, sig)
                 result = "SENT"
         except (FileNotFoundError, ProcessLookupError):
-            # Never signal leaderless descendants. Spend only the remaining
-            # stage budgets waiting for them to leave on their own.
+            # No positive ownership evidence means wait only, within the original budget.
             remaining = sum(limit for _, limit in stages[index:])
             record("LEADER_GONE" if group else "PID_GONE", action=action)
+            if pinned:
+                for residual_signal, budget in stages[index:]:
+                    sent = _signal_pinned(pid, pinned, residual_signal)
+                    record("PIDFD_SENT", action=residual_signal.name, pids=sent)
+                    if gone_within(budget):
+                        record("DRAINED", action=residual_signal.name)
+                        return True
+                record("MEMBERS_REMAIN", action=action)
+                return False
             done = gone_within(remaining)
             record("DRAINED" if done else "MEMBERS_REMAIN", action=action)
             return done
@@ -389,7 +450,11 @@ def main() -> int:
                     raise ValueError("group owner mismatch")
                 if args.quit_socket and (not args.owner_pid or args.path.name != "control_session_identity.json"):
                     raise ValueError("QUIT requires control session ownership")
-                if not bounded_terminate(identity, args.timeout, trace=trace, quit_socket=args.quit_socket):
+                benchmark = (args.path.name == "benchmark_process_identity.json"
+                             and args.owner_pid is not None and args.owner_pid == identity.get("ppid")
+                             and args.trace is not None and not args.quit_socket)
+                if not bounded_terminate(identity, args.timeout, trace=trace, quit_socket=args.quit_socket,
+                                         owned_benchmark=benchmark):
                     raise ValueError("bounded termination failed")
             except (ValueError, OSError, KeyError) as exc:
                 trace("FAILED", reason=str(exc))

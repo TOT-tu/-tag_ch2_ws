@@ -16,6 +16,7 @@ sys.path.insert(0, str(ROOT / "scripts/e2"))
 from analyze_e1_runtime import analyze
 from finalize_episode_metrics import finalize_episode
 from monitor_e1_runtime import run_monitor
+from oracle_evidence import observation, verify
 
 REAL_86402_EPISODE = Path(
     "/home/robot/TAG_CH2_V6_4_DELIVERY_AND_S0_PILOT_20261217/pilot_86402/episode"
@@ -335,6 +336,14 @@ class ReturnRetryAnalyzerTests(unittest.TestCase):
             shutil.copytree(REAL_86402_EPISODE / "metrics", ep / "metrics")
             log_path = ep / "frontier_explorer.log"
 
+            # The historical runner predates the two Oracle observations. Replay
+            # the captured idle input twice in a temporary fixture only.
+            for path in REAL_86402_EPISODE.glob("decision_[0-9]*.json"):
+                shutil.copy2(path, ep / path.name)
+            for name in ("prestart_start_gate_audit.json", "oracle_cleanup_status.json"):
+                shutil.copy2(REAL_86402_EPISODE / name, ep / name)
+            before = observation(ep)
+
             # Stage 1: dispatch 11 aborted -> incomplete
             log_path.write_text("".join(raw_lines[: idx_11_term + 1]))
             ec1 = analyze(ep, expected_run_id=RUN_86402_ID)["episode_completion"]
@@ -389,6 +398,15 @@ class ReturnRetryAnalyzerTests(unittest.TestCase):
             self.assertLess(now[0], 5.0)  # Stopped immediately, did NOT wait for 600s timeout
             self.assertIsNone(trigger["explorer_stop_reason"])
 
+            legacy = finalize_episode(ep, ep / "legacy_recheck.json")
+            self.assertIn("ORACLE_PRE_UNKNOWN", legacy["rejection_reasons"])
+            self.assertEqual(legacy["episode_final_admission"], "NOT_GRANTED")
+            summary = ep / "process_cleanup_summary.txt"
+            fields = dict(line.split("=", 1) for line in summary.read_text().splitlines() if "=" in line)
+            reason = verify(ep, RUN_86402_ID, fields["start_request_state"], before)
+            self.assertEqual(reason, "OK")
+            with summary.open("a") as output:
+                print(f"oracle_before={before}\noracle_reason={reason}", file=output)
             # Run production E2 finalize_episode on the isolated offline replay copy
             adm = finalize_episode(ep, ep / "offline_replay_admission.json")
             self.assertEqual(adm["return_identity_crosscheck"]["status"], "PASS")

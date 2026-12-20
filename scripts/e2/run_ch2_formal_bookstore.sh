@@ -346,7 +346,7 @@ if ! container_id=$(docker create --name "$container" --runtime runc --network b
     source /opt/benchmark_ws/install/setup.bash
     source /validation/install/setup.bash
     cd /workspace/tag_ch2_ws
-    python3 scripts/e2/prepare_multistart_spawn.py --scene "$7" --start "$4" \
+    python3 scripts/e2/prepare_multistart_spawn.py --disable-rviz --scene "$7" --start "$4" \
       --config "scripts/e2/config/${7}_multistart_starts.json" \
       --output "/evidence_parent/$2.spawn_override_manifest.json"
     bash -n /opt/benchmark_ws/launch.sh
