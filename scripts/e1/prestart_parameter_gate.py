@@ -25,7 +25,7 @@ class ExpectedParameter:
 
 MODE_CONTRACTS: dict[str, dict[str, Any]] = {
     "ORIGINAL_MRTSP": {
-        "decision_mode": "original_mrtsp", "selection_strategy": "MRTSP_DP",
+        "decision_mode": "original_mrtsp", "selection_strategy": "original_mrtsp",
         "query_budget": None, "max_candidates": 12, "planning_horizon": 8,
         "dp_budget": "MRTSP_CONFIG", "phase1_alpha": None,
         "tag_ch2_candidate_export_enabled": False,
@@ -138,6 +138,18 @@ def _yaml_parameters(path: pathlib.Path) -> dict[str, Any]:
     return dict(document["frontier_explorer"]["ros__parameters"])
 
 
+def _native_contract():
+    contract = MODE_CONTRACTS["ORIGINAL_MRTSP"]
+    return {
+        "tag_ch2_selection_strategy": contract["selection_strategy"],
+        "tag_ch2_decision_mode": contract["decision_mode"],
+        "mrtsp_solver": "dp",
+        "dp_solver_candidate_limit": contract["max_candidates"],
+        "dp_planning_horizon": contract["planning_horizon"],
+        "tag_ch2_candidate_export_enabled": False,
+    }
+
+
 def expected_parameters(
     mode: str,
     explorer_yaml: pathlib.Path,
@@ -176,8 +188,13 @@ def expected_parameters(
         "tag_ch2_legacy_decision_path_enabled": contract["tag_ch2_legacy_decision_path_enabled"],
         "dp_planning_horizon": contract.get("explorer_dp_planning_horizon", contract["planning_horizon"]),
     })
-    if mode != "ORIGINAL_MRTSP":
-        required_yaml["tag_ch2_selection_strategy"] = contract["selection_strategy"]
+    required_yaml["tag_ch2_selection_strategy"] = contract["selection_strategy"]
+    if mode == "ORIGINAL_MRTSP":
+        required_yaml.update(_native_contract())
+        for name in _native_contract():
+            if name not in explorer:
+                raise ValueError(f"EXPLORER_YAML_MODE_CONTRACT_MISSING:{mode}:{name}")
+    else:
         required_yaml["tag_ch2_baseline_fallback_enabled"] = contract["tag_ch2_baseline_fallback_enabled"]
         required_yaml["tag_ch2_input_refresh_max_consecutive_failures"] = 6
         required_yaml["tag_ch2_input_refresh_max_wall_time_s"] = 8.0
@@ -418,6 +435,11 @@ def validate_readback_and_write_audit(readback_path: pathlib.Path, audit_path: p
                         errors.append(f"READBACK_PARAMETER_VALUE_INVALID:{node_name}:{result['name']}")
                 elif result["actual_value"] != result["expected_value"]:
                     errors.append(f"READBACK_PARAMETER_VALUE_MISMATCH:{node_name}:{result['name']}")
+    if algorithm_id == "ORIGINAL_MRTSP":
+        actual = {item["name"]: (item["actual_type"], item["actual_value"]) for item in flat_results}
+        for name, value in _native_contract().items():
+            if actual.get(name) != (_spec(name, value).ros_type, value):
+                errors.append(f"ORIGINAL_MRTSP_READBACK_MISMATCH:{name}")
     if len(names) != len(set(names)):
         errors.append("READBACK_PARAMETER_NAMES_DUPLICATED")
     if payload.get("parameter_spec_count") != len(flat_results):

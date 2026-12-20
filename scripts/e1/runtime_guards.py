@@ -91,6 +91,10 @@ def process_identity(pid: int, process_group: bool = False) -> dict:
     if process_group:
         identity["termination_scope"] = "process_group"
         identity["pgid"] = os.getpgid(pid)
+        identity["sid"] = os.getsid(pid)
+        identity["ppid"] = int((path / "stat").read_bytes().rsplit(b") ", 1)[1].split()[1])
+        if proc_start_ticks(pid) != identity["start_ticks"]:
+            raise ValueError("PID changed during capture")
     return identity
 
 
@@ -146,63 +150,85 @@ def capture_project_process(basename: str, role: str, manifest: dict) -> dict:
     return identity
 
 
+def capture_group(pid: int, timeout_s: float = 2.0) -> dict:
+    # $! can still refer to the forked shell or setsid before exec.
+    if pid <= 1:
+        raise ValueError("invalid group leader")
+    ticks = proc_start_ticks(pid)
+    deadline = time.monotonic() + timeout_s
+    previous = None
+    while time.monotonic() < deadline:
+        item = process_identity(pid, process_group=True)
+        if item["start_ticks"] != ticks:
+            raise ValueError("PID changed during setsid")
+        if (item["sid"] == item["pgid"] == pid and item["state"] != "Z"
+                and Path(item["exe"]).name != "setsid"):
+            if previous == item["exe"]:
+                return item
+            previous = item["exe"]
+        else:
+            previous = None
+        time.sleep(0.02)
+    raise ValueError("independent session leader not confirmed")
+
+
+def _group_alive(pgid: int) -> bool:
+    for entry in Path("/proc").iterdir():
+        if entry.name.isdigit():
+            try:
+                stat = (entry / "stat").read_bytes().rsplit(b") ", 1)[1].split()
+            except (FileNotFoundError, ProcessLookupError):
+                continue
+            if int(stat[2]) == pgid and stat[0] != b"Z":
+                return True
+    return False
+
+
 def bounded_terminate(identity: dict, timeout_s: float = 3.0) -> bool:
     pid = int(identity["pid"])
-    group_scope = identity.get("termination_scope") == "process_group"
-    pgid = int(identity.get("pgid", 0))
-    try:
-        current = process_identity(pid)
-    except (FileNotFoundError, ProcessLookupError):
-        if not group_scope:
-            return True
-        current = None
-    if current is not None and current["start_ticks"] != int(identity["start_ticks"]):
-        raise ValueError("PID identity changed; refusing to signal")
+    group = identity.get("termination_scope") == "process_group"
+    if pid <= 1 or pid in (os.getpid(), os.getppid()):
+        raise ValueError("unsafe termination PID")
+    if group:
+        if (identity.get("pgid") != pid or identity.get("sid") != pid
+                or not identity.get("ppid")
+                or pid in (os.getpgrp(), os.getsid(0), os.getpgid(os.getppid()))
+                or Path(identity["exe"]).name == "setsid" or identity.get("state") == "Z"):
+            raise ValueError("unsafe saved process group")
+    elif "termination_scope" in identity or "pgid" in identity or "sid" in identity:
+        raise ValueError("invalid termination scope")
 
     def alive() -> bool:
-        if not group_scope:
-            return Path(f"/proc/{pid}").exists() and proc_state(pid) != "Z"
-        for entry in Path("/proc").iterdir():
-            if not entry.name.isdigit():
-                continue
-            try:
-                if os.getpgid(int(entry.name)) == pgid and proc_state(int(entry.name)) != "Z":
-                    return True
-            except (FileNotFoundError, ProcessLookupError, PermissionError, OSError, ValueError):
-                continue
-        return False
+        if group:
+            return _group_alive(pid)
+        try:
+            return proc_state(pid) != "Z"
+        except (FileNotFoundError, ProcessLookupError):
+            return False
 
-    def send(sig: signal.Signals) -> None:
-        if group_scope:
-            os.killpg(pgid, sig)
-        else:
-            os.kill(pid, sig)
-
-    if not alive():
-        return True
-    send(signal.SIGINT)
-    deadline = time.monotonic() + timeout_s
-    while time.monotonic() < deadline:
+    for sig, grace in ((signal.SIGINT, timeout_s), (signal.SIGTERM, min(timeout_s, 2.0)),
+                       (signal.SIGKILL, 1.0)):
         if not alive():
             return True
-        time.sleep(0.02)
-    if alive():
-        if not group_scope:
-            current = process_identity(pid)
-            if current["start_ticks"] != int(identity["start_ticks"]):
-                raise ValueError("PID identity changed before SIGTERM; refusing to signal")
-        send(signal.SIGTERM)
-        term_deadline = time.monotonic() + min(timeout_s, 2.0)
-        while time.monotonic() < term_deadline:
+        try:
+            current = process_identity(pid, process_group=group)
+            if (current["start_ticks"] != identity["start_ticks"]
+                    or current["exe"] != identity["exe"] or current["state"] == "Z"
+                    or (group and current["ppid"] != identity["ppid"])
+                    or (group and not current["pgid"] == current["sid"] == pid)):
+                raise ValueError("PID identity changed; refusing to signal")
+            if group:
+                os.killpg(pid, sig)
+            else:
+                os.kill(pid, sig)
+        except (FileNotFoundError, ProcessLookupError):
+            # A vanished leader never authorizes escalation to orphaned members.
+            return not alive()
+        deadline = time.monotonic() + grace
+        while time.monotonic() < deadline:
             if not alive():
                 return True
             time.sleep(0.02)
-    if alive():
-        if not group_scope:
-            current = process_identity(pid)
-        if not group_scope and current["start_ticks"] != int(identity["start_ticks"]):
-            raise ValueError("PID identity changed before SIGKILL; refusing to signal")
-        send(signal.SIGKILL)
     return not alive()
 
 
@@ -261,6 +287,7 @@ def main() -> int:
     capture_pid.add_argument("--process-group", action="store_true")
     terminate = sub.add_parser("terminate-identity")
     terminate.add_argument("path", type=Path)
+    terminate.add_argument("--owner-pid", type=int)
     terminate.add_argument("--timeout", type=float, default=5.0)
     service = sub.add_parser("check-service")
     service.add_argument("--name", required=True)
@@ -274,7 +301,7 @@ def main() -> int:
             validate_manifest(args.path, args.algorithm_sha, args.explorer_sha)
             print("MANIFEST_VALID")
         elif args.command == "process-test":
-            identity = process_identity(args.pid, args.process_group)
+            identity = process_identity(args.pid)
             print(json.dumps(identity, sort_keys=True))
             if not bounded_terminate(identity):
                 raise ValueError("bounded termination failed")
@@ -286,11 +313,16 @@ def main() -> int:
             args.output.write_text(json.dumps(identity, indent=2, sort_keys=True) + "\n")
             print("PROCESS_IDENTITY_VALID")
         elif args.command == "capture-pid":
-            identity = process_identity(args.pid, process_group=args.process_group)
+            identity = capture_group(args.pid) if args.process_group else process_identity(args.pid)
+            if args.process_group and identity["ppid"] != os.getppid():
+                raise ValueError("group leader is not a child of the runner")
             args.output.write_text(json.dumps(identity, indent=2, sort_keys=True) + "\n")
             print("PROCESS_IDENTITY_CAPTURED")
         elif args.command == "terminate-identity":
             identity = json.loads(args.path.read_text())
+            if (args.owner_pid is not None and identity.get("termination_scope") == "process_group"
+                    and identity.get("ppid") != args.owner_pid):
+                raise ValueError("group owner mismatch")
             if not bounded_terminate(identity, args.timeout):
                 raise ValueError("bounded termination failed")
             print("PROCESS_TERMINATED")

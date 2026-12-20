@@ -7,24 +7,25 @@ import tempfile
 import time
 import unittest
 
+from prestart_parameter_gate import compare_parameters, expected_parameters
+
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 SCRIPT = ROOT / "scripts/e1/prestart_parameter_gate.py"
 
 
 def valid_original_readback(path: pathlib.Path) -> None:
-    results = []
-    for index in range(44):
-        results.append({
-            "name": f"parameter_{index}", "expected_type": "integer", "actual_type": "integer",
-            "expected_value": index, "actual_value": index, "status": "PASS", "reason": "MATCH",
-        })
+    specs = expected_parameters(
+        "ORIGINAL_MRTSP", ROOT / "scripts/e2/config/original_mrtsp_explorer.yaml",
+        ROOT / "scripts/e2/e2_pilot_configuration.json", "a" * 40, "CLI-RUN", "/tmp/CLI-RUN",
+    )["/frontier_explorer"]
+    results = compare_parameters(specs, {p.name: (p.ros_type, p.value) for p in specs})
     path.write_text(json.dumps({
         "schema": "tag_ch2_prestart_parameter_readback_v1",
         "run_id": "CLI-RUN", "algorithm_id": "ORIGINAL_MRTSP", "explorer_source_sha": "a" * 40,
         "status": "PASS", "all_required_parameters_verified": True,
         "all_required_parameter_results_present": True, "all_expected_names_present": True,
-        "parameter_spec_count": 44, "parameter_results": {"/frontier_explorer": results},
+        "parameter_spec_count": len(results), "parameter_results": {"/frontier_explorer": results},
         "readback_completed_monotonic_ns": time.monotonic_ns() - 1_000_000,
     }) + "\n")
 

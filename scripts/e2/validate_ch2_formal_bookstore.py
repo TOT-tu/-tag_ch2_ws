@@ -30,7 +30,7 @@ FULL_PLANCOST_ALGORITHMS = {
 }
 FROZEN = {
     'config': '6e352455962c53b71a651bbcb7537e8993266f03e4854db2e391137ccbc90d11',
-    'original_yaml': 'b2f8b5875d0adb560dfd294a3d5c27b0aceba870fb92f4f5348c56a0866ceaa8',
+    'original_yaml': '5bfd7585cef2fa089261a73c35d92aa33fbab26813be6a889ef7d0bffdaf3f89',
     'heuristic_yaml': '5bebb6c938c11a2dd37abae68d77b39d7fb9cd03d7895d07171a2c3388b5b677',
     'ours_yaml': 'cd56e03f4761ad9edac2a02394f8334e26b1d91d979fbade5ae8f0c23bcd83b7',
     'full_plancost_dp_yaml': 'c7bc13c9093e124ac7e5eac62fa10642b0ce5a372fb4b96daec5a71638b5aef1',

@@ -591,6 +591,8 @@ require_unique_frontier() {
 cleanup() {
   local prior_status=$?
   local final_status=$prior_status
+  trap - EXIT
+  trap : INT TERM
   set +e
   RUNNER_CLEANUP_ENTERED=true
   [[ "$RUNNER_CLEANUP_TRIGGER" != "NONE" ]] || RUNNER_CLEANUP_TRIGGER="EXIT_STATUS_${prior_status}"
@@ -682,21 +684,29 @@ PY
     local role="$1" identity="$2" timeout_s="$3" path="${OUTPUT_DIRECTORY:-.}/$2" rc
     if [[ ! -f "$path" ]]; then
       [[ "$role" == nav_stall_observer_process ]] || echo "cleanup_${role}=CLEANUP_IDENTITY_MISSING" >>"${OUTPUT_DIRECTORY:-.}/process_cleanup_summary.txt"
+      if [[ "$prior_status" -eq 0 && -n "${CONTROL_SESSION_PID:-}" ]]; then
+        final_status=1
+      fi
       return 1
     fi
-    timeout "$timeout_s" python3 "$(dirname "$0")/runtime_guards.py" terminate-identity "$path" --timeout "$((timeout_s > 10 ? 8 : 5))" \
+    timeout "$timeout_s" python3 "$(dirname "$0")/runtime_guards.py" terminate-identity "$path" --owner-pid "$$" --timeout "$((timeout_s > 10 ? 8 : 5))" \
       >>"${OUTPUT_DIRECTORY:-.}/process_cleanup_summary.txt" 2>&1
     rc=$?
     if [[ "$rc" -eq 0 ]]; then
       [[ "$role" == nav_stall_observer_process ]] || echo "cleanup_${role}=CONFIRMED" >>"${OUTPUT_DIRECTORY:-.}/process_cleanup_summary.txt"
     else
       [[ "$role" == nav_stall_observer_process ]] || echo "cleanup_${role}=CLEANUP_UNCONFIRMED" >>"${OUTPUT_DIRECTORY:-.}/process_cleanup_summary.txt"
+      [[ "$final_status" -ne 0 ]] || final_status=1
       return "$rc"
     fi
   }
   cleanup_identity_role explorer_process explorer_process_identity.json 25
   cleanup_identity_role explorer_launch explorer_launch_identity.json 25
-  cleanup_identity_role benchmark_process benchmark_process_identity.json 25
+  if [[ -n "${BENCHMARK_PID:-}" || -f "${OUTPUT_DIRECTORY:-.}/benchmark_process_identity.json" ]]; then
+    cleanup_identity_role benchmark_process benchmark_process_identity.json 25
+  else
+    echo "cleanup_benchmark_process=NOT_APPLICABLE" >>"${OUTPUT_DIRECTORY:-.}/process_cleanup_summary.txt"
+  fi
   cleanup_identity_role metrics_collector metrics_collector_identity.json 15
   if [[ "$ENABLE_NAV_STALL_OBSERVER" == true ]]; then
     observer_cleanup_output="${OUTPUT_DIRECTORY:-.}/nav_diagnostic"
@@ -727,10 +737,9 @@ PY
     cleanup_identity_role tag_ch2_process tag_ch2_process_identity.json 25
     cleanup_identity_role tag_ch2_launch tag_ch2_launch_identity.json 25
   fi
-  if [[ -n "$PERSISTENT_PROBE_PID" && -f "${OUTPUT_DIRECTORY:-.}/persistent_probe_identity.json" ]]; then
-    timeout 15 python3 "$(dirname "$0")/runtime_guards.py" terminate-identity "${OUTPUT_DIRECTORY:-.}/persistent_probe_identity.json" --timeout 5 \
-      >>"${OUTPUT_DIRECTORY:-.}/process_cleanup_summary.txt" 2>&1 || echo "cleanup_persistent_probe=UNCONFIRMED" >>"${OUTPUT_DIRECTORY:-.}/process_cleanup_summary.txt"
-    python3 - "${OUTPUT_DIRECTORY:-.}/persistent_probe_status.json" <<'PY' 2>/dev/null || true
+  if [[ -n "$PERSISTENT_PROBE_PID" ]]; then
+    if cleanup_identity_role persistent_probe persistent_probe_identity.json 15; then
+      python3 - "${OUTPUT_DIRECTORY:-.}/persistent_probe_status.json" <<'PY' 2>/dev/null || true
 import json, pathlib, sys, time
 p = pathlib.Path(sys.argv[1])
 if p.is_file():
@@ -742,9 +751,12 @@ if p.is_file():
     except (OSError, ValueError):
         pass
 PY
+    else
+      [[ "$final_status" -ne 0 ]] || final_status=1
+    fi
   fi
   if "$READINESS_ONLY"; then
-    readiness_cleanup_result=$(python3 - "$OUTPUT_DIRECTORY" "$prior_status" "$SCENE" \
+    readiness_cleanup_result=$(python3 - "$OUTPUT_DIRECTORY" "$final_status" "$SCENE" \
       "$START_REQUEST_STATE" "$ENABLE_NAV_STALL_OBSERVER" "$SKIP_TAG_CH2" <<'PY'
 import json
 import pathlib
@@ -840,7 +852,9 @@ temporary.replace(index_path)
 PY
   exit "$final_status"
 }
-trap cleanup EXIT INT TERM
+trap cleanup EXIT
+trap "exit 130" INT
+trap "exit 143" TERM
 RUNNER_STAGE="CONTROL_SESSION_START"
 start_control_session
 

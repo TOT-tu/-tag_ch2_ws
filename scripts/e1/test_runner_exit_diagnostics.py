@@ -18,7 +18,7 @@ WRITER = "record_runner_event() {" + fragment("record_runner_event() {", "\nwhil
 _gate_start = SOURCE.rindex('RUNNER_STAGE="NAV2_FINAL_LIFECYCLE_ASSERTIONS"')
 _gate_end = SOURCE.index('  python3 "$(dirname "$0")/e1_runtime_readiness.py"', _gate_start)
 GATE = SOURCE[_gate_start:_gate_end]
-REAL_CLEANUP = "cleanup() {" + fragment("cleanup() {", "\ntrap cleanup EXIT INT TERM")
+REAL_CLEANUP = "cleanup() {" + fragment("cleanup() {", "\ntrap cleanup EXIT")
 _run_id_start = SOURCE.index('RUN_ID="${E2_EPISODE_ID')
 _run_id_end = SOURCE.index('RUNNER_DIAGNOSTICS=', _run_id_start)
 RUN_ID_BLOCK = SOURCE[_run_id_start:_run_id_end]

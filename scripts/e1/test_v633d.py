@@ -1,0 +1,143 @@
+"""V6.33D Linux process tests, no simulator or navigation."""
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import unittest
+from unittest.mock import patch
+
+import runtime_guards as guard
+from prestart_parameter_gate import compare_parameters, expected_parameters
+
+HERE = Path(__file__).resolve().parent
+CONFIG = HERE.parent / "e2"
+
+
+class IsolationTests(unittest.TestCase):
+    def test_native_contract(self):
+        yaml = CONFIG / "config/original_mrtsp_explorer.yaml"
+
+        def specs(path):
+            return expected_parameters("ORIGINAL_MRTSP", path, CONFIG / "e2_pilot_configuration.json",
+                                       "a"*40, "D", "/tmp/D")["/frontier_explorer"]
+
+        key = "tag_ch2_selection_strategy"
+        expected = specs(yaml)
+        values = {p.name: (p.ros_type, p.value) for p in expected}
+        self.assertEqual(values[key][1], "original_mrtsp")
+        wrong = "FULL_PLANCOST_DA_DIRECTION_V1"
+        values[key] = (values[key][0], wrong)
+        failed = [p["name"] for p in compare_parameters(expected, values) if p["status"] != "PASS"]
+        self.assertEqual(failed, [key])
+        with tempfile.TemporaryDirectory() as root:
+            path = Path(root) / "params.yaml"
+            for value, reason in (("", "MISSING"), (key + ": " + wrong, "MISMATCH")):
+                path.write_text(yaml.read_text().replace(key + ": original_mrtsp", value))
+                with self.assertRaisesRegex(ValueError, "CONTRACT_" + reason + ":ORIGINAL_MRTSP:" + key):
+                    specs(path)
+
+    def test_transition(self):
+        old = dict(pid=141, pgid=98, sid=98, state="D", exe="/usr/bin/setsid", start_ticks=154965)
+        ready = dict(old, pgid=141, sid=141, exe="/usr/bin/python3.12")
+        with patch.object(guard, "proc_start_ticks", return_value=154965), patch.object(
+                guard, "process_identity", side_effect=[old, dict(old, pgid=141, sid=141), ready, ready]):
+            self.assertEqual(guard.capture_group(141), ready)
+        with patch.object(guard, "proc_start_ticks", return_value=154965), patch.object(
+                guard, "process_identity", return_value=old):
+            with self.assertRaisesRegex(ValueError, "not confirmed"):
+                guard.capture_group(141, .04)
+
+    def test_signal_safety(self):
+        with subprocess.Popen(["sleep", "4"], start_new_session=True) as child:
+            try:
+                item = guard.capture_group(child.pid)
+                with patch.object(os, "killpg") as send, patch.object(os, "kill") as single:
+                    for delta in (dict(pid=0), dict(pgid=0), dict(sid=0), dict(ppid=9999999), dict(exe="setsid"),
+                                  dict(pgid=os.getpgrp()), dict(start_ticks=0), dict(exe="/wrong"),
+                                  dict(pid=141, pgid=98, exe="/usr/bin/setsid", start_ticks=154965)):
+                        with self.assertRaises(ValueError):
+                            guard.bounded_terminate(dict(item, **delta), 0)
+                    with patch.object(guard, "process_identity", side_effect=ProcessLookupError):
+                        self.assertFalse(guard.bounded_terminate(item, 0))
+                    send.assert_not_called()
+                    single.assert_not_called()
+                    with patch.object(guard, "process_identity", side_effect=[item, dict(item, sid=0)]):
+                        with self.assertRaisesRegex(ValueError, "identity changed"):
+                            guard.bounded_terminate(item, 0)
+                    send.assert_called_once_with(child.pid, guard.signal.SIGINT)
+            finally:
+                child.kill()
+
+    def test_kill_escalation(self):
+        program = ("import signal,time;signal.signal(2,signal.SIG_IGN);"
+                   "signal.signal(15,signal.SIG_IGN);print('ok',flush=True);time.sleep(5)")
+        with subprocess.Popen([sys.executable, "-c", program], start_new_session=True,
+                              stdout=subprocess.PIPE) as child:
+            self.assertEqual(child.stdout.readline(), b"ok\n")
+            self.assertTrue(guard.bounded_terminate(guard.capture_group(child.pid), .05))
+            self.assertEqual(child.wait(1), -9)
+
+    def test_runner_lifecycle_exit(self):
+        self.runner_case("valid")
+
+    def test_runner_refuses_bad_control_and_still_cleans_probe(self):
+        self.runner_case("invalid")
+
+    def runner_case(self, case):
+        # Fake external checkout, ROS setup, socket server, benchmark and readiness.
+        # Run the unmodified shell, real capture/termination CLI, trap and audit writers.
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / ".git").mkdir()
+            env = root / "fixture"
+            env.write_text(r"""
+source() { [[ "$1" == /opt/ros/jazzy/setup.bash ]] || builtin source "$@"; }
+git() { if [[ "$*" == *rev-parse* ]]; then printf '%040d\n' 1; fi; }
+python3() {
+  if [[ "$1" == */runtime_guards.py && "$2" == validate-manifest ]]; then return 0; fi
+  if [[ "$1" == */persistent_lifecycle_gate.py ]]; then
+    if [[ "$CASE" == invalid ]]; then
+      sed -i 's/"pgid": [0-9]*/"pgid": 0/' "$OUTPUT_DIRECTORY/control_session_identity.json"
+    fi
+    return 37
+  fi
+  command python3 "$@"
+}
+setsid() {
+  if [[ "$1" == /opt/benchmark_ws/launch.sh || "$2" == */persistent_lifecycle_probe.py ]]; then
+    exec setsid python3 -c 'import signal,time;signal.signal(2,signal.SIG_DFL);time.sleep(10)'
+  fi
+  [[ "$2" == */e1_control_session.py ]] || exit 91
+  exec setsid python3 -c 'import socket,signal,time,sys;signal.signal(2,signal.SIG_DFL);s=socket.socket(socket.AF_UNIX);s.bind(sys.argv[1]);time.sleep(1 if sys.argv[2]=="invalid" else 10)' "$5" "$CASE"
+}
+""")
+            sock = Path("/tmp/tag_ch2_e1_control_" + root.name + ".sock")
+            try:
+                result = subprocess.run(["bash", str(HERE / "run_e1_online.sh"), "--bookstore",
+                                         "--readiness-only", "--enable-lifecycle-probe", "--source-revision", "1".zfill(40),
+                                         "--deployment-manifest", "fixture", "--params-file", "fixture",
+                                         "--output", tmp, "--algorithm-id", "ORIGINAL_MRTSP", "--skip-tag-ch2"],
+                                        env=dict(os.environ, BASH_ENV=str(env), CASE=case, TAG_CH2_SOURCE_CHECKOUT=tmp,
+                                                 TAG_CH2_ALGORITHM_CHECKOUT=tmp, E2_EPISODE_ID=root.name),
+                                        capture_output=True, text=True, timeout=25, start_new_session=True)
+                self.assertEqual(result.returncode, 37, result.stderr)
+                summary = (root / "process_cleanup_summary.txt").read_text()
+                self.assertIn("start_request_state=NOT_SENT", summary)
+                index = json.loads((root / "critical_evidence_index.json").read_text())
+                self.assertIn("process_cleanup_summary.txt", index["files"])
+                for role in ("control_session", "benchmark_process", "persistent_probe"):
+                    item = json.loads((root / (role + "_identity.json")).read_text())
+                    self.assertEqual(item["pid"], item["sid"])
+                    if case == "invalid" and role == "control_session":
+                        self.assertEqual(item["pgid"], 0)
+                        self.assertIn("unsafe saved process group", summary)
+                        self.assertIn("cleanup_control_session=CLEANUP_UNCONFIRMED", summary)
+                        continue
+                    self.assertEqual(item["pid"], item["pgid"])
+                    self.assertFalse(guard._group_alive(item["pid"]))
+                    self.assertIn("cleanup_" + role + "=CONFIRMED", summary)
+                self.assertIn("cleanup_tag_ch2_launch=NOT_APPLICABLE", summary)
+            finally:
+                sock.unlink(missing_ok=True)

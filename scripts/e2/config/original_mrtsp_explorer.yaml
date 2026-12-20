@@ -30,6 +30,7 @@ frontier_explorer:
     tag_ch2_candidate_export_topic: /explore/tag_ch2/frontier_batch
     tag_ch2_candidate_export_qos_depth: 10
     tag_ch2_decision_mode: original_mrtsp
+    tag_ch2_selection_strategy: original_mrtsp
     mrtsp_solver: dp
     dp_solver_candidate_limit: 12
     dp_planning_horizon: 8
