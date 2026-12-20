@@ -207,6 +207,7 @@ prod_paths=(
   scripts/e2/config/bookstore_multistart_starts.json scripts/e2/config/bookstore_roi_definition.json
   scripts/e2/config/corridor_multistart_starts.json scripts/e2/config/corridor_roi_definition.json
   scripts/e2/config/original_mrtsp_explorer.yaml
+  scripts/e2/config/fastdds_udp.xml
   scripts/e2/nav_stall_observer_bookstore_velocity_v1.json
   scripts/e2/run_e2_experiment.sh scripts/e2/capture_e2_runner.py scripts/e2/prepare_multistart_spawn.py
   scripts/e2/collect_episode_metrics.py scripts/e2/nav_stall_observer.py scripts/e2/e2_pilot_configuration.json
@@ -331,6 +332,7 @@ if ! container_id=$(docker create --name "$container" --runtime runc --network b
   -v /tmp/.X11-unix:/tmp/.X11-unix:rw \
   -v "$host_xauthority:$container_xauthority:ro" \
   -e DISPLAY="$host_display" -e XAUTHORITY="$container_xauthority" -e ROS_DOMAIN_ID=223 -e ROS_LOCALHOST_ONLY=0 \
+  -e FASTRTPS_DEFAULT_PROFILES_FILE=/workspace/tag_ch2_ws/scripts/e2/config/fastdds_udp.xml \
   -e LIBGL_ALWAYS_SOFTWARE=0 -e QT_X11_NO_MITSHM=1 -e NVIDIA_DRIVER_CAPABILITIES=all \
   -e TAG_CH2_OVERLAY=/validation -e TAG_CH2_IMAGE_ID="$image_id" \
   -e TAG_CH2_BENCHMARK_WORLDS=/opt/benchmark_ws/simulation/worlds \
