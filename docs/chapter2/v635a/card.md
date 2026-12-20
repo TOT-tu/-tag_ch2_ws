@@ -7,3 +7,5 @@
 3. 复核已有行用 `python3 -B -m scripts.e2.v635_batch 1 1 --review`。检查 ~/TAG_CH2_V635 下编号.v635a.json 与 runs 原件。空收据或非零调度退出立即停，保留现场。核对 Start、导航 UUID、Stop、Oracle、进程组和容器，再决定处置。不可删除收据重试。
 4. 仅当在线全过、原件完整、复算一致且唯一阻断为 HOLD_FORMAL_COVERAGE_UNVERIFIED 时，保留原判另列 0.20 m 补充结果并继续。未验证数值不得直接入表。已恢复只读查询记 WARN。其余异常停机。
 5. 每批结束核对逐局状态、脱敏归档、SHA 回读及四份文档。后续区组需要新授权。无自动顺延。
+
+V6.35B 补充：只接受独立检查输出的 WARN_SLAM_SHUTDOWN_RAW_FAIL_MINUS6，保留原始 FAIL。需确认关机前全量落盘、SLAM 收到关闭信号后出现指定无效上下文异常、唯一 -6、无运行故障、进程与容器清空。其他退出、导航 ABORTED 或缺证据仍停止。B0-R1 已全部执行，示例禁止再跑。

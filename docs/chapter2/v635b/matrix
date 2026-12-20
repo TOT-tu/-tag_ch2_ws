@@ -1,3 +1,8 @@
 NOT_RUN 635004 full production review -> raw FAIL, shutdown WARN
 NOT_RUN early death, different signal, runtime fault, missing map, late write, truncated, cleanup failure -> stop
 NOT_RUN 635005 B0-R1-O real slot and closure
+
+PASS 635004 full review -> WARN_SLAM_SHUTDOWN_RAW_FAIL_MINUS6
+PASS shutdown replay, temporal, runtime, file, cleanup negatives and truncation regression
+FAIL 635005 navigation dispatch 6 ABORTED, batch stopped as required
+PASS 635005 return, files, observer, groups and removal, 120 remote files
