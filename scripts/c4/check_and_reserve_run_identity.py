@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import re
@@ -65,6 +66,29 @@ def _atomic_write(path: Path, data: dict) -> None:
             os.unlink(tmp)
 
 
+def verify_recovery(existing, identity):
+    """The only permitted repeat plan key is the archived pre-Start HOLD."""
+    from scripts.e2.formal_slot import row_for, verify_binding
+    verify_binding(61, identity)
+    old = row_for(15)
+    prefix = old['evidence_path']
+    expected = {
+        ".identity.json": "19b4cbb39dac592012947e1288f5175f04b49623489356ff983dc378930cd3e3",
+        ".cleanup.txt": "5ef94ee59dbef8614241ee7df24c6598ccd86bccad67493cb9db72479a96de0a",
+        "/episode/process_cleanup_summary.txt": "ee91986899fa9d10f9ffbf79dc075e17cf7019d60687154a99c94f92d192381c",
+        "/episode/oracle_cleanup_status.json": "4e9891a858b74872786a429fb3544a075d0db41d4caeb32d717235f05b1c0d72",
+        "/episode/gazebo_initial_entity_pose.json": "a3056b67ad3226b782f5273d6569a9efa691460452ce77e2ead4e657592846f5",
+        "/episode/process_cleanup_trace.jsonl": "a0801ef4a20a95ec2f6caeb5c494d85ea62f69b73d0f523be0fcb94954ba013f"
+}
+    for suffix, sha in expected.items():
+        if hashlib.sha256(Path(prefix + suffix).read_bytes()).hexdigest() != sha:
+            raise ValueError('RECOVERY_EVIDENCE_CHANGED')
+    prior = json.loads(Path(prefix + '.identity.json').read_bytes())['entry']
+    matches = [v for v in existing.values() if v.get('plan_key') == identity['plan_key']]
+    if matches != [prior] or existing.get('635015') != prior:
+        raise ValueError('RECOVERY_PARENT_MISMATCH')
+
+
 def reserve(run_id: str, episode_id: str, output: Path, registry: Path,
             identity: dict | None = None) -> dict:
     data = _load(registry)
@@ -76,6 +100,11 @@ def reserve(run_id: str, episode_id: str, output: Path, registry: Path,
         raise ValueError(f"RUN_ID_ALREADY_USED:{run_id}:{existing[run_id].get('evidence', 'registry')}")
     entry = {"run_id": int(run_id), "episode_id": episode_id,
              "output": str(output), "status": "RESERVED"}
+    if run_id == '635061':
+        if not identity:
+            raise ValueError('RECOVERY_IDENTITY_REQUIRED')
+        verify_recovery(existing, identity)
+        entry['recovery_of'] = 635015
     if identity is not None:
         if not verify_episode_identity(identity):
             raise ValueError("IDENTITY_DIGEST_INVALID")
@@ -91,7 +120,7 @@ def reserve(run_id: str, episode_id: str, output: Path, registry: Path,
         if (identity["run_id"] != int(run_id) or identity["episode_id"] != episode_id or
                 Path(identity["evidence_path"]).resolve() != output.resolve()):
             raise ValueError("IDENTITY_BINDING_MISMATCH")
-        if any(item.get("plan_key") == identity["plan_key"] for item in existing.values()):
+        if run_id != "635061" and any(item.get("plan_key") == identity["plan_key"] for item in existing.values()):
             raise ValueError(f"PLAN_KEY_ALREADY_USED:{identity['plan_key']}")
         entry.update({
             "identity_sha256": identity["identity_sha256"],

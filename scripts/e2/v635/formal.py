@@ -2,7 +2,9 @@ import sys
 import json,re,hashlib
 from pathlib import Path
 if not __debug__:raise RuntimeError()
-r=json.loads(Path('../TAG_CH2_V634A/source/docs/chapter2/v634/plan.jsonl').read_text().splitlines()[int(sys.argv[1])-1])
+sys.path.insert(0,str(Path(__file__).resolve().parents[3]))
+from scripts.e2.formal_slot import row_for
+r=row_for(sys.argv[1])
 p=Path(r['evidence_path'])
 e=p/'episode'
 def get(k):return json.loads((e/(k+'.json')).read_bytes())

@@ -7,7 +7,14 @@ def j(f): return json.loads(f.read_bytes())
 def get(name): return j(e/(name+'.json'))
 a=j(p.with_suffix('.identity.json'))['entry']
 reg=j(Path('../TAG_CH2_RUN_ID_REGISTRY.json'))['reservations']
-for k in ('run_id','plan_key','identity_sha256'):
+keys=[x for x in reg if x.get('plan_key')==a['plan_key']]
+if a['run_id']==635061:
+ assert a['recovery_of']==635015
+ parent=j(Path('runs/B1-R1_A_635015.identity.json'))['entry']
+ assert keys==[parent,a]
+else:
+ assert keys==[a]
+for k in ('run_id','identity_sha256'):
  assert [x for x in reg if x.get(k)==a[k]]==[a]
 assert a['output']==str(p.resolve())
 assert get('episode_request')['episode_id']==a['episode_id']

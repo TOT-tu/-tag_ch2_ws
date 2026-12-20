@@ -17,6 +17,14 @@ def row_for(slot):
     raw = PLAN.read_bytes()
     if hashlib.sha256(raw).hexdigest() != PLAN_SHA:
         raise ValueError('FORMAL_PLAN_CHANGED')
+    if str(slot) == '61':
+        # One replacement identity for the original slot 15. Do not append a trial.
+        row = json.loads(raw.splitlines()[14])
+        row.update(plan_index=61, recovery_of=635015, original_plan_index=15,
+                   formal_run_id=635061, episode_id='CH2_FORMAL_FULL_PLANCOST_DA_V1_S1_635061',
+                   evidence_path='/home/robot/TAG_CH2_V635/runs/B1-R1_A_635061',
+                   identity_sha256='fe08fc1eb08e3a5fe09b6484e460ac6b94bb156bf6d84a4acc533e1f6b0a92b5')
+        return row
     if str(slot) not in {str(n) for n in range(1, 61)}:
         raise ValueError('FORMAL_SLOT_INVALID')
     return json.loads(raw.splitlines()[int(slot) - 1])

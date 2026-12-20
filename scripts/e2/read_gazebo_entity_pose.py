@@ -4,6 +4,7 @@ import argparse
 import hashlib
 import json
 import math
+import re
 from pathlib import Path
 import subprocess
 import time
@@ -34,6 +35,26 @@ def parse_json_stream(raw):
     return pose_documents[-1] if pose_documents else documents[-1]
 
 
+def pose_stamp(doc):
+    """ProtoJSON omits scalar zeros. Reject coercion, invalid ranges and zero time."""
+    header = doc.get('header')
+    stamp = header.get('stamp') if isinstance(header, dict) else None
+    if not isinstance(stamp, dict) or not {'sec', 'nsec'}.intersection(stamp):
+        raise ValueError('GAZEBO_POSE_STAMP_INVALID')
+    parts = []
+    for key, upper in (('sec', 2**63), ('nsec', 10**9)):
+        value = stamp.get(key, 0)
+        if isinstance(value, str) and re.fullmatch(r'0|[1-9][0-9]{0,18}', value):
+            value = int(value)
+        if type(value) is not int or not 0 <= value < upper:
+            raise ValueError('GAZEBO_POSE_STAMP_INVALID')
+        parts.append(value)
+    sec, nsec = parts
+    if sec == nsec == 0:
+        raise ValueError('GAZEBO_POSE_STAMP_INVALID')
+    return sec, nsec
+
+
 def stamped_documents(raw):
     """Return every Pose_V document, retaining its simulation time and order."""
     decoder = json.JSONDecoder()
@@ -47,13 +68,11 @@ def stamped_documents(raw):
         doc, offset = decoder.raw_decode(raw, offset)
         if not isinstance(doc, dict) or not isinstance(doc.get('pose'), (list, dict)):
             raise ValueError('GAZEBO_POSE_V_FORMAT_INVALID')
-        stamp = doc.get('header', {}).get('stamp', {})
-        try:
-            sec, nsec = int(stamp['sec']), int(stamp['nsec'])
-        except (KeyError, TypeError, ValueError):
-            raise ValueError('GAZEBO_POSE_STAMP_INVALID') from None
-        if sec < 0 or not 0 <= nsec < 1_000_000_000 or sec == nsec == 0:
-            raise ValueError('GAZEBO_POSE_STAMP_INVALID')
+        sec, nsec = pose_stamp(doc)
+        ns = sec * 10**9 + nsec
+        if rows and ns <= rows[-1][0]:
+            raise ValueError('GAZEBO_POSE_TIMESTAMP_AMBIGUOUS' if ns == rows[-1][0]
+                             else 'GAZEBO_POSE_STALE_OR_CLOCK_NOT_ADVANCING')
         rows.append((sec * 1_000_000_000 + nsec, doc))
     if not rows:
         raise ValueError('GAZEBO_POSE_V_EMPTY')
@@ -86,9 +105,10 @@ def extract_pose(payload,name):
     if not all(map(math.isfinite,xyz+quat)) or abs(sum(v*v for v in quat)-1)>.02:
         raise ValueError('GAZEBO_POSE_INVALID')
     yaw=math.atan2(2*(quat[3]*quat[2]+quat[0]*quat[1]),1-2*(quat[1]**2+quat[2]**2))
-    stamp=payload.get('header',{}).get('stamp',{})
-    if not isinstance(stamp,dict) or (int(stamp.get('sec',0))*1_000_000_000+int(stamp.get('nsec',0)))<=0:
-        raise ValueError('GAZEBO_POSE_STAMP_INVALID')
+    sec, nsec = pose_stamp(payload)
+    stamp = dict(payload['header']['stamp'])
+    stamp.setdefault('sec', sec)
+    stamp.setdefault('nsec', nsec)
     return {'entity_name':name,'frame':'world','position_xyz':xyz,'orientation_xyzw':quat,
             'yaw_rad':yaw,'gazebo_stamp':stamp}
 

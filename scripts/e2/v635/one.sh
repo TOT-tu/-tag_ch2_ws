@@ -33,7 +33,7 @@ export D
 ) &
 watch=$!
 rc=0
-(cd "$D/source" && bash scripts/e2/run_ch2_formal_bookstore.sh "$@") >"$name.log" 2>&1 || rc=$?
+(cd "$tools/../../.." && bash scripts/e2/run_ch2_formal_bookstore.sh --runtime-checkout "$D/source" "$@") >"$name.log" 2>&1 || rc=$?
 echo "$rc" >"$name.rc"
 wait "$watch"
 echo 0 >"$name.watchrc"

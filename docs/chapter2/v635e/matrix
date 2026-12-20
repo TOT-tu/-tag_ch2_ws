@@ -1,0 +1,4 @@
+NOT_RUN read_gazebo_entity_pose: omitted zero fields, real 635015, invalid/range/non-increasing cases
+NOT_RUN row 61 only: base row 15 unchanged, original identity and archived NOT_SENT, oracle, cleanup binding; reject conflicts and duplicates
+NOT_RUN isolated production E2/E1 preflight and frozen script difference check
+NOT_RUN 635061 then 16-20 if accepted, archive and independent verification

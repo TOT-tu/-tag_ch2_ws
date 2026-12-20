@@ -60,7 +60,7 @@ if [[ -n "$formal_slot" ]]; then
   python3 -m scripts.e2.formal_slot "$formal_slot" "$scene" "$start_selector" "$algorithm" \
     "$run_id" "$seed" "$repetition" "$plan_key" "$evidence" || exit 78
   engineering_flag=(--formal-slot "$formal_slot")
-elif [[ "$run_id" =~ ^6350(0[1-9]|[1-5][0-9]|60)$ || "$evidence" == /home/robot/TAG_CH2_V635/runs/* ]]; then
+elif [[ "$run_id" =~ ^6350(0[1-9]|[1-5][0-9]|6[01])$ || "$evidence" == /home/robot/TAG_CH2_V635/runs/* ]]; then
   echo FORMAL_SLOT_REQUIRED >&2; exit 78
 fi
 # Coverage is a post-Episode metric now.  Start admission is based on the
@@ -256,7 +256,14 @@ if [[ "$diff_rc" -ne 0 ]]; then
   echo "DEPLOYMENT_SOURCE_DIFF_FAILED:$diff_output" >&2; exit 78
 fi
 if [[ -n "$diff_output" ]]; then
-  echo "PRODUCTION_SOURCE_DELTA_FROM_DEPLOYMENT:$diff_output" >&2; exit 78
+  # V6.35E: allow only the four hash-pinned host/pose scripts against the frozen runtime.
+  lock=scripts/e2/v635/pose-overlay.sha256
+  if [[ -z "$formal_slot" || "$runtime_sha" != 3ddaef61fe51986ed3ae5f58af3bc4f7102c25a1 ]] ||
+     ! git show "HEAD:$lock" | cmp -s - "$lock" ||
+     [[ "$diff_output" != "$(cut -c67- "$lock")" ]] ||
+     ! sha256sum --quiet -c "$lock"; then
+    echo "PRODUCTION_SOURCE_DELTA_FROM_DEPLOYMENT:$diff_output" >&2; exit 78
+  fi
 fi
 if [[ "$algorithm" == original ]]; then
   algorithm_id=ORIGINAL_MRTSP

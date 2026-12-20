@@ -99,8 +99,13 @@ if __name__=='__main__':
     mode=parser.add_mutually_exclusive_group()
     mode.add_argument('--execute',action='store_true')
     mode.add_argument('--review',action='store_true')
+    parser.add_argument('--recover-635015',action='store_true')
     args=parser.parse_args()
     items=rows(args.first,args.last)
+    if args.recover_635015:
+        if (args.first,args.last)!=(15,15):
+            parser.error('Recovery applies only to row 15')
+        items=[row_for(61)]
     os.chdir(WORK)
     if args.execute:
         with open('.batch.lock','a') as lock:
