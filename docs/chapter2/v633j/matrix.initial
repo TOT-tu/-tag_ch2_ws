@@ -1,0 +1,10 @@
+V6.33J 离线专项审查。基线 Algorithm 67353e1（生产 b0e2061）及 Explorer 7f50564。先登记检查项，审查缺陷不改变生产代码。
+编号	状态	生产入口与输入	期望与实际断言计划
+J1	NOT_RUN	E2 包装器 → Capture → E2 → E1，87033/34 原件与登记	唯一 run_id、plan_key、双 SHA、229 份回读副本与本机文件一致，核对逐项参数、零提交、两次就绪及内外层索引
+J2	NOT_IMPLEMENTED	Benchmark 日志、runtime_guards 清理轨迹及容器记录	按同一 RViz PID 核查启动、信号前存活、-11 次序、组空、QUIT、刷盘和容器删除，显示告警分列，运行中死亡不能算退出告警
+J3	NOT_IMPLEMENTED	历史 87030/31/32 和有 Start J 样本，与 I 分开	核对退出时序、Start 状态、指标和阻断，不能以组空或容器删除抵消旧失败
+J4	NOT_IMPLEMENTED	OnlineDecisionNode 写入、E1 cleanup、readiness_only_result 和外层 readiness_final	核对 O 不适用，J 无 Start 闭环缺失、原件生成时序和汇总，复算外层判定，检查是否真正验证 Oracle
+J5	NOT_IMPLEMENTED	E1 cleanup 与 E2 finalize_episode，历史有 Start 样本副本及合成故障	正常与缺证、损坏、活动中、相互冲突、未确认、晚写等对照，核对进程汇总、具体拒绝原因及指标结果，区分重现成功与门禁失败
+J6	NOT_RUN	既有 E1、E2 相关离线回归与源码断言	核对测试覆盖、失败原因与实际放行边界
+J7	NOT_RUN	工程建议与交接	核对正式槽位、历史 HOLD、四文档逐字节同步及 Git 差异，区分工程复验、实验冻结、运行授权
+真实运行	NOT_RUN	本阶段无新会话	不创建身份、不调用 Docker/ROS/Start/Action、不补跑

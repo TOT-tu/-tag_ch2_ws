@@ -1,0 +1,18 @@
+229 original + saved GitHub readback matches
+87033 b0e20611feeae36d4f81e4c706939e2ff2c43a11 7f5056462f6e3b44ebeadecf437a62703dc041ef original_mrtsp 44 None 13.224059639
+{'actual': 'rmw_fastrtps_cpp', 'configured': None, 'uid': 0} 5 groups verified
+87034 b0e20611feeae36d4f81e4c706939e2ff2c43a11 7f5056462f6e3b44ebeadecf437a62703dc041ef FULL_PLANCOST_DA_DIRECTION_V1 86 None 13.858498479
+{'actual': 'rmw_fastrtps_cpp', 'configured': None, 'uid': 0} 6 groups verified
+run start_state pid start_line rviz_signal_line exit_line exit_code IMU_error GLSL_error EKF_count oracle_file oracle_summary closure_count runner_rc metric blocked other_deaths
+B1J_87021 SENT_CONFIRMED 529 65 720 806 clean 1 1 0 ORACLE_IDLE_CONFIRMED CONFIRMED 13 0 PASS False ['async_slam_toolbox_node-2']
+B1J_87027 SENT_CONFIRMED 436 49 858 901 -11 1 1 0 ORACLE_IDLE_CONFIRMED CONFIRMED 17 137 NOT_ADMITTED True ['async_slam_toolbox_node-2', 'collision_monitor-11']
+B2O_87029 NOT_SENT 557 64 388 465 clean 1 1 0 - NOT_APPLICABLE - 0 - False []
+B1J_87030 NOT_SENT 559 64 397 474 -11 1 1 0 ORACLE_IDLE_CONFIRMED NOT_VERIFIED - 0 - False []
+B2O_87031 SENT_CONFIRMED 556 65 724 800 -11 1 1 0 - NOT_APPLICABLE 0 0 PASS False ['collision_monitor-11']
+B1J_87032 NOT_SENT 559 64 263 313 clean 1 1 0 - NOT_VERIFIED - 1 NOT_ADMITTED True []
+B2O_87033 NOT_SENT 557 64 391 479 -11 1 1 3 - NOT_APPLICABLE - 0 - False []
+  index_hashed(E1,Capture) [60, 30] roles 6 Z_only [] collector_samples 10 verified_map_bytes 64988 SIGINT_to_benchmark_EMPTY_ms 1908.95
+B1J_87034 NOT_SENT 560 68 394 448 -11 1 1 1 ORACLE_IDLE_CONFIRMED NOT_VERIFIED - 0 - False []
+  index_hashed(E1,Capture) [69, 39] roles 8 Z_only ['nav_stall_observer_identity.json', 'tag_ch2_process_identity.json'] collector_samples 11 verified_map_bytes 65886 SIGINT_to_benchmark_EMPTY_ms 1549.04
+  tag_ch2 SIGINT after benchmark EMPTY ms 1173.57
+Historical checks reproduced. 16 ordering/PID negative controls. Formal slots 0/60.

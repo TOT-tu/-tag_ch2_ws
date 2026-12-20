@@ -1,0 +1,36 @@
+test_c1_active_advances (test_runner_exit_diagnostics.RunnerExitDiagnostics) ... ok
+test_c2_inactive_empty_and_timeout_observation (test_runner_exit_diagnostics.RunnerExitDiagnostics) ... ok
+test_c3_benchmark_exit_classification (test_runner_exit_diagnostics.RunnerExitDiagnostics) ... ok
+test_c4_cleanup_preserves_failure_code (test_runner_exit_diagnostics.RunnerExitDiagnostics) ... ok
+test_c5_no_real_ros_invocation (test_runner_exit_diagnostics.RunnerExitDiagnostics) ... ok
+test_episode_id_propagation_and_fallback (test_runner_exit_diagnostics.RunnerExitDiagnostics) ... ok
+test_frontier_exhaustion_without_completion_evidence_is_not_verified (test_runner_exit_diagnostics.RunnerExitDiagnostics) ... ok
+test_missing_or_malformed_monitor_result_is_not_verified (test_runner_exit_diagnostics.RunnerExitDiagnostics) ... ok
+test_natural_completion_requires_confirmed_monitor_and_closure (test_runner_exit_diagnostics.RunnerExitDiagnostics) ... ok
+test_original_cleanup_not_applicable_even_with_empty_closure (test_runner_exit_diagnostics.RunnerExitDiagnostics) ... ok
+test_original_cleanup_not_applicable_with_malformed_closure (test_runner_exit_diagnostics.RunnerExitDiagnostics) ... ok
+test_original_cleanup_not_applicable_without_closure (test_runner_exit_diagnostics.RunnerExitDiagnostics) ... ok
+test_prebenchmark_failure_uses_production_cleanup_with_nounset (test_runner_exit_diagnostics.RunnerExitDiagnostics) ... ok
+test_recovery_monitor_feeds_production_cleanup_and_failure_exit (test_runner_exit_diagnostics.RunnerExitDiagnostics) ... ok
+test_tag_ch2_cleanup_confirmed_uses_oracle_status (test_runner_exit_diagnostics.RunnerExitDiagnostics) ... ok
+test_tag_ch2_cleanup_missing_evidence_is_not_verified (test_runner_exit_diagnostics.RunnerExitDiagnostics) ... ok
+test_tag_ch2_cleanup_unconfirmed_is_preserved (test_runner_exit_diagnostics.RunnerExitDiagnostics) ... ok
+test_timeout_and_recovery_completion_are_false (test_runner_exit_diagnostics.RunnerExitDiagnostics) ... ok
+test_cleanup_pass_word_is_not_sufficient (test_metric_admission.MetricAdmissionTests) ... ok
+test_complete_admission_uses_production_analyzer (test_metric_admission.MetricAdmissionTests) ... ok
+test_corrupt_decision_trace_blocks_scientific_admission_but_keeps_completion_analysis (test_metric_admission.MetricAdmissionTests) ... ok
+test_derived_distance_mismatch_is_rejected (test_metric_admission.MetricAdmissionTests) ... ok
+test_missing_associated_distance_is_rejected (test_metric_admission.MetricAdmissionTests) ... ok
+test_missing_runner_exit_is_rejected (test_metric_admission.MetricAdmissionTests) ... ok
+test_original_oracle_not_applicable (test_metric_admission.MetricAdmissionTests) ... ok
+test_raw_events_are_required (test_metric_admission.MetricAdmissionTests) ... ok
+test_runner_failure_is_preserved (test_metric_admission.MetricAdmissionTests) ... ok
+test_uuid_mismatch_is_not_admitted (test_metric_admission.MetricAdmissionTests) ... ok
+test_stop_precedes_quit (test_v633d.IsolationTests) ... ok
+test_runner_lifecycle_exit (test_v633d.IsolationTests) ... ok
+test_runner_refuses_bad_control_and_still_cleans_probe (test_v633d.IsolationTests) ... ok
+
+----------------------------------------------------------------------
+Ran 31 tests in 6.999s
+
+OK
