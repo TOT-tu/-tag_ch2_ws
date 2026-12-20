@@ -57,13 +57,10 @@ z,=[i for i,l in enumerate(log) if 'parameter_bridge-' in l and 'process has ' i
 gz,=[int(re.search(r'pid \[(\d+)\]',l)[1]) for l in log if '[gazebo-' in l and 'process started with pid' in l]
 assert any(m['pid']==gz and m['state']!='Z' for m in end['members'])
 assert s<z and any(f'finished cleanly [pid {gz}]' in l for l in log)
-deaths=[i for i,l in enumerate(log) if 'process has died' in l]
-if deaths:
- if deaths!=[z] or 'exit code -6,' not in log[z]:
-  raise ValueError('PROCESS_EXIT_FAIL: '+ ' | '.join(log[i].split(', cmd')[0] for i in deaths))
- assert not any(x.get('action')=='SIGKILL' for x in t)
- raise ValueError('EXIT_FAIL_BRIDGE_MINUS6')
-else:
- assert 'finished cleanly' in log[z]
- result='PASS'
+from shutdown import audit
+assert 'finished cleanly' in log[z]
+assert set(saved)==set(map(str,files))
+assert all(f.stat().st_mtime_ns==saved[str(f)][0] for f in files)
+assert {x['name'] for x in j(maps/'artifact_manifest.json')['files']}=={f.name[:-8] for f in maps.glob('*.int8.gz')}
+result=audit(log,z,t,end,sig['wall_ns'])
 print(p.name,result,'pid',pid,'signal/end lines',s+1,z+1,'wait_ms',round((end['monotonic_ns']-sig['sent_ns'])/1e6,2),'files',len(files),'min_margin_ms',round((sig['wall_ns']-max(x[0] for x in saved.values()))/1e6,2))

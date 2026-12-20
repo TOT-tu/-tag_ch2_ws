@@ -1,0 +1,18 @@
+test_replay_and_faults (scripts.e2.test_v635_shutdown.Shutdown) ... FAIL
+test_hold (scripts.e2.test_v635_batch.Batch) ... ok
+test_plan (scripts.e2.test_v635_batch.Batch) ... ok
+test_stop (scripts.e2.test_v635_batch.Batch) ... ok
+test_truncated (scripts.e2.test_v635_batch.Batch) ... ok
+
+======================================================================
+FAIL: test_replay_and_faults (scripts.e2.test_v635_shutdown.Shutdown)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/robot/tag_ch2_ws/scripts/e2/test_v635_shutdown.py", line 37, in test_replay_and_faults
+    self.assertIn('MEMBERS_REMAIN',run().stderr)
+AssertionError: 'MEMBERS_REMAIN' not found in 'Traceback (most recent call last):\n  File "/home/robot/tag_ch2_ws/scripts/e2/v635/bridge.py", line 10, in <module>\n    b=[x for x in t if x[\'identity_file\']==\'benchmark_process_identity.json\']\n  File "/home/robot/tag_ch2_ws/scripts/e2/v635/bridge.py", line 10, in <listcomp>\n    b=[x for x in t if x[\'identity_file\']==\'benchmark_process_identity.json\']\nKeyError: \'identity_file\'\n'
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.684s
+
+FAILED (failures=1)

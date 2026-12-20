@@ -60,13 +60,16 @@ def review(r):
     for script,args in [('formal',[str(r['plan_index'])]),('check',[p.name]),('trace',[p.name]),
                         ('snapshots',[p]),('reason',[p]),('bridge',[Path('runs')/p.name]+
                         ([] if Path(p.name+'.flush.json').exists() else ['--capture']))]:
-        sp.run([sys.executable,'-B',TOOLS/(script+'.py'),*args], check=True)
+        out = sp.check_output([sys.executable,'-B',TOOLS/(script+'.py'),*args],text=True)
+        print(out,end='')
+        if script=='bridge':
+            shutdown=out.split()[1]
     sp.run([sys.executable,'-B',DEP/'source/scripts/e1/readiness_responses.py',e],check=True)
     result = evaluate_episode(e,scene=r['scene_id'],start=r['start_name'])
     if result != read(p.with_suffix('.coverage_evaluation.json')):
         raise ValueError('replay mismatch')
     block = p.with_suffix('.blocked')
-    return classify(int(Path(name+'.rc').read_text()),block.read_text().strip() if block.exists() else '',result)
+    return dict(shutdown=shutdown, **classify(int(Path(name+'.rc').read_text()),block.read_text().strip() if block.exists() else '',result))
 
 
 def sequence(items,run,sleep=time.sleep):

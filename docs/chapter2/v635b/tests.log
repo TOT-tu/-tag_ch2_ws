@@ -1,0 +1,10 @@
+test_replay_and_faults (scripts.e2.test_v635_shutdown.Shutdown) ... ok
+test_hold (scripts.e2.test_v635_batch.Batch) ... ok
+test_plan (scripts.e2.test_v635_batch.Batch) ... ok
+test_stop (scripts.e2.test_v635_batch.Batch) ... ok
+test_truncated (scripts.e2.test_v635_batch.Batch) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.838s
+
+OK

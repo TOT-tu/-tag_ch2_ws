@@ -1,0 +1,3 @@
+NOT_RUN 635004 full production review -> raw FAIL, shutdown WARN
+NOT_RUN early death, different signal, runtime fault, missing map, late write, truncated, cleanup failure -> stop
+NOT_RUN 635005 B0-R1-O real slot and closure
