@@ -2,3 +2,10 @@ NOT_RUN collect_episode_metrics.main in isolated Jazzy: OS SIGINT / SIGTERM / re
 NOT_RUN read back collector files, boundaries, interval, map/TF, hashes; transport and admission regressions
 NOT_RUN V635H unchanged acceptance and 635034 evidence checkpoint; frozen host preflight
 NOT_RUN formal 35 then 36–40, 20s, hard stop, evidence and Git readback
+
+Final results
+PASS isolated.log 40 signal trials in executor callback incl. repeated and reversed pairs. 24 existing unit cases. ROS transport assertions PASS with pre-existing executor destructor warning in current.log and baseline.log.
+PASS unit2.log 20 unchanged acceptance tests after isolated Docker exited. unit.log preserves initial Docker-active refusal.
+PASS hash-pinned collector, no change to deployment, eligibility or 450 limit. 635034 local 392/392 unchanged.
+PASS slots 35-40 single registered execution per plan row, SIGINT only, files and receipts replayed. 635036 GLOBAL_BUDGET is a scientific loss. 635035 original coverage NOT_VERIFIED.
+PASS independent evidence readback 2198/2198. No slot 41.
