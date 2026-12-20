@@ -1,0 +1,6 @@
+PASS static plan and offline chain, production runs 0
+bookstore 39522 3d25b8f8d312212dd94f625b2b88079478784a93db3168c54789109a38dd6ce8
+corridor 28527 2cde19419b02dbea5234dbe492d2f689b54e98fed96188fcf0b3f0033118f35b
+../TAG_CH2_V633O_endpoint/runs/B2O_87068 30/60s 92.3182 99.9595
+runs/B1J_87071 30/60s 70.7378 96.6879
+runs/C1J_87072 30/60s 60.0589 99.2884

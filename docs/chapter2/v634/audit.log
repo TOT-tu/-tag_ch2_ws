@@ -1,0 +1,8 @@
+test_filter_cannot_hide_bad_row (scripts.e2.test_run_60_slot_batch.ScheduleTests) ... ok
+test_identity (scripts.e2.test_run_60_slot_batch.ScheduleTests) ... ok
+test_template (scripts.e2.test_run_60_slot_batch.ScheduleTests) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.660s
+
+OK

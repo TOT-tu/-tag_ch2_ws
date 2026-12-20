@@ -1,0 +1,6 @@
+PASS static plan.py 60/60 isolated copied registry + 60/60 production audit and dry run, no production reservation. 89001 rejected, final 635001–635060.
+PASS host 17/18 including static validation, geometry, identity, failure/restart and scope rejection. Remaining six-by-five E2/E1 test failed on missing host Jazzy, passed 30/30 in pinned Jazzy with synthetic manifest. 3 schedule tests passed.
+PASS verify.py hashes, settings, independent 80 percent sampled threshold check on 87068, 87071 and 87072.
+PARTIAL registration.py static start maps and four engineering maps, bidirectional surface distances at world corners. No formal spatial qualification.
+BLOCKED formal B2 and Corridor entry and common coverage admission, retain restrictions.
+NOT_RUN V6.35, no authorization.

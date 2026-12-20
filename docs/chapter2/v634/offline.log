@@ -1,0 +1,35 @@
+test_a_six_scene_start_identities_and_static_gate_rejections (scripts.e2.test_v6_9_multistart_offline.TestV69MultistartOffline) ... ok
+test_b_six_spawn_generations_use_temp_launch_copies_and_verify_effective_values (scripts.e2.test_v6_9_multistart_offline.TestV69MultistartOffline) ... ok
+test_c_production_pose_evaluator_checks_all_starts_wrong_entity_and_wrapped_yaw (scripts.e2.test_v6_9_multistart_offline.TestV69MultistartOffline) ... ok
+test_d_scene_roi_geometry_registration_invariance_and_nonadmission (scripts.e2.test_v6_9_multistart_offline.TestV69MultistartOffline) ... ok
+test_e_plan_preview_has_sixty_ordered_rows_and_preview_only_ids (scripts.e2.test_v6_9_multistart_offline.TestV69MultistartOffline) ... ok
+test_f_thirty_method_entries_through_formal_e2_e1_offline_preflight (scripts.e2.test_v6_9_multistart_offline.TestV69MultistartOffline) ... FAIL
+test_g_identity_conflicts_and_duplicate_paths_reject_at_target_gate (scripts.e2.test_v6_9_multistart_offline.TestV69MultistartOffline) ... ok
+test_h_wrapper_rejects_cross_scene_alias_and_duplicate_output_without_docker (scripts.e2.test_v6_9_multistart_offline.TestV69MultistartOffline) ... ok
+test_identity_semantics_survive_redigest (scripts.e2.test_v6_9_multistart_offline.TestV69MultistartOffline) ... ok
+test_metrics_require_complete_request_and_exclude_preflight (scripts.e2.test_v6_9_multistart_offline.TestV69MultistartOffline) ... ok
+test_collision_and_disconnected (scripts.e2.test_v630.EngineeringTests) ... ok
+test_six_poses_and_raster (scripts.e2.test_v630.EngineeringTests) ... ok
+test_wrapper_and_bound_e1_gate (scripts.e2.test_v630.EngineeringTests) ... ok
+test_identity_and_slot_gap (scripts.e2.test_v631.RehearsalTests) ... ok
+test_pause_failure_denominator_review_and_next_block (scripts.e2.test_v631.RehearsalTests) ... ok
+test_pause_reasons (scripts.e2.test_v631.RehearsalTests) ... ok
+test_reject_concurrent_or_changed_state (scripts.e2.test_v631.RehearsalTests) ... ok
+test_restart_before_and_after_exit (scripts.e2.test_v631.RehearsalTests) ... ok
+
+======================================================================
+FAIL: test_f_thirty_method_entries_through_formal_e2_e1_offline_preflight (scripts.e2.test_v6_9_multistart_offline.TestV69MultistartOffline)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/robot/TAG_CH2_V633O_snapshots/source/scripts/e2/test_v6_9_multistart_offline.py", line 498, in test_f_thirty_method_entries_through_formal_e2_e1_offline_preflight
+    self.assertEqual(proc.returncode, 0,
+AssertionError: 1 != 0 : B0/P: {"actual_ros_parameter_readback": "NOT_RUN", "algorithm": "full_plancost_dp", "algorithm_id": "FULL_PLANCOST_DP_V1", "candidate_gain_exponent": 0.0, "endgame": "off", "expected_parameter_counts": {"/frontier_explorer": 46, "/tag_ch2_online_decision_node": 40}, "explorer_sha": "4f3ef6f4c329c3103f03750f5b693da1f17d2ed7", "lightweight": false, "plan_key": "3d1d190ce72357ba8a793bf2f195318140c73d141ecef934cfb8355e45111e22", "query_budget": 16, "repetition": 1, "resource_sha256": {"config": "6e352455962c53b71a651bbcb7537e8993266f03e4854db2e391137ccbc90d11", "full_plancost_da_yaml": "8dfae4fab09458ad3c35d89b803fcf90704720f7e84fb627ad5d0196cadab86f", "full_plancost_direction_yaml": "4e5a4caf14f2d3bdc547c13595222d17a4bf3c4f7316983402d151aeb4537c4c", "full_plancost_dp_yaml": "c7bc13c9093e124ac7e5eac62fa10642b0ce5a372fb4b96daec5a71638b5aef1", "full_plancost_yaml": "909bbd5608fa5d9105690ef919940973e7e42b8550484569d74948d2354c8f37", "heuristic_yaml": "5bebb6c938c11a2dd37abae68d77b39d7fb9cd03d7895d07171a2c3388b5b677", "original_yaml": "5bfd7585cef2fa089261a73c35d92aa33fbab26813be6a889ef7d0bffdaf3f89", "ours_yaml": "cd56e03f4761ad9edac2a02394f8334e26b1d91d979fbade5ae8f0c23bcd83b7", "roi_definition": "0769a1747ac43d15e99423ba4652859128ee4dcd532762542c4f1a3791d28882", "starts": "4f6e2b6afcfc5a15bac4cb894af86d65c1e21f5b637311f8c30f5189701eac69", "world": "ff40af6491f64be438fbf6d40298d981ef7a5f5ffb7f4489aeee00d885121498"}, "scene_id": "bookstore", "seed_applied_to_simulator": "NOT_VERIFIED", "seed_recorded": 7100, "source_sha": "00c1605b720f02bad89be9f51813abd8204202c1", "start": "S0", "start_alias": "B0", "start_identity": {"benchmark_launch_sha256": "8813cea52654d9c1c880886f18f6007addbf59a55d0bdce9c29f7862dc829fdb", "benchmark_spawn_launch_sha256": "a867ef966408d1c3e7674a87f5aa92b7c038297a84b3c581e962f2193469a689", "coordinate_frame": "world", "coordinate_units": {"position": "m", "yaw": "rad"}, "coverage_threshold": "NOT_FROZEN", "roi_definition_path": "/tmp/v69_offline_chain_p6yq8j9a/algorithm_snapshot/scripts/e2/config/bookstore_roi_definition.json", "roi_definition_sha256": "0769a1747ac43d15e99423ba4652859128ee4dcd532762542c4f1a3791d28882", "roi_reference_admission": "NOT_VERIFIED", "scene_id": "bookstore", "start_alias": "B0", "start_config_path": "/tmp/v69_offline_chain_p6yq8j9a/algorithm_snapshot/scripts/e2/config/bookstore_multistart_starts.json", "start_config_sha256": "4f6e2b6afcfc5a15bac4cb894af86d65c1e21f5b637311f8c30f5189701eac69", "start_name": "S0", "start_pose_sha256": "f645b07631a3e15e975b33bf779c8427ba05e82aeebc241653711c19fe18937f", "start_pose_world": [1.23, 6.35, 0.11, -3.1], "start_source": "benchmark_launch_default", "start_source_detail": "", "world_path": "/home/robot/autonomous-exploration-demo-benchmark/simulation/worlds/bookstore/bookstore.world", "world_sha256": "ff40af6491f64be438fbf6d40298d981ef7a5f5ffb7f4489aeee00d885121498"}, "status": "PASS_STATIC", "strategy": "FULL_PLANCOST_DP_V1"}
+{"algorithm_id": "FULL_PLANCOST_DP_V1", "configuration": {"candidate_gain_exponent": 0.0, "distance_weight": 1.0, "dp_budget": 32, "full_plancost_episode_query_budget": 450, "full_plancost_max_decision_requests": 150, "gain_exponent": 0.0, "max_candidates": 4, "mode": "tag_ch2_refinement", "orientation_weight": 0.2, "phase1_alpha": 0.4, "planning_horizon": 3, "query_budget": 16, "relative_cost_slack": 0.1, "sensor_range_m": 0.0, "use_sim_time": true}, "diagnostic_navigation_override": null, "engineering_pilot": false, "episode_id": "CH2_FORMAL_FULL_PLANCOST_DP_V1_S0_8800001", "execution_class": "NORMAL", "formal_episode_admission": "UNDECIDED", "identity_sha256": "d49f9c4e67e2b900dda5d80965c82ba303c9bdd8ed9331a9e00f8fae3290de33", "max_navigate_submissions": "NOT_APPLICABLE", "nav_stall_observer_enabled": false, "plan_key": "3d1d190ce72357ba8a793bf2f195318140c73d141ecef934cfb8355e45111e22", "real_action_submission_count": 0, "real_ros_start_count": 0, "repetition": 1, "scene_id": "bookstore", "scene_sha256": "ff40af6491f64be438fbf6d40298d981ef7a5f5ffb7f4489aeee00d885121498", "schema": "tag_ch2_e2_episode_request_v1", "seed_applied_to_simulator": "NOT_VERIFIED", "seed_recorded": 7100, "start_alias": "B0", "start_name": "S0", "status": "PREFLIGHT_ONLY"}
+
+scripts/e2/../e1/run_e1_online.sh: 行 395: /opt/ros/jazzy/setup.bash: 没有那个文件或目录
+
+
+----------------------------------------------------------------------
+Ran 18 tests in 22.583s
+
+FAILED (failures=1)

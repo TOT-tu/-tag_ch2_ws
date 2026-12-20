@@ -1,0 +1,6 @@
+Traceback (most recent call last):
+  File "/home/robot/TAG_CH2_V633O_snapshots/v634/plan.py", line 49, in <module>
+    reserve(str(n), episode, path, registry, ident)
+  File "/home/robot/TAG_CH2_V633O_snapshots/source/scripts/c4/check_and_reserve_run_identity.py", line 76, in reserve
+    raise ValueError(f"RUN_ID_ALREADY_USED:{run_id}:{existing[run_id].get('evidence', 'registry')}")
+ValueError: RUN_ID_ALREADY_USED:89001:registry
