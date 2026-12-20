@@ -1,0 +1,4 @@
+slot 62 {'seed': 20263405, 'pid': 261, 'status': 'GAZEBO_CLI_CONFIRMED', 'simulator_rng_readback': 'NOT_VERIFIED'}
+parameters {'/frontier_explorer': 46, '/tag_ch2_online_decision_node': 40}
+{'id': 635062, 'recovery_of': 635025, 'method': 'J', 'seed': 20263405, 'start': 'SENT_CONFIRMED', 'episode_status': 'TIME_LIMIT_REACHED', 'success': False, 'return_sent': False, 'nav_terminal_count': 26, 'canceled': 26, 'no_progress': 14, 'coverage': None, 'observer': 'PASS', 'cleanup': 'CONFIRMED', 'batch': 'HOLD'}
+DIAGNOSTIC_ONLY terminal_failure_last_valid c961203e7878347cc95ecf02c88f8a74e3af078b2615746e77682efd8457b8ab 99.96963716411113

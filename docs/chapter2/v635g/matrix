@@ -2,3 +2,11 @@ NOT_RUN frozen plan -> deterministic 1:1 recovery, 25 -> 635062, original 15 -> 
 NOT_RUN original prestart evidence -> reject absent/uncertain Start, actions, residual groups/container, busy oracle, duplicate reservation
 NOT_RUN scheduler simulated failure -> single retry only and second failure stops
 NOT_RUN production isolated E1/E2 preflight, real 635062 then 26–30 only when accepted, remote verification
+
+Final
+PASS test_mapping 60 distinct mappings and original plan keys. chain.log covers slots 1–62 through isolated E2/E1.
+PASS test_evidence 635025 copy mutations SENT/UNKNOWN, BUSY, FAILED trace, absent_verified=false, decision file, second reservation. 18 tests in unit.log.
+PASS test_stop simulated second failure propagated, existing receipt refused.
+PASS 635062 single Start, binding, seed, parameters, goals, observer and cleanup via audit.py.
+FAIL TIME_LIMIT_REACHED, no return. Coverage EVALUATION_FAILED. SUCCESS-only formal.py rejected final cancellation. HOLD.
+NOT_RUN 635026–635030. PASS evidence 651/651 remote readback.
