@@ -61,15 +61,34 @@ def review(r):
     for script,args in [('formal',[str(r['plan_index'])]),('check',[p.name]),('trace',[p.name]),
                         ('snapshots',[p]),('reason',[p]),('bridge',[Path('runs')/p.name]+
                         ([] if Path(p.name+'.flush.json').exists() else ['--capture']))]:
+        if script in ('check','reason','snapshots') and failure:
+            args.append(failure)
         if script=='bridge':
+            if failure:
+                args.append('--loss')
             args.extend(['--recovered',str(navigation['nav_aborted_count'])])
         out = sp.check_output([sys.executable,'-B',TOOLS/(script+'.py'),*args],text=True)
         print(out,end='')
         if script=='formal':
             navigation=json.loads(out.splitlines()[-1])
+            failure=navigation.pop('failure')
         if script=='bridge':
             shutdown=out.split()[1]
     sp.run([sys.executable,'-B',DEP/'source/scripts/e1/readiness_responses.py',e],check=True)
+    if failure:
+        blocked=p.with_suffix('.blocked').read_text().splitlines()
+        cid=read(p.with_suffix('.container_state.json'))[0]['Id']
+        expected=[f'HOLD id={cid} run_exit=2 Start=UNKNOWN Action=UNKNOWN Oracle=UNKNOWN',
+                  'HOLD inspect=0 remove=0 absent_rc=1 verified=true run=2',
+                  'HOLD_FORMAL_COVERAGE_UNVERIFIED']
+        if int(Path(name+'.rc').read_text())!=78 or blocked!=expected:
+            raise ValueError('unexpected loss exit')
+        evaluation=read(p.with_suffix('.coverage_evaluation_execution.json'))
+        if (evaluation['exit_code']!=1 or not evaluation['stderr'].strip().endswith('ValueError: FORMAL_MAP_BINDING_FAILED')
+                or read(p.with_suffix('.coverage_evaluation.json'))['status']!='EVALUATION_FAILED'):
+            raise ValueError('unexpected loss coverage')
+        return dict(episode_status=failure,shutdown=shutdown,**navigation,
+                    original='EVALUATION_FAILED',rc=78,supplemental=None)
     result = evaluate_episode(e,scene=r['scene_id'],start=r['start_name'])
     if result != read(p.with_suffix('.coverage_evaluation.json')):
         raise ValueError('replay mismatch')

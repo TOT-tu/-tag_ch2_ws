@@ -1,0 +1,25 @@
+{"parameters": 86, "run_id": "CH2_FORMAL_FULL_PLANCOST_DA_DIRECTION_V1_S2_635062", "status": "PASS", "warning": null}
+slot 62 {'seed': 20263405, 'pid': 261, 'status': 'GAZEBO_CLI_CONFIRMED', 'simulator_rng_readback': 'NOT_VERIFIED'}
+parameters {'/frontier_explorer': 46, '/tag_ch2_online_decision_node': 40}
+{"failure": "TIME_LIMIT_REACHED", "cancel_then_success": [], "nav_aborted_count": 0, "nav_aborted_uuids": [], "nav_terminal_count": 26}
+decision cleanup confirmed 28
+oracle IDLE OK CONFIRMED
+collector samples 385 map bytes 96822
+RViz disabled; Gazebo and Nav2 observed
+rviz_imu_plugin/Imu' failed 0
+active samplers with a different type 0
+Failed to meet update rate 0
+failed to send response 0
+no active groups, container absent 878d1bd3e3ef5eecc0409f51030b34f007b3146ff5aa78d36dce475c37149a12
+B2-R1_J_635062 benchmark_process_identity.json [('BEFORE', 'SIGINT', None), ('PINNED', None, None), ('BRIDGE_SIGINT', None, None), ('BRIDGE_EXITED', None, None), ('AFTER', 'SIGINT', 'SENT'), ('GRACE_EXPIRED', 'SIGINT', None), ('BEFORE', 'SIGTERM', None), ('AFTER', 'SIGTERM', 'SENT'), ('EMPTY', 'SIGTERM', None)]
+B2-R1_J_635062 control_session_identity.json [('BEFORE', 'QUIT', None), ('AFTER', 'QUIT', 'ACK'), ('EMPTY', 'QUIT', None)]
+B2-R1_J_635062 explorer_launch_identity.json [('EMPTY', None, None)]
+B2-R1_J_635062 explorer_process_identity.json [('BEFORE', 'SIGINT', None), ('AFTER', 'SIGINT', 'SENT'), ('EMPTY', 'SIGINT', None)]
+B2-R1_J_635062 metrics_collector_identity.json [('BEFORE', 'SIGINT', None), ('AFTER', 'SIGINT', 'SENT'), ('EMPTY', 'SIGINT', None)]
+B2-R1_J_635062 nav_stall_observer_identity.json [('BEFORE', 'SIGINT', None), ('AFTER', 'SIGINT', 'SENT'), ('EMPTY', 'SIGINT', None)]
+B2-R1_J_635062 tag_ch2_launch_identity.json [('EMPTY', None, None)]
+B2-R1_J_635062 tag_ch2_process_identity.json [('BEFORE', 'SIGINT', None), ('AFTER', 'SIGINT', 'SENT'), ('EMPTY', 'SIGINT', None)]
+B2-R1_J_635062 PERSISTENT_GET_STATE PASS
+active 26 stall 10 bytes 1687686 last b268806859c7207450f27378063c9b62
+B2-R1_J_635062 PASS pid 263 signal/end lines 1134 1135 wait_ms 127.13 files 16 min_margin_ms 384.7
+{'episode_status': 'TIME_LIMIT_REACHED', 'shutdown': 'PASS', 'cancel_then_success': [], 'nav_aborted_count': 0, 'nav_aborted_uuids': [], 'nav_terminal_count': 26, 'original': 'EVALUATION_FAILED', 'rc': 78, 'supplemental': None}

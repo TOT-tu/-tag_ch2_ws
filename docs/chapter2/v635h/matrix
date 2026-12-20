@@ -1,0 +1,4 @@
+NOT_RUN formal.py + batch.review: replay 635062 timeout and successful slots, reject missing terminal, duplicate Start and uncertain return
+NOT_RUN evidence checks: reject missing map, observer truncation, cleanup failure, wrong exit and busy oracle
+NOT_RUN sequence: valid failure advances after 20s, infrastructure exception stops
+NOT_RUN frozen batch 26-30 then 31-35, archive and readback

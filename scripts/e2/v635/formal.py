@@ -33,7 +33,11 @@ assert sorted(goals)==sorted((i,u) for i,s,u in terms)
 cancel=re.findall(r'PREEMPTION_CANCEL_ACCEPTED dispatch_id=(\d+)',log)
 assert len(set(cancel))==len(cancel)
 assert len({i for i,u in goals})==len(goals)
-assert {i for i,s,u in terms if s=='5'} <= set(cancel) <= {i for i,u in goals[:-1]}
+from scripts.e2.v635.outcome import loss
+events=[json.loads(line) for line in (e/'metrics/episode_boundary_events.jsonl').read_text().splitlines()]
+failure=loss(e,events,terms,log,r['episode_id'])
+allowed=goals if failure=='TIME_LIMIT_REACHED' else goals[:-1]
+assert {i for i,s,u in terms if s=='5'} <= set(cancel) <= {i for i,u in allowed}
 races=[]
 for i,s,u in terms:
     if i not in cancel or s=='5':
@@ -49,16 +53,16 @@ for i,s,u in terms:
         assert any(float(when(accepted))<=float(t)<=float(when(terminal)) for t in stamps)
         races.append(u)
 assert all(s in ('4','5','6') for i,s,u in terms)
-assert terms[-1][1]=='4' and log.count('Return-to-start goal accepted')==1
-print('navigation',len(goals),'preempted',sum(s=='5' for i,s,u in terms),'return',terms[-1])
-
-events=[json.loads(line) for line in (e/'metrics/episode_boundary_events.jsonl').read_text().splitlines()]
-assert [x['event'] for x in events]==['EXPLORATION_STARTED','FRONTIER_EXHAUSTED','RETURN_SUCCEEDED']
-assert all(x['episode_id']==r['episode_id'] for x in events)
-ret=events[-1]
-assert terms[-1]==(str(ret['dispatch_id']),'4',ret['goal_uuid'])
-assert goals[-1]==(str(ret['dispatch_id']),ret['goal_uuid'])
 aborted=[u for i,s,u in terms if s=='6']
-for u in aborted:
-    assert log.index('terminal_status=6 goal_uuid='+u)<log.index('goal accepted goal_uuid='+ret['goal_uuid'])
-print(json.dumps(dict(cancel_then_success=races,nav_aborted_count=len(aborted),nav_aborted_uuids=aborted,nav_terminal_count=len(terms))))
+if not failure:
+    assert terms[-1][1]=='4' and log.count('Return-to-start goal accepted')==1
+    print('navigation',len(goals),'preempted',sum(s=='5' for i,s,u in terms),'return',terms[-1])
+
+    assert [x['event'] for x in events]==['EXPLORATION_STARTED','FRONTIER_EXHAUSTED','RETURN_SUCCEEDED']
+    assert all(x['episode_id']==r['episode_id'] for x in events)
+    ret=events[-1]
+    assert terms[-1]==(str(ret['dispatch_id']),'4',ret['goal_uuid'])
+    assert goals[-1]==(str(ret['dispatch_id']),ret['goal_uuid'])
+    for u in aborted:
+        assert log.index('terminal_status=6 goal_uuid='+u)<log.index('goal accepted goal_uuid='+ret['goal_uuid'])
+print(json.dumps(dict(failure=failure,cancel_then_success=races,nav_aborted_count=len(aborted),nav_aborted_uuids=aborted,nav_terminal_count=len(terms))))

@@ -5,7 +5,10 @@ if not __debug__: raise RuntimeError('assertions required')
 e=Path(sys.argv[1])/'episode'
 log=(e/'frontier_explorer.log').read_text()
 events=[json.loads(s)['event'] for s in (e/'metrics/episode_boundary_events.jsonl').read_text().splitlines()]
-assert events==['EXPLORATION_STARTED','FRONTIER_EXHAUSTED','RETURN_SUCCEEDED']
+if sys.argv[2:]==['TIME_LIMIT_REACHED']:
+    assert events==['EXPLORATION_STARTED']
+    sys.exit(0)
+assert events==['EXPLORATION_STARTED','FRONTIER_EXHAUSTED']+([] if len(sys.argv)>2 else ['RETURN_SUCCEEDED'])
 assert 'ENDPOINT_WAIT_EXHAUSTED' not in log
 marker='FRONTIER_COMPLETION reason=ALL_REMAINING_FRONTIERS_INELIGIBLE'
 if marker in log:
@@ -17,7 +20,7 @@ if marker in log:
     assert min(int(row[k]) for k in ('excluded','raw_ns','global_ns'))>0
     assert 'ENDPOINT_WAIT reason=NO_VERIFIED_ENDPOINT' in before
     assert re.findall(r'NavigateToPose terminal_status=(\d+)',before)[-1] in ('4','5')
-    assert 'FRONTIER_EXHAUSTED' in after and 'RETURN_SUCCEEDED' in after
+    assert 'FRONTIER_EXHAUSTED' in after and (len(sys.argv)>2 or 'RETURN_SUCCEEDED' in after)
     print(marker,row)
 else:
     assert 'No more frontiers found' in log

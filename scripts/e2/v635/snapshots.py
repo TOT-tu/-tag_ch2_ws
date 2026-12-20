@@ -23,5 +23,5 @@ stall = [r["goal_uuid"] for r in rows if r["snapshot_reason"] == "FIRST_STALL_PR
 assert goals and active == goals, (active, goals)
 assert len(stall) == len(set(stall)) and set(stall) <= set(goals)
 assert len(rows) == len(active) + len(stall)
-assert active[-1] == load(e / "metrics/episode_metric_admission.json")["collector_return_goal_uuid"]
-print("active",len(active),"stall",len(stall),"bytes",snap.stat().st_size,"return",active[-1])
+assert (None if len(sys.argv)>2 else active[-1]) == load(e / "metrics/episode_metric_admission.json")["collector_return_goal_uuid"]
+print("active",len(active),"stall",len(stall),"bytes",snap.stat().st_size,"last",active[-1])

@@ -1,0 +1,76 @@
+import contextlib, io, json, os, re, shutil, tempfile, unittest
+from pathlib import Path
+from scripts.e2 import v635_batch as b
+from scripts.e2.v635.outcome import return_chain, check_loss
+
+class ScientificLoss(unittest.TestCase):
+    def test_sequence(self):
+        old=Path.cwd()
+        try:
+            os.chdir(b.WORK)
+            results=[]
+            delays=[]
+            with contextlib.redirect_stdout(io.StringIO()):
+                b.sequence([b.row_for(62),b.row_for(5)],
+                           lambda r: results.append(b.review(r)['episode_status']),delays.append)
+            self.assertEqual(results,['TIME_LIMIT_REACHED','SUCCESS'])
+            self.assertEqual(delays,[20])
+        finally:
+            os.chdir(old)
+
+    def test_conflicts(self):
+        r=b.row_for(62)
+        with tempfile.TemporaryDirectory() as d:
+            e=Path(d)/'episode'
+            src=Path(r['evidence_path'])/'episode'
+            for f in ('frontier_explorer.log','metrics/episode_boundary_events.jsonl','runtime_stop_trigger.json',
+                      'runtime_stop_timeline.json','decision_navigation_closure_summary.json','runner_invocation_status.json',
+                      'metric_finalization_status.json','metrics/full_map_artifacts/artifact_manifest.json',
+                      'metrics/full_map_artifacts/numeric_tf_samples.json','gazebo_initial_entity_pose.json',
+                      'nav_diagnostic/observer_status.json','metrics/episode_timeseries.csv'):
+                (e/f).parent.mkdir(parents=True,exist_ok=True)
+                shutil.copy(src/f,e/f)
+            code=(b.TOOLS/'formal.py').read_text().split("log=(e/'frontier_explorer.log').read_text()")[1]
+            log=(e/'frontier_explorer.log').read_text()
+            env=dict(log=log,r=r,e=e,json=json,re=re)
+            exec(code,env)
+            self.assertEqual(env['failure'],'TIME_LIMIT_REACHED')
+            for bad in (log.replace('terminal_status=5','terminal_status=9',1),
+                        log.replace('terminal_status=5','missing',1),log+' SAFETY_BLOCKED'):
+                with self.assertRaises(AssertionError):
+                    exec(code,dict(env,log=bad))
+            f=e/'runtime_stop_timeline.json'
+            t=b.read(f)
+            t['events']+= [v for v in t['events'] if v['kind']=='START_RESPONSE']
+            f.write_text(json.dumps(t))
+            with self.assertRaises(ValueError):
+                exec(code,env)
+            adm=b.read(src/'metrics/episode_metric_admission.json')
+            def verify():
+                check_loss(e,'TIME_LIMIT_REACHED',adm,adm['cleanup_validation']['parsed']['fields'])
+            verify()
+            cv=adm['cleanup_validation']
+            for obj,key,bad in [(cv,'process_cleanup_pass',False),(cv['parsed']['fields'],'oracle_before','BUSY')]:
+                original=obj[key]
+                obj[key]=bad
+                with self.assertRaises(AssertionError):
+                    verify()
+                obj[key]=original
+            for path,key,value in [('nav_diagnostic/observer_status.json','truncated',True),
+                                   ('runner_invocation_status.json','timeout_triggered',True),
+                                   ('metrics/full_map_artifacts/artifact_manifest.json','missing_snapshots',['cleanup_final'])]:
+                f=e/path
+                f.write_text(json.dumps(dict(b.read(f),**{key:value})))
+                with self.assertRaises(AssertionError):
+                    verify()
+                shutil.copy(src/path,f)
+
+    def test_return(self):
+        terms=[(str(i),'6',str(i)*32) for i in range(1,4)]
+        attempts=[dict(accepted=True,terminal_records=[u],dispatch_id=i,terminal_status=6,
+                       terminal_goal_uuid=u,goal_uuid=u,attempt_succeeded=False) for i,s,u in terms]
+        return_chain(attempts,terms)
+        for bad in [attempts[:-1],attempts[:2]+[dict(attempts[-1],terminal_status=5)],
+                    attempts[:2]+[dict(attempts[-1],terminal_goal_uuid='unknown')]]:
+            with self.assertRaises(AssertionError):
+                return_chain(bad,terms)

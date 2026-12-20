@@ -25,7 +25,13 @@ s=dict(x.split('=',1) for x in (e/'process_cleanup_summary.txt').read_text().spl
 assert s['start_request_state']=='SENT_CONFIRMED' and s['application_stop']=='CONFIRMED'
 adm=get('metrics/episode_metric_admission')
 cv=adm['cleanup_validation']
-assert cv['process_cleanup_pass'] and cv['collector_closed'] and adm['episode_final_admission']=='PASS'
+assert cv['process_cleanup_pass'] and cv['collector_closed']
+failure=sys.argv[2] if len(sys.argv)>2 else None
+if failure:
+ from outcome import check_loss
+ check_loss(e,failure,adm,s)
+else:
+ assert adm['episode_final_admission']=='PASS'
 if get('episode_request')['algorithm_id']!='ORIGINAL_MRTSP':
  assert s['oracle_before']=='IDLE' and s['oracle_reason']=='OK' and s['oracle_cleanup']=='CONFIRMED'
  assert cv['parsed']['oracle_recheck']=='OK'
@@ -70,6 +76,6 @@ b=[x for x in trace if x['identity_file']=='benchmark_process_identity.json']
 assert b[0]['action']=='SIGINT' and any(x['state']!='Z' for x in b[0]['members'])
 assert b[-1]['event'] in ('EMPTY','DRAINED') and all(m['state']=='Z' for m in b[-1]['members'])
 container=j(p.with_suffix('.container_state.json'))[0]
-assert container['State']['ExitCode']==0 and container['Id'] in p.with_suffix('.after_remove.log').read_text()
+assert container['State']['ExitCode']==(2 if failure else 0) and container['Id'] in p.with_suffix('.after_remove.log').read_text()
 assert container['Id'] not in subprocess.check_output(['docker','ps','-aq','--no-trunc'],text=True)
 print('no active groups, container absent',container['Id'])
