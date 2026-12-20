@@ -1,0 +1,7 @@
+{"actual_ros_parameter_readback": "NOT_RUN", "algorithm": "full_plancost", "algorithm_id": "FULL_PLANCOST_DA_DIRECTION_V1", "candidate_gain_exponent": 0.0, "endgame": "off", "expec
+run_exit=0 remove_exit=0 absent_exit=1
+id=d9678cd850dab4c8f07205269e8e160481861fd5715e2551bd93d56e4cbde044 phase=finished inspect_exit=0 absent_verified=true
+B1J_87030 PASS 0.0033818383463394457 4.706562517498014e-08
+verified B1J_87030 687 65886
+87030 829656421fc58d8638f9072df5d9a50b755f87ad 7f5056462f6e3b44ebeadecf437a62703dc041ef FULL_PLANCOST_DA_DIRECTION_V1 86 None 14.411422034
+{'actual': 'rmw_fastrtps_cpp', 'configured': None, 'uid': 0} 6 groups verified

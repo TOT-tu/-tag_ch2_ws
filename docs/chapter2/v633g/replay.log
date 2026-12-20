@@ -1,0 +1,7 @@
+B2O_87029 rounds 13 change_state_timeout False double_shutdown True
+B1J_87030 rounds 14 change_state_timeout False double_shutdown True
+B2O_87031 rounds 12 change_state_timeout False double_shutdown True
+B1J_87032 rounds 180 change_state_timeout True double_shutdown True
+169 complete non-active rounds, last 3 state IDs [2, 1, 1]
+failure labels persistent CLI NOT_RUN
+patched launcher 725d7abb63ec61afed0dd1bb0ddc7036057c23ae7bbf5c2fa298f1789549100e

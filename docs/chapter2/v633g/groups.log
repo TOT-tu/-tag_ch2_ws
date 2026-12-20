@@ -1,0 +1,4 @@
+0.4 1 ['SIGINT'] 0.394 confirmed True remaining False
+worker naturally exited, fixture reaped
+9 8 ['SIGINT'] 8.057 confirmed False remaining True
+worker naturally exited, fixture reaped

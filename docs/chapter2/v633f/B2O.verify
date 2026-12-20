@@ -1,0 +1,30 @@
+{'actual': 'rmw_fastrtps_cpp', 'configured': None, 'uid': 0} 5 groups verified
+parameters 44 session ['SESSION_STARTED', 'STATE', 'START_RESPONSE', 'STATE', 'STOP_RESPONSE', 'IDLE_CONFIRMED'] pose error 0.0033816837868996044
+INITIAL_WAIT 11 last ACTIVE
+FINAL_CONFIRMATION 1 last ACTIVE
+B2O_87031 shutdown_line 687 post_signal_exits [(778, ' [collision_monitor-11', '-11'), (800, ' [rviz2-1', '-11')]
+repeat_shutdown True
+local_veto_lead_ms [10.0, 10.0, 10.0, 10.0] reasons Counter({'active frontier considered complete by goal_preemption_complete_if_within_m': 9, 'LOCAL_GRID_STALE_OR_FUTURE': 4, 'GLOBAL_COST_UNVERIFIED': 1})
+identity readiness parameters OK ORIGINAL_MRTSP
+closure OK 15 Counter({'5': 14, '4': 1}) 0 Counter()
+PASS PASS ['exploration_complete=true', 'exploration_termination=FRONTIER_EXHAUSTED']
+{'explore_distance_m': 41.6627, 'explore_time_s': 77.56, 'return_distance_m': 8.0645, 'return_time_s': 13.48, 'total_distance_m': 49.7272, 'total_time_s': 91.04}
+{'exploration_end': 100.0, 'return_succeeded': 100.0}
+{"name": "B2O_87031", "goals": 15, "decisions": 0, "planner": null, "explore_distance_m": 41.6627, "explore_time_s": 77.56, "return_distance_m": 8.0645, "return_time_s": 13.48, "total_distance_m": 49.7272, "total_time_s": 91.04, "exploration_end": 100.0, "return_succeeded": 100.0}
+first_after_start 3003 39522 7.5983
+intermediate_30s 29463 39522 74.5484
+intermediate_60s 39487 39522 99.9114
+exploration_end 39522 39522 100.0
+return_succeeded 39522 39522 100.0
+cleanup_final 39522 39522 100.0
+return_map_delta_m 0.1391
+odom 765 first_30cm_s 3.22 last_2cm_window_s 2.04
+series_end 121.5 49.72724070392161
+end_odom_xy (-1.6458071861539216, -0.8248042352601498)
+mapped core SHA256 86732e92522210593e65eeffe4c8c3223d5871165495e07fc838a30d9f41f00b
+mode original_mrtsp strategy original_mrtsp label MRTSP_ENDPOINTS
+strategy_alignment PASS
+audit_rows 34 sum_over_logged_searches {'invalid': 0, 'clusters': 241, 'excluded': 5, 'raw_rejections': 9743, 'global_rejections': 9417}
+grid_checks Counter({('dispatch', 'PASS'): 14, ('active', 'LOCAL_GRID_STALE_OR_FUTURE'): 4, ('active', 'GLOBAL_COST_UNVERIFIED'): 1})
+wait_summaries 0 log_bytes 67756
+stable_gap_s 13.141897929

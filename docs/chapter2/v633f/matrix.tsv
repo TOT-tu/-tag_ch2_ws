@@ -1,0 +1,9 @@
+项	状态	原始依据与检查
+部署	PASS	V633E 双仓、安装摘要相同，pre.log、environment.log
+87031 B2-O	PASS	B2O.verify、B2O.mode.json，原生参数 44/44，5 组，15 个导航 UUID，返航与 Stop idle
+87031 子进程正常退出	FAIL	关闭信号后 collision_monitor / rviz2 -11，control_session 重复 shutdown
+87032 B1-J G4	FAIL	persistent_lifecycle_gate.jsonl 180 轮未通过，benchmark.log smoother_server 响应超时
+87032 J 探索	NOT_RUN	未启动 Explorer/算法，无 Start 无 Action
+87032 G8	FAIL	控制会话清理确认，Benchmark 组未确认，prestart_failure.py 原断言失败，failure_review.py 复核
+容器删除	PASS	两次 remove_exit=0 absent_verified=true
+正式实验	NOT_RUN	0/60，保留历史登记及 .blocked

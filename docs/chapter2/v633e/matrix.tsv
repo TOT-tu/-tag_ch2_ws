@@ -1,0 +1,8 @@
+项	生产入口与验收	实际结果	状态	原件
+G0-2	build / verify 双仓嵌入 SHA、镜像、并发、显示、挂载、世界与权限	三包 Debug sequential -j2，无 NDEBUG，GLX llvmpipe，UID/GID 1000 可读写	PASS	freeze build.log environment.log deployment.sha256
+O	run_ch2_formal_bookstore.sh --readiness-only B2 original 87029	44/44 原生 dp 12/8，禁止导出，无在线节点，五组一致	PASS	B2O.live B2O.checked runs/B2O_87029/episode
+J	run_ch2_formal_bookstore.sh --readiness-only B1 full_plancost 87030	86/86 双节点策略一致，4/3，16/450/150，回退关闭，六组一致	PASS	B1J.live B1J.audit runs/B1J_87030/episode
+G3-5	persistent 两阶段全 ACTIVE、传感器 TF Action 服务、位姿和稳定间隔>=10s	13.495s/14.411s，误差均约 3.38mm	PASS	crosscheck.log environment_readiness*.json gazebo_initial_entity_pose.json
+G6-8	两次 Start NOT_SENT、无 Action、控制会话和各进程清理、索引与容器删除	两次退出 0、无容器残留，J Oracle 原始状态 IDLE，汇总 NOT_VERIFIED	PASS	runs/*.readiness_final.json runs/*.cleanup.txt
+显示	RViz IMU 插件及 GLSL	均有报错，不判定显示完整	FAIL	benchmark.log
+探索	在线决策、导航、返航、Stop 后清理	无 Start 范围外	NOT_RUN	无
