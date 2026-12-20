@@ -57,7 +57,7 @@ spawn=j(p.with_suffix('.spawn_override_manifest.json'))
 assert spawn['rviz_enabled'] is False and 'rviz' in spawn['modified_fields']
 assert all('rviz2-' not in l for l in lines)
 assert any('gazebo-' in l for l in lines) and any('Managed nodes are active' in l for l in lines)
-procs=Path(p.name.rsplit('_',1)[0]+'.processes').read_text().splitlines()
+procs=Path((p.name if a['run_id']==635061 else p.name.rsplit('_',1)[0])+'.processes').read_text().splitlines()
 assert len(procs)>2 and not any(l.split()[-1]=='rviz2' for l in procs)
 print('RViz disabled; Gazebo and Nav2 observed')
 for t in ['rviz_imu_plugin/Imu\' failed','active samplers with a different type','Failed to meet update rate','failed to send response']:

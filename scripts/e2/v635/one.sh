@@ -3,6 +3,8 @@ export PYTHONDONTWRITEBYTECODE=1
 D=/home/robot/TAG_CH2_V634A
 tools=$(dirname "$(realpath "$0")")
 name=$1; id=$2; shift 2
+base=$name
+if [[ "$id" == 635061 ]]; then name=${name}_635061; fi
 E=$PWD
 cname=_$id
 test ! -e "$name.rc"
@@ -14,7 +16,7 @@ xdpyinfo >/dev/null
 test -w runs/write_probe
 test ! -e "$name.log"
 ! grep -q "$id" ../TAG_CH2_RUN_ID_REGISTRY.json || exit 3
-p=$E/runs/${name}_$id
+p=$E/runs/${base}_$id
 export D
 (
  for ((i=0;i<200;i++));do

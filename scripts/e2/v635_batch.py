@@ -49,7 +49,7 @@ def classify(rc, blocked, result):
 
 def review(r):
     p = Path(r['evidence_path'])
-    name = p.name.rsplit('_',1)[0]
+    name = p.name if r['formal_run_id']==635061 else p.name.rsplit('_',1)[0]
     e = p/'episode'
     if int(Path(name+'.watchrc').read_text()) or read(p.with_suffix('.runtime_environment_comparison.json'))['pass'] is not True:
         raise ValueError('runtime')
