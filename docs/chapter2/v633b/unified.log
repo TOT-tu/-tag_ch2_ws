@@ -1,0 +1,41 @@
+uid=1000(robot) gid=1000(robot) 组=1000(robot),4(adm),24(cdrom),27(sudo),30(dip),46(plugdev),122(lpadmin),135(lxd),136(sambashare),999(docker)
+host 2 -j2 sha256:8a4fb7bc31bc7ea81893e34e5d979acd02bf8f220ed95f17c56500242c2a1e59
+uid=1000(ubuntu) gid=1000(ubuntu) groups=1000(ubuntu)
+jazzy 2 -j2
+[  0%] Built target frontier_exploration_ros2__rosidl_generator_type_description
+[  2%] Built target gtest_main
+[  5%] Built target gtest
+[ 48%] Built target frontier_exploration_ros2__rosidl_generator_c
+[ 48%] Built target frontier_exploration_ros2__cpp
+[ 65%] Built target frontier_exploration_ros2__rosidl_typesupport_cpp
+[ 94%] Built target frontier_exploration_ros2_core
+[ 97%] Building CXX object CMakeFiles/test_unified_navigation_dispatch.dir/test/test_unified_navigation_dispatch.cpp.o
+[100%] Linking CXX executable test_unified_navigation_dispatch
+[100%] Built target test_unified_navigation_dispatch
+Running main() from /opt/ros/jazzy/src/gtest_vendor/src/gtest_main.cc
+[==========] Running 9 tests from 1 test suite.
+[----------] Global test environment set-up.
+[----------] 9 tests from UnifiedNavigationDispatch
+[ RUN      ] UnifiedNavigationDispatch.LocalGridUsesStampedTransformBeforeDispatch
+[       OK ] UnifiedNavigationDispatch.LocalGridUsesStampedTransformBeforeDispatch (8 ms)
+[ RUN      ] UnifiedNavigationDispatch.LocalGridRotationBoundsAndFailureStates
+[       OK ] UnifiedNavigationDispatch.LocalGridRotationBoundsAndFailureStates (0 ms)
+[ RUN      ] UnifiedNavigationDispatch.ActiveCheckTracksTransformedGoalWithAndWithoutAdjustment
+[       OK ] UnifiedNavigationDispatch.ActiveCheckTracksTransformedGoalWithAndWithoutAdjustment (0 ms)
+[ RUN      ] UnifiedNavigationDispatch.TagAndOriginalUseSameProductionGoalBuilder
+[       OK ] UnifiedNavigationDispatch.TagAndOriginalUseSameProductionGoalBuilder (1 ms)
+[ RUN      ] UnifiedNavigationDispatch.BlockedSelectedFrontierIsRejectedBeforeActionDispatch
+[       OK ] UnifiedNavigationDispatch.BlockedSelectedFrontierIsRejectedBeforeActionDispatch (0 ms)
+[ RUN      ] UnifiedNavigationDispatch.NearTargetAdjustmentIsSharedForLegacyCenterOnlyInputs
+[       OK ] UnifiedNavigationDispatch.NearTargetAdjustmentIsSharedForLegacyCenterOnlyInputs (0 ms)
+[ RUN      ] UnifiedNavigationDispatch.LegacyTagStillAdjustsExplicitNearTarget
+[       OK ] UnifiedNavigationDispatch.LegacyTagStillAdjustsExplicitNearTarget (0 ms)
+[ RUN      ] UnifiedNavigationDispatch.NearTargetWithoutEligibleReplacementKeepsCandidateEndpoint
+[       OK ] UnifiedNavigationDispatch.NearTargetWithoutEligibleReplacementKeepsCandidateEndpoint (0 ms)
+[ RUN      ] UnifiedNavigationDispatch.FrontierKindsShareTrustedTerminalSettle
+[       OK ] UnifiedNavigationDispatch.FrontierKindsShareTrustedTerminalSettle (0 ms)
+[----------] 9 tests from UnifiedNavigationDispatch (12 ms total)
+
+[----------] Global test environment tear-down
+[==========] 9 tests from 1 test suite ran. (12 ms total)
+[  PASSED  ] 9 tests.

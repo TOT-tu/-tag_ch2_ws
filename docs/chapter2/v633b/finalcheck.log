@@ -1,0 +1,13 @@
+uid=1000(robot) gid=1000(robot) 组=1000(robot),4(adm),24(cdrom),27(sudo),30(dip),46(plugdev),122(lpadmin),135(lxd),136(sambashare),999(docker)
+host 2 -j2 sha256:8a4fb7bc31bc7ea81893e34e5d979acd02bf8f220ed95f17c56500242c2a1e59
+uid=1000(ubuntu) gid=1000(ubuntu) groups=1000(ubuntu)
+jazzy 2 -j2
+CMAKE_BUILD_TYPE:STRING=Debug
+frontier_exploration_ros2 Debug NDEBUG absent
+CMAKE_BUILD_TYPE:STRING=Debug
+tag_ch2_ros_adapter Debug NDEBUG absent
+CMAKE_BUILD_TYPE:STRING=Debug
+tag_ch2_path_refinement Debug NDEBUG absent
+	libfrontier_exploration_ros2_core.so => /out/install/frontier_exploration_ros2/lib/libfrontier_exploration_ros2_core.so (0x00007fccadcd9000)
+100% tests passed, 0 tests failed out of 13
+100% tests passed, 0 tests failed out of 26

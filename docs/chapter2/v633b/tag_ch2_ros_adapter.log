@@ -1,0 +1,57 @@
+Test project /out/build/tag_ch2_ros_adapter
+      Start  1: test_tag_ch2_fixed_problem_io
+ 1/26 Test  #1: test_tag_ch2_fixed_problem_io ..............   Passed    0.99 sec
+      Start  2: test_tag_ch2_map_snapshot
+ 2/26 Test  #2: test_tag_ch2_map_snapshot ..................   Passed    0.01 sec
+      Start  3: test_tag_ch2_raw_costmap_pair_observer
+ 3/26 Test  #3: test_tag_ch2_raw_costmap_pair_observer .....   Passed    0.04 sec
+      Start  4: test_tag_ch2_joint_snapshot
+ 4/26 Test  #4: test_tag_ch2_joint_snapshot ................   Passed    0.02 sec
+      Start  5: test_tag_ch2_planner_query_contract
+ 5/26 Test  #5: test_tag_ch2_planner_query_contract ........   Passed    0.01 sec
+      Start  6: test_tag_ch2_query_diagnostics
+ 6/26 Test  #6: test_tag_ch2_query_diagnostics .............   Passed    0.00 sec
+      Start  7: test_tag_ch2_online_admission
+ 7/26 Test  #7: test_tag_ch2_online_admission ..............   Passed    0.01 sec
+      Start  8: test_tag_ch2_decision_ros_bridge
+ 8/26 Test  #8: test_tag_ch2_decision_ros_bridge ...........   Passed    0.02 sec
+      Start  9: test_tag_ch2_planner_action_executor
+ 9/26 Test  #9: test_tag_ch2_planner_action_executor .......   Passed    0.04 sec
+      Start 10: test_tag_ch2_graph_confirmation
+10/26 Test #10: test_tag_ch2_graph_confirmation ............   Passed    0.01 sec
+      Start 11: test_tag_ch2_action_evidence
+11/26 Test #11: test_tag_ch2_action_evidence ...............   Passed    0.04 sec
+      Start 12: test_tag_ch2_action_evidence_python
+12/26 Test #12: test_tag_ch2_action_evidence_python ........   Passed    0.08 sec
+      Start 13: test_tag_ch2_real_decision_oracle
+13/26 Test #13: test_tag_ch2_real_decision_oracle ..........   Passed    0.20 sec
+      Start 14: test_tag_ch2_v6_1_ros_acceptance
+14/26 Test #14: test_tag_ch2_v6_1_ros_acceptance ...........   Passed    0.37 sec
+      Start 15: test_tag_ch2_v6_1_r1_ros_rework
+15/26 Test #15: test_tag_ch2_v6_1_r1_ros_rework ............   Passed    3.57 sec
+      Start 16: test_tag_ch2_v6_1_r2_prepilot_rework
+16/26 Test #16: test_tag_ch2_v6_1_r2_prepilot_rework .......   Passed    4.07 sec
+      Start 17: test_tag_ch2_v6_4_ros_and_replay
+17/26 Test #17: test_tag_ch2_v6_4_ros_and_replay ...........   Passed    0.87 sec
+      Start 18: test_tag_ch2_v6_5_pre_truncation_logging
+18/26 Test #18: test_tag_ch2_v6_5_pre_truncation_logging ...   Passed    2.52 sec
+      Start 19: test_tag_ch2_v6_7_prefilter_production
+19/26 Test #19: test_tag_ch2_v6_7_prefilter_production .....   Passed    8.31 sec
+      Start 20: test_tag_ch2_fixed_problem_validation
+20/26 Test #20: test_tag_ch2_fixed_problem_validation ......   Passed    0.12 sec
+      Start 21: test_tag_ch2_controlled_environment
+21/26 Test #21: test_tag_ch2_controlled_environment ........   Passed    0.82 sec
+      Start 25: test_tag_ch2_real_decision_probe_support
+22/26 Test #25: test_tag_ch2_real_decision_probe_support ...   Passed    0.03 sec
+      Start 22: test_tag_ch2_selection_trace_json
+23/26 Test #22: test_tag_ch2_selection_trace_json ..........   Passed    0.05 sec
+      Start 23: test_tag_ch2_c4_1_c2_fix_1
+24/26 Test #23: test_tag_ch2_c4_1_c2_fix_1 .................   Passed    0.11 sec
+      Start 24: test_tag_ch2_c4_1_c2_fix_1_patch_1
+25/26 Test #24: test_tag_ch2_c4_1_c2_fix_1_patch_1 .........   Passed    0.50 sec
+      Start 26: test_tag_ch2_batch_sampling
+26/26 Test #26: test_tag_ch2_batch_sampling ................   Passed    0.01 sec
+
+100% tests passed, 0 tests failed out of 26
+
+Total Test time (real) =  22.85 sec

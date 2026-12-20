@@ -1,0 +1,36 @@
+Running main() from /opt/ros/jazzy/src/gtest_vendor/src/gtest_main.cc
+Note: Google Test filter = *V633B*
+[==========] Running 6 tests from 1 test suite.
+[----------] Global test environment set-up.
+[----------] 6 tests from TagCh2V61ExplorerAcceptance
+[ RUN      ] TagCh2V61ExplorerAcceptance.V633BFiveModesAndWatchdog
+original_mrtsp EXPLORATION_SESSION_STOP_REQUESTED event_name=EXPLORATION_SESSION_STOP_REQUESTED reason="EXPLORATION_RECOVERY_EXHAUSTED:NO_VERIFIED_ENDPOINT" reason_category=RECOVERY_BUDGET_EXHAUSTED run_id="v633b-test"  session_id="NOT_APPLICABLE" monotonic_timestamp_ns=21000000000 source_component=frontier_explorer_core source_function=FrontierExplorerCore::stop_exploration_session navigation_opportunity_id=0 decision_id=0 candidate_batch_id=0 input_refresh_failure_count=0 nonrefresh_failure_count=0 goal_in_progress=false cancel_request_in_progress=false
+FULL_PLANCOST_DP_V1 EXPLORATION_SESSION_STOP_REQUESTED event_name=EXPLORATION_SESSION_STOP_REQUESTED reason="EXPLORATION_RECOVERY_EXHAUSTED:NO_VERIFIED_ENDPOINT" reason_category=RECOVERY_BUDGET_EXHAUSTED run_id="v633b-test"  session_id="exp-v6-1" monotonic_timestamp_ns=21000000000 source_component=frontier_explorer_core source_function=FrontierExplorerCore::stop_exploration_session navigation_opportunity_id=0 decision_id=0 candidate_batch_id=0 input_refresh_failure_count=0 nonrefresh_failure_count=0 goal_in_progress=false cancel_request_in_progress=false
+FULL_PLANCOST_DA_V1 EXPLORATION_SESSION_STOP_REQUESTED event_name=EXPLORATION_SESSION_STOP_REQUESTED reason="EXPLORATION_RECOVERY_EXHAUSTED:NO_VERIFIED_ENDPOINT" reason_category=RECOVERY_BUDGET_EXHAUSTED run_id="v633b-test"  session_id="exp-v6-1" monotonic_timestamp_ns=21000000000 source_component=frontier_explorer_core source_function=FrontierExplorerCore::stop_exploration_session navigation_opportunity_id=0 decision_id=0 candidate_batch_id=0 input_refresh_failure_count=0 nonrefresh_failure_count=0 goal_in_progress=false cancel_request_in_progress=false
+FULL_PLANCOST_DIRECTION_V1 EXPLORATION_SESSION_STOP_REQUESTED event_name=EXPLORATION_SESSION_STOP_REQUESTED reason="EXPLORATION_RECOVERY_EXHAUSTED:NO_VERIFIED_ENDPOINT" reason_category=RECOVERY_BUDGET_EXHAUSTED run_id="v633b-test"  session_id="exp-v6-1" monotonic_timestamp_ns=21000000000 source_component=frontier_explorer_core source_function=FrontierExplorerCore::stop_exploration_session navigation_opportunity_id=0 decision_id=0 candidate_batch_id=0 input_refresh_failure_count=0 nonrefresh_failure_count=0 goal_in_progress=false cancel_request_in_progress=false
+FULL_PLANCOST_DA_DIRECTION_V1 EXPLORATION_SESSION_STOP_REQUESTED event_name=EXPLORATION_SESSION_STOP_REQUESTED reason="EXPLORATION_RECOVERY_EXHAUSTED:NO_VERIFIED_ENDPOINT" reason_category=RECOVERY_BUDGET_EXHAUSTED run_id="v633b-test"  session_id="exp-v6-1" monotonic_timestamp_ns=21000000000 source_component=frontier_explorer_core source_function=FrontierExplorerCore::stop_exploration_session navigation_opportunity_id=0 decision_id=0 candidate_batch_id=0 input_refresh_failure_count=0 nonrefresh_failure_count=0 goal_in_progress=false cancel_request_in_progress=false
+[       OK ] TagCh2V61ExplorerAcceptance.V633BFiveModesAndWatchdog (29 ms)
+[ RUN      ] TagCh2V61ExplorerAcceptance.V633BTransientAndDefinitePendingVeto
+[       OK ] TagCh2V61ExplorerAcceptance.V633BTransientAndDefinitePendingVeto (0 ms)
+[ RUN      ] TagCh2V61ExplorerAcceptance.V633BLocalVetoAndNaturalCompletion
+[       OK ] TagCh2V61ExplorerAcceptance.V633BLocalVetoAndNaturalCompletion (0 ms)
+[ RUN      ] TagCh2V61ExplorerAcceptance.V633BInvalidAndEmpty
+[       OK ] TagCh2V61ExplorerAcceptance.V633BInvalidAndEmpty (0 ms)
+[ RUN      ] TagCh2V61ExplorerAcceptance.V633BArchived87023
+87023 sample=0 old_unknown=8 retained=10 excluded=1 changed=10 dispatch=0.502239,5.75304
+87023 sample=1 old_unknown=8 retained=10 excluded=1 changed=10 dispatch=0.502239,5.75304
+87023 sample=2 old_unknown=8 retained=10 excluded=1 changed=10 dispatch=0.502239,5.75304
+87023 sample=3 old_unknown=8 retained=10 excluded=1 changed=10 dispatch=0.502239,5.75304
+87023 sample=4 old_unknown=8 retained=10 excluded=1 changed=10 dispatch=0.502239,5.75304
+87023 sample=5 old_unknown=8 retained=10 excluded=1 changed=10 dispatch=0.502239,5.75304
+87023 sample=6 old_unknown=8 retained=10 excluded=1 changed=10 dispatch=0.502239,5.75304
+87023 sample=7 old_unknown=8 retained=10 excluded=1 changed=10 dispatch=0.502239,5.75304
+87023 sample=8 old_unknown=8 retained=10 excluded=1 changed=10 dispatch=0.502239,5.75304
+[       OK ] TagCh2V61ExplorerAcceptance.V633BArchived87023 (1671 ms)
+[ RUN      ] TagCh2V61ExplorerAcceptance.V633BKnownEndpointNativeParity
+[       OK ] TagCh2V61ExplorerAcceptance.V633BKnownEndpointNativeParity (138 ms)
+[----------] 6 tests from TagCh2V61ExplorerAcceptance (1841 ms total)
+
+[----------] Global test environment tear-down
+[==========] 6 tests from 1 test suite ran. (1841 ms total)
+[  PASSED  ] 6 tests.
