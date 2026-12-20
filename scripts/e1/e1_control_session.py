@@ -30,6 +30,7 @@ class ControlSession:
         except FileNotFoundError:
             pass
         self.server.bind(str(socket_path))
+        self.bound_socket = socket_path.lstat()
         self.server.listen(4)
         self.server.settimeout(0.1)
 
@@ -148,14 +149,36 @@ def main() -> int:
     parser.add_argument("command", nargs="?", choices=("START", "STOP", "STATE", "QUIT"))
     args = parser.parse_args()
     if args.serve:
+        from rclpy.executors import ExternalShutdownException
+        from rclpy.impl.implementation_singleton import rclpy_implementation
+
         rclpy.init()
         session = ControlSession(args.socket, args.timeline or args.socket.with_suffix(".json"))
         try:
             return session.serve()
+        except KeyboardInterrupt:
+            # SIGINT may interrupt accept() before rclpy invalidates its context.
+            return 0
+        except ExternalShutdownException:
+            if rclpy.ok():
+                raise
+            return 0
+        except rclpy_implementation.RCLError as exc:
+            # Jazzy may invalidate a timer while the executor is waking up.
+            if rclpy.ok() or "failed to create timer: the given context is not valid" not in str(exc):
+                raise
+            return 0
         finally:
             session.server.close()
-            session.node.destroy_node()
-            rclpy.shutdown()
+            try:
+                session.node.destroy_node()
+            finally:
+                rclpy.try_shutdown()
+                try:
+                    if os.path.samestat(args.socket.lstat(), session.bound_socket):
+                        args.socket.unlink()
+                except FileNotFoundError:
+                    pass
     if not args.command:
         parser.error("command is required unless --serve is given")
     return request(args.socket, args.command)

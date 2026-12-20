@@ -5,6 +5,8 @@ import hashlib
 import json
 import os
 import signal
+import socket
+import struct
 import sys
 import time
 from pathlib import Path
@@ -172,19 +174,41 @@ def capture_group(pid: int, timeout_s: float = 2.0) -> dict:
     raise ValueError("independent session leader not confirmed")
 
 
-def _group_alive(pgid: int) -> bool:
-    for entry in Path("/proc").iterdir():
+def _members(pid: int, group: bool):
+    entries = Path("/proc").iterdir() if group else (Path(f"/proc/{pid}"),)
+    for entry in entries:
         if entry.name.isdigit():
             try:
                 stat = (entry / "stat").read_bytes().rsplit(b") ", 1)[1].split()
             except (FileNotFoundError, ProcessLookupError):
                 continue
-            if int(stat[2]) == pgid and stat[0] != b"Z":
-                return True
-    return False
+            if not group or int(stat[2]) == pid:
+                yield dict(pid=int(entry.name), state=stat[0].decode(), ppid=int(stat[1]),
+                           pgid=int(stat[2]), sid=int(stat[3]), start_ticks=int(stat[19]))
 
 
-def bounded_terminate(identity: dict, timeout_s: float = 3.0) -> bool:
+def _group_alive(pgid: int) -> bool:
+    return any(m["state"] != "Z" for m in _members(pgid, True))
+
+
+def _quit_session(path: str, pid: int) -> str:
+    # Do not send even QUIT to a stale or substituted socket.
+    try:
+        with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as client:
+            client.settimeout(0.5)
+            client.connect(path)
+            peer, _, _ = struct.unpack("3i", client.getsockopt(
+                socket.SOL_SOCKET, socket.SO_PEERCRED, struct.calcsize("3i")))
+            if peer != pid:
+                return "PEER_MISMATCH"
+            client.sendall(b"QUIT\n")
+            reply = json.loads(client.recv(256))
+            return "ACK" if isinstance(reply, dict) and reply.get("ok") is True else "REJECTED"
+    except (OSError, ValueError) as exc:
+        return type(exc).__name__
+
+
+def bounded_terminate(identity: dict, timeout_s: float = 3.0, *, trace=None, quit_socket=None) -> bool:
     pid = int(identity["pid"])
     group = identity.get("termination_scope") == "process_group"
     if pid <= 1 or pid in (os.getpid(), os.getppid()):
@@ -206,30 +230,60 @@ def bounded_terminate(identity: dict, timeout_s: float = 3.0) -> bool:
         except (FileNotFoundError, ProcessLookupError):
             return False
 
-    for sig, grace in ((signal.SIGINT, timeout_s), (signal.SIGTERM, min(timeout_s, 2.0)),
-                       (signal.SIGKILL, 1.0)):
+    def record(event, **fields):
+        if trace:
+            trace(event, members=list(_members(pid, group)), **fields)
+
+    def gone_within(seconds):
+        deadline = time.monotonic() + seconds
+        while alive():
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                return False
+            time.sleep(min(0.02, remaining))
+        return True
+
+    def validate():
+        current = process_identity(pid, process_group=group)
+        if (current["start_ticks"] != identity["start_ticks"]
+                or current["exe"] != identity["exe"] or current["state"] == "Z"
+                or (group and current["ppid"] != identity["ppid"])
+                or (group and not current["pgid"] == current["sid"] == pid)):
+            raise ValueError("PID identity changed; refusing to signal")
+
+    stages = [(signal.SIGINT, timeout_s), (signal.SIGTERM, min(timeout_s, 2.0)),
+              (signal.SIGKILL, 1.0)]
+    if quit_socket:
+        if not group:
+            raise ValueError("QUIT requires an owned session")
+        stages.insert(0, (None, 1.0))
+    for index, (sig, grace) in enumerate(stages):
+        action = sig.name if sig else "QUIT"
         if not alive():
+            record("EMPTY")
             return True
+        record("BEFORE", action=action)
         try:
-            current = process_identity(pid, process_group=group)
-            if (current["start_ticks"] != identity["start_ticks"]
-                    or current["exe"] != identity["exe"] or current["state"] == "Z"
-                    or (group and current["ppid"] != identity["ppid"])
-                    or (group and not current["pgid"] == current["sid"] == pid)):
-                raise ValueError("PID identity changed; refusing to signal")
-            if group:
-                os.killpg(pid, sig)
+            validate()
+            if sig is None:
+                result = _quit_session(quit_socket, pid)
             else:
-                os.kill(pid, sig)
+                (os.killpg if group else os.kill)(pid, sig)
+                result = "SENT"
         except (FileNotFoundError, ProcessLookupError):
-            # A vanished leader never authorizes escalation to orphaned members.
-            return not alive()
-        deadline = time.monotonic() + grace
-        while time.monotonic() < deadline:
-            if not alive():
-                return True
-            time.sleep(0.02)
-    return not alive()
+            # Never signal leaderless descendants. Spend only the remaining
+            # stage budgets waiting for them to leave on their own.
+            remaining = sum(limit for _, limit in stages[index:])
+            record("LEADER_GONE" if group else "PID_GONE", action=action)
+            done = gone_within(remaining)
+            record("DRAINED" if done else "MEMBERS_REMAIN", action=action)
+            return done
+        record("AFTER", action=action, result=result)
+        if gone_within(grace):
+            record("EMPTY", action=action)
+            return True
+        record("GRACE_EXPIRED", action=action)
+    return False
 
 
 def check_service_provider(
@@ -288,6 +342,8 @@ def main() -> int:
     terminate = sub.add_parser("terminate-identity")
     terminate.add_argument("path", type=Path)
     terminate.add_argument("--owner-pid", type=int)
+    terminate.add_argument("--trace", type=Path)
+    terminate.add_argument("--quit-socket")
     terminate.add_argument("--timeout", type=float, default=5.0)
     service = sub.add_parser("check-service")
     service.add_argument("--name", required=True)
@@ -320,11 +376,24 @@ def main() -> int:
             print("PROCESS_IDENTITY_CAPTURED")
         elif args.command == "terminate-identity":
             identity = json.loads(args.path.read_text())
-            if (args.owner_pid is not None and identity.get("termination_scope") == "process_group"
-                    and identity.get("ppid") != args.owner_pid):
-                raise ValueError("group owner mismatch")
-            if not bounded_terminate(identity, args.timeout):
-                raise ValueError("bounded termination failed")
+            def trace(event, **fields):
+                if args.trace:
+                    row = dict(monotonic_ns=time.monotonic_ns(), event=event,
+                               identity_file=args.path.name, identity=identity, **fields)
+                    with args.trace.open("a") as stream:
+                        print(json.dumps(row, sort_keys=True), file=stream)
+
+            try:
+                if (args.owner_pid is not None and identity.get("termination_scope") == "process_group"
+                        and identity.get("ppid") != args.owner_pid):
+                    raise ValueError("group owner mismatch")
+                if args.quit_socket and (not args.owner_pid or args.path.name != "control_session_identity.json"):
+                    raise ValueError("QUIT requires control session ownership")
+                if not bounded_terminate(identity, args.timeout, trace=trace, quit_socket=args.quit_socket):
+                    raise ValueError("bounded termination failed")
+            except (ValueError, OSError, KeyError) as exc:
+                trace("FAILED", reason=str(exc))
+                raise
             print("PROCESS_TERMINATED")
         else:
             result = check_service_provider(

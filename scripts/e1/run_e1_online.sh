@@ -70,7 +70,7 @@ PLANNER_STATE_RAW=""
 CONTROLLER_STATE_RAW=""
 NAVIGATOR_STATE_RAW=""
 LIFECYCLE_GATE_RESULT="NOT_RUN"
-LIFECYCLE_STATE_SOURCE="CLI"
+LIFECYCLE_STATE_SOURCE="NOT_RUN"
 PRESTART_PARAMETER_GATE_STATUS="NOT_RUN"
 monotonic_ns() { python3 -c 'import time; print(time.monotonic_ns())'; }
 source "$(dirname "$0")/lifecycle_final_assertion.sh"
@@ -613,6 +613,9 @@ cleanup() {
   else
     printf 'Stop not sent because Explorer Start was not confirmed\n' >"${OUTPUT_DIRECTORY:-.}/cleanup_stop.log"
   fi
+  if [[ "$START_REQUEST_STATE" != NOT_SENT && "$CONTROL_STOP_RESULT" != CONFIRMED ]]; then
+    [[ "$final_status" -ne 0 ]] || final_status=1
+  fi
   echo "application_stop=$CONTROL_STOP_RESULT" >> "${OUTPUT_DIRECTORY:-.}/process_cleanup_summary.txt"
   echo "explorer_stop_exit=$stop_rc" >> "${OUTPUT_DIRECTORY:-.}/process_cleanup_summary.txt"
   echo "start_request_state=$START_REQUEST_STATE" >> "${OUTPUT_DIRECTORY:-.}/process_cleanup_summary.txt"
@@ -689,7 +692,13 @@ PY
       fi
       return 1
     fi
-    timeout "$timeout_s" python3 "$(dirname "$0")/runtime_guards.py" terminate-identity "$path" --owner-pid "$$" --timeout "$((timeout_s > 10 ? 8 : 5))" \
+    local -a termination_args=(--trace "$OUTPUT_DIRECTORY/process_cleanup_trace.jsonl")
+    if [[ "$role" == control_session && -S "${CONTROL_SOCKET:-}" &&
+          ( "$START_REQUEST_STATE" == NOT_SENT || "$CONTROL_STOP_RESULT" == CONFIRMED ) ]]; then
+      termination_args+=(--quit-socket "$CONTROL_SOCKET")
+    fi
+    timeout "$timeout_s" python3 "$(dirname "$0")/runtime_guards.py" terminate-identity "$path" \
+      --owner-pid "$$" "${termination_args[@]}" --timeout "$((timeout_s > 10 ? 8 : 5))" \
       >>"${OUTPUT_DIRECTORY:-.}/process_cleanup_summary.txt" 2>&1
     rc=$?
     if [[ "$rc" -eq 0 ]]; then
@@ -882,6 +891,8 @@ if "$START_BENCHMARK"; then
   fi
   RUNNER_STAGE="NAV2_LIFECYCLE_WAIT"
   if [[ "$LIFECYCLE_GATE_MODE" == persistent ]]; then
+    LIFECYCLE_STATE_SOURCE="PERSISTENT_GET_STATE"
+    LIFECYCLE_GATE_RESULT="RUNNING"
     if python3 "$(dirname "$0")/persistent_lifecycle_gate.py" \
       --run-id "$RUN_ID" --output "$OUTPUT_DIRECTORY/persistent_lifecycle_gate.jsonl" \
       --summary "$OUTPUT_DIRECTORY/persistent_lifecycle_gate_summary.json" \
@@ -892,8 +903,12 @@ if "$START_BENCHMARK"; then
       gate_rc=$?
     fi
     if [[ "$gate_rc" -ne 0 ]]; then
+      LIFECYCLE_GATE_RESULT="FAIL"
       RUNNER_CLEANUP_TRIGGER="PERSISTENT_LIFECYCLE_GATE_FAILED"
       record_runner_event lifecycle_gate_failed "$gate_rc"
+      timeout 3 python3 "$(dirname "$0")/lifecycle_gate_result.py" diagnose \
+        "$OUTPUT_DIRECTORY/persistent_lifecycle_gate_summary.json" --run-id "$RUN_ID" \
+        --output "$OUTPUT_DIRECTORY/nav2_startup_failure.json" || echo "NAV2_DIAGNOSTIC_UNAVAILABLE" >&2
       exit "$gate_rc"
     fi
     validation_output="$OUTPUT_DIRECTORY/persistent_lifecycle_gate_validation.json"

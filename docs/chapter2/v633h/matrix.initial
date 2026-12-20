@@ -1,0 +1,6 @@
+NOT_RUN guard leader lost + late worker, lingering worker, reused identity, INT/TERM/KILL -> signal traces and no blind escalation
+NOT_RUN ControlSession external shutdown + unrelated exception + QUIT -> close once, preserve errors
+NOT_RUN E1 shell persistent failure -> correct stage/source/result, Nav2 response timeout vs ordinary non-active, original rc, no Start, indexed cleanup
+NOT_RUN E1 QUIT after Stop/idle or no Start -> authenticate socket, bounded fallback and exit confirmation
+NOT_RUN offline Jazzy E1 suite, E2 affected paths and 87032 replay
+NOT_RUN four docs, git, remote

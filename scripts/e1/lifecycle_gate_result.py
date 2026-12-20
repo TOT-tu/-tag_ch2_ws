@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Shared production/verification of persistent lifecycle gate hand-off."""
 from __future__ import annotations
-import argparse, json
+import argparse, json, re
 from pathlib import Path
 
 NODES = ("/planner_server", "/controller_server", "/bt_navigator")
@@ -56,8 +56,64 @@ def validate_summary(summary_path: str | Path, run_id: str) -> dict:
             "final_round": final, "first_all_active_monotonic_ns": data.get("first_all_active_monotonic_ns"),
             "first_all_active_wall_epoch_s": data.get("first_all_active_wall_epoch_s")}
 
+def diagnose_failure(path: Path, run_id: str) -> dict:
+    """Evidence only. Never supplies state to the admission gate."""
+    result = dict(schema="tag_ch2_nav2_startup_failure_v1", run_id=run_id,
+                  get_state="UNAVAILABLE", benchmark="UNAVAILABLE", root_cause="UNKNOWN")
+    try:
+        data = json.loads(path.read_text())
+        rounds = data["rounds"]
+        if (data["schema"] != SCHEMA or data["run_id"] != run_id or
+                data["mode"] != "persistent" or data["status"] != "FAIL" or
+                not isinstance(rounds, list) or not rounds):
+            raise ValueError
+        counts = dict(incomplete=0, all_active=0, complete_non_active=0)
+        for row in rounds:
+            responses = row["responses"]
+            if (row["run_id"] != run_id or not isinstance(responses, dict)
+                    or not set(responses).issubset(NODES)):
+                raise ValueError
+            states = {}
+            for node, response in responses.items():
+                if response["ok"] is True:
+                    if type(response["state_id"]) is not int or not response["request_id"]:
+                        raise ValueError
+                    states[node] = response["state_id"]
+            if len(states) != len(NODES):
+                counts["incomplete"] += 1
+            elif set(states.values()) == {3}:
+                counts["all_active"] += 1
+            else:
+                counts["complete_non_active"] += 1
+        result.update(get_state="OBSERVED", rounds=len(rounds), counts=counts,
+                      last_states=states, last_phase=row["phase"])
+    except OSError:
+        pass
+    except (KeyError, TypeError, ValueError):
+        result["get_state"] = "INVALID"
+    try:
+        failures = []
+        last_transition = None
+        with path.with_name("benchmark.log").open(errors="replace") as log:
+            for number, line in enumerate(log, 1):
+                match = re.search(r"failed to send response to (/[\w/]+/change_state) \(timeout\)", line)
+                if match:
+                    failures.append(dict(service=match[1], line=number))
+                if "lifecycle_manager" in line and re.search(r"(Configuring|Activating) \w+", line):
+                    last_transition = dict(line=number, text=line.strip()[:400])
+        result.update(benchmark="READ", change_state_send_timeouts=failures,
+                      last_manager_transition=last_transition)
+    except OSError:
+        pass
+    return result
+
+
 def main():
     p=argparse.ArgumentParser(); p.add_argument("validate", nargs="?"); p.add_argument("summary"); p.add_argument("--run-id", required=True); p.add_argument("--output", required=True); args=p.parse_args()
+    if args.validate == "diagnose":
+        result = diagnose_failure(Path(args.summary), args.run_id)
+        Path(args.output).write_text(json.dumps(result, indent=2) + "\n")
+        return 0
     try:
         result=validate_summary(args.summary, args.run_id)
     except GateResultInvalid as exc:

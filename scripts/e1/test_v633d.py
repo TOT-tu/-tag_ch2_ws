@@ -85,6 +85,14 @@ class IsolationTests(unittest.TestCase):
     def test_runner_refuses_bad_control_and_still_cleans_probe(self):
         self.runner_case("invalid")
 
+    @unittest.skipUnless(os.getenv("TAG_CH2_ISOLATED_JAZZY") == "1", "isolated Jazzy only")
+    def test_real_quit_after_gate_failure(self):
+        self.runner_case("real")
+
+    def test_stop_precedes_quit(self):
+        self.runner_case("idle")
+        self.runner_case("noidle")
+
     def runner_case(self, case):
         # Fake external checkout, ROS setup, socket server, benchmark and readiness.
         # Run the unmodified shell, real capture/termination CLI, trap and audit writers.
@@ -101,6 +109,12 @@ python3() {
     if [[ "$CASE" == invalid ]]; then
       sed -i 's/"pgid": [0-9]*/"pgid": 0/' "$OUTPUT_DIRECTORY/control_session_identity.json"
     fi
+    if [[ "$CASE" == idle || "$CASE" == noidle ]]; then
+      # Inject only prior Start history and external control client behavior.
+      START_REQUEST_STATE=SENT_CONFIRMED
+      control_request() { echo "$1" >> "$OUTPUT_DIRECTORY/order"; [[ "$CASE" == idle ]]; }
+    fi
+    echo 'failed to send response to /planner_server/change_state (timeout)' >> "$OUTPUT_DIRECTORY/benchmark.log"
     return 37
   fi
   command python3 "$@"
@@ -110,6 +124,17 @@ setsid() {
     exec setsid python3 -c 'import signal,time;signal.signal(2,signal.SIG_DFL);time.sleep(10)'
   fi
   [[ "$2" == */e1_control_session.py ]] || exit 91
+  if [[ "$CASE" == real ]]; then exec setsid "$@"; fi
+  if [[ "$CASE" == idle || "$CASE" == noidle ]]; then
+    exec setsid python3 -c 'import socket,sys,signal
+signal.signal(2,signal.SIG_DFL)
+s=socket.socket(socket.AF_UNIX)
+s.bind(sys.argv[1])
+s.listen()
+c,_=s.accept()
+with open(sys.argv[2],"a") as f: print(c.recv(100).decode().strip(),file=f)
+c.sendall(b"{\"ok\":true}")' "$5" "$OUTPUT_DIRECTORY/order"
+  fi
   exec setsid python3 -c 'import socket,signal,time,sys;signal.signal(2,signal.SIG_DFL);s=socket.socket(socket.AF_UNIX);s.bind(sys.argv[1]);time.sleep(1 if sys.argv[2]=="invalid" else 10)' "$5" "$CASE"
 }
 """)
@@ -124,9 +149,42 @@ setsid() {
                                         capture_output=True, text=True, timeout=25, start_new_session=True)
                 self.assertEqual(result.returncode, 37, result.stderr)
                 summary = (root / "process_cleanup_summary.txt").read_text()
-                self.assertIn("start_request_state=NOT_SENT", summary)
+                if case in ("idle", "noidle"):
+                    self.assertEqual((root / "order").read_text().splitlines(),
+                                     ["STOP", "QUIT"] if case == "idle" else ["STOP"])
+                    expected = "CONFIRMED" if case == "idle" else "APPLICATION_STOP_UNCONFIRMED"
+                    self.assertIn("application_stop=" + expected, summary)
+                else:
+                    self.assertIn("start_request_state=NOT_SENT", summary)
+                    self.assertIn("application_stop=NOT_RUN", summary)
+                def rows(name):
+                    return [json.loads(line) for line in (root / name).read_text().splitlines()]
+                events = rows("runner_exit_diagnostics.jsonl")
+                failure = next(e for e in events if e["command_category"] == "lifecycle_gate_failed")
+                self.assertEqual(failure["lifecycle_state_source"], "PERSISTENT_GET_STATE")
+                self.assertEqual(failure["lifecycle_gate_result"], "FAIL")
+                diagnosis = json.loads((root / "nav2_startup_failure.json").read_text())
+                self.assertEqual(diagnosis["get_state"], "UNAVAILABLE")
+                self.assertEqual(diagnosis["change_state_send_timeouts"][0]["service"],
+                                 "/planner_server/change_state")
+                trace = rows("process_cleanup_trace.jsonl")
+                actions = [(r["action"], r["result"]) for r in trace if r["event"] == "AFTER"
+                           and r["identity_file"] == "control_session_identity.json"]
+                if case in ("real", "idle"):
+                    self.assertEqual(actions, [("QUIT", "ACK")])
+                    if case == "real":
+                        self.assertFalse(sock.exists())
+                        self.assertNotIn("Traceback", (root / "control_session.log").read_text())
+                elif case == "invalid":
+                    self.assertFalse(actions)
+                elif case == "noidle":
+                    self.assertEqual(actions, [("SIGINT", "SENT")])
+                else:
+                    self.assertEqual(actions, [("QUIT", "ConnectionRefusedError"), ("SIGINT", "SENT")])
                 index = json.loads((root / "critical_evidence_index.json").read_text())
                 self.assertIn("process_cleanup_summary.txt", index["files"])
+                for file in ("nav2_startup_failure.json", "process_cleanup_trace.jsonl"):
+                    self.assertIn(file, index["files"])
                 for role in ("control_session", "benchmark_process", "persistent_probe"):
                     item = json.loads((root / (role + "_identity.json")).read_text())
                     self.assertEqual(item["pid"], item["sid"])
