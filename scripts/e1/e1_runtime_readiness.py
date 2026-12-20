@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import os
 from functools import partial
 import time
 from pathlib import Path
@@ -39,6 +40,7 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--output", required=True, type=Path)
     parser.add_argument("--timeout-s", type=float, default=180.0)
+    parser.add_argument("--stable-output", type=Path)
     args = parser.parse_args()
 
     import rclpy
@@ -85,27 +87,44 @@ def main() -> int:
         clock["last"] = value
 
     node.create_subscription(Clock, "/clock", observe_clock, 10)
-    tf_buffer = Buffer()
-    TransformListener(tf_buffer, node, spin_thread=False)
     navigate = ActionClient(node, NavigateToPose, "/navigate_to_pose")
     planner = ActionClient(node, ComputePathToPose, "/compute_path_to_pose")
     lifecycle = {
         name: node.create_client(GetState, f"/{name}/get_state")
         for name in ("slam_toolbox", "planner_server", "controller_server", "bt_navigator")
     }
-    states: dict[str, int | None] = {name: None for name in lifecycle}
-    deadline = time.monotonic() + args.timeout_s
-    result: dict = {}
-    try:
+
+    def sample(output, timeout):
+        started = time.monotonic_ns()
+        states = dict.fromkeys(lifecycle)
+        active_requests = {}
+        counts.update(dict.fromkeys(counts, 0))
+        samples.clear()
+        clock.update(first=None, last=None, last_advance_steady_ns=None)
+        tf_buffer = Buffer()
+        listener = TransformListener(tf_buffer, node, spin_thread=False)
+        try:
+            return collect(output, timeout, started, states, active_requests, tf_buffer)
+        finally:
+            listener.unregister()
+
+    def collect(output, timeout, started, states, active_requests, tf_buffer):
+        deadline = time.monotonic() + timeout
+        result = {}
         while time.monotonic() < deadline:
             rclpy.spin_once(node, timeout_sec=0.05)
             for name, client in lifecycle.items():
                 if states[name] == ACTIVE or not client.service_is_ready():
                     continue
+                sent = time.time_ns()
                 future = client.call_async(GetState.Request())
                 rclpy.spin_until_future_complete(node, future, timeout_sec=1.0)
                 if future.done() and future.result() is not None:
                     states[name] = int(future.result().current_state.id)
+                    if states[name] == ACTIVE:
+                        active_requests[name] = sent
+                elif not future.done():
+                    client.remove_pending_request(future)
             transforms = {}
             for key, target, source in (
                 ("map_to_odom", "map", "odom"),
@@ -123,6 +142,9 @@ def main() -> int:
             result = {
                 "schema": "tag_ch2_e1_runtime_readiness_v1",
                 "lifecycle_states": states,
+                "guard_pid": os.getpid(),
+                "phase_started_ns": started,
+                "active_request_wall_ns": active_requests,
                 "message_counts": counts,
                 "clock_first_ns": clock["first"],
                 "clock_last_ns": clock["last"],
@@ -152,13 +174,24 @@ def main() -> int:
             result["failures"] = failures
             result["status"] = "PASS" if not failures else "WAITING"
             if not failures:
-                atomic_json(args.output, result)
+                atomic_json(output, result)
                 print("E1_RUNTIME_READINESS_PASS")
                 return 0
         result["status"] = "FAIL"
-        atomic_json(args.output, result)
+        atomic_json(output, result)
         print("E1_RUNTIME_READINESS_FAIL: " + ",".join(result.get("failures", [])))
         return 1
+
+    try:
+        rc = sample(args.output, args.timeout_s)
+        if rc or not args.stable_output:
+            return rc
+        # Service clients survive the gap. Drain subscriptions without retaining
+        # any readiness result, transform or sensor sample for the next phase.
+        resume = time.monotonic() + 10.0
+        while time.monotonic() < resume:
+            rclpy.spin_once(node, timeout_sec=0.05)
+        return sample(args.stable_output, 30.0)
     finally:
         node.destroy_node()
         rclpy.shutdown()

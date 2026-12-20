@@ -1089,12 +1089,8 @@ PY
   record_runner_event lifecycle_final_pass 0
   RUNNER_STAGE="ENVIRONMENT_READINESS"
   python3 "$(dirname "$0")/e1_runtime_readiness.py" \
-    --output "$OUTPUT_DIRECTORY/environment_readiness.json" --timeout-s 180
-  # A single readiness sample is insufficient for a controlled pilot. Recheck
-  # after a real 10-second interval and retain both observations.
-  sleep 10
-  python3 "$(dirname "$0")/e1_runtime_readiness.py" \
-    --output "$OUTPUT_DIRECTORY/environment_readiness_stable.json" --timeout-s 30
+    --output "$OUTPUT_DIRECTORY/environment_readiness.json" --timeout-s 180 \
+    --stable-output "$OUTPUT_DIRECTORY/environment_readiness_stable.json"
 fi
 
 # The benchmark must provide only Gazebo/SLAM/Nav2.  Refuse to continue if it
@@ -1298,6 +1294,9 @@ if [[ "$CALIBRATION_ONLY" == true || "$START_BENCHMARK" == true ]]; then
     echo GAZEBO_ENTITY_POSE_NOT_VERIFIED_BEFORE_START >&2
     exit 78
   fi
+fi
+if "$START_BENCHMARK"; then
+  python3 "$(dirname "$0")/readiness_responses.py" "$OUTPUT_DIRECTORY" --before-start
 fi
 if "$READINESS_ONLY"; then
 START_REQUEST_STATE="NOT_SENT"
