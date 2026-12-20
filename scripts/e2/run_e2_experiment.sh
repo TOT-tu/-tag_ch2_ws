@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
+formal_slot=
 mode=preflight
 mode_flags=()
 algorithm_id=""
@@ -60,6 +61,7 @@ while (($#)); do
     --ours-endgame-policy-mode) ours_endgame_policy_mode=$2; shift 2 ;;
     --candidate-gain-exponent) candidate_gain_exponent=$2; shift 2 ;;
     --enable-lightweight-raw-cost-currency) lightweight_raw_cost_currency_enabled=true; shift ;;
+    --formal-slot) formal_slot=$2; shift 2 ;;
     --engineering-pilot) engineering_pilot=true; shift ;;
     --diagnostic-only) diagnostic_only=true; shift ;;
     --calibration-only) calibration_only=true; shift ;;
@@ -138,7 +140,15 @@ if [[ "$scene" == bookstore ]]; then
 else
   [[ "$start_name" == C0 || "$start_name" == C1 || "$start_name" == C2 ]] || { echo E2_START_NAME_INVALID >&2; exit 2; }
 fi
-if [[ "$mode" == run && ( "$scene" == corridor || "$start_name" == S2 ) && "$engineering_pilot" != true ]]; then
+if [[ -n "$formal_slot" ]]; then
+  [[ ( "$mode" == run || "$mode" == preflight ) && "$engineering_pilot" == false &&
+     "$diagnostic_only" == false && "$calibration_only" == false && -n "$identity_manifest" &&
+     "$duration_s" == 600 && "$ours_endgame_policy_mode" == off && "$candidate_gain_exponent" == 0.0 &&
+     "$enable_nav_stall_observer" == true && -z "${E2_RUNNER_OVERRIDE:-}" ]] || {
+    echo E2_FORMAL_SLOT_CONFLICT >&2; exit 78;
+  }
+fi
+if [[ -z "$formal_slot" && "$mode" == run && ( "$scene" == corridor || "$start_name" == S2 ) && "$engineering_pilot" != true ]]; then
   echo E2_NEW_START_REQUIRES_ENGINEERING_PILOT >&2; exit 78
 fi
 [[ "$repetition" == 1 || "$repetition" == 2 ]] || { echo E2_REPETITION_INVALID >&2; exit 2; }
@@ -184,14 +194,14 @@ elif [[ "$diagnostic_only" == true ]]; then
 else
   effective_max_navigate_submissions="100"
 fi
-python3 - "$mode" "$algorithm_id" "$episode_id" "$output" "$configuration" "$scene" "$start_name" "$scene_sha" "$enable_nav_stall_observer" "$nav_stall_observer_config" "$diagnostic_only" "$effective_max_navigate_submissions" "$calibration_only" "$engineering_pilot" "$candidate_gain_exponent" "$start_alias" "$repetition" "$seed" "$plan_key" "$identity_manifest" "$(cd "$(dirname "$0")/../.." && pwd)" <<'PY'
+python3 - "$mode" "$algorithm_id" "$episode_id" "$output" "$configuration" "$scene" "$start_name" "$scene_sha" "$enable_nav_stall_observer" "$nav_stall_observer_config" "$diagnostic_only" "$effective_max_navigate_submissions" "$calibration_only" "$engineering_pilot" "$candidate_gain_exponent" "$start_alias" "$repetition" "$seed" "$plan_key" "$identity_manifest" "$(cd "$(dirname "$0")/../.." && pwd)" "$formal_slot" <<'PY'
 import json, os, pathlib, sys
 from scripts.e2.e2_experiment_config import ALGORITHMS, validate_config
 from scripts.e2.multistart_contract import identity_contract_error, resolve_scene_start, verify_episode_identity
 (mode, algorithm_id, episode_id, output, config_path, scene, start_name, scene_sha,
  observer_enabled, observer_config_path, diagnostic_only, effective_max_navigate_submissions,
  calibration_only, engineering_pilot, candidate_gain_exponent, start_alias, repetition,
- seed, plan_key, identity_path, repo_root) = sys.argv[1:]
+ seed, plan_key, identity_path, repo_root, formal_slot) = sys.argv[1:]
 cfg = validate_config(json.loads(pathlib.Path(config_path).read_text()))
 if algorithm_id not in ALGORITHMS:
     raise SystemExit('E2_ALGORITHM_ID_INVALID')
@@ -236,6 +246,9 @@ elif scene != 'bookstore' or start_name == 'S2':
     raise SystemExit('E2_IDENTITY_MANIFEST_REQUIRED')
 if start_alias and start_alias != (f"B{start_name[1:]}" if scene == "bookstore" else start_name):
     raise SystemExit('E2_START_ALIAS_MISMATCH')
+if formal_slot:
+    from scripts.e2.formal_slot import verify_binding
+    verify_binding(formal_slot, identity, output=output if mode == "run" else None)
 root.mkdir(parents=True, exist_ok=False)
 if identity is not None:
     (root/'identity_manifest.json').write_text(json.dumps(identity, indent=2, sort_keys=True)+'\n')
@@ -250,6 +263,8 @@ if observer_enabled == 'true' and observer_config_path:
     raw=observer_path.read_bytes()
     (root/'nav_stall_observer_config_identity.json').write_text(json.dumps({'path':str(observer_path),'sha256':hashlib.sha256(raw).hexdigest(),'schema':observer_data.get('schema')},indent=2,sort_keys=True)+'\n')
 payload = {'schema':'tag_ch2_e2_episode_request_v1','status':('PREFLIGHT_ONLY' if mode == 'preflight' else 'READINESS_ONLY' if mode == 'readiness' else 'AUTHORIZED_FOR_RUN'),'algorithm_id':algorithm_id,'episode_id':episode_id,'scene_id':scene,'start_name':start_name,'start_alias':start_alias or (f"B{start_name[1:]}" if scene == 'bookstore' else start_name),'repetition':int(repetition),'seed_recorded':int(seed) if seed else None,'seed_applied_to_simulator':'NOT_VERIFIED','plan_key':plan_key or (identity or {}).get('plan_key'),'identity_sha256':(identity or {}).get('identity_sha256'),'scene_sha256':scene_sha,'configuration':algo_cfg,'real_ros_start_count':0,'real_action_submission_count':0,'max_navigate_submissions':('NOT_APPLICABLE' if effective_max_navigate_submissions == 'NOT_APPLICABLE' else int(effective_max_navigate_submissions)),'diagnostic_navigation_override':(int(effective_max_navigate_submissions) if diagnostic_only == 'true' and effective_max_navigate_submissions not in ('8', 'NOT_APPLICABLE') else None),'nav_stall_observer_enabled':observer_enabled == 'true','engineering_pilot':engineering_pilot == 'true','execution_class':'ENGINEERING_PILOT_ONLY' if engineering_pilot == 'true' else 'CALIBRATION_ONLY' if calibration_only == 'true' else 'DIAGNOSTIC_ONLY' if diagnostic_only == 'true' else 'NORMAL','formal_episode_admission':'NOT_ADMITTED' if calibration_only == 'true' or diagnostic_only == 'true' or engineering_pilot == 'true' else 'UNDECIDED'}
+if formal_slot:
+    payload.update(formal_slot=int(formal_slot), coverage_threshold_pct=80)
 (root/'episode_request.json').write_text(json.dumps(payload, indent=2, sort_keys=True)+'\n')
 print(json.dumps(payload, sort_keys=True))
 PY
@@ -300,6 +315,7 @@ if [[ "$mode" == "preflight" || "$mode" == "run" || "$mode" == "readiness" ]]; t
   [[ -n "$nav_stall_observer_config" ]] && args+=(--nav-stall-observer-config "$nav_stall_observer_config")
   [[ "$enable_raw_costmap_pair_observability" == true ]] && args+=(--enable-raw-costmap-pair-observability)
   [[ "$lightweight_raw_cost_currency_enabled" == true ]] && args+=(--enable-lightweight-raw-cost-currency)
+  [[ -n "$formal_slot" ]] && args+=(--formal-slot "$formal_slot" --require-full-map-tf-collector)
   [[ "$engineering_pilot" == true ]] && args+=(--engineering-pilot --require-full-map-tf-collector)
   [[ "$algorithm_id" == "ORIGINAL_MRTSP" ]] && args+=(--skip-tag-ch2)
   if [[ "$mode" != "preflight" ]]; then

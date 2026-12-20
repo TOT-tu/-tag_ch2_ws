@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Host wrapper; all ROS behavior uses the existing Capture -> E2 -> E1 chain.
 set -euo pipefail
+formal_slot=
 mode=; deployment=; evidence=; run_id=; algorithm=; seed=; start_selector=S0; scene=bookstore; repetition=1; plan_key=; offline_e1_manifest=; policy_mode=off; runtime_checkout=; identity_registry=; engineering_pilot=false; candidate_gain_exponent=0.0
 while (($#)); do
   case "$1" in
@@ -19,6 +20,7 @@ while (($#)); do
     --repetition) repetition=$2; shift 2 ;;
     --plan-key) plan_key=$2; shift 2 ;;
     --offline-e1-manifest) offline_e1_manifest=$2; shift 2 ;;
+    --formal-slot) formal_slot=$2; shift 2 ;;
     --engineering-pilot) engineering_pilot=true; shift ;;
     *) echo UNKNOWN_ARGUMENT:"$1" >&2; exit 2 ;;
   esac
@@ -50,6 +52,17 @@ engineering_flag=()
 cge_flag=(--candidate-gain-exponent "$candidate_gain_exponent")
 repo=$(cd "$(dirname "$0")/../.." && pwd)
 cd "$repo"
+if [[ -n "$formal_slot" ]]; then
+  [[ "$mode" == --real-execution-authorized && "$engineering_pilot" == false &&
+     "$candidate_gain_exponent" == 0.0 && -z "$identity_registry" ]] || {
+    echo FORMAL_SLOT_MODE_CONFLICT >&2; exit 78;
+  }
+  python3 -m scripts.e2.formal_slot "$formal_slot" "$scene" "$start_selector" "$algorithm" \
+    "$run_id" "$seed" "$repetition" "$plan_key" "$evidence" || exit 78
+  engineering_flag=(--formal-slot "$formal_slot")
+elif [[ "$run_id" =~ ^6350(0[1-9]|[1-5][0-9]|60)$ || "$evidence" == /home/robot/TAG_CH2_V635/runs/* ]]; then
+  echo FORMAL_SLOT_REQUIRED >&2; exit 78
+fi
 # Coverage is a post-Episode metric now.  Start admission is based on the
 # identity, parameter, readiness, Collector, and G0-G8 gates below; it does
 # not depend on an end-of-Episode map or the historical S1 reference.
@@ -154,7 +167,7 @@ if forwarding_path.is_file():
 PYRESULT
   exit 0
 fi
-if [[ "$mode" == --readiness-only || "$engineering_pilot" == true ]]; then
+if [[ "$mode" == --readiness-only || "$engineering_pilot" == true || -n "$formal_slot" ]]; then
   case "$scene:$start_selector" in
     bookstore:B0|bookstore:S0) start_name=S0; start_alias=B0 ;;
     bookstore:B1|bookstore:S1) start_name=S1; start_alias=B1 ;;
@@ -194,6 +207,7 @@ PY
   echo DEPLOYMENT_MANIFEST_SHA_MISMATCH >&2; exit 78;
 }
 prod_paths=(
+  docs/chapter2/v634/plan.jsonl scripts/e2/formal_slot.py scripts/e2/formal_landmarks.py scripts/e2/formal_seed.py
   src CMakeLists.txt package.xml
   scripts/e1/e1_runtime_readiness.py scripts/e1/readiness_responses.py
   scripts/e1/oracle_evidence.py scripts/e1/run_e1_online.sh scripts/e1/prestart_parameter_gate.py scripts/e1/runtime_guards.py
@@ -300,7 +314,14 @@ identity = bind_episode_identity(gate["start_identity"], algorithm_id=algorithm_
     episode_id=episode_id, run_id=int(run_id), evidence_path=pathlib.Path(evidence))
 pathlib.Path(output).write_text(json.dumps(identity, indent=2, sort_keys=True) + "\n")
 PYID
-if [[ "$scene" == corridor || "$start_name" == S2 || "$start_name" == S1 ]]; then
+if [[ -n "$formal_slot" ]]; then
+  python3 - "$formal_slot" "$episode_start_identity" <<'PYROW'
+import json, sys
+from scripts.e2.formal_slot import verify_binding
+verify_binding(sys.argv[1], json.load(open(sys.argv[2])))
+PYROW
+fi
+if [[ -n "$formal_slot" || "$scene" == corridor || "$start_name" == S2 || "$start_name" == S1 ]]; then
   python3 -m scripts.e2.scene_start_audit --scene "$scene" --start "$start_name" >"$evidence.geometry.json" || {
     echo START_GEOMETRY_REJECTED >&2; exit 78;
   }
@@ -339,6 +360,7 @@ if ! container_id=$(docker create --name "$container" --runtime runc --network b
   -e TAG_CH2_BENCHMARK_WORLDS=/opt/benchmark_ws/simulation/worlds \
   -e TAG_CH2_ALGORITHM_RUNTIME_SHA="$runtime_sha" -e TAG_CH2_EXPLORER_RUNTIME_SHA="$explorer_sha" \
   -e TAG_CH2_ALGORITHM_CHECKOUT=/runtime_source \
+  -e TAG_CH2_FORMAL_SLOT="$formal_slot" \
   -e TAG_CH2_FORMAL_SEED="$seed" \
   -e TAG_CH2_EVIDENCE_OWNER_UID="$(id -u)" -e TAG_CH2_EVIDENCE_OWNER_GID="$(id -g)" \
   -e GIT_CONFIG_COUNT=2 -e GIT_CONFIG_KEY_0=safe.directory -e GIT_CONFIG_VALUE_0=/workspace/tag_ch2_ws \
@@ -530,7 +552,7 @@ fi
 [[ "$remove_rc" == 0 && "$absent_rc" != 0 && "$absent_verified" == true && "$inspect_rc" == 0 ]] || exit 78
 if [[ -f "$evidence/episode/metrics/full_map_artifacts/artifact_manifest.json" ]]; then
   roi_args=(--roi "$repo/TAG_CH2_BOOKSTORE_SIMPLE_INDOOR_ROI_V1.json")
-  if [[ "$engineering_pilot" == true || "$scene" == corridor || "$start_name" == S2 ]]; then
+  if [[ -n "$formal_slot" || "$engineering_pilot" == true || "$scene" == corridor || "$start_name" == S2 ]]; then
     roi_args=(--scene "$scene" --start "$start_name")
   fi
   eval_stdout=$(mktemp)
@@ -551,6 +573,12 @@ if rc != 0 or not result.is_file():
 pathlib.Path(sys.argv[1]).write_text(json.dumps(payload,indent=2,sort_keys=True)+'\n')
 PYPOSTEVAL
   rm -f "$eval_stdout" "$eval_stderr"
+  if [[ -n "$formal_slot" ]]; then
+    if [[ "$eval_rc" != 0 ]] || ! python3 -c 'import json,sys; sys.exit(json.load(open(sys.argv[1])).get("formal_coverage_qualification")!="FIXED_ROI_METRIC_QUALIFIED")' "$evidence.coverage_evaluation.json"; then
+      echo HOLD_FORMAL_COVERAGE_UNVERIFIED >>"$evidence.blocked"
+      exit 78
+    fi
+  fi
   [[ "$eval_rc" == 0 ]] || exit "$eval_rc"
 else
   python3 - "$evidence.coverage_evaluation.json" "$mode" <<'PYPOST'
@@ -562,5 +590,6 @@ pathlib.Path(sys.argv[1]).write_text(json.dumps({
     'reason':('No Episode artifact exists because this was a preflight' if sys.argv[2] == 'preflight' else 'Real Episode completed without a readable artifact manifest'),
     'execution_mode':sys.argv[2]}, indent=2, sort_keys=True)+'\n')
 PYPOST
+  if [[ -n "$formal_slot" ]]; then echo HOLD_FORMAL_MAP_MISSING >>"$evidence.blocked"; exit 78; fi
 fi
 exit "$run_rc"

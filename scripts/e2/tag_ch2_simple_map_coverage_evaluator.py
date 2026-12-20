@@ -110,7 +110,7 @@ def engineering_reference(episode, scene, start, manifest, gazebo):
     binding = resolve_scene_start(ROOT, scene, start)
     request = json.loads((episode / "episode_request.json").read_text())
     if (validate_episode_identity_for_metrics(episode, request)["status"] != "PASS"
-            or request.get("engineering_pilot") is not True
+            or (request.get("engineering_pilot") is not True and not request.get("formal_slot"))
             or not gazebo or not manifest.get("run_id")
             or any(record.get("episode_id") != manifest["run_id"]
                    for record in (request, gazebo))
@@ -195,6 +195,17 @@ def evaluate_episode(episode_root, roi_path=None, *, scene=None, start=None):
         result.update(scene_id=scene, start_name=start, mask_sha256=roi["mask_sha256"],
                       formal_coverage_qualification="NOT_VERIFIED",
                       formal_coverage_reason="Engineering raster only. Live landmark registration pending.")
+        request = json.loads((Path(episode_root)/'episode_request.json').read_bytes())
+        if request.get('formal_slot') and qualified:
+            from scripts.e2.formal_landmarks import verify_episode
+            landmarks, seed = verify_episode(Path(episode_root), scene, manifest, tf, gazebo,
+                                             transform_tuple, snapshots)
+            result.update(landmarks=landmarks, seed_evidence=seed,
+                          coordinate_registration_status=landmarks['status'],
+                          formal_coverage_reason='Per-episode bidirectional landmark check')
+            if landmarks['status'] == 'PASS':
+                result.update(formal_coverage_qualification='FIXED_ROI_METRIC_QUALIFIED',
+                              roi_qualification_status='PER_EPISODE_VERIFIED')
     return result
 
 

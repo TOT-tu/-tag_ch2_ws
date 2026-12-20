@@ -122,6 +122,21 @@ def main():
     spawn_launch = next((path for path in spawn_candidates if path.is_file()), None)
     if spawn_launch is None:
         raise SystemExit("BENCHMARK_SPAWN_LAUNCH_MISSING")
+    slot = os.environ.get("TAG_CH2_FORMAL_SLOT")
+    if slot:
+        from scripts.e2.formal_slot import row_for
+        from scripts.e2.formal_seed import seeded_launch
+        row = row_for(slot)
+        if (str(root) != "/opt/benchmark_ws" or not pathlib.Path("/.dockerenv").exists()
+                or row["scene_id"] != args.scene or row["start_name"] != args.start
+                or str(row["seed"]) != os.environ.get("TAG_CH2_FORMAL_SEED")):
+            raise SystemExit("FORMAL_SPAWN_BINDING_FAILED")
+        launch = spawn_launch.with_name("world.launch.py")
+        patched = seeded_launch(launch.read_bytes(), slot)
+        # Replace even if the installed launch file is a symlink.
+        with tempfile.NamedTemporaryFile(dir=launch.parent, delete=False) as out:
+            out.write(patched)
+        os.replace(out.name, launch)
     print(json.dumps(prepare(
         args.start, cfg, root / "launch.sh", spawn_launch,
         root / "simulation/worlds" / args.scene / f"{args.scene}.world",

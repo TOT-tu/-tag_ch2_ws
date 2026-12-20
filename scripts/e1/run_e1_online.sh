@@ -21,6 +21,7 @@ SEED=""
 PLAN_KEY=""
 IDENTITY_MANIFEST=""
 SCENE_SHA="NOT_VERIFIED"
+FORMAL_SLOT=
 ENGINEERING_PILOT=false
 REQUIRE_FULL_MAP_TF_COLLECTOR=false
 ENABLE_LIFECYCLE_PROBE=false
@@ -193,6 +194,7 @@ while [[ $# -gt 0 ]]; do
     --plan-key) PLAN_KEY="$2"; shift 2 ;;
     --identity-manifest) IDENTITY_MANIFEST="$2"; shift 2 ;;
     --scene-sha) SCENE_SHA="$2"; shift 2 ;;
+    --formal-slot) FORMAL_SLOT="$2"; shift 2 ;;
     --engineering-pilot) ENGINEERING_PILOT=true; shift ;;
     --require-full-map-tf-collector) REQUIRE_FULL_MAP_TF_COLLECTOR=true; shift ;;
     --enable-lifecycle-probe) ENABLE_LIFECYCLE_PROBE=true; shift ;;
@@ -236,6 +238,13 @@ if "$CALIBRATION_ONLY"; then
     echo E1_CALIBRATION_CONFIGURATION_INVALID >&2; exit 2;
   }
   RUN_MODE=CALIBRATION_MODE
+fi
+if [[ -n "$FORMAL_SLOT" ]]; then
+  [[ ( "$PREFLIGHT_ONLY" == true || "$REAL_EXECUTION_AUTHORIZED" == true ) &&
+     "$ENGINEERING_PILOT" == false && "$CALIBRATION_ONLY" == false &&
+     "$REQUIRE_FULL_MAP_TF_COLLECTOR" == true && "$ENABLE_NAV_STALL_OBSERVER" == true &&
+     "$START_BENCHMARK" == true && -n "$IDENTITY_MANIFEST" && -n "$SEED" &&
+     -n "$PLAN_KEY" && -n "${E2_EPISODE_ID:-}" ]] || { echo E1_FORMAL_SLOT_CONFLICT >&2; exit 78; }
 fi
 if "$ENGINEERING_PILOT"; then
   [[ "$CALIBRATION_ONLY" == false ]] || { echo E1_ENGINEERING_PILOT_CALIBRATION_CONFLICT >&2; exit 2; }
@@ -286,7 +295,7 @@ if [[ -n "$SEED" ]]; then
 fi
 if [[ "$SCENE" != bookstore || "$START_NAME" == S2 || "$START_NAME" == C2 ]]; then
   if [[ "$PREFLIGHT_ONLY" != true && "$READINESS_ONLY" != true ]]; then
-    [[ "$REAL_EXECUTION_AUTHORIZED" == true && "$ENGINEERING_PILOT" == true &&
+    [[ "$REAL_EXECUTION_AUTHORIZED" == true && ( "$ENGINEERING_PILOT" == true || -n "$FORMAL_SLOT" ) &&
        "$START_BENCHMARK" == true && -n "$PLAN_KEY" && -n "$SEED" && -n "${E2_EPISODE_ID:-}" ]] || {
       echo E1_NEW_START_REQUIRES_BOUND_ENGINEERING_PILOT >&2; exit 78;
     }
@@ -298,11 +307,11 @@ if [[ -n "$IDENTITY_MANIFEST" ]]; then
   [[ -f "$IDENTITY_MANIFEST" ]] || { echo E1_IDENTITY_MANIFEST_MISSING >&2; exit 78; }
   IDENTITY_SHA256=$(python3 - "$(cd "$(dirname "$0")/../.." && pwd)" "$IDENTITY_MANIFEST" "$SCENE" \
     "$START_NAME" "$START_ALIAS" "$ALGORITHM_ID" "$REPETITION" "$SEED" "$PLAN_KEY" \
-    "${E2_EPISODE_ID:-}" "$SCENE_SHA" <<'PYIDENTITY'
+    "${E2_EPISODE_ID:-}" "$SCENE_SHA" "$FORMAL_SLOT" "$OUTPUT_DIRECTORY" "$PREFLIGHT_ONLY" <<'PYIDENTITY'
 import json, os, pathlib, sys
 sys.path.insert(0, sys.argv[1])
 from scripts.e2.multistart_contract import identity_contract_error, resolve_scene_start, verify_episode_identity
-repo_root, path, scene, start, alias, algorithm, repetition, seed, plan_key, episode_id, scene_sha = sys.argv[1:]
+repo_root, path, scene, start, alias, algorithm, repetition, seed, plan_key, episode_id, scene_sha, slot, output, preflight = sys.argv[1:]
 try:
     value = json.loads(pathlib.Path(path).read_text())
 except (OSError, ValueError) as exc:
@@ -332,6 +341,14 @@ if (value.get("scene_id") != scene or value.get("start_name") != start or
         value.get("world_sha256") != scene_sha or
         any(value.get(key) != resolved.get(key) for key in identity_fields)):
     raise SystemExit("E1_IDENTITY_BINDING_MISMATCH")
+if slot:
+    from scripts.e2.formal_slot import verify_binding
+    verify_binding(slot, value, output=None if preflight == "true" else output)
+    req = json.loads((pathlib.Path(output) / "episode_request.json").read_text())
+    if (req.get("formal_slot") != int(slot) or req.get("identity_sha256") != value["identity_sha256"]
+            or req.get("episode_id") != episode_id or req.get("engineering_pilot") is not False
+            or req.get("status") != ("PREFLIGHT_ONLY" if preflight == "true" else "AUTHORIZED_FOR_RUN")):
+        raise SystemExit("E1_FORMAL_REQUEST_MISMATCH")
 print(value["identity_sha256"])
 PYIDENTITY
   ) || exit 78
@@ -1301,6 +1318,10 @@ fi
 if "$READINESS_ONLY"; then
 START_REQUEST_STATE="NOT_SENT"
 exit 0
+fi
+if [[ -n "$FORMAL_SLOT" ]]; then
+  python3 -m scripts.e2.formal_seed "$FORMAL_SLOT" "$OUTPUT_DIRECTORY" \
+    >"$OUTPUT_DIRECTORY/gazebo_seed_check.json" || { echo FORMAL_SEED_UNVERIFIED >&2; exit 78; }
 fi
 START_REQUEST_STATE="SEND_ATTEMPTED"
 if control_request START >"$OUTPUT_DIRECTORY/explorer_start.log" 2>&1; then
