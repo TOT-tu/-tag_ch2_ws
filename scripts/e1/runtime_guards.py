@@ -5,6 +5,7 @@ from contextlib import ExitStack
 import hashlib
 import json
 import os
+import select
 import signal
 import socket
 import struct
@@ -248,6 +249,39 @@ def _signal_pinned(leader, pinned, sig):
     return sent
 
 
+def _stop_bridge(leader, pinned, record):
+    """Signal only a unique, still-owned Jazzy bridge. Retain normal group cleanup."""
+    matches = []
+    for m in _members(leader, True):
+        pid = m["pid"]
+        if (pid not in pinned or m["state"] == "Z" or m["sid"] != leader
+                or m["pgid"] != leader or m["start_ticks"] != pinned[pid][1]):
+            continue
+        try:
+            exe = os.readlink(f"/proc/{pid}/exe")
+        except (FileNotFoundError, ProcessLookupError, PermissionError):
+            continue
+        if exe == "/opt/ros/jazzy/lib/ros_gz_bridge/parameter_bridge":
+            matches.append(pid)
+    if len(matches) != 1:
+        record("BRIDGE_SKIPPED", matches=matches)
+        return
+    pid = matches[0]
+    fd, ticks = pinned[pid]
+    poll = select.poll()
+    poll.register(fd, select.POLLIN)
+    try:
+        sent_ns = time.monotonic_ns()
+        wall_ns = time.time_ns()
+        signal.pidfd_send_signal(fd, signal.SIGINT)
+        record("BRIDGE_SIGINT", target=pid, start_ticks=ticks,
+               sent_ns=sent_ns, wall_ns=wall_ns)
+        exited = any(mask & select.POLLIN for _, mask in poll.poll(2000))
+        record("BRIDGE_EXITED" if exited else "BRIDGE_TIMEOUT", target=pid)
+    except OSError as exc:
+        record("BRIDGE_ERROR", target=pid, reason=str(exc))
+
+
 def bounded_terminate(identity: dict, timeout_s: float = 3.0, *, trace=None, quit_socket=None,
                       owned_benchmark=False) -> bool:
     with ExitStack() as stack:
@@ -318,6 +352,8 @@ def _terminate(identity, timeout_s, trace, quit_socket, benchmark_stack):
                 validate()
                 pinned = snapshot
                 record("PINNED", pids=sorted(pinned))
+                _stop_bridge(pid, pinned, record)
+                validate()
             if sig is None:
                 result = _quit_session(quit_socket, pid)
             else:

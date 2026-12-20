@@ -80,6 +80,29 @@ class IsolationTests(unittest.TestCase):
             self.assertTrue(guard.bounded_terminate(guard.capture_group(child.pid), .05))
             self.assertEqual(child.wait(1), -9)
 
+    @unittest.skipUnless(os.getenv("TAG_CH2_ISOLATED_JAZZY") == "1", "isolated Jazzy only")
+    def test_bridge_before_group(self):
+        self.runner_case("bridge")
+
+    def test_bridge_selection_and_timeout(self):
+        exe = "/opt/ros/jazzy/lib/ros_gz_bridge/parameter_bridge"
+        one = dict(pid=102, sid=100, pgid=100, state="S", start_ticks=15)
+        for members in ([dict(one, sid=101)], [dict(one, start_ticks=5)],
+                        [one, dict(one, pid=103)], [one]):
+            events = []
+            with patch.object(guard, "_members", return_value=members), patch.object(
+                    os, "readlink", return_value=exe), patch.object(
+                    signal, "pidfd_send_signal") as send, patch.object(guard.select, "poll") as poll:
+                poll.return_value.poll.return_value = []
+                guard._stop_bridge(100, {102: (9, 15), 103: (8, 15)},
+                                   lambda event, **kw: events.append(event))
+                if members == [one]:
+                    send.assert_called_once_with(9, signal.SIGINT)
+                    self.assertEqual(events, ["BRIDGE_SIGINT", "BRIDGE_TIMEOUT"])
+                else:
+                    send.assert_not_called()
+                    self.assertEqual(events, ["BRIDGE_SKIPPED"])
+
     def test_owned_benchmark_orphan(self):
         self.runner_case("orphan")
 
@@ -137,6 +160,13 @@ python3() {
   command python3 "$@"
 }
 setsid() {
+  if [[ "$1" == /opt/benchmark_ws/launch.sh && "$CASE" == bridge ]]; then
+    exec setsid python3 -c 'import signal, subprocess, time
+signal.signal(2,signal.SIG_DFL)
+child=subprocess.Popen(["/opt/ros/jazzy/lib/ros_gz_bridge/parameter_bridge","/probe@std_msgs/msg/String@gz.msgs.StringMsg"])
+child.wait()
+time.sleep(10)'
+  fi
   if [[ "$1" == /opt/benchmark_ws/launch.sh && "$CASE" == orphan ]]; then
     exec setsid bash -c 'trap "exit 0" INT TERM; (trap "" INT TERM; exec sleep 20) & wait'
   fi
@@ -214,6 +244,14 @@ c.sendall(b"{\"ok\":true}")' "$5" "$OUTPUT_DIRECTORY/order"
                     self.assertIn("oracle_cleanup=NOT_APPLICABLE", summary)
                     for role in ("explorer_process", "explorer_launch", "metrics_collector", "nav_stall_observer"):
                         self.assertIn("cleanup_" + role + "=NOT_APPLICABLE", summary)
+                if case == "bridge":
+                    events = [r for r in trace if r["identity_file"] == "benchmark_process_identity.json"]
+                    self.assertEqual([r["event"] for r in events],
+                                     ["BEFORE", "PINNED", "BRIDGE_SIGINT", "BRIDGE_EXITED", "AFTER", "EMPTY"])
+                    self.assertIn(events[2]["target"], events[1]["pids"])
+                    self.assertEqual(events[2]["target"], events[3]["target"])
+                    self.assertEqual(events[4]["action"], "SIGINT")
+                    self.assertIn("signal_handler", (root / "benchmark.log").read_text())
                 if case == "orphan":
                     residual = [r for r in trace if r["event"] == "PIDFD_SENT"]
                     self.assertEqual(residual[-1]["action"], "SIGKILL")

@@ -740,11 +740,6 @@ PY
   }
   cleanup_identity_role explorer_process explorer_process_identity.json 25
   cleanup_identity_role explorer_launch explorer_launch_identity.json 25
-  if [[ -n "${BENCHMARK_PID:-}" || -f "${OUTPUT_DIRECTORY:-.}/benchmark_process_identity.json" ]]; then
-    cleanup_identity_role benchmark_process benchmark_process_identity.json 25
-  else
-    echo "cleanup_benchmark_process=NOT_APPLICABLE" >>"${OUTPUT_DIRECTORY:-.}/process_cleanup_summary.txt"
-  fi
   cleanup_identity_role metrics_collector metrics_collector_identity.json 15
   if "$gate_aborted"; then
     echo "cleanup_nav_stall_observer=NOT_APPLICABLE" >>"$OUTPUT_DIRECTORY/process_cleanup_summary.txt"
@@ -791,6 +786,12 @@ PY
         [[ "$final_status" -ne 0 ]] || final_status=1
       fi
     fi
+  fi
+  # Flush metrics, maps, observer and decision records before stopping the simulator.
+  if [[ -n "${BENCHMARK_PID:-}" || -f "${OUTPUT_DIRECTORY:-.}/benchmark_process_identity.json" ]]; then
+    cleanup_identity_role benchmark_process benchmark_process_identity.json 25
+  else
+    echo "cleanup_benchmark_process=NOT_APPLICABLE" >>"${OUTPUT_DIRECTORY:-.}/process_cleanup_summary.txt"
   fi
   if [[ -n "$PERSISTENT_PROBE_PID" ]]; then
     if cleanup_identity_role persistent_probe persistent_probe_identity.json 15; then
