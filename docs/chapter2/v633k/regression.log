@@ -1,0 +1,73 @@
+test_c1_active_advances (test_runner_exit_diagnostics.RunnerExitDiagnostics) ... ok
+test_c2_inactive_empty_and_timeout_observation (test_runner_exit_diagnostics.RunnerExitDiagnostics) ... ok
+test_c3_benchmark_exit_classification (test_runner_exit_diagnostics.RunnerExitDiagnostics) ... ok
+test_c4_cleanup_preserves_failure_code (test_runner_exit_diagnostics.RunnerExitDiagnostics) ... ok
+test_c5_no_real_ros_invocation (test_runner_exit_diagnostics.RunnerExitDiagnostics) ... ok
+test_episode_id_propagation_and_fallback (test_runner_exit_diagnostics.RunnerExitDiagnostics) ... ok
+test_frontier_exhaustion_without_completion_evidence_is_not_verified (test_runner_exit_diagnostics.RunnerExitDiagnostics) ... ok
+test_missing_or_malformed_monitor_result_is_not_verified (test_runner_exit_diagnostics.RunnerExitDiagnostics) ... ok
+test_natural_completion_requires_confirmed_monitor_and_closure (test_runner_exit_diagnostics.RunnerExitDiagnostics) ... ok
+test_original_cleanup_not_applicable_even_with_empty_closure (test_runner_exit_diagnostics.RunnerExitDiagnostics) ... ok
+test_original_cleanup_not_applicable_with_malformed_closure (test_runner_exit_diagnostics.RunnerExitDiagnostics) ... ok
+test_original_cleanup_not_applicable_without_closure (test_runner_exit_diagnostics.RunnerExitDiagnostics) ... ok
+test_prebenchmark_failure_uses_production_cleanup_with_nounset (test_runner_exit_diagnostics.RunnerExitDiagnostics) ... ok
+test_recovery_monitor_feeds_production_cleanup_and_failure_exit (test_runner_exit_diagnostics.RunnerExitDiagnostics) ... ok
+test_tag_ch2_cleanup_confirmed_uses_oracle_status (test_runner_exit_diagnostics.RunnerExitDiagnostics) ... ok
+test_tag_ch2_cleanup_missing_evidence_is_not_verified (test_runner_exit_diagnostics.RunnerExitDiagnostics) ... ok
+test_tag_ch2_cleanup_unconfirmed_is_preserved (test_runner_exit_diagnostics.RunnerExitDiagnostics) ... ok
+test_timeout_and_recovery_completion_are_false (test_runner_exit_diagnostics.RunnerExitDiagnostics) ... ok
+test_cleanup_pass_word_is_not_sufficient (test_metric_admission.MetricAdmissionTests) ... ok
+test_complete_admission_uses_production_analyzer (test_metric_admission.MetricAdmissionTests) ... ok
+test_corrupt_decision_trace_blocks_scientific_admission_but_keeps_completion_analysis (test_metric_admission.MetricAdmissionTests) ... ok
+test_derived_distance_mismatch_is_rejected (test_metric_admission.MetricAdmissionTests) ... ok
+test_missing_associated_distance_is_rejected (test_metric_admission.MetricAdmissionTests) ... ok
+test_missing_runner_exit_is_rejected (test_metric_admission.MetricAdmissionTests) ... ok
+test_original_oracle_not_applicable (test_metric_admission.MetricAdmissionTests) ... ok
+test_raw_events_are_required (test_metric_admission.MetricAdmissionTests) ... ok
+test_runner_failure_is_preserved (test_metric_admission.MetricAdmissionTests) ... ok
+test_uuid_mismatch_is_not_admitted (test_metric_admission.MetricAdmissionTests) ... ok
+test_stop_precedes_quit (test_v633d.IsolationTests) ... ok
+test_runner_lifecycle_exit (test_v633d.IsolationTests) ... ok
+test_runner_refuses_bad_control_and_still_cleans_probe (test_v633d.IsolationTests) ... ok
+test_dirty_uncommitted_repo_is_rejected_even_when_manifest_matches_head (test_ch2_formal_bookstore_source_gate.FormalBookstoreSourceGateTests) ... ok
+test_each_full_plancost_yaml_commit_is_rejected_by_source_delta_gate (test_ch2_formal_bookstore_source_gate.FormalBookstoreSourceGateTests) ... ok
+test_environment_module_drift (test_ch2_formal_bookstore_source_gate.FormalBookstoreSourceGateTests) ... ok
+test_manifest_sha_mismatch_is_rejected_with_exit_78 (test_ch2_formal_bookstore_source_gate.FormalBookstoreSourceGateTests) ... ok
+test_matching_deployment_passes_source_gate_and_reaches_downstream_static_gate (test_ch2_formal_bookstore_source_gate.FormalBookstoreSourceGateTests) ... ok
+test_source_gate_checks_untracked_yaml_and_dirty_config_on_both_sides (test_ch2_formal_bookstore_source_gate.FormalBookstoreSourceGateTests) ... ok
+test_unresolvable_runtime_sha_in_repo_fails_with_diff_error_not_empty_stdout (test_ch2_formal_bookstore_source_gate.FormalBookstoreSourceGateTests) ... ok
+test_lifecycle (test_formal_runtime_cleanup.WrapperTests) ... no_display 78 ['image']
+occupied 78 ['image', 'ps']
+first 78 ['image', 'ps', 'create', 'inspect', 'ps', 'rm', 'inspect', 'ps']
+g0 78 ['image', 'ps', 'create', 'inspect', 'ps', 'rm', 'inspect', 'ps']
+domain 78 ['image', 'ps', 'create', 'inspect', 'ps', 'rm', 'inspect', 'ps']
+missing 78 ['image', 'ps', 'create', 'inspect', 'ps', 'rm', 'inspect', 'ps']
+duplicate 78 ['image', 'ps', 'create', 'inspect', 'ps', 'rm', 'inspect', 'ps']
+source 78 ['image', 'ps', 'create', 'inspect', 'ps', 'rm', 'inspect', 'ps']
+rw 78 ['image', 'ps', 'create', 'inspect', 'ps', 'rm', 'inspect', 'ps']
+malformed 78 ['image', 'ps', 'create', 'inspect', 'ps', 'rm', 'inspect', 'ps']
+wrong 78 ['image', 'ps', 'create', 'inspect', 'ps']
+attach_timeout 78 ['image', 'ps', 'create', 'inspect', 'start', 'inspect', 'stop', 'inspect', 'ps', 'rm', 'inspect', 'ps']
+signal 78 ['image', 'ps', 'create', 'inspect', 'start', 'inspect', 'stop', 'inspect', 'ps', 'rm', 'inspect', 'ps']
+stop_fail 78 ['image', 'ps', 'create', 'inspect', 'start', 'inspect', 'stop', 'inspect', 'ps']
+foreign 78 ['image', 'ps', 'create', 'inspect', 'start', 'inspect', 'inspect', 'ps']
+ready_timeout 78 ['image', 'ps', 'create', 'inspect', 'start', 'inspect', 'stop', 'inspect', 'ps', 'rm', 'inspect', 'ps']
+create_fail 78 ['image', 'ps', 'create']
+invalid 78 ['image', 'ps', 'create']
+normal 0 ['image', 'ps', 'create', 'inspect', 'start', 'inspect', 'ps', 'rm', 'inspect', 'ps']
+ready 0 ['image', 'ps', 'create', 'inspect', 'start', 'inspect', 'ps', 'rm', 'inspect', 'ps']
+ready_inspect_timeout 78 ['image', 'ps', 'create', 'inspect', 'start', 'inspect', 'ps', 'rm', 'inspect', 'ps']
+nonzero 17 ['image', 'ps', 'create', 'inspect', 'start', 'inspect', 'inspect', 'ps', 'rm', 'inspect', 'ps']
+end 78 ['image', 'ps', 'create', 'inspect', 'start', 'inspect', 'ps', 'rm', 'inspect', 'ps']
+end_wrong 78 ['image', 'ps', 'create', 'inspect', 'start', 'inspect', 'ps']
+remove 78 ['image', 'ps', 'create', 'inspect', 'start', 'inspect', 'ps', 'rm', 'inspect', 'ps']
+exists 78 ['image', 'ps', 'create', 'inspect', 'start', 'inspect', 'ps', 'rm', 'inspect', 'ps']
+daemon 78 ['image', 'ps', 'create', 'inspect', 'start', 'inspect', 'ps', 'rm', 'inspect', 'ps']
+collision 78 ['image', 'ps', 'create', 'inspect', 'start', 'inspect', 'ps', 'rm', 'inspect', 'ps']
+busy 78 ['image', 'ps', 'create', 'inspect', 'start', 'inspect', 'ps']
+ok
+
+----------------------------------------------------------------------
+Ran 39 tests in 35.101s
+
+OK

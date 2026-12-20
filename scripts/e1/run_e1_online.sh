@@ -666,6 +666,10 @@ PY
   # which must not be interpreted as an unconfirmed Oracle cleanup.
   if [[ "$SKIP_TAG_CH2" == true ]]; then
     echo "oracle_cleanup=NOT_APPLICABLE" >> "${OUTPUT_DIRECTORY:-.}/process_cleanup_summary.txt"
+  elif [[ "${ALGORITHM_ID:-}" == FULL_PLANCOST_* ]]; then
+    local oracle_tool="$(dirname "$0")/oracle_evidence.py" oracle_before oracle_reason
+    oracle_before=$(python3 "$oracle_tool" "$OUTPUT_DIRECTORY") || oracle_before=READ_ERROR
+    echo "oracle_before=$oracle_before" >> "$OUTPUT_DIRECTORY/process_cleanup_summary.txt"
   elif [[ -f "${OUTPUT_DIRECTORY:-.}/decision_navigation_closure_summary.json" ]]; then
     python3 - "$OUTPUT_DIRECTORY" <<'PY' >> "${OUTPUT_DIRECTORY:-.}/process_cleanup_summary.txt" 2>&1
 import json, pathlib, sys
@@ -743,8 +747,23 @@ PY
     echo "cleanup_tag_ch2_process=NOT_APPLICABLE" >>"${OUTPUT_DIRECTORY:-.}/process_cleanup_summary.txt"
     echo "cleanup_tag_ch2_launch=NOT_APPLICABLE" >>"${OUTPUT_DIRECTORY:-.}/process_cleanup_summary.txt"
   else
-    cleanup_identity_role tag_ch2_process tag_ch2_process_identity.json 25
-    cleanup_identity_role tag_ch2_launch tag_ch2_launch_identity.json 25
+    local online_closed=true
+    cleanup_identity_role tag_ch2_process tag_ch2_process_identity.json 25 || online_closed=false
+    cleanup_identity_role tag_ch2_launch tag_ch2_launch_identity.json 25 || online_closed=false
+    if [[ "${ALGORITHM_ID:-}" == FULL_PLANCOST_* ]]; then
+      if "$online_closed"; then
+        oracle_reason=$(python3 "$oracle_tool" "$OUTPUT_DIRECTORY" "$RUN_ID" "$START_REQUEST_STATE" "$oracle_before") || oracle_reason=READ_ERROR
+      else
+        oracle_reason=PROCESS_NOT_CLOSED
+      fi
+      echo "oracle_reason=$oracle_reason" >> "$OUTPUT_DIRECTORY/process_cleanup_summary.txt"
+      if [[ "$oracle_reason" == OK ]]; then
+        echo oracle_cleanup=CONFIRMED >> "$OUTPUT_DIRECTORY/process_cleanup_summary.txt"
+      else
+        echo oracle_cleanup=UNCONFIRMED >> "$OUTPUT_DIRECTORY/process_cleanup_summary.txt"
+        [[ "$final_status" -ne 0 ]] || final_status=1
+      fi
+    fi
   fi
   if [[ -n "$PERSISTENT_PROBE_PID" ]]; then
     if cleanup_identity_role persistent_probe persistent_probe_identity.json 15; then

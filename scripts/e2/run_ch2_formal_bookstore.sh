@@ -195,7 +195,7 @@ PY
 }
 prod_paths=(
   src CMakeLists.txt package.xml
-  scripts/e1/run_e1_online.sh scripts/e1/prestart_parameter_gate.py scripts/e1/runtime_guards.py
+  scripts/e1/oracle_evidence.py scripts/e1/run_e1_online.sh scripts/e1/prestart_parameter_gate.py scripts/e1/runtime_guards.py
   scripts/e2/run_ch2_formal_bookstore.sh scripts/e2/validate_ch2_formal_bookstore.py scripts/e2/multistart_contract.py
   scripts/e2/formal_runtime_environment.py scripts/e2/formal_attach.py
   scripts/e2/scene_start_audit.py scripts/e2/scene_roi_reference.py

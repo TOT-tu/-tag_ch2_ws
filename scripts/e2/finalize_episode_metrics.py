@@ -12,6 +12,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "scripts/e1"))
 from analyze_e1_runtime import analyze
+from oracle_evidence import verify as verify_oracle
 from scripts.e2.collect_episode_metrics import validate_completion_crosscheck
 from scripts.e2.multistart_contract import identity_contract_error, resolve_scene_start, verify_episode_identity
 
@@ -292,6 +293,16 @@ def finalize_episode(root: Path, output: Path) -> dict:
     skip_tag_ch2 = request.get("algorithm_id") == "ORIGINAL_MRTSP"
     cleanup_validation = parse_runner_cleanup_status(cleanup_path, algorithm_id=request.get("algorithm_id"), skip_tag_ch2=skip_tag_ch2)
     cleanup_ok = cleanup_validation["status"] == "PASS"
+    if str(request.get("algorithm_id")).startswith("FULL_PLANCOST_"):
+        fields = cleanup_validation.get("fields", {})
+        reason = verify_oracle(root, episode_id, fields.get("start_request_state"),
+                               fields.get("oracle_before", "UNKNOWN"))
+        if reason == "OK" and (fields.get("oracle_reason") != "OK" or fields.get("oracle_cleanup") != "CONFIRMED"):
+            reason = "SUMMARY_MISMATCH"
+        cleanup_validation["oracle_recheck"] = reason
+        if reason != "OK":
+            reasons.append("ORACLE_" + reason)
+            cleanup_ok = False
     if not cleanup_ok:
         reasons.append("CLEANUP_NOT_CONFIRMED")
     if raw_events and not raw_event_reasons:

@@ -1,0 +1,5 @@
+K1 NOT_IMPLEMENTED E1 cleanup 87034 早空闲、晚空闲应就绪，忙、缺件应拒绝，87033 O 不适用，核对退出、索引和外层
+K2 NOT_IMPLEMENTED E1 cleanup 87021 有 Start 早晚冲突、损坏、缺件、决策冲突应非零，正常及87031 O 应通过
+K3 NOT_IMPLEMENTED E2 finalize_episode_metrics 生产入口对汇总后原件变化和决策冲突独立拒绝，检查具体原因
+K4 NOT_RUN E1 生产 shell 替身与 E2 定向回归，覆盖退出、清理和索引
+K5 NOT_RUN 四文档同步、摘要及授权交付。真实运行 NOT_RUN
