@@ -1,0 +1,132 @@
+{"parameters": 86, "run_id": "CH2_FORMAL_FULL_PLANCOST_DP_V1_S0_635001", "status": "WARN", "warning": {"line": 343, "node": "bt_navigator", "text": "[bt_navigator-7] [WARN] [1797780658.248131004] [bt_navigator.rclcpp]: failed to send response to /bt_navigator/get_state (timeout): client will not receive response, at ./src/rmw_response.cpp:153, at ./src/rcl/service.c:400"}}
+{"parameters": 86, "run_id": "CH2_FORMAL_FULL_PLANCOST_DA_V1_S0_635002", "status": "WARN", "warning": {"line": 339, "node": "bt_navigator", "text": "[bt_navigator-7] [WARN] [1797783427.970504563] [bt_navigator.rclcpp]: failed to send response to /bt_navigator/get_state (timeout): client will not receive response, at ./src/rmw_response.cpp:153, at ./src/rcl/service.c:400"}}
+{"parameters": 86, "run_id": "CH2_FORMAL_FULL_PLANCOST_DIRECTION_V1_S0_635003", "status": "PASS", "warning": null}
+slot 1 {'seed': 20263401, 'pid': 260, 'status': 'GAZEBO_CLI_CONFIRMED', 'simulator_rng_readback': 'NOT_VERIFIED'}
+parameters {'/frontier_explorer': 46, '/tag_ch2_online_decision_node': 40}
+navigation 13 preempted 12 return ('13', '4', '4c96d93e1869424272cc8b27e95e1d55')
+{"nav_aborted_count": 0, "nav_aborted_uuids": [], "nav_terminal_count": 13}
+decision cleanup confirmed 17
+oracle IDLE OK CONFIRMED
+collector samples 111 map bytes 95748
+RViz disabled; Gazebo and Nav2 observed
+rviz_imu_plugin/Imu' failed 0
+active samplers with a different type 0
+Failed to meet update rate 0
+failed to send response 1
+no active groups, container absent 56594be9e678b21a6b243c4e0211c343ca255bea91cc0815b3daf701f7a71965
+B0-R1_P_635001 benchmark_process_identity.json [('BEFORE', 'SIGINT', None), ('PINNED', None, None), ('BRIDGE_SIGINT', None, None), ('BRIDGE_EXITED', None, None), ('AFTER', 'SIGINT', 'SENT'), ('EMPTY', 'SIGINT', None)]
+B0-R1_P_635001 control_session_identity.json [('BEFORE', 'QUIT', None), ('AFTER', 'QUIT', 'ACK'), ('EMPTY', 'QUIT', None)]
+B0-R1_P_635001 explorer_launch_identity.json [('EMPTY', None, None)]
+B0-R1_P_635001 explorer_process_identity.json [('BEFORE', 'SIGINT', None), ('AFTER', 'SIGINT', 'SENT'), ('EMPTY', 'SIGINT', None)]
+B0-R1_P_635001 metrics_collector_identity.json [('BEFORE', 'SIGINT', None), ('AFTER', 'SIGINT', 'SENT'), ('EMPTY', 'SIGINT', None)]
+B0-R1_P_635001 nav_stall_observer_identity.json [('BEFORE', 'SIGINT', None), ('AFTER', 'SIGINT', 'SENT'), ('EMPTY', 'SIGINT', None)]
+B0-R1_P_635001 tag_ch2_launch_identity.json [('EMPTY', None, None)]
+B0-R1_P_635001 tag_ch2_process_identity.json [('BEFORE', 'SIGINT', None), ('AFTER', 'SIGINT', 'SENT'), ('EMPTY', 'SIGINT', None)]
+B0-R1_P_635001 PERSISTENT_GET_STATE PASS
+active 13 stall 0 bytes 619316 return 4c96d93e1869424272cc8b27e95e1d55
+NO_FRONTIERS
+B0-R1_P_635001 PASS pid 262 signal/end lines 625 626 wait_ms 138.42 files 18 min_margin_ms 424.86
+{'episode_status': 'SUCCESS', 'shutdown': 'PASS', 'nav_aborted_count': 0, 'nav_aborted_uuids': [], 'nav_terminal_count': 13, 'original': 'NOT_VERIFIED', 'rc': 78, 'supplemental': {'limit': 0.2, 'accepted': 7, 'area': 107.00250000000001, 'median': 0.09563507949146725, 'status': 'PASS'}}
+slot 2 {'seed': 20263401, 'pid': 261, 'status': 'GAZEBO_CLI_CONFIRMED', 'simulator_rng_readback': 'NOT_VERIFIED'}
+parameters {'/frontier_explorer': 46, '/tag_ch2_online_decision_node': 40}
+navigation 10 preempted 9 return ('10', '4', 'b050cdcad1de4b45802b7c23bbf9da95')
+{"nav_aborted_count": 0, "nav_aborted_uuids": [], "nav_terminal_count": 10}
+decision cleanup confirmed 12
+oracle IDLE OK CONFIRMED
+collector samples 105 map bytes 94815
+RViz disabled; Gazebo and Nav2 observed
+rviz_imu_plugin/Imu' failed 0
+active samplers with a different type 0
+Failed to meet update rate 0
+failed to send response 1
+no active groups, container absent 1dd66fbb75bd2d7615b0f1f07d823143c22e4518cd594e7c4e97b050dc67f235
+B0-R1_A_635002 benchmark_process_identity.json [('BEFORE', 'SIGINT', None), ('PINNED', None, None), ('BRIDGE_SIGINT', None, None), ('BRIDGE_EXITED', None, None), ('AFTER', 'SIGINT', 'SENT'), ('EMPTY', 'SIGINT', None)]
+B0-R1_A_635002 control_session_identity.json [('BEFORE', 'QUIT', None), ('AFTER', 'QUIT', 'ACK'), ('EMPTY', 'QUIT', None)]
+B0-R1_A_635002 explorer_launch_identity.json [('EMPTY', None, None)]
+B0-R1_A_635002 explorer_process_identity.json [('BEFORE', 'SIGINT', None), ('AFTER', 'SIGINT', 'SENT'), ('EMPTY', 'SIGINT', None)]
+B0-R1_A_635002 metrics_collector_identity.json [('BEFORE', 'SIGINT', None), ('AFTER', 'SIGINT', 'SENT'), ('EMPTY', 'SIGINT', None)]
+B0-R1_A_635002 nav_stall_observer_identity.json [('BEFORE', 'SIGINT', None), ('AFTER', 'SIGINT', 'SENT'), ('EMPTY', 'SIGINT', None)]
+B0-R1_A_635002 tag_ch2_launch_identity.json [('EMPTY', None, None)]
+B0-R1_A_635002 tag_ch2_process_identity.json [('BEFORE', 'SIGINT', None), ('AFTER', 'SIGINT', 'SENT'), ('EMPTY', 'SIGINT', None)]
+B0-R1_A_635002 PERSISTENT_GET_STATE PASS
+active 10 stall 0 bytes 476954 return b050cdcad1de4b45802b7c23bbf9da95
+NO_FRONTIERS
+B0-R1_A_635002 PASS pid 263 signal/end lines 604 605 wait_ms 141.52 files 18 min_margin_ms 399.78
+{'episode_status': 'SUCCESS', 'shutdown': 'PASS', 'nav_aborted_count': 0, 'nav_aborted_uuids': [], 'nav_terminal_count': 10, 'original': 'NOT_VERIFIED', 'rc': 78, 'supplemental': {'limit': 0.2, 'accepted': 5, 'area': 90.8175, 'median': 0.08419947867327456, 'status': 'PASS'}}
+slot 3 {'seed': 20263401, 'pid': 262, 'status': 'GAZEBO_CLI_CONFIRMED', 'simulator_rng_readback': 'NOT_VERIFIED'}
+parameters {'/frontier_explorer': 46, '/tag_ch2_online_decision_node': 40}
+navigation 12 preempted 11 return ('12', '4', 'fc9a22d9439bd39daa28b8c40be2bad8')
+{"nav_aborted_count": 0, "nav_aborted_uuids": [], "nav_terminal_count": 12}
+decision cleanup confirmed 16
+oracle IDLE OK CONFIRMED
+collector samples 129 map bytes 95748
+RViz disabled; Gazebo and Nav2 observed
+rviz_imu_plugin/Imu' failed 0
+active samplers with a different type 0
+Failed to meet update rate 0
+failed to send response 0
+no active groups, container absent 4d832c5ff721923f58cfd46f43144826bc8f95ae609096f1ce21f73e84d67518
+B0-R1_D_635003 benchmark_process_identity.json [('BEFORE', 'SIGINT', None), ('PINNED', None, None), ('BRIDGE_SIGINT', None, None), ('BRIDGE_EXITED', None, None), ('AFTER', 'SIGINT', 'SENT'), ('EMPTY', 'SIGINT', None)]
+B0-R1_D_635003 control_session_identity.json [('BEFORE', 'QUIT', None), ('AFTER', 'QUIT', 'ACK'), ('EMPTY', 'QUIT', None)]
+B0-R1_D_635003 explorer_launch_identity.json [('EMPTY', None, None)]
+B0-R1_D_635003 explorer_process_identity.json [('BEFORE', 'SIGINT', None), ('AFTER', 'SIGINT', 'SENT'), ('EMPTY', 'SIGINT', None)]
+B0-R1_D_635003 metrics_collector_identity.json [('BEFORE', 'SIGINT', None), ('AFTER', 'SIGINT', 'SENT'), ('EMPTY', 'SIGINT', None)]
+B0-R1_D_635003 nav_stall_observer_identity.json [('BEFORE', 'SIGINT', None), ('AFTER', 'SIGINT', 'SENT'), ('EMPTY', 'SIGINT', None)]
+B0-R1_D_635003 tag_ch2_launch_identity.json [('EMPTY', None, None)]
+B0-R1_D_635003 tag_ch2_process_identity.json [('BEFORE', 'SIGINT', None), ('AFTER', 'SIGINT', 'SENT'), ('EMPTY', 'SIGINT', None)]
+B0-R1_D_635003 PERSISTENT_GET_STATE PASS
+active 12 stall 0 bytes 569805 return fc9a22d9439bd39daa28b8c40be2bad8
+NO_FRONTIERS
+B0-R1_D_635003 PASS pid 265 signal/end lines 695 696 wait_ms 124.01 files 18 min_margin_ms 436.2
+{'episode_status': 'SUCCESS', 'shutdown': 'PASS', 'nav_aborted_count': 0, 'nav_aborted_uuids': [], 'nav_terminal_count': 12, 'original': 'NOT_VERIFIED', 'rc': 78, 'supplemental': {'limit': 0.2, 'accepted': 6, 'area': 90.8175, 'median': 0.09114982060379404, 'status': 'PASS'}}
+slot 4 {'seed': 20263401, 'pid': 262, 'status': 'GAZEBO_CLI_CONFIRMED', 'simulator_rng_readback': 'NOT_VERIFIED'}
+parameters {'/frontier_explorer': 46, '/tag_ch2_online_decision_node': 40}
+navigation 13 preempted 12 return ('13', '4', 'b4a79d691b693cacf82b765c84405056')
+{"nav_aborted_count": 0, "nav_aborted_uuids": [], "nav_terminal_count": 13}
+decision cleanup confirmed 17
+oracle IDLE OK CONFIRMED
+collector samples 106 map bytes 95130
+RViz disabled; Gazebo and Nav2 observed
+rviz_imu_plugin/Imu' failed 0
+active samplers with a different type 0
+Failed to meet update rate 0
+failed to send response 0
+no active groups, container absent 47b0984b8851155ffdf8a573fc728853dd60569cfeee692f5c56ab1ff3c4db02
+{"parameters": 86, "run_id": "CH2_FORMAL_FULL_PLANCOST_DA_DIRECTION_V1_S0_635004", "status": "PASS", "warning": null}
+{"parameters": 44, "run_id": "CH2_FORMAL_ORIGINAL_MRTSP_S0_635005", "status": "PASS", "warning": null}
+B0-R1_J_635004 benchmark_process_identity.json [('BEFORE', 'SIGINT', None), ('PINNED', None, None), ('BRIDGE_SIGINT', None, None), ('BRIDGE_EXITED', None, None), ('AFTER', 'SIGINT', 'SENT'), ('EMPTY', 'SIGINT', None)]
+B0-R1_J_635004 control_session_identity.json [('BEFORE', 'QUIT', None), ('AFTER', 'QUIT', 'ACK'), ('EMPTY', 'QUIT', None)]
+B0-R1_J_635004 explorer_launch_identity.json [('EMPTY', None, None)]
+B0-R1_J_635004 explorer_process_identity.json [('BEFORE', 'SIGINT', None), ('AFTER', 'SIGINT', 'SENT'), ('EMPTY', 'SIGINT', None)]
+B0-R1_J_635004 metrics_collector_identity.json [('BEFORE', 'SIGINT', None), ('AFTER', 'SIGINT', 'SENT'), ('EMPTY', 'SIGINT', None)]
+B0-R1_J_635004 nav_stall_observer_identity.json [('BEFORE', 'SIGINT', None), ('AFTER', 'SIGINT', 'SENT'), ('EMPTY', 'SIGINT', None)]
+B0-R1_J_635004 tag_ch2_launch_identity.json [('EMPTY', None, None)]
+B0-R1_J_635004 tag_ch2_process_identity.json [('BEFORE', 'SIGINT', None), ('AFTER', 'SIGINT', 'SENT'), ('EMPTY', 'SIGINT', None)]
+B0-R1_J_635004 PERSISTENT_GET_STATE PASS
+active 13 stall 0 bytes 617041 return b4a79d691b693cacf82b765c84405056
+NO_FRONTIERS
+B0-R1_J_635004 WARN_SLAM_SHUTDOWN_RAW_FAIL_MINUS6 pid 264 signal/end lines 611 612 wait_ms 129.82 files 18 min_margin_ms 412.4
+{'episode_status': 'SUCCESS', 'shutdown': 'WARN_SLAM_SHUTDOWN_RAW_FAIL_MINUS6', 'nav_aborted_count': 0, 'nav_aborted_uuids': [], 'nav_terminal_count': 13, 'original': 'NOT_VERIFIED', 'rc': 78, 'supplemental': {'limit': 0.2, 'accepted': 7, 'area': 107.00250000000001, 'median': 0.08722206693721357, 'status': 'PASS'}}
+slot 5 {'seed': 20263401, 'pid': 258, 'status': 'GAZEBO_CLI_CONFIRMED', 'simulator_rng_readback': 'NOT_VERIFIED'}
+parameters {'/frontier_explorer': 44}
+navigation 9 preempted 7 return ('9', '4', 'a3ff1ff2da2e9ece8d9f555b135ee7d1')
+{"nav_aborted_count": 1, "nav_aborted_uuids": ["b927165c13930016e28f30f3e5f2d883"], "nav_terminal_count": 9}
+oracle None None NOT_APPLICABLE
+collector samples 105 map bytes 95445
+RViz disabled; Gazebo and Nav2 observed
+rviz_imu_plugin/Imu' failed 0
+active samplers with a different type 0
+Failed to meet update rate 0
+failed to send response 0
+no active groups, container absent 6d200ef30016cbd369de10c684b60806b91b07bd9f47de10e598726cfa76141f
+B0-R1_O_635005 benchmark_process_identity.json [('BEFORE', 'SIGINT', None), ('PINNED', None, None), ('BRIDGE_SIGINT', None, None), ('BRIDGE_EXITED', None, None), ('AFTER', 'SIGINT', 'SENT'), ('EMPTY', 'SIGINT', None)]
+B0-R1_O_635005 control_session_identity.json [('BEFORE', 'QUIT', None), ('AFTER', 'QUIT', 'ACK'), ('EMPTY', 'QUIT', None)]
+B0-R1_O_635005 explorer_launch_identity.json [('EMPTY', None, None)]
+B0-R1_O_635005 explorer_process_identity.json [('BEFORE', 'SIGINT', None), ('AFTER', 'SIGINT', 'SENT'), ('EMPTY', 'SIGINT', None)]
+B0-R1_O_635005 metrics_collector_identity.json [('BEFORE', 'SIGINT', None), ('AFTER', 'SIGINT', 'SENT'), ('EMPTY', 'SIGINT', None)]
+B0-R1_O_635005 nav_stall_observer_identity.json [('BEFORE', 'SIGINT', None), ('AFTER', 'SIGINT', 'SENT'), ('EMPTY', 'SIGINT', None)]
+B0-R1_O_635005 PERSISTENT_GET_STATE PASS
+active 9 stall 0 bytes 430361 return a3ff1ff2da2e9ece8d9f555b135ee7d1
+FRONTIER_COMPLETION reason=ALL_REMAINING_FRONTIERS_INELIGIBLE {'run_id': 'CH2_FORMAL_ORIGINAL_MRTSP_S0_635005', 'session_id': 'DISABLED', 'rounds': '30', 'pairs': '21', 'excluded': '1', 'elapsed_ns': '20181046408', 'raw_ns': '103300000000', 'global_ns': '103250000000'}
+B0-R1_O_635005 PASS pid 260 signal/end lines 596 597 wait_ms 122.44 files 17 min_margin_ms 889.08
+{'episode_status': 'SUCCESS', 'shutdown': 'PASS', 'nav_aborted_count': 1, 'nav_aborted_uuids': ['b927165c13930016e28f30f3e5f2d883'], 'nav_terminal_count': 9, 'original': 'NOT_VERIFIED', 'rc': 78, 'supplemental': {'limit': 0.2, 'accepted': 7, 'area': 107.00250000000001, 'median': 0.09442813570819134, 'status': 'PASS'}}

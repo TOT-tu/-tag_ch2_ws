@@ -62,6 +62,8 @@ def review(r):
                         ([] if Path(p.name+'.flush.json').exists() else ['--capture']))]:
         out = sp.check_output([sys.executable,'-B',TOOLS/(script+'.py'),*args],text=True)
         print(out,end='')
+        if script=='formal':
+            navigation=json.loads(out.splitlines()[-1])
         if script=='bridge':
             shutdown=out.split()[1]
     sp.run([sys.executable,'-B',DEP/'source/scripts/e1/readiness_responses.py',e],check=True)
@@ -69,7 +71,7 @@ def review(r):
     if result != read(p.with_suffix('.coverage_evaluation.json')):
         raise ValueError('replay mismatch')
     block = p.with_suffix('.blocked')
-    return dict(shutdown=shutdown, **classify(int(Path(name+'.rc').read_text()),block.read_text().strip() if block.exists() else '',result))
+    return dict(episode_status="SUCCESS",shutdown=shutdown,**navigation, **classify(int(Path(name+'.rc').read_text()),block.read_text().strip() if block.exists() else '',result))
 
 
 def sequence(items,run,sleep=time.sleep):

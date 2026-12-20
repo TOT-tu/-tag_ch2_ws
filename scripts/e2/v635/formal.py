@@ -28,7 +28,18 @@ goals=re.findall(r'dispatch_id=(\d+) NavigateToPose goal accepted goal_uuid=(\w+
 terms=re.findall(r'dispatch_id=(\d+) NavigateToPose terminal_status=(\d+) goal_uuid=(\w+)',log)
 assert goals and len(set(u for i,u in goals))==len(goals)
 assert sorted(goals)==sorted((i,u) for i,s,u in terms)
-assert all(s in ('4','5') for i,s,u in terms)
 assert sorted(i for i,s,u in terms if s=='5')==sorted(re.findall(r'PREEMPTION_CANCEL_ACCEPTED dispatch_id=(\d+)',log))
+assert all(s in ('4','5','6') for i,s,u in terms)
 assert terms[-1][1]=='4' and log.count('Return-to-start goal accepted')==1
 print('navigation',len(goals),'preempted',sum(s=='5' for i,s,u in terms),'return',terms[-1])
+
+events=[json.loads(line) for line in (e/'metrics/episode_boundary_events.jsonl').read_text().splitlines()]
+assert [x['event'] for x in events]==['EXPLORATION_STARTED','FRONTIER_EXHAUSTED','RETURN_SUCCEEDED']
+assert all(x['episode_id']==r['episode_id'] for x in events)
+ret=events[-1]
+assert terms[-1]==(str(ret['dispatch_id']),'4',ret['goal_uuid'])
+assert goals[-1]==(str(ret['dispatch_id']),ret['goal_uuid'])
+aborted=[u for i,s,u in terms if s=='6']
+for u in aborted:
+    assert log.index('terminal_status=6 goal_uuid='+u)<log.index('goal accepted goal_uuid='+ret['goal_uuid'])
+print(json.dumps(dict(nav_aborted_count=len(aborted),nav_aborted_uuids=aborted,nav_terminal_count=len(terms))))

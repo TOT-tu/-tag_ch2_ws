@@ -1,0 +1,3 @@
+NOT_RUN formal.py UUID/dispatch replay 635001–5: counts 0,0,0,0,1
+NOT_RUN reject missing, duplicate, unknown, return aborted, mismatched UUID
+NOT_RUN batch row 6–10 full review then receipts and remote archive
