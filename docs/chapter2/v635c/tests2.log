@@ -1,0 +1,14 @@
+test_hold (scripts.e2.test_v635_batch.Batch) ... ok
+test_plan (scripts.e2.test_v635_batch.Batch) ... ok
+test_stop (scripts.e2.test_v635_batch.Batch) ... ok
+test_truncated (scripts.e2.test_v635_batch.Batch) ... ok
+test_faults (scripts.e2.test_v635_recovery.Recovery) ... ok
+test_production (scripts.e2.test_v635_recovery.Recovery) ... ok
+test_image_post_signal_only (scripts.e2.test_v635_shutdown.Shutdown) ... WARN_IMAGE_AFTER_SIGNAL image_bridge-4 1797785506.224685853
+ok
+test_replay_and_faults (scripts.e2.test_v635_shutdown.Shutdown) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 1.105s
+
+OK

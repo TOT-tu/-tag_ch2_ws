@@ -41,3 +41,20 @@ class Shutdown(unittest.TestCase):
             self.assertIn('st_mtime_ns',run().stderr)
             f.unlink()
             self.assertIn('FileNotFoundError',run().stderr)
+
+    def test_image_post_signal_only(self):
+        from scripts.e2.v635.shutdown import audit
+        e=WORK/'runs/C0-R1_D_635007/episode'
+        log=(e/'benchmark.log').read_text().splitlines()
+        trace=[json.loads(l) for l in (e/'process_cleanup_trace.jsonl').read_text().splitlines()]
+        end,=[x for x in trace if x['event']=='BRIDGE_EXITED']
+        sig,=[x for x in trace if x['event']=='BRIDGE_SIGINT']
+        z,=[i for i,l in enumerate(log) if 'parameter_bridge-' in l and 'finished cleanly' in l]
+        def run(lines):
+            return audit(lines,z,trace,end,sig['wall_ns'])
+        self.assertIn('WARN_SLAM',run(log))
+        for marker in ('signal_handler','finished cleanly'):
+            with self.assertRaises(ValueError):
+                run([l for l in log if not ('image_bridge-4' in l and marker in l)])
+        with self.assertRaises(ValueError):
+            run([l.replace('1797785506.224685853','1797785505.224685853') for l in log])

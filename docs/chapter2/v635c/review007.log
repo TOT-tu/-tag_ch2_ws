@@ -1,0 +1,28 @@
+WARN_IMAGE_AFTER_SIGNAL image_bridge-4 1797785506.224685853
+{"parameters": 86, "run_id": "CH2_FORMAL_FULL_PLANCOST_DIRECTION_V1_corridor_C0_635007", "status": "PASS", "warning": null}
+slot 7 {'seed': 20263402, 'pid': 261, 'status': 'GAZEBO_CLI_CONFIRMED', 'simulator_rng_readback': 'NOT_VERIFIED'}
+parameters {'/frontier_explorer': 46, '/tag_ch2_online_decision_node': 40}
+navigation 9 preempted 8 return ('9', '4', '0a3acd41b3fff010aa0ba9da1a2fdff7')
+{"nav_aborted_count": 0, "nav_aborted_uuids": [], "nav_terminal_count": 9}
+decision cleanup confirmed 11
+oracle IDLE OK CONFIRMED
+collector samples 121 map bytes 92981
+RViz disabled; Gazebo and Nav2 observed
+rviz_imu_plugin/Imu' failed 0
+active samplers with a different type 0
+Failed to meet update rate 0
+failed to send response 0
+no active groups, container absent 1d3c58365114eadab8a2d8ca4931908f8e53b301c33f140f9dddd7a0a58a68b0
+C0-R1_D_635007 benchmark_process_identity.json [('BEFORE', 'SIGINT', None), ('PINNED', None, None), ('BRIDGE_SIGINT', None, None), ('BRIDGE_EXITED', None, None), ('AFTER', 'SIGINT', 'SENT'), ('GRACE_EXPIRED', 'SIGINT', None), ('BEFORE', 'SIGTERM', None), ('AFTER', 'SIGTERM', 'SENT'), ('EMPTY', 'SIGTERM', None)]
+C0-R1_D_635007 control_session_identity.json [('BEFORE', 'QUIT', None), ('AFTER', 'QUIT', 'ACK'), ('EMPTY', 'QUIT', None)]
+C0-R1_D_635007 explorer_launch_identity.json [('EMPTY', None, None)]
+C0-R1_D_635007 explorer_process_identity.json [('BEFORE', 'SIGINT', None), ('AFTER', 'SIGINT', 'SENT'), ('EMPTY', 'SIGINT', None)]
+C0-R1_D_635007 metrics_collector_identity.json [('BEFORE', 'SIGINT', None), ('AFTER', 'SIGINT', 'SENT'), ('EMPTY', 'SIGINT', None)]
+C0-R1_D_635007 nav_stall_observer_identity.json [('BEFORE', 'SIGINT', None), ('AFTER', 'SIGINT', 'SENT'), ('EMPTY', 'SIGINT', None)]
+C0-R1_D_635007 tag_ch2_launch_identity.json [('EMPTY', None, None)]
+C0-R1_D_635007 tag_ch2_process_identity.json [('BEFORE', 'SIGINT', None), ('AFTER', 'SIGINT', 'SENT'), ('EMPTY', 'SIGINT', None)]
+C0-R1_D_635007 PERSISTENT_GET_STATE PASS
+active 9 stall 0 bytes 424829 return 0a3acd41b3fff010aa0ba9da1a2fdff7
+FRONTIER_COMPLETION reason=ALL_REMAINING_FRONTIERS_INELIGIBLE {'run_id': 'CH2_FORMAL_FULL_PLANCOST_DIRECTION_V1_corridor_C0_635007', 'session_id': 'frontier-explorer-1797785376947826394-1', 'rounds': '46', 'pairs': '20', 'excluded': '1', 'elapsed_ns': '20101581170', 'raw_ns': '120800000000', 'global_ns': '120460000000'}
+C0-R1_D_635007 WARN_SLAM_SHUTDOWN_RAW_FAIL_MINUS6 pid 263 signal/end lines 533 534 wait_ms 124.8 files 18 min_margin_ms 391.88
+{'episode_status': 'SUCCESS', 'shutdown': 'WARN_SLAM_SHUTDOWN_RAW_FAIL_MINUS6', 'nav_aborted_count': 0, 'nav_aborted_uuids': [], 'nav_terminal_count': 9, 'original': 'FIXED_ROI_METRIC_QUALIFIED', 'rc': 0, 'supplemental': {'limit': 0.2, 'accepted': 12, 'area': 72.57, 'median': 0.03396225818505037, 'status': 'PASS'}}

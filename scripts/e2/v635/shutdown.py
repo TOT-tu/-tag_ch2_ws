@@ -27,7 +27,19 @@ def audit(log, bridge_exit, trace, end, sent):
     stamp = re.search(r'\[(\d+\.\d+)\]',log[signal])
     if not stamp or Decimal(stamp[1])*10**9 <= sent:
         raise ValueError('signal timestamp')
-    for line in log[:death]:
+    for idx,line in enumerate(log[:death]):
+        # Some image transports log a final publish after their own signal.
+        image = re.fullmatch(r'\[(image_bridge-\d+)\] \[FATAL\] \[(\d+\.\d+)\] \[ros_gz_image\]: Call to publish\(\) on an invalid image_transport::Publisher',line)
+        if image:
+            tag,when=image.groups()
+            pid_image,=[l.split('pid [')[1].split(']')[0] for l in log[:bridge_exit]
+                        if f'[{tag}]: process started with pid [' in l]
+            stop,=[l for l in log[bridge_exit:idx] if l.startswith(f'[{tag}]') and 'signal_handler(SIGINT/SIGTERM)' in l]
+            stamp_image=re.search(r'\[(\d+\.\d+)\]',stop)
+            if (stamp_image and Decimal(when)>=Decimal(stamp_image[1])>Decimal(sent)/10**9
+                    and any(f'[{tag}]: process has finished cleanly [pid {pid_image}]' in l for l in log[idx+1:])):
+                print('WARN_IMAGE_AFTER_SIGNAL',tag,when,file=__import__('sys').stderr)
+                continue
         # Recovered candidate and preemption diagnostics require separate UUID and Oracle checks.
         known = (('[planner_server-' in line and 'Failed to create a plan from potential when a legal potential was found.' in line)
                  or ('[bt_navigator-' in line and line.endswith('Failed to get result for follow_path in node halt!')))
