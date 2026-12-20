@@ -1,3 +1,8 @@
 NOT_RUN production review prior 20: raw bridge, SLAM, tracker, image and normal runs
 NOT_RUN fault injection: pre-signal, wrong PID/time, missing output, forced cleanup, runtime fault, truncation
 NOT_RUN frozen 21–25 then 26–30, stop on hard failure, archive
+PASS 10 tests, 20 archived reviews, including negative signal order, missing evidence, runtime and cleanup cases
+PASS 635021–24 real and replay, 635023 post-signal image WARN
+FAIL 635025 PRE_START_LIFECYCLE_FAIL, forced cleanup verified
+NOT_RUN 635026–30 after batch stopped
+PASS archive 1638 files
