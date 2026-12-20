@@ -62,15 +62,8 @@ assert 'finished cleanly' in log[z] or 'process has died' in log[z]
 assert set(saved)==set(map(str,files))
 assert all(f.stat().st_mtime_ns==saved[str(f)][0] for f in files)
 assert {x['name'] for x in j(maps/'artifact_manifest.json')['files']}=={f.name[:-8] for f in maps.glob('*.int8.gz')}
-if '--loss' in sys.argv:
- # Only controller no-progress *inside* a confirmed navigation interval.
- explorer=(e/'frontier_explorer.log').read_text()
- bounds={}
- for stamp,action,uuid in re.findall(r'\[([0-9]+\.[0-9]+)\].*?NavigateToPose (goal accepted|terminal_status=[456]) goal_uuid=(\w+)',explorer):
-  bounds.setdefault(uuid,[]).append(float(stamp))
- for index,line in enumerate(log):
-  match=re.fullmatch(r'\[controller_server-\d+\] \[ERROR\] \[(\d+\.\d+)\] \[controller_server\]: Failed to make progress',line)
-  if match and any(a<float(match[1])<b for a,b in bounds.values()):
-   log[index]='NAV_NO_PROGRESS '+match[1]
+from outcome import navigation_diagnostics
+log=navigation_diagnostics(log,(e/'frontier_explorer.log').read_text())
+progress=sum(line.startswith("NAV_NO_PROGRESS ") for line in log)
 result=audit(log,z,t,end,sig['wall_ns'],int(sys.argv[sys.argv.index('--recovered')+1]) if '--recovered' in sys.argv else 0)
-print(p.name,result,'pid',pid,'signal/end lines',s+1,z+1,'wait_ms',round((end['monotonic_ns']-sig['sent_ns'])/1e6,2),'files',len(files),'min_margin_ms',round((sig['wall_ns']-max(x[0] for x in saved.values()))/1e6,2))
+print(p.name,result,'controller_no_progress',progress,'pid',pid,'signal/end lines',s+1,z+1,'wait_ms',round((end['monotonic_ns']-sig['sent_ns'])/1e6,2),'files',len(files),'min_margin_ms',round((sig['wall_ns']-max(x[0] for x in saved.values()))/1e6,2))

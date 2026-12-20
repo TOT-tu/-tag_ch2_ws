@@ -1,5 +1,6 @@
 """Recognize only evidenced scientific losses. Never grant successful metrics."""
 import json
+import re
 from pathlib import Path
 
 if not __debug__:
@@ -113,3 +114,18 @@ def verify_budget(e):
             assert decision['episode_cumulative_query_count']==total
     assert rows and decision['reason'].endswith(':RESOURCE_EXHAUSTED:EPISODE_QUERY_BUDGET_EXHAUSTED_BEFORE_MATRIX')
     assert decision['submitted_queries']==0 and 0<=limit-total<decision['candidate_count']**2
+
+
+
+def navigation_diagnostics(original, explorer):
+ # Preserve raw logs. Only classify a specific controller result inside
+ # one accepted navigation UUID closed by a confirmed terminal.
+ log=list(original)
+ bounds={}
+ for stamp,action,uuid in re.findall(r'\[([0-9]+\.[0-9]+)\].*?NavigateToPose (goal accepted|terminal_status=[456]) goal_uuid=(\w+)',explorer):
+  bounds.setdefault(uuid,[]).append(float(stamp))
+ for index,line in enumerate(log):
+  match=re.fullmatch(r'\[controller_server-\d+\] \[ERROR\] \[(\d+\.\d+)\] \[controller_server\]: Failed to make progress',line)
+  if match and sum(a<float(match[1])<b for a,b in bounds.values())==1:
+   log[index]='NAV_NO_PROGRESS '+match[1]
+ return log

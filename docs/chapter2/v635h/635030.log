@@ -1,0 +1,27 @@
+{"parameters": 86, "run_id": "CH2_FORMAL_FULL_PLANCOST_DA_DIRECTION_V1_corridor_C2_635030", "status": "PASS", "warning": null}
+slot 30 {'seed': 20263406, 'pid': 261, 'status': 'GAZEBO_CLI_CONFIRMED', 'simulator_rng_readback': 'NOT_VERIFIED'}
+parameters {'/frontier_explorer': 46, '/tag_ch2_online_decision_node': 40}
+navigation 7 preempted 6 return ('7', '4', '734228a7a63776722070941f60cf1b99')
+{"failure": null, "cancel_then_success": [], "nav_aborted_count": 0, "nav_aborted_uuids": [], "nav_terminal_count": 7}
+decision cleanup confirmed 6
+oracle IDLE OK CONFIRMED
+collector samples 114 map bytes 93340
+RViz disabled; Gazebo and Nav2 observed
+rviz_imu_plugin/Imu' failed 0
+active samplers with a different type 0
+Failed to meet update rate 0
+failed to send response 0
+no active groups, container absent 5652abe1d3ecdaf140ad683ae6b7b36ab6a23c5db64869a5192cd9a7595c8a31
+C2-R1_J_635030 benchmark_process_identity.json [('BEFORE', 'SIGINT', None), ('PINNED', None, None), ('BRIDGE_SIGINT', None, None), ('BRIDGE_EXITED', None, None), ('AFTER', 'SIGINT', 'SENT'), ('EMPTY', 'SIGINT', None)]
+C2-R1_J_635030 control_session_identity.json [('BEFORE', 'QUIT', None), ('AFTER', 'QUIT', 'ACK'), ('EMPTY', 'QUIT', None)]
+C2-R1_J_635030 explorer_launch_identity.json [('EMPTY', None, None)]
+C2-R1_J_635030 explorer_process_identity.json [('BEFORE', 'SIGINT', None), ('AFTER', 'SIGINT', 'SENT'), ('EMPTY', 'SIGINT', None)]
+C2-R1_J_635030 metrics_collector_identity.json [('BEFORE', 'SIGINT', None), ('AFTER', 'SIGINT', 'SENT'), ('EMPTY', 'SIGINT', None)]
+C2-R1_J_635030 nav_stall_observer_identity.json [('BEFORE', 'SIGINT', None), ('AFTER', 'SIGINT', 'SENT'), ('EMPTY', 'SIGINT', None)]
+C2-R1_J_635030 tag_ch2_launch_identity.json [('EMPTY', None, None)]
+C2-R1_J_635030 tag_ch2_process_identity.json [('BEFORE', 'SIGINT', None), ('AFTER', 'SIGINT', 'SENT'), ('EMPTY', 'SIGINT', None)]
+C2-R1_J_635030 PERSISTENT_GET_STATE PASS
+active 7 stall 1 bytes 374835 last 734228a7a63776722070941f60cf1b99
+NO_FRONTIERS
+C2-R1_J_635030 PASS controller_no_progress 1 pid 263 signal/end lines 503 504 wait_ms 125.23 files 18 min_margin_ms 396.77
+{'episode_status': 'SUCCESS', 'shutdown': 'PASS', 'cancel_then_success': [], 'nav_aborted_count': 0, 'nav_aborted_uuids': [], 'nav_terminal_count': 7, 'original': 'FIXED_ROI_METRIC_QUALIFIED', 'rc': 0, 'supplemental': {'limit': 0.2, 'accepted': 12, 'area': 72.57, 'median': 0.0214692728142561, 'status': 'PASS'}}

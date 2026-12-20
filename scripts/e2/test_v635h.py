@@ -131,3 +131,16 @@ class ScientificLoss(unittest.TestCase):
             (e/'explorer_start.log').touch()
             with self.assertRaises(ValueError):
                 prestart_evidence(r,root)
+
+    def test_controller_interval(self):
+        from scripts.e2.v635.outcome import navigation_diagnostics
+        e=Path(b.row_for(30)['evidence_path'])/'episode'
+        raw=(e/'benchmark.log').read_text().splitlines()
+        explorer=(e/'frontier_explorer.log').read_text()
+        msg,=[x for x in raw if 'Failed to make progress' in x]
+        outside=re.sub(r'\[\d+\.\d+\]','[1.0]',msg)
+        other=msg.replace('Failed to make progress','unexpected fault')
+        after=navigation_diagnostics([msg,outside,other],explorer)
+        self.assertTrue(after[0].startswith('NAV_NO_PROGRESS '))
+        self.assertEqual(after[1:],[outside,other])
+        self.assertEqual(navigation_diagnostics([msg],''),[msg])

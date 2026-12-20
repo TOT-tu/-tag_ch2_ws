@@ -64,8 +64,6 @@ def review(r):
         if script in ('check','reason','snapshots') and failure:
             args.append(failure)
         if script=='bridge':
-            if failure:
-                args.append('--loss')
             args.extend(['--recovered',str(navigation['nav_aborted_count'])])
         out = sp.check_output([sys.executable,'-B',TOOLS/(script+'.py'),*args],text=True)
         print(out,end='')
