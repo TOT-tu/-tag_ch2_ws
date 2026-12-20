@@ -1,0 +1,20 @@
+test_replay (scripts.e2.test_formal_landmarks.Coverage) ... FAIL
+test_sparse_or_collinear (scripts.e2.test_formal_landmarks.Coverage) ... ok
+
+======================================================================
+FAIL: test_replay (scripts.e2.test_formal_landmarks.Coverage)
+----------------------------------------------------------------------
+ValueError: MAP_ARTIFACT_INVALID
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/home/robot/tag_ch2_ws/scripts/e2/test_formal_landmarks.py", line 82, in test_replay
+    with self.assertRaisesRegex(ValueError,'FORMAL_FRAME_MISMATCH'):
+AssertionError: "FORMAL_FRAME_MISMATCH" does not match "MAP_ARTIFACT_INVALID"
+
+----------------------------------------------------------------------
+Ran 2 tests in 2.484s
+
+FAILED (failures=1)
+B1J_87071 4 107.0025

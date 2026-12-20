@@ -1,0 +1,6 @@
+NOT_IMPLEMENTED T1 exact row binding in wrapper before reservation, E2 and E1 identity, real launch single-binding, case mismatches. Test positive 60 and tampered identity/path/run-id/mode/seed/alias.
+NOT_IMPLEMENTED T2 formal E2 E1 offline forwarding with full-map TF and observer, no writes to formal registry. Engineering controls unchanged.
+NOT_IMPLEMENTED T3 scene masks, threshold and landmark evidence via real archived maps and negative cases including sparse, mirrored/offset transform. No automatic formal admission.
+NOT_IMPLEMENTED T4 seed path all 12 seeds, direct evidence or explicit NOT_VERIFIED.
+NOT_RUN T5 existing preflight and cleanup regressions, source gate, new deployment and verification if needed. Docs sync, Git push and remote validation.
+NOT_AUTHORIZED simulation, Start, formal reservations.

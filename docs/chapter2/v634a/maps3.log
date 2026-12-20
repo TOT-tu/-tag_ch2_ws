@@ -1,0 +1,9 @@
+test_replay (scripts.e2.test_formal_landmarks.Coverage) ... ok
+test_sparse_or_collinear (scripts.e2.test_formal_landmarks.Coverage) ... ok
+
+----------------------------------------------------------------------
+Ran 2 tests in 3.472s
+
+OK
+B1J_87071 4 107.0025
+C1J_87072 12 72.56999999999996

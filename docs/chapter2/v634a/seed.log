@@ -1,0 +1,18 @@
+test_world_launch (scripts.e2.test_formal_seed_launch.LaunchTest.test_world_launch) ... 1 bookstore ['/tmp/tmpqdwn7vyh/gz', 'sim', '/opt/benchmark_ws/simulation/worlds/bookstore/bookstore.world', '-r', '-v', '-v1', '--seed', '20263401', '--force-version', '8']
+6 corridor ['/tmp/tmpqdwn7vyh/gz', 'sim', '/opt/benchmark_ws/simulation/worlds/corridor/corridor.world', '-r', '-v', '-v1', '--seed', '20263402', '--force-version', '8']
+11 bookstore ['/tmp/tmpqdwn7vyh/gz', 'sim', '/opt/benchmark_ws/simulation/worlds/bookstore/bookstore.world', '-r', '-v', '-v1', '--seed', '20263403', '--force-version', '8']
+16 corridor ['/tmp/tmpqdwn7vyh/gz', 'sim', '/opt/benchmark_ws/simulation/worlds/corridor/corridor.world', '-r', '-v', '-v1', '--seed', '20263404', '--force-version', '8']
+21 bookstore ['/tmp/tmpqdwn7vyh/gz', 'sim', '/opt/benchmark_ws/simulation/worlds/bookstore/bookstore.world', '-r', '-v', '-v1', '--seed', '20263405', '--force-version', '8']
+26 corridor ['/tmp/tmpqdwn7vyh/gz', 'sim', '/opt/benchmark_ws/simulation/worlds/corridor/corridor.world', '-r', '-v', '-v1', '--seed', '20263406', '--force-version', '8']
+31 bookstore ['/tmp/tmpqdwn7vyh/gz', 'sim', '/opt/benchmark_ws/simulation/worlds/bookstore/bookstore.world', '-r', '-v', '-v1', '--seed', '20263407', '--force-version', '8']
+36 corridor ['/tmp/tmpqdwn7vyh/gz', 'sim', '/opt/benchmark_ws/simulation/worlds/corridor/corridor.world', '-r', '-v', '-v1', '--seed', '20263408', '--force-version', '8']
+41 bookstore ['/tmp/tmpqdwn7vyh/gz', 'sim', '/opt/benchmark_ws/simulation/worlds/bookstore/bookstore.world', '-r', '-v', '-v1', '--seed', '20263409', '--force-version', '8']
+46 corridor ['/tmp/tmpqdwn7vyh/gz', 'sim', '/opt/benchmark_ws/simulation/worlds/corridor/corridor.world', '-r', '-v', '-v1', '--seed', '20263410', '--force-version', '8']
+51 bookstore ['/tmp/tmpqdwn7vyh/gz', 'sim', '/opt/benchmark_ws/simulation/worlds/bookstore/bookstore.world', '-r', '-v', '-v1', '--seed', '20263411', '--force-version', '8']
+56 corridor ['/tmp/tmpqdwn7vyh/gz', 'sim', '/opt/benchmark_ws/simulation/worlds/corridor/corridor.world', '-r', '-v', '-v1', '--seed', '20263412', '--force-version', '8']
+ok
+
+----------------------------------------------------------------------
+Ran 1 test in 8.296s
+
+OK

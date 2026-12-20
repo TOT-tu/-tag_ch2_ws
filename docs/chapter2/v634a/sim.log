@@ -1,0 +1,36 @@
+a867ef966408d1c3e7674a87f5aa92b7c038297a84b3c581e962f2193469a689  /opt/benchmark_ws/install/bme_ros2_navigation/share/bme_ros2_navigation/launch/spawn_robot.launch.py
+19:        os.path.join(workspace_root, 'simulation', 'Week-7-8-ROS2-Navigation', 'gazebo_models'),
+64:    sim_time_arg = DeclareLaunchArgument(
+65:        'use_sim_time', default_value='True',
+66:        description='Flag to enable use_sim_time'
+81:    gz_bridge_params_path = os.path.join(
+84:        'gz_bridge.yaml'
+110:            {'use_sim_time': LaunchConfiguration('use_sim_time')},
+116:        package="ros_gz_sim",
+125:            {'use_sim_time': LaunchConfiguration('use_sim_time')},
+130:    gz_bridge_node = Node(
+131:        package="ros_gz_bridge",
+135:            f'config_file:={gz_bridge_params_path}'
+139:            {'use_sim_time': LaunchConfiguration('use_sim_time')},
+144:    gz_image_bridge_node = Node(
+145:        package="ros_gz_image",
+152:            {'use_sim_time': LaunchConfiguration('use_sim_time'),
+165:            {'use_sim_time': LaunchConfiguration('use_sim_time')},
+176:             'use_sim_time': LaunchConfiguration('use_sim_time')},
+191:            {'use_sim_time': LaunchConfiguration('use_sim_time')},
+212:    launchDescriptionObject.add_action(sim_time_arg)
+217:    launchDescriptionObject.add_action(gz_bridge_node)
+218:    launchDescriptionObject.add_action(gz_image_bridge_node)
+  --seed [arg]                 Pass a custom seed value to the random
+15:"""Launch Gazebo Sim with command line arguments."""
+81:def get_executable_path(command):
+82:    path = shutil.which(command)
+106:    gz_args = LaunchConfiguration('gz_args').perform(context)
+114:    if not len(gz_args) and len(ign_args):
+115:        print("ign_args is deprecated, migrate to gz_args!")
+116:        exec_args = ign_args
+118:        exec_args = gz_args
+121:        exec = 'ruby ' + get_executable_path('ign') + ' gazebo'
+126:        exec = 'ruby ' + get_executable_path('gz') + ' sim'
+139:                cmd=[exec, exec_args, '--force-version', gz_version],
+155:        DeclareLaunchArgument('gz_args', default_value='',
