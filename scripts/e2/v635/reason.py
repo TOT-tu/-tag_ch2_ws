@@ -5,7 +5,7 @@ if not __debug__: raise RuntimeError('assertions required')
 e=Path(sys.argv[1])/'episode'
 log=(e/'frontier_explorer.log').read_text()
 events=[json.loads(s)['event'] for s in (e/'metrics/episode_boundary_events.jsonl').read_text().splitlines()]
-if sys.argv[2:]==['TIME_LIMIT_REACHED']:
+if sys.argv[2:] in (['TIME_LIMIT_REACHED'],['GLOBAL_BUDGET']):
     assert events==['EXPLORATION_STARTED']
     sys.exit(0)
 assert events==['EXPLORATION_STARTED','FRONTIER_EXHAUSTED']+([] if len(sys.argv)>2 else ['RETURN_SUCCEEDED'])

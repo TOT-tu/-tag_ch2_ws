@@ -36,7 +36,7 @@ assert len({i for i,u in goals})==len(goals)
 from scripts.e2.v635.outcome import loss
 events=[json.loads(line) for line in (e/'metrics/episode_boundary_events.jsonl').read_text().splitlines()]
 failure=loss(e,events,terms,log,r['episode_id'])
-allowed=goals if failure=='TIME_LIMIT_REACHED' else goals[:-1]
+allowed=goals if failure in ('TIME_LIMIT_REACHED','GLOBAL_BUDGET') else goals[:-1]
 assert {i for i,s,u in terms if s=='5'} <= set(cancel) <= {i for i,u in allowed}
 races=[]
 for i,s,u in terms:

@@ -74,3 +74,18 @@ class ScientificLoss(unittest.TestCase):
                     attempts[:2]+[dict(attempts[-1],terminal_goal_uuid='unknown')]]:
             with self.assertRaises(AssertionError):
                 return_chain(bad,terms)
+
+    def test_budget(self):
+        from scripts.e2.v635.outcome import verify_budget
+        e=Path(b.row_for(86)['evidence_path'])/'episode'
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            for f in [*e.glob('decision_*.json'),e/'prestart_parameter_readback.json']:
+                shutil.copy(f,root)
+            verify_budget(root)
+            f=root/'decision_30.json'
+            for key,value in [('candidate_count',3),('submission_uncertain_query_count',1),
+                              ('episode_cumulative_query_count',440),('reason','RESOURCE_EXHAUSTED')]:
+                f.write_text(json.dumps(dict(b.read(e/f.name),**{key:value})))
+                with self.assertRaises(AssertionError):
+                    verify_budget(root)

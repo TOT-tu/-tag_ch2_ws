@@ -1,0 +1,28 @@
+test_budget (scripts.e2.test_v635h.ScientificLoss) ... ok
+test_conflicts (scripts.e2.test_v635h.ScientificLoss) ... ok
+test_return (scripts.e2.test_v635h.ScientificLoss) ... ok
+test_sequence (scripts.e2.test_v635h.ScientificLoss) ... {"parameters": 86, "run_id": "CH2_FORMAL_FULL_PLANCOST_DA_DIRECTION_V1_S2_635062", "status": "PASS", "warning": null}
+{"parameters": 44, "run_id": "CH2_FORMAL_ORIGINAL_MRTSP_S0_635005", "status": "PASS", "warning": null}
+ok
+test_evidence (scripts.e2.test_v635g.Recovery) ... ok
+test_mapping (scripts.e2.test_v635g.Recovery) ... ok
+test_stop (scripts.e2.test_v635g.Recovery) ... {"failure": "TIME_LIMIT_REACHED", "cancel_then_success": [], "nav_aborted_count": 0, "nav_aborted_uuids": [], "nav_terminal_count": 26}
+PRESTART_RECOVERY 635025 635062
+ok
+test_hold (scripts.e2.test_v635_batch.Batch) ... ok
+test_plan (scripts.e2.test_v635_batch.Batch) ... ok
+test_stop (scripts.e2.test_v635_batch.Batch) ... ok
+test_truncated (scripts.e2.test_v635_batch.Batch) ... ok
+test_cancel_then_success (scripts.e2.test_v635_recovery.Recovery) ... ok
+test_faults (scripts.e2.test_v635_recovery.Recovery) ... ok
+test_production (scripts.e2.test_v635_recovery.Recovery) ... ok
+test_bridge_and_tracker (scripts.e2.test_v635_shutdown.Shutdown) ... ok
+test_image_post_signal_only (scripts.e2.test_v635_shutdown.Shutdown) ... ok
+test_replay_and_faults (scripts.e2.test_v635_shutdown.Shutdown) ... ok
+
+----------------------------------------------------------------------
+Ran 17 tests in 2.849s
+
+OK
+navigation 6 preempted 4 return ('6', '4', 'db2f9f1efa1b243ced2de566b3389a30')
+{"failure": null, "cancel_then_success": ["c1390d782fe09ec72c9dc2b3efb7c861"], "nav_aborted_count": 0, "nav_aborted_uuids": [], "nav_terminal_count": 6}

@@ -21,7 +21,7 @@ def return_chain(attempts, terms):
 def loss(e, events, terms, log, episode):
     trigger=read(e/'runtime_stop_trigger.json')
     reason=trigger['reason']
-    if reason not in ('TIME_LIMIT_REACHED','RETURN_TO_START_ABORTED'):
+    if reason not in ('TIME_LIMIT_REACHED','GLOBAL_BUDGET','RETURN_TO_START_ABORTED'):
         return None
     assert trigger['expected_run_id']==episode and trigger['episode_complete'] is False
     assert trigger['monitor_parse_error_count']==trigger['unique_evidence_error_count']==0
@@ -38,8 +38,15 @@ def loss(e, events, terms, log, episode):
     assert not summary['return_identity_conflict'] and not summary['return_conflict_reasons']
     assert not summary['return_success'] and all(x['episode_id']==episode for x in events)
     names=[x['event'] for x in events]
-    if reason=='TIME_LIMIT_REACHED':
-        assert trigger['monotonic_ns']-start['monotonic_ns']>=600_000_000_000
+    if reason!='RETURN_TO_START_ABORTED':
+        if reason=='TIME_LIMIT_REACHED':
+            assert trigger['monotonic_ns']-start['monotonic_ns']>=600_000_000_000
+        else:
+            assert trigger['run_identity_verified'] and trigger['observed_run_id']==episode
+            assert trigger['explorer_stop_reason']=='PLANNER_RESOURCE_EXHAUSTED'
+            assert 'FULL_PLANCOST typed RESOURCE_EXHAUSTED' in log
+            assert 'reason_category=GLOBAL_BUDGET_EXHAUSTED' in log
+            verify_budget(e)
         assert names==['EXPLORATION_STARTED'] and summary['return_attempt_count']==0
         assert not summary['frontier_exhausted'] and 'Return-to-start goal accepted' not in log
         assert 'ENDPOINT_WAIT_EXHAUSTED' not in log
@@ -72,7 +79,7 @@ def check_loss(e, reason, adm, fields):
     maps=e/'metrics/full_map_artifacts'
     manifest=read(maps/'artifact_manifest.json')
     missing=['return_succeeded']
-    if reason=='TIME_LIMIT_REACHED':
+    if reason!='RETURN_TO_START_ABORTED':
         missing.insert(0,'exploration_end')
     assert manifest['missing_snapshots']==missing and not manifest['errors']
     names=[x['name'] for x in manifest['files']]
@@ -84,3 +91,19 @@ def check_loss(e, reason, adm, fields):
     assert obs['status']=='PASS' and not obs['costmap_truncated'] and obs['dropped_count']==0
     assert not obs['truncated'] and obs['output_complete'] and obs['flush_complete']
     assert (e/'metrics/episode_timeseries.csv').stat().st_size>0
+
+
+def verify_budget(e):
+    groups=read(e/'prestart_parameter_readback.json')['parameter_results']
+    limit,=[x['actual_value'] for group in groups.values() for x in group if x['name']=='episode_query_budget']
+    assert limit==450
+    rows=read(e/'decision_navigation_closure_summary.json')['decisions']
+    total=0
+    for row in sorted(rows,key=lambda x:x['decision_id']):
+        decision=read(e/('decision_%d.json'%row['decision_id']))
+        assert decision['query_cleanup_confirmed'] and decision['submission_uncertain_query_count']==0
+        assert decision['submitted_queries']>=0
+        total+=decision['submitted_queries']
+        assert decision['episode_cumulative_query_count']==total
+    assert rows and decision['reason'].endswith(':RESOURCE_EXHAUSTED:EPISODE_QUERY_BUDGET_EXHAUSTED_BEFORE_MATRIX')
+    assert decision['submitted_queries']==0 and 0<=limit-total<decision['candidate_count']**2
