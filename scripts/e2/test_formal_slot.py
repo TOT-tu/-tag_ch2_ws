@@ -49,12 +49,13 @@ class SlotTest(unittest.TestCase):
             exp = git_head(EXPLORER)
             manifest = _fake_deployment(folder,sha,exp)
             env = dict(os.environ,TAG_CH2_ALGORITHM_CHECKOUT=str(repo),TAG_CH2_SOURCE_CHECKOUT=str(EXPLORER))
-            for i in [*range(1,31),61,62]:
+            for i in [*range(1,36),61,62,86,89]:
                 row = row_for(i)
                 output = folder/str(i)
                 path = folder/'identity.json'
                 path.write_text(json.dumps(identity(row)))
                 cmd = ['bash','scripts/e2/run_e2_experiment.sh','--preflight','--formal-slot',str(i),
+                       '--repetition',str(row['repetition']),
                        '--episode-id',row['episode_id'],'--algorithm-id',row['algorithm_id'],
                        '--start-name',row['start_name'],'--start-alias',row['start_alias'],
                        '--scene',row['scene_id'],'--scene-sha',row['world_sha256'],

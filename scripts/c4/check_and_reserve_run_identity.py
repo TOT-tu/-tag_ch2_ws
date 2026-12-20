@@ -91,8 +91,10 @@ def prestart_evidence(parent, root):
         return values[0]
     require(field('start_request_state')=='NOT_SENT' and field('application_stop')=='NOT_RUN'
             and field('exploration_termination')=='NOT_RUN','START')
+    boundary = e/'metrics/episode_boundary_events.jsonl'
     require(not any((e/name).exists() for name in ('gazebo_seed_check.json',
-            'metrics/episode_boundary_events.jsonl','decision_navigation_closure_summary.json'))
+            'explorer_start.log','decision_navigation_closure_summary.json'))
+            and (not boundary.exists() or boundary.read_bytes()==b'')
             and not list(e.glob('decision_[0-9]*.json')), 'ACTION')
     explorer = e/'frontier_explorer.log'
     if explorer.exists():
@@ -104,7 +106,31 @@ def prestart_evidence(parent, root):
     diag = json.loads((e/'runner_exit_diagnostics.jsonl').read_text().splitlines()[-1])
     require(diag['run_id']==prior['episode_id'] and diag['cleanup_entered'] is True, 'RUNNER')
     # Only failures directly evidenced by the startup infrastructure qualify.
-    if diag['cleanup_trigger']=='PERSISTENT_LIFECYCLE_GATE_FAILED':
+    if boundary.exists():
+        # The collector can create a zero-byte event stream before the final
+        # response audit. Authorization timestamps do not prove RPC delivery.
+        require(diag['cleanup_trigger']=='EXIT_STATUS_1' and diag['exit_code']==1
+                and diag['stage']=='GAZEBO_ENTITY_POSE_READBACK'
+                and status['runner_exit_code']==1, 'READINESS_EXIT')
+        pose=load(e/'gazebo_initial_entity_pose.json')
+        audit=load(e/'prestart_start_gate_audit.json')
+        require(pose['episode_id']==audit['run_id']==prior['episode_id'] and pose['status']=='PASS'
+                and audit['gate_status']=='PASS' and not audit['validation_errors'], 'READINESS_GATE')
+        require([t['kind'] for t in load(e/'runtime_stop_timeline.json')['events']]==['SESSION_STARTED']
+                and 'Explorer is in cold idle' in explorer.read_text()
+                and '"state":"running"' not in explorer.read_text(), 'START')
+        obs=load(e/'nav_diagnostic/observer_status.json')
+        require(obs['run_id']==prior['episode_id'] and obs['status']=='PASS'
+                and obs['flush_complete'] and not obs['truncated']
+                and set(obs['record_counts'])=={'observer_clock_anchors.jsonl','odom_pose.jsonl'}
+                and not list((e/'nav_diagnostic').glob('navigate*')), 'OBSERVER')
+        errors=[l for l in (e/'benchmark.log').read_text().splitlines()
+                if re.search(r'failed to send response|client will not receive response|rmw_response\.cpp|'
+                             r'failed to change state|change_state.*(?:timeout|timed out)',l,re.I)]
+        require(len(errors)==2 and all(re.search(
+            r'failed to send response to /[a-z_]+/get_state \(timeout\): client will not receive response',l)
+            for l in errors), 'DOUBLE_GET_STATE')
+    elif diag['cleanup_trigger']=='PERSISTENT_LIFECYCLE_GATE_FAILED':
         nav = load(e/'nav2_startup_failure.json')
         require(field('stage_aborted')=='PRE_START_LIFECYCLE_FAIL' and
                 nav['run_id']==prior['episode_id'] and nav['counts']['all_active']==0 and

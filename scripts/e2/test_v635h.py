@@ -103,3 +103,31 @@ class ScientificLoss(unittest.TestCase):
                 f.write_text(json.dumps(dict(b.read(e/f.name),**{key:value})))
                 with self.assertRaises(AssertionError):
                     verify_budget(root)
+
+    def test_readiness_recovery(self):
+        from scripts.c4.check_and_reserve_run_identity import prestart_evidence
+        r=b.row_for(29)
+        src=Path(r['evidence_path'])
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)/src.name
+            shutil.copytree(src,root)
+            for f in src.parent.glob(src.name+'.*'):
+                if f.is_file():
+                    shutil.copy(f,tmp)
+            self.assertEqual(prestart_evidence(r,root)['run_id'],635029)
+            self.assertEqual(b.recovery_for(29)['formal_run_id'],635089)
+            e=root/'episode'
+            for file,x,y in [('metrics/episode_boundary_events.jsonl','','{}'),
+                             ('runtime_stop_timeline.json','SESSION_STARTED','START_RESPONSE'),
+                             ('benchmark.log','/get_state','/change_state'),
+                             ('process_cleanup_summary.txt','NOT_SENT','SEND_ATTEMPTED'),
+                             ('oracle_cleanup_status.json','false','true')]:
+                f=e/file
+                old=f.read_text()
+                f.write_text(old.replace(x,y))
+                with self.assertRaises(ValueError):
+                    prestart_evidence(r,root)
+                f.write_text(old)
+            (e/'explorer_start.log').touch()
+            with self.assertRaises(ValueError):
+                prestart_evidence(r,root)
