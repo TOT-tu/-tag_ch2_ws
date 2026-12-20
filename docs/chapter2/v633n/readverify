@@ -1,0 +1,8 @@
+set -eo pipefail
+git clone --depth=1 --filter=blob:none --sparse "$(git -C archive remote get-url origin)" readback
+git -C readback ls-tree -r HEAD TAG_CH2_V633N|awk '{print $3}'|sort -u|git -C readback -c fetch.negotiationAlgorithm=noop fetch --no-tags --no-write-fetch-head --no-auto-maintenance --filter=blob:none origin --stdin
+git -C readback checkout --ignore-skip-worktree-bits HEAD -- TAG_CH2_V633N TAG_CH2_V633N.sha256
+test "$(git -C readback rev-parse HEAD)" = "$(git -C archive rev-parse HEAD)"
+(cd readback; sha256sum -c TAG_CH2_V633N.sha256 >../remote.log; diff -qr TAG_CH2_V633N/runs ../runs)
+(cd ..; sha256sum --quiet -c TAG_CH2_V633N/readback/TAG_CH2_V633N.sha256)
+wc -l remote.log
