@@ -59,7 +59,8 @@ assert any(m['pid']==gz and m['state']!='Z' for m in end['members'])
 assert s<z and any(f'finished cleanly [pid {gz}]' in l for l in log)
 deaths=[i for i,l in enumerate(log) if 'process has died' in l]
 if deaths:
- assert deaths==[z] and 'exit code -6,' in log[z]
+ if deaths!=[z] or 'exit code -6,' not in log[z]:
+  raise ValueError('PROCESS_EXIT_FAIL: '+ ' | '.join(log[i].split(', cmd')[0] for i in deaths))
  assert not any(x.get('action')=='SIGKILL' for x in t)
  raise ValueError('EXIT_FAIL_BRIDGE_MINUS6')
 else:

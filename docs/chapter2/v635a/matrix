@@ -2,3 +2,9 @@ NOT_RUN historical exploration_end + measured TF -> 12 windows, thresholds .15/.
 NOT_RUN 635001 frozen evaluator replay, preserved HOLD, negative missing data/median/area
 NOT_RUN scheduler block bounds, spacing, online failure, observer truncation and offline-only HOLD
 NOT_RUN actual ROS outside offline scope
+
+Final
+PASS history 11 x 12, 105 usable, 0.15/0.20/0.25
+PASS original full evaluator exact replay 635001–4, supplementary only
+PASS bounds, injected stop, 20s wait, mixed failure rejection, truncation, median, collinear and missing window tests
+PASS scheduler stopped on 635004 exit FAIL, 635005 NOT_RUN
