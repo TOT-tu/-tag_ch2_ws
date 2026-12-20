@@ -22,3 +22,16 @@ class Recovery(unittest.TestCase):
                     log.replace('terminal_status=6 goal_uuid=', 'terminal_status=6 goal_uuid=f')]:
             with self.assertRaises(AssertionError):
                 exec(code,dict(log=bad,r=r,e=e,json=json,re=__import__('re')))
+
+    def test_cancel_then_success(self):
+        r=rows(10,10)[0]
+        e=Path(r['evidence_path'])/'episode'
+        log=(e/'frontier_explorer.log').read_text()
+        code=(TOOLS/'formal.py').read_text().split("log=(e/'frontier_explorer.log').read_text()")[1]
+        env=dict(log=log,r=r,e=e,json=json,re=__import__('re'))
+        exec(code,env)
+        self.assertEqual(env['races'],['c1390d782fe09ec72c9dc2b3efb7c861'])
+        for bad in [log.replace('CANCEL_ACCEPTED dispatch_id=4','CANCEL_ACCEPTED dispatch_id=44'),
+                    log.replace('CANCEL_ACCEPTED dispatch_id=1','MISSING dispatch_id=1')]:
+            with self.assertRaises(AssertionError):
+                exec(code,dict(env,log=bad))

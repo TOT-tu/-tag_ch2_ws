@@ -1,3 +1,6 @@
 NOT_RUN formal.py UUID/dispatch replay 635001–5: counts 0,0,0,0,1
 NOT_RUN reject missing, duplicate, unknown, return aborted, mismatched UUID
 NOT_RUN batch row 6–10 full review then receipts and remote archive
+PASS five archived reviews, five real C0-R1 runs, ten final reviews and ledger
+PASS 9 tests, including post-signal image log vs missing signal/exit, cancel acceptance vs actual terminal
+PASS 1641 evidence files remote SHA and directory comparison

@@ -28,7 +28,24 @@ goals=re.findall(r'dispatch_id=(\d+) NavigateToPose goal accepted goal_uuid=(\w+
 terms=re.findall(r'dispatch_id=(\d+) NavigateToPose terminal_status=(\d+) goal_uuid=(\w+)',log)
 assert goals and len(set(u for i,u in goals))==len(goals)
 assert sorted(goals)==sorted((i,u) for i,s,u in terms)
-assert sorted(i for i,s,u in terms if s=='5')==sorted(re.findall(r'PREEMPTION_CANCEL_ACCEPTED dispatch_id=(\d+)',log))
+cancel=re.findall(r'PREEMPTION_CANCEL_ACCEPTED dispatch_id=(\d+)',log)
+assert len(set(cancel))==len(cancel)
+assert len({i for i,u in goals})==len(goals)
+assert {i for i,s,u in terms if s=='5'} <= set(cancel) <= {i for i,u in goals[:-1]}
+races=[]
+for i,s,u in terms:
+    if i not in cancel or s=='5':
+        continue
+    accepted=log.index('goal accepted goal_uuid='+u)
+    request=log.index('PREEMPTION_CANCEL_ACCEPTED dispatch_id='+i+' ')
+    terminal=log.index('terminal_status='+s+' goal_uuid='+u)
+    assert accepted<request<terminal
+    if s=='4':
+        def when(pos):
+            return re.search(r'\[(\d+\.\d+)\]',log[log.rfind('\n',0,pos)+1:pos])[1]
+        stamps=re.findall(r'\[(\d+\.\d+)\] \[bt_navigator\]: Goal succeeded',(e/'benchmark.log').read_text())
+        assert any(float(when(accepted))<=float(t)<=float(when(terminal)) for t in stamps)
+        races.append(u)
 assert all(s in ('4','5','6') for i,s,u in terms)
 assert terms[-1][1]=='4' and log.count('Return-to-start goal accepted')==1
 print('navigation',len(goals),'preempted',sum(s=='5' for i,s,u in terms),'return',terms[-1])
@@ -42,4 +59,4 @@ assert goals[-1]==(str(ret['dispatch_id']),ret['goal_uuid'])
 aborted=[u for i,s,u in terms if s=='6']
 for u in aborted:
     assert log.index('terminal_status=6 goal_uuid='+u)<log.index('goal accepted goal_uuid='+ret['goal_uuid'])
-print(json.dumps(dict(nav_aborted_count=len(aborted),nav_aborted_uuids=aborted,nav_terminal_count=len(terms))))
+print(json.dumps(dict(cancel_then_success=races,nav_aborted_count=len(aborted),nav_aborted_uuids=aborted,nav_terminal_count=len(terms))))

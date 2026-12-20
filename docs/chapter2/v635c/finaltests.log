@@ -1,0 +1,17 @@
+test_hold (scripts.e2.test_v635_batch.Batch) ... ok
+test_plan (scripts.e2.test_v635_batch.Batch) ... ok
+test_stop (scripts.e2.test_v635_batch.Batch) ... ok
+test_truncated (scripts.e2.test_v635_batch.Batch) ... ok
+test_cancel_then_success (scripts.e2.test_v635_recovery.Recovery) ... ok
+test_faults (scripts.e2.test_v635_recovery.Recovery) ... ok
+test_production (scripts.e2.test_v635_recovery.Recovery) ... ok
+test_image_post_signal_only (scripts.e2.test_v635_shutdown.Shutdown) ... WARN_IMAGE_AFTER_SIGNAL image_bridge-4 1797785506.224685853
+ok
+test_replay_and_faults (scripts.e2.test_v635_shutdown.Shutdown) ... ok
+
+----------------------------------------------------------------------
+Ran 9 tests in 1.068s
+
+OK
+navigation 6 preempted 4 return ('6', '4', 'db2f9f1efa1b243ced2de566b3389a30')
+{"cancel_then_success": ["c1390d782fe09ec72c9dc2b3efb7c861"], "nav_aborted_count": 0, "nav_aborted_uuids": [], "nav_terminal_count": 6}
