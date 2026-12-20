@@ -1,0 +1,9 @@
+test_hold (scripts.e2.test_v635_batch.Batch) ... ok
+test_plan (scripts.e2.test_v635_batch.Batch) ... ok
+test_stop (scripts.e2.test_v635_batch.Batch) ... ok
+test_truncated (scripts.e2.test_v635_batch.Batch) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.105s
+
+OK

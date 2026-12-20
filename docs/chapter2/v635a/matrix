@@ -1,0 +1,4 @@
+NOT_RUN historical exploration_end + measured TF -> 12 windows, thresholds .15/.20/.25
+NOT_RUN 635001 frozen evaluator replay, preserved HOLD, negative missing data/median/area
+NOT_RUN scheduler block bounds, spacing, online failure, observer truncation and offline-only HOLD
+NOT_RUN actual ROS outside offline scope
