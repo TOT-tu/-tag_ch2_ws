@@ -2,3 +2,11 @@ NOT_RUN formal.py + batch.review: replay 635062 timeout and successful slots, re
 NOT_RUN evidence checks: reject missing map, observer truncation, cleanup failure, wrong exit and busy oracle
 NOT_RUN sequence: valid failure advances after 20s, infrastructure exception stops
 NOT_RUN frozen batch 26-30 then 31-35, archive and readback
+
+Final INCOMPLETE
+PASS unit5.log 20 tests including 635062 review then successful review (simulated sleep recorded 20), real budget replay, negative evidence tests and synthetic return chain.
+PASS chain2.log 39 isolated E2/E1 slots plus plan validation. chain.log records initial missing repetition in test invocation.
+PASS 635026 and 635029 NOT_SENT, one recovery each. 635086/635027 verified budget failures, 635028/635089/635030 verified success. R1 27 success + 3 scientific losses.
+PASS 635031–635033 success with shutdown warnings. 031 and 033 original coverage NOT_VERIFIED, supplemental PASS only.
+FAIL 635034 SIGKILL and absent collector outputs. PASS hard stop. NOT_RUN 635035.
+PASS archive 3837/3837 independent readback.
