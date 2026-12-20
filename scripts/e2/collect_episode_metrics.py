@@ -339,8 +339,10 @@ class Collector(Node or object):
                           'distance_m': self.boundaries.distance, 'map_received': self.map is not None,
                           'pose_received': self.pose is not None, 'coverage_percent': 'NOT_MEASURED'})
     def request_shutdown(self, reason):
-        self.close_reason = reason; self.shutdown_observed = True
-        if rclpy.ok(): rclpy.shutdown()
+        # Never re-enter the executor or ROS context from a signal handler.
+        if not self.shutdown_observed:
+            self.close_reason = reason
+            self.shutdown_observed = True
     def close(self):
         self.out.mkdir(parents=True, exist_ok=True)
         try:
@@ -378,10 +380,17 @@ def main():
     rclpy.init(); n = Collector(a.output, a.period_s, a.episode_id, a.max_odom_bracket_gap_s, a.max_single_side_delta_s, a.ready_file, a.max_integration_gap_s, a.max_ready_data_age_wall_s)
     def handle(signum, _frame): n.request_shutdown(signal.Signals(signum).name)
     signal.signal(signal.SIGINT, handle); signal.signal(signal.SIGTERM, handle)
-    try: rclpy.spin(n)
+    try:
+        while not n.shutdown_observed and rclpy.ok():
+            rclpy.spin_once(n, timeout_sec=0.1)
     except KeyboardInterrupt: n.request_shutdown('KEYBOARD_INTERRUPT')
     finally:
         if n.close_reason == 'RUNNING': n.close_reason = 'SPIN_EXIT'
-        n.close(); n.destroy_node()
-        if rclpy.ok(): rclpy.shutdown()
+        try:
+            n.close()
+        finally:
+            try:
+                n.destroy_node()
+            finally:
+                if rclpy.ok(): rclpy.shutdown()
 if __name__ == '__main__': main()

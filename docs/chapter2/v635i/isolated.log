@@ -1,0 +1,41 @@
+('SIGINT',) 10 PASS max_signal_to_exit_s 0.1887
+('SIGTERM',) 10 PASS max_signal_to_exit_s 0.1967
+('SIGINT', 'SIGTERM') 10 PASS max_signal_to_exit_s 0.19
+('SIGTERM', 'SIGINT') 10 PASS max_signal_to_exit_s 0.1922
+{"collector_ready": {"episode_id": "ROS-TRANSPORT-TEST-01", "episode_identity_ready": true, "event_subscription_ready": true, "last_valid_clock_receive_monotonic_ns": 37186780921919, "last_valid_odom_receive_monotonic_ns": 37186781344931, "map_ready": false, "map_stamp_ns": null, "numeric_tf_ready": false, "odometry_ready": true, "pid": 640, "process_start_ticks": 3718524, "ready": true, "schema": "tag_ch2_metrics_collector_ready_v1", "sim_clock_ready": true}, "metrics": {"associations": [{"associated_distance_m": 0.06, "association_method": "BOUNDED_LINEAR_INTERPOLATION", "association_status": "PASS", "event": "EXPLORATION_STARTED", "event_id": "ROS-TRANSPORT-TEST-01:1", "interpolation_ratio": 0.5, "left_cumulative_distance_m": 0.0, "left_odom_stamp_ns": 9750000000, "rejection_reason": null, "right_cumulative_distance_m": 0.12, "right_odom_stamp_ns": 10250000000, "source_sim_time_ns": 10000000000}, {"associated_distance_m": 24.06, "association_method": "BOUNDED_LINEAR_INTERPOLATION", "association_status": "PASS", "event": "FRONTIER_EXHAUSTED", "event_id": "ROS-TRANSPORT-TEST-01:2", "interpolation_ratio": 0.5, "left_cumulative_distance_m": 24.0, "left_odom_stamp_ns": 109750000000, "rejection_reason": null, "right_cumulative_distance_m": 24.119999999999997, "right_odom_stamp_ns": 110250000000, "source_sim_time_ns": 110000000000}, {"associated_distance_m": 30.06, "association_method": "BOUNDED_LINEAR_INTERPOLATION", "association_status": "PASS", "event": "RETURN_SUCCEEDED", "event_id": "ROS-TRANSPORT-TEST-01:3", "interpolation_ratio": 0.5, "left_cumulative_distance_m": 30.0, "left_odom_stamp_ns": 134750000000, "rejection_reason": null, "right_cumulative_distance_m": 30.119999999999997, "right_odom_stamp_ns": 135250000000, "source_sim_time_ns": 135000000000}], "distance_measurement_status": "PASS", "distance_source": "odometry_accumulated_distance_m", "episode_id": "ROS-TRANSPORT-TEST-01", "exploration_end_event": "FRONTIER_EXHAUSTED", "explore_distance_m": 24.0, "explore_time_s": 100.0, "measurement_status": "PASS", "missing_reasons": [], "rejections": [{"kind": "ODOMETRY", "reason": "INVALID_TIMESTAMP_OR_POSE"}], "return_dispatch_id": 7, "return_distance_m": 6.0, "return_goal_uuid": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "return_terminal_status": 4, "return_time_s": 25.0, "source_event_ids": ["ROS-TRANSPORT-TEST-01:1", "ROS-TRANSPORT-TEST-01:2", "ROS-TRANSPORT-TEST-01:3"], "time_domain": "sim", "time_measurement_status": "PASS", "total_distance_m": 30.0, "total_time_s": 125.0}, "output": "/tmp/tag_ch2_metric_transport_zn75jqti", "status": "PASS"}
+Exception ignored in: <function Executor.__del__ at 0x738266651c60>
+Traceback (most recent call last):
+  File "/opt/ros/jazzy/lib/python3.12/site-packages/rclpy/executors.py", line 306, in __del__
+    self._sigint_gc.destroy()
+  File "/opt/ros/jazzy/lib/python3.12/site-packages/rclpy/signals.py", line 65, in destroy
+    with self.handle:
+rclpy._rclpy_pybind11.InvalidHandle: cannot use Destroyable because destruction was requested
+test_bounded_interpolation_positive (scripts.e2.test_episode_metric_boundary.EpisodeBoundaryTests.test_bounded_interpolation_positive) ... ok
+test_bracket_and_time_anomaly_are_bounded (scripts.e2.test_episode_metric_boundary.EpisodeBoundaryTests.test_bracket_and_time_anomaly_are_bounded) ... ok
+test_complete_episode_metrics (scripts.e2.test_episode_metric_boundary.EpisodeBoundaryTests.test_complete_episode_metrics) ... ok
+test_completion_crosscheck_rejects_uuid_mismatch (scripts.e2.test_episode_metric_boundary.EpisodeBoundaryTests.test_completion_crosscheck_rejects_uuid_mismatch) ... ok
+test_cross_segment_distance_is_not_admitted (scripts.e2.test_episode_metric_boundary.EpisodeBoundaryTests.test_cross_segment_distance_is_not_admitted) ... ok
+test_duplicate_and_zero_timestamp_are_rejected (scripts.e2.test_episode_metric_boundary.EpisodeBoundaryTests.test_duplicate_and_zero_timestamp_are_rejected) ... ok
+test_event_order_duplicate_and_cross_episode_rejected (scripts.e2.test_episode_metric_boundary.EpisodeBoundaryTests.test_event_order_duplicate_and_cross_episode_rejected) ... ok
+test_frame_change_and_discontinuity_are_rejected (scripts.e2.test_episode_metric_boundary.EpisodeBoundaryTests.test_frame_change_and_discontinuity_are_rejected) ... ok
+test_missing_start_and_wrong_episode_are_not_measured (scripts.e2.test_episode_metric_boundary.EpisodeBoundaryTests.test_missing_start_and_wrong_episode_are_not_measured) ... ok
+test_return_identity_and_terminal_status_are_required (scripts.e2.test_episode_metric_boundary.EpisodeBoundaryTests.test_return_identity_and_terminal_status_are_required) ... ok
+test_time_is_preserved_when_distance_association_is_missing (scripts.e2.test_episode_metric_boundary.EpisodeBoundaryTests.test_time_is_preserved_when_distance_association_is_missing) ... ok
+test_csv_output (scripts.e2.test_experiment_metrics.MetricsTests.test_csv_output) ... ok
+test_distance_and_unreached_target (scripts.e2.test_experiment_metrics.MetricsTests.test_distance_and_unreached_target) ... ok
+test_fixed_denominator_and_expansion (scripts.e2.test_experiment_metrics.MetricsTests.test_fixed_denominator_and_expansion) ... ok
+test_cleanup_pass_word_is_not_sufficient (scripts.e2.test_metric_admission.MetricAdmissionTests.test_cleanup_pass_word_is_not_sufficient) ... ok
+test_complete_admission_uses_production_analyzer (scripts.e2.test_metric_admission.MetricAdmissionTests.test_complete_admission_uses_production_analyzer) ... ok
+test_corrupt_decision_trace_blocks_scientific_admission_but_keeps_completion_analysis (scripts.e2.test_metric_admission.MetricAdmissionTests.test_corrupt_decision_trace_blocks_scientific_admission_but_keeps_completion_analysis) ... ok
+test_derived_distance_mismatch_is_rejected (scripts.e2.test_metric_admission.MetricAdmissionTests.test_derived_distance_mismatch_is_rejected) ... ok
+test_missing_associated_distance_is_rejected (scripts.e2.test_metric_admission.MetricAdmissionTests.test_missing_associated_distance_is_rejected) ... ok
+test_missing_runner_exit_is_rejected (scripts.e2.test_metric_admission.MetricAdmissionTests.test_missing_runner_exit_is_rejected) ... ok
+test_original_oracle_not_applicable (scripts.e2.test_metric_admission.MetricAdmissionTests.test_original_oracle_not_applicable) ... ok
+test_raw_events_are_required (scripts.e2.test_metric_admission.MetricAdmissionTests.test_raw_events_are_required) ... ok
+test_runner_failure_is_preserved (scripts.e2.test_metric_admission.MetricAdmissionTests.test_runner_failure_is_preserved) ... ok
+test_uuid_mismatch_is_not_admitted (scripts.e2.test_metric_admission.MetricAdmissionTests.test_uuid_mismatch_is_not_admitted) ... ok
+
+----------------------------------------------------------------------
+Ran 24 tests in 0.024s
+
+OK

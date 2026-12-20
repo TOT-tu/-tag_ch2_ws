@@ -1,0 +1,51 @@
+test_budget (scripts.e2.test_v635h.ScientificLoss) ... ok
+test_conflicts (scripts.e2.test_v635h.ScientificLoss) ... ok
+test_controller_interval (scripts.e2.test_v635h.ScientificLoss) ... ok
+test_early_invalidation (scripts.e2.test_v635h.ScientificLoss) ... ok
+test_readiness_recovery (scripts.e2.test_v635h.ScientificLoss) ... ok
+test_return (scripts.e2.test_v635h.ScientificLoss) ... ok
+test_sequence (scripts.e2.test_v635h.ScientificLoss) ... Traceback (most recent call last):
+  File "/home/robot/tag_ch2_ws/scripts/e2/v635/trace.py", line 29, in <module>
+    assert not subprocess.check_output(['docker','ps','-q'])
+AssertionError
+ERROR
+test_evidence (scripts.e2.test_v635g.Recovery) ... ok
+test_mapping (scripts.e2.test_v635g.Recovery) ... ok
+test_stop (scripts.e2.test_v635g.Recovery) ... {"failure": "TIME_LIMIT_REACHED", "cancel_then_success": [], "nav_aborted_count": 0, "nav_aborted_uuids": [], "nav_terminal_count": 26}
+PRESTART_RECOVERY 635025 635062
+ok
+test_hold (scripts.e2.test_v635_batch.Batch) ... ok
+test_plan (scripts.e2.test_v635_batch.Batch) ... ok
+test_stop (scripts.e2.test_v635_batch.Batch) ... ok
+test_truncated (scripts.e2.test_v635_batch.Batch) ... ok
+test_cancel_then_success (scripts.e2.test_v635_recovery.Recovery) ... ok
+test_faults (scripts.e2.test_v635_recovery.Recovery) ... ok
+test_production (scripts.e2.test_v635_recovery.Recovery) ... ok
+test_bridge_and_tracker (scripts.e2.test_v635_shutdown.Shutdown) ... ok
+test_image_post_signal_only (scripts.e2.test_v635_shutdown.Shutdown) ... ok
+test_replay_and_faults (scripts.e2.test_v635_shutdown.Shutdown) ... ok
+
+======================================================================
+ERROR: test_sequence (scripts.e2.test_v635h.ScientificLoss)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/robot/tag_ch2_ws/scripts/e2/test_v635h.py", line 14, in test_sequence
+    b.sequence([b.row_for(62),b.row_for(5)],
+  File "/home/robot/tag_ch2_ws/scripts/e2/v635_batch.py", line 101, in sequence
+    run(r)
+  File "/home/robot/tag_ch2_ws/scripts/e2/test_v635h.py", line 15, in <lambda>
+    lambda r: results.append(b.review(r)['episode_status']),delays.append)
+  File "/home/robot/tag_ch2_ws/scripts/e2/v635_batch.py", line 68, in review
+    out = sp.check_output([sys.executable,'-B',TOOLS/(script+'.py'),*args],text=True)
+  File "/usr/lib/python3.10/subprocess.py", line 421, in check_output
+    return run(*popenargs, stdout=PIPE, timeout=timeout, check=True,
+  File "/usr/lib/python3.10/subprocess.py", line 526, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['/usr/bin/python3', '-B', PosixPath('/home/robot/tag_ch2_ws/scripts/e2/v635/trace.py'), 'B2-R1_J_635062']' returned non-zero exit status 1.
+
+----------------------------------------------------------------------
+Ran 20 tests in 1.633s
+
+FAILED (errors=1)
+navigation 6 preempted 4 return ('6', '4', 'db2f9f1efa1b243ced2de566b3389a30')
+{"failure": null, "cancel_then_success": ["c1390d782fe09ec72c9dc2b3efb7c861"], "nav_aborted_count": 0, "nav_aborted_uuids": [], "nav_terminal_count": 6}

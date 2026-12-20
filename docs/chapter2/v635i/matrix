@@ -1,0 +1,4 @@
+NOT_RUN collect_episode_metrics.main in isolated Jazzy: OS SIGINT / SIGTERM / repeated signals in timer callback, 0.1s spin_once, no context shutdown in callback, first reason, flush before destroy before shutdown, child exit <8s
+NOT_RUN read back collector files, boundaries, interval, map/TF, hashes; transport and admission regressions
+NOT_RUN V635H unchanged acceptance and 635034 evidence checkpoint; frozen host preflight
+NOT_RUN formal 35 then 36–40, 20s, hard stop, evidence and Git readback
