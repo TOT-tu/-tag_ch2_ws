@@ -60,6 +60,8 @@ def review(r):
     for script,args in [('formal',[str(r['plan_index'])]),('check',[p.name]),('trace',[p.name]),
                         ('snapshots',[p]),('reason',[p]),('bridge',[Path('runs')/p.name]+
                         ([] if Path(p.name+'.flush.json').exists() else ['--capture']))]:
+        if script=='bridge':
+            args.extend(['--recovered',str(navigation['nav_aborted_count'])])
         out = sp.check_output([sys.executable,'-B',TOOLS/(script+'.py'),*args],text=True)
         print(out,end='')
         if script=='formal':

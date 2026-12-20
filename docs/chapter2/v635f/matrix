@@ -1,0 +1,3 @@
+NOT_RUN production review prior 20: raw bridge, SLAM, tracker, image and normal runs
+NOT_RUN fault injection: pre-signal, wrong PID/time, missing output, forced cleanup, runtime fault, truncation
+NOT_RUN frozen 21–25 then 26–30, stop on hard failure, archive

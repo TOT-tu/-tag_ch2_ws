@@ -1,0 +1,28 @@
+test_image_post_signal_only (scripts.e2.test_v635_shutdown.Shutdown) ... ERROR
+test_replay_and_faults (scripts.e2.test_v635_shutdown.Shutdown) ... ok
+test_hold (scripts.e2.test_v635_batch.Batch) ... ok
+test_plan (scripts.e2.test_v635_batch.Batch) ... ok
+test_stop (scripts.e2.test_v635_batch.Batch) ... ok
+test_truncated (scripts.e2.test_v635_batch.Batch) ... ok
+test_cancel_then_success (scripts.e2.test_v635_recovery.Recovery) ... ok
+test_faults (scripts.e2.test_v635_recovery.Recovery) ... ok
+test_production (scripts.e2.test_v635_recovery.Recovery) ... ok
+
+======================================================================
+ERROR: test_image_post_signal_only (scripts.e2.test_v635_shutdown.Shutdown)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/robot/tag_ch2_ws/scripts/e2/test_v635_shutdown.py", line 55, in test_image_post_signal_only
+    self.assertIn('WARN_SLAM',run(log))
+  File "/home/robot/tag_ch2_ws/scripts/e2/test_v635_shutdown.py", line 54, in run
+    return audit(lines,z,trace,end,sig['wall_ns'])
+  File "/home/robot/tag_ch2_ws/scripts/e2/v635/shutdown.py", line 9, in audit
+    group, = [x for x in trace if x['identity_file']=='benchmark_process_identity.json'
+ValueError: too many values to unpack (expected 1)
+
+----------------------------------------------------------------------
+Ran 9 tests in 1.080s
+
+FAILED (errors=1)
+navigation 6 preempted 4 return ('6', '4', 'db2f9f1efa1b243ced2de566b3389a30')
+{"cancel_then_success": ["c1390d782fe09ec72c9dc2b3efb7c861"], "nav_aborted_count": 0, "nav_aborted_uuids": [], "nav_terminal_count": 6}

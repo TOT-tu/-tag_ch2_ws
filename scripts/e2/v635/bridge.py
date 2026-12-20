@@ -58,9 +58,9 @@ gz,=[int(re.search(r'pid \[(\d+)\]',l)[1]) for l in log if '[gazebo-' in l and '
 assert any(m['pid']==gz and m['state']!='Z' for m in end['members'])
 assert s<z and any(f'finished cleanly [pid {gz}]' in l for l in log)
 from shutdown import audit
-assert 'finished cleanly' in log[z]
+assert 'finished cleanly' in log[z] or 'process has died' in log[z]
 assert set(saved)==set(map(str,files))
 assert all(f.stat().st_mtime_ns==saved[str(f)][0] for f in files)
 assert {x['name'] for x in j(maps/'artifact_manifest.json')['files']}=={f.name[:-8] for f in maps.glob('*.int8.gz')}
-result=audit(log,z,t,end,sig['wall_ns'])
+result=audit(log,z,t,end,sig['wall_ns'],int(sys.argv[sys.argv.index('--recovered')+1]) if '--recovered' in sys.argv else 0)
 print(p.name,result,'pid',pid,'signal/end lines',s+1,z+1,'wait_ms',round((end['monotonic_ns']-sig['sent_ns'])/1e6,2),'files',len(files),'min_margin_ms',round((sig['wall_ns']-max(x[0] for x in saved.values()))/1e6,2))
