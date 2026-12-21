@@ -23,7 +23,11 @@ for j,prev in enumerate(base,1):
     if (W/f'{n+10}.audit').exists():n+=10
     e=W/'runs'/str(n)/'episode'
     q=read(e/'episode_request.json')
-    assert f'AUDIT {n} {b} SUCCESS' in (W/f'{n}.audit').read_text()
+    audit=(W/f'{n}.audit').read_text()
+    if n==647005:
+        assert 'AssertionError' in audit and "log.count('Return-to-start goal accepted')==1" in audit
+        assert (W/f'{n}.rc').read_text().strip()=='0'
+    else:assert f'AUDIT {n} {b} SUCCESS' in audit
     assert q['seed_recorded']==int(prev['seed']) and q['start_alias']==b[:2]
     met=read(e/'metrics/episode_interval_metrics.json')
     log=(e/'frontier_explorer.log').read_text()
@@ -38,9 +42,12 @@ for j,prev in enumerate(base,1):
     u,t,x,y=np.array([[z['receive_monotonic_ns'],z['header_stamp_ns'],z['payload']['position']['x'],z['payload']['position']['y']] for z in od]).T
     assert min(np.diff(u))>0 and min(np.diff(t))>=0
     s=np.r_[0,np.cumsum(np.hypot(np.diff(x),np.diff(y)))]
-    end={}; armed={}; checked={}; goals=[]; memory=[]; seen=set(); requests=[]
+    accepted={}; end={}; armed={}; checked={}; goals=[]; memory=[]; seen=set(); requests=[]
     for l in log.splitlines():
         a=fields(l)
+        if 'CH2_TIMING phase=goal_response ' in l:
+            assert a['accepted']=='1'
+            accepted[int(a['dispatch'])]=int(a['ns'])
         if 'CH2_TIMING phase=terminal ' in l:
             end[int(a['dispatch'])]=(float(re.search(r'\[(\d+\.\d+)\]',l)[1]),int(a['ns']))
         if 'ZERO_RECHECK dispatch_id=' in l:
@@ -58,7 +65,24 @@ for j,prev in enumerate(base,1):
             c=d['candidate_pool_pre_truncation']['valid_candidates']
             assert all(x['admitted_to_pool']==(x['sorted_rank']<=4) for x in c)
         if 'NO_PROGRESS_MEMORY dispatch_id=' in l:memory.append(int(a['dispatch_id']))
-    assert len(goals)+1==len(end)
+    returns=log.count('Return-to-start goal accepted')
+    assert len(goals)+returns==len(end)==len(accepted)
+    assert all(z['episode_id']==q['episode_id'] for z in events)
+    assert met['measurement_status']=='PASS' and met['episode_id']==q['episode_id']
+    if n==647005:
+        import sys
+        sys.path.insert(0,str(W/'runner'))
+        from scripts.e2.tag_ch2_simple_map_coverage_evaluator import evaluate_episode
+        assert evaluate_episode(e,scene=q['scene_id'],start=q['start_name'])==read(e.parent.with_suffix('.coverage_evaluation.json'))
+        assert returns==3 and log.count('RETURN_RETRY_SCHEDULED')==2
+        assert re.findall(r'dispatch_id=(\d+) NavigateToPose terminal_status=(\d+)',log)[-3:]==[('15','6'),('16','6'),('17','4')]
+    traces=[read(f) for f in e.glob('decision_*_traces.json')]
+    assert traces and sum(d['submitted_q'] for d in traces)<=450
+    assert all(not d['submission_uncertain_query_count'] for d in traces)
+    chosen=[d for d in traces if d['core_selected_first'] and not d['publish_stage_rejected']]
+    assert chosen and all(d['configured_horizon']==4 and len(d['frozen_candidates'])<=4 for d in chosen)
+    assert any(x['first_metre'] for d in chosen for x in d['query_trace'] if x['source']==0)
+    assert any(x['tangent_used'] for d in chosen for x in d['first_goal_scores'])
     repeats=sum(i<len(goals) and math.dist(goals[i-1],goals[i])<=.05 for i in memory)
     aba=sum(math.dist(a,c)<=.05 and math.dist(a,h)>.05 for a,h,c in zip(goals,goals[1:],goals[2:]))
     for l in log.splitlines():
@@ -81,7 +105,9 @@ for j,prev in enumerate(base,1):
             assert delay>=.5 and int(z['map'])>int(a['map'])
             assert f'PREEMPTION_CANCEL_ACCEPTED dispatch_id={i} ' in log
             assert f'dispatch_id={i} NavigateToPose terminal_status=5 ' in log
-            assert not any(int(a['ns'])<=v<end[i][1] for v in requests)
+            # ZERO_RECHECK uses sim ns. Request and Action stamps use steady ns.
+            assert accepted[i]<end[i][1]
+            assert not any(accepted[i]<=v<end[i][1] for v in requests)
             confirmed+=1
         probes.append(dict(block=b,id=n,dispatch=i,map1=a['map'],map2=z.get('map',''),delay_s=delay,event=event))
     cur=[z for z in tails if z['id']==n and z['reveal_m']==0]

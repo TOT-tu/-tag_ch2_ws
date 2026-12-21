@@ -1,0 +1,58 @@
+VERBATIM_EXCERPT
+6326ae62bfb66a8d30992f732bdbded7530ea9e70faee7c6a3cd841708d78aa3  offline/initial.log
+MAKEFLAGS=-j2
+CMAKE_BUILD_PARALLEL_LEVEL=2
+MAKEFLAGS=-j2
+CMAKE_BUILD_PARALLEL_LEVEL=2
+Summary: 3 packages finished [2min 48s]
+PASS_TARGET test_tag_ch2_v6_7_candidate_gain_prefilter
+PASS_TARGET test_tag_ch2_decision_cycle
+PASS_TARGET test_tag_ch2_full_plancost
+PASS_TARGET test_tag_ch2_v6_4_max_feasible_dp
+PASS_TARGET test_tag_ch2_v6_1_explorer_acceptance
+[ RUN      ] PreemptionFlowTests.EarlyZeroProbeFreshStableAndTrustedTerminal
+/exp/test/test_preemption_flow.cpp:621: Failure
+[  FAILED  ] PreemptionFlowTests.EarlyZeroProbeFreshStableAndTrustedTerminal (16 ms)
+[  FAILED  ] PreemptionFlowTests.EarlyZeroProbeFreshStableAndTrustedTerminal
+28ca96b737063a693ec98f4789faac5657e06680b848039342f0f98c5868c8a6  offline/build.log
+MAKEFLAGS=-j2
+CMAKE_BUILD_PARALLEL_LEVEL=2
+MAKEFLAGS=-j2
+CMAKE_BUILD_PARALLEL_LEVEL=2
+Summary: 3 packages finished [29.5s]
+PASS_TARGET test_tag_ch2_v6_7_candidate_gain_prefilter
+PASS_TARGET test_tag_ch2_decision_cycle
+PASS_TARGET test_tag_ch2_full_plancost
+PASS_TARGET test_tag_ch2_v6_4_max_feasible_dp
+PASS_TARGET test_tag_ch2_v6_1_explorer_acceptance
+[ RUN      ] PreemptionFlowTests.EarlyZeroProbeFreshStableAndTrustedTerminal
+[       OK ] PreemptionFlowTests.EarlyZeroProbeFreshStableAndTrustedTerminal (17 ms)
+PASS_TARGET test_preemption_flow
+PASS_TARGET test_unified_navigation_dispatch
+PASS_TARGET test_control_service_and_idle
+PASS_TARGET test_tag_ch2_v6_7_prefilter_production
+PASS_TARGET test_tag_ch2_v6_1_r2_prepilot_rework
+e404432c190f53a9d8dd4c7a64b40e12affd8dce1f9b531da3eba618fcaa1da8  build.log
+MAKEFLAGS=-j2
+CMAKE_BUILD_PARALLEL_LEVEL=2
+MAKEFLAGS=-j2
+CMAKE_BUILD_PARALLEL_LEVEL=2
+Summary: 3 packages finished [3min 5s]
+81433539517cdf609b26357beb655423af066f92c3e56cb438117a71c0b3df61  pre.log
+HOST_DISPLAY_PASS
+OpenGL renderer string: llvmpipe (LLVM 20.1.2, 256 bits)
+1000 1000 drwxrwxr-x runs
+1000 1000 -rw-r--r-- runs/write_probe
+f7522f7228a11246e44cb1466ebb0b36ece7d8ceb83499a3c980644b33dd9525  chain.log
+647001 pilot E2 E1 PASS
+647011 pilot E2 E1 PASS
+647002 pilot E2 E1 PASS
+647012 pilot E2 E1 PASS
+647003 pilot E2 E1 PASS
+647013 pilot E2 E1 PASS
+647004 pilot E2 E1 PASS
+647014 pilot E2 E1 PASS
+647005 pilot E2 E1 PASS
+647015 pilot E2 E1 PASS
+Ran 2 tests in 55.244s
+OK
