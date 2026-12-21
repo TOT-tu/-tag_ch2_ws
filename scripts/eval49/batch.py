@@ -10,7 +10,7 @@ import sys
 import time
 from contracts import D,IMAGE,plan,validate_request,completed,require,read
 from audit import audit
-from contracts import probe,wfd_recovery
+from contracts import probe,wfd_recovery,wfd_probe,wfd_trial
 from shutdown import exits
 
 ROOT = D.parents[1]
@@ -101,8 +101,10 @@ def run(r):
         sp.run(['docker','rm',cid],check=True)
         require(not output('docker','ps','-aq','--no-trunc','--filter','id='+cid),'REMOVE')
         (folder/'removed.json').write_text(json.dumps(dict(id=cid,status=status)))
-    if r==probe():
+    if r in (probe(),wfd_probe()):
         exits(ep,probe=True)
+        if r==wfd_probe():
+            check_gate(ep)
         result = dict(request=r,starts=0)
     else:
         result = audit(ep,r)
@@ -131,6 +133,21 @@ def verify_not_started(folder):
             read(folder/'removed.json')['id']==read(folder/'container.json')['id'],'UNCLEAN')
 
 
+def check_gate(e):
+    require(read(e/'request.json')==wfd_probe(),'PROBE_ID')
+    params = read(e/'prestart_parameter_readback.json')
+    audit_gate = read(e/'prestart_start_gate_audit.json')
+    require(params['status']=='PASS' and params['episode_id']==audit_gate['episode_id']==wfd_probe()['episode_id']
+            and params['parameter_results']['/evaluation'][0]['actual_value'] is True
+            and audit_gate['start_attempted_monotonic_ns'] is None,'PARAMETERS')
+    samples = [v for v in map(json.loads,(e/'timeline.jsonl').read_text().splitlines()) if v['kind']=='POSE_SAMPLE']
+    require(len(samples)==1,'SAMPLE_COUNT')
+    s = samples[0]
+    require(0<s['clock_ns'] and abs(s['clock_ns']-s['tf_ns'])<10**9 and
+            0<=s['map_receive_age_s']<5 and params['readback_completed_monotonic_ns']<
+            s['monotonic_ns']<audit_gate['gate_completed_monotonic_ns'],'FRESHNESS')
+
+
 def pending(root,rows):
     # A scene filter must not hide a previous HOLD in another block.
     done = set()
@@ -138,7 +155,20 @@ def pending(root,rows):
     if (root/'649003').exists():
         verify_not_started(root/'649003')
         slots[2] = wfd_recovery()
+        if (root/'649013').exists():
+            old = root/'649013'
+            for name in ('episode/request.json','episode/timeline.jsonl','episode/cleanup.json',
+                         'episode/metrics/episode_boundary_events.jsonl','episode/nav_diagnostic/observer_status.json',
+                         'removed.json','container.log'):
+                require((old/name).read_bytes()==(WORK/'readresume/TAG_CH2_V649/runs/649013'/name).read_bytes(),
+                        'WFD_PARENT_CHANGED')
+            require((root/'649010/accepted.json').is_file(),'WFD_PROBE_REQUIRED')
+            exits(root/'649010/episode',probe=True)
+            check_gate(root/'649010/episode')
+            slots[2] = wfd_trial()
         rows = [slots[2] if r==plan()[2] else r for r in rows]
+        if slots[2]==wfd_trial() and not completed(root,slots[2]):
+            require(rows and rows[0]['run_id'] in (649001,649023) and slots[2] in rows,'WFD_FIRST')
     for r in slots:
         if r==plan()[0] and (root/'649001/removed.json').is_file():
             import hashlib
@@ -156,7 +186,7 @@ def pending(root,rows):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument('mode',choices=['plan','preflight','probe','pilot'])
+    parser.add_argument('mode',choices=['plan','preflight','probe','wfd-probe','pilot'])
     parser.add_argument('--scene',choices=['bookstore','corridor'])
     parser.add_argument('--block')
     args = parser.parse_args()
@@ -166,6 +196,10 @@ def main():
         return
     with (WORK/'batch.lock').open('a') as lock:
         fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
+        if args.mode=='wfd-probe':
+            preflight([wfd_probe()])
+            run(wfd_probe())
+            return
         if args.mode=='probe':
             preflight([probe()])
             run(probe())

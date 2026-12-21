@@ -28,6 +28,11 @@ def main():
         adapter.prepare(manifest)
         pose_gate(r,cfg,a)
         trace("READINESS_RPC",warnings=lifecycle(E))
+        if r['status']=='NO_START' and r['method']=='WFD':
+            adapter.gate(probe_only=True)
+            adapter.node.destroy_node()
+            trace('NOT_SENT')
+            return
         if r['status']=='NO_START':
             adapter.wait(adapter.discovered)
             adapter.spin()

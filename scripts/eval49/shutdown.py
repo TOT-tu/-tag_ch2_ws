@@ -37,7 +37,10 @@ def exits(e,probe=False):
         warnings.append(dict(node=node,pid=pid,code=code))
     if probe:
         require(not warnings,'PROBE_CHILD_EXIT')
-        require(len(groups)==4 and [x['kind'] for x in events if x['kind'] in
+        expected = {'benchmark','collector','observer'}
+        if read(e/'request.json')['method']=='O12':
+            expected.add('explorer')
+        require({x['role'] for x in groups}==expected and [x['kind'] for x in events if x['kind'] in
                 ('START_ATTEMPT','NOT_SENT')]==['NOT_SENT'],'PROBE_START')
         obs = read(e/'nav_diagnostic/observer_status.json')
         nav = e/'nav_diagnostic/navigate_status.jsonl'

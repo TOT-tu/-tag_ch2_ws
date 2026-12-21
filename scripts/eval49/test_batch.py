@@ -69,3 +69,15 @@ class Tests(unittest.TestCase):
                 print('{"kind":"START_ATTEMPT"}',file=f)
             with self.assertRaisesRegex(ValueError,'START_UNCERTAIN'):
                 pending(Path(d),plan())
+
+    def test_new_admission(self):
+        from batch import RUNS,wfd_probe,wfd_trial
+        self.assertEqual(wfd_probe()['status'],'NO_START')
+        self.assertEqual(wfd_trial()['seed'],plan()[2]['seed'])
+        self.assertNotEqual(wfd_trial()['run_id'],wfd_probe()['run_id'])
+        import shutil
+        with tempfile.TemporaryDirectory() as d:
+            for n in ('649003','649013'):
+                shutil.copytree(RUNS/n,Path(d)/n)
+            with self.assertRaisesRegex(ValueError,'WFD_PROBE_REQUIRED'):
+                pending(Path(d),plan())

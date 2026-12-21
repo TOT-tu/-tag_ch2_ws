@@ -76,7 +76,7 @@ class Session:
     def before_start(self):
         self.spin()
 
-    def gate(self):
+    def gate(self,*,probe_only=False):
         self.wait(self.discovered,45)
         status,data = self.read_parameters()
         data['episode_id'] = self.ep
@@ -88,7 +88,7 @@ class Session:
         require(0<now-data['readback_completed_monotonic_ns']<5e9,'READBACK_STALE')
         save('prestart_start_gate_audit.json',dict(episode_id=self.ep,
              readback_completed_monotonic_ns=data['readback_completed_monotonic_ns'],
-             start_attempted_monotonic_ns=now))
+             gate_completed_monotonic_ns=now,start_attempted_monotonic_ns=None if probe_only else now))
         self.deadline = time.monotonic()+600
 
 
@@ -185,8 +185,9 @@ class External(Session):
 
     def checked_pose(self,t,stamp,now):
         age = now-stamp
-        trace('POSE_SAMPLE',clock_ns=now,tf_ns=stamp,age_ns=age)
-        require(time.monotonic()-self.received<5,'STALE_MAP')
+        map_age = time.monotonic()-self.received
+        trace('POSE_SAMPLE',clock_ns=now,tf_ns=stamp,age_ns=age,map_receive_age_s=map_age)
+        require(0<=map_age<5,'STALE_MAP')
         require(abs(age)<1e9,'STALE_TF')
         p = Pose()
         p.position.x,p.position.y = t.transform.translation.x,t.transform.translation.y
