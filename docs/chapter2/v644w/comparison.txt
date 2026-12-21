@@ -1,0 +1,6 @@
+partial to stop 644003 370.99754877566204 178.684480438429 0.498706455
+distance by 180 s 98.82939903727835
+644003 O (12/8)  |  stopped at 371.0 s 80 ('80', '5', 'aa54f47c29505edf025964f2359e4dbc') NOT_MEASURED {'explore_distance_m': 'NOT_MEASURED', 'explore_time_s': 'NOT_MEASURED', 'return_time_s': 'NOT_MEASURED', 'total_time_s': 'NOT_MEASURED'} queries 0 selected 0 infeasible reductions 0
+partial to stop 644002 191.86052142653713 84.55912777233256 0.499901101
+distance by 180 s 84.55912777233256
+644002 J (4/4)  |  stopped at 191.9 s 27 ('27', '5', 'f1f866e7a95ab77cf07792382f265b98') NOT_MEASURED {'explore_distance_m': 'NOT_MEASURED', 'explore_time_s': 'NOT_MEASURED', 'return_time_s': 'NOT_MEASURED', 'total_time_s': 'NOT_MEASURED'} queries 262 selected 30 infeasible reductions 0

@@ -1,0 +1,435 @@
+diff --git a/pilot.sha256 b/pilot.sha256
+new file mode 100644
+index 0000000000000000000000000000000000000000..9a1191b3f98a2974762830d402b4e26b12b5a300
+--- /dev/null
++++ b/pilot.sha256
+@@ -0,0 +1,16 @@
++cebc2911a62579df1a4878263aa6c1d1aa2e83b1338bf9496cdcd56d295d5652  scripts/e1/e1_runtime_readiness.py
++435e3de49662ab8660576276c4565bf4e494d823b61521829c899abd2a371816  scripts/e1/prestart_parameter_gate.py
++6ff90124ce060e34cc4b1f318395f4347e86f69d39cf88ba853198f007d6c09b  scripts/e1/readiness_responses.py
++3e52d5944f621f3f83db238fe2c8d55d7e97ec1df10401756620992225d8cf8c  scripts/e1/run_e1_online.sh
++dfd105c60a0bedb939af1ab814b4d9108bc30d1f374948ab99045a793200d58f  scripts/e2/config/warehouse_multistart_starts.json
++2363a4c55514d887bd3579a027c610ca5969ae27c03c542b3218e7db2ac6bf6d  scripts/e2/config/warehouse_roi_definition.json
++9ab968647e45887380141f82d36ab464667bc0eb5e49a7999cfba9ea73e5aaee  scripts/e2/e2_experiment_config.py
++ba83a8aa4cc07043558f25da4e534ceb8dc7b7552fbdfd99aff53b356f037a14  scripts/e2/e2_pilot_configuration.json
++8f30189ddedd3a8e4e50a51d2b8d2fefc49d4fff9fef58e7daba2aa65608229c  scripts/e2/formal_seed.py
++20723074b37bf8c760094ebd2899fb73db978370fcc98925e2ea0a74b7ea6531  scripts/e2/multistart_contract.py
++cb5f48e7b384ec6df2d95066d552ee01a25d1b2773d5e23954a1ffa22dea07e6  scripts/e2/prepare_multistart_spawn.py
++67ecade51a26d8dea83d3c889726f65dcf2dee6822296227f719aa3e1b10e8e9  scripts/e2/read_gazebo_entity_pose.py
++6bf7a265cdae508fcf1a84f70db799041741eb40ca2a34d8c405040e783e5c43  scripts/e2/run_ch2_formal_bookstore.sh
++746c16a8217b80af9005fab73ff104ff3b3ba431d6bb5971ad64ae6680685423  scripts/e2/run_e2_experiment.sh
++461659aed2253b826ba7ace76f3ef1986da8c5d4f70adf97880f3bdd5921331a  scripts/e2/v641_pilot.py
++cdcdb5ac7b6ec5e61b488830fbc662b13be933a7708784efae1e62280fe42d8c  scripts/e2/validate_ch2_formal_bookstore.py
+diff --git a/scripts/e1/e1_runtime_readiness.py b/scripts/e1/e1_runtime_readiness.py
+index 94f7ef43b1ce72167e24fe0433993370ab0e8527..2496cfe0176c09503d52970abc5f4df15433ecc4 100644
+--- a/scripts/e1/e1_runtime_readiness.py
++++ b/scripts/e1/e1_runtime_readiness.py
+@@ -191 +191 @@ def main() -> int:
+-        resume = time.monotonic() + 10.0
++        resume = time.monotonic() + 3.0
+diff --git a/scripts/e1/prestart_parameter_gate.py b/scripts/e1/prestart_parameter_gate.py
+index 5b6ebb49885adf8a0544040f224c5f00e125c841..70cef11c3d275944537085907c3f6e512f5c6dcc 100644
+--- a/scripts/e1/prestart_parameter_gate.py
++++ b/scripts/e1/prestart_parameter_gate.py
+@@ -63 +63 @@ MODE_CONTRACTS: dict[str, dict[str, Any]] = {
+-        "full_plancost_episode_query_budget": 450,
++        "full_plancost_episode_query_budget": 1200,
+@@ -77 +77 @@ MODE_CONTRACTS: dict[str, dict[str, Any]] = {
+-        "full_plancost_episode_query_budget": 450,
++        "full_plancost_episode_query_budget": 1200,
+@@ -91 +91 @@ MODE_CONTRACTS: dict[str, dict[str, Any]] = {
+-        "full_plancost_episode_query_budget": 450,
++        "full_plancost_episode_query_budget": 1200,
+@@ -105 +105 @@ MODE_CONTRACTS: dict[str, dict[str, Any]] = {
+-        "full_plancost_episode_query_budget": 450,
++        "full_plancost_episode_query_budget": 1200,
+@@ -248 +248 @@ def expected_parameters(
+-        "episode_query_budget": 450,
++        "episode_query_budget": 1200,
+diff --git a/scripts/e1/readiness_responses.py b/scripts/e1/readiness_responses.py
+index 6a3d6938578abe9beee39054eb50d39f2987fbf0..7c876831e1e26fe0180732330d7c94658a4aebaa 100644
+--- a/scripts/e1/readiness_responses.py
++++ b/scripts/e1/readiness_responses.py
+@@ -39 +39 @@ def assess(root, before_start=False):
+-          stable["phase_started_ns"] - first["checked_ns"] >= 10**10, "PHASE_CONTINUITY")
++          stable["phase_started_ns"] - first["checked_ns"] >= 3*10**9, "PHASE_CONTINUITY")
+@@ -63 +63 @@ def assess(root, before_start=False):
+-    if str(params["run_id"]).startswith("CH2_V641_PILOT_"):
++    if str(params["run_id"]).startswith("CH2_V644W_PILOT_FULL_"):
+@@ -69 +69 @@ def assess(root, before_start=False):
+-              actual.get("full_plancost_episode_query_budget") == 450, "V641_PARAMETERS")
++              actual.get("full_plancost_episode_query_budget") == 1200, "V641_PARAMETERS")
+diff --git a/scripts/e1/run_e1_online.sh b/scripts/e1/run_e1_online.sh
+index 15ed9afc107385a9d9da976c407b2aa45f12b533..46cae07997a2ff7a91df69d641edc0f42cc7aae8 100755
+--- a/scripts/e1/run_e1_online.sh
++++ b/scripts/e1/run_e1_online.sh
+@@ -8 +8 @@ OUTPUT_DIRECTORY=""
+-DURATION_S=600
++DURATION_S=1200
+@@ -259,3 +259,3 @@ if [[ "$ALGORITHM_ID" == FULL_PLANCOST_* ]]; then
+-  MAX_PLANNER_SUBMISSIONS="${MAX_PLANNER_SUBMISSIONS:-450}"
+-  EPISODE_QUERY_BUDGET_OVERRIDE="${EPISODE_QUERY_BUDGET_OVERRIDE:-450}"
+-  if [[ "$MAX_PLANNER_SUBMISSIONS" != 450 || "$EPISODE_QUERY_BUDGET_OVERRIDE" != "$MAX_PLANNER_SUBMISSIONS" ]]; then
++  MAX_PLANNER_SUBMISSIONS="${MAX_PLANNER_SUBMISSIONS:-1200}"
++  EPISODE_QUERY_BUDGET_OVERRIDE="${EPISODE_QUERY_BUDGET_OVERRIDE:-1200}"
++  if [[ "$MAX_PLANNER_SUBMISSIONS" != 1200 || "$EPISODE_QUERY_BUDGET_OVERRIDE" != "$MAX_PLANNER_SUBMISSIONS" ]]; then
+@@ -282 +282 @@ LIFECYCLE_QUERIES="${OUTPUT_DIRECTORY:-.}/nav2_lifecycle_queries.jsonl"
+-[[ "$SCENE" == bookstore || "$SCENE" == corridor ]] || { echo "invalid scene: $SCENE" >&2; exit 2; }
++[[ "$SCENE" == bookstore || "$SCENE" == warehouse ]] || { echo "invalid scene: $SCENE" >&2; exit 2; }
+@@ -287 +287 @@ else
+-  [[ "$START_NAME" == C0 || "$START_NAME" == C1 || "$START_NAME" == C2 ]] || { echo "invalid start name: $START_NAME" >&2; exit 2; }
++  [[ "$START_NAME" == W0 || "$START_NAME" == C1 || "$START_NAME" == C2 ]] || { echo "invalid start name: $START_NAME" >&2; exit 2; }
+@@ -1307 +1307 @@ if [[ "$CALIBRATION_ONLY" == true || "$START_BENCHMARK" == true ]]; then
+-  [[ "$SCENE" != corridor ]] || pose_world=corridor
++  [[ "$SCENE" != warehouse ]] || pose_world=warehouse
+diff --git a/scripts/e2/config/warehouse_multistart_starts.json b/scripts/e2/config/warehouse_multistart_starts.json
+new file mode 100644
+index 0000000000000000000000000000000000000000..1e7a34977f1386af1ef488fa434b221bdbc8489b
+--- /dev/null
++++ b/scripts/e2/config/warehouse_multistart_starts.json
+@@ -0,0 +1 @@
++{"schema": "warehouse_probe", "scene_id": "warehouse", "coordinate_frame": "world", "coordinate_units": {"position": "m", "yaw": "rad"}, "benchmark_image_id": "sha256:8a4fb7bc31bc7ea81893e34e5d979acd02bf8f220ed95f17c56500242c2a1e59", "benchmark_launch_sha256": "8813cea52654d9c1c880886f18f6007addbf59a55d0bdce9c29f7862dc829fdb", "benchmark_spawn_launch_sha256": "a867ef966408d1c3e7674a87f5aa92b7c038297a84b3c581e962f2193469a689", "benchmark_world_sha256": "f0974c8045ff10baa8872baecccd3b18be62e44f299d93665fcf0ee5357bde82", "starts": {"W0": {"world_x_m": -12.97, "world_y_m": 8.23, "world_z_m": 0.1, "world_yaw_rad": 1.58, "source": "launch.sh warehouse"}}, "runtime_status": "NOT_VERIFIED"}
+diff --git a/scripts/e2/config/warehouse_roi_definition.json b/scripts/e2/config/warehouse_roi_definition.json
+new file mode 100644
+index 0000000000000000000000000000000000000000..bd836631ee0de9ed815b9b1028d1b87ef748148d
+--- /dev/null
++++ b/scripts/e2/config/warehouse_roi_definition.json
+@@ -0,0 +1 @@
++{"scene_id": "warehouse", "world_sha256": "f0974c8045ff10baa8872baecccd3b18be62e44f299d93665fcf0ee5357bde82", "reference_admission": "NOT_VERIFIED"}
+diff --git a/scripts/e2/e2_experiment_config.py b/scripts/e2/e2_experiment_config.py
+index 03014b3db908f108fd2f42fea5059994c80175f9..d8a5a9f82ea94b2fe721535fbefb828f54b5a013 100755
+--- a/scripts/e2/e2_experiment_config.py
++++ b/scripts/e2/e2_experiment_config.py
+@@ -8 +8 @@ PILOT_COMMON = {"max_candidates": 12, "planning_horizon": 8, "use_sim_time": Tru
+-SCENES = ("bookstore", "corridor")
++SCENES = ("bookstore", "warehouse")
+@@ -16 +16 @@ _FULL_PLANCOST_COMMON = {
+-    "full_plancost_episode_query_budget": 450,
++    "full_plancost_episode_query_budget": 1200,
+diff --git a/scripts/e2/e2_pilot_configuration.json b/scripts/e2/e2_pilot_configuration.json
+index 905ba9a4c49cdfbb99a37afbe7dd03b37be0e003..fccaea5332154601eef198848fa476fe0e6dcaa0 100644
+--- a/scripts/e2/e2_pilot_configuration.json
++++ b/scripts/e2/e2_pilot_configuration.json
+@@ -4 +4 @@
+-  "scenes": ["bookstore", "corridor"],
++  "scenes": ["bookstore", "warehouse"],
+@@ -10,4 +10,4 @@
+-    "FULL_PLANCOST_DP_V1": {"mode": "tag_ch2_refinement", "query_budget": 16, "max_candidates": 4, "planning_horizon": 3, "dp_budget": 32, "phase1_alpha": 0.4, "distance_weight": 1.0, "sensor_range_m": 0.0, "gain_exponent": 0.0, "candidate_gain_exponent": 0.0, "relative_cost_slack": 0.1, "orientation_weight": 0.2, "full_plancost_max_decision_requests": 150, "full_plancost_episode_query_budget": 450, "use_sim_time": true},
+-    "FULL_PLANCOST_DA_V1": {"mode": "tag_ch2_refinement", "query_budget": 16, "max_candidates": 4, "planning_horizon": 3, "dp_budget": 32, "phase1_alpha": 0.4, "distance_weight": 1.0, "sensor_range_m": 0.0, "gain_exponent": 0.0, "candidate_gain_exponent": 0.0, "relative_cost_slack": 0.1, "orientation_weight": 0.2, "full_plancost_max_decision_requests": 150, "full_plancost_episode_query_budget": 450, "use_sim_time": true},
+-    "FULL_PLANCOST_DIRECTION_V1": {"mode": "tag_ch2_refinement", "query_budget": 16, "max_candidates": 4, "planning_horizon": 3, "dp_budget": 32, "phase1_alpha": 0.4, "distance_weight": 1.0, "sensor_range_m": 0.0, "gain_exponent": 0.0, "candidate_gain_exponent": 0.0, "relative_cost_slack": 0.1, "orientation_weight": 0.2, "full_plancost_max_decision_requests": 150, "full_plancost_episode_query_budget": 450, "use_sim_time": true},
+-    "FULL_PLANCOST_DA_DIRECTION_V1": {"mode": "tag_ch2_refinement", "query_budget": 16, "max_candidates": 4, "planning_horizon": 3, "dp_budget": 32, "phase1_alpha": 0.4, "distance_weight": 1.0, "sensor_range_m": 0.0, "gain_exponent": 0.0, "candidate_gain_exponent": 0.0, "relative_cost_slack": 0.1, "orientation_weight": 0.2, "full_plancost_max_decision_requests": 150, "full_plancost_episode_query_budget": 450, "use_sim_time": true}
++    "FULL_PLANCOST_DP_V1": {"mode": "tag_ch2_refinement", "query_budget": 16, "max_candidates": 4, "planning_horizon": 3, "dp_budget": 32, "phase1_alpha": 0.4, "distance_weight": 1.0, "sensor_range_m": 0.0, "gain_exponent": 0.0, "candidate_gain_exponent": 0.0, "relative_cost_slack": 0.1, "orientation_weight": 0.2, "full_plancost_max_decision_requests": 150, "full_plancost_episode_query_budget": 1200, "use_sim_time": true},
++    "FULL_PLANCOST_DA_V1": {"mode": "tag_ch2_refinement", "query_budget": 16, "max_candidates": 4, "planning_horizon": 3, "dp_budget": 32, "phase1_alpha": 0.4, "distance_weight": 1.0, "sensor_range_m": 0.0, "gain_exponent": 0.0, "candidate_gain_exponent": 0.0, "relative_cost_slack": 0.1, "orientation_weight": 0.2, "full_plancost_max_decision_requests": 150, "full_plancost_episode_query_budget": 1200, "use_sim_time": true},
++    "FULL_PLANCOST_DIRECTION_V1": {"mode": "tag_ch2_refinement", "query_budget": 16, "max_candidates": 4, "planning_horizon": 3, "dp_budget": 32, "phase1_alpha": 0.4, "distance_weight": 1.0, "sensor_range_m": 0.0, "gain_exponent": 0.0, "candidate_gain_exponent": 0.0, "relative_cost_slack": 0.1, "orientation_weight": 0.2, "full_plancost_max_decision_requests": 150, "full_plancost_episode_query_budget": 1200, "use_sim_time": true},
++    "FULL_PLANCOST_DA_DIRECTION_V1": {"mode": "tag_ch2_refinement", "query_budget": 16, "max_candidates": 4, "planning_horizon": 3, "dp_budget": 32, "phase1_alpha": 0.4, "distance_weight": 1.0, "sensor_range_m": 0.0, "gain_exponent": 0.0, "candidate_gain_exponent": 0.0, "relative_cost_slack": 0.1, "orientation_weight": 0.2, "full_plancost_max_decision_requests": 150, "full_plancost_episode_query_budget": 1200, "use_sim_time": true}
+diff --git a/scripts/e2/formal_seed.py b/scripts/e2/formal_seed.py
+index 72e68632afb2c6180532260f946bb0574d36a67c..a2752a41bf90e577c1f3610495c692a6805fc0dd 100644
+--- a/scripts/e2/formal_seed.py
++++ b/scripts/e2/formal_seed.py
+@@ -8 +8 @@ from pathlib import Path
+-from scripts.e2.formal_slot import row_for
++from scripts.e2.v641_pilot import row_for
+@@ -22 +22 @@ def seed_identity(slot):
+-    prefix = "corridor_" if row["scene_id"] == "corridor" else ""
++    prefix = "warehouse_" if row["scene_id"] == "warehouse" else ""
+@@ -24 +24 @@ def seed_identity(slot):
+-                episode_id=f"CH2_V641_PILOT_{MODE}_{prefix}{row['start_name']}_{run}")
++                episode_id=f"CH2_V644W_PILOT_{MODE}_{prefix}{row['start_name']}_{run}")
+@@ -31 +31 @@ def seeded_launch(original, slot):
+-    world = f"/opt/benchmark_ws/simulation/worlds/{row['scene_id']}/{row['scene_id']}.world"
++    world = f"/opt/benchmark_ws/simulation/worlds/{row['scene_id']}/{row['scene_id']}.sdf"
+@@ -44 +44 @@ def seeded_launch(original, slot):
+-    gz_args = f'{{world_path}} -r -v -v1 --seed {row["seed"]}'
++    gz_args = f'{{world_path}} -s -r -v -v1 --seed {row["seed"]}'
+@@ -62 +62 @@ def check_launch(slot, episode):
+-    world = f'/opt/benchmark_ws/simulation/worlds/{scene}/{scene}.world'
++    world = f'/opt/benchmark_ws/simulation/worlds/{scene}/{scene}.sdf'
+@@ -65,2 +65,2 @@ def check_launch(slot, episode):
+-            or argv[2:9] != ['sim', world, '-r', '-v', '-v1', '--seed', str(row['seed'])]
+-            or argv[9:10] != ['--force-version'] or len(argv) != 11):
++            or argv[2:10] != ['sim', world, '-s', '-r', '-v', '-v1', '--seed', str(row['seed'])]
++            or argv[10:11] != ['--force-version'] or len(argv) != 12):
+diff --git a/scripts/e2/multistart_contract.py b/scripts/e2/multistart_contract.py
+index bbf9a696de381f4fa60b72c36dcd97e396ba84c7..b8bd6352ba5a4605def09067cde5cbf3cace32a0 100644
+--- a/scripts/e2/multistart_contract.py
++++ b/scripts/e2/multistart_contract.py
+@@ -23,8 +23,8 @@ FROZEN = {
+-    "corridor": {
+-        "starts": "e7e9936ffc291ee0c238719020f3322474d7aa0030f997f05d50f2abea4d967d",
+-        "roi": "504ec6a9df2d0642fab133639db45b0e0b8967aae169a5802982d1b3affbe141",
+-        "world": "2b52a0ad88202c2f2b72f39a9101340ae9b9443c4245356c7a2c6ea11a5c07de",
+-        "start_file": "scripts/e2/config/corridor_multistart_starts.json",
+-        "roi_file": "scripts/e2/config/corridor_roi_definition.json",
+-        "world_file": "corridor/corridor.world",
+-        "aliases": {"C0": "C0", "C1": "C1", "C2": "C2"},
++    "warehouse": {
++        "starts": "dfd105c60a0bedb939af1ab814b4d9108bc30d1f374948ab99045a793200d58f",
++        "roi": "2363a4c55514d887bd3579a027c610ca5969ae27c03c542b3218e7db2ac6bf6d",
++        "world": "f0974c8045ff10baa8872baecccd3b18be62e44f299d93665fcf0ee5357bde82",
++        "start_file": "scripts/e2/config/warehouse_multistart_starts.json",
++        "roi_file": "scripts/e2/config/warehouse_roi_definition.json",
++        "world_file": "warehouse/warehouse.sdf",
++        "aliases": {"W0": "W0", "C1": "C1", "C2": "C2"},
+@@ -61 +61 @@ def resolve_scene_start(
+-        if selector in {"B0", "B1", "B2", "C0", "C1", "C2"}:
++        if selector in {"B0", "B1", "B2", "W0", "C1", "C2"}:
+@@ -69 +69 @@ def resolve_scene_start(
+-    world_path = world_root / contract["world_file"]
++    world_path = Path("/home/robot/TAG_CH2_V644W/warehouse.sdf") if scene=="warehouse" and not Path("/.dockerenv").exists() else world_root / contract["world_file"]
+@@ -198 +198 @@ def identity_contract_error(value: dict[str, Any]) -> str | None:
+-        if str(value.get("episode_id", "")).startswith("CH2_V641_PILOT_"):
++        if str(value.get("episode_id", "")).startswith("CH2_V644W_PILOT_"):
+@@ -200 +200,2 @@ def identity_contract_error(value: dict[str, Any]) -> str | None:
+-            if algorithm != MODE:
++            from scripts.e2.v641_pilot import method
++            if algorithm != method(value["run_id"]):
+@@ -203 +204 @@ def identity_contract_error(value: dict[str, Any]) -> str | None:
+-            expected = canonical_sha256(["V641_RECOVERY_641002" if value["run_id"] == 641006 else "V641_PILOT", expected])
++            expected = canonical_sha256(["V644W_PILOT", expected])
+diff --git a/scripts/e2/prepare_multistart_spawn.py b/scripts/e2/prepare_multistart_spawn.py
+index 2fcf0d85396e8e2e766a2fe1078260403068642d..0f0a07d9090f4db9a6d9dad8da7b89f56896a428 100644
+--- a/scripts/e2/prepare_multistart_spawn.py
++++ b/scripts/e2/prepare_multistart_spawn.py
+@@ -33 +33 @@ def prepare(start_name, config_path, launch_path, spawn_launch_path, world_path,
+-            scene == "corridor" and start_name not in {"C0", "C1", "C2"}):
++            scene == "warehouse" and start_name not in {"W0", "C1", "C2"}):
+@@ -51 +51 @@ def prepare(start_name, config_path, launch_path, spawn_launch_path, world_path,
+-        "corridor": ("-8.11", "0.31", "0.10", "0.00"),
++        "warehouse": ("-12.97", "8.23", "0.10", "1.58"),
+@@ -69 +69 @@ def prepare(start_name, config_path, launch_path, spawn_launch_path, world_path,
+-    default_start = "S0" if scene == "bookstore" else "C0"
++    default_start = "S0" if scene == "bookstore" else "W0"
+@@ -109 +109 @@ def main():
+-    parser.add_argument("--scene", choices=("bookstore", "corridor"), default="bookstore")
++    parser.add_argument("--scene", choices=("bookstore", "warehouse"), default="bookstore")
+@@ -116 +116 @@ def main():
+-        else "corridor_multistart_starts.json")
++        else "warehouse_multistart_starts.json")
+@@ -127 +127 @@ def main():
+-        from scripts.e2.formal_slot import row_for
++        from scripts.e2.v641_pilot import row_for
+@@ -142 +142 @@ def main():
+-        root / "simulation/worlds" / args.scene / f"{args.scene}.world",
++        root / "simulation/worlds" / args.scene / f"{args.scene}.sdf",
+diff --git a/scripts/e2/read_gazebo_entity_pose.py b/scripts/e2/read_gazebo_entity_pose.py
+index be9862626a617ef8dc4a6eeeb073f2c815c276a7..cfcdead2eec6725c27f4a94fb08fe115c9c98b55 100644
+--- a/scripts/e2/read_gazebo_entity_pose.py
++++ b/scripts/e2/read_gazebo_entity_pose.py
+@@ -158 +158 @@ def main():
+-    p.add_argument('--scene',choices=('bookstore','corridor'),default='bookstore')
++    p.add_argument('--scene',choices=('bookstore','warehouse'),default='bookstore')
+@@ -165 +165 @@ def main():
+-    if a.world != {"bookstore": "default", "corridor": "corridor"}[a.scene]:
++    if a.world != {"bookstore": "default", "warehouse": "warehouse"}[a.scene]:
+@@ -176 +176 @@ def main():
+-        aliases={f'C{i}':f'C{i}' for i in range(3)}
++        aliases={f'W{i}':f'W{i}' for i in range(3)}
+diff --git a/scripts/e2/run_ch2_formal_bookstore.sh b/scripts/e2/run_ch2_formal_bookstore.sh
+index e7eadd01ee981626d90c43c2716b84b107a80031..8e8ec6c8f7477f796da9f5c89a248f6242b9a969 100755
+--- a/scripts/e2/run_ch2_formal_bookstore.sh
++++ b/scripts/e2/run_ch2_formal_bookstore.sh
+@@ -35 +35 @@ done
+-[[ "$scene" == bookstore || "$scene" == corridor ]] || { echo SCENE_INVALID >&2; exit 2; }
++[[ "$scene" == bookstore || "$scene" == warehouse ]] || { echo SCENE_INVALID >&2; exit 2; }
+@@ -83 +83 @@ if [[ "$mode" == --offline-preflight ]]; then
+-    corridor) world=/home/robot/autonomous-exploration-demo-benchmark/simulation/worlds/corridor/corridor.world ;;
++    warehouse) world=/home/robot/autonomous-exploration-demo-benchmark/simulation/worlds/warehouse/warehouse.sdf ;;
+@@ -178,3 +178,3 @@ if [[ "$mode" == --readiness-only || "$engineering_pilot" == true || -n "$formal
+-    corridor:C0) start_name=C0; start_alias=C0 ;;
+-    corridor:C1) start_name=C1; start_alias=C1 ;;
+-    corridor:C2) start_name=C2; start_alias=C2 ;;
++    warehouse:W0) start_name=W0; start_alias=W0 ;;
++    warehouse:C1) start_name=C1; start_alias=C1 ;;
++    warehouse:C2) start_name=C2; start_alias=C2 ;;
+@@ -190,0 +191 @@ fi
++"$v641" || exit 78
+@@ -192,2 +193,2 @@ if "$v641"; then
+-  [[ "$engineering_pilot" == true && -z "$formal_slot" && "$algorithm" == full_plancost_da_direction &&
+-     "$candidate_gain_exponent" == 0.0 && "$evidence" == "/home/robot/TAG_CH2_V641/runs/$run_id" ]] || exit 78
++  [[ "$engineering_pilot" == true && -z "$formal_slot" && "$algorithm" =~ ^(original|full_plancost_da_direction)$ &&
++     "$candidate_gain_exponent" == 0.0 && "$evidence" == "/home/robot/TAG_CH2_V644W/runs/$run_id" ]] || exit 78
+@@ -196 +197 @@ if "$v641"; then
+-  episode_prefix=CH2_V641_PILOT
++  episode_prefix=CH2_V644W_PILOT
+@@ -234 +235 @@ prod_paths=(
+-  scripts/e2/config/corridor_multistart_starts.json scripts/e2/config/corridor_roi_definition.json
++  scripts/e2/config/warehouse_multistart_starts.json scripts/e2/config/warehouse_roi_definition.json
+@@ -269,2 +270,2 @@ fi
+-if [[ "$v641" == true && "$run_id" == 641006 && "$runtime_sha" == 6480f61cc9ee62ac819e08371302ea5bfc926296 ]]; then
+-  lock=docs/chapter2/v641/recovery.sha256
++if [[ "$v641" == true && "$run_id" =~ ^64400[12]$ && "$runtime_sha" == 6480f61cc9ee62ac819e08371302ea5bfc926296 ]]; then
++  lock=pilot.sha256
+@@ -313 +314 @@ fi
+-world="/home/robot/autonomous-exploration-demo-benchmark/simulation/worlds/$scene/$scene.world"
++world="/home/robot/TAG_CH2_V644W/warehouse.sdf"
+@@ -327 +328 @@ episode_id="${episode_prefix}_${algorithm_id}_${start_name}_$run_id"
+-if [[ "$scene" == corridor ]]; then episode_id="${episode_prefix}_${algorithm_id}_corridor_${start_name}_$run_id"; fi
++if [[ "$scene" == warehouse ]]; then episode_id="${episode_prefix}_${algorithm_id}_warehouse_${start_name}_$run_id"; fi
+@@ -347,2 +348,2 @@ fi
+-if [[ -n "$formal_slot" || "$scene" == corridor || "$start_name" == S2 || "$start_name" == S1 ]]; then
+-  python3 -m scripts.e2.scene_start_audit --scene "$scene" --start "$start_name" >"$evidence.geometry.json" || {
++if [[ -n "$formal_slot" || "$scene" == warehouse || "$start_name" == S2 || "$start_name" == S1 ]]; then
++  python3 /home/robot/TAG_CH2_V644W/geometry.py --scene "$scene" --start "$start_name" >"$evidence.geometry.json" || {
+@@ -375 +376 @@ if ! container_id=$(docker create --name "$container" --runtime runc --network b
+-  -v "$runtime_checkout:/runtime_source:ro" \
++  -v "$runtime_checkout:/runtime_source:ro" -v "$world:/opt/benchmark_ws/simulation/worlds/warehouse/warehouse.sdf:ro" -v /home/robot/TAG_CH2_V644W/assets:/assets:ro \
+@@ -412 +413 @@ if ! container_id=$(docker create --name "$container" --runtime runc --network b
+-      --scene-sha "$(sha256sum "/opt/benchmark_ws/simulation/worlds/$7/$7.world" | cut -d " " -f1)" \
++      --scene-sha "$(sha256sum "/opt/benchmark_ws/simulation/worlds/$7/$7.sdf" | cut -d " " -f1)" \
+@@ -416,2 +417 @@ if ! container_id=$(docker create --name "$container" --runtime runc --network b
+-      --nav-stall-observer-config scripts/e2/nav_stall_observer_bookstore_velocity_v1.json \
+-      --enable-raw-costmap-pair-observability
++      --nav-stall-observer-config scripts/e2/nav_stall_observer_bookstore_velocity_v1.json
+@@ -578,29 +578 @@ if [[ -f "$evidence/episode/metrics/full_map_artifacts/artifact_manifest.json" ]
+-  roi_args=(--roi "$repo/TAG_CH2_BOOKSTORE_SIMPLE_INDOOR_ROI_V1.json")
+-  if [[ -n "$formal_slot" || "$engineering_pilot" == true || "$scene" == corridor || "$start_name" == S2 ]]; then
+-    roi_args=(--scene "$scene" --start "$start_name")
+-  fi
+-  eval_stdout=$(mktemp)
+-  eval_stderr=$(mktemp)
+-  set +e
+-  python3 -m scripts.e2.tag_ch2_simple_map_coverage_evaluator \
+-    --episode-root "$evidence/episode" \
+-    "${roi_args[@]}" \
+-    --output "$evidence.coverage_evaluation.json" >"$eval_stdout" 2>"$eval_stderr"
+-  eval_rc=$?
+-  set -e
+-  python3 - "$evidence.coverage_evaluation_execution.json" "$eval_rc" "$eval_stdout" "$eval_stderr" "$evidence.coverage_evaluation.json" <<'PYPOSTEVAL'
+-import json, pathlib, sys
+-rc=int(sys.argv[2]); out=pathlib.Path(sys.argv[3]); err=pathlib.Path(sys.argv[4]); result=pathlib.Path(sys.argv[5])
+-payload={'schema':'tag_ch2_simple_map_coverage_execution_v1','status':'PASS' if rc==0 and result.is_file() else 'FAIL','exit_code':rc,'stdout':out.read_text(errors='replace')[:4096],'stderr':err.read_text(errors='replace')[:4096],'result_path':str(result)}
+-if rc != 0 or not result.is_file():
+-    result.write_text(json.dumps({'schema':'tag_ch2_simple_map_coverage_result_v1','status':'EVALUATION_FAILED','reason':'coverage evaluator exited non-zero; raw episode evidence retained','evaluator_exit_code':rc},indent=2,sort_keys=True)+'\n')
+-pathlib.Path(sys.argv[1]).write_text(json.dumps(payload,indent=2,sort_keys=True)+'\n')
+-PYPOSTEVAL
+-  rm -f "$eval_stdout" "$eval_stderr"
+-  if [[ -n "$formal_slot" ]]; then
+-    if [[ "$eval_rc" != 0 ]] || ! python3 -c 'import json,sys; sys.exit(json.load(open(sys.argv[1])).get("formal_coverage_qualification")!="FIXED_ROI_METRIC_QUALIFIED")' "$evidence.coverage_evaluation.json"; then
+-      echo HOLD_FORMAL_COVERAGE_UNVERIFIED >>"$evidence.blocked"
+-      exit 78
+-    fi
+-  fi
+-  [[ "$eval_rc" == 0 ]] || exit "$eval_rc"
++  echo '{"status":"NOT_VERIFIED","reason":"warehouse probe has no qualified ROI"}' >"$evidence.coverage_evaluation.json"
+diff --git a/scripts/e2/run_e2_experiment.sh b/scripts/e2/run_e2_experiment.sh
+index 0f03e0d994a6c305cf4e7514662e415aec9f1d7e..b588124d58a1722528360eecd2d7ec8370bebe34 100755
+--- a/scripts/e2/run_e2_experiment.sh
++++ b/scripts/e2/run_e2_experiment.sh
+@@ -20 +20 @@ deployment_manifest=""
+-duration_s=600
++duration_s=1200
+@@ -137 +137 @@ fi
+-[[ "$scene" == bookstore || "$scene" == corridor ]] || { echo E2_SCENE_INVALID >&2; exit 2; }
++[[ "$scene" == bookstore || "$scene" == warehouse ]] || { echo E2_SCENE_INVALID >&2; exit 2; }
+@@ -141 +141 @@ else
+-  [[ "$start_name" == C0 || "$start_name" == C1 || "$start_name" == C2 ]] || { echo E2_START_NAME_INVALID >&2; exit 2; }
++  [[ "$start_name" == W0 || "$start_name" == C1 || "$start_name" == C2 ]] || { echo E2_START_NAME_INVALID >&2; exit 2; }
+@@ -151 +151 @@ fi
+-if [[ -z "$formal_slot" && "$mode" == run && ( "$scene" == corridor || "$start_name" == S2 ) && "$engineering_pilot" != true ]]; then
++if [[ -z "$formal_slot" && "$mode" == run && ( "$scene" == warehouse || "$start_name" == S2 ) && "$engineering_pilot" != true ]]; then
+@@ -212 +212 @@ if os.environ.get("TAG_CH2_V641_REFERENCE"):
+-            or not episode_id.startswith('CH2_V641_PILOT_')
++            or not episode_id.startswith('CH2_V644W_PILOT_')
+@@ -216 +216 @@ if os.environ.get("TAG_CH2_V641_REFERENCE"):
+-    algo_cfg.update(planning_horizon=4, path_tangent=True, reverse_guard=True)
++    if algorithm_id != "ORIGINAL_MRTSP": algo_cfg.update(planning_horizon=4, path_tangent=True, reverse_guard=True)
+@@ -291 +291 @@ if [[ "$mode" == "preflight" || "$mode" == "run" || "$mode" == "readiness" ]]; t
+-  episode_limit=450
++  episode_limit=1200
+diff --git a/scripts/e2/v635/one.sh b/scripts/e2/v635/one.sh
+index 78920a31d501abbf3e79bdfb21c8cf426aeffd00..25545674e65484befb1e2ddb95413d046a6abf38 100644
+--- a/scripts/e2/v635/one.sh
++++ b/scripts/e2/v635/one.sh
+@@ -7 +7 @@ base=$name
+-if (( id >= 641001 && id <= 641006 )); then
++if (( id >= 644001 && id <= 644002 )); then
+@@ -9 +9 @@ if (( id >= 641001 && id <= 641006 )); then
+-  test "$PWD" = "$D" && test "$name" = "$id" || exit 78
++  test "$PWD" = "/home/robot/TAG_CH2_V644W" && test "$name" = "$id" || exit 78
+@@ -24 +24 @@ p=$E/runs/${base}_$id
+-if (( id >= 641001 && id <= 641006 )); then p=$E/runs/$id; fi
++if (( id >= 644001 && id <= 644002 )); then p=$E/runs/$id; fi
+@@ -30 +30 @@ export D
+-     timeout 260 docker exec -i "$cid" bash -ec 'set +u; source /opt/ros/jazzy/setup.bash; source /opt/benchmark_ws/install/setup.bash; source /validation/install/setup.bash; python3 - "$1"' watch "${p##*/}" <"$tools/watch.py" >"$name.live" 2>"$name.live.err"
++     timeout 1800 docker exec -i "$cid" bash -ec 'set +u; source /opt/ros/jazzy/setup.bash; source /opt/benchmark_ws/install/setup.bash; source /validation/install/setup.bash; python3 - "$1"' watch "${p##*/}" <"$tools/watch.py" >"$name.live" 2>"$name.live.err"
+diff --git a/scripts/e2/v641_pilot.py b/scripts/e2/v641_pilot.py
+index d14904226162ede8d3584c217e90fc891314cdf4..c0590b855c6161448b6910ffe3a173e5ca288de3 100644
+--- a/scripts/e2/v641_pilot.py
++++ b/scripts/e2/v641_pilot.py
+@@ -1,45 +1,11 @@
+-"""V6.41 engineering identities. Reference numbers only select an archived seed."""
+-from scripts.e2.formal_slot import row_for
+-
+-REFERENCES = {641001: 12, 641006: 30, 641003: 32, 641004: 50, 641005: 25}
+-MODE = 'FULL_PLANCOST_DA_DIRECTION_V1'
+-
+-
+-def reference(run_id, scene, alias, repetition, seed):
+-    slot = REFERENCES.get(int(run_id))
+-    if slot is None:
+-        raise ValueError('V641_ID')
+-    row = row_for(slot)
+-    if (scene, alias, int(repetition), int(seed), 'J') != (
+-            row['scene_id'], row['block_id'].split('-')[0],
+-            int(row['block_id'][-1]), row['seed'], row['method']):
+-        raise ValueError('V641_PAIR')
+-    return slot
+-
+-
+-def recovery_parent():
+-    import json
+-    from pathlib import Path
+-    root = Path('/home/robot/TAG_CH2_V641/runs')
+-    e = root/'641002/episode'
+-    def require(ok):
+-        if not ok:
+-            raise ValueError('V641_RECOVERY_PARENT')
+-    reg = json.loads((root.parents[1]/'TAG_CH2_RUN_ID_REGISTRY.json').read_text())['reservations']
+-    parent = json.loads((root/'641002.identity.json').read_text())['entry']
+-    require([x for x in reg if x['run_id'] in (641002,641006)] == [parent])
+-    require(parent['run_id']==641002 and parent['start_alias']=='C2')
+-    fields = (e/'process_cleanup_summary.txt').read_text().splitlines()
+-    require(all(x in fields for x in ['start_request_state=NOT_SENT','stage_aborted=PRE_START_LIFECYCLE_FAIL',
+-        'cleanup_control_session=CONFIRMED','cleanup_benchmark_process=CONFIRMED','oracle_cleanup=NOT_APPLICABLE']))
+-    require(not (e/'explorer_start.log').exists() and not (e/'frontier_explorer.log').exists())
+-    require([x['kind'] for x in json.loads((e/'runtime_stop_timeline.json').read_text())['events']]==['SESSION_STARTED'])
+-    require('absent_verified=true' in (root/'641002.cleanup.txt').read_text())
+-    require(not list(root.glob('641006*')))
+-
+-
+-if __name__ == '__main__':
+-    import sys
+-    if sys.argv[1] == "641006":
+-        recovery_parent()
+-    print(reference(*sys.argv[1:]))
++import sys,os
++REFERENCES={644001:644001,644002:644002}
++def method(i):
++    return {644001:'ORIGINAL_MRTSP',644002:'FULL_PLANCOST_DA_DIRECTION_V1'}[int(i)]
++MODE=method(os.environ.get('TAG_CH2_V641_REFERENCE') or 644001)
++def row_for(i):
++    return dict(scene_id='warehouse',start_name='W0',seed=20264401,method=method(i))
++def reference(run_id,scene,alias,repetition,seed):
++    if (scene,alias,int(repetition),int(seed))!=('warehouse','W0',1,20264401):raise ValueError('PAIR')
++    return REFERENCES[int(run_id)]
++if __name__=='__main__':print(reference(*sys.argv[1:]))
+diff --git a/scripts/e2/validate_ch2_formal_bookstore.py b/scripts/e2/validate_ch2_formal_bookstore.py
+index 5a193fe9881d29b3dca692c4557f3d61e6417208..8de099e7bb58ba8f030972dbd08ba42cd556a976 100644
+--- a/scripts/e2/validate_ch2_formal_bookstore.py
++++ b/scripts/e2/validate_ch2_formal_bookstore.py
+@@ -33 +33 @@ FROZEN = {
+-    'config': '6e352455962c53b71a651bbcb7537e8993266f03e4854db2e391137ccbc90d11',
++    'config': 'ba83a8aa4cc07043558f25da4e534ceb8dc7b7552fbdfd99aff53b356f037a14',
+@@ -96 +96,2 @@ def validate(repo, explorer, world, algorithm, strategy, algorithm_sha, explorer
+-        if mode != 'FULL_PLANCOST_DA_DIRECTION_V1':
++        from scripts.e2.v641_pilot import MODE
++        if mode != MODE:
+@@ -98 +99 @@ def validate(repo, explorer, world, algorithm, strategy, algorithm_sha, explorer
+-        expected_plan_key = canonical_sha256(['V641_RECOVERY_641002' if os.environ['TAG_CH2_V641_REFERENCE']=='30' else 'V641_PILOT', expected_plan_key])
++        expected_plan_key = canonical_sha256(['V644W_PILOT', expected_plan_key])
+@@ -115 +116 @@ def validate(repo, explorer, world, algorithm, strategy, algorithm_sha, explorer
+-            config.get('full_plancost_episode_query_budget') != 450):
++            config.get('full_plancost_episode_query_budget') != 1200):
+@@ -180 +181 @@ def main():
+-    p.add_argument('--scene', choices=('bookstore', 'corridor'), default='bookstore')
++    p.add_argument('--scene', choices=('bookstore', 'warehouse'), default='bookstore')

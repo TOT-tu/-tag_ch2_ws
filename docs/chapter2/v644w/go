@@ -1,0 +1,13 @@
+set -eo pipefail
+export PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=$PWD/runner
+id=$1
+case $id in 644003) method=original;; 644002) method=full_plancost_da_direction;; *) exit 78;; esac
+test "$(cat batch.sha)" = "$(git -C runner rev-parse HEAD)"
+sha256sum --quiet -c scene.sha
+args=(--real-execution-authorized --v641-pilot --engineering-pilot --seed 20264401 --deployment /home/robot/TAG_CH2_V641/deploy --run-id "$id" --repetition 1 --scene warehouse --start W0 --evidence "$PWD/runs/$id" --algorithm "$method")
+if [[ "$2" == static ]];then
+ cd runner
+ sed '/^python3 scripts\/c4\/check_and_reserve_run_identity.py --run-id/,$d' scripts/e2/run_ch2_formal_bookstore.sh | sed 's|repo=$(cd "$(dirname "$0")/../.." \&\& pwd)|repo=$PWD|' | bash -s -- --runtime-checkout /home/robot/TAG_CH2_V641/source "${args[@]}"
+else
+ bash runner/scripts/e2/v635/one.sh "$id" "$id" "${args[@]}"
+fi

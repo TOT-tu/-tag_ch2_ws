@@ -1,0 +1,1 @@
+docker run --rm --network none -v "$PWD/warehouse.sdf:/tmp/warehouse.sdf:ro" -v "$PWD/assets:/assets:ro" autonomous-exploration-benchmark:jazzy-harmonic bash -c 'head /tmp/warehouse.sdf >&2; gz sdf -p /tmp/warehouse.sdf'
