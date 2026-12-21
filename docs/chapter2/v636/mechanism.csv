@@ -1,0 +1,5 @@
+method,rounds,completed,scored,multi,higher_than_min,direction_flip,dp_median_ms,queries,dispatched,currency_truncated
+P,207,171,171,,0,,0.046942,2537,169,156
+A,130,100,100,50,15,,0.0471595,1405,99,86
+D,159,128,127,34,14,,0.046637,1851,123,113
+J,169,139,139,48,18,4,0.047109,1894,139,114

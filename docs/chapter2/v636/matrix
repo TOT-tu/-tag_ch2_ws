@@ -1,0 +1,4 @@
+PASS 60 unique plan IDs, 12 complete blocks, seed/identity/start and endpoint audit
+PASS full matrix permutation cross-check and diagnostic coverage, query count, decision and goal closure
+PASS successful pairs J-P,J-A,J-D,J-O,A-P,D-P, missingness and scene/start stratification
+PASS offline regression (4 tests), export and chart inspection
