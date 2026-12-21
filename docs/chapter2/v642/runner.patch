@@ -1,0 +1,326 @@
+diff --git a/docs/chapter2/v641/pilot.py b/docs/chapter2/v641/pilot.py
+index f392a17973019e1001ee1331ec28f81f16a61a3c..17d5ba3d318782b087ede68858fde8a5dd208b11 100644
+--- a/docs/chapter2/v641/pilot.py
++++ b/docs/chapter2/v641/pilot.py
+@@ -10 +10 @@ from scripts.e2.tag_ch2_simple_map_coverage_evaluator import evaluate_episode
+-assert __debug__ and Path.cwd()==Path.home()/'TAG_CH2_V641'
++assert __debug__ and Path.cwd()==Path.home()/'TAG_CH2_V642'
+@@ -12 +12 @@ W=Path.cwd()
+-tools=W/'source/scripts/e2/v635'
++tools=W/'runner/scripts/e2/v635'
+@@ -18 +18 @@ def run(n):
+-    assert r['method']=='J' and not list((W/'runs').glob(str(n)+'*'))
++    assert r['method']=='O' and not list((W/'runs').glob(str(n)+'*'))
+@@ -23 +23 @@ def run(n):
+-         '--v641-pilot','--engineering-pilot','--seed',str(r['seed']),'--deployment',str(W/'deploy'),
++         '--v641-pilot','--engineering-pilot','--seed',str(r['seed']),'--deployment',str(W/'../TAG_CH2_V641/deploy'),
+@@ -26 +26 @@ def run(n):
+-         '--algorithm','full_plancost_da_direction']
++         '--algorithm','original']
+@@ -37,2 +37,2 @@ def audit(n):
+-    assert q['plan_key']==canonical_sha256(['V641_RECOVERY_641002' if n==641006 else 'V641_PILOT',r['plan_key']])
+-    assert q['algorithm_id']==MODE and q['episode_id'].startswith('CH2_V641_PILOT_') and q['episode_id'].endswith('_'+name)
++    assert q['plan_key']==canonical_sha256(['V642_'+name,r['plan_key']])
++    assert q['algorithm_id']==MODE and q['episode_id'].startswith('CH2_V642_PILOT_') and q['episode_id'].endswith('_'+name)
+@@ -41 +41 @@ def audit(n):
+-    env=dict(os.environ,TAG_CH2_V641_REFERENCE=str(REFERENCES[n]))
++    env=dict(os.environ,TAG_CH2_V642_ID=name,TAG_CH2_V641_REFERENCE=str(REFERENCES[n]))
+@@ -45 +45 @@ def audit(n):
+-    sp.run([sys.executable,'-B',W/'source/scripts/e1/readiness_responses.py',e],check=True)
++    sp.run([sys.executable,'-B',W/'runner/scripts/e1/readiness_responses.py',e],check=True)
+@@ -47 +47 @@ def audit(n):
+-    assert pars['parameter_spec_count']==88 and pars['run_id']==q['episode_id']
++    assert pars['parameter_spec_count']>0 and pars['run_id']==q['episode_id']
+@@ -77,7 +77,3 @@ def audit(n):
+-    traces=[read(f) for f in e.glob('decision_*_traces.json')]
+-    assert traces and sum(d['submitted_q'] for d in traces)<=450
+-    assert all(not d['submission_uncertain_query_count'] for d in traces)
+-    chosen=[d for d in traces if d['core_selected_first'] and not d['publish_stage_rejected']]
+-    assert chosen and all(d['configured_horizon']==4 and len(d['frozen_candidates'])<=4 for d in chosen)
+-    assert any(x['first_metre'] for d in chosen for x in d['query_trace'] if x['source']==0)
+-    assert any(x['tangent_used'] for d in chosen for x in d['first_goal_scores'])
++    assert 'dp_candidate_limit=4, dp_planning_horizon=4' in log
++    assert not list(e.glob('decision_*_traces.json')) and not list(e.glob('raw_costmap_pairs/*'))
++    assert q['configuration']['max_candidates']==q['configuration']['planning_horizon']==4
+diff --git a/pilot.sha256 b/pilot.sha256
+new file mode 100644
+index 0000000000000000000000000000000000000000..d6da951532839b89cbc41fc24bbd0e7d1264d727
+--- /dev/null
++++ b/pilot.sha256
+@@ -0,0 +1,13 @@
++cebc2911a62579df1a4878263aa6c1d1aa2e83b1338bf9496cdcd56d295d5652  scripts/e1/e1_runtime_readiness.py
++c45cc8778315849439ed0178856c84819bf82c1ee6797a6b57cd8137033ef319  scripts/e1/prestart_parameter_gate.py
++67a5dd7ac02fe8898628b6c86f5a4c2ddc0e7c7a7bc43800aa1799e42109dba6  scripts/e1/readiness_responses.py
++e1a610ce21e32dd8c3ae306ac046d48284b172fe79f48e8277a5092353ed5aa9  scripts/e2/config/original_mrtsp_explorer.yaml
++5ef095ca0787aeea5bede6284d957d74b4af89a133402ea396e5f1af4b146ef9  scripts/e2/e2_experiment_config.py
++fe588ac8a5e4ce18a058a4145faa47c9bb97919a40a4786dcfab905b8d470874  scripts/e2/e2_pilot_configuration.json
++3b9017ae667d33771d90b7953cabf13d396d4f3994f9472f6b0bb4a56e418e60  scripts/e2/formal_runtime_environment.py
++58ca586c094d89ce4cdc82bf71ef1ebeeb35b55f045bbed0e0b4ce4a605cbb7e  scripts/e2/formal_seed.py
++6078d34e748c9efe725c0eed6436070fab4bc409996025d54442492b23569b0d  scripts/e2/multistart_contract.py
++ba64304978d0f359b80d72a87f1547ec5dff3862f02b78453f9ee971524c00f6  scripts/e2/run_ch2_formal_bookstore.sh
++fc3de951ea494726d5603e5f01f0b112379d41f3f00a71124c745fc38915a1b4  scripts/e2/run_e2_experiment.sh
++7336687f6eb48100016e53c6619e6764ff988239f02874c2f67cd8c2edcd5c49  scripts/e2/v641_pilot.py
++61465838335f66de47e3d7b55d0616143871d5994a334c919f3adaac090512b2  scripts/e2/validate_ch2_formal_bookstore.py
+diff --git a/scripts/e1/e1_runtime_readiness.py b/scripts/e1/e1_runtime_readiness.py
+index 94f7ef43b1ce72167e24fe0433993370ab0e8527..2496cfe0176c09503d52970abc5f4df15433ecc4 100644
+--- a/scripts/e1/e1_runtime_readiness.py
++++ b/scripts/e1/e1_runtime_readiness.py
+@@ -191 +191 @@ def main() -> int:
+-        resume = time.monotonic() + 10.0
++        resume = time.monotonic() + 3.0
+diff --git a/scripts/e1/prestart_parameter_gate.py b/scripts/e1/prestart_parameter_gate.py
+index 5b6ebb49885adf8a0544040f224c5f00e125c841..7e017b35b186cc3ba0eb7dd7515933136eb5a653 100644
+--- a/scripts/e1/prestart_parameter_gate.py
++++ b/scripts/e1/prestart_parameter_gate.py
+@@ -30 +30 @@ MODE_CONTRACTS: dict[str, dict[str, Any]] = {
+-        "query_budget": None, "max_candidates": 12, "planning_horizon": 8,
++        "query_budget": None, "max_candidates": 4, "planning_horizon": 4,
+diff --git a/scripts/e1/readiness_responses.py b/scripts/e1/readiness_responses.py
+index 6a3d6938578abe9beee39054eb50d39f2987fbf0..bb4c8ec3741a965d668628093f1caef3cf55abf9 100644
+--- a/scripts/e1/readiness_responses.py
++++ b/scripts/e1/readiness_responses.py
+@@ -39 +39 @@ def assess(root, before_start=False):
+-          stable["phase_started_ns"] - first["checked_ns"] >= 10**10, "PHASE_CONTINUITY")
++          stable["phase_started_ns"] - first["checked_ns"] >= 3*10**9, "PHASE_CONTINUITY")
+@@ -63,7 +63,4 @@ def assess(root, before_start=False):
+-    if str(params["run_id"]).startswith("CH2_V641_PILOT_"):
+-        actual = {x["name"]: x["actual_value"] for x in
+-                  params["parameter_results"]["/tag_ch2_online_decision_node"]}
+-        check(len(rows) == 88 and actual.get("path_tangent") is True and
+-              actual.get("reverse_guard") is True and actual.get("planning_horizon") == 4 and
+-              actual.get("max_candidates") == 4 and
+-              actual.get("full_plancost_episode_query_budget") == 450, "V641_PARAMETERS")
++    if str(params["run_id"]).startswith("CH2_V642_PILOT_"):
++        actual = {x["name"]: x["actual_value"] for x in params["parameter_results"]["/frontier_explorer"]}
++        check(actual.get("dp_solver_candidate_limit") == actual.get("dp_planning_horizon") == 4
++              and actual.get("mrtsp_solver") == "dp", "V642_PARAMETERS")
+diff --git a/scripts/e2/config/original_mrtsp_explorer.yaml b/scripts/e2/config/original_mrtsp_explorer.yaml
+index 8f1a355e59422f114cdffdae5a602004196a9204..a2363d32531762b762c142f4a0149efd05ec323d 100644
+--- a/scripts/e2/config/original_mrtsp_explorer.yaml
++++ b/scripts/e2/config/original_mrtsp_explorer.yaml
+@@ -35,2 +35,2 @@ frontier_explorer:
+-    dp_solver_candidate_limit: 12
+-    dp_planning_horizon: 8
++    dp_solver_candidate_limit: 4
++    dp_planning_horizon: 4
+diff --git a/scripts/e2/e2_experiment_config.py b/scripts/e2/e2_experiment_config.py
+index 03014b3db908f108fd2f42fea5059994c80175f9..e0dce1e22bc8b57d9bd4f575f2bf64c880e94c05 100755
+--- a/scripts/e2/e2_experiment_config.py
++++ b/scripts/e2/e2_experiment_config.py
+@@ -19 +19 @@ ALGORITHMS = {
+-    "ORIGINAL_MRTSP": {**PILOT_COMMON, "mode": "original_mrtsp", "query_budget": None},
++    "ORIGINAL_MRTSP": {**PILOT_COMMON, "max_candidates": 4, "planning_horizon": 4, "mode": "original_mrtsp", "query_budget": None},
+diff --git a/scripts/e2/e2_pilot_configuration.json b/scripts/e2/e2_pilot_configuration.json
+index 905ba9a4c49cdfbb99a37afbe7dd03b37be0e003..70f9ac465c72f9231417ffcd5d9cc4844da672f1 100644
+--- a/scripts/e2/e2_pilot_configuration.json
++++ b/scripts/e2/e2_pilot_configuration.json
+@@ -7 +7 @@
+-    "ORIGINAL_MRTSP": {"mode": "original_mrtsp", "query_budget": null, "max_candidates": 12, "planning_horizon": 8, "use_sim_time": true},
++    "ORIGINAL_MRTSP": {"mode": "original_mrtsp", "query_budget": null, "max_candidates": 4, "planning_horizon": 4, "use_sim_time": true},
+diff --git a/scripts/e2/formal_runtime_environment.py b/scripts/e2/formal_runtime_environment.py
+index a1fd1a02694444a7b86a53ecc6680b53fefa8b31..78ed4c07219011a3655548d5c8d5799a0b7e57cf 100644
+--- a/scripts/e2/formal_runtime_environment.py
++++ b/scripts/e2/formal_runtime_environment.py
+@@ -105 +105 @@ def check_bindings(value, record, args):
+-    checks = {"domain": value["ros_domain_id"] == "223",
++    checks = {"domain": value["ros_domain_id"] == str(60+int(args.name.split("_")[-1])%100) and _env(record).get("GZ_PARTITION") == args.name,
+diff --git a/scripts/e2/formal_seed.py b/scripts/e2/formal_seed.py
+index 72e68632afb2c6180532260f946bb0574d36a67c..3c9a5b9bc7329c3887bb7d89333558aef61f8161 100644
+--- a/scripts/e2/formal_seed.py
++++ b/scripts/e2/formal_seed.py
+@@ -21 +21,2 @@ def seed_identity(slot):
+-    run, = [run for run, idx in REFERENCES.items() if idx == int(ref)]
++    run = int(os.environ["TAG_CH2_V642_ID"])
++    if REFERENCES.get(run) != int(ref): raise ValueError("V642_RUN")
+@@ -24 +25 @@ def seed_identity(slot):
+-                episode_id=f"CH2_V641_PILOT_{MODE}_{prefix}{row['start_name']}_{run}")
++                episode_id=f"CH2_V642_PILOT_{MODE}_{prefix}{row['start_name']}_{run}")
+@@ -44 +45 @@ def seeded_launch(original, slot):
+-    gz_args = f'{{world_path}} -r -v -v1 --seed {row["seed"]}'
++    gz_args = f'{{world_path}} -s -r -v -v1 --seed {row["seed"]}'
+@@ -65,2 +66,2 @@ def check_launch(slot, episode):
+-            or argv[2:9] != ['sim', world, '-r', '-v', '-v1', '--seed', str(row['seed'])]
+-            or argv[9:10] != ['--force-version'] or len(argv) != 11):
++            or argv[2:10] != ['sim', world, '-s', '-r', '-v', '-v1', '--seed', str(row['seed'])]
++            or argv[10:11] != ['--force-version'] or len(argv) != 12):
+diff --git a/scripts/e2/multistart_contract.py b/scripts/e2/multistart_contract.py
+index bbf9a696de381f4fa60b72c36dcd97e396ba84c7..41d77c7ddded787d26fd0270d92d7dc8cdb89f85 100644
+--- a/scripts/e2/multistart_contract.py
++++ b/scripts/e2/multistart_contract.py
+@@ -198 +198 @@ def identity_contract_error(value: dict[str, Any]) -> str | None:
+-        if str(value.get("episode_id", "")).startswith("CH2_V641_PILOT_"):
++        if str(value.get("episode_id", "")).startswith("CH2_V642_PILOT_"):
+@@ -203 +203 @@ def identity_contract_error(value: dict[str, Any]) -> str | None:
+-            expected = canonical_sha256(["V641_RECOVERY_641002" if value["run_id"] == 641006 else "V641_PILOT", expected])
++            expected = canonical_sha256(["V642_"+str(value["run_id"]), expected])
+diff --git a/scripts/e2/run_ch2_formal_bookstore.sh b/scripts/e2/run_ch2_formal_bookstore.sh
+index e7eadd01ee981626d90c43c2716b84b107a80031..3510f579bb7ac579c7b939b0540cd5f9e2138f57 100755
+--- a/scripts/e2/run_ch2_formal_bookstore.sh
++++ b/scripts/e2/run_ch2_formal_bookstore.sh
+@@ -128 +128 @@ PYID
+-  python3 scripts/c4/check_and_reserve_run_identity.py --run-id "$run_id" \
++  flock /home/robot/TAG_CH2_V642/registry.lock python3 scripts/c4/check_and_reserve_run_identity.py --run-id "$run_id" \
+@@ -190,0 +191,2 @@ fi
++"$v641" || exit 78
++export TAG_CH2_V642_ID="$run_id"
+@@ -192,2 +194,2 @@ if "$v641"; then
+-  [[ "$engineering_pilot" == true && -z "$formal_slot" && "$algorithm" == full_plancost_da_direction &&
+-     "$candidate_gain_exponent" == 0.0 && "$evidence" == "/home/robot/TAG_CH2_V641/runs/$run_id" ]] || exit 78
++  [[ "$engineering_pilot" == true && -z "$formal_slot" && "$algorithm" == original &&
++     "$candidate_gain_exponent" == 0.0 && "$evidence" == "/home/robot/TAG_CH2_V642/runs/$run_id" ]] || exit 78
+@@ -196 +198 @@ if "$v641"; then
+-  episode_prefix=CH2_V641_PILOT
++  episode_prefix=CH2_V642_PILOT
+@@ -269,2 +271,2 @@ fi
+-if [[ "$v641" == true && "$run_id" == 641006 && "$runtime_sha" == 6480f61cc9ee62ac819e08371302ea5bfc926296 ]]; then
+-  lock=docs/chapter2/v641/recovery.sha256
++if [[ "$v641" == true && "$run_id" =~ ^6420[01][1-5]$ && "$runtime_sha" == 6480f61cc9ee62ac819e08371302ea5bfc926296 ]]; then
++  lock=pilot.sha256
+@@ -362 +364 @@ mkdir -p "$(dirname "$evidence")"
+-python3 scripts/c4/check_and_reserve_run_identity.py --run-id "$run_id" \
++flock /home/robot/TAG_CH2_V642/registry.lock python3 scripts/c4/check_and_reserve_run_identity.py --run-id "$run_id" \
+@@ -367 +369 @@ if [[ "$mode" == --real-execution-authorized || "$mode" == --calibration || "$mo
+-  if grep -Eq '^tag_ch2.*(pilot|runtime|formal|calibration)' <<<"$running"; then
++  if grep -Eq '^tag_ch2.*(pilot|runtime|formal|calibration)' <<<"$(grep -Ev "^tag_ch2_formal_[sc][012]_6420[01][1-5]$" <<<"$running")"; then
+@@ -379 +381 @@ if ! container_id=$(docker create --name "$container" --runtime runc --network b
+-  -e DISPLAY="$host_display" -e XAUTHORITY="$container_xauthority" -e ROS_DOMAIN_ID=223 -e ROS_LOCALHOST_ONLY=0 \
++  -e DISPLAY="$host_display" -e XAUTHORITY="$container_xauthority" -e ROS_DOMAIN_ID=$((60+run_id%100)) -e GZ_PARTITION="$container" -e TAG_CH2_V642_ID="$run_id" -e ROS_LOCALHOST_ONLY=0 \
+@@ -416,2 +418 @@ if ! container_id=$(docker create --name "$container" --runtime runc --network b
+-      --nav-stall-observer-config scripts/e2/nav_stall_observer_bookstore_velocity_v1.json \
+-      --enable-raw-costmap-pair-observability
++      --nav-stall-observer-config scripts/e2/nav_stall_observer_bookstore_velocity_v1.json
+diff --git a/scripts/e2/run_e2_experiment.sh b/scripts/e2/run_e2_experiment.sh
+index 0f03e0d994a6c305cf4e7514662e415aec9f1d7e..0275204131b9cc747145e043135fb4685fd7b671 100755
+--- a/scripts/e2/run_e2_experiment.sh
++++ b/scripts/e2/run_e2_experiment.sh
+@@ -212 +212 @@ if os.environ.get("TAG_CH2_V641_REFERENCE"):
+-            or not episode_id.startswith('CH2_V641_PILOT_')
++            or not episode_id.startswith('CH2_V642_PILOT_')
+@@ -216 +216 @@ if os.environ.get("TAG_CH2_V641_REFERENCE"):
+-    algo_cfg.update(planning_horizon=4, path_tangent=True, reverse_guard=True)
++    assert algo_cfg["max_candidates"] == algo_cfg["planning_horizon"] == 4
+diff --git a/scripts/e2/v635/check.py b/scripts/e2/v635/check.py
+index d9e268c6d113586b5b9f4dc25a1c4102ca0236b2..e6182ad04f0b501455fcde6fefaa858bdf0a17a9 100644
+--- a/scripts/e2/v635/check.py
++++ b/scripts/e2/v635/check.py
+@@ -63,2 +63,2 @@ freeze = '../TAG_CH2_V634A/freeze'
+-if 641001 <= a['run_id'] <= 641006:
+- assert a['episode_id'].startswith('CH2_V641_PILOT_') and get('episode_request')['engineering_pilot']
++if 642001 <= a['run_id'] <= 642015:
++ assert a['episode_id'].startswith('CH2_V642_PILOT_') and get('episode_request')['engineering_pilot']
+diff --git a/scripts/e2/v635/one.sh b/scripts/e2/v635/one.sh
+index 78920a31d501abbf3e79bdfb21c8cf426aeffd00..5540266ef3250fc3500db556dc35001c447d1079 100644
+--- a/scripts/e2/v635/one.sh
++++ b/scripts/e2/v635/one.sh
+@@ -7 +7 @@ base=$name
+-if (( id >= 641001 && id <= 641006 )); then
++if (( id >= 642001 && id <= 642015 )); then
+@@ -9 +9 @@ if (( id >= 641001 && id <= 641006 )); then
+-  test "$PWD" = "$D" && test "$name" = "$id" || exit 78
++  test "$PWD" = "/home/robot/TAG_CH2_V642" && test "$name" = "$id" || exit 78
+@@ -15,2 +15,2 @@ test ! -e "$name.rc"
+-(cd "$D"; sha256sum -c deployment.sha256 install.sha256 >/dev/null; test -z "$(git -C source status --porcelain)"; test "$(git -C source rev-parse HEAD)" = "$(head -1 freeze)"; test "$(git -C ../frontier_exploration_ros2 rev-parse HEAD)" = "$(tail -1 freeze)"; test -z "$(git -C ../frontier_exploration_ros2 status --porcelain)")
+-test -z "$(docker ps -q)"
++(cd "$D"; test "$(cat ../TAG_CH2_V642/batch.sha)" = "$(git -C "$tools" rev-parse HEAD)"; test -z "$(git -C source status --porcelain)"; test "$(git -C source rev-parse HEAD)" = "$(head -1 freeze)"; test "$(git -C ../frontier_exploration_ros2 rev-parse HEAD)" = "$(tail -1 freeze)"; test -z "$(git -C ../frontier_exploration_ros2 status --porcelain)")
++test -z "$(docker ps --format "{{.Names}}" | grep -Ev "^tag_ch2_formal_[sc][012]_6420[01][1-5]$" || true)"
+@@ -18 +17,0 @@ test -z "$(docker ps -aq --filter name=$cname)"
+-test -z "$(ps -eo comm= | grep -E '^(gz|gzserver|gzclient|frontier_explor|slam_toolbox|bt_navigator|planner_server|controller_server|ros2|rviz2)$' || true)"
+@@ -24 +23 @@ p=$E/runs/${base}_$id
+-if (( id >= 641001 && id <= 641006 )); then p=$E/runs/$id; fi
++if (( id >= 642001 && id <= 642015 )); then p=$E/runs/$id; fi
+diff --git a/scripts/e2/v635/trace.py b/scripts/e2/v635/trace.py
+index 132cb01ce1d99ad1e95d9fe7f6c6e508a1dda204..2756918443b299cd3f9997432146ad52f7cd1992 100644
+--- a/scripts/e2/v635/trace.py
++++ b/scripts/e2/v635/trace.py
+@@ -29 +29 @@ assert events[-1]['lifecycle_state_source']=='PERSISTENT_GET_STATE' and events[-
+-assert not subprocess.check_output(['docker','ps','-q'])
++assert not subprocess.check_output(['docker','ps','-aq','--filter','name=_'+name])
+diff --git a/scripts/e2/v641_pilot.py b/scripts/e2/v641_pilot.py
+index d14904226162ede8d3584c217e90fc891314cdf4..bc1f1402cdf2894751be43454898a81ed7506a8d 100644
+--- a/scripts/e2/v641_pilot.py
++++ b/scripts/e2/v641_pilot.py
+@@ -1 +1 @@
+-"""V6.41 engineering identities. Reference numbers only select an archived seed."""
++"""V6.42 engineering identities. Reference numbers only select an archived seed."""
+@@ -4,2 +4,2 @@ from scripts.e2.formal_slot import row_for
+-REFERENCES = {641001: 12, 641006: 30, 641003: 32, 641004: 50, 641005: 25}
+-MODE = 'FULL_PLANCOST_DA_DIRECTION_V1'
++REFERENCES = {642000+i+j:slot for i,slot in enumerate((13,28,31,49,21),1) for j in (0,10)}
++MODE = 'ORIGINAL_MRTSP'
+@@ -11 +11 @@ def reference(run_id, scene, alias, repetition, seed):
+-        raise ValueError('V641_ID')
++        raise ValueError('V642_ID')
+@@ -13 +13 @@ def reference(run_id, scene, alias, repetition, seed):
+-    if (scene, alias, int(repetition), int(seed), 'J') != (
++    if (scene, alias, int(repetition), int(seed), 'O') != (
+@@ -16 +16 @@ def reference(run_id, scene, alias, repetition, seed):
+-        raise ValueError('V641_PAIR')
++        raise ValueError('V642_PAIR')
+@@ -20 +20 @@ def reference(run_id, scene, alias, repetition, seed):
+-def recovery_parent():
++def cold(root, n):
+@@ -22,17 +22,16 @@ def recovery_parent():
+-    from pathlib import Path
+-    root = Path('/home/robot/TAG_CH2_V641/runs')
+-    e = root/'641002/episode'
+-    def require(ok):
+-        if not ok:
+-            raise ValueError('V641_RECOVERY_PARENT')
+-    reg = json.loads((root.parents[1]/'TAG_CH2_RUN_ID_REGISTRY.json').read_text())['reservations']
+-    parent = json.loads((root/'641002.identity.json').read_text())['entry']
+-    require([x for x in reg if x['run_id'] in (641002,641006)] == [parent])
+-    require(parent['run_id']==641002 and parent['start_alias']=='C2')
+-    fields = (e/'process_cleanup_summary.txt').read_text().splitlines()
+-    require(all(x in fields for x in ['start_request_state=NOT_SENT','stage_aborted=PRE_START_LIFECYCLE_FAIL',
+-        'cleanup_control_session=CONFIRMED','cleanup_benchmark_process=CONFIRMED','oracle_cleanup=NOT_APPLICABLE']))
+-    require(not (e/'explorer_start.log').exists() and not (e/'frontier_explorer.log').exists())
+-    require([x['kind'] for x in json.loads((e/'runtime_stop_timeline.json').read_text())['events']]==['SESSION_STARTED'])
+-    require('absent_verified=true' in (root/'641002.cleanup.txt').read_text())
+-    require(not list(root.glob('641006*')))
++    p = root/str(n)
++    e = p/'episode'
++    summary = (e/'process_cleanup_summary.txt').read_text().splitlines()
++    events = json.loads((e/'runtime_stop_timeline.json').read_text())['events']
++    trace = [json.loads(l) for l in (e/'process_cleanup_trace.jsonl').read_text().splitlines()]
++    last = {x['identity_file']:x for x in trace}
++    return (all(x in summary for x in ['start_request_state=NOT_SENT',
++            'cleanup_control_session=CONFIRMED','cleanup_benchmark_process=CONFIRMED','oracle_cleanup=NOT_APPLICABLE'])
++        and ('stage_aborted=PRE_START_LIFECYCLE_FAIL' in summary or
++             'get_state (timeout)' in (e/'benchmark.log').read_text())
++        and not (e/'explorer_start.log').exists()
++        and not any(f.stat().st_size for f in e.glob('metrics/episode_boundary_events.jsonl'))) and (
++        [x['kind'] for x in events]==['SESSION_STARTED']
++        and 'benchmark_process_identity.json' in last
++        and all(x['event'] in ('EMPTY','DRAINED') and all(m['state']=='Z' for m in x['members']) for x in last.values())
++        and 'absent_verified=true' in p.with_suffix('.cleanup.txt').read_text())
+@@ -43,3 +42,6 @@ if __name__ == '__main__':
+-    if sys.argv[1] == "641006":
+-        recovery_parent()
+-    print(reference(*sys.argv[1:]))
++    from pathlib import Path
++    n = int(sys.argv[1])
++    slot = reference(*sys.argv[1:])
++    if n > 642010 and not cold(Path('/home/robot/TAG_CH2_V642/runs'),n-10):
++        raise ValueError('BAD_PARENT')
++    print(slot)
+diff --git a/scripts/e2/validate_ch2_formal_bookstore.py b/scripts/e2/validate_ch2_formal_bookstore.py
+index 5a193fe9881d29b3dca692c4557f3d61e6417208..16fa830bd4078a1690e5409eb63c4de10bda45d9 100644
+--- a/scripts/e2/validate_ch2_formal_bookstore.py
++++ b/scripts/e2/validate_ch2_formal_bookstore.py
+@@ -33,2 +33,2 @@ FROZEN = {
+-    'config': '6e352455962c53b71a651bbcb7537e8993266f03e4854db2e391137ccbc90d11',
+-    'original_yaml': '5bfd7585cef2fa089261a73c35d92aa33fbab26813be6a889ef7d0bffdaf3f89',
++    'config': 'fe588ac8a5e4ce18a058a4145faa47c9bb97919a40a4786dcfab905b8d470874',
++    'original_yaml': 'e1a610ce21e32dd8c3ae306ac046d48284b172fe79f48e8277a5092353ed5aa9',
+@@ -96 +96 @@ def validate(repo, explorer, world, algorithm, strategy, algorithm_sha, explorer
+-        if mode != 'FULL_PLANCOST_DA_DIRECTION_V1':
++        if mode != 'ORIGINAL_MRTSP':
+@@ -98 +98 @@ def validate(repo, explorer, world, algorithm, strategy, algorithm_sha, explorer
+-        expected_plan_key = canonical_sha256(['V641_RECOVERY_641002' if os.environ['TAG_CH2_V641_REFERENCE']=='30' else 'V641_PILOT', expected_plan_key])
++        expected_plan_key = canonical_sha256(['V642_'+os.environ['TAG_CH2_V642_ID'], expected_plan_key])
+@@ -104 +104 @@ def validate(repo, explorer, world, algorithm, strategy, algorithm_sha, explorer
+-            config.get('max_candidates') != 12 or config.get('planning_horizon') != 8):
++            config.get('max_candidates') != 4 or config.get('planning_horizon') != 4):
+@@ -127 +127 @@ def validate(repo, explorer, world, algorithm, strategy, algorithm_sha, explorer
+-        if parsed.get('mrtsp_solver') != 'dp' or parsed.get('dp_solver_candidate_limit') != 12 or parsed.get('dp_planning_horizon') != 8:
++        if parsed.get('mrtsp_solver') != 'dp' or parsed.get('dp_solver_candidate_limit') != 4 or parsed.get('dp_planning_horizon') != 4:

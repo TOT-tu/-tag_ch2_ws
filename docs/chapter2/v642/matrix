@@ -1,0 +1,6 @@
+V6.42 | 先登记 NOT_RUN，以下为复验状态。命令及原件库位置见 ../V6.42.md
+PASS STATIC + REAL batch.py batch → verify + one.sh → 冻结、空间、X11、镜像、源身份和只读挂载，异常不得调用 one。test.log、pre.log、*.runtime_environment_comparison.json
+PASS REAL run_ch2_formal_bookstore.sh → E2/E1 → 5 个 O 绑定、44 项实时回读、3.004–3.012s 复查、Gazebo -s --seed、无 RViz；错误 ID/种子/候选/视距离线拒绝。test.log、verify_details.txt、*.audit
+PASS SYNTHETIC + REPLAY batch.py → policy/one/cold → 641002 启动前失败可恢复，送达不明、已发送及删除不明拒绝；模拟恢复一次、连续停、清理失败停、科研失败用 635062 原件。test.log。真实触发仅关机告警顺延，无真实重试。
+PASS REAL 并行实测 → 两容器独立域和分区，overlap.py 双时钟记录 59.794s。扩大并发阈值 FAIL，0.991/0.571，按计划回到串行。overlap.txt
+PASS REAL pilot.py audit → check/trace/reason/snapshots/bridge、verify_episode.py → 五次首次返航，49/49 终态，0 截断，地图及采集器完整，Oracle 不适用，容器已删除。*.reaudit、comparison.csv
