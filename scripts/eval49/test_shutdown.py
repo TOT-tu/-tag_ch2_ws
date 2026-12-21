@@ -72,3 +72,14 @@ class ExitTests(unittest.TestCase):
             print('[ERROR] [bt_navigator-14]: process has died [pid 98765, exit code -2,',file=f)
         with self.assertRaisesRegex(ValueError,'RUNTIME_DEATH'):
             exits(self.e)
+
+    def test_gazebo_escalation(self):
+        src = Path.home()/'TAG_CH2_V649/runs/649004'
+        with tempfile.TemporaryDirectory() as d:
+            folder = Path(d)/'copy'
+            shutil.copytree(src,folder)
+            self.assertEqual([v['code'] for v in exits(folder/'episode')],[-11,-15])
+            log = folder/'episode/benchmark.log'
+            log.write_text('\n'.join(line for line in log.read_text().splitlines() if "sending signal 'SIGTERM'" not in line))
+            with self.assertRaisesRegex(ValueError,'UNREQUESTED_TERM'):
+                exits(folder/'episode')

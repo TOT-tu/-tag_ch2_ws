@@ -36,6 +36,13 @@ def exits(e,probe=False):
             require(any(v['pid']==pid and v['pgid']==read(e/'benchmark.identity.json')['pgid']
                         for v in after['members']),'FOREIGN_PID')
             continue
+        if node=='gazebo' and code==-15:
+            label = line.split(']')[1].strip() + ']'
+            require(read(e/'gazebo_seed.json')['pid']==pid and
+                    f"{label}: sending signal 'SIGTERM' to process{label}" in log.split(line)[0],
+                    'UNREQUESTED_TERM')
+            warnings.append(dict(node=node,pid=pid,code=code))
+            continue
         require((node,code) in [('async_slam_toolbox_node',-6),('collision_monitor',-11)],'UNKNOWN_EXIT')
         warnings.append(dict(node=node,pid=pid,code=code))
     if probe:

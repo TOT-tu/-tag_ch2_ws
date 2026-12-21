@@ -186,10 +186,21 @@ def pending(root,rows):
 
 def continuation(root):
     trials = remaining_trials()
+    blacklist = False
     for i,r in enumerate(trials):
+        if i==2 and blacklist:
+            raise ValueError('BOOKSTORE_NOT_EXHAUSTED')
+        if i==0 and (root/str(r['run_id'])/'blacklist.json').is_file():
+            folder = root/str(r['run_id'])
+            record = audit(folder/'episode',r)
+            require(record['reason']=='ALL_BLACKLISTED' and
+                    record==read(folder/'blacklist.json')['metrics'],'BLACKLIST_RECORD')
+            exits(folder/'episode')
+            blacklist = True
+            continue
         if not completed(root,r):
             require(not any((root/str(other['run_id'])).exists() for other in trials[i+1:]),'ORDER')
-            return trials[i:]
+            return trials[i:2] if blacklist else trials[i:]
         receipt = read(root/str(r['run_id'])/'accepted.json')
         require(receipt['reason']=='EMPTY_VALID','NOT_EXHAUSTED')
     return []
