@@ -16,7 +16,7 @@ from scripts.e1.e1_control_session import ControlSession,ControlExploration
 from scripts.e1 import prestart_parameter_gate as gate
 from contracts import D,DOC,read,require
 from runtime import E,E2,guards,save,trace,ready
-from external import me_command,me_status,wfd
+from external import me_command,me_status
 
 TOPIC = '/explore/episode_boundary_event'
 Q = QoSProfile(depth=32,durability=DurabilityPolicy.TRANSIENT_LOCAL)
@@ -252,15 +252,28 @@ class External(Session):
 
 class WFD(External):
     def setup(self):
-        pass
+        from benchmark_wfd import Policy,SHA
+        from rclpy.qos import ReliabilityPolicy
+        self.policy = Policy(self.tf,trace)
+        self.node.create_subscription(OccupancyGrid,'/local_costmap/costmap',self.policy.local,
+            QoSProfile(depth=1,reliability=ReliabilityPolicy.BEST_EFFORT))
+        self.wait(lambda:self.policy.local_costmap_grid is not None)
+        trace('WFD_SOURCE',sha256=SHA)
 
     def explore(self):
+        clock = self.node.get_clock()
+        tick = clock.now().nanoseconds
         while True:
+            self.wait(lambda:clock.now().nanoseconds>=tick)
+            tick = clock.now().nanoseconds+10**9
             t = time.monotonic_ns()
-            xy = wfd(self.grid,self.pose(),self.node.get_logger())
-            trace('WFD_SELECTION',xy=xy,elapsed_ns=time.monotonic_ns()-t)
-            if xy is None:
+            state,xy,count = self.policy.decide(self.grid,self.pose())
+            trace('WFD_SELECTION',xy=xy,state=state,centroids=count,elapsed_ns=time.monotonic_ns()-t)
+            if state=='BLOCKED_WAIT':
+                continue
+            if state=='EMPTY_VALID':
                 return 'EMPTY_VALID'
+            require(state=='DISPATCH','UNKNOWN_SELECTION')
             p = Pose()
             p.position.x,p.position.y = map(float,xy)
             self.navigate(p)

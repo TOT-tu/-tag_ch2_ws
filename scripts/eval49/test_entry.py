@@ -88,3 +88,39 @@ class EntryTests(unittest.TestCase):
                 return json.dumps(plan()[0])
             return original(path,*args,**kwargs)
         return get
+
+
+class BenchmarkTests(unittest.TestCase):
+    def test_policy(self):
+        from benchmark_wfd import Policy,Author
+        from test_external import grid
+        from geometry_msgs.msg import Pose,PoseStamped
+        g,p = grid(),Pose()
+        p.position.x,p.position.y = 6.,8.
+        policy = Policy(None,None)
+        local = grid()
+        local.data[8*24+3] = 100
+        policy.local(local)
+        self.assertEqual(policy.decide(g,p),('BLOCKED_WAIT',(3.5,8.0),2))
+        local.data[8*24+3] = 99
+        self.assertEqual(policy.decide(g,p),('DISPATCH',(3.5,8.0),2))
+        self.assertEqual(Author.select_goal(policy,[(6.2,8.),(6.1,8.)],PoseStamped(pose=p)),(6.1,8.))
+        g.data = [0]*384
+        self.assertEqual(policy.decide(g,p),('EMPTY_VALID',None,0))
+        g.data = [-1]*384
+        with self.assertRaisesRegex(ValueError,'INVALID_GRID'):
+            policy.decide(g,p)
+
+    def test_wait(self):
+        from adapters import WFD
+        from unittest.mock import Mock
+        agent = Mock(spec=WFD)
+        agent.grid = object()
+        agent.node = Mock()
+        agent.node.get_clock().now().nanoseconds = 1
+        agent.policy = Mock()
+        agent.policy.decide.side_effect = [('BLOCKED_WAIT',(1.,2.),1),('EMPTY_VALID',None,0)]
+        with patch('adapters.trace') as trace:
+            self.assertEqual(WFD.explore(agent),'EMPTY_VALID')
+            agent.navigate.assert_not_called()
+            self.assertEqual([x.kwargs['state'] for x in trace.call_args_list],['BLOCKED_WAIT','EMPTY_VALID'])

@@ -53,8 +53,15 @@ def wfd_trial():
                 admission=649010,previous=649013)
 
 
+def remaining_trials():
+    rows = plan()
+    trial = dict(rows[2],run_id=649033,episode_id='CH2_V649_BENCH_WFD_S0_649033')
+    return [dict(r,implementation='benchmark_nearest') if r['method']=='WFD' else r
+            for r in [rows[3],trial,*rows[4:]]]
+
+
 def validate_request(r):
-    require(r in plan() or r in (probe(),wfd_recovery(),wfd_probe(),wfd_trial()),'NOT_AUTHORIZED')
+    require(r in plan() or r in remaining_trials() or r in (probe(),wfd_recovery(),wfd_probe(),wfd_trial()),'NOT_AUTHORIZED')
     cfg = read(D.parent/'e2/config'/f"{r['scene']}_multistart_starts.json")
     require(cfg['benchmark_image_id']==IMAGE,'IMAGE')
     return cfg

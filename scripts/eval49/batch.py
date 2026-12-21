@@ -10,7 +10,7 @@ import sys
 import time
 from contracts import D,IMAGE,plan,validate_request,completed,require,read
 from audit import audit
-from contracts import probe,wfd_recovery,wfd_probe,wfd_trial
+from contracts import probe,wfd_recovery,wfd_probe,wfd_trial,remaining_trials
 from shutdown import exits
 
 ROOT = D.parents[1]
@@ -184,9 +184,20 @@ def pending(root,rows):
     return [r for r in rows if r['run_id'] not in done]
 
 
+def continuation(root):
+    trials = remaining_trials()
+    for i,r in enumerate(trials):
+        if not completed(root,r):
+            require(not any((root/str(other['run_id'])).exists() for other in trials[i+1:]),'ORDER')
+            return trials[i:]
+        receipt = read(root/str(r['run_id'])/'accepted.json')
+        require(receipt['reason']=='EMPTY_VALID','NOT_EXHAUSTED')
+    return []
+
+
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument('mode',choices=['plan','preflight','probe','wfd-probe','pilot'])
+    parser.add_argument('mode',choices=['plan','preflight','probe','wfd-probe','pilot','benchmark'])
     parser.add_argument('--scene',choices=['bookstore','corridor'])
     parser.add_argument('--block')
     args = parser.parse_args()
@@ -196,6 +207,16 @@ def main():
         return
     with (WORK/'batch.lock').open('a') as lock:
         fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
+        if args.mode=='benchmark':
+            require(not args.scene and not args.block,'FIXED_ORDER')
+            trials = continuation(RUNS)
+            if trials:
+                preflight(trials)
+            for r in trials:
+                run(r)
+                require(read(RUNS/str(r['run_id'])/'accepted.json')['reason']=='EMPTY_VALID','NOT_EXHAUSTED')
+                time.sleep(20)
+            return
         if args.mode=='wfd-probe':
             preflight([wfd_probe()])
             run(wfd_probe())

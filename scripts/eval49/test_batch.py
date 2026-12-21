@@ -81,3 +81,15 @@ class Tests(unittest.TestCase):
                 shutil.copytree(RUNS/n,Path(d)/n)
             with self.assertRaisesRegex(ValueError,'WFD_PROBE_REQUIRED'):
                 pending(Path(d),plan())
+
+    def test_continuation(self):
+        from batch import continuation
+        with tempfile.TemporaryDirectory() as d:
+            trials = continuation(Path(d))
+            self.assertEqual([r['run_id'] for r in trials],[649004,649033,649005,649006,649007,649008])
+            self.assertEqual([r['implementation'] for r in trials if r['method']=='WFD'],['benchmark_nearest']*2)
+            for r in trials:
+                validate_request(r)
+            (Path(d)/'649004').mkdir()
+            with self.assertRaisesRegex(ValueError,'UNRESOLVED_SLOT'):
+                continuation(Path(d))
