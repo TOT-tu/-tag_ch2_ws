@@ -1,0 +1,7 @@
+PASS synthetic tangent interpolation, boundary and fallback via tangent.py
+PASS 538 matrices / 7210 query records inspected, 18 strict J choices and 5 execution turns reproduced via analyze.py
+NOT_VERIFIED historical planner polyline angles and counterfactual choices, no point sequences
+PASS pool truncation, fixed historical budget sensitivity, M4 H4 exhaustive feasibility, adjacent endpoint overlap
+NOT_VERIFIED new M5/6 edges, actual K distribution and safe cache hits
+PASS geometry classification 30 rebuilds and 7 raw pairs with SHA-256 and overlap comparison
+NOT_RUN online timing, real deployment, simulation and production changes outside scope
