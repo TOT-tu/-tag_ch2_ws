@@ -4,7 +4,7 @@ import json
 from contracts import read,require
 
 
-def exits(e,probe=False):
+def exits(e,probe=False,timeout=False):
     events = [json.loads(s) for s in (e/'timeline.jsonl').read_text().splitlines()]
     def single(kind):
         matches = [v for v in events if v['kind']==kind and v.get('role')=='benchmark']
@@ -59,7 +59,7 @@ def exits(e,probe=False):
                 not obs['record_counts'].get(nav.name,0) and
                 not (e/'metrics/episode_boundary_events.jsonl').read_bytes().strip() and
                 (not nav.exists() or not nav.read_bytes().strip()),'PROBE_ACTION')
-    elif warnings:
+    elif warnings or timeout:
         require(any(x['kind']=='STOP_CONFIRMED' and x['monotonic_ns']<bridge['sent_ns'] for x in events),'STOP')
         files = ['actions.json','metrics/episode_boundary_events.jsonl','metrics/episode_interval_metrics.json',
                  'metrics/collector_status.json','metrics/episode_timeseries.csv',
@@ -67,7 +67,15 @@ def exits(e,probe=False):
                  'nav_diagnostic/odom_pose.jsonl','nav_diagnostic/navigate_status.jsonl']
         base = 'metrics/full_map_artifacts/'
         files.append(base+'artifact_manifest.json')
-        for name in ('first_after_start','exploration_end','return_succeeded','cleanup_final'):
+        frames = ('first_after_start','exploration_end','return_succeeded','cleanup_final')
+        if timeout:
+            require(read(e/'request.json')['method']=='WFD' and
+                    (e.parent/'container.log').read_text().strip().endswith('ValueError: WALL_TIMEOUT')
+                    and read(e/'metrics/episode_interval_metrics.json')['measurement_status']=='NOT_MEASURED',
+                    'NOT_TIMEOUT')
+            files.remove('actions.json')
+            frames = ('first_after_start','terminal_failure_last_valid','cleanup_final')
+        for name in frames:
             files.extend([base+name+suffix for suffix in ('.json','.int8.gz')])
         require(all((e/f).stat().st_size>0 and (e/f).stat().st_mtime_ns<bridge['wall_ns']
                     for f in files),'LATE_FILE')

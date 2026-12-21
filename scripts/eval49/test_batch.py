@@ -122,3 +122,18 @@ class Tests(unittest.TestCase):
             (Path(d)/'649004/blacklist.json').write_text('{}')
             with self.assertRaisesRegex(ValueError,'NOT_EXHAUSTED'):
                 continuation(Path(d))
+
+    def test_c0_prerequisite(self):
+        from corridor import prior, RUNS
+        import shutil
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            for n in ('649004','649033'):
+                shutil.copytree(RUNS/n,root/n)
+            self.assertEqual([r['method'] for r in prior(root)],['JDA','ME','O12','WFD'])
+            (root/'649005').mkdir()
+            with self.assertRaisesRegex(ValueError,'COHORT'):
+                prior(root)
+            (root/'649033/container.log').write_text('ValueError: STALE_MAP')
+            with self.assertRaisesRegex(ValueError,'TIMEOUT'):
+                prior(root)

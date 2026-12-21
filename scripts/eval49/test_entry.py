@@ -135,3 +135,31 @@ class BenchmarkTests(unittest.TestCase):
             self.assertEqual(WFD.explore(agent),'EMPTY_VALID')
             agent.navigate.assert_not_called()
             self.assertEqual([x.kwargs['state'] for x in trace.call_args_list],['BLOCKED_WAIT','EMPTY_VALID'])
+
+    def test_benchmark_goal_transport(self):
+        from adapters import WFD
+        from unittest.mock import Mock
+        from builtin_interfaces.msg import Time
+        for xy in [(3.144959526359,9.659894091801606),(5.161900732884354,10.486482339412833)]:
+            a = Mock(spec=WFD)
+            a.grid = object()
+            a.node = Mock()
+            now = a.node.get_clock().now()
+            now.nanoseconds = 1
+            now.to_msg.return_value = Time(sec=1)
+            a.policy = Mock()
+            a.policy.decide.side_effect = [('DISPATCH',xy,2),('EMPTY_VALID',None,0)]
+            a.client = Mock()
+            a.goals = {'01':4}
+            a.navigate.side_effect = lambda p: WFD.navigate(a,p)
+            handle = a.client.send_goal_async.return_value.result.return_value
+            handle.goal_id.uuid = [1]
+            handle.get_result_async.return_value.result.return_value.status = 4
+            with patch('adapters.trace'):
+                self.assertEqual(WFD.explore(a),'EMPTY_VALID')
+            a.client.send_goal_async.assert_called_once()
+            sent = a.client.send_goal_async.call_args.args[0].pose
+            self.assertEqual(sent.header.frame_id,'map')
+            self.assertEqual((sent.pose.position.x,sent.pose.position.y),xy)
+            q = sent.pose.orientation
+            self.assertEqual((q.x,q.y,q.z,q.w),(0.,0.,0.,1.))
