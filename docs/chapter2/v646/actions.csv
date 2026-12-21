@@ -1,0 +1,137 @@
+block,method,id,dispatch,sim_s,still_s,odom_m,reason
+B1-R1,O4,642001,1,1.4366,0.12,0.20078,GLOBAL_COST_UNVERIFIED
+B1-R1,O4,642001,2,8.09423,0.0,5.26826,"active frontier considered complete by goal_preemption_complete_if_within_m (distance=0.19 m, threshold=0.50 m)"
+B1-R1,O4,642001,3,8.15707,0.12,4.71415,"active frontier considered complete by goal_preemption_complete_if_within_m (distance=0.48 m, threshold=0.50 m)"
+B1-R1,O4,642001,4,5.97409,0.0,3.2701,"active frontier considered complete by goal_preemption_complete_if_within_m (distance=0.35 m, threshold=0.50 m)"
+B1-R1,O4,642001,5,7.21483,0.0,4.48629,"active frontier considered complete by goal_preemption_complete_if_within_m (distance=0.25 m, threshold=0.50 m)"
+B1-R1,O4,642001,6,12.2051,0.0,6.70746,LOCAL_GRID_STALE_OR_FUTURE
+B1-R1,O4,642001,7,8.53877,0.0,5.79506,"active frontier considered complete by goal_preemption_complete_if_within_m (distance=0.43 m, threshold=0.50 m)"
+B1-R1,O4,642001,8,1.18294,0.0,0.42021,Current frontier target is blocked in global costmap (cost=82)
+B1-R1,O4,642001,9,4.18408,0.0,1.34824,LOCAL_GRID_STALE_OR_FUTURE
+B1-R1,O4,642001,10,6.62609,0.0,4.49591,GLOBAL_COST_UNVERIFIED
+B1-R1,O4,642001,11,12.06967,0.0,7.7998,"active frontier considered complete by goal_preemption_complete_if_within_m (distance=0.44 m, threshold=0.50 m)"
+C2-R1,O4,642002,1,3.8211,0.24,2.12572,"active frontier considered complete by goal_preemption_complete_if_within_m (distance=0.38 m, threshold=0.50 m)"
+C2-R1,O4,642002,2,3.36276,0.0,1.63414,Current frontier target is blocked in global costmap (cost=71)
+C2-R1,O4,642002,3,4.35035,0.0,2.33101,"active frontier considered complete by goal_preemption_complete_if_within_m (distance=0.46 m, threshold=0.50 m)"
+C2-R1,O4,642002,4,7.00686,0.0,4.47475,POLICY_PREEMPTION: active frontier visible reveal gain exhausted at target pose; preempting to the next frontier
+C2-R1,O4,642002,5,17.65967,0.0,10.75566,"active frontier considered complete by goal_preemption_complete_if_within_m (distance=0.31 m, threshold=0.50 m)"
+C2-R1,O4,642002,6,3.18394,0.0,0.18314,LOCAL_GRID_STALE_OR_FUTURE
+C2-R1,O4,642002,7,5.14524,0.0,3.23211,terminal
+C2-R1,O4,642002,8,2.47141,0.0,1.46853,Current frontier target is blocked in global costmap (cost=69)
+B0-R2,O4,642003,1,3.70285,0.12,2.13643,"active frontier considered complete by goal_preemption_complete_if_within_m (distance=0.46 m, threshold=0.50 m)"
+B0-R2,O4,642003,2,0.28041,0.0,0.11062,GLOBAL_COST_UNVERIFIED
+B0-R2,O4,642003,3,0.48899,0.0,0.06295,GLOBAL_COST_UNVERIFIED
+B0-R2,O4,642003,4,7.506,0.0,5.07661,"active frontier considered complete by goal_preemption_complete_if_within_m (distance=0.45 m, threshold=0.50 m)"
+B0-R2,O4,642003,5,7.11094,0.0,4.70591,"active frontier considered complete by goal_preemption_complete_if_within_m (distance=0.43 m, threshold=0.50 m)"
+B0-R2,O4,642003,6,6.32547,0.0,3.93435,LOCAL_GRID_STALE_OR_FUTURE
+B0-R2,O4,642003,7,7.52504,0.0,5.01478,"active frontier considered complete by goal_preemption_complete_if_within_m (distance=0.21 m, threshold=0.50 m)"
+B0-R2,O4,642003,8,8.44073,0.0,5.15343,"active frontier considered complete by goal_preemption_complete_if_within_m (distance=0.37 m, threshold=0.50 m)"
+B0-R2,O4,642003,9,6.09504,0.0,3.15341,LOCAL_GRID_STALE_OR_FUTURE
+C1-R2,O4,642004,1,3.89234,0.24,1.80625,terminal
+C1-R2,O4,642004,2,5.98827,0.0,3.76104,"active frontier considered complete by goal_preemption_complete_if_within_m (distance=0.48 m, threshold=0.50 m)"
+C1-R2,O4,642004,3,5.88211,0.0,3.51466,"active frontier considered complete by goal_preemption_complete_if_within_m (distance=0.31 m, threshold=0.50 m)"
+C1-R2,O4,642004,4,8.90126,0.0,5.14179,"active frontier considered complete by goal_preemption_complete_if_within_m (distance=0.36 m, threshold=0.50 m)"
+C1-R2,O4,642004,5,14.932,0.0,8.00947,"active frontier considered complete by goal_preemption_complete_if_within_m (distance=0.20 m, threshold=0.50 m)"
+B2-R1,O4,642005,1,5.00651,0.24,2.41942,"active frontier considered complete by goal_preemption_complete_if_within_m (distance=0.30 m, threshold=0.50 m)"
+B2-R1,O4,642005,2,3.45383,0.0,2.08461,LOCAL_GRID_STALE_OR_FUTURE
+B2-R1,O4,642005,3,0.0085,0.0,0.00598,Current frontier target is blocked in global costmap (cost=99)
+B2-R1,O4,642005,4,4.95858,0.0,3.09357,"active frontier considered complete by goal_preemption_complete_if_within_m (distance=0.26 m, threshold=0.50 m)"
+B2-R1,O4,642005,5,6.5538,0.0,3.79356,"active frontier considered complete by goal_preemption_complete_if_within_m (distance=0.20 m, threshold=0.50 m)"
+B2-R1,O4,642005,6,2.18366,0.0,0.57792,Current frontier target is blocked in local costmap (cost=97)
+B2-R1,O4,642005,7,13.24422,0.0,7.85468,"active frontier considered complete by goal_preemption_complete_if_within_m (distance=0.34 m, threshold=0.50 m)"
+B2-R1,O4,642005,8,6.76795,0.0,3.73909,"active frontier considered complete by goal_preemption_complete_if_within_m (distance=0.29 m, threshold=0.50 m)"
+B2-R1,O4,642005,9,5.2427,0.0,3.20188,POLICY_PREEMPTION: active frontier visible reveal gain exhausted at target pose; preempting to the next frontier
+B2-R1,O4,642005,10,7.95837,0.0,5.56004,POLICY_PREEMPTION: active frontier visible reveal gain exhausted at target pose; preempting to the next frontier
+B2-R1,O4,642005,11,5.38645,0.0,1.65827,"active frontier considered complete by goal_preemption_complete_if_within_m (distance=0.40 m, threshold=0.50 m)"
+B1-R1,J-DA,645001,1,4.0614,0.12,2.03603,"active frontier considered complete by goal_preemption_complete_if_within_m (distance=0.35 m, threshold=0.50 m)"
+B1-R1,J-DA,645001,2,10.76012,0.24,5.55419,"active frontier considered complete by goal_preemption_complete_if_within_m (distance=0.29 m, threshold=0.50 m)"
+B1-R1,J-DA,645001,3,9.99693,0.24,6.66223,Current frontier target is blocked in global costmap (cost=65)
+B1-R1,J-DA,645001,4,13.28307,0.12,7.35147,"active frontier considered complete by goal_preemption_complete_if_within_m (distance=0.34 m, threshold=0.50 m)"
+B1-R1,J-DA,645001,5,7.90581,0.24,4.16086,"active frontier considered complete by goal_preemption_complete_if_within_m (distance=0.09 m, threshold=0.50 m)"
+B1-R1,J-DA,645001,6,8.79275,0.24,4.15787,"active frontier considered complete by goal_preemption_complete_if_within_m (distance=0.23 m, threshold=0.50 m)"
+B1-R1,J-DA,645001,7,7.97781,0.12,3.3486,"active frontier considered complete by goal_preemption_complete_if_within_m (distance=0.17 m, threshold=0.50 m)"
+B1-R1,J-DA,645001,8,9.61196,0.12,5.96141,"active frontier considered complete by goal_preemption_complete_if_within_m (distance=0.12 m, threshold=0.50 m)"
+B1-R1,J-DA,645001,9,3.26888,0.24,1.1094,Current frontier target is blocked in local costmap (cost=99)
+B1-R1,J-DA,645001,10,4.55841,0.0,2.3972,Current frontier target is blocked in local costmap (cost=80)
+C2-R1,J-DA,645002,1,4.04826,0.24,2.21817,"active frontier considered complete by goal_preemption_complete_if_within_m (distance=0.28 m, threshold=0.50 m)"
+C2-R1,J-DA,645002,2,4.79146,0.12,2.49423,"active frontier considered complete by goal_preemption_complete_if_within_m (distance=0.45 m, threshold=0.50 m)"
+C2-R1,J-DA,645002,3,10.74663,0.36,5.48781,TAG_CH2_PREEMPTION_REQUIRES_TRUSTED_TERMINAL: TAG_CH2_STABLE_REPLACEMENT_REQUIRED
+C2-R1,J-DA,645002,4,31.94153,19.92,5.38419,FULL_NAVIGATION_NO_PROGRESS
+C2-R1,J-DA,645002,5,8.86072,0.12,5.74675,"active frontier considered complete by goal_preemption_complete_if_within_m (distance=0.42 m, threshold=0.50 m)"
+C2-R1,J-DA,645002,6,10.81107,0.0,5.05458,"active frontier considered complete by goal_preemption_complete_if_within_m (distance=0.47 m, threshold=0.50 m)"
+B0-R2,J-DA,645003,1,4.18693,0.24,2.2921,"active frontier considered complete by goal_preemption_complete_if_within_m (distance=0.30 m, threshold=0.50 m)"
+B0-R2,J-DA,645003,2,6.13453,0.12,3.60358,"active frontier considered complete by goal_preemption_complete_if_within_m (distance=0.38 m, threshold=0.50 m)"
+B0-R2,J-DA,645003,3,9.33782,0.24,5.46009,"active frontier considered complete by goal_preemption_complete_if_within_m (distance=0.45 m, threshold=0.50 m)"
+B0-R2,J-DA,645003,4,6.34427,0.24,2.97349,"active frontier considered complete by goal_preemption_complete_if_within_m (distance=0.32 m, threshold=0.50 m)"
+B0-R2,J-DA,645003,5,3.55206,0.12,1.68028,Current frontier target is blocked in global costmap (cost=65)
+B0-R2,J-DA,645003,6,8.34475,0.24,3.82953,Current frontier target is blocked in global costmap (cost=84)
+B0-R2,J-DA,645003,7,5.13612,0.24,2.93375,"active frontier considered complete by goal_preemption_complete_if_within_m (distance=0.13 m, threshold=0.50 m)"
+B0-R2,J-DA,645003,8,6.40222,0.24,2.82656,"active frontier considered complete by goal_preemption_complete_if_within_m (distance=0.45 m, threshold=0.50 m)"
+B0-R2,J-DA,645003,9,5.8541,0.24,3.2907,"active frontier considered complete by goal_preemption_complete_if_within_m (distance=0.26 m, threshold=0.50 m)"
+B0-R2,J-DA,645003,10,14.36297,0.12,8.20992,"active frontier considered complete by goal_preemption_complete_if_within_m (distance=0.18 m, threshold=0.50 m)"
+C1-R2,J-DA,645004,1,3.87105,0.24,1.79358,"active frontier considered complete by goal_preemption_complete_if_within_m (distance=0.15 m, threshold=0.50 m)"
+C1-R2,J-DA,645004,2,6.16167,0.24,3.01745,"active frontier considered complete by goal_preemption_complete_if_within_m (distance=0.49 m, threshold=0.50 m)"
+C1-R2,J-DA,645004,3,10.98367,0.24,5.50737,"active frontier considered complete by goal_preemption_complete_if_within_m (distance=0.18 m, threshold=0.50 m)"
+C1-R2,J-DA,645004,4,10.62139,0.24,5.22075,Current frontier target is blocked in global costmap (cost=72)
+C1-R2,J-DA,645004,5,9.39112,0.12,5.73336,"active frontier considered complete by goal_preemption_complete_if_within_m (distance=0.11 m, threshold=0.50 m)"
+C1-R2,J-DA,645004,6,8.09104,0.0,3.91265,Current frontier target is blocked in global costmap (cost=68)
+B2-R1,J-DA,645005,1,4.61822,0.12,2.55655,"active frontier considered complete by goal_preemption_complete_if_within_m (distance=0.20 m, threshold=0.50 m)"
+B2-R1,J-DA,645005,2,6.49824,0.24,3.14287,"active frontier considered complete by goal_preemption_complete_if_within_m (distance=0.32 m, threshold=0.50 m)"
+B2-R1,J-DA,645005,3,8.11707,0.24,3.35465,"active frontier considered complete by goal_preemption_complete_if_within_m (distance=0.14 m, threshold=0.50 m)"
+B2-R1,J-DA,645005,4,7.93242,0.24,4.87961,"active frontier considered complete by goal_preemption_complete_if_within_m (distance=0.29 m, threshold=0.50 m)"
+B2-R1,J-DA,645005,5,8.4117,0.12,4.84976,"active frontier considered complete by goal_preemption_complete_if_within_m (distance=0.21 m, threshold=0.50 m)"
+B2-R1,J-DA,645005,6,8.85558,0.12,3.7231,"active frontier considered complete by goal_preemption_complete_if_within_m (distance=0.38 m, threshold=0.50 m)"
+B2-R1,J-DA,645005,7,15.57149,0.12,9.17788,"active frontier considered complete by goal_preemption_complete_if_within_m (distance=0.17 m, threshold=0.50 m)"
+B2-R1,J-DA,645005,8,9.49649,0.0,5.45078,"active frontier considered complete by goal_preemption_complete_if_within_m (distance=0.20 m, threshold=0.50 m)"
+B1-R1,J-Full,645006,1,4.2725,0.12,1.88532,"active frontier considered complete by goal_preemption_complete_if_within_m (distance=0.18 m, threshold=0.50 m)"
+B1-R1,J-Full,645006,2,5.87108,0.12,3.26986,"active frontier considered complete by goal_preemption_complete_if_within_m (distance=0.36 m, threshold=0.50 m)"
+B1-R1,J-Full,645006,3,7.55092,0.12,4.70299,"active frontier considered complete by goal_preemption_complete_if_within_m (distance=0.11 m, threshold=0.50 m)"
+B1-R1,J-Full,645006,4,7.46953,0.12,3.88185,"active frontier considered complete by goal_preemption_complete_if_within_m (distance=0.35 m, threshold=0.50 m)"
+B1-R1,J-Full,645006,5,1.036,0.12,0.04465,GLOBAL_COST_UNVERIFIED
+B1-R1,J-Full,645006,6,2.03913,0.24,0.84192,Current frontier target is blocked in local costmap (cost=65)
+B1-R1,J-Full,645006,7,16.08551,0.12,10.77173,"active frontier considered complete by goal_preemption_complete_if_within_m (distance=0.17 m, threshold=0.50 m)"
+B1-R1,J-Full,645006,8,3.68288,0.24,1.96166,Current frontier target is blocked in global costmap (cost=69)
+B1-R1,J-Full,645006,9,15.31231,0.24,8.71886,"active frontier considered complete by goal_preemption_complete_if_within_m (distance=0.30 m, threshold=0.50 m)"
+B1-R1,J-Full,645006,10,5.47213,0.0,1.94572,GLOBAL_COST_UNVERIFIED
+B1-R1,J-Full,645006,11,14.69629,0.0,10.55328,Current frontier target is blocked in global costmap (cost=79)
+B1-R1,J-Full,645006,12,0.18186,0.0,0.05387,Current frontier target is blocked in local costmap (cost=99)
+B1-R1,J-Full,645006,13,18.28878,0.12,11.2792,Current frontier target is blocked in local costmap (cost=99)
+C2-R1,J-Full,645007,1,4.04097,0.24,1.81391,"active frontier considered complete by goal_preemption_complete_if_within_m (distance=0.21 m, threshold=0.50 m)"
+C2-R1,J-Full,645007,2,7.13344,0.24,4.04061,GLOBAL_COST_UNVERIFIED
+C2-R1,J-Full,645007,3,4.7427,0.24,2.16511,"active frontier considered complete by goal_preemption_complete_if_within_m (distance=0.22 m, threshold=0.50 m)"
+C2-R1,J-Full,645007,4,10.90187,0.24,7.00563,Current frontier target is blocked in local costmap (cost=99)
+C2-R1,J-Full,645007,5,3.12297,0.24,0.76372,GLOBAL_COST_UNVERIFIED
+C2-R1,J-Full,645007,6,7.04183,0.12,4.24246,"active frontier considered complete by goal_preemption_complete_if_within_m (distance=0.26 m, threshold=0.50 m)"
+C2-R1,J-Full,645007,7,10.24084,0.36,4.86377,Current frontier target is blocked in global costmap (cost=72)
+C2-R1,J-Full,645007,8,20.48148,0.0,11.30435,Current frontier target is blocked in global costmap (cost=65)
+B0-R2,J-Full,645008,1,4.21083,0.12,2.30615,"active frontier considered complete by goal_preemption_complete_if_within_m (distance=0.28 m, threshold=0.50 m)"
+B0-R2,J-Full,645008,2,3.5191,0.24,1.21414,GLOBAL_COST_UNVERIFIED
+B0-R2,J-Full,645008,3,6.63236,0.12,3.79657,"active frontier considered complete by goal_preemption_complete_if_within_m (distance=0.16 m, threshold=0.50 m)"
+B0-R2,J-Full,645008,4,9.2894,0.24,4.73348,"active frontier considered complete by goal_preemption_complete_if_within_m (distance=0.38 m, threshold=0.50 m)"
+B0-R2,J-Full,645008,5,2.4809,0.24,1.3552,TAG_CH2_PREEMPTION_REQUIRES_TRUSTED_TERMINAL: TAG_CH2_STABLE_REPLACEMENT_REQUIRED
+B0-R2,J-Full,645008,6,4.51277,0.24,1.17336,GLOBAL_COST_UNVERIFIED
+B0-R2,J-Full,645008,7,8.57078,0.24,5.55949,"active frontier considered complete by goal_preemption_complete_if_within_m (distance=0.49 m, threshold=0.50 m)"
+B0-R2,J-Full,645008,8,6.76461,0.24,3.35133,"active frontier considered complete by goal_preemption_complete_if_within_m (distance=0.38 m, threshold=0.50 m)"
+B0-R2,J-Full,645008,9,5.18348,0.24,3.07389,TAG_CH2_PREEMPTION_REQUIRES_TRUSTED_TERMINAL: TAG_CH2_STABLE_REPLACEMENT_REQUIRED
+B0-R2,J-Full,645008,10,1.80922,0.24,0.73416,Current frontier target is blocked in local costmap (cost=97)
+B0-R2,J-Full,645008,11,4.71004,0.24,2.26304,"active frontier considered complete by goal_preemption_complete_if_within_m (distance=0.42 m, threshold=0.50 m)"
+B0-R2,J-Full,645008,12,4.96861,0.12,2.6611,"active frontier considered complete by goal_preemption_complete_if_within_m (distance=0.18 m, threshold=0.50 m)"
+B0-R2,J-Full,645008,13,7.90148,0.24,4.50722,"active frontier considered complete by goal_preemption_complete_if_within_m (distance=0.27 m, threshold=0.50 m)"
+C1-R2,J-Full,645009,1,3.87096,0.24,1.78624,"active frontier considered complete by goal_preemption_complete_if_within_m (distance=0.14 m, threshold=0.50 m)"
+C1-R2,J-Full,645009,2,7.22209,0.24,4.11799,"active frontier considered complete by goal_preemption_complete_if_within_m (distance=0.20 m, threshold=0.50 m)"
+C1-R2,J-Full,645009,3,7.18148,0.12,3.11231,GLOBAL_COST_UNVERIFIED
+C1-R2,J-Full,645009,4,5.38301,0.24,3.05863,"active frontier considered complete by goal_preemption_complete_if_within_m (distance=0.36 m, threshold=0.50 m)"
+C1-R2,J-Full,645009,5,19.6646,0.0,10.68098,"active frontier considered complete by goal_preemption_complete_if_within_m (distance=0.13 m, threshold=0.50 m)"
+C1-R2,J-Full,645009,6,10.81141,0.0,5.11391,"active frontier considered complete by goal_preemption_complete_if_within_m (distance=0.25 m, threshold=0.50 m)"
+B2-R1,J-Full,645010,1,4.6077,0.24,2.53077,"active frontier considered complete by goal_preemption_complete_if_within_m (distance=0.21 m, threshold=0.50 m)"
+B2-R1,J-Full,645010,2,6.26106,0.12,3.09856,"active frontier considered complete by goal_preemption_complete_if_within_m (distance=0.25 m, threshold=0.50 m)"
+B2-R1,J-Full,645010,3,10.46136,0.12,5.44051,"active frontier considered complete by goal_preemption_complete_if_within_m (distance=0.44 m, threshold=0.50 m)"
+B2-R1,J-Full,645010,4,3.0936,0.24,1.25137,Current frontier target is blocked in local costmap (cost=99)
+B2-R1,J-Full,645010,5,8.10809,0.12,4.9873,"active frontier considered complete by goal_preemption_complete_if_within_m (distance=0.21 m, threshold=0.50 m)"
+B2-R1,J-Full,645010,6,4.93281,0.12,2.79913,"active frontier considered complete by goal_preemption_complete_if_within_m (distance=0.41 m, threshold=0.50 m)"
+B2-R1,J-Full,645010,7,4.69318,0.12,2.60265,"active frontier considered complete by goal_preemption_complete_if_within_m (distance=0.33 m, threshold=0.50 m)"
+B2-R1,J-Full,645010,8,3.34743,0.24,1.60471,"active frontier considered complete by goal_preemption_complete_if_within_m (distance=0.27 m, threshold=0.50 m)"
+B2-R1,J-Full,645010,9,6.55705,0.24,4.15426,"active frontier considered complete by goal_preemption_complete_if_within_m (distance=0.47 m, threshold=0.50 m)"
+B2-R1,J-Full,645010,10,5.12954,0.24,2.76895,"active frontier considered complete by goal_preemption_complete_if_within_m (distance=0.13 m, threshold=0.50 m)"
+B2-R1,J-Full,645010,11,4.03993,0.12,2.03671,Current frontier target is blocked in global costmap (cost=71)
+B2-R1,J-Full,645010,12,7.93183,0.0,3.73246,Current frontier target is blocked in local costmap (cost=97)
