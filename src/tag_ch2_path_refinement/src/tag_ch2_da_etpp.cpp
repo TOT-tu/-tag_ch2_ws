@@ -8,6 +8,38 @@
 
 namespace tag_ch2
 {
+std::vector<Point2d> path_prefix(const std::vector<Point2d> & path, double length)
+{
+  std::vector<Point2d> out;
+  if (!std::isfinite(length) || length <= 0.0) {return out;}
+  for (const auto & p : path) {
+    if (!std::isfinite(p.x) || !std::isfinite(p.y)) {return {};}
+    if (!out.empty()) {
+      const auto a = out.back();
+      const double d = std::hypot(p.x - a.x, p.y - a.y);
+      if (!std::isfinite(d)) {return {};}
+      if (d == 0.0) {continue;}
+      if (d >= length) {
+        out.push_back({a.x + (p.x - a.x) * (length/d), a.y + (p.y - a.y) * (length/d)});
+        break;
+      }
+      length -= d;
+    }
+    out.push_back(p);
+  }
+  return out;
+}
+
+std::optional<double> initial_bearing(const std::vector<Point2d> & path)
+{
+  const auto chord = path_prefix(path, 0.75);
+  if (chord.size() < 2U) {return std::nullopt;}
+  const double x = chord.back().x - chord.front().x;
+  const double y = chord.back().y - chord.front().y;
+  if (std::hypot(x, y) < 0.30) {return std::nullopt;}
+  return std::atan2(y, x);
+}
+
 namespace
 {
 bool finite_nonnegative(double value)
@@ -48,6 +80,9 @@ DistanceOrientationEvaluation evaluate_distance_orientation(
   result.fusion_mode = fusion_mode;
   result.physical_distance_source = std::move(physical_distance_source);
   result.candidates.reserve(m);
+  bool tangent = config.path_tangent && motion_heading_valid &&
+    (fusion_mode == FirstGoalFusionMode::DIRECTION_ONLY ||
+    fusion_mode == FirstGoalFusionMode::DISTANCE_AND_DIRECTION);
   for (std::size_t first = 1U; first <= m; ++first) {
     if (finite_nonnegative(fixed_first_dp_cost[first])) {
       result.minimum_fixed_first_cost = std::min(
@@ -64,6 +99,8 @@ DistanceOrientationEvaluation evaluate_distance_orientation(
       fixed <= (1.0 + config.relative_cost_slack) * result.minimum_fixed_first_cost +
       tie_epsilon(fixed, result.minimum_fixed_first_cost)) {
       result.distance_normalizer_m = std::max(result.distance_normalizer_m, direct);
+      if (first >= config.bearings.size() || !config.bearings[first] ||
+        !std::isfinite(*config.bearings[first])) {tangent = false;}
     }
   }
   for (std::size_t first = 1U; first <= m; ++first) {
@@ -102,7 +139,11 @@ DistanceOrientationEvaluation evaluate_distance_orientation(
     score.mean_reference_distance_m = mean_reference / static_cast<double>(reference_count);
     score.distance_advantage_m = score.mean_reference_distance_m - direct;
     score.direction_cos = 0.0;
-    if (!motion_heading_valid) {
+    if (tangent) {
+      score.tangent_used = true;
+      score.direction_status = DirectionEvaluationStatus::VALID;
+      score.direction_cos = std::cos(*config.bearings[first] - motion_heading_rad);
+    } else if (!motion_heading_valid) {
       score.direction_status = DirectionEvaluationStatus::NEUTRAL_NO_MOTION_HISTORY;
     } else {
       const double dx = points[first].x - points[0].x;
@@ -146,7 +187,14 @@ DistanceOrientationEvaluation evaluate_distance_orientation(
       return false;
     };
   std::optional<FirstGoalScore> selected;
-  for (const auto & candidate : result.candidates) {
+  const bool guard = tangent && config.reverse_guard &&
+    std::any_of(result.candidates.begin(), result.candidates.end(), [](const auto & item) {
+      return item.in_cost_band && item.direction_cos >= -0.5 - 1e-12;
+    });
+  for (auto & candidate : result.candidates) {
+    candidate.reverse_excluded = guard && candidate.in_cost_band &&
+      candidate.direction_cos < -0.5 - 1e-12;
+    if (candidate.reverse_excluded) {continue;}
     if (!candidate.in_cost_band) {continue;}
     if (!selected || better(candidate, *selected)) {selected = candidate;}
   }

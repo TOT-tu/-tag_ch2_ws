@@ -106,11 +106,54 @@ void test_geometry_rebuild_requeries()
   assert(result.status == FullPlancostDecisionStatus::DECISION_SELECTED);
   assert(result.geometry_rebuild_count == 1U); assert(queries == 4U);
 }
+void v641()
+{
+  const std::vector<Point2d> p{{0,0},{0,0},{0.5,0},{0.5,2}};
+  assert(std::abs(*initial_bearing(p) - std::atan2(0.25,0.5)) < 1e-10);
+  assert(path_prefix(p,1).back().y == 0.5);
+  assert(!initial_bearing({{0,0},{0.2,0}}));
+  assert(!initial_bearing({{0,0},{0.35,0},{0,0}}));
+  assert(!initial_bearing({{0,0},{NAN,0}}));
+  assert(initial_bearing({{0,0},{0.4,0}}).value()==0);
+  for (size_t h : {3U,4U}) {
+    FullPlancostConfig c; c.planning_horizon=h;
+    const auto r=run_full_plancost(input(4),c,planner());
+    assert(r.submitted_queries==16 && r.selected_sequence.size()==h);
+  }
+  FullPlancostConfig c; c.planning_horizon=1;
+  const double pi=std::acos(-1.0);
+  auto run=[&](double second, bool missing=false, bool heading=true) {
+      auto v=input(2); v.robot_heading_valid=heading;
+      auto r=run_full_plancost(v,c,[&](size_t i,size_t j,const auto & in) {
+          auto e=planner()(i,j,in);
+          e.path_length_m=i==0 ? 5.0 : (i==1 ? 10.0 : 5.0);
+          if (i==0 && !(missing && j==2)) {
+            const auto a=j==1 ? pi : second;
+            e.path={{0,0},{std::cos(a),std::sin(a)}};
+          }
+          return e;
+        });
+      assert(r.submitted_queries==4 && r.first_goal_evaluation);
+      return r;
+    };
+  assert(run(0).selected_first==1);
+  c.path_tangent=true;
+  assert(run(0).selected_first==1);
+  c.reverse_guard=true;
+  auto r=run(2*pi/3);
+  assert(r.selected_first==2 && r.first_goal_evaluation->candidates.front().reverse_excluded);
+  assert(run(pi).selected_first==1);
+  assert(run(0,true).selected_first==1 && run(0,false,false).selected_first==1);
+  c.mode=FullPlancostMode::DIRECTION; c.reverse_guard=false;
+  assert(run(0).selected_first==2);
+  c.path_tangent=false;
+  assert(run(0).selected_first==1);
+}
 }  // namespace
 
 int main()
 {
-  test_geometry_classification(); test_full_matrix_and_modes(); test_unknown_is_not_matrix();
+  v641(); test_geometry_classification(); test_full_matrix_and_modes(); test_unknown_is_not_matrix();
   test_geometry_rebuild_requeries();
   return 0;
 }

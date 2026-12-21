@@ -74,3 +74,30 @@ class SlotTest(unittest.TestCase):
                 self.assertEqual(json.loads((output/'preflight_forwarding_status.json').read_text())['status'],'PASS')
                 self.assertIn('--require-full-map-tf-collector',json.loads((output/'runner_invocation_argv.json').read_text())['argv'])
                 print(i,row['start_alias'],row['method'],'E2 E1 PASS',flush=True)
+            from scripts.e2.v641_pilot import REFERENCES
+            from scripts.e2.formal_seed import seed_identity
+            for run, slot in REFERENCES.items():
+                env['TAG_CH2_V641_REFERENCE'] = str(slot)
+                from unittest.mock import patch
+                with patch.dict(os.environ, TAG_CH2_V641_REFERENCE=str(slot)):
+                    row = seed_identity(slot)
+                row.update(formal_run_id=run, plan_key=canonical_sha256(['V641_PILOT',row['plan_key']]))
+                output = folder/str(run)
+                path.write_text(json.dumps(identity(row)))
+                args = ['bash','scripts/e2/run_e2_experiment.sh','--preflight','--engineering-pilot',
+                        '--repetition',str(row['repetition']), '--episode-id',row['episode_id'],
+                        '--algorithm-id',row['algorithm_id'],'--start-name',row['start_name'],
+                        '--start-alias',row['start_alias'],'--scene',row['scene_id'],
+                        '--scene-sha',row['world_sha256'],'--output',str(output),
+                        '--seed',str(row['seed']),'--plan-key',row['plan_key'],
+                        *cmd[cmd.index('--configuration'):]]
+                proc = subprocess.run(args,cwd=repo,env=env,capture_output=True,text=True)
+                self.assertEqual(proc.returncode,0,proc.stderr+proc.stdout[-400:])
+                req = json.loads((output/'episode_request.json').read_text())
+                self.assertTrue(req['engineering_pilot'])
+                self.assertEqual(req['formal_episode_admission'],'NOT_ADMITTED')
+                self.assertNotIn('formal_slot',req)
+                argv = json.loads((output/'runner_invocation_argv.json').read_text())['argv']
+                self.assertEqual(argv[argv.index('--planning-horizon')+1],'4')
+                self.assertIn('--engineering-pilot',argv)
+                print(run,'pilot E2 E1 PASS',flush=True)

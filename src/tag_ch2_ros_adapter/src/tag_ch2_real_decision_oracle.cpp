@@ -1168,6 +1168,9 @@ OracleQueryResponse RealRosDecisionOracle::make_response(
   response.admission_kind = admission_kind(admission.admission);
   response.admitted_cost = admission.online_usable_cost;
   response.physical_path_length_m = observation.path_length;
+  if (response.verified_edge && response.verified_edge->source == 0U) {
+    response.first_metre = path_prefix(completion->execution.path, 1.0);
+  }
   response.currency = convert_full_currency(at_use, config_.lightweight_raw_cost_currency_enabled,
     config_.rolling_planner_matrix_enabled,
     config_.full_plancost_rolling_decision_enabled).decision;

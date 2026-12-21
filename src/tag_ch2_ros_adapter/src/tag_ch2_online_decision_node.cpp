@@ -416,6 +416,8 @@ public:
     decision_config_.phase1_alpha = declare_parameter("phase1_alpha", 0.4);
     decision_config_.relative_cost_slack = declare_parameter("relative_cost_slack", 0.1);
     decision_config_.orientation_weight = declare_parameter("orientation_weight", 0.2);
+    decision_config_.path_tangent = declare_parameter("path_tangent", false);
+    decision_config_.reverse_guard = declare_parameter("reverse_guard", false);
     decision_config_.horizon = planning_horizon_;
     // Observation of the pre-existing fixed budget; nonzero remains forbidden.
     rcl_interfaces::msg::ParameterDescriptor refreeze_descriptor;
@@ -1447,6 +1449,8 @@ private:
         write_currency_json_string(out, finite_json_status(score.distance_advantage_m));
         out << ",\"direction_cos\":";
         write_finite_json(out, score.direction_cos);
+        out << ",\"tangent_used\":" << (score.tangent_used ? "true" : "false")
+            << ",\"reverse_excluded\":" << (score.reverse_excluded ? "true" : "false");
         out << ",\"direction_cos_status\":";
         write_currency_json_string(out, finite_json_status(score.direction_cos));
         out << ",\"combined_score\":";

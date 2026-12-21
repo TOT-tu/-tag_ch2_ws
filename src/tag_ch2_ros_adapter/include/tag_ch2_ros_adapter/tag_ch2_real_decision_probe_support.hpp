@@ -87,6 +87,13 @@ inline void write_query_trace_json(
     write_currency_json_string(out, optional_finite_json_status(q.cost_after));
     out << ",\"physical_path_length_m\":";
     write_optional_finite_json(out, q.physical_path_length_m);
+    out << ",\"first_metre\":[";
+    for (std::size_t i = 0; i < q.first_metre.size(); ++i) {
+      if (i) {out << ",";}
+      out << "["; write_finite_json(out, q.first_metre[i].x);
+      out << ","; write_finite_json(out, q.first_metre[i].y); out << "]";
+    }
+    out << "]";
     out << ",\"physical_path_length_m_status\":";
     write_currency_json_string(out, optional_finite_json_status(q.physical_path_length_m));
     out << ",\"matrix_revision\":" << q.matrix_revision

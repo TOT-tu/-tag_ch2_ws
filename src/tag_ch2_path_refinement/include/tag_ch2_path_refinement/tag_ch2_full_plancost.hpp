@@ -151,6 +151,8 @@ struct FullPlancostConfig
   std::size_t planning_horizon{3U};
   double relative_cost_slack{0.10};
   double orientation_weight{0.20};
+  bool path_tangent{false};
+  bool reverse_guard{false};
   FullPlancostMode mode{FullPlancostMode::DISTANCE_AND_DIRECTION};
   std::size_t max_geometry_rebuilds{2U};
   std::size_t max_queries{};

@@ -2,6 +2,7 @@
 import hashlib
 import json
 import shlex
+import os
 from pathlib import Path
 
 from scripts.e2.formal_slot import row_for
@@ -9,10 +10,24 @@ from scripts.e2.formal_slot import row_for
 WORLD_LAUNCH_SHA = 'aeb3104d375d0c10e2ffff21cf3848fb4b0db829000dd6dfc9f426bf71842016'
 
 
+def seed_identity(slot):
+    row = row_for(slot)
+    ref = os.environ.get("TAG_CH2_V641_REFERENCE")
+    if not ref:
+        return row
+    from scripts.e2.v641_pilot import REFERENCES, MODE
+    if int(slot) != int(ref) or os.environ.get("TAG_CH2_FORMAL_SLOT"):
+        raise ValueError("V641_SEED_CONFLICT")
+    run, = [run for run, idx in REFERENCES.items() if idx == int(ref)]
+    prefix = "corridor_" if row["scene_id"] == "corridor" else ""
+    return dict(row, evidence_path=f"/evidence_parent/{run}",
+                episode_id=f"CH2_V641_PILOT_{MODE}_{prefix}{row['start_name']}_{run}")
+
+
 def seeded_launch(original, slot):
     if hashlib.sha256(original).hexdigest() != WORLD_LAUNCH_SHA:
         raise ValueError('WORLD_LAUNCH_CHANGED')
-    row = row_for(slot)
+    row = seed_identity(slot)
     world = f"/opt/benchmark_ws/simulation/worlds/{row['scene_id']}/{row['scene_id']}.world"
     anchor = "    gz_args = f'{world_path} -r -v -v1'\n\n    return ["
     text = original.decode()
@@ -40,7 +55,7 @@ def seeded_launch(original, slot):
 
 
 def check_launch(slot, episode):
-    row = row_for(slot)
+    row = seed_identity(slot)
     event = json.loads((episode / 'gazebo_seed.json').read_text())
     argv = shlex.split(' '.join(event['cmd']))
     scene = row['scene_id']

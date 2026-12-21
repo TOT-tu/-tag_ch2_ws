@@ -1,0 +1,6 @@
+PASS Explorer canceled no-progress memory -> V639 acceptance plus preemption and dispatch regressions
+PASS Oracle path -> tangent/guard selection, prefix trace, ablation, invalid/all reversed and 120 boundary
+PASS H4 vs H3 -> complete directed matrix and max feasible K tests
+PASS Explorer geometry recovery -> new inputs, coalescing and 200 ms fallback
+PASS isolated builds and ROS adapter synthetic integration
+NOT_RUN independent J5 identities and runtime preflight, paired results

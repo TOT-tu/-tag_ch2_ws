@@ -60,7 +60,14 @@ def assess(root, before_start=False):
           params["all_required_parameters_verified"] and
           len(rows) == params["parameter_spec_count"] > 0 and
           all(x["status"] == "PASS" for x in rows), "PARAMETER_FAILURE")
-    if warning and params["algorithm_id"] == "FULL_PLANCOST_DA_DIRECTION_V1":
+    if str(params["run_id"]).startswith("CH2_V641_PILOT_"):
+        actual = {x["name"]: x["actual_value"] for x in
+                  params["parameter_results"]["/tag_ch2_online_decision_node"]}
+        check(len(rows) == 88 and actual.get("path_tangent") is True and
+              actual.get("reverse_guard") is True and actual.get("planning_horizon") == 4 and
+              actual.get("max_candidates") == 4 and
+              actual.get("full_plancost_episode_query_budget") == 450, "V641_PARAMETERS")
+    elif warning and params["algorithm_id"] == "FULL_PLANCOST_DA_DIRECTION_V1":
         check(len(rows) == 86, "INCOMPLETE_J_PARAMETERS")
     if not before_start:
         exit_status = load("runner_invocation_status")

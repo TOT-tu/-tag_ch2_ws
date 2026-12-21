@@ -158,6 +158,7 @@ struct OracleQueryResponse
   bool contract_valid{false};
   std::string reason;
   std::optional<double> physical_path_length_m;
+  std::vector<Point2d> first_metre{};
 
   bool trusted_explicit_unreachable() const noexcept
   {
@@ -317,6 +318,8 @@ struct DecisionCycleConfig
     QuerySelectionPolicy::LEGACY_TWO_STAGE_OURS_V1};
   double relative_cost_slack{0.10};
   double orientation_weight{0.20};
+  bool path_tangent{false};
+  bool reverse_guard{false};
 };
 
 struct QueryTraceEntry
@@ -339,6 +342,7 @@ struct QueryTraceEntry
   std::uint64_t matrix_revision{};
   std::string stop_or_failure_reason;
   std::optional<double> physical_path_length_m;
+  std::vector<Point2d> first_metre{};
 };
 
 struct CostUpdateTraceEntry

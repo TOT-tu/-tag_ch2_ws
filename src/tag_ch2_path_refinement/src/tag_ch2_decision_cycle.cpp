@@ -1128,6 +1128,8 @@ DecisionResult run_full_plancost_rolling_decision(
   full_config.planning_horizon = config.horizon;
   full_config.relative_cost_slack = config.relative_cost_slack;
   full_config.orientation_weight = config.orientation_weight;
+  full_config.path_tangent = config.path_tangent;
+  full_config.reverse_guard = config.reverse_guard;
   full_config.episode_query_limit = oracle.episode_query_limit();
   full_config.episode_queries_used_before = oracle.episode_submitted_queries();
   switch (config.query_selection_policy) {
@@ -1202,6 +1204,7 @@ DecisionResult run_full_plancost_rolling_decision(
         *response.physical_path_length_m >= 0.0) {
         relation.status = FullPlancostRelationStatus::PLANNED;
         relation.path_length_m = *response.physical_path_length_m;
+        relation.path = response.first_metre;
       }
       return relation;
     };
@@ -1307,6 +1310,7 @@ DecisionResult run_full_plancost_rolling_decision(
     trace.cost_after = relation.status == FullPlancostRelationStatus::PLANNED ?
       std::optional<double>(relation.path_length_m) : std::nullopt;
     trace.physical_path_length_m = trace.cost_after;
+    trace.first_metre = relation.path;
     trace.stop_or_failure_reason = relation.reason;
     result.query_trace.push_back(std::move(trace));
   }

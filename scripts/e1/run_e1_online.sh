@@ -1129,6 +1129,11 @@ if [[ "$SKIP_TAG_CH2" != true ]]; then
     launch_args+=(distance_weight:=1.0 sensor_range_m:=0.0 gain_exponent:=0.0)
     launch_args+=(candidate_gain_exponent:="$CANDIDATE_GAIN_EXPONENT")
     launch_args+=(relative_cost_slack:=0.1 orientation_weight:=0.2)
+    if [[ -n "${TAG_CH2_V641_REFERENCE:-}" ]]; then
+      [[ "$ENGINEERING_PILOT" == true && -z "$FORMAL_SLOT" && "$PLANNING_HORIZON_OVERRIDE" == 4 &&
+         "$ALGORITHM_ID" == FULL_PLANCOST_DA_DIRECTION_V1 ]] || exit 78
+      launch_args+=(path_tangent:=true reverse_guard:=true)
+    fi
     launch_args+=(full_plancost_episode_query_budget:="$MAX_PLANNER_SUBMISSIONS" full_plancost_max_decision_requests:=150)
   fi
   [[ "$LIGHTWEIGHT_RAW_COST_CURRENCY_ENABLED" == true ]] && launch_args+=(lightweight_raw_cost_currency_enabled:=true)
@@ -1319,8 +1324,8 @@ if "$READINESS_ONLY"; then
 START_REQUEST_STATE="NOT_SENT"
 exit 0
 fi
-if [[ -n "$FORMAL_SLOT" ]]; then
-  python3 -m scripts.e2.formal_seed "$FORMAL_SLOT" "$OUTPUT_DIRECTORY" \
+if [[ -n "$FORMAL_SLOT" || -n "${TAG_CH2_V641_REFERENCE:-}" ]]; then
+  python3 -m scripts.e2.formal_seed "${FORMAL_SLOT:-$TAG_CH2_V641_REFERENCE}" "$OUTPUT_DIRECTORY" \
     >"$OUTPUT_DIRECTORY/gazebo_seed_check.json" || { echo FORMAL_SEED_UNVERIFIED >&2; exit 78; }
 fi
 START_REQUEST_STATE="SEND_ATTEMPTED"

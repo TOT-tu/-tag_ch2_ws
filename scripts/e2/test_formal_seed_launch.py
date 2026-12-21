@@ -7,7 +7,6 @@ import tempfile
 import unittest
 
 from scripts.e2.formal_seed import check_launch, seeded_launch
-from scripts.e2.formal_slot import row_for
 
 
 @unittest.skipUnless(os.getenv("V634A_ISOLATED") == "1", "isolated ROS launch test")
@@ -21,8 +20,13 @@ class LaunchTest(unittest.TestCase):
                 tool = Path(tmp) / command
                 tool.write_text('#!/bin/sh\nprintf "%s\\n" "$@" > "$CAPTURE"\n')
                 tool.chmod(0o755)
-            for slot in range(1, 61, 5):
-                row = row_for(slot)
+            from scripts.e2.formal_seed import seed_identity
+            from scripts.e2.v641_pilot import REFERENCES
+            self.addCleanup(os.environ.pop, "TAG_CH2_V641_REFERENCE", None)
+            for slot in [*range(1, 61, 5), *REFERENCES.values()]:
+                if slot in REFERENCES.values():
+                    os.environ["TAG_CH2_V641_REFERENCE"] = str(slot)
+                row = seed_identity(slot)
                 episode = Path('/evidence_parent') / Path(row['evidence_path']).name / 'episode'
                 episode.mkdir(parents=True)
                 launch = Path(tmp) / f'world{slot}.launch.py'

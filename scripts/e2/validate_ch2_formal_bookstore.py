@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Static host gate for the paired S1 Endgame-off experiment entry."""
 import argparse
+import os
 import hashlib
 import json
 import pathlib
@@ -89,6 +90,12 @@ def validate(repo, explorer, world, algorithm, strategy, algorithm_sha, explorer
     if world.resolve() != pathlib.Path(start_identity['world_path']).resolve():
         raise ValueError('WORLD_SCENE_MISMATCH')
     expected_plan_key = make_plan_key(start_identity, mode, repetition, int(seed))
+    v641 = bool(os.environ.get('TAG_CH2_V641_REFERENCE'))
+    if v641:
+        from scripts.e2.multistart_contract import canonical_sha256
+        if mode != 'FULL_PLANCOST_DA_DIRECTION_V1':
+            raise ValueError('V641_METHOD')
+        expected_plan_key = canonical_sha256(['V641_PILOT', expected_plan_key])
     if plan_key is not None and plan_key != expected_plan_key:
         raise ValueError('PLAN_KEY_MISMATCH')
     config = json.loads(paths['config'].read_text())['algorithms'][mode]
@@ -139,7 +146,7 @@ def validate(repo, explorer, world, algorithm, strategy, algorithm_sha, explorer
         raise ValueError('PRESTART_EXPECTATION_MISMATCH')
     if algorithm in FULL_PLANCOST_ALGORITHMS:
         if (values['/tag_ch2_online_decision_node'].get('max_candidates') != 4 or
-            values['/tag_ch2_online_decision_node'].get('planning_horizon') != 3 or
+            values['/tag_ch2_online_decision_node'].get('planning_horizon') != (4 if v641 else 3) or
             values['/tag_ch2_online_decision_node'].get('gain_exponent') != 0.0 or
             abs(values['/tag_ch2_online_decision_node'].get('candidate_gain_exponent', -1.0) - cge_val) > 1e-12 or
             values['/tag_ch2_online_decision_node'].get('tag_ch2_selection_strategy') != required_strategy or

@@ -206,6 +206,14 @@ cfg = validate_config(json.loads(pathlib.Path(config_path).read_text()))
 if algorithm_id not in ALGORITHMS:
     raise SystemExit('E2_ALGORITHM_ID_INVALID')
 algo_cfg = dict(cfg['algorithms'][algorithm_id])
+if os.environ.get("TAG_CH2_V641_REFERENCE"):
+    from scripts.e2.v641_pilot import reference, MODE
+    if (engineering_pilot != 'true' or formal_slot or algorithm_id != MODE
+            or not episode_id.startswith('CH2_V641_PILOT_')
+            or reference(episode_id.split('_')[-1], scene, start_alias, repetition, seed)
+            != int(os.environ['TAG_CH2_V641_REFERENCE'])):
+        raise SystemExit('V641_BINDING')
+    algo_cfg.update(planning_horizon=4, path_tangent=True, reverse_guard=True)
 if algorithm_id in ('FULL_PLANCOST_DP_V1', 'FULL_PLANCOST_DA_V1', 'FULL_PLANCOST_DIRECTION_V1', 'FULL_PLANCOST_DA_DIRECTION_V1'):
     algo_cfg['candidate_gain_exponent'] = float(candidate_gain_exponent)
 root = pathlib.Path(output)
@@ -279,6 +287,7 @@ if [[ "$mode" == "preflight" || "$mode" == "run" || "$mode" == "readiness" ]]; t
   query_budget=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["algorithms"][sys.argv[2]]["query_budget"])' "$configuration" "$algorithm_id")
   max_candidates=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["algorithms"][sys.argv[2]]["max_candidates"])' "$configuration" "$algorithm_id")
   planning_horizon=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["algorithms"][sys.argv[2]]["planning_horizon"])' "$configuration" "$algorithm_id")
+  if [[ -n "${TAG_CH2_V641_REFERENCE:-}" ]]; then planning_horizon=4; fi
   episode_limit=450
   if [[ "$algorithm_id" == FULL_PLANCOST_* ]]; then
     episode_limit=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["algorithms"][sys.argv[2]]["full_plancost_episode_query_budget"])' "$configuration" "$algorithm_id")

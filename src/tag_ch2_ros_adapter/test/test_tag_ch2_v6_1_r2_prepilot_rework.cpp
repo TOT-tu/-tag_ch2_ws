@@ -828,6 +828,8 @@ void test_r03_b07_real_explorer_online_node_closed_loop()
     rclcpp::Parameter("sensor_range_m", 0.0),
     rclcpp::Parameter("gain_exponent", 0.0),
     rclcpp::Parameter("relative_cost_slack", 0.10),
+    rclcpp::Parameter("path_tangent", true),
+    rclcpp::Parameter("reverse_guard", true),
     rclcpp::Parameter("orientation_weight", 0.20),
     rclcpp::Parameter("prepare_timeout_s", 1.0),
     rclcpp::Parameter("decision_cycle_duration_s", 10.0),
@@ -1190,6 +1192,16 @@ void test_r03_b07_real_explorer_online_node_closed_loop()
     "REQUEST_ROBOT_POSE_HISTORY_MAP_FRAME");
   assert(std::abs(d2_tr.at("motion_heading_rad").get<double>()) < 1.0e-6);
   assert(d2_tr.at("first_goal_scores").size() == 4U);
+  size_t paths=0, used_tangents=0;
+  for (const auto & q : d2_tr.at("query_trace")) {
+    if (q.at("source").get<int>()==0) {
+      assert(q.at("first_metre").size()>=2); ++paths;
+    } else {assert(q.at("first_metre").empty());}
+  }
+  for (const auto & score : d2_tr.at("first_goal_scores")) {
+    if (score.at("tangent_used").get<bool>()) {++used_tangents;}
+  }
+  assert(paths==4 && used_tangents>0);
 
   tag_ch2_test_set_before_finalize_publish({});
   tag_ch2_test_set_planner_transport_factory({});

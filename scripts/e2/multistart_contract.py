@@ -195,6 +195,12 @@ def identity_contract_error(value: dict[str, Any]) -> str | None:
         return "IDENTITY_SEED_OR_REPETITION_INVALID"
     try:
         expected = make_plan_key(value, algorithm, repeat, seed)
+        if str(value.get("episode_id", "")).startswith("CH2_V641_PILOT_"):
+            from scripts.e2.v641_pilot import reference, MODE
+            if algorithm != MODE:
+                return "V641_METHOD"
+            reference(value["run_id"], value["scene_id"], value["start_alias"], repeat, seed)
+            expected = canonical_sha256(["V641_PILOT", expected])
     except KeyError:
         return "IDENTITY_FIELDS_MISSING"
     if value.get("plan_key") != expected:

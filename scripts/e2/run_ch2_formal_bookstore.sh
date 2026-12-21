@@ -2,6 +2,8 @@
 # Host wrapper; all ROS behavior uses the existing Capture -> E2 -> E1 chain.
 set -euo pipefail
 formal_slot=
+v641=false
+unset TAG_CH2_V641_REFERENCE
 mode=; deployment=; evidence=; run_id=; algorithm=; seed=; start_selector=S0; scene=bookstore; repetition=1; plan_key=; offline_e1_manifest=; policy_mode=off; runtime_checkout=; identity_registry=; engineering_pilot=false; candidate_gain_exponent=0.0
 while (($#)); do
   case "$1" in
@@ -20,6 +22,7 @@ while (($#)); do
     --repetition) repetition=$2; shift 2 ;;
     --plan-key) plan_key=$2; shift 2 ;;
     --offline-e1-manifest) offline_e1_manifest=$2; shift 2 ;;
+    --v641-pilot) v641=true; shift ;;
     --formal-slot) formal_slot=$2; shift 2 ;;
     --engineering-pilot) engineering_pilot=true; shift ;;
     *) echo UNKNOWN_ARGUMENT:"$1" >&2; exit 2 ;;
@@ -185,6 +188,14 @@ else
   start_name="$start_selector"
   start_alias="B${start_name#S}"
 fi
+if "$v641"; then
+  [[ "$engineering_pilot" == true && -z "$formal_slot" && "$algorithm" == full_plancost_da_direction &&
+     "$candidate_gain_exponent" == 0.0 && "$evidence" == "/home/robot/TAG_CH2_V641/runs/$run_id" ]] || exit 78
+  TAG_CH2_V641_REFERENCE=$(python3 -m scripts.e2.v641_pilot "$run_id" "$scene" "$start_alias" "$repetition" "$seed")
+  export TAG_CH2_V641_REFERENCE
+  episode_prefix=CH2_V641_PILOT
+fi
+
 [[ ! -e "$evidence" ]] || { echo EVIDENCE_PATH_ALREADY_EXISTS >&2; exit 78; }
 for suffix in geometry.json readiness_final.json identity_manifest.json static_gate.json identity.json container_prestart_state.json runtime_environment_comparison.json spawn_override_manifest.json container.log container_state.json container_remove.log cleanup.txt attach.json interrupt stop.log before_stop.json blocked before_remove.txt after_remove.txt after_remove.log prestart_rejected_cleanup.log; do
   [[ ! -e "$evidence.$suffix" && ! -L "$evidence.$suffix" ]] || { echo EVIDENCE_PATH_ALREADY_EXISTS >&2; exit 78; }
@@ -207,7 +218,7 @@ PY
   echo DEPLOYMENT_MANIFEST_SHA_MISMATCH >&2; exit 78;
 }
 prod_paths=(
-  docs/chapter2/v634/plan.jsonl scripts/e2/formal_slot.py scripts/e2/formal_landmarks.py scripts/e2/formal_seed.py
+  scripts/e2/v641_pilot.py docs/chapter2/v634/plan.jsonl scripts/e2/formal_slot.py scripts/e2/formal_landmarks.py scripts/e2/formal_seed.py
   src CMakeLists.txt package.xml
   scripts/e1/e1_runtime_readiness.py scripts/e1/readiness_responses.py
   scripts/e1/oracle_evidence.py scripts/e1/run_e1_online.sh scripts/e1/prestart_parameter_gate.py scripts/e1/runtime_guards.py
@@ -367,6 +378,7 @@ if ! container_id=$(docker create --name "$container" --runtime runc --network b
   -e TAG_CH2_BENCHMARK_WORLDS=/opt/benchmark_ws/simulation/worlds \
   -e TAG_CH2_ALGORITHM_RUNTIME_SHA="$runtime_sha" -e TAG_CH2_EXPLORER_RUNTIME_SHA="$explorer_sha" \
   -e TAG_CH2_ALGORITHM_CHECKOUT=/runtime_source \
+  -e TAG_CH2_V641_REFERENCE="${TAG_CH2_V641_REFERENCE:-}" \
   -e TAG_CH2_FORMAL_SLOT="$formal_slot" \
   -e TAG_CH2_FORMAL_SEED="$seed" \
   -e TAG_CH2_EVIDENCE_OWNER_UID="$(id -u)" -e TAG_CH2_EVIDENCE_OWNER_GID="$(id -g)" \

@@ -10,6 +10,9 @@
 namespace tag_ch2
 {
 
+std::vector<Point2d> path_prefix(const std::vector<Point2d> & path, double length);
+std::optional<double> initial_bearing(const std::vector<Point2d> & path);
+
 enum class DistanceReferenceMode
 {
   FRONTIER_PROXY,
@@ -35,6 +38,9 @@ struct DistanceOrientationConfig
 {
   double relative_cost_slack{0.10};
   double orientation_weight{0.20};
+  bool path_tangent{false};
+  bool reverse_guard{false};
+  std::vector<std::optional<double>> bearings{};
 };
 
 struct FirstGoalScore
@@ -47,6 +53,8 @@ struct FirstGoalScore
   double direction_cos{};
   double combined_score{-kInfinity};
   bool in_cost_band{};
+  bool tangent_used{};
+  bool reverse_excluded{};
   DirectionEvaluationStatus direction_status{
     DirectionEvaluationStatus::NEUTRAL_NO_MOTION_HISTORY};
 };

@@ -4,6 +4,10 @@ D=/home/robot/TAG_CH2_V634A
 tools=$(dirname "$(realpath "$0")")
 name=$1; id=$2; shift 2
 base=$name
+if (( id >= 641001 && id <= 641005 )); then
+  D=/home/robot/TAG_CH2_V641
+  test "$PWD" = "$D" && test "$name" = "$id" || exit 78
+fi
 if (( id >= 635061 && id <= 635120 )); then name=${name}_${id}; fi
 E=$PWD
 cname=_$id
@@ -17,6 +21,7 @@ test -w runs/write_probe
 test ! -e "$name.log"
 ! grep -q "$id" ../TAG_CH2_RUN_ID_REGISTRY.json || exit 3
 p=$E/runs/${base}_$id
+if (( id >= 641001 && id <= 641005 )); then p=$E/runs/$id; fi
 export D
 (
  for ((i=0;i<200;i++));do

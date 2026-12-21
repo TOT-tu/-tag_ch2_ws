@@ -7,6 +7,7 @@ also injectable so the isolated tests exercise the same gate decisions.
 from __future__ import annotations
 
 import argparse
+import os
 import json
 import pathlib
 import time
@@ -276,6 +277,10 @@ def expected_parameters(
             "full_plancost_episode_query_budget": contract["full_plancost_episode_query_budget"],
             "full_plancost_max_decision_requests": contract["full_plancost_max_decision_requests"],
         })
+    if os.environ.get("TAG_CH2_V641_REFERENCE"):
+        if mode != "FULL_PLANCOST_DA_DIRECTION_V1":
+            raise ValueError("V641_METHOD")
+        algorithm_values.update(planning_horizon=4, path_tangent=True, reverse_guard=True)
     result["/tag_ch2_online_decision_node"] = [
         _spec(k, algorithm_values[k]) for k in sorted(algorithm_values)
     ]

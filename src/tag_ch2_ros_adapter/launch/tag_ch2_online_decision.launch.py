@@ -24,6 +24,8 @@ def generate_launch_description():
         DeclareLaunchArgument("gain_exponent", default_value="1.0"),
         DeclareLaunchArgument("candidate_gain_exponent", default_value="0.0"),
         DeclareLaunchArgument("relative_cost_slack", default_value="0.1"),
+        DeclareLaunchArgument("path_tangent", default_value="false"),
+        DeclareLaunchArgument("reverse_guard", default_value="false"),
         DeclareLaunchArgument("orientation_weight", default_value="0.2"),
         DeclareLaunchArgument("full_plancost_episode_query_budget", default_value="0"),
         DeclareLaunchArgument("full_plancost_max_decision_requests", default_value="15"),
@@ -63,6 +65,8 @@ def generate_launch_description():
                     LaunchConfiguration("candidate_gain_exponent"), value_type=float),
                 "relative_cost_slack": ParameterValue(
                     LaunchConfiguration("relative_cost_slack"), value_type=float),
+                "path_tangent": ParameterValue(LaunchConfiguration("path_tangent"), value_type=bool),
+                "reverse_guard": ParameterValue(LaunchConfiguration("reverse_guard"), value_type=bool),
                 "orientation_weight": ParameterValue(
                     LaunchConfiguration("orientation_weight"), value_type=float),
                 "cost_epsilon": 1.0e-9,

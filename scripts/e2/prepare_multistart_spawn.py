@@ -122,7 +122,7 @@ def main():
     spawn_launch = next((path for path in spawn_candidates if path.is_file()), None)
     if spawn_launch is None:
         raise SystemExit("BENCHMARK_SPAWN_LAUNCH_MISSING")
-    slot = os.environ.get("TAG_CH2_FORMAL_SLOT")
+    slot = os.environ.get("TAG_CH2_FORMAL_SLOT") or os.environ.get("TAG_CH2_V641_REFERENCE")
     if slot:
         from scripts.e2.formal_slot import row_for
         from scripts.e2.formal_seed import seeded_launch
