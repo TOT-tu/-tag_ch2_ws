@@ -10,7 +10,7 @@ import sys
 import time
 from contracts import D,IMAGE,plan,validate_request,completed,require,read
 from audit import audit
-from contracts import probe
+from contracts import probe,wfd_recovery
 from shutdown import exits
 
 ROOT = D.parents[1]
@@ -113,10 +113,33 @@ def run(r):
     print(result,flush=True)
 
 
+def verify_not_started(folder):
+    e = folder/'episode'
+    require(read(e/'request.json')==plan()[2] and
+            (folder/'container.log').read_text().strip().endswith('TimeoutError: PARAMETER_READ_TIMEOUT:/evaluation'),
+            'WRONG_PARENT')
+    require(not (e/'prestart_start_gate_audit.json').exists() and
+            'START_ATTEMPT' not in (e/'timeline.jsonl').read_text() and
+            not (e/'metrics/episode_boundary_events.jsonl').read_bytes().strip(),'START_UNCERTAIN')
+    obs = read(e/'nav_diagnostic/observer_status.json')
+    require(obs['status']=='PASS' and not obs['truncated'] and obs['flush_complete'] and
+            set(obs['record_counts'])=={'odom_pose.jsonl','observer_clock_anchors.jsonl'} and
+            not (e/'nav_diagnostic/navigate_status.jsonl').exists(),'ACTION_UNCERTAIN')
+    reaps = [v for v in map(json.loads,(e/'timeline.jsonl').read_text().splitlines()) if v['kind']=='REAP']
+    require(not read(e/'cleanup.json')['failed'] and len(reaps)==3 and
+            all(v['empty'] and v['code']==0 for v in reaps) and
+            read(folder/'removed.json')['id']==read(folder/'container.json')['id'],'UNCLEAN')
+
+
 def pending(root,rows):
     # A scene filter must not hide a previous HOLD in another block.
     done = set()
-    for r in plan():
+    slots = plan()
+    if (root/'649003').exists():
+        verify_not_started(root/'649003')
+        slots[2] = wfd_recovery()
+        rows = [slots[2] if r==plan()[2] else r for r in rows]
+    for r in slots:
         if r==plan()[0] and (root/'649001/removed.json').is_file():
             import hashlib
             manifest = WORK/'readfinal/TAG_CH2_V649.sha256'

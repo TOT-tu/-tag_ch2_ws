@@ -60,11 +60,22 @@ class Session:
         return (self.node.count_publishers(TOPIC)==1 and self.node.count_subscribers(TOPIC)>=2
                 and ready(self.stack,self.ep))
 
-    def gate(self):
-        self.wait(self.discovered,45)
+    def read_parameters(self):
         specs = {target:[gate._spec(k,v) for k,v in params.items()]
                  for target,params in self.expected.items()}
-        status,data = gate.read_from_ros('evaluation',specs,5.)
+        # The shared parameter client spins the global executor. Include our
+        # server while synchronously checking the in-process adapter.
+        executor = rclpy.get_global_executor()
+        added = '/evaluation' in specs and executor.add_node(self.node)
+        try:
+            return gate.read_from_ros('evaluation',specs,5.)
+        finally:
+            if added:
+                executor.remove_node(self.node)
+
+    def gate(self):
+        self.wait(self.discovered,45)
+        status,data = self.read_parameters()
         data['episode_id'] = self.ep
         save('prestart_parameter_readback.json',data)
         require(status=='PASS','PARAMETERS')

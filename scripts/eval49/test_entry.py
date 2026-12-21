@@ -11,6 +11,20 @@ from adapters import Session
 
 
 class EntryTests(unittest.TestCase):
+    def test_own_parameter_service(self):
+        import rclpy
+        rclpy.init()
+        instance = Session(None,plan()[2])
+        try:
+            for value,outcome in ((True,'PASS'),(False,'FAIL')):
+                instance.expected = {'/evaluation':{'use_sim_time':value}}
+                status,data = instance.read_parameters()
+                self.assertEqual(status,outcome)
+                self.assertIs(data['parameter_results']['/evaluation'][0]['actual_value'],True)
+        finally:
+            instance.node.destroy_node()
+            rclpy.shutdown()
+
     def test_prestart_cleanup(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

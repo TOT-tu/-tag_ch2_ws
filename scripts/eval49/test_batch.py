@@ -56,3 +56,16 @@ class Tests(unittest.TestCase):
         self.assertEqual(len(terminals(p,ep)),11)
         self.assertGreaterEqual(trajectory(p,ep)[0],0)
         json.dumps(trajectory(p,ep))
+
+    def test_recovery(self):
+        from batch import RUNS,verify_not_started
+        import shutil
+        with tempfile.TemporaryDirectory() as d:
+            parent = Path(d)/'649003'
+            shutil.copytree(RUNS/'649003',parent)
+            verify_not_started(parent)
+            self.assertEqual(pending(Path(d),plan())[2]['run_id'],649013)
+            with (parent/'episode/timeline.jsonl').open('a') as f:
+                print('{"kind":"START_ATTEMPT"}',file=f)
+            with self.assertRaisesRegex(ValueError,'START_UNCERTAIN'):
+                pending(Path(d),plan())

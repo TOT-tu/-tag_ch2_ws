@@ -39,8 +39,13 @@ def probe():
     return dict(plan()[0],run_id=649009,episode_id='CH2_V649_STOP_ONLY_649009',status='NO_START')
 
 
+def wfd_recovery():
+    return dict(plan()[2],run_id=649013,recovery_of=649003,
+                episode_id='CH2_V649_PILOT_WFD_S0_649013')
+
+
 def validate_request(r):
-    require(r in plan() or r==probe(),'NOT_AUTHORIZED')
+    require(r in plan() or r in (probe(),wfd_recovery()),'NOT_AUTHORIZED')
     cfg = read(D.parent/'e2/config'/f"{r['scene']}_multistart_starts.json")
     require(cfg['benchmark_image_id']==IMAGE,'IMAGE')
     return cfg
