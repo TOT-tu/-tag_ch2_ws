@@ -200,7 +200,7 @@ def identity_contract_error(value: dict[str, Any]) -> str | None:
             if algorithm != MODE:
                 return "V641_METHOD"
             reference(value["run_id"], value["scene_id"], value["start_alias"], repeat, seed)
-            expected = canonical_sha256(["V641_PILOT", expected])
+            expected = canonical_sha256(["V641_RECOVERY_641002" if value["run_id"] == 641006 else "V641_PILOT", expected])
     except KeyError:
         return "IDENTITY_FIELDS_MISSING"
     if value.get("plan_key") != expected:

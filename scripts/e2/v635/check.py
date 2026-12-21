@@ -60,7 +60,7 @@ data=gzip.decompress((e/'metrics/full_map_artifacts/cleanup_final.int8.gz').read
 assert len(data)==m['width']*m['height']>0 and hashlib.sha256(data).hexdigest()==m['data_sha256']
 assert m['run_id']==a['episode_id']
 freeze = '../TAG_CH2_V634A/freeze'
-if 641001 <= a['run_id'] <= 641005:
+if 641001 <= a['run_id'] <= 641006:
  assert a['episode_id'].startswith('CH2_V641_PILOT_') and get('episode_request')['engineering_pilot']
  freeze = '../TAG_CH2_V641/freeze'
 assert [m['source_identity'][k+'_runtime_sha'] for k in ('algorithm','explorer')]==Path(freeze).read_text().split()

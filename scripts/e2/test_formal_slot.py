@@ -81,7 +81,7 @@ class SlotTest(unittest.TestCase):
                 from unittest.mock import patch
                 with patch.dict(os.environ, TAG_CH2_V641_REFERENCE=str(slot)):
                     row = seed_identity(slot)
-                row.update(formal_run_id=run, plan_key=canonical_sha256(['V641_PILOT',row['plan_key']]))
+                row.update(formal_run_id=run, plan_key=canonical_sha256(['V641_RECOVERY_641002' if run==641006 else 'V641_PILOT',row['plan_key']]))
                 output = folder/str(run)
                 path.write_text(json.dumps(identity(row)))
                 args = ['bash','scripts/e2/run_e2_experiment.sh','--preflight','--engineering-pilot',

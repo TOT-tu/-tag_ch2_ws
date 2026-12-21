@@ -18,7 +18,8 @@ def run(n):
     assert r['method']=='J' and not list((W/'runs').glob(str(n)+'*'))
     assert not any(str(x['run_id'])==str(n) for x in read(W.parent/'TAG_CH2_RUN_ID_REGISTRY.json')['reservations'])
     assert not (W/str(n)).with_suffix('.log').exists()
-    cmd=['bash',str(tools/'one.sh'),str(n),str(n),'--real-execution-authorized',
+    runner = W/'../tag_ch2_ws/scripts/e2/v635/one.sh' if n==641006 else tools/'one.sh'
+    cmd=['bash',str(runner),str(n),str(n),'--real-execution-authorized',
          '--v641-pilot','--engineering-pilot','--seed',str(r['seed']),'--deployment',str(W/'deploy'),
          '--run-id',str(n),'--repetition',str(r['repetition']),'--scene',r['scene_id'],
          '--start',r['start_alias'],'--evidence',str(W/'runs'/str(n)),
@@ -33,7 +34,7 @@ def audit(n):
     assert 'absent_verified=true' in p.with_suffix('.cleanup.txt').read_text()
     q=read(e/'episode_request.json')
     assert q['engineering_pilot'] and q['formal_episode_admission']=='NOT_ADMITTED' and 'formal_slot' not in q
-    assert q['plan_key']==canonical_sha256(['V641_PILOT',r['plan_key']])
+    assert q['plan_key']==canonical_sha256(['V641_RECOVERY_641002' if n==641006 else 'V641_PILOT',r['plan_key']])
     assert q['algorithm_id']==MODE and q['episode_id'].startswith('CH2_V641_PILOT_') and q['episode_id'].endswith('_'+name)
     assert all(q[k]==r[k] for k in ['repetition','scene_id','start_alias','start_name'])
     assert q['seed_recorded']==r['seed']
@@ -62,7 +63,7 @@ def audit(n):
     for script,args in [('check',[name]),('trace',[name]),('reason',[p]),('snapshots',[p]),('bridge',[p,'--recovered',str(count)])]:
         if failure and script in ('check','reason','snapshots'):args.append(failure)
         if script=='bridge' and not Path(name+'.flush.json').exists():args.append('--capture')
-        sp.run([sys.executable,'-B',tools/(script+'.py'),*args],check=True)
+        sp.run([sys.executable,'-B',(W/'../tag_ch2_ws/scripts/e2/v635' if n==641006 else tools)/(script+'.py'),*args],check=True)
     rc=int(Path(name+'.rc').read_text())
     if not failure:
         assert rc==0 and not p.with_suffix('.blocked').exists()

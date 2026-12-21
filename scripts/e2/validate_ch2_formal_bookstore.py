@@ -95,7 +95,7 @@ def validate(repo, explorer, world, algorithm, strategy, algorithm_sha, explorer
         from scripts.e2.multistart_contract import canonical_sha256
         if mode != 'FULL_PLANCOST_DA_DIRECTION_V1':
             raise ValueError('V641_METHOD')
-        expected_plan_key = canonical_sha256(['V641_PILOT', expected_plan_key])
+        expected_plan_key = canonical_sha256(['V641_RECOVERY_641002' if os.environ['TAG_CH2_V641_REFERENCE']=='30' else 'V641_PILOT', expected_plan_key])
     if plan_key is not None and plan_key != expected_plan_key:
         raise ValueError('PLAN_KEY_MISMATCH')
     config = json.loads(paths['config'].read_text())['algorithms'][mode]
