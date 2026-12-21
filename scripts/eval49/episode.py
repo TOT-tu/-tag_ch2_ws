@@ -6,6 +6,7 @@ from rclpy.utilities import get_rmw_implementation_identifier
 from contracts import DOC,read,require,validate_request
 from runtime import E,Processes,benchmark,collectors,pose_gate,guards,save,trace
 from adapters import METHODS
+from response import lifecycle
 
 
 def main():
@@ -26,6 +27,7 @@ def main():
         adapter = METHODS[r['method']](stack,r)
         adapter.prepare(manifest)
         pose_gate(r,cfg,a)
+        trace("READINESS_RPC",warnings=lifecycle(E))
         adapter.gate()
         try:
             trace('START_ATTEMPT')
@@ -38,6 +40,7 @@ def main():
         save('actions.json',adapter.goals)
         adapter.node.destroy_node()
         stack.check()
+        trace("FINAL_RPC",warnings=lifecycle(E))
     finally:
         if rclpy.ok():
             rclpy.shutdown()

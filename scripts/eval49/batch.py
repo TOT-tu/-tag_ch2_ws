@@ -25,7 +25,7 @@ source /opt/ros/jazzy/setup.bash
 source /opt/benchmark_ws/install/setup.bash
 source /validation/install/setup.bash
 source /work/install/local_setup.bash
-export PYTHONPATH=/src:$PYTHONPATH
+export PYTHONPATH=/src:/verified:$PYTHONPATH
 export PYTHONDONTWRITEBYTECODE=1
 '''
 PROBE = '''id
@@ -106,6 +106,12 @@ def run(r):
     print(result,flush=True)
 
 
+def pending(root,rows):
+    # A scene filter must not hide a previous HOLD in another block.
+    done = {r['run_id'] for r in plan() if completed(root,r)}
+    return [r for r in rows if r['run_id'] not in done]
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('mode',choices=['plan','preflight','pilot'])
@@ -118,11 +124,12 @@ def main():
         return
     with (WORK/'batch.lock').open('a') as lock:
         fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
-        preflight(rows)
+        remaining = pending(RUNS,rows) if args.mode=='pilot' else rows
+        if not remaining:
+            return
+        preflight(remaining)
         if args.mode=='pilot':
-            for r in rows:
-                if completed(RUNS,r):
-                    continue
+            for r in remaining:
                 run(r)
                 time.sleep(20)
 

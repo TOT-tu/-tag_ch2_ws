@@ -1,0 +1,68 @@
+{
+  "episode": "CH2_V649_PILOT_O12_S0_649001",
+  "status": "HOLD",
+  "parameters": 44,
+  "warnings": [
+    "[bt_navigator-14] [WARN] [1797859556.532898680] [bt_navigator.rclcpp]: failed to send response to /bt_navigator/get_state (timeout): client will not receive response, at ./src/rmw_response.cpp:153, at ./src/rcl/service.c:400"
+  ],
+  "goals": {
+    "5": 9,
+    "4": 1
+  },
+  "turns": [
+    1,
+    0
+  ],
+  "halt_dispatches": [
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "7",
+    "8"
+  ],
+  "reap_code_empty": {
+    "explorer": [
+      0,
+      true
+    ],
+    "observer": [
+      0,
+      true
+    ],
+    "collector": [
+      0,
+      true
+    ],
+    "benchmark": [
+      1,
+      true
+    ]
+  },
+  "shutdown": [
+    [
+      "async_slam_toolbox_node-8",
+      "-6",
+      true
+    ],
+    [
+      "collision_monitor-17",
+      "-11",
+      true
+    ],
+    [
+      "gazebo-1",
+      "-2",
+      true
+    ]
+  ],
+  "maps": "PASS",
+  "elapsed_to_reap_s": 113.040018691,
+  "metrics": {
+    "explore_distance_m": 35.519032368236104,
+    "explore_time_s": 62.66,
+    "return_time_s": 13.879999999999995,
+    "total_time_s": 76.53999999999999
+  }
+}

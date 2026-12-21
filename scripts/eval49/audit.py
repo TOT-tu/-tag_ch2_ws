@@ -20,8 +20,9 @@ def trajectory(e,ep):
     require(od and all(v['episode_id']==ep and v['record_validity']=='VALID' and v['frame_id']=='odom' for v in od),'ODOM')
     stamps = [v['header_stamp_ns'] for v in od]
     require(stamps[0]<=a<b<c<=stamps[-1] and min(np.diff(stamps))>=0,'TIME')
-    return detect(np.array([[v['payload']['position'][k] for k in 'xy'] for v in od
+    angles = detect(np.array([[v['payload']['position'][k] for k in 'xy'] for v in od
                             if a<=v['header_stamp_ns']<=b]))
+    return tuple(map(int,angles))
 
 
 def terminals(e,ep):

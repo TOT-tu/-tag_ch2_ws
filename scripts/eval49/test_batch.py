@@ -1,4 +1,4 @@
-import copy
+from batch import pending
 import json
 import unittest
 import tempfile
@@ -28,6 +28,8 @@ class Tests(unittest.TestCase):
             p.mkdir()
             with self.assertRaisesRegex(ValueError,'UNRESOLVED_SLOT'):
                 completed(Path(d),r)
+            with self.assertRaisesRegex(ValueError,'UNRESOLVED_SLOT'):
+                pending(Path(d),plan(scene='corridor'))
             (p/'accepted.json').write_text(json.dumps(dict(request=r,starts=2,clean=True)))
             with self.assertRaisesRegex(ValueError,'INVALID_RECEIPT'):
                 completed(Path(d),r)
@@ -53,3 +55,4 @@ class Tests(unittest.TestCase):
         ep = 'CH2_V645_PILOT_FULL_PLANCOST_DA_DIRECTION_V1_S1_645001'
         self.assertEqual(len(terminals(p,ep)),11)
         self.assertGreaterEqual(trajectory(p,ep)[0],0)
+        json.dumps(trajectory(p,ep))
