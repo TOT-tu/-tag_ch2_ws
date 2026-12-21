@@ -5,4 +5,7 @@ PASS Explorer geometry recovery -> new inputs, coalescing and 200 ms fallback
 PASS isolated builds and ROS adapter synthetic integration
 PASS 641001 B1-R1 with shutdown WARN, paired comparison
 FAIL 641002 C2-R1 pre-Start lifecycle gate, no Action, cleanup confirmed
-NOT_RUN 641003–641005 pending recovery decision
+PASS 641006 recovers 641002 once with seed 20263406. Original failure retained.
+PASS 641003 641004 641005 first return and evidence, shutdown WARN 641004 641005
+PASS 5 paired blocks 15 episodes 152 exploration dispatches. 45 new dispatch scores replayed.
+PASS 2237 files independently retrieved. No new formal episodes.
