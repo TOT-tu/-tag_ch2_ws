@@ -1,0 +1,131 @@
+"""Pilot-only host driver. Formal matrix remains read-only."""
+import argparse
+import fcntl
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess as sp
+import sys
+import time
+from contracts import D,IMAGE,plan,validate_request,completed,require,read
+from audit import audit
+
+ROOT = D.parents[1]
+sys.path.insert(0,str(ROOT))
+from scripts.c4.check_and_reserve_run_identity import reserve,DEFAULT_REGISTRY
+
+H = Path.home()
+WORK = H/'TAG_CH2_V649'
+RUNS = WORK/'runs'
+LOCK = H/'TAG_CH2_V645'
+SETUP = '''set -e
+umask 022
+source /opt/ros/jazzy/setup.bash
+source /opt/benchmark_ws/install/setup.bash
+source /validation/install/setup.bash
+source /work/install/local_setup.bash
+export PYTHONPATH=/src:$PYTHONPATH
+export PYTHONDONTWRITEBYTECODE=1
+'''
+PROBE = '''id
+glxinfo -B
+touch /episode/write_probe
+chown 1000:1000 /episode/write_probe
+python3 -c "import episode, adapters, nav2_wfd.wavefront_frontier"
+test "$(ros2 pkg prefix frontier_exploration_ros2)" = /validation/install/frontier_exploration_ros2
+test "$(ros2 pkg prefix explore_lite)" = /work/install/explore_lite
+'''
+
+
+def output(*args):
+    return sp.check_output(args,text=True).strip()
+
+
+def flags(r,folder):
+    base = H/'TAG_CH2_V634A' if r['method']=='O12' else LOCK
+    mounts = [(ROOT,'/src:ro'),(base/'deploy','/validation:ro'),
+              (WORK/'buildroot/install','/work/install:ro'),(LOCK/'runner/scripts/e1','/verified:ro'),
+              ('/tmp/.X11-unix','/tmp/.X11-unix:rw'),(os.environ['XAUTHORITY'],'/tmp/c1_xauth:ro'),
+              (folder,'/episode:rw')]
+    env = ['DISPLAY=:0','XAUTHORITY=/tmp/c1_xauth','LIBGL_ALWAYS_SOFTWARE=0','QT_X11_NO_MITSHM=1',
+           'NVIDIA_DRIVER_CAPABILITIES=all','ROS_DOMAIN_ID=223','ROS_LOCALHOST_ONLY=0',
+           'FASTRTPS_DEFAULT_PROFILES_FILE=/src/scripts/e2/config/fastdds_udp.xml']
+    return ['--pull=never','--network','bridge','--runtime','runc','--shm-size','1g',
+            *[v for a,b in mounts for v in ('-v',f'{a}:{b}')],
+            *[v for kv in env for v in ('-e',kv)],'-w','/src/scripts/eval49',IMAGE,'bash','-c']
+
+
+def preflight(rows):
+    require(os.getuid()==1000 and os.environ['DISPLAY']==':0','DESKTOP')
+    require(output('docker','image','inspect','autonomous-exploration-benchmark:jazzy-harmonic',
+                   '--format','{{.Id}}')==IMAGE,'IMAGE')
+    require(not output('docker','ps','-q'),'BUSY')
+    sp.run(['xdpyinfo'],stdout=sp.DEVNULL,check=True)
+    for base in (LOCK,H/'TAG_CH2_V634A'):
+        sp.run(['sha256sum','--quiet','-c','deployment.sha256','install.sha256'],cwd=base,check=True)
+    sp.run(['sha256sum','--quiet','-c','external.sha256'],cwd=WORK,check=True)
+    for method in {r['method']=='O12' for r in rows}:
+        r = next(x for x in rows if (x['method']=='O12')==method)
+        sp.run(['docker','run','--rm',*flags(r,WORK/'probe'),SETUP+PROBE],check=True)
+        require(os.access(WORK/'probe/write_probe',os.W_OK),'EVIDENCE_WRITABLE')
+
+
+def run(r):
+    validate_request(r)
+    require(not output('docker','ps','-q') and shutil.disk_usage(WORK).free>10*2**30,'RESOURCE')
+    n = str(r['run_id'])
+    folder = RUNS/n
+    folder.mkdir()
+    ep = folder/'episode'
+    ep.mkdir()
+    entry = reserve(n,r['episode_id'],folder,DEFAULT_REGISTRY)
+    (folder/'reservation.json').write_text(json.dumps(entry))
+    (ep/'request.json').write_text(json.dumps(r))
+    name = 'ch2-eval-'+n
+    t = time.monotonic()
+    cid = output('docker','create','--name',name,*flags(r,ep),SETUP+'exec python3 -u episode.py')
+    try:
+        state = json.loads(output('docker','inspect',cid))[0]
+        require(state['Image']==IMAGE and state['State']['Status']=='created','CONTAINER')
+        (folder/'container.json').write_text(json.dumps(dict(id=cid,image=state['Image'],name=name)))
+        with (folder/'container.log').open('xb') as log:
+            sp.run(['docker','start','-a',cid],stdout=log,stderr=sp.STDOUT,timeout=1300,check=True)
+        require(output('docker','inspect','-f','{{.State.ExitCode}}',cid)=='0','EXIT')
+    finally:
+        status = output('docker','inspect','-f','{{.State.Status}}',cid)
+        if status=='running':
+            sp.run(['docker','stop','-t','45',cid],check=True)
+        sp.run(['docker','rm',cid],check=True)
+        require(not output('docker','ps','-aq','--no-trunc','--filter','id='+cid),'REMOVE')
+        (folder/'removed.json').write_text(json.dumps(dict(id=cid,status=status)))
+    result = audit(ep,r)
+    result.update(wall_s=time.monotonic()-t,clean=True)
+    with (folder/'accepted.json').open('x') as f:
+        json.dump(result,f,indent=2)
+    print(result,flush=True)
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument('mode',choices=['plan','preflight','pilot'])
+    parser.add_argument('--scene',choices=['bookstore','corridor'])
+    parser.add_argument('--block')
+    args = parser.parse_args()
+    rows = plan(args.mode!='plan',args.scene,args.block)
+    if args.mode=='plan':
+        print(json.dumps(rows))
+        return
+    with (WORK/'batch.lock').open('a') as lock:
+        fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
+        preflight(rows)
+        if args.mode=='pilot':
+            for r in rows:
+                if completed(RUNS,r):
+                    continue
+                run(r)
+                time.sleep(20)
+
+
+if __name__=='__main__':
+    main()

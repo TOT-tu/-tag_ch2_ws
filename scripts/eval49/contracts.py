@@ -1,0 +1,53 @@
+import csv
+import json
+from pathlib import Path
+
+D = Path(__file__).resolve().parent
+DOC = D.parents[1]/'docs/chapter2'
+IMAGE = 'sha256:8a4fb7bc31bc7ea81893e34e5d979acd02bf8f220ed95f17c56500242c2a1e59'
+
+
+def read(path):
+    return json.loads(path.read_bytes())
+
+
+def require(condition, reason):
+    if not condition:
+        raise ValueError(reason)
+
+
+def plan(pilot=True, scene=None, block=None):
+    with (DOC/'v648/draft.csv').open() as f:
+        rows = list(csv.DictReader(f))
+    require(len(rows)==96 and len({(r['block'],r['method']) for r in rows})==96,'PLAN')
+    result = []
+    for i,r in enumerate(rows,1):
+        if pilot:
+            if i>8:
+                break
+            n = 649000+i
+            r.update(run_id=n,seed=20264901+(i-1)//4,block=r['block'][:2]+'-P1',
+                     episode_id=f"CH2_V649_PILOT_{r['method']}_{r['start']}_{n}",
+                     status='ENGINEERING_ONLY')
+        if (not scene or scene==r['scene']) and (not block or block==r['block']):
+            result.append(r)
+    require(result,'EMPTY_SELECTION')
+    return result
+
+
+def validate_request(r):
+    require(r in plan(),'NOT_AUTHORIZED')
+    cfg = read(D.parent/'e2/config'/f"{r['scene']}_multistart_starts.json")
+    require(cfg['benchmark_image_id']==IMAGE,'IMAGE')
+    return cfg
+
+
+def completed(root,r):
+    folder = root/str(r['run_id'])
+    if not folder.exists():
+        return False
+    require((folder/'accepted.json').is_file(),'UNRESOLVED_SLOT')
+    receipt = read(folder/'accepted.json')
+    require(receipt['request']==r and receipt['clean'] is True and receipt['starts']==1,
+            'INVALID_RECEIPT')
+    return True

@@ -1,0 +1,55 @@
+import copy
+import json
+import unittest
+import tempfile
+from pathlib import Path
+from contracts import plan,validate_request,completed
+from audit import trajectory,terminals
+
+
+class Tests(unittest.TestCase):
+    def test_plan(self):
+        self.assertEqual(len(plan(False)),96)
+        self.assertEqual(len(plan(False,'bookstore')),48)
+        self.assertEqual(len(plan(False,block='C0-N1')),4)
+        self.assertEqual(len(plan()),8)
+        for r in plan():
+            validate_request(r)
+            with self.assertRaisesRegex(ValueError,'NOT_AUTHORIZED'):
+                validate_request(dict(r,seed=1))
+        with self.assertRaisesRegex(ValueError,'NOT_AUTHORIZED'):
+            validate_request(plan(False)[0])
+
+    def test_partial(self):
+        with tempfile.TemporaryDirectory() as d:
+            r = plan()[0]
+            self.assertFalse(completed(Path(d),r))
+            p = Path(d)/str(r['run_id'])
+            p.mkdir()
+            with self.assertRaisesRegex(ValueError,'UNRESOLVED_SLOT'):
+                completed(Path(d),r)
+            (p/'accepted.json').write_text(json.dumps(dict(request=r,starts=2,clean=True)))
+            with self.assertRaisesRegex(ValueError,'INVALID_RECEIPT'):
+                completed(Path(d),r)
+
+    def test_observer(self):
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d)/'nav_diagnostic'
+            p.mkdir()
+            f = p/'navigate_status.jsonl'
+            def write(status):
+                f.write_text('\n'.join(json.dumps(dict(episode_id='e',goal_uuid=str(i),event_type=s))
+                             for i,s in enumerate(['ABORTED',status])))
+            write('EXECUTING')
+            with self.assertRaisesRegex(ValueError,'UNKNOWN_TERMINAL'):
+                terminals(Path(d),'e')
+            write('SUCCEEDED')
+            self.assertEqual(terminals(Path(d),'e'),{'0':6,'1':4})
+            with self.assertRaisesRegex(ValueError,'FOREIGN_ACTION'):
+                terminals(Path(d),'other')
+
+    def test_recorded(self):
+        p = Path.home()/'TAG_CH2_V645/runs/645001/episode'
+        ep = 'CH2_V645_PILOT_FULL_PLANCOST_DA_DIRECTION_V1_S1_645001'
+        self.assertEqual(len(terminals(p,ep)),11)
+        self.assertGreaterEqual(trajectory(p,ep)[0],0)

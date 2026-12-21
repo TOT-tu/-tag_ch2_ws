@@ -1,0 +1,57 @@
+"""Strict pilot admission from actual artifacts, no acceptance from exit code alone."""
+import json
+import sys
+import numpy as np
+from contracts import DOC,read,require
+sys.path.insert(0,str(DOC/'v648'))
+from turns import detect
+
+
+def rows(path):
+    return [json.loads(line) for line in path.read_bytes().splitlines()]
+
+
+def trajectory(e,ep):
+    events = rows(e/'metrics/episode_boundary_events.jsonl')
+    require([v['event'] for v in events]==['EXPLORATION_STARTED','FRONTIER_EXHAUSTED','RETURN_SUCCEEDED']
+            and all(i['episode_id']==ep for i in events),'BOUNDARIES')
+    a,b,c = [v['sim_time_ns'] for v in events]
+    od = rows(e/'nav_diagnostic/odom_pose.jsonl')
+    require(od and all(v['episode_id']==ep and v['record_validity']=='VALID' and v['frame_id']=='odom' for v in od),'ODOM')
+    stamps = [v['header_stamp_ns'] for v in od]
+    require(stamps[0]<=a<b<c<=stamps[-1] and min(np.diff(stamps))>=0,'TIME')
+    return detect(np.array([[v['payload']['position'][k] for k in 'xy'] for v in od
+                            if a<=v['header_stamp_ns']<=b]))
+
+
+def terminals(e,ep):
+    final = {}
+    for s in rows(e/'nav_diagnostic/navigate_status.jsonl'):
+        require(s['episode_id']==ep and s['goal_uuid'],'FOREIGN_ACTION')
+        final[s['goal_uuid']] = s['event_type']
+    require(1<len(final)<=100 and set(final.values())<={'SUCCEEDED','CANCELED','ABORTED'},'UNKNOWN_TERMINAL')
+    return {uid:{'SUCCEEDED':4,'CANCELED':5,'ABORTED':6}[value] for uid,value in final.items()}
+
+
+def audit(e,r):
+    ep = r['episode_id']
+    require(read(e/'request.json')==r and read(e/'result.json')['episode_id']==ep,'IDENTITY')
+    require(read(e/'cleanup.json')['failed']==[],'CLEANUP')
+    gates = [x['kind'] for x in rows(e/'timeline.jsonl') if x['kind'] in ('START_ATTEMPT','STOP_CONFIRMED')]
+    require(gates==['START_ATTEMPT','STOP_CONFIRMED'],'START_STOP')
+    obs = read(e/'nav_diagnostic/observer_status.json')
+    require(obs['status']=='PASS' and obs['truncated'] is False and obs['costmap_truncated'] is False
+            and obs['flush_complete'] and obs['dropped_count']==0,'OBSERVER')
+    metrics = read(e/'metrics/episode_interval_metrics.json')
+    require(metrics['measurement_status']=='PASS' and metrics['episode_id']==ep,'METRICS')
+    require(read(e/'metrics/collector_status.json')['status']=='PASS','COLLECTOR')
+    for stem in ('exploration_end','cleanup_final'):
+        require((e/'metrics/full_map_artifacts'/(stem+'.int8.gz')).stat().st_size>0,'MAP')
+    actions = terminals(e,ep)
+    require(actions==read(e/'actions.json') and actions[metrics['return_goal_uuid']]==4,'RETURN')
+    if r['method']=='JDA':
+        require(read(e/'oracle_cleanup_status.json')['status']=='ORACLE_IDLE_CONFIRMED','ORACLE')
+    large,rev = trajectory(e,ep)
+    return dict(request=r,starts=gates.count('START_ATTEMPT'),actions=len(actions),
+                reason=read(e/'result.json')['reason'],large90=large,reverse120=rev,
+                **{k:metrics[k] for k in ('explore_distance_m','explore_time_s','total_time_s','return_time_s')})
