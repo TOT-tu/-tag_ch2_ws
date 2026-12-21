@@ -1,0 +1,43 @@
+{
+  "global_costmap": "NOT_RECORDED",
+  "nav_xy_verified_at_log_precision": 7,
+  "sixth": {
+    "goal": [
+      3.144959526359,
+      9.659894091801606
+    ],
+    "next_start": [
+      3.05,
+      9.64
+    ],
+    "proxy_distance_m": 0.09702106232636472,
+    "terminal_yaw": "NOT_RECORDED"
+  },
+  "seventh": {
+    "goal": [
+      5.161900732884354,
+      10.486482339412833
+    ],
+    "near_timeout": [
+      5.472919411857503,
+      10.486231443842092
+    ],
+    "distance_m": 0.3110187801705709,
+    "yaw_relative_to_zero_rad": 0.0007618299893337507,
+    "transform_offsets_s": [
+      0.48,
+      0.26
+    ]
+  },
+  "me_last_two_submissions": [
+    [
+      "7.345951038",
+      "10.287436315"
+    ],
+    [
+      "7.345951038",
+      "10.287436315"
+    ]
+  ],
+  "me_exact_blacklist_entry": "NOT_LOGGED"
+}
