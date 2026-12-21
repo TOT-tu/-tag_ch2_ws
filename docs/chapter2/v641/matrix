@@ -3,4 +3,6 @@ PASS Oracle path -> tangent/guard selection, prefix trace, ablation, invalid/all
 PASS H4 vs H3 -> complete directed matrix and max feasible K tests
 PASS Explorer geometry recovery -> new inputs, coalescing and 200 ms fallback
 PASS isolated builds and ROS adapter synthetic integration
-NOT_RUN independent J5 identities and runtime preflight, paired results
+PASS 641001 B1-R1 with shutdown WARN, paired comparison
+FAIL 641002 C2-R1 pre-Start lifecycle gate, no Action, cleanup confirmed
+NOT_RUN 641003–641005 pending recovery decision
