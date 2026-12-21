@@ -1,0 +1,43 @@
+{
+  "status": "HOLD",
+  "goals": [
+    {
+      "uuid": "e5dbdfe166664934bc270d6ba69c8492",
+      "status": 4,
+      "elapsed_wall_s": 4.936,
+      "peak_recoveries": 0,
+      "last_remaining_m": 0.092
+    },
+    {
+      "uuid": "a46f36f852994c82b2fb236f2000a974",
+      "status": 4,
+      "elapsed_wall_s": 122.122,
+      "peak_recoveries": 5,
+      "last_remaining_m": 0.148
+    },
+    {
+      "uuid": "6351acb2450c4df9b57872a57c14e779",
+      "status": 4,
+      "elapsed_wall_s": 281.652,
+      "peak_recoveries": 14,
+      "last_remaining_m": 0.165
+    },
+    {
+      "uuid": "08dfd9e16e304b098ef351aa91195f05",
+      "status": 5,
+      "elapsed_wall_s": 188.594,
+      "peak_recoveries": 7,
+      "last_remaining_m": 0.233
+    }
+  ],
+  "wall_start_stop_s": 600.028937167,
+  "selection_wall_s": 2.725092216,
+  "max_sample_map_age_s": 0.26011441399896285,
+  "max_abs_tf_s": 0.07,
+  "progress_errors": 22,
+  "partial_collector_distance_m": 47.10940917236059,
+  "child_deaths": [
+    "[ERROR] [collision_monitor-17]: process has died [pid 268, exit code -11",
+    "[ERROR] [gazebo-1]: process has died [pid 69, exit code -2"
+  ]
+}
