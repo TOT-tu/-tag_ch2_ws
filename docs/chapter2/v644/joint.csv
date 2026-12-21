@@ -1,0 +1,11 @@
+method,same_pool,unmeasured,J_worse,gate_worse,changed
+reserve,32,13,3,0,4
+pin05,18,27,2,0,2
+pinBranch,16,29,2,0,2
+distance,45,0,6,0,7
+gain05,18,27,2,0,2
+gain10,14,31,1,0,1
+branch45,16,29,2,0,2
+branch60,17,28,2,0,2
+branch90,17,28,2,0,2
+MRTSP_proxy,17,28,2,0,2

@@ -1,0 +1,17 @@
+B1-R1 O 11 0 0 0
+B1-R1 J 11 4 0 12.692202459374332
+C2-R1 O 8 0 0 0
+C2-R1 J 6 1 1 3.2790938630215827
+B0-R2 O 9 0 0 0
+B0-R2 J 9 3 1 9.695271625854293
+C1-R2 O 5 0 0 0
+C1-R2 J 6 2 0 4.830805811415825
+B2-R1 O 11 0 0 0
+B2-R1 J 13 3 1 17.4789918686101
+Verified files 2419 episodes 10 dispatches 89 matrix windows 56
+B1-R1 13 9 Counter({'near': 8, 'blocked': 1}) 12.692 13
+C2-R1 4 4 Counter({'near': 4}) 3.279 4
+B0-R2 8 7 Counter({'near': 7}) 9.695 8
+C1-R2 5 3 Counter({'near': 3}) 4.831 5
+B2-R1 13 9 Counter({'near': 6, 'replacement': 2, 'blocked': 1}) 17.479 13
+PASS 45 dispatches, 357 candidates, 600 directed relations, 43 skips
