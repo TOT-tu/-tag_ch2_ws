@@ -1,0 +1,58 @@
+VERBATIM_EXCERPT
+21b582a1701effa5a7495a5de716111e6d4da062449c02483c1e69af600b6bf1  offline/build.log
+MAKEFLAGS=-j2
+CMAKE_BUILD_PARALLEL_LEVEL=2
+MAKEFLAGS=-j2
+CMAKE_BUILD_PARALLEL_LEVEL=2
+Summary: 3 packages finished [2min 45s]
+PASS_TARGET test_tag_ch2_v6_7_candidate_gain_prefilter
+PASS_TARGET test_tag_ch2_decision_cycle
+PASS_TARGET test_tag_ch2_full_plancost
+PASS_TARGET test_tag_ch2_v6_4_max_feasible_dp
+PASS_TARGET test_tag_ch2_v6_1_explorer_acceptance
+PASS_TARGET test_preemption_flow
+PASS_TARGET test_unified_navigation_dispatch
+PASS_TARGET test_control_service_and_idle
+PASS_TARGET test_tag_ch2_v6_7_prefilter_production
+PASS_TARGET test_tag_ch2_v6_1_r2_prepilot_rework
+ef954c057f1c8f1e2440ef07b487968da78420d2679233c1081a48d07bf039d3  regress2.log
+Ran 36 tests in 30.682s
+OK (skipped=1)
+Ran 1 test in 13.945s
+OK
+Ran 2 tests in 51.344s
+OK
+a2bf75607a9123ab425835585e9e624715654f4946a73f710edb694d23058321  build.log
+MAKEFLAGS=-j2
+CMAKE_BUILD_PARALLEL_LEVEL=2
+MAKEFLAGS=-j2
+CMAKE_BUILD_PARALLEL_LEVEL=2
+Summary: 3 packages finished [3min 1s]
+81433539517cdf609b26357beb655423af066f92c3e56cb438117a71c0b3df61  pre.log
+HOST_DISPLAY_PASS
+OpenGL renderer string: llvmpipe (LLVM 20.1.2, 256 bits)
+1000 1000 drwxrwxr-x runs
+1000 1000 -rw-r--r-- runs/write_probe
+b359092559b67229fa0c8ec870f2846f1281cf7cd19bf9ea9aaea2ab69b52396  chain.log
+645001 pilot E2 E1 PASS
+645006 pilot E2 E1 PASS
+645011 pilot E2 E1 PASS
+645016 pilot E2 E1 PASS
+645002 pilot E2 E1 PASS
+645007 pilot E2 E1 PASS
+645012 pilot E2 E1 PASS
+645017 pilot E2 E1 PASS
+645003 pilot E2 E1 PASS
+645008 pilot E2 E1 PASS
+645013 pilot E2 E1 PASS
+645018 pilot E2 E1 PASS
+645004 pilot E2 E1 PASS
+645009 pilot E2 E1 PASS
+645014 pilot E2 E1 PASS
+645019 pilot E2 E1 PASS
+645005 pilot E2 E1 PASS
+645010 pilot E2 E1 PASS
+645015 pilot E2 E1 PASS
+645020 pilot E2 E1 PASS
+Ran 2 tests in 65.680s
+OK
