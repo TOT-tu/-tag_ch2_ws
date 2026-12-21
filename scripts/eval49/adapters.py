@@ -73,13 +73,16 @@ class Session:
             if added:
                 executor.remove_node(self.node)
 
+    def before_start(self):
+        self.spin()
+
     def gate(self):
         self.wait(self.discovered,45)
         status,data = self.read_parameters()
         data['episode_id'] = self.ep
         save('prestart_parameter_readback.json',data)
         require(status=='PASS','PARAMETERS')
-        self.spin()
+        self.before_start()
         require(self.discovered() and not self.goals and not self.events,'PRESTART')
         now = time.monotonic_ns()
         require(0<now-data['readback_completed_monotonic_ns']<5e9,'READBACK_STALE')
@@ -154,10 +157,36 @@ class External(Session):
     def map_update(self,msg):
         self.grid,self.received = msg,time.monotonic()
 
-    def pose(self):
-        require(time.monotonic()-self.received<5,'STALE_MAP')
+    def before_start(self):
+        # Pose readback and parameter RPCs can leave queued clock/TF samples.
+        # Require a new transform and advancing clock before recording an attempt.
+        clock = self.node.get_clock()
+        initial = clock.now().nanoseconds
+        baseline = self.transform()[1]
+
+        def refreshed():
+            t,stamp = self.transform()
+            now = clock.now().nanoseconds
+            if (now>initial and stamp>max(initial,baseline) and
+                    abs(now-stamp)<1_000_000_000 and time.monotonic()-self.received<5):
+                self.origin = self.checked_pose(t,stamp,now)
+                return True
+            return False
+
+        self.wait(refreshed,4.)
+
+    def transform(self):
         t = self.tf.lookup_transform('map','base_footprint',rclpy.time.Time())
-        age = self.node.get_clock().now().nanoseconds-rclpy.time.Time.from_msg(t.header.stamp).nanoseconds
+        return t,rclpy.time.Time.from_msg(t.header.stamp).nanoseconds
+
+    def pose(self):
+        t,stamp = self.transform()
+        return self.checked_pose(t,stamp,self.node.get_clock().now().nanoseconds)
+
+    def checked_pose(self,t,stamp,now):
+        age = now-stamp
+        trace('POSE_SAMPLE',clock_ns=now,tf_ns=stamp,age_ns=age)
+        require(time.monotonic()-self.received<5,'STALE_MAP')
         require(abs(age)<1e9,'STALE_TF')
         p = Pose()
         p.position.x,p.position.y = t.transform.translation.x,t.transform.translation.y
@@ -195,7 +224,7 @@ class External(Session):
         return uid,status
 
     def run(self):
-        origin = self.pose()
+        origin = self.origin
         self.boundary('EXPLORATION_STARTED')
         reason = self.explore()
         self.wait(self.idle)

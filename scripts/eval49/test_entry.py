@@ -11,6 +11,34 @@ from adapters import Session
 
 
 class EntryTests(unittest.TestCase):
+    def test_refresh_before_attempt(self):
+        from adapters import External
+        from geometry_msgs.msg import TransformStamped
+        from types import SimpleNamespace
+        import time
+        s = External.__new__(External)
+        s.received = time.monotonic()
+        t = TransformStamped()
+        t.transform.translation.x = 1.25
+        clock = SimpleNamespace(nanoseconds=5_000_000_000)
+        s.node = SimpleNamespace(get_clock=lambda:SimpleNamespace(now=lambda:clock))
+        samples = iter([1,1,5_000_000_000,5_100_000_000])
+        s.transform = lambda:(t,next(samples))
+        def poll(ready,limit):
+            self.assertFalse(ready())
+            clock.nanoseconds += 100_000_000
+            self.assertFalse(ready())
+            self.assertFalse(hasattr(s,'origin'))
+            self.assertTrue(ready())
+        s.wait = poll
+        with patch('adapters.trace') as evidence:
+            s.before_start()
+            self.assertEqual(s.origin.position.x,1.25)
+            evidence.assert_called_once()
+            for delta in (10**9,-10**9):
+                with self.assertRaisesRegex(ValueError,'STALE_TF'):
+                    s.checked_pose(t,clock.nanoseconds+delta,clock.nanoseconds)
+
     def test_own_parameter_service(self):
         import rclpy
         rclpy.init()
