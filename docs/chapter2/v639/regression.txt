@@ -1,0 +1,84 @@
+MAKEFLAGS=-j2
+CMAKE_BUILD_PARALLEL_LEVEL=2
+MAKEFLAGS=-j2
+CMAKE_BUILD_PARALLEL_LEVEL=2
+Summary: 3 packages finished [2min 31s]
+PASS_TARGET test_tag_ch2_decision_cycle
+PASS_TARGET test_tag_ch2_full_plancost
+test_tag_ch2_v6_4_max_feasible_dp: PASS (samples=484, fixed_feasible=271, v64_feasible=352)
+PASS_TARGET test_tag_ch2_v6_4_max_feasible_dp
+[       OK ] TagCh2V61ExplorerAcceptance.V639CapacityAndExpiry (0 ms)
+[       OK ] TagCh2V61ExplorerAcceptance.V639TerminalAndRelease (2 ms)
+[  PASSED  ] 25 tests.
+PASS_TARGET test_tag_ch2_v6_1_explorer_acceptance
+[  PASSED  ] 38 tests.
+PASS_TARGET test_preemption_flow
+[  PASSED  ] 10 tests.
+PASS_TARGET test_unified_navigation_dispatch
+[INFO] [1797827914.204141269] [frontier_explorer]: CH2_TIMING phase=recovery_begin session=test-session decision=31 ns=66484226088822
+[INFO] [1797827914.221405841] [frontier_explorer]: CH2_TIMING phase=recovery_begin session=test-session decision=33 ns=66484243353765
+[INFO] [1797827914.238909288] [frontier_explorer]: CH2_TIMING phase=recovery_begin session=test-session decision=32 ns=66484260856601
+[INFO] [1797827914.256015910] [frontier_explorer]: CH2_TIMING phase=recovery_begin session=test-session decision=41 ns=66484277964114
+[INFO] [1797827914.272995069] [frontier_explorer]: CH2_TIMING phase=recovery_begin session=test-session decision=51 ns=66484294943173
+[INFO] [1797827914.289888225] [frontier_explorer]: CH2_TIMING phase=recovery_begin session=test-session decision=11 ns=66484311836449
+[INFO] [1797827914.834547857] [frontier_explorer]: CH2_TIMING phase=goal_send session=test-session decision=11 dispatch=1 ns=66484856033631
+[INFO] [1797827914.846210449] [frontier_explorer]: CH2_TIMING phase=goal_response session=test-session decision=11 dispatch=1 accepted=1 ns=66484868158343
+[INFO] [1797827914.867851790] [frontier_explorer]: CH2_TIMING phase=terminal dispatch=1 ns=66484889799423
+[INFO] [1797827915.376593629] [frontier_explorer]: CH2_TIMING phase=goal_send session=test-session decision=12 dispatch=2 ns=66485398313489
+[INFO] [1797827915.387514069] [frontier_explorer]: CH2_TIMING phase=goal_response session=test-session decision=12 dispatch=2 accepted=1 ns=66485409462694
+[INFO] [1797827915.408753043] [frontier_explorer]: CH2_TIMING phase=terminal dispatch=2 ns=66485430701598
+[INFO] [1797827915.452255942] [frontier_explorer]: CH2_TIMING phase=request session=test-session decision=61 ns=66485474072185 end_ns=66485474205319
+[INFO] [1797827915.463682586] [frontier_explorer]: CH2_TIMING phase=result_rx session=test-session decision=61 ns=66485485628535
+[INFO] [1797827915.971747061] [frontier_explorer]: CH2_TIMING phase=goal_send session=test-session decision=61 dispatch=1 ns=66485993572741
+[INFO] [1797827915.982508387] [frontier_explorer]: CH2_TIMING phase=result_rx session=test-session decision=62 ns=66486004456040
+[INFO] [1797827915.982612325] [frontier_explorer]: CH2_TIMING phase=recovery_begin session=test-session decision=62 ns=66486004552464
+[INFO] [1797827915.982971218] [frontier_explorer]: CH2_TIMING phase=goal_response session=test-session decision=61 dispatch=1 accepted=1 ns=66486004920344
+[INFO] [1797827916.003823416] [frontier_explorer]: CH2_TIMING phase=terminal dispatch=1 ns=66486025772221
+[INFO] [1797827916.187955913] [frontier_explorer]: CH2_TIMING phase=recovery_timer ns=66486004660389 end_ns=66486209904157
+[INFO] [1797827916.438468107] [frontier_explorer]: CH2_TIMING phase=result_rx session=test-session decision=61 ns=66486460415630
+[INFO] [1797827917.012662944] [frontier_explorer]: CH2_TIMING phase=goal_send session=test-session decision=21 dispatch=1 ns=66487034537538
+[INFO] [1797827917.033441130] [frontier_explorer]: CH2_TIMING phase=goal_response session=test-session decision=21 dispatch=1 accepted=1 ns=66487055389584
+[INFO] [1797827917.054267788] [frontier_explorer]: CH2_TIMING phase=terminal dispatch=1 ns=66487076216633
+[  PASSED  ] 45 tests.
+PASS_TARGET test_control_service_and_idle
+[INFO] [1797827920.514291990] [tag_ch2_online_decision_node]: CH2_TIMING phase=request_rx session=r2-rework-session decision=100 ns=66490536240595
+[INFO] [1797827920.532365087] [tag_ch2_online_decision_node]: CH2_TIMING phase=inputs session=r2-rework-session decision=100 ns=66490554284717 aligned_ns=66490547135845 attempts=1
+[INFO] [1797827920.622815892] [tag_ch2_online_decision_node]: CH2_TIMING phase=matrix session=r2-rework-session decision=100 ns=66490554530745 end_ns=66490644762022
+[INFO] [1797827920.651498494] [tag_ch2_online_decision_node]: CH2_TIMING phase=result_tx session=r2-rework-session decision=100 ns=66490673256837 end_ns=66490673443673 rebuild=0 status=1
+[INFO] [1797827920.697840807] [tag_ch2_online_decision_node]: CH2_TIMING phase=request_rx session=r2-rework-session decision=201 ns=66490719789352
+[INFO] [1797827920.731927081] [tag_ch2_online_decision_node]: CH2_TIMING phase=inputs session=r2-rework-session decision=201 ns=66490753844857 aligned_ns=66490745982868 attempts=1
+[INFO] [1797827920.827282337] [tag_ch2_online_decision_node]: CH2_TIMING phase=matrix session=r2-rework-session decision=201 ns=66490754044276 end_ns=66490849228497
+[INFO] [1797827921.578276883] [tag_ch2_online_decision_node]: CH2_TIMING phase=result_tx session=r2-rework-session decision=201 ns=66491600157489 end_ns=66491600223674 rebuild=0 status=3
+[INFO] [1797827921.676101404] [tag_ch2_online_decision_node]: CH2_TIMING phase=request_rx session=r2-rework-session decision=100 ns=66491698050078
+[INFO] [1797827921.705180580] [tag_ch2_online_decision_node]: CH2_TIMING phase=inputs session=r2-rework-session decision=100 ns=66491727084660 aligned_ns=66491708662750 attempts=1
+[INFO] [1797827921.784584283] [tag_ch2_online_decision_node]: CH2_TIMING phase=matrix session=r2-rework-session decision=100 ns=66491727367808 end_ns=66491806529922
+[INFO] [1797827921.812959890] [tag_ch2_online_decision_node]: CH2_TIMING phase=result_tx session=r2-rework-session decision=100 ns=66491834822321 end_ns=66491834905329 rebuild=0 status=1
+[INFO] [1797827921.860026548] [tag_ch2_online_decision_node]: CH2_TIMING phase=request_rx session=r2-rework-session decision=202 ns=66491881975123
+[INFO] [1797827921.894819666] [tag_ch2_online_decision_node]: CH2_TIMING phase=inputs session=r2-rework-session decision=202 ns=66491916743824 aligned_ns=66491908080151 attempts=1
+[INFO] [1797827921.985307438] [tag_ch2_online_decision_node]: CH2_TIMING phase=matrix session=r2-rework-session decision=202 ns=66491916927734 end_ns=66492007254870
+[INFO] [1797827922.087634271] [tag_ch2_online_decision_node]: CH2_TIMING phase=result_tx session=r2-rework-session decision=202 ns=66492109499747 end_ns=66492109580882 rebuild=0 status=3
+[INFO] [1797827922.182648020] [tag_ch2_online_decision_node]: CH2_TIMING phase=request_rx session=r2-rework-session decision=100 ns=66492204596875
+[INFO] [1797827922.212110323] [tag_ch2_online_decision_node]: CH2_TIMING phase=inputs session=r2-rework-session decision=100 ns=66492234012430 aligned_ns=66492215590070 attempts=1
+[INFO] [1797827922.291381211] [tag_ch2_online_decision_node]: CH2_TIMING phase=matrix session=r2-rework-session decision=100 ns=66492234293344 end_ns=66492313329785
+[INFO] [1797827922.319252257] [tag_ch2_online_decision_node]: CH2_TIMING phase=result_tx session=r2-rework-session decision=100 ns=66492341133974 end_ns=66492341199188 rebuild=0 status=1
+[INFO] [1797827922.365494365] [tag_ch2_online_decision_node]: CH2_TIMING phase=request_rx session=r2-rework-session decision=203 ns=66492387443160
+[INFO] [1797827922.408833430] [tag_ch2_online_decision_node]: CH2_TIMING phase=inputs session=r2-rework-session decision=203 ns=66492430724315 aligned_ns=66492414212530 attempts=1
+[INFO] [1797827922.494749981] [tag_ch2_online_decision_node]: CH2_TIMING phase=matrix session=r2-rework-session decision=203 ns=66492431121120 end_ns=66492516696281
+[INFO] [1797827922.592245281] [tag_ch2_online_decision_node]: CH2_TIMING phase=result_tx session=r2-rework-session decision=203 ns=66492614132850 end_ns=66492614192523 rebuild=1 status=4
+[INFO] [1797827922.666762595] [tag_ch2_online_decision_node]: CH2_TIMING phase=request_rx session=r2-rework-session decision=100 ns=66492688711249
+[INFO] [1797827922.695771676] [tag_ch2_online_decision_node]: CH2_TIMING phase=inputs session=r2-rework-session decision=100 ns=66492717674794 aligned_ns=66492699567704 attempts=1
+[INFO] [1797827922.780909866] [tag_ch2_online_decision_node]: CH2_TIMING phase=matrix session=r2-rework-session decision=100 ns=66492717939438 end_ns=66492802857268
+[INFO] [1797827922.804144772] [tag_ch2_online_decision_node]: CH2_TIMING phase=result_tx session=r2-rework-session decision=100 ns=66492825984499 end_ns=66492826089900 rebuild=0 status=1
+[INFO] [1797827922.850227457] [tag_ch2_online_decision_node]: CH2_TIMING phase=request_rx session=r2-rework-session decision=204 ns=66492872175590
+[INFO] [1797827922.871824216] [tag_ch2_online_decision_node]: CH2_TIMING phase=inputs session=r2-rework-session decision=204 ns=66492893715040 aligned_ns=66492877674442 attempts=1
+[INFO] [1797827922.951280896] [tag_ch2_online_decision_node]: CH2_TIMING phase=matrix session=r2-rework-session decision=204 ns=66492894074584 end_ns=66492973227938
+[INFO] [1797827923.053890214] [tag_ch2_online_decision_node]: CH2_TIMING phase=result_tx session=r2-rework-session decision=204 ns=66493075788684 end_ns=66493075837807 rebuild=0 status=1
+[INFO] [1797827923.144926422] [tag_ch2_online_decision_node]: CH2_TIMING phase=request_rx session=r2-b07-closed-loop decision=1 ns=66493166875377
+[INFO] [1797827923.197852194] [tag_ch2_online_decision_node]: CH2_TIMING phase=inputs session=r2-b07-closed-loop decision=1 ns=66493219770872 aligned_ns=66493172273367 attempts=1
+[INFO] [1797827923.474827494] [tag_ch2_online_decision_node]: CH2_TIMING phase=matrix session=r2-b07-closed-loop decision=1 ns=66493219993415 end_ns=66493496775898
+[INFO] [1797827923.498302926] [tag_ch2_online_decision_node]: CH2_TIMING phase=result_tx session=r2-b07-closed-loop decision=1 ns=66493520161940 end_ns=66493520248565 rebuild=1 status=4
+[INFO] [1797827923.543444669] [tag_ch2_online_decision_node]: CH2_TIMING phase=request_rx session=r2-b07-closed-loop decision=2 ns=66493565393344
+[INFO] [1797827923.603729812] [tag_ch2_online_decision_node]: CH2_TIMING phase=inputs session=r2-b07-closed-loop decision=2 ns=66493625649272 aligned_ns=66493570993178 attempts=1
+[INFO] [1797827923.975613637] [tag_ch2_online_decision_node]: CH2_TIMING phase=matrix session=r2-b07-closed-loop decision=2 ns=66493625883898 end_ns=66493997560749
+[INFO] [1797827924.000066930] [tag_ch2_online_decision_node]: CH2_TIMING phase=result_tx session=r2-b07-closed-loop decision=2 ns=66494021951673 end_ns=66494022013982 rebuild=0 status=1
+PASS_TARGET test_tag_ch2_v6_1_r2_prepilot_rework

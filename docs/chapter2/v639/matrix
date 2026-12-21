@@ -1,0 +1,5 @@
+PASS Explorer feedback_callback -> cancel -> result -> filter. Current confirmed CANCELED only, radius, TTL, capacity, reset, exceptions, all blocked wait
+PASS timing hooks at request, sync, query, rebuild, publish, acceptance and correlation
+PASS V638 P-O 9 paired P original logs -> classify 32 requests and costs
+PASS isolated build and focused tests
+NOT_RUN Real exploration and deployment outside authorized scope

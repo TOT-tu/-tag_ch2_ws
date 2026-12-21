@@ -1173,6 +1173,18 @@ void test_r03_b07_real_explorer_online_node_closed_loop()
   assert(d2_tr.at("expected_relation_count").get<std::size_t>() == 16U);
   assert(d2_tr.at("resolved_relation_count").get<std::size_t>() == 16U);
   assert(d2_tr.at("query_trace").size() == 16U);
+  for (const auto * trace : {&d1_tr, &d2_tr}) {
+    for (const auto & q : trace->at("query_trace")) {
+      if (!q.at("submitted").get<bool>()) {
+        assert(q.at("submitted_at_offset_ns").is_null());
+        continue;
+      }
+      const auto start = q.at("submitted_at_offset_ns").get<int64_t>();
+      const auto end = q.at("completed_at_offset_ns").get<int64_t>();
+      const auto used = q.at("used_at_offset_ns").get<int64_t>();
+      assert(start >= 0 && start <= end && end <= used);
+    }
+  }
   assert(d2_tr.at("motion_heading_valid").get<bool>() == true);
   assert(d2_tr.at("motion_heading_source").get<std::string>() ==
     "REQUEST_ROBOT_POSE_HISTORY_MAP_FRAME");

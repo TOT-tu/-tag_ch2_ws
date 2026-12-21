@@ -548,8 +548,30 @@ private:
   // Record requests in the subscription callback; preparation is advanced by
   // the timer so map/costmap callbacks remain responsive during the bounded
   // initial-freeze window.
+  static long long timing_ns(SteadyTimePoint t)
+  {
+    return std::chrono::duration_cast<std::chrono::nanoseconds>(t.time_since_epoch()).count();
+  }
+
+  void publish_timed(const frontier_exploration_ros2::msg::TagCh2DecisionResult & message)
+  {
+    const auto begin = std::chrono::steady_clock::now();
+    result_pub_->publish(message);
+    const auto end = std::chrono::steady_clock::now();
+    using Result = frontier_exploration_ros2::msg::TagCh2DecisionResult;
+    RCLCPP_INFO(get_logger(),
+      "CH2_TIMING phase=result_tx session=%s decision=%llu ns=%lld end_ns=%lld rebuild=%d status=%u",
+      message.session_id.c_str(), static_cast<unsigned long long>(message.decision_id),
+      timing_ns(begin), timing_ns(end),
+      int(message.full_plancost_status == Result::FULL_STATUS_MAP_REBUILD_REQUIRED),
+      static_cast<unsigned>(message.status));
+  }
+
   void handle_request(const frontier_exploration_ros2::msg::TagCh2DecisionRequest & request)
   {
+    RCLCPP_INFO(get_logger(), "CH2_TIMING phase=request_rx session=%s decision=%llu ns=%lld",
+      request.session_id.c_str(), static_cast<unsigned long long>(request.decision_id),
+      timing_ns(std::chrono::steady_clock::now()));
     std::lock_guard<std::mutex> lock(mutex_);
     if (worker_.joinable() || active_request_ || pending_request_ || safety_blocked_ ||
       request.decision_id == 0U || request.batch_id != request.batch.batch_id ||
@@ -690,6 +712,7 @@ private:
         return;
       }
     }
+    const auto aligned_at = std::chrono::steady_clock::now();
     JointSnapshotBuildRequest joint;
     joint.joint_snapshot_id = ++snapshot_id_;
     joint.candidate_pool_snapshot_id = ++pool_id_;
@@ -836,10 +859,16 @@ private:
     preparation_started_ = {};
     active_batch_ = request.batch;
     decision_started_ = decision_now;
+    RCLCPP_INFO(get_logger(),
+      "CH2_TIMING phase=inputs session=%s decision=%llu ns=%lld aligned_ns=%lld attempts=%llu",
+      request.session_id.c_str(), static_cast<unsigned long long>(request.decision_id),
+      timing_ns(decision_started_), timing_ns(aligned_at),
+      static_cast<unsigned long long>(preparation_attempts_));
     cleanup_requested_ = false;
     active_cancelled_ = false;
     worker_done_.store(false);
-    worker_ = std::thread([this, decision_id, request_config]() {
+    worker_ = std::thread([this, decision_id, request_config, session = request.session_id]() {
+      const auto begin = std::chrono::steady_clock::now();
       std::optional<DecisionResult> result;
       std::string error;
       auto oracle = oracle_;
@@ -849,6 +878,10 @@ private:
           run_decision_cycle(*oracle, request_config, decision_id);
       }
       catch (const std::exception & exc) {error = exc.what();}
+      const auto end = std::chrono::steady_clock::now();
+      RCLCPP_INFO(get_logger(),
+        "CH2_TIMING phase=matrix session=%s decision=%llu ns=%lld end_ns=%lld",
+        session.c_str(), static_cast<unsigned long long>(decision_id), timing_ns(begin), timing_ns(end));
       std::lock_guard<std::mutex> lock(mutex_);
       worker_result_ = std::move(result);
       worker_error_ = std::move(error);
@@ -1042,7 +1075,7 @@ private:
         message.full_plancost_status, core_selected_first_val, core_full_status_val);
       if (worker_.joinable()) {worker_.join();}
       oracle_->ros_shutdown();
-      result_pub_->publish(message);
+      publish_timed(message);
       write_audit(request, message, message.reason, result, core_selected, publish_stage_rejected,
         core_selected_first_val, core_full_status_val);
     } else {
@@ -1061,7 +1094,7 @@ private:
         message.full_plancost_status, core_selected_first_val, core_full_status_val);
       if (worker_.joinable()) {worker_.join();}
       oracle_->ros_shutdown();
-      result_pub_->publish(message);
+      publish_timed(message);
       write_audit(request, message, message.reason, result, core_selected, publish_stage_rejected,
         core_selected_first_val, core_full_status_val);
     }
@@ -1102,7 +1135,7 @@ private:
     } else {
       message.recoverable_raw_cost_change = refresh_reason(reason);
     }
-    result_pub_->publish(message);
+    publish_timed(message);
     if (pending_request_ && pending_request_->decision_id == request.decision_id) {
       pending_request_.reset();
       preparation_started_ = {};

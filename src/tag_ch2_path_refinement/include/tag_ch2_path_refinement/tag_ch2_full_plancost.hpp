@@ -3,6 +3,7 @@
 #include "tag_ch2_path_refinement/tag_ch2_competition.hpp"
 #include "tag_ch2_path_refinement/tag_ch2_da_etpp.hpp"
 
+#include <chrono>
 #include <cstddef>
 #include <cstdint>
 #include <functional>
@@ -139,6 +140,10 @@ struct FullPlancostRelationResult
   std::optional<Point2d> verified_start;
   std::optional<Point2d> verified_goal;
   std::string reason;
+  // Observation only. Never participate in matrix admissibility or scoring.
+  std::optional<std::chrono::steady_clock::time_point> submitted_at;
+  std::optional<std::chrono::steady_clock::time_point> completed_at;
+  std::optional<std::chrono::steady_clock::time_point> used_at;
 };
 
 struct FullPlancostConfig

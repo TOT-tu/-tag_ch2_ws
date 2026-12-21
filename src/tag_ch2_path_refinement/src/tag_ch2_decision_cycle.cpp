@@ -1150,6 +1150,13 @@ DecisionResult run_full_plancost_rolling_decision(
       const auto response = oracle.submit_query({source, target}, identity, oracle.now());
       FullPlancostRelationResult relation;
       relation.query_id = response.query_id;
+      if (response.query_submitted) {
+        relation.submitted_at = response.submitted_at;
+        if (response.query_finished) {
+          relation.completed_at = response.completed_at;
+          relation.used_at = oracle.now();
+        }
+      }
       relation.action_submitted = response.query_submitted;
       relation.submission_uncertain = response.submission_uncertain;
       relation.action_terminal_confirmed = response.query_finished;
@@ -1286,6 +1293,9 @@ DecisionResult run_full_plancost_rolling_decision(
     trace.phase = QuerySelectionPhase::PHASE1;
     trace.selection_basis = SelectionBasis::FULL_MATRIX_QUERY;
     trace.submitted = relation.action_submitted;
+    trace.submitted_at = relation.submitted_at;
+    trace.completed_at = relation.completed_at;
+    trace.used_at = relation.used_at;
     trace.admission_accepted = relation.action_submitted &&
       relation.status != FullPlancostRelationStatus::UNKNOWN;
     trace.admission_kind = !relation.action_submitted ? AdmissionKind::NO_RESULT :

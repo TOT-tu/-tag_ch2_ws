@@ -653,7 +653,13 @@ int main()
   assert(rolling_v5_result.matrix_query_status == "FULL_MATRIX_RESOLVED" &&
     rolling_v5_result.resolved_relation_count == expected_full_edges.size() &&
     rolling_v5_result.selection_status == DecisionSelectionStatus::ONLINE_SELECTED);
+  assert(rolling_v5_result.query_trace.size() == expected_full_edges.size());
+  int index_v639 = 0;
   for (const auto & trace : rolling_v5_result.query_trace) {
+    const auto submitted = t0 + std::chrono::milliseconds(20 * ++index_v639);
+    assert(trace.submitted_at == submitted);
+    assert(trace.completed_at == submitted + std::chrono::milliseconds(10));
+    assert(trace.used_at && *trace.used_at >= *trace.completed_at);
     assert(trace.admission_kind == AdmissionKind::ONLINE_ESTIMATE && trace.admission_accepted);
   }
   std::cout << "FULL_PLANCOST_V5_ROLLING_CONTENT production entry PASS\n";
