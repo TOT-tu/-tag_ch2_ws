@@ -33,6 +33,7 @@ class Processes:
         return proc.pid
 
     def check(self):
+        require(not (E/'early_gazebo_exit').exists(),'GAZEBO_EXIT')
         for k,(p,_) in self.groups.items():
             require(p.poll() is None,'EXIT_'+k)
 
@@ -40,6 +41,8 @@ class Processes:
         failed = []
         for k,(p,identity) in reversed(self.groups.items()):
             try:
+                if k=='benchmark':
+                    save('closing.json',dict(wall_ns=time.time_ns()))
                 ok = guards.bounded_terminate(identity,8.,owned_benchmark=k=='benchmark',
                     trace=lambda event,**data:trace(event,role=k,**data))
                 code = p.wait(timeout=4)

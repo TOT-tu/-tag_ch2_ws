@@ -10,6 +10,8 @@ import sys
 import time
 from contracts import D,IMAGE,plan,validate_request,completed,require,read
 from audit import audit
+from contracts import probe
+from shutdown import exits
 
 ROOT = D.parents[1]
 sys.path.insert(0,str(ROOT))
@@ -99,7 +101,12 @@ def run(r):
         sp.run(['docker','rm',cid],check=True)
         require(not output('docker','ps','-aq','--no-trunc','--filter','id='+cid),'REMOVE')
         (folder/'removed.json').write_text(json.dumps(dict(id=cid,status=status)))
-    result = audit(ep,r)
+    if r==probe():
+        exits(ep,probe=True)
+        result = dict(request=r,starts=0)
+    else:
+        result = audit(ep,r)
+        result['shutdown_warnings'] = exits(ep)
     result.update(wall_s=time.monotonic()-t,clean=True)
     with (folder/'accepted.json').open('x') as f:
         json.dump(result,f,indent=2)
@@ -108,13 +115,25 @@ def run(r):
 
 def pending(root,rows):
     # A scene filter must not hide a previous HOLD in another block.
-    done = {r['run_id'] for r in plan() if completed(root,r)}
+    done = set()
+    for r in plan():
+        if r==plan()[0] and (root/'649001/removed.json').is_file():
+            import hashlib
+            manifest = WORK/'readfinal/TAG_CH2_V649.sha256'
+            hashes = {p:sha for sha,p in (line.split('  ',1) for line in manifest.read_text().splitlines())}
+            for name in ('request.json','timeline.jsonl','actions.json','cleanup.json','control.json'):
+                path = 'runs/649001/episode/'+name
+                require(hashlib.sha256((root.parent/path).read_bytes()).hexdigest()==hashes['TAG_CH2_V649/'+path],'HOLD_MUTATED')
+            require(read(root/'649001/removed.json')==read(WORK/'readfinal/TAG_CH2_V649/runs/649001/removed.json'),'REMOVE')
+            done.add(649001)
+        elif completed(root,r):
+            done.add(r['run_id'])
     return [r for r in rows if r['run_id'] not in done]
 
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument('mode',choices=['plan','preflight','pilot'])
+    parser.add_argument('mode',choices=['plan','preflight','probe','pilot'])
     parser.add_argument('--scene',choices=['bookstore','corridor'])
     parser.add_argument('--block')
     args = parser.parse_args()
@@ -124,6 +143,14 @@ def main():
         return
     with (WORK/'batch.lock').open('a') as lock:
         fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
+        if args.mode=='probe':
+            preflight([probe()])
+            run(probe())
+            return
+        if args.mode=='pilot':
+            receipt = read(RUNS/'649009/accepted.json')
+            require(receipt['request']==probe() and receipt['starts']==0 and receipt['clean'],'NO_PROBE')
+            exits(RUNS/'649009/episode',probe=True)
         remaining = pending(RUNS,rows) if args.mode=='pilot' else rows
         if not remaining:
             return

@@ -28,6 +28,19 @@ def main():
         adapter.prepare(manifest)
         pose_gate(r,cfg,a)
         trace("READINESS_RPC",warnings=lifecycle(E))
+        if r['status']=='NO_START':
+            adapter.wait(adapter.discovered)
+            adapter.spin()
+            guards.check_service_provider('/control_exploration',
+                'frontier_exploration_ros2/srv/ControlExploration','/frontier_explorer')
+            adapter.spin()
+            if adapter.goals or adapter.events:
+                raise ValueError('PRESTART_ACTION')
+            adapter.control.server.close()
+            adapter.control.node.destroy_node()
+            adapter.node.destroy_node()
+            trace('NOT_SENT')
+            return
         adapter.gate()
         try:
             trace('START_ATTEMPT')
