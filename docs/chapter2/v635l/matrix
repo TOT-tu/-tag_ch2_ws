@@ -1,0 +1,3 @@
+NOT_RUN archived 635059 original -> exact hash and early failure; reject changed log, Start, Action, unresolved Oracle, incomplete cleanup, duplicate
+NOT_RUN isolated E2/E1 for rows 59,60,119; batch regressions
+NOT_RUN 635119 then 635060, frozen acceptance and archive verification
