@@ -192,6 +192,7 @@ JointSnapshotBuildResult build_joint_decision_snapshot(
   pool_request.max_candidates = request.max_candidates;
   pool_request.unified_cost = request.unified_cost;
   pool_request.candidate_gain_exponent = request.candidate_gain_exponent;
+  pool_request.reserve_largest_frontier = request.reserve_largest_frontier;
   pool_request.parameter_version = request.local_parameter_version;
   pool_request.map_association = association;
   const CandidatePoolBuildResult pool_result = build_candidate_pool_snapshot(pool_request);

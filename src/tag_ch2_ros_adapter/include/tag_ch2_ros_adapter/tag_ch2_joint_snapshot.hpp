@@ -135,6 +135,7 @@ struct JointSnapshotBuildRequest
   JointRiskConfiguration risk_configuration;
   StrictMapAssociationEvidence map_evidence;
   std::optional<std::int64_t> max_candidate_map_time_delta_ns{2000000000LL};
+  bool reserve_largest_frontier{false};
 };
 
 struct JointSnapshotBuildResult

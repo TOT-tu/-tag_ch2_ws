@@ -26,6 +26,8 @@ struct QueryConfigurationValues
   double risk_weight_navigation_cost{0.4};
   std::size_t max_candidates{12U};
   std::int64_t max_candidate_map_time_delta_ns{2000000000LL};
+  bool reserve_largest_frontier{false};
+  bool da_direction_gate{false};
 };
 
 struct FrozenQueryConfiguration

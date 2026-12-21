@@ -375,6 +375,8 @@ public:
     values.risk_weight_navigation_cost = declare_parameter("risk_weight_navigation_cost", 0.4);
     values.max_candidate_map_time_delta_ns = static_cast<std::int64_t>(
       declare_parameter("max_candidate_map_time_delta_s", 2.0) * 1.0e9);
+    values.reserve_largest_frontier = declare_parameter("reserve_largest_frontier", false);
+    values.da_direction_gate = declare_parameter("da_direction_gate", false);
     configuration_ = make_frozen_query_configuration(values);
     strategy_name_ = declare_parameter<std::string>(
       "tag_ch2_selection_strategy", "two_stage_ours");
@@ -418,6 +420,14 @@ public:
     decision_config_.orientation_weight = declare_parameter("orientation_weight", 0.2);
     decision_config_.path_tangent = declare_parameter("path_tangent", false);
     decision_config_.reverse_guard = declare_parameter("reverse_guard", false);
+    decision_config_.da_direction_gate = values.da_direction_gate;
+    if (((values.da_direction_gate || values.reserve_largest_frontier) &&
+      strategy_name_ != "FULL_PLANCOST_DA_DIRECTION_V1") ||
+      (values.reserve_largest_frontier && values.candidate_gain_exponent != 0.0) ||
+      (values.da_direction_gate && !decision_config_.path_tangent))
+    {
+      throw std::invalid_argument("incompatible V645 decision options");
+    }
     decision_config_.horizon = planning_horizon_;
     // Observation of the pre-existing fixed budget; nonzero remains forbidden.
     rcl_interfaces::msg::ParameterDescriptor refreeze_descriptor;
@@ -722,6 +732,7 @@ private:
     joint.max_candidates = configuration_.values.max_candidates;
     joint.unified_cost = configuration_.unified_cost;
     joint.candidate_gain_exponent = configuration_.values.candidate_gain_exponent;
+    joint.reserve_largest_frontier = configuration_.values.reserve_largest_frontier;
     joint.local_parameter_version = configuration_.local_parameter_version;
     joint.risk_configuration = configuration_.risk_configuration;
     joint.max_candidate_map_time_delta_ns = configuration_.values.max_candidate_map_time_delta_ns;

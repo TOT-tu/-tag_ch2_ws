@@ -40,6 +40,7 @@ struct DistanceOrientationConfig
   double orientation_weight{0.20};
   bool path_tangent{false};
   bool reverse_guard{false};
+  bool da_direction_gate{false};
   std::vector<std::optional<double>> bearings{};
 };
 

@@ -1130,6 +1130,7 @@ DecisionResult run_full_plancost_rolling_decision(
   full_config.orientation_weight = config.orientation_weight;
   full_config.path_tangent = config.path_tangent;
   full_config.reverse_guard = config.reverse_guard;
+  full_config.da_direction_gate = config.da_direction_gate;
   full_config.episode_query_limit = oracle.episode_query_limit();
   full_config.episode_queries_used_before = oracle.episode_submitted_queries();
   switch (config.query_selection_policy) {

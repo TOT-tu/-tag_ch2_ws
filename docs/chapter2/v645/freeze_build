@@ -1,0 +1,15 @@
+set -eo pipefail
+branch=feature/ch2-v6-clean-rolling-exploration
+for repo in ../tag_ch2_ws ../frontier_exploration_ros2; do
+ head=$(git -C "$repo" rev-parse HEAD)
+ test "$head" = "$(git -C "$repo" ls-remote origin refs/heads/"$branch"|cut -f1)"
+ test "$head" = "$(git -C "$repo" rev-parse '@{u}')"
+ echo "$head" >>freeze
+done
+git clone --quiet --no-local --depth=1 -b "$branch" ../tag_ch2_ws source
+git clone --quiet --no-local --depth=1 -b "$branch" ../frontier_exploration_ros2 explorer
+test "$(git -C source rev-parse HEAD)" = "$(head -1 freeze)"
+test "$(git -C explorer rev-parse HEAD)" = "$(tail -1 freeze)"
+test -z "$(docker ps -q)"
+rc=0; bash build >build.log 2>&1 || rc=$?
+echo "$rc" >build.rc; tail -6 build.log; exit "$rc"

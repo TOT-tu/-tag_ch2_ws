@@ -552,6 +552,18 @@ CandidatePoolBuildResult build_candidate_pool_snapshot(
     [&normalized](std::size_t a, std::size_t b) {
       return prefilter_less(normalized[a], normalized[b]);
     });
+  if (request.reserve_largest_frontier && selected_count >= 2U) {
+    // Preserve canonical pool IDs. Equal sizes prefer the nearer representative.
+    std::stable_sort(prefilter_order.begin(), prefilter_order.end(),
+      [&](auto a, auto b) {return normalized[a].robot_distance < normalized[b].robot_distance;});
+    auto largest = std::max_element(prefilter_order.begin(), prefilter_order.end(),
+      [&](auto a, auto b) {
+        return normalized[a].source.frontier_size < normalized[b].source.frontier_size;
+      });
+    if (largest != prefilter_order.begin()) {
+      std::rotate(prefilter_order.begin() + 1, largest, largest + 1);
+    }
+  }
   for (std::size_t rank = 0U; rank < prefilter_order.size(); ++rank) {
     auto & entry = normalized[prefilter_order[rank]];
     entry.prefilter_rank = rank + 1U;

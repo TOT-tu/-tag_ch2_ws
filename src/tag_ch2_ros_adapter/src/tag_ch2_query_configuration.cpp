@@ -103,6 +103,8 @@ FrozenQueryConfiguration make_frozen_query_configuration(
             << '|' << values.risk_weight_navigation_cost
             << '|' << values.max_candidates
             << '|' << values.max_candidate_map_time_delta_ns;
+  if (values.reserve_largest_frontier) {canonical << "|reserve_largest_frontier=1";}
+  if (values.da_direction_gate) {canonical << "|da_direction_gate=1";}
   if (values.candidate_gain_exponent != 0.0) {
     canonical << "|candidate_gain_exponent=" << values.candidate_gain_exponent;
   }

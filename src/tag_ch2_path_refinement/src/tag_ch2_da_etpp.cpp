@@ -191,13 +191,31 @@ DistanceOrientationEvaluation evaluate_distance_orientation(
     std::any_of(result.candidates.begin(), result.candidates.end(), [](const auto & item) {
       return item.in_cost_band && item.direction_cos >= -0.5 - 1e-12;
     });
+  // Compare with the physical DP minimum before applying the reverse guard.
+  const FirstGoalScore * baseline = nullptr;
+  for (const auto & item : result.candidates) {
+    if (item.in_cost_band && (!baseline || item.fixed_first_cost < baseline->fixed_first_cost)) {
+      baseline = &item;
+    }
+  }
+  const bool gated = config.da_direction_gate &&
+    fusion_mode == FirstGoalFusionMode::DISTANCE_AND_DIRECTION && baseline;
+  std::optional<FirstGoalScore> fallback;
   for (auto & candidate : result.candidates) {
     candidate.reverse_excluded = guard && candidate.in_cost_band &&
       candidate.direction_cos < -0.5 - 1e-12;
     if (candidate.reverse_excluded) {continue;}
     if (!candidate.in_cost_band) {continue;}
+    if (gated) {
+      if (!fallback || candidate.fixed_first_cost < fallback->fixed_first_cost) {
+        fallback = candidate;
+      }
+      if (candidate.first != baseline->first &&
+        (!tangent || candidate.direction_cos <= baseline->direction_cos + 1e-5)) {continue;}
+    }
     if (!selected || better(candidate, *selected)) {selected = candidate;}
   }
+  if (!selected && fallback) {selected = fallback;}
   if (selected) {
     result.feasible = true;
     result.selected_first = selected->first;

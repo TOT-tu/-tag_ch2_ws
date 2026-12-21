@@ -244,6 +244,7 @@ struct CandidatePoolBuildRequest
   double candidate_gain_exponent{0.0};
   std::uint64_t parameter_version{};
   MapSnapshotAssociation map_association;
+  bool reserve_largest_frontier{false};
 };
 
 class CandidatePoolSnapshot;

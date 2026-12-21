@@ -153,6 +153,7 @@ struct FullPlancostConfig
   double orientation_weight{0.20};
   bool path_tangent{false};
   bool reverse_guard{false};
+  bool da_direction_gate{false};
   FullPlancostMode mode{FullPlancostMode::DISTANCE_AND_DIRECTION};
   std::size_t max_geometry_rebuilds{2U};
   std::size_t max_queries{};

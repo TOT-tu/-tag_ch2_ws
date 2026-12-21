@@ -452,6 +452,37 @@ int main(int argc, char ** argv)
     }, 5000ms));
   }
 
+  auto incompatible = base_opts((out_dir / "invalid").string(), 0.5);
+  incompatible.append_parameter_override("reserve_largest_frontier", true);
+  bool rejected = false;
+  try {tag_ch2_test_make_online_decision_node(incompatible);}
+  catch (const std::invalid_argument & err) {
+    rejected = std::string(err.what()) == "incompatible V645 decision options";
+  }
+  assert(rejected);
+  exec.remove_node(decision_node0);
+  decision_node0.reset();
+  auto opts645 = base_opts((out_dir / "reserve").string(), 0.0);
+  for (const auto key : {"reserve_largest_frontier", "da_direction_gate", "path_tangent", "reverse_guard"}) {
+    opts645.append_parameter_override(key, true);
+  }
+  decision_node0 = tag_ch2_test_make_online_decision_node(opts645);
+  exec.add_node(decision_node0);
+  clock_pub->publish(clk);
+  occ_pub->publish(make_occ());
+  cost_pub->publish(make_cost());
+  spin_until([]() {return false;}, 150ms);
+  auto before645 = results.size();
+  batch_pub->publish(batch1);
+  spin_until([]() {return false;}, 80ms);
+  req_pub->publish(make_request(batch1, 1U));
+  assert(spin_until([&]() {return results.size()>before645;}, 5000ms));
+  const auto probe = nlohmann::json::parse(std::ifstream(out_dir / "reserve" / "decision_1.json"));
+  assert(probe.at("core_selected")==true && probe.at("attempted_query_count")==16);
+  const auto & entries = probe.at("candidate_pool_pre_truncation").at("valid_candidates");
+  assert(entries.at(0).at("admitted_to_pool")==true && entries.at(5).at("admitted_to_pool")==true);
+  assert(entries.at(3).at("admitted_to_pool")==false && entries.at(4).at("admitted_to_pool")==false);
+
   // V6.27: deterministic boundaries independent of executor scheduling.
   using A = MatrixStart::Action;
   const MatrixStart::Time t{};

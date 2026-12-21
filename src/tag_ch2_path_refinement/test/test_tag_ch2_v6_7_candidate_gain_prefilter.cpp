@@ -301,6 +301,18 @@ void test_invalid_inputs_and_representative_fallback()
 
 int main()
 {
+  auto req = make_base_request({
+      make_cand(0, 2, 1, 1), make_cand(1, 3, 1, 10), make_cand(2, 4, 1, 60),
+      make_cand(3, 5, 1, 86), make_cand(4, 6, 1, 414), make_cand(5, 7, 1, 414)}, 0, 4);
+  assert(build_candidate_pool_snapshot(req).snapshot->candidates().back().candidate.source.source_index == 3);
+  req.reserve_largest_frontier = true;
+  const auto result = build_candidate_pool_snapshot(req);
+  assert(result.snapshot && result.snapshot->candidates().size() == 4);
+  const auto & pool = result.snapshot->candidates();
+  assert(pool[0].candidate.source.source_index == 0 && pool[2].candidate.source.source_index == 2);
+  assert(pool[3].candidate.source.source_index == 4 && pool[3].candidate_id == 4);
+  req.candidates[0].frontier_size = 500;
+  assert(build_candidate_pool_snapshot(req).snapshot->candidates().back().candidate.source.source_index == 3);
   test_alpha0_regression_and_n_le_4_invariance();
   test_n_gt_4_member_change_deterministic_ids_and_full_plancost_isolation();
   test_cutoff_boundary_tie_breaking();

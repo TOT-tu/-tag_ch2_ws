@@ -557,6 +557,7 @@ FullPlancostDecisionResult run_full_plancost(
       DistanceOrientationConfig selector_config{config.relative_cost_slack, config.orientation_weight};
       selector_config.path_tangent = config.path_tangent;
       selector_config.reverse_guard = config.reverse_guard;
+      selector_config.da_direction_gate = config.da_direction_gate;
       selector_config.bearings.resize(candidate_count + 1U);
       for (const auto & edge : result.relation_results) {
         if (edge.source_node == 0U && edge.status == FullPlancostRelationStatus::PLANNED) {

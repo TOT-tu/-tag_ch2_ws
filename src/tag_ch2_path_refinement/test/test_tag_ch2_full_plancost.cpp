@@ -144,6 +144,23 @@ void v641()
   assert(r.selected_first==2 && r.first_goal_evaluation->candidates.front().reverse_excluded);
   assert(run(pi).selected_first==1);
   assert(run(0,true).selected_first==1 && run(0,false,false).selected_first==1);
+  auto gated = [&](double heading, bool valid=true) {
+      auto v=input(2); v.robot_heading_valid=valid;
+      return run_full_plancost(v,c,[&](size_t i,size_t j,const auto & in) {
+          auto e=planner()(i,j,in);
+          e.path_length_m=i==0 ? (j==1 ? 5.0 : 5.2) : (i==1 ? 5.0 : 10.0);
+          if (!i) {
+            const double a=j==1 ? pi/3 : heading;
+            e.path={{0,0},{std::cos(a),std::sin(a)}};
+          }
+          return e;
+        }).selected_first;
+    };
+  assert(gated(pi/2)==2);
+  c.da_direction_gate=true;
+  assert(gated(pi/2)==1 && gated(pi/3)==1 && gated(0)==2);
+  assert(gated(0,false)==1 && run(0).selected_first==2);
+  c.da_direction_gate=false;
   c.mode=FullPlancostMode::DIRECTION; c.reverse_guard=false;
   assert(run(0).selected_first==2);
   c.path_tangent=false;
