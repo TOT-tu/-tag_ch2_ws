@@ -1,3 +1,9 @@
 NOT_RUN archived 635059 original -> exact hash and early failure; reject changed log, Start, Action, unresolved Oracle, incomplete cleanup, duplicate
 NOT_RUN isolated E2/E1 for rows 59,60,119; batch regressions
 NOT_RUN 635119 then 635060, frozen acceptance and archive verification
+
+PASS archive hash and prestart gates; duplicate rejection and negative mutations in test_v635l. 22 unit tests passed.
+PASS isolated chain 42 slots including 59,60,119. No Gazebo or Start in isolated preflight.
+PASS G0–G8 635119 success and 635060 verified GLOBAL_BUDGET scientific failure. No infrastructure stop.
+PASS 60 slots, 12 blocks, 60 unique accepted Start records. 53 SUCCESS, 5 GLOBAL_BUDGET, 1 TIME_LIMIT_REACHED, 1 HOLD.
+PASS remote evidence 947/947, original files 635059 107/107 and 635034 392/392 unchanged.
