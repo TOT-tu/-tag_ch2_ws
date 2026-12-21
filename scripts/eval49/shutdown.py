@@ -31,7 +31,10 @@ def exits(e,probe=False):
         require(m,'UNPARSED_EXIT')
         node,pid,code = m[1],int(m[2]),int(m[3])
         require(pid in alive and prior.get(pid)==alive[pid],'RUNTIME_DEATH')
-        if node=='gazebo' and code==-2:
+        # Group SIGINT is addressed to every member, not just Gazebo.
+        if code==-2:
+            require(any(v['pid']==pid and v['pgid']==read(e/'benchmark.identity.json')['pgid']
+                        for v in after['members']),'FOREIGN_PID')
             continue
         require((node,code) in [('async_slam_toolbox_node',-6),('collision_monitor',-11)],'UNKNOWN_EXIT')
         warnings.append(dict(node=node,pid=pid,code=code))

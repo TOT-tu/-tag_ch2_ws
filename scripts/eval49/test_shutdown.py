@@ -63,3 +63,12 @@ class ExitTests(unittest.TestCase):
             print('\n[ERROR] [planner_server-11]: process has died [pid 262, exit code -11,',file=f)
         with self.assertRaisesRegex(ValueError,'UNKNOWN_EXIT'):
             exits(self.e)
+
+    def test_group_sigint(self):
+        with (self.e/'benchmark.log').open('a') as f:
+            print('\n[ERROR] [bt_navigator-14]: process has died [pid 265, exit code -2,',file=f)
+        self.assertEqual(len(exits(self.e)),2)
+        with (self.e/'benchmark.log').open('a') as f:
+            print('[ERROR] [bt_navigator-14]: process has died [pid 98765, exit code -2,',file=f)
+        with self.assertRaisesRegex(ValueError,'RUNTIME_DEATH'):
+            exits(self.e)
