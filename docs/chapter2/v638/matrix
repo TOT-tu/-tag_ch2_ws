@@ -1,0 +1,5 @@
+PASS active failure replay and TTL
+PASS successful negative controls
+PASS matrix reconstruction and alternative scoring
+PASS matched P/O, J/O clock/scene checks
+PASS regression
