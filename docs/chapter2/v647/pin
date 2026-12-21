@@ -1,0 +1,13 @@
+set -eo pipefail
+git clone --quiet --local source runner
+cd runner
+for k in user.name user.email;do git config "$k" "$(git -C ../../tag_ch2_ws config "$k")";done
+python3 -B docs/chapter2/v647/isolate.py
+git diff --name-only HEAD -- scripts/e1 scripts/e2 ':!scripts/e2/v635' ':!scripts/e2/test*'|xargs sha256sum >pilot.sha256
+git add -u scripts/e1 scripts/e2 docs/chapter2/v641/pilot.py
+git add pilot.sha256
+git diff --cached --check
+git diff --cached --name-status
+git commit -qm 'V6.47 isolated headless J pilot entry'
+git rev-parse HEAD >../batch.sha
+bash docs/chapter2/v634a/chain >../chain.log 2>&1
