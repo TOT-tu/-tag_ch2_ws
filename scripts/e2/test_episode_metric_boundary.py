@@ -19,6 +19,25 @@ def event(episode, seq, name, stamp, **extra):
 
 
 class EpisodeBoundaryTests(unittest.TestCase):
+    def test_blacklisted_is_measurable_but_not_exhausted(self):
+        acc = EpisodeMetricAccumulator("me")
+        for i in range(8):
+            acc.add_odom((i+1)*10**9, i*0.1, 0., "odom")
+        self.assertTrue(acc.add_event_json(event("me",1,"EXPLORATION_STARTED",2)))
+        self.assertTrue(acc.add_event_json(event("me",2,"ALL_BLACKLISTED",4)))
+        self.assertFalse(acc.add_event_json(event("me",3,"FRONTIER_EXHAUSTED",5)))
+        self.assertEqual(acc.rejections[-1]["reason"],"CONFLICTING_EXPLORATION_END")
+        self.assertTrue(acc.add_event_json(event("me",4,"RETURN_SUCCEEDED",6,
+                                                 dispatch_id=2,goal_uuid="a"*32,terminal_status=4)))
+        result = acc.interval_metrics()
+        self.assertEqual(result["exploration_end_event"],"ALL_BLACKLISTED")
+        self.assertEqual(result["explore_time_s"],2)
+        from formal_episode_artifacts import BoundedArtifactRecorder
+        from unittest.mock import Mock
+        recorder = Mock()
+        BoundedArtifactRecorder.on_boundary(recorder,acc.events[1])
+        recorder._capture.assert_called_once_with('exploration_end',recorder.latest_map,4*10**9)
+
     def test_complete_episode_metrics(self):
         acc = EpisodeMetricAccumulator("PILOT-METRIC-TEST-01")
         def distance_at(t):

@@ -110,6 +110,10 @@ def run(r):
         result = audit(ep,r)
         result['shutdown_warnings'] = exits(ep)
     result.update(wall_s=time.monotonic()-t,clean=True)
+    if result.get('reason')=='ALL_BLACKLISTED':
+        with (folder/'blacklist.json').open('x') as f:
+            json.dump(dict(metrics=result,success=False),f,indent=2)
+        raise ValueError('BOOKSTORE_NOT_EXHAUSTED' if r['scene']=='bookstore' else 'NOT_EXHAUSTED')
     with (folder/'accepted.json').open('x') as f:
         json.dump(result,f,indent=2)
     print(result,flush=True)
@@ -186,21 +190,12 @@ def pending(root,rows):
 
 def continuation(root):
     trials = remaining_trials()
-    blacklist = False
     for i,r in enumerate(trials):
-        if i==2 and blacklist:
-            raise ValueError('BOOKSTORE_NOT_EXHAUSTED')
-        if i==0 and (root/str(r['run_id'])/'blacklist.json').is_file():
-            folder = root/str(r['run_id'])
-            record = audit(folder/'episode',r)
-            require(record['reason']=='ALL_BLACKLISTED' and
-                    record==read(folder/'blacklist.json')['metrics'],'BLACKLIST_RECORD')
-            exits(folder/'episode')
-            blacklist = True
-            continue
+        if (root/str(r['run_id'])/'blacklist.json').is_file():
+            raise ValueError('NOT_EXHAUSTED')
         if not completed(root,r):
             require(not any((root/str(other['run_id'])).exists() for other in trials[i+1:]),'ORDER')
-            return trials[i:2] if blacklist else trials[i:]
+            return trials[i:]
         receipt = read(root/str(r['run_id'])/'accepted.json')
         require(receipt['reason']=='EMPTY_VALID','NOT_EXHAUSTED')
     return []

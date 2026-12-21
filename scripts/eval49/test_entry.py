@@ -11,6 +11,17 @@ from adapters import Session
 
 
 class EntryTests(unittest.TestCase):
+    def test_external_end(self):
+        from adapters import External
+        from unittest.mock import Mock
+        for reason,end in [('ALL_BLACKLISTED','ALL_BLACKLISTED'),('EMPTY_VALID','FRONTIER_EXHAUSTED')]:
+            s = Mock()
+            s.explore.return_value = reason
+            s.navigate.return_value = ('a'*32,4)
+            self.assertEqual(External.run(s),reason)
+            self.assertEqual([c.args[0] for c in s.boundary.call_args_list],
+                             ['EXPLORATION_STARTED',end,'RETURN_SUCCEEDED'])
+
     def test_refresh_before_attempt(self):
         from adapters import External
         from geometry_msgs.msg import TransformStamped

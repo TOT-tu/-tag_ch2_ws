@@ -57,6 +57,32 @@ class Tests(unittest.TestCase):
         self.assertGreaterEqual(trajectory(p,ep)[0],0)
         json.dumps(trajectory(p,ep))
 
+    def test_reject_legacy_blacklist_boundary(self):
+        from batch import RUNS
+        from audit import audit,read
+        e = RUNS/'649004/episode'
+        with self.assertRaisesRegex(ValueError,'METRIC_END'):
+            audit(e,read(e/'request.json'))
+
+    def test_blocked_is_not_empty(self):
+        import shutil
+        from batch import RUNS
+        from audit import audit,read
+        with tempfile.TemporaryDirectory() as d:
+            e = Path(d)/'episode'
+            shutil.copytree(RUNS/'649004/episode',e)
+            r = dict(read(e/'request.json'),method='WFD',implementation='benchmark_nearest')
+            (e/'request.json').write_text(json.dumps(r))
+            (e/'result.json').write_text(json.dumps(dict(read(e/'result.json'),reason='EMPTY_VALID')))
+            path = e/'timeline.jsonl'
+            trace = [json.loads(line) for line in path.read_text().splitlines()]
+            pos = next(i for i,x in enumerate(trace) if x['kind']=='END')
+            trace[pos]['reason'] = 'EMPTY_VALID'
+            trace.insert(pos,dict(kind='WFD_SELECTION',state='BLOCKED_WAIT',centroids=1,xy=[1,2]))
+            path.write_text('\n'.join(map(json.dumps,trace)))
+            with self.assertRaisesRegex(ValueError,'WFD_NOT_EMPTY'):
+                audit(e,r)
+
     def test_recovery(self):
         from batch import RUNS,verify_not_started
         import shutil
@@ -92,4 +118,7 @@ class Tests(unittest.TestCase):
                 validate_request(r)
             (Path(d)/'649004').mkdir()
             with self.assertRaisesRegex(ValueError,'UNRESOLVED_SLOT'):
+                continuation(Path(d))
+            (Path(d)/'649004/blacklist.json').write_text('{}')
+            with self.assertRaisesRegex(ValueError,'NOT_EXHAUSTED'):
                 continuation(Path(d))

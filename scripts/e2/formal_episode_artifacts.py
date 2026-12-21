@@ -186,7 +186,7 @@ class BoundedArtifactRecorder:
                 'map_to_odom':self.latest_tf.get('map_to_odom'),
                 'odom_to_base':self.latest_tf.get('odom_to_base'),
                 'world_to_map':'NOT_PUBLISHED_OR_NOT_VERIFIED'}
-        elif name in {'FRONTIER_EXHAUSTED','OURS_SATISFICING_STOP'}:
+        elif name in {'FRONTIER_EXHAUSTED','OURS_SATISFICING_STOP','ALL_BLACKLISTED'}:
             if self.latest_map is not None:self._capture('exploration_end',self.latest_map,ts)
             else:self.errors.append('EXPLORATION_END_MAP_MISSING')
         elif name=='RETURN_SUCCEEDED':

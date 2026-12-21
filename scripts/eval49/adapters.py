@@ -230,7 +230,8 @@ class External(Session):
         reason = self.explore()
         self.wait(self.idle)
         require(self.goals,'ZERO_GOALS')
-        self.boundary('FRONTIER_EXHAUSTED')
+        require(reason in ('EMPTY_VALID','ALL_BLACKLISTED'),'END_REASON')
+        self.boundary('FRONTIER_EXHAUSTED' if reason=='EMPTY_VALID' else reason)
         for delay in (0,1,2):
             end = time.monotonic()+delay
             self.wait(lambda:time.monotonic()>=end)

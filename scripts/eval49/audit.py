@@ -11,9 +11,9 @@ def rows(path):
     return [json.loads(line) for line in path.read_bytes().splitlines()]
 
 
-def trajectory(e,ep):
+def trajectory(e,ep,end='FRONTIER_EXHAUSTED'):
     events = rows(e/'metrics/episode_boundary_events.jsonl')
-    require([v['event'] for v in events]==['EXPLORATION_STARTED','FRONTIER_EXHAUSTED','RETURN_SUCCEEDED']
+    require([v['event'] for v in events]==['EXPLORATION_STARTED',end,'RETURN_SUCCEEDED']
             and all(i['episode_id']==ep for i in events),'BOUNDARIES')
     a,b,c = [v['sim_time_ns'] for v in events]
     od = rows(e/'nav_diagnostic/odom_pose.jsonl')
@@ -52,7 +52,22 @@ def audit(e,r):
     require(actions==read(e/'actions.json') and actions[metrics['return_goal_uuid']]==4,'RETURN')
     if r['method']=='JDA':
         require(read(e/'oracle_cleanup_status.json')['status']=='ORACLE_IDLE_CONFIRMED','ORACLE')
-    large,rev = trajectory(e,ep)
+    reason = read(e/'result.json')['reason']
+    end = 'FRONTIER_EXHAUSTED'
+    if r['method'] in ('ME','WFD'):
+        require(reason=='EMPTY_VALID' or (r['method']=='ME' and reason=='ALL_BLACKLISTED'),'END_REASON')
+        require([x['reason'] for x in rows(e/'timeline.jsonl') if x['kind']=='END']==[reason],'END_TRACE')
+        if r['method']=='ME':
+            import re
+            require(re.findall(r'ME_END (\w+)',(e/'me.log').read_text())==[reason],'ME_END')
+        elif r.get('implementation')=='benchmark_nearest':
+            choices = [x for x in rows(e/'timeline.jsonl') if x['kind']=='WFD_SELECTION']
+            require(choices and choices[-1]['state']=='EMPTY_VALID' and
+                    choices[-1]['centroids']==0 and choices[-1]['xy'] is None,'WFD_NOT_EMPTY')
+        if reason=='ALL_BLACKLISTED':
+            end = reason
+        require(metrics['exploration_end_event']==end,'METRIC_END')
+    large,rev = trajectory(e,ep,end)
     return dict(request=r,starts=gates.count('START_ATTEMPT'),actions=len(actions),
                 reason=read(e/'result.json')['reason'],large90=large,reverse120=rev,
                 **{k:metrics[k] for k in ('explore_distance_m','explore_time_s','total_time_s','return_time_s')})

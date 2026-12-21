@@ -1,0 +1,369 @@
+[
+  {
+    "request": {
+      "block": "B0-P1",
+      "scene": "bookstore",
+      "start": "S0",
+      "seed": 20264901,
+      "order": "4",
+      "method": "ME",
+      "status": "ENGINEERING_ONLY",
+      "run_id": 649004,
+      "episode_id": "CH2_V649_PILOT_ME_S0_649004"
+    },
+    "terminal_counts": {
+      "4": 2,
+      "6": 15,
+      "5": 1
+    },
+    "actions": [
+      {
+        "uuid": "a5aa49cc049a762c36d620f09f6afc1b",
+        "status": 4,
+        "feedback": 23,
+        "nav_s": 4.48,
+        "recoveries": 0,
+        "last_remaining_m": 0.09776858985424042
+      },
+      {
+        "uuid": "f486a10aa216ed7f4d3ab985891ca522",
+        "status": 6,
+        "feedback": 10,
+        "nav_s": 1.68,
+        "recoveries": 1,
+        "last_remaining_m": 6.664099216461182
+      },
+      {
+        "uuid": "b8b4fe5cb671033a3e0ce3fa7342790e",
+        "status": 6,
+        "feedback": 33,
+        "nav_s": 4.9,
+        "recoveries": 0,
+        "last_remaining_m": 3.553480625152588
+      },
+      {
+        "uuid": "d1340cc7492affe8df73fff6e07f9458",
+        "status": 6,
+        "feedback": 32,
+        "nav_s": 5.43,
+        "recoveries": 0,
+        "last_remaining_m": 4.985126495361328
+      },
+      {
+        "uuid": "9d9bba3a8a98e6faaf0bd76a8790da65",
+        "status": 6,
+        "feedback": 32,
+        "nav_s": 5.66,
+        "recoveries": 0,
+        "last_remaining_m": 9.035747528076172
+      },
+      {
+        "uuid": "b60c84a9cb000ba0f26f2eda60417606",
+        "status": 6,
+        "feedback": 33,
+        "nav_s": 5.68,
+        "recoveries": 0,
+        "last_remaining_m": 3.610311269760132
+      },
+      {
+        "uuid": "16c1ba2bce427cb74f1b07c2bfce7357",
+        "status": 6,
+        "feedback": 97,
+        "nav_s": 18.35,
+        "recoveries": 0,
+        "last_remaining_m": 0.40053561329841614
+      },
+      {
+        "uuid": "26c82e8299d23c5fc8af1d984b1a6a66",
+        "status": 6,
+        "feedback": 80,
+        "nav_s": 14.11,
+        "recoveries": 14,
+        "last_remaining_m": 0.0
+      },
+      {
+        "uuid": "4767bf9ece7a9b1cc338c058fa0a4964",
+        "status": 6,
+        "feedback": 33,
+        "nav_s": 5.62,
+        "recoveries": 0,
+        "last_remaining_m": 8.220281600952148
+      },
+      {
+        "uuid": "a2accd3ec4daf759a78f14698e6d2944",
+        "status": 6,
+        "feedback": 32,
+        "nav_s": 5.0,
+        "recoveries": 0,
+        "last_remaining_m": 5.179082870483398
+      },
+      {
+        "uuid": "c65ad9602b1a288d0739e77720b521d2",
+        "status": 6,
+        "feedback": 33,
+        "nav_s": 4.91,
+        "recoveries": 0,
+        "last_remaining_m": 8.184893608093262
+      },
+      {
+        "uuid": "e5cee1ab2d6852a97b7cafcc8a851cc3",
+        "status": 6,
+        "feedback": 32,
+        "nav_s": 5.28,
+        "recoveries": 0,
+        "last_remaining_m": 3.175549030303955
+      },
+      {
+        "uuid": "bcfc149612e3d5c483ef1fd9642d76b6",
+        "status": 6,
+        "feedback": 32,
+        "nav_s": 5.74,
+        "recoveries": 0,
+        "last_remaining_m": 0.17099745571613312
+      },
+      {
+        "uuid": "8353ad00086e6f06695668bcef67732e",
+        "status": 6,
+        "feedback": 33,
+        "nav_s": 5.4,
+        "recoveries": 0,
+        "last_remaining_m": 7.547846794128418
+      },
+      {
+        "uuid": "0b6422d6ce6b71b885feb282b9b635b3",
+        "status": 6,
+        "feedback": 65,
+        "nav_s": 11.63,
+        "recoveries": 0,
+        "last_remaining_m": 0.17632755637168884
+      },
+      {
+        "uuid": "c2e14d9f8224fd60da5c94f15af0b945",
+        "status": 6,
+        "feedback": 39,
+        "nav_s": 7.77,
+        "recoveries": 0,
+        "last_remaining_m": 0.38903290033340454
+      },
+      {
+        "uuid": "f1e29edb579047aeac50d97869b2f40e",
+        "status": 5,
+        "feedback": 195,
+        "nav_s": 39.79,
+        "recoveries": 1,
+        "last_remaining_m": 0.18161919713020325
+      },
+      {
+        "uuid": "c4e2810581ed4be38a29cd8055d2eacb",
+        "status": 4,
+        "feedback": 118,
+        "nav_s": 22.88,
+        "recoveries": 1,
+        "last_remaining_m": 0.08620563894510269
+      }
+    ],
+    "end": [
+      "ALL_BLACKLISTED"
+    ],
+    "boundaries": [
+      "EXPLORATION_STARTED",
+      "FRONTIER_EXHAUSTED",
+      "RETURN_SUCCEEDED"
+    ],
+    "stop": 1,
+    "reaped": [
+      {
+        "kind": "REAP",
+        "monotonic_ns": 36094942615965,
+        "role": "me",
+        "code": 0,
+        "empty": true
+      },
+      {
+        "kind": "REAP",
+        "monotonic_ns": 36095194702611,
+        "role": "observer",
+        "code": 0,
+        "empty": true
+      },
+      {
+        "kind": "REAP",
+        "monotonic_ns": 36095469430563,
+        "role": "collector",
+        "code": 0,
+        "empty": true
+      },
+      {
+        "kind": "REAP",
+        "monotonic_ns": 36105609165907,
+        "role": "benchmark",
+        "code": 0,
+        "empty": true
+      }
+    ],
+    "env_to_reap_s": 238.619688033,
+    "removed": "exited",
+    "exploration": {
+      "4": 1,
+      "6": 15,
+      "5": 1
+    },
+    "blacklist": {
+      "metrics": {
+        "request": {
+          "block": "B0-P1",
+          "scene": "bookstore",
+          "start": "S0",
+          "seed": 20264901,
+          "order": "4",
+          "method": "ME",
+          "status": "ENGINEERING_ONLY",
+          "run_id": 649004,
+          "episode_id": "CH2_V649_PILOT_ME_S0_649004"
+        },
+        "starts": 1,
+        "actions": 18,
+        "reason": "ALL_BLACKLISTED",
+        "large90": 5,
+        "reverse120": 3,
+        "explore_distance_m": 56.89648817806356,
+        "explore_time_s": 161.64999999999998,
+        "total_time_s": 184.63,
+        "return_time_s": 22.980000000000018
+      },
+      "warnings": [
+        {
+          "node": "collision_monitor",
+          "pid": 268,
+          "code": -11
+        },
+        {
+          "node": "gazebo",
+          "pid": 69,
+          "code": -15
+        }
+      ],
+      "initial": "UNKNOWN_EXIT",
+      "success": false
+    }
+  },
+  {
+    "request": {
+      "block": "B0-P1",
+      "scene": "bookstore",
+      "start": "S0",
+      "seed": 20264901,
+      "order": "3",
+      "method": "WFD",
+      "status": "ENGINEERING_ONLY",
+      "run_id": 649033,
+      "episode_id": "CH2_V649_BENCH_WFD_S0_649033",
+      "implementation": "benchmark_nearest"
+    },
+    "terminal_counts": {
+      "4": 6,
+      "5": 1
+    },
+    "actions": [
+      {
+        "uuid": "e34ef715308d421caaf6550def08c605",
+        "status": 4,
+        "feedback": 24,
+        "nav_s": 4.57,
+        "recoveries": 0,
+        "last_remaining_m": 0.07772524654865265
+      },
+      {
+        "uuid": "4a63642fdf5848f69e40f1b10491c951",
+        "status": 4,
+        "feedback": 44,
+        "nav_s": 8.83,
+        "recoveries": 0,
+        "last_remaining_m": 0.08344661444425583
+      },
+      {
+        "uuid": "a56cdcabae854c77b09019beab640d69",
+        "status": 4,
+        "feedback": 286,
+        "nav_s": 55.21,
+        "recoveries": 3,
+        "last_remaining_m": 0.16787566244602203
+      },
+      {
+        "uuid": "adb436a25b054cbfa178044af55b8c53",
+        "status": 4,
+        "feedback": 66,
+        "nav_s": 11.44,
+        "recoveries": 0,
+        "last_remaining_m": 0.0945330411195755
+      },
+      {
+        "uuid": "482e96eec0f54b02a824515d72d6a2b7",
+        "status": 4,
+        "feedback": 40,
+        "nav_s": 6.38,
+        "recoveries": 0,
+        "last_remaining_m": 0.13412880897521973
+      },
+      {
+        "uuid": "b8911676807f4c618a4be86fd347e121",
+        "status": 4,
+        "feedback": 953,
+        "nav_s": 176.51,
+        "recoveries": 9,
+        "last_remaining_m": 0.19772455096244812
+      },
+      {
+        "uuid": "ae18c59f8dac41f9b5516dd77e2fffc1",
+        "status": 5,
+        "feedback": 1376,
+        "nav_s": 301.59,
+        "recoveries": 16,
+        "last_remaining_m": 0.16555635631084442
+      }
+    ],
+    "end": [],
+    "boundaries": [
+      "EXPLORATION_STARTED"
+    ],
+    "stop": 1,
+    "reaped": [
+      {
+        "kind": "REAP",
+        "monotonic_ns": 36823034446398,
+        "role": "observer",
+        "code": 0,
+        "empty": true
+      },
+      {
+        "kind": "REAP",
+        "monotonic_ns": 36823303011868,
+        "role": "collector",
+        "code": 0,
+        "empty": true
+      },
+      {
+        "kind": "REAP",
+        "monotonic_ns": 36824270123531,
+        "role": "benchmark",
+        "code": 0,
+        "empty": true
+      }
+    ],
+    "env_to_reap_s": 624.268610253,
+    "removed": "exited",
+    "source": [
+      {
+        "kind": "WFD_SOURCE",
+        "monotonic_ns": 36219166313978,
+        "sha256": "74901e638fad6d10f028bd444ae6770246035a3272cdbcb04ce3c762f1f5290a"
+      }
+    ],
+    "selections": {
+      "DISPATCH": 7
+    },
+    "sent": 7,
+    "results": 6,
+    "map_age_max_s": 0.280317553995701
+  }
+]

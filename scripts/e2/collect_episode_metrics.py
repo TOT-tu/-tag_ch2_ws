@@ -23,6 +23,8 @@ except ImportError:
 
 from dataclasses import dataclass
 
+END_EVENTS = {"FRONTIER_EXHAUSTED", "OURS_SATISFICING_STOP", "ALL_BLACKLISTED"}
+
 
 @dataclass
 class OdomSample:
@@ -111,7 +113,7 @@ class EpisodeMetricAccumulator:
         if event["episode_id"] != self.episode_id or event["clock_domain"] != "ROS_SIM_TIME" or int(event["sim_time_ns"]) <= 0:
             self.rejections.append({"kind": "EVENT", "reason": "IDENTITY_OR_TIME_INVALID", "event": event.get("event")})
             return False
-        if event["event"] not in {"EXPLORATION_STARTED", "FRONTIER_EXHAUSTED", "OURS_SATISFICING_STOP", "RETURN_SUCCEEDED"}:
+        if event["event"] not in {"EXPLORATION_STARTED", "RETURN_SUCCEEDED", *END_EVENTS}:
             self.rejections.append({"kind": "EVENT", "reason": "EVENT_NOT_ALLOWED", "event": event.get("event")})
             return False
         if any(old["event_seq"] == event["event_seq"] for old in self.events):
@@ -127,8 +129,7 @@ class EpisodeMetricAccumulator:
             if event.get("terminal_status") != 4:
                 self.rejections.append({"kind": "EVENT", "reason": "RETURN_TERMINAL_STATUS_INVALID"})
                 return False
-        if event["event"] in {"FRONTIER_EXHAUSTED", "OURS_SATISFICING_STOP"} and any(
-                old["event"] in {"FRONTIER_EXHAUSTED", "OURS_SATISFICING_STOP"} for old in self.events):
+        if event["event"] in END_EVENTS and any(old["event"] in END_EVENTS for old in self.events):
             self.rejections.append({"kind": "EVENT", "reason": "CONFLICTING_EXPLORATION_END"})
             return False
         if any(old["event"] == event["event"] for old in self.events):
@@ -171,7 +172,7 @@ class EpisodeMetricAccumulator:
     def interval_metrics(self):
         associations = self.associate()
         by_event = {record["event"]: record for record in associations if record["association_status"] == "PASS"}
-        end_event = "OURS_SATISFICING_STOP" if any(e["event"] == "OURS_SATISFICING_STOP" for e in self.events) else "FRONTIER_EXHAUSTED"
+        end_event = next((e["event"] for e in self.events if e["event"] in END_EVENTS), "FRONTIER_EXHAUSTED")
         names = ("EXPLORATION_STARTED", end_event, "RETURN_SUCCEEDED")
         event_by_name = {event["event"]: event for event in self.events}
         missing_events = [name for name in names if name not in event_by_name]
