@@ -1,5 +1,6 @@
 """Classify only after removal. Any inconsistent evidence raises and stops scheduling."""
 import hashlib
+from shutdown import term_warning
 from contracts import read,require,limits,CONFIG,METHODS
 
 
@@ -52,7 +53,8 @@ def cleanup(folder,r,*,cold_boot=False):
     groups = [v for v in log if v['kind']=='REAP']
     closed = read(e/'cleanup.json')
     normal = not closed['failed'] and all(g['empty'] and g['code'] in (0,-2,130) for g in groups)
-    require(groups and (normal or (cold_boot and controlled_cold_term(e,log,closed,groups)))
+    require(groups and (normal or (not cold_boot and term_warning(e,log,closed))
+                        or (cold_boot and controlled_cold_term(e,log,closed,groups)))
             and sorted(g['role'] for g in groups)==sorted(closed['roles'])==
             sorted(v['role'] for v in log if v['kind']=='LAUNCH'),'CLEANUP')
     return log

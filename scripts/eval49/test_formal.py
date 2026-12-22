@@ -218,3 +218,52 @@ class Formal(unittest.TestCase):
             (e/'timeline.jsonl').write_text(''.join(json.dumps(x)+'\n' for x in t))
         with self.assertRaisesRegex(ValueError,'EARLY_TIMEOUT'):
             self.simulate([self.wfd],[649033],damage)
+
+    def test_final_term_original_and_runtime(self):
+        from unittest.mock import Mock
+        from outcome import evaluate,cleanup
+        import runtime
+        folder=shutil.copytree(batch.RUNS/'650020',self.root/'650020',
+                               ignore=shutil.ignore_patterns('receipt.json','result.json'))
+        e=folder/'episode'
+        r=read(e/'request.json')
+        path=e/'timeline.jsonl'
+        events=rows(path)
+        put(e/'result.json',dict(episode_id=r['episode_id'],
+                                 reason=next(x['reason'] for x in events if x['kind']=='END')))
+        result=evaluate(folder,r)
+        self.assertEqual((result['actions'],result['endpoint'],result['first_return']),(20,'PASS',True))
+        self.assertIn(('benchmark',-15),[(x['node'],x['code']) for x in result['warning']])
+        def emit(seq):
+            path.write_text(''.join(json.dumps(x)+'\n' for x in seq))
+        for role,fields in [('benchmark',dict(code=-9)),('benchmark',dict(empty=False)),
+                            ('collector',dict(code=-15)),('me',dict(code=-15)),('observer',dict(code=-15))]:
+            emit([dict(x,**fields) if x['kind']=='REAP' and x['role']==role else x for x in events])
+            with self.assertRaisesRegex(ValueError,'CLEANUP'):
+                cleanup(folder,r)
+        for kind in ('STOP_CONFIRMED','GRACE_EXPIRED','FINAL_RPC'):
+            emit([x for x in events if x['kind']!=kind])
+            with self.assertRaisesRegex(ValueError,'CLEANUP'):
+                cleanup(folder,r)
+        # Replay the guard trace through the actual process owner and gate.
+        stack=runtime.Processes()
+        for role in read(e/'cleanup.json')['roles']:
+            proc=Mock()
+            proc.wait.return_value=-15 if role=='benchmark' else 0
+            stack.groups[role]=(proc,role)
+        def terminate(role,*args,**kwargs):
+            if role=='benchmark':
+                with path.open('a') as out:
+                    for x in events:
+                        if x.get('role')==role and x['kind'] not in ('REAP','LAUNCH'):
+                            print(json.dumps(x),file=out)
+            return True
+        emit(events[:next(i for i,x in enumerate(events) if x['kind']=='FINAL_RPC')+1])
+        for name in ('cleanup.json','closing.json'):
+            (e/name).unlink()
+        ticks=iter([x['monotonic_ns'] for x in events if x['kind']=='REAP'])
+        with patch.object(runtime,'E',e),patch.object(runtime.guards,'bounded_terminate',terminate), \
+             patch.object(runtime.time,'monotonic_ns',side_effect=ticks):
+            stack.close()
+        self.assertEqual(read(e/'cleanup.json')['failed'],[])
+        self.assertEqual(evaluate(folder,r),result)

@@ -37,7 +37,9 @@ def terminals(e,ep,cap=None):
 def audit(e,r):
     ep = r['episode_id']
     require(read(e/'request.json')==r and read(e/'result.json')['episode_id']==ep,'IDENTITY')
-    require(read(e/'cleanup.json')['failed']==[],'CLEANUP')
+    from shutdown import term_warning
+    closed=read(e/'cleanup.json')
+    require(not closed['failed'] or term_warning(e,rows(e/'timeline.jsonl'),closed),'CLEANUP')
     gates = [x['kind'] for x in rows(e/'timeline.jsonl') if x['kind'] in ('START_ATTEMPT','STOP_CONFIRMED')]
     require(gates==['START_ATTEMPT','STOP_CONFIRMED'],'START_STOP')
     obs = read(e/'nav_diagnostic/observer_status.json')

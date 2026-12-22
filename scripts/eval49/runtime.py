@@ -4,6 +4,7 @@ import subprocess as sp
 import time
 from pathlib import Path
 from scripts.e1 import runtime_guards as guards
+from shutdown import controlled_final_term
 from contracts import D, read, require
 
 E = Path('/episode')
@@ -47,6 +48,10 @@ class Processes:
                     trace=lambda event,**data:trace(event,role=k,**data))
                 code = p.wait(timeout=4)
                 trace('REAP',role=k,code=code,empty=ok)
+                if ok and k=='benchmark' and code==-15 and not failed:
+                    events=[json.loads(line) for line in (E/'timeline.jsonl').read_text().splitlines()]
+                    if controlled_final_term(E,events,list(self.groups)):
+                        continue
                 if not ok or code not in (0,-2,130):
                     failed.append(k)
             except Exception as exc:

@@ -4,16 +4,58 @@ import json
 from contracts import read,require
 
 
+def controlled_final_term(e,events,roles):
+    """Only the owned launch leader may require TERM after a completed Stop."""
+    if not events or events[-1].get('code')!=-15:
+        return False
+    if any(x['kind'] in ('CLEANUP_ERROR','EXCEPTION') or x.get('action')=='SIGKILL'
+           for x in events):
+        return False
+    reaps=[x for x in events if x['kind']=='REAP']
+    if (not roles or roles[0]!='benchmark' or len(set(roles))!=len(roles)
+            or not {'collector','observer'}.issubset(roles)
+            or [x['role'] for x in reaps]!=roles[::-1]
+            or [x['role'] for x in events if x['kind']=='LAUNCH']!=roles
+            or any(x['empty'] is not True for x in reaps)
+            or any(x['code']!=0 for x in reaps[:-1])):
+        return False
+    milestones=['START_ATTEMPT','END','STOP_CONFIRMED','FINAL_RPC']
+    stages=[x for x in events if x['kind'] in milestones]
+    if [x['kind'] for x in stages]!=milestones:
+        return False
+    seq=[x for x in events if x.get('role')=='benchmark' and
+         x['kind'] in ('BEFORE','AFTER','GRACE_EXPIRED','EMPTY','REAP')]
+    if [(x['kind'],x.get('action')) for x in seq]!=[
+            ('BEFORE','SIGINT'),('AFTER','SIGINT'),('GRACE_EXPIRED','SIGINT'),
+            ('BEFORE','SIGTERM'),('AFTER','SIGTERM'),('EMPTY','SIGTERM'),('REAP',None)]:
+        return False
+    times=[x['monotonic_ns'] for x in stages+reaps[:-1]+seq]
+    if any(a>=b for a,b in zip(times,times[1:])) or seq[1].get('result')!='SENT' or seq[4].get('result')!='SENT':
+        return False
+    ident=read(e/'benchmark.identity.json')
+    live=[m for m in seq[3]['members'] if m['state']!='Z']
+    return (len(live)==1 and ident['pid']==ident['pgid']==ident['sid']
+            and all(live[0][k]==ident[k] for k in ('pid','pgid','sid','start_ticks'))
+            and all(m['state']=='Z' for m in seq[5]['members']))
+
+
+def term_warning(e,events,closed):
+    return (closed['failed'] in ([],['benchmark']) and
+            controlled_final_term(e,events,closed['roles']))
+
+
 def exits(e,probe=False,timeout=False,incomplete=False):
     events = [json.loads(s) for s in (e/'timeline.jsonl').read_text().splitlines()]
+    term = not probe and term_warning(e,events,read(e/"cleanup.json"))
     def single(kind):
-        matches = [v for v in events if v['kind']==kind and v.get('role')=='benchmark']
+        matches = [v for v in events if v['kind']==kind and v.get('role')=='benchmark'
+                   and not (term and kind=='AFTER' and v.get('action')=='SIGTERM')]
         require(len(matches)==1,kind)
         return matches[0]
     groups = [x for x in events if x['kind']=='REAP']
     require(len(groups)==len(read(e/'cleanup.json')['roles']) and all(x['empty'] for x in groups)
-            and not read(e/'cleanup.json')['failed'],'RESIDUAL')
-    require(single('REAP')['code']==0 and not (e/'early_gazebo_exit').exists(),'LAUNCH')
+            and (term or not read(e/'cleanup.json')['failed']),'RESIDUAL')
+    require((term or single('REAP')['code']==0) and not (e/'early_gazebo_exit').exists(),'LAUNCH')
     require(read(e.parent/'removed.json')['id']==read(e.parent/'container.json')['id'],'REMOVE')
     log = (e/'benchmark.log').read_text(errors='replace')
     require('Caught exception in launch' not in log and 'Cannot shutdown a ROS adapter' not in log,'LAUNCH')
@@ -24,6 +66,9 @@ def exits(e,probe=False,timeout=False,incomplete=False):
     alive = {m['pid']:m['start_ticks'] for m in after['members'] if m['state']!='Z'}
     prior = {m['pid']:m['start_ticks'] for m in bridge['members']}
     warnings = []
+    if term:
+        warnings.append(dict(node='benchmark',pid=read(e/'benchmark.identity.json')['pid'],
+                             code=-15,reason='CONTROLLED_FINAL_SIGTERM'))
     for line in log.splitlines():
         if 'process has died' not in line:
             continue
