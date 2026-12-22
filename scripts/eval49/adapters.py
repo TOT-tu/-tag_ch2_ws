@@ -16,13 +16,16 @@ from scripts.e1.e1_control_session import ControlSession,ControlExploration
 from scripts.e1 import prestart_parameter_gate as gate
 from contracts import D,DOC,read,require,limits,METHODS as SPECS
 from runtime import E,E2,guards,save,trace,ready
-from external import me_command,me_status
+from external import me_command,me_status,me_evidence
 
 TOPIC = '/explore/episode_boundary_event'
 Q = QoSProfile(depth=32,durability=DurabilityPolicy.TRANSIENT_LOCAL)
 
 
 class Session:
+    stopping = False
+    running = False
+    awaiting_handle = False
     def __init__(self,stack,r):
         self.stack,self.r = stack,r
         self.wall,self.cap = limits(r)["wall_s"],limits(r)["nav_limit"]
@@ -44,8 +47,9 @@ class Session:
     def spin(self):
         self.stack.check()
         require(time.monotonic()<self.deadline,'WALL_TIMEOUT')
-        require(len(self.goals)<=self.cap,'NAV_LIMIT')
         rclpy.spin_once(self.node,timeout_sec=.05)
+        if self.running and not self.stopping and not self.awaiting_handle and len(self.goals)>=self.cap:
+            raise ValueError('NAV_SUBMISSION_LIMIT')
 
     def wait(self,condition,limit=30):
         end = time.monotonic()+limit
@@ -216,15 +220,20 @@ class External(Session):
         self.wait(lambda:event in self.events,3)
 
     def navigate(self,pose):
-        require(self.idle() and len(self.goals)<self.cap,'ACTION_BUSY_OR_LIMIT')
+        require(self.idle(),'ACTION_BUSY')
+        require(len(self.goals)<self.cap,'NAV_SUBMISSION_LIMIT')
         goal = NavigateToPose.Goal()
         goal.pose.header.frame_id = 'map'
         goal.pose.header.stamp = self.node.get_clock().now().to_msg()
         goal.pose.pose = pose
         trace('SUBMIT',x=pose.position.x,y=pose.position.y)
         future = self.client.send_goal_async(goal)
-        self.wait(future.done,10)
-        self.active = future.result()
+        self.awaiting_handle = True
+        try:
+            self.wait(future.done,10)
+            self.active = future.result()
+        finally:
+            self.awaiting_handle = False
         require(self.active.accepted,'REJECTED')
         uid = bytes(self.active.goal_id.uuid).hex()
         result = self.active.get_result_async()
@@ -317,6 +326,12 @@ class ME(External):
             self.resume.publish(Bool(data=False))
             self.deadline = time.monotonic()+15
             self.wait(lambda:'ME_CANCEL_ACK' in self.log(),10)
+        def closed():
+            log=self.log()
+            accepted,_,_=me_evidence(log)
+            return ('ME_CANCEL_ACK 0' in log and len(accepted)==log.count('ME_SUBMIT ')
+                    and set(accepted)<=set(self.goals) and self.idle())
+        self.wait(closed,10)
         super().stop()
 
 

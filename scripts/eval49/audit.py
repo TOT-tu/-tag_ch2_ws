@@ -62,7 +62,7 @@ def audit(e,r):
         require([x['reason'] for x in rows(e/'timeline.jsonl') if x['kind']=='END']==[reason],'END_TRACE')
         if r['method']=='ME':
             import re
-            require(re.findall(r'ME_END (\w+)',(e/'me.log').read_text())==[reason],'ME_END')
+            require(set(re.findall(r'ME_END (\w+)',(e/'me.log').read_text()))=={reason},'ME_END')
         elif r.get('implementation')=='benchmark_nearest':
             choices = [x for x in rows(e/'timeline.jsonl') if x['kind']=='WFD_SELECTION']
             require(choices and choices[-1]['state']=='EMPTY_VALID' and

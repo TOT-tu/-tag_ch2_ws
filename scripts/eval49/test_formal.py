@@ -267,3 +267,78 @@ class Formal(unittest.TestCase):
             stack.close()
         self.assertEqual(read(e/'cleanup.json')['failed'],[])
         self.assertEqual(evaluate(folder,r),result)
+
+    def test_limit_original_and_resume(self):
+        from outcome import evaluate
+        r=plan(block='B0-N2')[1]
+        f=shutil.copytree(batch.RUNS/'650026',self.root/'650026',ignore=shutil.ignore_patterns('receipt.json'))
+        with patch.object(batch,'execute') as execute,patch('batch.time.sleep'),contextlib.redirect_stdout(io.StringIO()):
+            batch.schedule(self.root,[r])
+            self.assertEqual(execute.call_count,1)
+        done,q=batch.inspect(self.root,[r],True)
+        x,=done
+        self.assertEqual((q,x['reason'],x['endpoint'],x['algorithm_outcome'],x['returned']),
+                         ([],'NAV_SUBMISSION_LIMIT','FAIL','FAIL',False))
+        self.assertEqual((x['actual_submissions'],x['overshoot'],x['repeated_coordinate_count']),(101,1,85))
+        self.assertEqual((x['frame'],x['roi'],x['registration']['status']),('terminal_failure_last_valid',100.,'PASS'))
+        p=f/'episode/nav_diagnostic/observer_status.json'
+        put(p,dict(read(p),truncated=True))
+        with self.assertRaisesRegex(ValueError,'OBSERVER'):
+            evaluate(f,r)
+        shutil.copy2(batch.RUNS/'650026/episode/nav_diagnostic/observer_status.json',p)
+        p=f/'episode/nav_diagnostic/navigate_status.jsonl'
+        import os
+        original=p.stat()
+        p.write_text(''.join(line for line in p.read_text().splitlines(True) if 'CANCELED' not in line))
+        os.utime(p,ns=(original.st_atime_ns,original.st_mtime_ns))  # keep fixture timing fixed
+        with self.assertRaisesRegex(ValueError,'UNKNOWN_TERMINAL'):
+            evaluate(f,r)
+
+    def test_cap_and_protocol(self):
+        from external import me_status
+        from outcome import budget_details
+        for method in ('O12','JDA','WFD','ME'):
+            r=next(x for x in plan() if x['method']==method)
+            e=self.root
+            log=[dict(kind='SUBMIT')]*100 if method=='WFD' else []
+            actions={str(i):4 for i in range(100)}
+            text=''.join(f'ME_SUBMIT 1 2\nME_ACCEPT {i}\nME_TERMINAL {i} 4\n' for i in actions)+'ME_CANCEL_ACK 0\n'
+            (e/'me.log').write_text(text)
+            self.assertEqual(budget_details(e,r,log,actions)['overshoot'],0)
+            with self.assertRaisesRegex(ValueError,'BUDGET_COUNT'):
+                budget_details(e,r,log,dict(actions,a=4,b=4))
+        self.assertIsNone(me_status(text,True,101))
+        with self.assertRaisesRegex(ValueError,'NAV_SUBMISSION_LIMIT'):
+            me_status(text,True,100)
+        for bad in ('ME_ACCEPT 0','ME_END EMPTY_VALID\nME_END ALL_BLACKLISTED'):
+            with self.assertRaisesRegex(ValueError,'ME_PROTOCOL'):
+                me_status(text+bad,True,100)
+
+    def test_identical_end_warn(self):
+        def duplicate(e):
+            with (e/'me.log').open('a') as f:
+                f.write('\nME_END ALL_BLACKLISTED\n')
+        self.simulate([self.me],[649004],duplicate)
+        done,_=batch.inspect(self.root,[self.me],True)
+        self.assertEqual(done[0]['warning'][-1]['reason'],'DUPLICATE_ME_END')
+
+    def test_multiple_rpc_prestart(self):
+        from outcome import cold
+        from response import lifecycle
+        e=fixture(self.root,self.wfd,649003)
+        text=next(x for x in (ARCH/'649001/episode/benchmark.log').read_text().splitlines() if 'get_state (timeout)' in x)
+        (e/'benchmark.log').write_text((text+'\n')*2)
+        with self.assertRaisesRegex(ValueError,'MULTIPLE_RPC_FAILURES') as err:
+            lifecycle(e)
+        t=rows(e/'timeline.jsonl')
+        # V649 fixture predates the two stack markers emitted by episode.main.
+        t.insert(1,dict(kind='COLD_BOOT'))
+        t[2:]=[v if v['kind']!='READINESS_RPC' else t[-1] for v in t[2:-1]]
+        next(v for v in t if v['kind']=='EXCEPTION').update(error='ValueError',message=str(err.exception))
+        path=e/'timeline.jsonl'
+        path.write_text(''.join(json.dumps(x)+'\n' for x in t))
+        self.assertEqual(cold(e.parent,self.wfd)['state'],'COLD')
+        with path.open('a') as f:
+            print(json.dumps(dict(kind='START_ATTEMPT')),file=f)
+        with self.assertRaisesRegex(ValueError,'START_UNCERTAIN'):
+            cold(e.parent,self.wfd)

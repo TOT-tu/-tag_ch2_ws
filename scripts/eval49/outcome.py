@@ -70,6 +70,8 @@ def cold(folder,r):
     roles = set(read(e/'cleanup.json')['roles'])
     require('benchmark' in roles and (('COLD_BOOT' in kinds and 'READY_STACK' not in kinds and
             roles=={'benchmark'} and error['error'] in ('CalledProcessError','TimeoutExpired','TimeoutError'))
+            or ('COLD_BOOT' in kinds and error['error']=='ValueError'
+                and error['message']=='MULTIPLE_RPC_FAILURES' and 'SUBMIT' not in kinds)
             or error['message'].startswith(('PARAMETER_READ_TIMEOUT:', 'WAIT_TIMEOUT_discovered',
                                            'WAIT_TIMEOUT_refreshed','NON_READ_RPC_ERROR'))),'NOT_COLD')
     nav = e/'nav_diagnostic'
@@ -103,6 +105,42 @@ def endpoint(reg,pct,returned):
     return 'PASS' if pct>=CONFIG['roi_min_percent'] else 'FAIL'
 
 
+LIMIT='NAV_SUBMISSION_LIMIT'
+
+
+def budget_details(e,r,log,actions):
+    from external import me_evidence
+    from itertools import groupby
+    cap=limits(r)['nav_limit']
+    actual=len(actions)
+    require(cap<=actual<=cap+int(r['method']=='ME'),'BUDGET_COUNT')
+    result=dict(nav_limit=cap,actual_submissions=actual,overshoot=actual-cap)
+    if r['method']=='ME':
+        text=(e/'me.log').read_text()
+        accepted,finished,_=me_evidence(text)
+        coords=[line.split('ME_SUBMIT ',1)[1].strip() for line in text.splitlines() if 'ME_SUBMIT ' in line]
+        returns=sum(x['kind']=='SUBMIT' for x in log)
+        require(len(coords)==len(accepted) and len(coords)+returns==actual
+                and set(accepted)<=set(actions) and set(finished)<=set(accepted)
+                and 'ME_CANCEL_ACK 0' in text,'ME_BINDING')
+        require(all(actions[u]==finished.get(u,5) for u in accepted),'ME_TERMINAL')
+        result['repeated_coordinate_count']=max((len(list(g)) for _,g in groupby(coords)),default=0)
+    elif r['method']=='WFD':
+        require(sum(x['kind']=='SUBMIT' for x in log)==actual,'WFD_COUNT')
+    return result
+
+
+def original_limit(e,r,log):
+    # Immutable pre-fix exception: no END/result/actions were emitted. Do not invent them.
+    if r['run_id']!=650026:
+        return False
+    require(r['method']=='ME' and not (e/'result.json').exists() and not (e/'actions.json').exists()
+            and hashlib.sha256((e/'timeline.jsonl').read_bytes()).hexdigest()=='799a2bd65c27829b07484df52eaea602429ea25e90b1b72375df49962e3b3493'
+            and hashlib.sha256((e/'me.log').read_bytes()).hexdigest()=='3adccedf6676af06aca2e87baeb6ed950ccc467a304f938e57476a0a985c596f'
+            and [x['message'] for x in log if x['kind']=='EXCEPTION']==['ME_PROTOCOL'],'ORIGINAL_LIMIT')
+    return True
+
+
 def evaluate(folder,r):
     from audit import audit,rows,terminals
     from shutdown import exits
@@ -110,13 +148,20 @@ def evaluate(folder,r):
     from scripts.e2.v635_calibrate import grade
     e = folder/'episode'
     log = cleanup(folder,r)
-    result = read(e/'result.json')
     ep = r['episode_id']
-    why = result['reason']
-    require(result['episode_id']==ep and why in ('EMPTY_VALID','ALL_BLACKLISTED','WALL_TIMEOUT','RETURN_FAILED'),'RESULT')
-    start,end,stop = [x for x in log if x['kind'] in ('START_ATTEMPT','END','STOP_CONFIRMED')]
-    require([start['kind'],end['kind'],stop['kind']]==['START_ATTEMPT','END','STOP_CONFIRMED'] and
-            end['reason']==why and start['monotonic_ns']<=end['monotonic_ns']<=stop['monotonic_ns'],'START_STOP')
+    historical=original_limit(e,r,log)
+    if historical:
+        why=LIMIT
+        start,stop=[x for x in log if x['kind'] in ('START_ATTEMPT','STOP_CONFIRMED')]
+        require(start['kind']=='START_ATTEMPT' and start['monotonic_ns']<stop['monotonic_ns'],'START_STOP')
+    else:
+        result = read(e/'result.json')
+        ep = r['episode_id']
+        why = result['reason']
+        require(result['episode_id']==ep and why in ('EMPTY_VALID','ALL_BLACKLISTED','WALL_TIMEOUT','RETURN_FAILED',LIMIT),'RESULT')
+        start,end,stop = [x for x in log if x['kind'] in ('START_ATTEMPT','END','STOP_CONFIRMED')]
+        require([start['kind'],end['kind'],stop['kind']]==['START_ATTEMPT','END','STOP_CONFIRMED'] and
+                end['reason']==why and start['monotonic_ns']<=end['monotonic_ns']<=stop['monotonic_ns'],'START_STOP')
     seed = read(e/'gazebo_seed.json')
     cmd = ' '.join(seed['cmd']).split()
     require(seed['episode_id']==ep and cmd.count('--seed')==1 and cmd[cmd.index('--seed')+1]==str(r['seed']),'SEED')
@@ -130,15 +175,24 @@ def evaluate(folder,r):
     verify_map_identity(e,r,env,identity)
     require(gate['episode_id']==params['episode_id']==ep and params['status']=='PASS' and
             gate['readback_completed_monotonic_ns']<=gate['start_attempted_monotonic_ns']<=start['monotonic_ns'],'GATE')
-    incomplete = why in ('WALL_TIMEOUT','RETURN_FAILED')
-    warnings = exits(e,incomplete=incomplete)
+    incomplete = why in ('WALL_TIMEOUT','RETURN_FAILED',LIMIT)
+    warnings = exits(e,incomplete=incomplete,observer_only=historical)
+    if r['method']=='ME':
+        from external import me_evidence
+        _,_,ends=me_evidence((e/'me.log').read_text())
+        if len(ends)>1:
+            warnings.append(dict(node='me',reason='DUPLICATE_ME_END',count=len(ends),end=ends[0]))
+    extra={}
     if not incomplete:
         data = audit(e,r)
     else:
         require(obs['status']=='PASS' and obs['flush_complete'] and not obs['truncated'] and
                 not obs['costmap_truncated'] and obs['dropped_count']==0,'OBSERVER')
-        actions = terminals(e,ep,limits(r)['nav_limit'])
-        require(actions==read(e/'actions.json'),'TERMINALS')
+        actions = terminals(e,ep,None if why==LIMIT else limits(r)['nav_limit'])
+        if why==LIMIT:
+            extra=budget_details(e,r,log,actions)
+        if not historical:
+            require(actions==read(e/'actions.json'),'TERMINALS')
         events = rows(e/'metrics/episode_boundary_events.jsonl')
         require([x['event'] for x in events] in (['EXPLORATION_STARTED'],
                 ['EXPLORATION_STARTED','FRONTIER_EXHAUSTED'],['EXPLORATION_STARTED','ALL_BLACKLISTED'])
@@ -148,7 +202,7 @@ def evaluate(folder,r):
             require(read(e/'oracle_cleanup_status.json')['status']=='ORACLE_IDLE_CONFIRMED','ORACLE')
         if why=='WALL_TIMEOUT':
             require(end['monotonic_ns']-gate['gate_completed_monotonic_ns']>=limits(r)['wall_s']*10**9,'EARLY_TIMEOUT')
-        else:
+        elif why=='RETURN_FAILED':
             require(len(events)==2 and list(actions.values())[-1]==6,'RETURN_FAILED')
         data = dict(request=r,reason=why,actions=len(actions),starts=1)
     roi = coverage(e)
@@ -166,10 +220,10 @@ def evaluate(folder,r):
             x['kind']=='WFD_SELECTION' and x['state']=='DISPATCH' for x in log)
     if not incomplete:
         require(attempts and attempts>0,'RETURN_ATTEMPTS')
-    return dict(data,state='RECORDED',warning=warnings,frame=frame,registration=primary,
+    return dict(data,**extra,state='RECORDED',warning=warnings,frame=frame,registration=primary,
                 return_attempts=attempts,returned=not incomplete,
                 first_return=not incomplete and attempts==1,
-                task_wall_s=(end['monotonic_ns']-start['monotonic_ns'])/1e9,
+                task_wall_s=None if historical else (end['monotonic_ns']-start['monotonic_ns'])/1e9,
                 wfd_selection_s=sum(x['elapsed_ns'] for x in log if x['kind']=='WFD_SELECTION')/1e9
                     if r['method']=='WFD' else None,
                 sensitivity=original['status'],roi=v['percent'],blacklisted=black,

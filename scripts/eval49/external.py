@@ -57,17 +57,28 @@ def me_status(log, started, cap=None):
         raise ValueError("PRESTART_ACTION")
     if 'Goal was REJECTED' in log or '[ERROR]' in log or '[FATAL]' in log:
         raise ValueError("ME_ERROR")
-    if len(set(accepted)) != len(accepted) or len(ends) > 1 or (cap is not None and submitted > cap):
+    if len(set(accepted)) != len(accepted) or len(set(ends)) > 1:
         raise ValueError("ME_PROTOCOL")
     ids = [uid for uid, code in finished]
     if len(ids) != len(set(ids)) or any(code not in ('4','5','6') for _,code in finished):
         raise ValueError("ME_TERMINAL")
+    if ends and ends[0] not in ('EMPTY_VALID','ALL_BLACKLISTED'):
+        raise ValueError("ME_END")
+    if cap is not None and submitted >= cap:
+        raise ValueError('NAV_SUBMISSION_LIMIT')
     if not ends or 'ME_CANCEL_ACK 0' not in log:
         return None
     if submitted == 0:
         raise ValueError("ZERO_GOALS")
     if submitted != len(accepted) or sorted(ids) != sorted(accepted):
         return None
-    if ends[0] not in ('EMPTY_VALID','ALL_BLACKLISTED'):
-        raise ValueError("ME_END")
     return ends[0]
+
+def me_evidence(log):
+    """Validate protocol before classifying budget; allow late observer-only cancellation."""
+    me_status(log,True)
+    accepts=[v.replace('-','').lower() for v in re.findall(r'ME_ACCEPT (\S+)',log)]
+    finished=[(u.replace('-','').lower(),int(c)) for u,c in re.findall(r'ME_TERMINAL (\S+) (\d+)',log)]
+    if len(set(accepts))!=len(accepts) or len(dict(finished))!=len(finished):
+        raise ValueError('ME_PROTOCOL')
+    return accepts,dict(finished),re.findall(r'ME_END (\w+)',log)

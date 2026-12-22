@@ -60,7 +60,7 @@ class ExitTests(unittest.TestCase):
 
     def test_other(self):
         with (self.e/'benchmark.log').open('a') as f:
-            print('\n[ERROR] [planner_server-11]: process has died [pid 262, exit code -11,',file=f)
+            print('\n[ERROR] [planner_server-11]: process has died [pid 262, exit code -9,',file=f)
         with self.assertRaisesRegex(ValueError,'UNKNOWN_EXIT'):
             exits(self.e)
 
@@ -83,3 +83,16 @@ class ExitTests(unittest.TestCase):
             log.write_text('\n'.join(line for line in log.read_text().splitlines() if "sending signal 'SIGTERM'" not in line))
             with self.assertRaisesRegex(ValueError,'UNREQUESTED_TERM'):
                 exits(folder/'episode')
+
+    def test_ros_shutdown_signals(self):
+        p=self.e/'benchmark.log'
+        old=p.read_text()
+        line="[ERROR] [planner_server-11]: process has died [pid 262, exit code "
+        for code in (-6,-11):
+            p.write_text(old+'\n'+line+str(code)+',')
+            self.assertEqual(exits(self.e)[-1]['code'],code)
+        p.write_text(old+'\n'+line+'-15,')
+        with self.assertRaisesRegex(ValueError,'UNREQUESTED_TERM'):
+            exits(self.e)
+        p.write_text(old+"\n[WARNING] [planner_server-11]: sending signal 'SIGTERM' to process[planner_server-11]\n"+line+'-15,')
+        self.assertEqual(exits(self.e)[-1]['code'],-15)

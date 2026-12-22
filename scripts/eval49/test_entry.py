@@ -226,3 +226,46 @@ class TimeoutTests(unittest.TestCase):
             self.assertIn('da_direction_gate:=false',obj.stack.launch.call_args_list[0].args)
             self.assertEqual(obj.expected['/frontier_explorer']['tag_ch2_max_navigate_submissions'],80)
             self.assertIn('tag_ch2_max_navigate_submissions: 80',(Path(tmp)/'native.yaml').read_text())
+
+    def test_budget_stop_drain(self):
+        import time
+        from unittest.mock import Mock
+        from adapters import External
+        s=Session.__new__(Session)
+        s.stack=Mock()
+        s.deadline=time.monotonic()+10
+        s.node=Mock()
+        s.running=True
+        s.cap=100
+        s.goals={i:4 for i in range(100)}
+        with patch('adapters.rclpy.spin_once'):
+            with self.assertRaisesRegex(ValueError,'NAV_SUBMISSION_LIMIT'):
+                s.spin()
+            with self.assertRaisesRegex(ValueError,'NAV_SUBMISSION_LIMIT'):
+                External.navigate(s,None)
+            s.stopping=True
+            s.spin()
+            s.stack.check.side_effect=ValueError('EXIT_me')
+            with self.assertRaisesRegex(ValueError,'EXIT_me'):
+                s.spin()
+
+    def test_limit_through_entry(self):
+        from unittest.mock import Mock
+        r=plan()[3]
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            (root/'request.json').write_text(json.dumps(r))
+            agent=Mock()
+            agent.goals={str(i):4 for i in range(100)}
+            agent.run.side_effect=ValueError('NAV_SUBMISSION_LIMIT')
+            with patch.object(episode,'E',root),patch.object(runtime,'E',root), \
+                 patch.object(episode,'benchmark'),patch.object(episode,'collectors'), \
+                 patch.object(episode,'pose_gate'),patch.object(episode,'lifecycle',return_value=[]), \
+                 patch.object(episode.guards,'validate_manifest'), \
+                 patch.dict(episode.METHODS,ME=Mock(return_value=agent)):
+                episode.main()
+            agent.stop.assert_called_once()
+            self.assertIs(agent.stopping,True)
+            self.assertEqual(json.loads((root/'result.json').read_text())['reason'],'NAV_SUBMISSION_LIMIT')
+            self.assertIn('STOP_CONFIRMED',(root/'timeline.jsonl').read_text())
+            self.assertEqual(len(json.loads((root/'actions.json').read_text())),100)

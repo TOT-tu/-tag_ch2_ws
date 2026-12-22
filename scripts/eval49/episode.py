@@ -38,14 +38,16 @@ def main():
         adapter.gate()
         try:
             trace('START_ATTEMPT')
+            adapter.running = True
             try:
                 reason = adapter.run()
             except ValueError as err:
-                if str(err) not in ("WALL_TIMEOUT","RETURN_FAILED"):
+                if str(err) not in ("WALL_TIMEOUT","RETURN_FAILED","NAV_SUBMISSION_LIMIT"):
                     raise
                 reason = str(err)
             trace('END',reason=reason)
         finally:
+            adapter.stopping = True
             adapter.deadline = time.monotonic()+30
             adapter.stop()
             trace('STOP_CONFIRMED')
