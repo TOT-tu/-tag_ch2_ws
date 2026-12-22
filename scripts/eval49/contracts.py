@@ -16,63 +16,42 @@ def require(condition, reason):
         raise ValueError(reason)
 
 
-def plan(pilot=True, scene=None, block=None):
-    with (DOC/'v648/draft.csv').open() as f:
+
+CONFIG = read(D/'methods.json')
+METHODS = CONFIG['methods']
+
+
+def limits(r):
+    return CONFIG['scenes'][r['scene']]
+
+
+def plan(scene=None,block=None):
+    with (D/'formal.csv').open() as f:
         rows = list(csv.DictReader(f))
     require(len(rows)==96 and len({(r['block'],r['method']) for r in rows})==96,'PLAN')
-    result = []
-    for i,r in enumerate(rows,1):
-        if pilot:
-            if i>8:
-                break
-            n = 649000+i
-            r.update(run_id=n,seed=20264901+(i-1)//4,block=r['block'][:2]+'-P1',
-                     episode_id=f"CH2_V649_PILOT_{r['method']}_{r['start']}_{n}",
-                     status='ENGINEERING_ONLY')
-        if (not scene or scene==r['scene']) and (not block or block==r['block']):
-            result.append(r)
-    require(result,'EMPTY_SELECTION')
-    return result
+    selected = []
+    for i,r in enumerate(rows):
+        n = 650001+i
+        spec = METHODS[r['method']]
+        require(r['status']=='FORMAL_96' and int(r['order'])==i%4+1 and
+                int(r['seed'])==20264801+i//4,'ORDER')
+        r.update(run_id=n,slot=n,seed=int(r['seed']),episode_id=f"CH2_V650_{r['method']}_{n}")
+        if 'implementation' in spec:
+            r['implementation'] = spec['implementation']
+        if (scene is None or scene==r['scene']) and (block is None or block==r['block']):
+            selected.append(r)
+    require(selected,'EMPTY_SELECTION')
+    return selected
 
 
-def probe():
-    return dict(plan()[0],run_id=649009,episode_id='CH2_V649_STOP_ONLY_649009',status='NO_START')
-
-
-def wfd_recovery():
-    return dict(plan()[2],run_id=649013,recovery_of=649003,
-                episode_id='CH2_V649_PILOT_WFD_S0_649013')
-
-
-def wfd_probe():
-    return dict(plan()[2],run_id=649010,episode_id='CH2_V649_GATE_WFD_S0_649010',status='NO_START')
-
-
-def wfd_trial():
-    return dict(plan()[2],run_id=649023,episode_id='CH2_V649_PILOT_WFD_S0_649023',
-                admission=649010,previous=649013)
-
-
-def remaining_trials():
-    rows = plan()
-    trial = dict(rows[2],run_id=649033,episode_id='CH2_V649_BENCH_WFD_S0_649033')
-    return [dict(r,implementation='benchmark_nearest') if r['method']=='WFD' else r
-            for r in [rows[3],trial,*rows[4:]]]
+def retry(r):
+    require(r['slot']==r['run_id'],'RETRY_LIMIT')
+    n = r['slot']+100
+    return dict(r,run_id=n,recovery_of=r['slot'],episode_id=f"CH2_V650_{r['method']}_{n}")
 
 
 def validate_request(r):
-    require(r in plan() or r in remaining_trials() or r in (probe(),wfd_recovery(),wfd_probe(),wfd_trial()),'NOT_AUTHORIZED')
+    require(any(r==s or r==retry(s) for s in plan()),'NOT_AUTHORIZED')
     cfg = read(D.parent/'e2/config'/f"{r['scene']}_multistart_starts.json")
-    require(cfg['benchmark_image_id']==IMAGE,'IMAGE')
+    require(cfg['benchmark_image_id']==IMAGE and r['start'] in cfg['starts'],'IMAGE_OR_START')
     return cfg
-
-
-def completed(root,r):
-    folder = root/str(r['run_id'])
-    if not folder.exists():
-        return False
-    require((folder/'accepted.json').is_file(),'UNRESOLVED_SLOT')
-    receipt = read(folder/'accepted.json')
-    require(receipt['request']==r and receipt['clean'] is True and receipt['starts']==1,
-            'INVALID_RECEIPT')
-    return True

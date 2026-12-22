@@ -4,14 +4,14 @@ from pathlib import Path
 from readiness_responses import ERROR,READ,NODES,SAMPLES,fresh,check
 
 
-def lifecycle(root):
+def lifecycle(root, *, stability_s=10):
     lines = (root/'benchmark.log').read_text(errors='replace').splitlines()
     errors = [s for s in lines if ERROR.search(s)]
     check(lines and len(errors)<=1,'MULTIPLE_RPC_FAILURES')
     first,stable = [json.loads((root/(name+'.json')).read_bytes())
                     for name in ('environment_readiness','environment_readiness_stable')]
     check(first['guard_pid']==stable['guard_pid']>0 and
-          stable['phase_started_ns']-first['checked_ns']>=3e9,'PHASE_CONTINUITY')
+          stable['phase_started_ns']-first['checked_ns']>=stability_s*1e9,'PHASE_CONTINUITY')
     for r in (first,stable):
         check(r['status']=='PASS' and r['lifecycle_states']==dict.fromkeys(NODES,3)
               and r['compute_path_to_pose_ready'] and r['navigate_to_pose_ready']

@@ -1,0 +1,10 @@
+plan 96 650001 650096
+dry-run 96 650001 650096
+dry-run --scene bookstore 48 650001 650092
+dry-run --scene corridor 48 650005 650096
+dry-run --block C0-N1 4 650005 650008
+OpenGL renderer string: llvmpipe (LLVM 20.1.2, 256 bits)
+OpenGL renderer string: llvmpipe (LLVM 20.1.2, 256 bits)
+PREFLIGHT_PASS 96
+{"total": 96, "counts": {}, "endpoints": {}}
+REGISTRY_UNCHANGED

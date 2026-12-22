@@ -5,7 +5,7 @@ import json
 import re
 import sys
 from audit import rows,terminals,trajectory
-from contracts import read,require,validate_request
+from historical import read,require,validate_request
 from response import lifecycle
 
 
@@ -46,7 +46,7 @@ def inspect(root):
     require(obs['flush_complete'] and not obs['truncated'] and obs['dropped_count']==0,'OBSERVER')
     require(read(root/'removed.json')['id']==read(root/'container.json')['id'],'REMOVE')
     require(read(e/'cleanup.json')['failed']==['benchmark'] and reaps['benchmark']==[1,True],'HOLD')
-    return dict(episode=ep,status='HOLD',parameters=len(checks),warnings=lifecycle(e),
+    return dict(episode=ep,status='HOLD',parameters=len(checks),warnings=lifecycle(e,stability_s=3),
                 goals=Counter(actions.values()),turns=trajectory(e,ep),halt_dispatches=matches,
                 reap_code_empty=reaps,shutdown=[(name,code,int(pid) in live) for name,pid,code in errors],
                 maps=read(e/'metrics/full_map_artifacts/artifact_manifest.json')['status'],

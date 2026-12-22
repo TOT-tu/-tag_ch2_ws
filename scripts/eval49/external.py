@@ -48,7 +48,7 @@ def me_command():
             '--params-file', str(Path(__file__).with_name('me.yaml'))]
 
 
-def me_status(log, started):
+def me_status(log, started, cap=None):
     submitted = log.count('ME_SUBMIT ')
     accepted = re.findall(r'ME_ACCEPT (\S+)', log)
     finished = re.findall(r'ME_TERMINAL (\S+) (\d+)', log)
@@ -57,7 +57,7 @@ def me_status(log, started):
         raise ValueError("PRESTART_ACTION")
     if 'Goal was REJECTED' in log or '[ERROR]' in log or '[FATAL]' in log:
         raise ValueError("ME_ERROR")
-    if len(set(accepted)) != len(accepted) or len(ends) > 1 or submitted > 100:
+    if len(set(accepted)) != len(accepted) or len(ends) > 1 or (cap is not None and submitted > cap):
         raise ValueError("ME_PROTOCOL")
     ids = [uid for uid, code in finished]
     if len(ids) != len(set(ids)) or any(code not in ('4','5','6') for _,code in finished):

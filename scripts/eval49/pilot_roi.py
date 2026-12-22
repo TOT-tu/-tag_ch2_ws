@@ -10,9 +10,9 @@ from scripts.e2.formal_landmarks import assess
 from scripts.e2.tag_ch2_simple_map_coverage_evaluator import start_transform, load_snapshot, evaluate_snapshot
 
 
-def coverage(e):
+def coverage(e, validator=validate_request):
     r = read(e/'request.json')
-    validate_request(r)
+    validator(r)
     scene = r['scene']
     b = resolve_scene_start(ROOT,scene,r['start'])
     root = e/'metrics/full_map_artifacts'
@@ -33,7 +33,7 @@ def coverage(e):
             continue
         meta,grid,raw,compressed = load_snapshot(root,entry)
         require(meta['data_sha256']==raw and meta['compressed_sha256']==compressed and
-                meta['run_id']==r['episode_id'] and meta['reason']==name and
+                meta['source_identity']==m['source_identity'] and meta['run_id']==r['episode_id'] and meta['reason']==name and
                 meta['frame_id']=='map' and meta['status']==entry['status']=='VALID','FRAME')
         metrics = evaluate_snapshot(meta,grid,roi,points,transform)
         out['frames'][name] = dict(percent=metrics['indoor_map_coverage_percent'],

@@ -143,6 +143,7 @@ class BenchmarkTests(unittest.TestCase):
         for xy in [(3.144959526359,9.659894091801606),(5.161900732884354,10.486482339412833)]:
             a = Mock(spec=WFD)
             a.grid = object()
+            a.cap,a.wall = 100,600
             a.node = Mock()
             now = a.node.get_clock().now()
             now.nanoseconds = 1
@@ -163,3 +164,40 @@ class BenchmarkTests(unittest.TestCase):
             self.assertEqual((sent.pose.position.x,sent.pose.position.y),xy)
             q = sent.pose.orientation
             self.assertEqual((q.x,q.y,q.z,q.w),(0.,0.,0.,1.))
+
+
+class TimeoutTests(unittest.TestCase):
+    def test_timeout_through_entry(self):
+        from unittest.mock import Mock
+        r = plan()[2]
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root/'request.json').write_text(json.dumps(r))
+            agent = Mock()
+            agent.goals = {'01':5}
+            agent.run.side_effect = ValueError('WALL_TIMEOUT')
+            with patch.object(episode,'E',root),patch.object(runtime,'E',root),\
+                 patch.object(episode,'benchmark'),patch.object(episode,'collectors'),\
+                 patch.object(episode,'pose_gate'),patch.object(episode,'lifecycle',return_value=[]),\
+                 patch.object(episode.guards,'validate_manifest'),\
+                 patch.dict(episode.METHODS,WFD=Mock(return_value=agent)):
+                episode.main()
+            agent.stop.assert_called_once()
+            self.assertEqual(json.loads((root/'actions.json').read_text()),{'01':5})
+            self.assertEqual(json.loads((root/'result.json').read_text())['reason'],'WALL_TIMEOUT')
+            self.assertEqual(json.loads((root/'cleanup.json').read_text())['failed'],[])
+
+    def test_profile(self):
+        from adapters import Native,SPECS
+        from unittest.mock import Mock
+        obj = Mock()
+        obj.ep,obj.cap,obj.r = 'unit',80,{'method':'test_variant'}
+        spec = dict(SPECS['JDA'],online={'da_direction_gate':False})
+        with tempfile.TemporaryDirectory() as tmp,patch.dict(SPECS,test_variant=spec),\
+             patch('adapters.E',Path(tmp)),patch('adapters.ControlSession'),\
+             patch('adapters.save'),patch('adapters.guards.check_service_provider'),\
+             patch('adapters.guards.capture_project_process'):
+            Native.prepare(obj,{})
+            self.assertIn('da_direction_gate:=false',obj.stack.launch.call_args_list[0].args)
+            self.assertEqual(obj.expected['/frontier_explorer']['tag_ch2_max_navigate_submissions'],80)
+            self.assertIn('tag_ch2_max_navigate_submissions: 80',(Path(tmp)/'native.yaml').read_text())

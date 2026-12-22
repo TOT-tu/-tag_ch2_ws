@@ -1,0 +1,29 @@
+test_blocked_is_not_empty (test_batch.Tests) ... ok
+test_matrix (test_batch.Tests) ... ok
+test_observer (test_batch.Tests) ... ok
+test_recorded (test_batch.Tests) ... ok
+test_reject_legacy_blacklist_boundary (test_batch.Tests) ... ok
+test_double (test_formal.Formal) ... ok
+test_early_timeout (test_formal.Formal) ... ok
+test_hang (test_formal.Formal) ... ok
+test_loss (test_formal.Formal) ... ok
+test_no_action (test_formal.Formal) ... ok
+test_no_retry_after_attempt (test_formal.Formal) ... ok
+test_observer (test_formal.Formal) ... ok
+test_partial (test_formal.Formal) ... ok
+test_recovery_success (test_formal.Formal) ... ok
+test_residual (test_formal.Formal) ... ok
+test_retry_and_outcomes (test_formal.Formal) ... ok
+test_success (test_formal.Formal) ... ok
+test_recovered (test_response.LifecycleTests) ... ok
+test_exit (test_shutdown.ExitTests) ... ok
+test_gazebo_escalation (test_shutdown.ExitTests) ... ok
+test_group_sigint (test_shutdown.ExitTests) ... ok
+test_late (test_shutdown.ExitTests) ... ok
+test_negative (test_shutdown.ExitTests) ... ok
+test_other (test_shutdown.ExitTests) ... ok
+
+----------------------------------------------------------------------
+Ran 24 tests in 6.189s
+
+OK

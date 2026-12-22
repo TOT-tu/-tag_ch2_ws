@@ -4,7 +4,7 @@ import json
 from contracts import read,require
 
 
-def exits(e,probe=False,timeout=False):
+def exits(e,probe=False,timeout=False,incomplete=False):
     events = [json.loads(s) for s in (e/'timeline.jsonl').read_text().splitlines()]
     def single(kind):
         matches = [v for v in events if v['kind']==kind and v.get('role')=='benchmark']
@@ -59,7 +59,7 @@ def exits(e,probe=False,timeout=False):
                 not obs['record_counts'].get(nav.name,0) and
                 not (e/'metrics/episode_boundary_events.jsonl').read_bytes().strip() and
                 (not nav.exists() or not nav.read_bytes().strip()),'PROBE_ACTION')
-    elif warnings or timeout:
+    elif warnings or timeout or incomplete:
         require(any(x['kind']=='STOP_CONFIRMED' and x['monotonic_ns']<bridge['sent_ns'] for x in events),'STOP')
         files = ['actions.json','metrics/episode_boundary_events.jsonl','metrics/episode_interval_metrics.json',
                  'metrics/collector_status.json','metrics/episode_timeseries.csv',
@@ -68,6 +68,9 @@ def exits(e,probe=False,timeout=False):
         base = 'metrics/full_map_artifacts/'
         files.append(base+'artifact_manifest.json')
         frames = ('first_after_start','exploration_end','return_succeeded','cleanup_final')
+        if incomplete:
+            frame = "exploration_end" if (e/base/"exploration_end.json").exists() else "terminal_failure_last_valid"
+            frames = ("first_after_start",frame,"cleanup_final")
         if timeout:
             require(read(e/'request.json')['method']=='WFD' and
                     (e.parent/'container.log').read_text().strip().endswith('ValueError: WALL_TIMEOUT')

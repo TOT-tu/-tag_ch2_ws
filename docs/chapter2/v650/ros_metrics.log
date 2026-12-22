@@ -1,0 +1,20 @@
+test_benchmark_goal_transport (test_entry.BenchmarkTests.test_benchmark_goal_transport) ... ok
+test_policy (test_entry.BenchmarkTests.test_policy) ... ok
+test_wait (test_entry.BenchmarkTests.test_wait) ... ok
+test_external_end (test_entry.EntryTests.test_external_end) ... ok
+test_idle (test_entry.EntryTests.test_idle) ... ok
+test_launch (test_entry.EntryTests.test_launch) ... ok
+test_own_parameter_service (test_entry.EntryTests.test_own_parameter_service) ...
+test_prestart_cleanup (test_entry.EntryTests.test_prestart_cleanup) ... ok
+test_refresh_before_attempt (test_entry.EntryTests.test_refresh_before_attempt) ... ok
+test_profile (test_entry.TimeoutTests.test_profile) ... ok
+test_timeout_through_entry (test_entry.TimeoutTests.test_timeout_through_entry) ...
+Ran 11 tests in 0.431s
+OK
+test_protocol (test_external.Tests.test_protocol) ... ok
+test_real_node_synthetic_navigation (test_external.Tests.test_real_node_synthetic_navigation) ... ok
+test_wfd (test_external.Tests.test_wfd) ...
+Ran 3 tests in 9.829s
+OK
+Ran 12 tests in 0.013s
+OK

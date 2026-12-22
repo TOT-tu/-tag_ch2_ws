@@ -1,8 +1,8 @@
-"""Strict pilot admission from actual artifacts, no acceptance from exit code alone."""
+"""Strict episode admission from actual artifacts, no acceptance from exit code alone."""
 import json
 import sys
 import numpy as np
-from contracts import DOC,read,require
+from contracts import DOC,read,require,limits,METHODS
 sys.path.insert(0,str(DOC/'v648'))
 from turns import detect
 
@@ -25,12 +25,12 @@ def trajectory(e,ep,end='FRONTIER_EXHAUSTED'):
     return tuple(map(int,angles))
 
 
-def terminals(e,ep):
+def terminals(e,ep,cap=None):
     final = {}
     for s in rows(e/'nav_diagnostic/navigate_status.jsonl'):
         require(s['episode_id']==ep and s['goal_uuid'],'FOREIGN_ACTION')
         final[s['goal_uuid']] = s['event_type']
-    require(1<len(final)<=100 and set(final.values())<={'SUCCEEDED','CANCELED','ABORTED'},'UNKNOWN_TERMINAL')
+    require(len(final)>0 and (cap is None or len(final)<=cap) and set(final.values())<={'SUCCEEDED','CANCELED','ABORTED'},'UNKNOWN_TERMINAL')
     return {uid:{'SUCCEEDED':4,'CANCELED':5,'ABORTED':6}[value] for uid,value in final.items()}
 
 
@@ -48,13 +48,14 @@ def audit(e,r):
     require(read(e/'metrics/collector_status.json')['status']=='PASS','COLLECTOR')
     for stem in ('exploration_end','cleanup_final'):
         require((e/'metrics/full_map_artifacts'/(stem+'.int8.gz')).stat().st_size>0,'MAP')
-    actions = terminals(e,ep)
+    actions = terminals(e,ep,limits(r)["nav_limit"])
+    require(len(actions)>1,"RETURN_COUNT")
     require(actions==read(e/'actions.json') and actions[metrics['return_goal_uuid']]==4,'RETURN')
-    if r['method']=='JDA':
+    if "online" in METHODS[r["method"]]:
         require(read(e/'oracle_cleanup_status.json')['status']=='ORACLE_IDLE_CONFIRMED','ORACLE')
     reason = read(e/'result.json')['reason']
     end = 'FRONTIER_EXHAUSTED'
-    if r['method'] in ('ME','WFD'):
+    if METHODS[r["method"]]["adapter"] in ("me","wfd"):
         require(reason=='EMPTY_VALID' or (r['method']=='ME' and reason=='ALL_BLACKLISTED'),'END_REASON')
         require([x['reason'] for x in rows(e/'timeline.jsonl') if x['kind']=='END']==[reason],'END_TRACE')
         if r['method']=='ME':

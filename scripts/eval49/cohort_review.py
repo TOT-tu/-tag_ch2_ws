@@ -4,7 +4,7 @@ import re
 import sys
 from pathlib import Path
 from audit import rows, terminals
-from contracts import read, require, plan, remaining_trials
+from historical import read, require, plan, remaining_trials, validate_request
 from pilot_roi import coverage
 from scripts.e2.v635_calibrate import grade
 
@@ -59,7 +59,7 @@ def summarize(folder, r):
         else:
             attempts = (e/'explorer.log').read_text().count('Return-to-start goal accepted')
         require(attempts>0,'ATTEMPTS')
-    roi = coverage(e)
+    roi = coverage(e,validate_request)
     frame = 'terminal_failure_last_valid' if timeout else 'exploration_end'
     v = roi['frames'][frame]
     reg = v['registration']

@@ -3,8 +3,8 @@ import json
 import sys
 from pathlib import Path
 from audit import terminals,rows
-from batch import check_gate
-from contracts import read,require,wfd_trial
+from historical import check_gate
+from historical import read,require,wfd_trial
 from shutdown import exits
 
 
