@@ -69,7 +69,13 @@ def inspect(root,slots,verify=False):
             require(not second.exists(),'REPEATED_START')
         require(receipt['state']=='RECORDED' and receipt['starts']==1,'DOUBLE_COLD')
         if verify:
-            require(all(receipt[k]==v for k,v in evaluate(first,r).items()),'REPLAY')
+            verified=evaluate(first,r)
+            # Pre-V6.50e receipts omitted group SIGINT. Still verify every raw exit.
+            if 'shutdown_schema' not in receipt:
+                verified['warning']=[w for w in verified['warning'] if w.get('code')!=-2]
+            else:
+                require(receipt['shutdown_schema']=='all_child_exits_v1','SHUTDOWN_SCHEMA')
+            require(all(receipt[k]==v for k,v in verified.items()),'REPLAY')
         completed.append(receipt)
     return completed,queue
 
@@ -85,6 +91,8 @@ def attempt(root,r):
         result = cold(folder,r)
     else:
         result = evaluate(folder,r)
+    if result['state']=='RECORDED':
+        result['shutdown_schema']='all_child_exits_v1'
     result.update(sha256=digest(folder),wall_s=time.time()-begin,finished=time.time())
     write(folder/'receipt.json',result)
     print(json.dumps(result),flush=True)

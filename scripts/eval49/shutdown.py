@@ -64,7 +64,9 @@ def exits(e,probe=False,timeout=False,incomplete=False,observer_only=False):
     after = single('AFTER')
     require(after['action']=='SIGINT' and after['result']=='SENT','SIGNAL')
     alive = {m['pid']:m['start_ticks'] for m in after['members'] if m['state']!='Z'}
-    prior = {m['pid']:m['start_ticks'] for m in bridge['members']}
+    pgid=read(e/'benchmark.identity.json')['pgid']
+    prior={m['pid']:m['start_ticks'] for m in bridge['members'] if m['state']!='Z'}
+    require(bridge['sent_ns']<after['monotonic_ns'],'SIGNAL')
     warnings = []
     if term:
         warnings.append(dict(node='benchmark',pid=read(e/'benchmark.identity.json')['pid'],
@@ -76,25 +78,13 @@ def exits(e,probe=False,timeout=False,incomplete=False,observer_only=False):
         require(m,'UNPARSED_EXIT')
         node,pid,code = m[1],int(m[2]),int(m[3])
         require(pid in alive and prior.get(pid)==alive[pid],'RUNTIME_DEATH')
-        # Group SIGINT is addressed to every member, not just Gazebo.
-        if code==-2:
-            require(any(v['pid']==pid and v['pgid']==read(e/'benchmark.identity.json')['pgid']
-                        for v in after['members']),'FOREIGN_PID')
+        require(pid!=pgid and all(any(v['pid']==pid and v['pgid']==pgid
+                                        for v in snapshot['members'])
+                                  for snapshot in (bridge,after)),'FOREIGN_PID')
+        # Never infer safety from a particular node name or exit code.
+        # The existing no-Start probe treats the requested group INT as normal.
+        if code==0 or (probe and code==-2):
             continue
-        ros_nodes={'controller_server','planner_server','bt_navigator','behavior_server',
-                   'smoother_server','waypoint_follower','velocity_smoother','route_server',
-                   'collision_monitor','async_slam_toolbox_node','lifecycle_manager',
-                   'map_server','robot_state_publisher','parameter_bridge'}
-        require(node in ros_nodes or node=='gazebo','UNKNOWN_EXIT')
-        require(any(v['pid']==pid and v['pgid']==read(e/'benchmark.identity.json')['pgid']
-                    for v in after['members']),'FOREIGN_PID')
-        if code==-15:
-            label = line.split(']')[1].strip() + ']'
-            require((node!='gazebo' or read(e/'gazebo_seed.json')['pid']==pid) and
-                    f"{label}: sending signal 'SIGTERM' to process{label}" in log.split(line)[0],
-                    'UNREQUESTED_TERM')
-        else:
-            require(node in ros_nodes and code in (-6,-11),'UNKNOWN_EXIT')
         warnings.append(dict(node=node,pid=pid,code=code))
     if probe:
         require(not warnings,'PROBE_CHILD_EXIT')
@@ -135,6 +125,9 @@ def exits(e,probe=False,timeout=False,incomplete=False,observer_only=False):
             frames = ('first_after_start','terminal_failure_last_valid','cleanup_final')
         for name in frames:
             files.extend([base+name+suffix for suffix in ('.json','.int8.gz')])
+        require(all(p.stat().st_mtime_ns<bridge['wall_ns']
+                    for d in ('metrics','nav_diagnostic') for p in (e/d).rglob('*')
+                    if p.is_file()),'LATE_FILE')
         require(all((e/f).stat().st_size>0 and (e/f).stat().st_mtime_ns<bridge['wall_ns']
                     for f in files),'LATE_FILE')
     return warnings
