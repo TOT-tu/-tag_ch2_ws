@@ -269,3 +269,34 @@ class TimeoutTests(unittest.TestCase):
             self.assertEqual(json.loads((root/'result.json').read_text())['reason'],'NAV_SUBMISSION_LIMIT')
             self.assertIn('STOP_CONFIRMED',(root/'timeline.jsonl').read_text())
             self.assertEqual(len(json.loads((root/'actions.json').read_text())),100)
+
+    def test_return_cancel_retry(self):
+        from adapters import External
+        from unittest.mock import Mock
+        a=Mock()
+        a.explore.return_value='EMPTY_VALID'
+        a.navigate.side_effect=[('a',5),('b',6),('c',4)]
+        self.assertEqual(External.run(a),'EMPTY_VALID')
+        a.navigate.side_effect=[('a',6),('b',5),('c',5)]
+        with self.assertRaisesRegex(ValueError,'RETURN_FAILED'):
+            External.run(a)
+        self.assertEqual(a.navigate.call_count,6)
+
+    def test_selection_only_age(self):
+        from adapters import WFD
+        from geometry_msgs.msg import TransformStamped
+        a=WFD.__new__(WFD)
+        from unittest.mock import Mock
+        a.node=Mock()
+        a.node.get_clock().now().nanoseconds=3000000000
+        t=TransformStamped()
+        a.received=0.
+        with patch('adapters.trace'),patch('adapters.time.monotonic',return_value=14.99),patch.object(a,'transform',return_value=(t,1000000001)):
+            a.pose()
+            with self.assertRaisesRegex(ValueError,'STALE_MAP'):
+                a.checked_pose(t,3000000000,3000000000)
+            with self.assertRaisesRegex(ValueError,'STALE_TF'):
+                a.checked_pose(t,1000000000,3000000000,selection=True)
+            a.received=-0.02
+            with self.assertRaisesRegex(ValueError,'STALE_MAP'):
+                a.pose()

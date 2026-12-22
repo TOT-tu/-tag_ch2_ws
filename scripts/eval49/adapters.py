@@ -197,14 +197,14 @@ class External(Session):
 
     def pose(self):
         t,stamp = self.transform()
-        return self.checked_pose(t,stamp,self.node.get_clock().now().nanoseconds)
+        return self.checked_pose(t,stamp,self.node.get_clock().now().nanoseconds,selection=True)
 
-    def checked_pose(self,t,stamp,now):
+    def checked_pose(self,t,stamp,now,*,selection=False):
         age = now-stamp
         map_age = time.monotonic()-self.received
         trace('POSE_SAMPLE',clock_ns=now,tf_ns=stamp,age_ns=age,map_receive_age_s=map_age)
-        require(0<=map_age<5,'STALE_MAP')
-        require(abs(age)<1e9,'STALE_TF')
+        require(0<=map_age<(15 if selection else 5),'STALE_MAP')
+        require(abs(age)<(2e9 if selection else 1e9),'STALE_TF')
         p = Pose()
         p.position.x,p.position.y = t.transform.translation.x,t.transform.translation.y
         p.orientation = t.transform.rotation
@@ -260,7 +260,7 @@ class External(Session):
             if status==4:
                 self.boundary('RETURN_SUCCEEDED',uid)
                 return reason
-            require(status==6,'RETURN_CANCELED')
+            require(status in (5,6),'UNKNOWN_RESULT')
         raise ValueError('RETURN_FAILED')
 
     def stop(self):

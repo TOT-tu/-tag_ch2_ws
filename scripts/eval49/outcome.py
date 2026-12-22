@@ -36,11 +36,41 @@ def controlled_cold_term(e,log,closed,groups):
     if [x['kind'] for x in term]!=['BEFORE','AFTER']:
         return False
     before,after=term
-    return (after.get('result')=='SENT' and leader(before) is not None
-            and leader(before)['state']!='Z' and leader(after) is not None
-            and leader(after)['state']=='Z'
-            and log[3]['monotonic_ns']<before['monotonic_ns']<after['monotonic_ns']
-            <groups[0]['monotonic_ns'])
+    if (after.get('result')!='SENT' or leader(before) is None or leader(before)['state']=='Z'
+            or not log[3]['monotonic_ns']<before['monotonic_ns']<after['monotonic_ns']):
+        return False
+    tail=log[log.index(after)+1:-1]
+    if not tail or tail[0].get('action')!='SIGTERM':
+        return False
+    if any(x.get('role')!='benchmark' for x in tail):
+        return False
+    times=[x['monotonic_ns'] for x in [after,*tail,groups[0]]]
+    if any(a>=b for a,b in zip(times,times[1:])):
+        return False
+    # An empty snapshot also proves exit when the leader has already disappeared.
+    for snapshot in (after,tail[0]):
+        if any(m['pid']==ident['pid'] for m in snapshot['members']) and leader(snapshot) is None:
+            return False
+    if tail[0]['kind']=='EMPTY':
+        return len(tail)==1 and all(m['state']=='Z' for m in tail[0]['members'])
+    if ([x['kind'] for x in tail]!=['GRACE_EXPIRED','BEFORE','LEADER_GONE','PIDFD_SENT','DRAINED']
+            or any(x.get('action')!='SIGKILL' for x in tail[1:])
+            or any(m['state']!='Z' for m in tail[-1]['members'])):
+        return False
+    pins=[x for x in log[:log.index(before)] if x['kind']=='PINNED' and x['role']=='benchmark']
+    if len(pins)!=1:
+        return False
+    pinned={m['pid']:m['start_ticks'] for m in pins[0]['members'] if m['pid'] in pins[0]['pids']}
+    # PIDFD pins cover children only. The launch leader has its own captured identity.
+    pinned[ident['pid']]=ident['start_ticks']
+    for snapshot in tail[:3]:
+        if any(m['pid']==ident['pid'] and m['state']!='Z' for m in snapshot['members']):
+            return False
+        if any(m['pgid']!=ident['pgid'] or m['sid']!=ident['sid']
+               or pinned.get(m['pid'])!=m['start_ticks'] for m in snapshot['members']):
+            return False
+    children={m['pid'] for m in tail[2]['members'] if m['pid']!=ident['pid']}
+    return set(tail[3]['pids'])<=children
 
 
 def cleanup(folder,r,*,cold_boot=False):
@@ -203,7 +233,12 @@ def evaluate(folder,r):
         if why=='WALL_TIMEOUT':
             require(end['monotonic_ns']-gate['gate_completed_monotonic_ns']>=limits(r)['wall_s']*10**9,'EARLY_TIMEOUT')
         elif why=='RETURN_FAILED':
-            require(len(events)==2 and list(actions.values())[-1]==6,'RETURN_FAILED')
+            results=[x for x in log if x['kind']=='RESULT']
+            last=results[-3:]
+            require(len(events)==2 and METHODS[r['method']]['adapter'] in ('me','wfd')
+                    and len({x['uid'] for x in last})==3
+                    and all(x['status'] in (5,6) and actions.get(x['uid'])==x['status']
+                            for x in last),'RETURN_FAILED')
         data = dict(request=r,reason=why,actions=len(actions),starts=1)
     roi = coverage(e)
     frame = 'exploration_end' if 'exploration_end' in roi['frames'] else 'terminal_failure_last_valid'

@@ -367,3 +367,26 @@ class Formal(unittest.TestCase):
         put(p,data)
         with self.assertRaisesRegex(ValueError,'RETURN_TIME_BINDING'):
             trajectory(e,r['episode_id'])
+
+    def test_delayed_term_650029(self):
+        from outcome import cold
+        r=plan(block='C0-N2')[0]
+        f=shutil.copytree(batch.RUNS/'650029',self.root/'650029',ignore=shutil.ignore_patterns('receipt.json'))
+        receipt=cold(f,r)
+        self.assertEqual((receipt['state'],receipt['starts'],receipt['killed_children']),('COLD',0,[270]))
+        path=f/'episode/timeline.jsonl'
+        original=path.read_bytes()
+        for kind,key,value in [('GRACE_EXPIRED','state','R'),('AFTER','start_ticks',1),
+                               ('GRACE_EXPIRED','pgid',1),('PIDFD_SENT','pids',[53])]:
+            events=[json.loads(x) for x in original.splitlines()]
+            event=next(x for x in events if x['kind']==kind and x.get('action')==('SIGKILL' if key=='pids' else 'SIGTERM'))
+            target=event if key=='pids' else next(m for m in event['members'] if m['pid']==53)
+            target[key]=value
+            path.write_text(''.join(json.dumps(x)+'\n' for x in events))
+            with self.assertRaisesRegex(ValueError,'CLEANUP'):
+                cold(f,r)
+        path.write_bytes(original)
+        receipt.update(sha256=batch.digest(f))
+        batch.write(f/'receipt.json',receipt)
+        self.assertEqual(batch.inspect(self.root,[r]),([],[retry(r)]))
+        self.assertEqual(retry(r)['run_id'],650129)
