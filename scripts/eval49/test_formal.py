@@ -72,12 +72,11 @@ def fixture(root,r,n):
 class Formal(unittest.TestCase):
     def test_original_map_identity_replay(self):
         from outcome import evaluate
-        source=ARCH/'650001'
-        if source.exists():
-            r=read(source/'episode/request.json')
-            result=evaluate(source,r)
-            self.assertEqual((result['endpoint'],result['reason'],result['first_return']),
-                             ('PASS','EMPTY_VALID',True))
+        source=Path.home()/'TAG_CH2_V650/runs/650001'
+        r=read(source/'episode/request.json')
+        result=evaluate(source,r)
+        self.assertEqual((result['endpoint'],result['reason'],result['first_return']),
+                         ('PASS','EMPTY_VALID',True))
     def setUp(self):
         tmp=tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)

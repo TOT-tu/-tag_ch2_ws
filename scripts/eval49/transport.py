@@ -34,6 +34,10 @@ test "$(ros2 pkg prefix explore_lite)" = /work/install/explore_lite
 '''
 
 
+def write_request(ep,r):
+    (ep/'request.json').write_text(json.dumps(r))
+
+
 def output(*args):
     return sp.check_output(args,text=True,timeout=60).strip()
 
@@ -79,7 +83,7 @@ def execute(r):
     ep.mkdir()
     entry = reserve(n,r['episode_id'],folder,DEFAULT_REGISTRY)
     (folder/'reservation.json').write_text(json.dumps(entry))
-    (ep/'request.json').write_text(json.dumps(r))
+    write_request(ep,r)
     name = 'ch2-eval-'+n
     cid = output('docker','create','--name',name,*flags(r,ep),SETUP+'exec python3 -u episode.py')
     try:

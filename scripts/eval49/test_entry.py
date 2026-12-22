@@ -67,7 +67,9 @@ class EntryTests(unittest.TestCase):
     def test_prestart_cleanup(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            (root/'request.json').write_text(json.dumps(plan()[0]))
+            from transport import write_request
+            r=plan()[0]
+            write_request(root,r)
             def expired(stack,r,cfg):
                 stack.launch('fixture','sleep','120')
                 raise TimeoutError('synthetic_get_state')
@@ -80,6 +82,27 @@ class EntryTests(unittest.TestCase):
                 self.assertEqual(json.loads((root/'cleanup.json').read_text())['failed'],[])
                 self.assertEqual((root/'request.json').read_bytes(),
                                  (root/'episode_request.json').read_bytes())
+
+            import os
+            import rclpy
+            from scripts.e2.collect_episode_metrics import Collector
+            from outcome import verify_map_identity
+            env=json.loads((root/'timeline.jsonl').read_text().splitlines()[0])
+            rclpy.init()
+            try:
+                with patch.dict(os.environ, TAG_CH2_ALGORITHM_RUNTIME_SHA=env['algorithm'],
+                                TAG_CH2_EXPLORER_RUNTIME_SHA=env['explorer']):
+                    node=Collector(root/'metrics',0.1,r['episode_id'],1,1)
+                try:
+                    manifest=dict(errors=[],source_identity=node.artifacts.identity)
+                    verify_map_identity(root,r,env,manifest)
+                    (root/'episode_request.json').write_text(json.dumps(r,indent=2))
+                    with self.assertRaisesRegex(ValueError,'MAP_IDENTITY'):
+                        verify_map_identity(root,r,env,manifest)
+                finally:
+                    node.destroy_node()
+            finally:
+                rclpy.shutdown()
 
     def test_idle(self):
         s = Session.__new__(Session)
