@@ -78,6 +78,8 @@ class EntryTests(unittest.TestCase):
                 collectors.assert_not_called()
                 self.assertNotIn('START_ATTEMPT',(root/'timeline.jsonl').read_text())
                 self.assertEqual(json.loads((root/'cleanup.json').read_text())['failed'],[])
+                self.assertEqual((root/'request.json').read_bytes(),
+                                 (root/'episode_request.json').read_bytes())
 
     def test_idle(self):
         s = Session.__new__(Session)

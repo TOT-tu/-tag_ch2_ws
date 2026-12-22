@@ -38,6 +38,7 @@ def fixture(root,r,n):
 
     import hashlib
     (e/"request.json").write_text(json.dumps(r,indent=2))
+    (e/"episode_request.json").write_bytes((e/"request.json").read_bytes())
     env = rows(e/"timeline.jsonl")[0]
     for f in (e/"metrics/full_map_artifacts").glob("*.json"):
         m=read(f)
@@ -69,6 +70,14 @@ def fixture(root,r,n):
 
 
 class Formal(unittest.TestCase):
+    def test_original_map_identity_replay(self):
+        from outcome import evaluate
+        source=ARCH/'650001'
+        if source.exists():
+            r=read(source/'episode/request.json')
+            result=evaluate(source,r)
+            self.assertEqual((result['endpoint'],result['reason'],result['first_return']),
+                             ('PASS','EMPTY_VALID',True))
     def setUp(self):
         tmp=tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)

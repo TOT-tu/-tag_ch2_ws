@@ -141,11 +141,30 @@ def admission(slots):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument('mode',choices=['plan','dry-run','check','run','status','summary'])
+    parser.add_argument('mode',choices=['plan','dry-run','check','run','status','summary','reconcile'])
     parser.add_argument('--scene',choices=['bookstore','corridor'])
     parser.add_argument('--block')
     parser.add_argument('--authorized',action='store_true')
     args = parser.parse_args()
+    if args.mode=='reconcile':
+        require(args.authorized and args.block=='B0-N1' and args.scene is None,'RECONCILE_SCOPE')
+        r=plan(block='B0-N1')[0]
+        folder=RUNS/str(r['run_id'])
+        require(read(BASE/'status.json')['state']=='HOLD' and
+                read(BASE/'status.json')['error']=="ValueError('MAP_IDENTITY')" and
+                not (folder/'receipt.json').exists(),'RECONCILE_STATE')
+        with (BASE/'batch.lock').open('a') as lock:
+            fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
+            require(read(folder/'reservation.json')['episode_id']==r['episode_id'],'RECONCILE_ID')
+            result=evaluate(folder,r)
+            require(result['state']=='RECORDED' and result['reason']=='EMPTY_VALID' and
+                    result['endpoint']=='PASS' and result['first_return'],'RECONCILE_RESULT')
+            result.update(sha256=digest(folder),wall_s=None,finished=time.time(),
+                          reconciliation='V6.50a original request bytes preserved')
+            write(folder/'receipt.json',result)
+            status(BASE,state='RECONCILED',request=r)
+        print(json.dumps(result))
+        return
     slots = plan(args.scene,args.block)
     if args.mode in ('plan','dry-run'):
         for r in slots:

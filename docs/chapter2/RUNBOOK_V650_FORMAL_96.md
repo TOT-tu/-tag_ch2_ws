@@ -4,7 +4,7 @@
 
 ## 1　每次打开桌面终端先执行
 
-用 robot 用户，在宿主桌面终端执行。任一检查报错立即停止。预检应显示 PREFLIGHT_PASS 和待运行数，首次 96。禁止改 DISPLAY、认证文件、渲染方式或参数来通过检查。
+用 robot 用户，在宿主桌面终端执行。任一检查报错立即停止。预检应显示 PREFLIGHT_PASS 和待运行数，首次 96。禁止改 DISPLAY、认证文件、渲染方式或参数来通过检查。既有成功环境中容器 glxinfo 显示 llvmpipe，单凭该字符串不判图形失败，须以完整预检返回 PREFLIGHT_PASS 为准。
 
 ```bash
 cd /home/robot/tag_ch2_ws || exit 1

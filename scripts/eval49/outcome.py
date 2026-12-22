@@ -79,8 +79,10 @@ def evaluate(folder,r):
             and not obs['costmap_truncated'] and not obs['dropped_count'],'OBSERVER')
     identity = read(e/"metrics/full_map_artifacts/artifact_manifest.json")
     env, = [x for x in log if x["kind"]=="ENV"]
-    require(not identity["errors"] and identity["source_identity"]==dict(algorithm_runtime_sha=env["algorithm"],
-            explorer_runtime_sha=env["explorer"],episode_request_sha256=hashlib.sha256((e/"request.json").read_bytes()).hexdigest()),"MAP_IDENTITY")
+    source = e/'episode_request.json'
+    require(read(source)==r and not identity["errors"] and identity["source_identity"]==dict(
+            algorithm_runtime_sha=env["algorithm"],explorer_runtime_sha=env["explorer"],
+            episode_request_sha256=hashlib.sha256(source.read_bytes()).hexdigest()),"MAP_IDENTITY")
     require(gate['episode_id']==params['episode_id']==ep and params['status']=='PASS' and
             gate['readback_completed_monotonic_ns']<=gate['start_attempted_monotonic_ns']<=start['monotonic_ns'],'GATE')
     incomplete = why in ('WALL_TIMEOUT','RETURN_FAILED')

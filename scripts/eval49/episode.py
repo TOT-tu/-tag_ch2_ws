@@ -1,6 +1,7 @@
 """Single container, one request and one Start."""
 import os
 import subprocess
+import shutil
 from pathlib import Path
 import time
 import rclpy
@@ -13,7 +14,7 @@ from response import lifecycle
 
 def main():
     r = read(E/'request.json')
-    save("episode_request.json",r)
+    shutil.copyfile(E/'request.json',E/'episode_request.json')
     cfg = validate_request(r)
     lock = read(DOC/'v647/release.json')
     a,x = (('3ddaef61fe51986ed3ae5f58af3bc4f7102c25a1','4f3ef6f4c329c3103f03750f5b693da1f17d2ed7')
