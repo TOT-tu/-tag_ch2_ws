@@ -342,3 +342,28 @@ class Formal(unittest.TestCase):
             print(json.dumps(dict(kind='START_ATTEMPT')),file=f)
         with self.assertRaisesRegex(ValueError,'START_UNCERTAIN'):
             cold(e.parent,self.wfd)
+
+    def test_observer_tail_limits(self):
+        from audit import return_tail
+        self.assertEqual(return_tail([0,10,20],1,15,20),0)
+        self.assertEqual(return_tail([0,10,20],1,20,1000000020),1000000000)
+        for stamps,a,b,c in [([0,10,20],1,15,1000000021),([0,10,9,20],1,15,21),
+                             ([0,10,20],1,21,22),([2,10,20],1,15,21),([0,10,20],1,15,15)]:
+            with self.assertRaisesRegex(ValueError,'TIME'):
+                return_tail(stamps,a,b,c)
+
+    def test_650008_tail(self):
+        from outcome import evaluate
+        from audit import trajectory
+        f=batch.RUNS/'650008'
+        r=read(f/'episode/request.json')
+        result=evaluate(f,r)
+        self.assertEqual((result['endpoint'],result['first_return'],result['actions']),('PASS',True,7))
+        self.assertIn(dict(reason='OBSERVER_RETURN_TAIL',gap_ns=40000000),result['warning'])
+        e=shutil.copytree(f/'episode',self.root/'episode')
+        p=e/'metrics/episode_interval_metrics.json'
+        data=read(p)
+        data['associations'][-1]['source_sim_time_ns']+=1
+        put(p,data)
+        with self.assertRaisesRegex(ValueError,'RETURN_TIME_BINDING'):
+            trajectory(e,r['episode_id'])

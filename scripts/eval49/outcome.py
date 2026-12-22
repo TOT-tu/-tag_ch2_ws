@@ -184,7 +184,7 @@ def evaluate(folder,r):
             warnings.append(dict(node='me',reason='DUPLICATE_ME_END',count=len(ends),end=ends[0]))
     extra={}
     if not incomplete:
-        data = audit(e,r)
+        data = audit(e,r,warnings)
     else:
         require(obs['status']=='PASS' and obs['flush_complete'] and not obs['truncated'] and
                 not obs['costmap_truncated'] and obs['dropped_count']==0,'OBSERVER')

@@ -11,7 +11,14 @@ def rows(path):
     return [json.loads(line) for line in path.read_bytes().splitlines()]
 
 
-def trajectory(e,ep,end='FRONTIER_EXHAUSTED'):
+def return_tail(stamps,a,b,c):
+    gap=c-stamps[-1]
+    require(len(stamps)>1 and stamps[0]<=a<b<=stamps[-1] and b<c
+            and gap<=1_000_000_000 and min(np.diff(stamps))>=0,'TIME')
+    return max(0,gap)
+
+
+def trajectory(e,ep,end='FRONTIER_EXHAUSTED',warnings=None):
     events = rows(e/'metrics/episode_boundary_events.jsonl')
     require([v['event'] for v in events]==['EXPLORATION_STARTED',end,'RETURN_SUCCEEDED']
             and all(i['episode_id']==ep for i in events),'BOUNDARIES')
@@ -19,7 +26,17 @@ def trajectory(e,ep,end='FRONTIER_EXHAUSTED'):
     od = rows(e/'nav_diagnostic/odom_pose.jsonl')
     require(od and all(v['episode_id']==ep and v['record_validity']=='VALID' and v['frame_id']=='odom' for v in od),'ODOM')
     stamps = [v['header_stamp_ns'] for v in od]
-    require(stamps[0]<=a<b<c<=stamps[-1] and min(np.diff(stamps))>=0,'TIME')
+    gap=return_tail(stamps,a,b,c)
+    if gap:
+        metrics=read(e/'metrics/episode_interval_metrics.json')
+        links=metrics['associations']
+        require(metrics['time_measurement_status']=='PASS' and len(links)==3 and
+                all(x['event']==y['event'] and x['association_status']=='PASS'
+                    and x['source_sim_time_ns']==y['sim_time_ns']
+                    and x['left_odom_stamp_ns']<=y['sim_time_ns']<=x['right_odom_stamp_ns']
+                    for x,y in zip(links,events)),'RETURN_TIME_BINDING')
+        if warnings is not None:
+            warnings.append(dict(reason='OBSERVER_RETURN_TAIL',gap_ns=gap))
     angles = detect(np.array([[v['payload']['position'][k] for k in 'xy'] for v in od
                             if a<=v['header_stamp_ns']<=b]))
     return tuple(map(int,angles))
@@ -34,7 +51,7 @@ def terminals(e,ep,cap=None):
     return {uid:{'SUCCEEDED':4,'CANCELED':5,'ABORTED':6}[value] for uid,value in final.items()}
 
 
-def audit(e,r):
+def audit(e,r,warnings=None):
     ep = r['episode_id']
     require(read(e/'request.json')==r and read(e/'result.json')['episode_id']==ep,'IDENTITY')
     from shutdown import term_warning
@@ -70,7 +87,7 @@ def audit(e,r):
         if reason=='ALL_BLACKLISTED':
             end = reason
         require(metrics['exploration_end_event']==end,'METRIC_END')
-    large,rev = trajectory(e,ep,end)
+    large,rev = trajectory(e,ep,end,warnings)
     return dict(request=r,starts=gates.count('START_ATTEMPT'),actions=len(actions),
                 reason=read(e/'result.json')['reason'],large90=large,reverse120=rev,
                 **{k:metrics[k] for k in ('explore_distance_m','explore_time_s','total_time_s','return_time_s')})
