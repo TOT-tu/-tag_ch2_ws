@@ -148,6 +148,27 @@ def main():
     args = parser.parse_args()
     if args.mode=='reconcile':
         require(args.authorized and args.block=='B0-N1' and args.scene is None,'RECONCILE_SCOPE')
+        held=read(BASE/'status.json')
+        if held.get('error')=="ValueError('CLEANUP')":
+            r=plan(block=args.block)[3]
+            folder=RUNS/str(r['run_id'])
+            with (BASE/'batch.lock').open('a') as lock:
+                fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
+                require(held==read(BASE/'status.json') and held['state']=='HOLD'
+                        and held['request']==r and r['run_id']==650004
+                        and not (RUNS/str(retry(r)['run_id'])).exists(),'RECONCILE_STATE')
+                entry=read(folder/'reservation.json')
+                require(entry['episode_id']==r['episode_id'] and entry['run_id']==r['run_id']
+                        and entry['output']==str(folder) and entry in read(DEFAULT_REGISTRY)['reservations'],
+                        'RECONCILE_ID')
+                result=cold(folder,r)
+                require(result.get('controlled_term') and not result['starts'],'RECONCILE_RESULT')
+                result.update(sha256=digest(folder),wall_s=None,finished=time.time(),
+                              reconciliation='V6.50b',original_hold=held)
+                write(folder/'receipt.json',result)
+                status(BASE,state='RECONCILED',request=r)
+            print(json.dumps(result))
+            return
         r=plan(block='B0-N1')[0]
         folder=RUNS/str(r['run_id'])
         require(read(BASE/'status.json')['state']=='HOLD' and

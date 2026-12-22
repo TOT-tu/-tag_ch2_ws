@@ -16,7 +16,33 @@ def verify_map_identity(e,r,env,identity):
             episode_request_sha256=hashlib.sha256(source.read_bytes()).hexdigest()),"MAP_IDENTITY")
 
 
-def cleanup(folder,r):
+def controlled_cold_term(e,log,closed,groups):
+    if (closed != dict(failed=['benchmark'],roles=['benchmark']) or len(groups)!=1
+            or groups[0]['code']!=-15 or groups[0]['empty'] is not True):
+        return False
+    # Only the benchmark exists when lifecycle admission fails.
+    kinds=[x['kind'] for x in log]
+    if (kinds[:4]!=['ENV','COLD_BOOT','LAUNCH','EXCEPTION'] or log[-1]!=groups[0]
+            or any(k in kinds for k in ('START_ATTEMPT','SUBMIT','READY_STACK','CLEANUP_ERROR'))
+            or 'persistent_lifecycle_gate.py' not in log[3]['message']):
+        return False
+    ident=read(e/'benchmark.identity.json')
+    def leader(event):
+        return next((m for m in event['members'] if
+                     all(m[k]==ident[k] for k in ('pid','pgid','sid','start_ticks'))),None)
+    term=[x for x in log if x.get('role')=='benchmark' and x.get('action')=='SIGTERM'
+          and x['kind'] in ('BEFORE','AFTER')]
+    if [x['kind'] for x in term]!=['BEFORE','AFTER']:
+        return False
+    before,after=term
+    return (after.get('result')=='SENT' and leader(before) is not None
+            and leader(before)['state']!='Z' and leader(after) is not None
+            and leader(after)['state']=='Z'
+            and log[3]['monotonic_ns']<before['monotonic_ns']<after['monotonic_ns']
+            <groups[0]['monotonic_ns'])
+
+
+def cleanup(folder,r,*,cold_boot=False):
     from audit import rows
     e = folder/'episode'
     removed = read(folder/'removed.json')
@@ -25,7 +51,8 @@ def cleanup(folder,r):
     log = rows(e/'timeline.jsonl')
     groups = [v for v in log if v['kind']=='REAP']
     closed = read(e/'cleanup.json')
-    require(not closed['failed'] and groups and all(g['empty'] and g['code'] in (0,-2,130) for g in groups)
+    normal = not closed['failed'] and all(g['empty'] and g['code'] in (0,-2,130) for g in groups)
+    require(groups and (normal or (cold_boot and controlled_cold_term(e,log,closed,groups)))
             and sorted(g['role'] for g in groups)==sorted(closed['roles'])==
             sorted(v['role'] for v in log if v['kind']=='LAUNCH'),'CLEANUP')
     return log
@@ -33,7 +60,7 @@ def cleanup(folder,r):
 
 def cold(folder,r):
     e = folder/'episode'
-    log = cleanup(folder,r)
+    log = cleanup(folder,r,cold_boot=True)
     kinds = [x['kind'] for x in log]
     require('START_ATTEMPT' not in kinds and not (e/'prestart_start_gate_audit.json').exists()
             and not (e/'actions.json').exists() and not (e/'result.json').exists(),'START_UNCERTAIN')
@@ -58,7 +85,12 @@ def cold(folder,r):
                 'OBSERVER')
         if 'me' in roles:
             require('ME_SUBMIT' not in (e/'me.log').read_text(),'ACTION_UNCERTAIN')
-    return dict(request=r,state='COLD',starts=0,error=error)
+    result=dict(request=r,state='COLD',starts=0,error=error)
+    if read(e/'cleanup.json')['failed']:
+        result.update(benchmark_exit=-15,controlled_term=True,
+                      killed_children=[pid for x in log if x['kind']=='PIDFD_SENT'
+                                       and x['action']=='SIGKILL' for pid in x['pids']])
+    return result
 
 
 def endpoint(reg,pct,returned):

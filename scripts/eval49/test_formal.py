@@ -70,6 +70,45 @@ def fixture(root,r,n):
 
 
 class Formal(unittest.TestCase):
+    def test_controlled_cold_reconcile(self):
+        from outcome import cold, cleanup
+        r=self.me
+        folder=self.root/str(r['run_id'])
+        shutil.copytree(batch.RUNS/folder.name,folder,ignore=shutil.ignore_patterns('receipt.json'))
+        e=folder/'episode'
+        with self.assertRaisesRegex(ValueError,'CLEANUP'):
+            cleanup(folder,r)
+        path=e/'timeline.jsonl'
+        original=rows(path)
+        for kind,fields in [('REAP',dict(empty=False)),('REAP',dict(code=-9)),
+                            ('AFTER',dict(result='FAILED')),('BEFORE',dict(action='UNKNOWN'))]:
+            changed=[dict(x,**fields) if x['kind']==kind and (kind=='REAP' or
+                     x.get('action')=='SIGTERM') else x for x in original]
+            path.write_text(''.join(json.dumps(x)+'\n' for x in changed))
+            with self.assertRaisesRegex(ValueError,'CLEANUP'):
+                cold(folder,r)
+        path.write_text(''.join(json.dumps(x)+'\n' for x in original))
+        for name,label in [('actions.json','START_UNCERTAIN'),('control.json','ACTION_UNCERTAIN')]:
+            put(e/name,{})
+            with self.assertRaisesRegex(ValueError,label):
+                cold(folder,r)
+            (e/name).unlink()
+        entry=read(folder/'reservation.json')
+        entry['output']=str(folder)
+        put(folder/'reservation.json',entry)
+        reg=self.root.parent/'registry.json'
+        put(reg,dict(reservations=[entry]))
+        batch.status(self.root.parent,state='HOLD',request=r,error="ValueError('CLEANUP')")
+        with patch.multiple(batch,BASE=self.root.parent,RUNS=self.root,DEFAULT_REGISTRY=reg), \
+             patch('sys.argv',['batch.py','reconcile','--block',r['block'],'--authorized']), \
+             contextlib.redirect_stdout(io.StringIO()):
+            batch.main()
+            with self.assertRaises(ValueError):
+                batch.main()
+        receipt=read(folder/'receipt.json')
+        self.assertEqual((receipt['state'],receipt['starts'],receipt['killed_children']),('COLD',0,[270]))
+        self.assertEqual(batch.inspect(self.root,[r]),([],[retry(r)]))
+
     def test_original_map_identity_replay(self):
         from outcome import evaluate
         source=Path.home()/'TAG_CH2_V650/runs/650001'
