@@ -60,7 +60,7 @@ def exits(e,probe=False,timeout=False,incomplete=False,observer_only=False):
     log = (e/'benchmark.log').read_text(errors='replace')
     require('Caught exception in launch' not in log and 'Cannot shutdown a ROS adapter' not in log,'LAUNCH')
     bridge = single('BRIDGE_SIGINT')
-    single('BRIDGE_EXITED')
+    exited = single('BRIDGE_EXITED')
     after = single('AFTER')
     require(after['action']=='SIGINT' and after['result']=='SENT','SIGNAL')
     alive = {m['pid']:m['start_ticks'] for m in after['members'] if m['state']!='Z'}
@@ -77,10 +77,23 @@ def exits(e,probe=False,timeout=False,incomplete=False,observer_only=False):
         m = re.search(r'\[([\w.]+)-\d+\]: process has died \[pid (\d+), exit code (-?\d+),',line)
         require(m,'UNPARSED_EXIT')
         node,pid,code = m[1],int(m[2]),int(m[3])
-        require(pid in alive and prior.get(pid)==alive[pid],'RUNTIME_DEATH')
+        snapshots = (bridge,after)
+        if node=='parameter_bridge' and pid==bridge.get('target'):
+            pinned = single('PINNED')
+            snapshots = (pinned,bridge)
+            require(pinned['monotonic_ns'] < bridge['sent_ns'] <= bridge['monotonic_ns']
+                    < exited['monotonic_ns'] < after['monotonic_ns']
+                    and exited.get('target')==pid and pid in pinned['pids']
+                    and pid in prior and prior[pid]==bridge['start_ticks']
+                    and any(v['pid']==pid and v['state']!='Z' and v['start_ticks']==prior[pid]
+                            for v in pinned['members'])
+                    and all(v['pid']!=pid or v['state']=='Z'
+                            for snap in (exited,after) for v in snap['members']), 'RUNTIME_DEATH')
+        else:
+            require(pid in alive and prior.get(pid)==alive[pid],'RUNTIME_DEATH')
         require(pid!=pgid and all(any(v['pid']==pid and v['pgid']==pgid
                                         for v in snapshot['members'])
-                                  for snapshot in (bridge,after)),'FOREIGN_PID')
+                                  for snapshot in snapshots),'FOREIGN_PID')
         # Never infer safety from a particular node name or exit code.
         # The existing no-Start probe treats the requested group INT as normal.
         if code==0 or (probe and code==-2):
